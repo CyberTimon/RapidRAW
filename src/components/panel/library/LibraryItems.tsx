@@ -1,9 +1,21 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Image as ImageIcon, Folder, FolderOpen, Star as StarIcon, SlidersHorizontal, CloudOff } from 'lucide-react';
+import {
+  Ban,
+  Flag,
+  Image as ImageIcon,
+  Folder,
+  FolderOpen,
+  Star as StarIcon,
+  SlidersHorizontal,
+  CloudOff,
+  Layers,
+} from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
+import { useDraggable } from '@dnd-kit/core';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
-import { ThumbnailAspectRatio, ImageFile, ExifOverlay } from '../../ui/AppProperties';
+import FlagBadges from '../../ui/FlagBadges';
+import { ThumbnailAspectRatio, ImageFile, ImageFlag, ExifOverlay } from '../../ui/AppProperties';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights, TEXT_COLOR_KEYS } from '../../../types/typography';
 import { ColumnWidths } from '../MainLibrary';
@@ -20,17 +32,21 @@ interface ImageLayer {
 const ThumbnailComponent = ({
   isActive,
   isSelected,
+  isForcedHover,
   onContextMenu,
   onImageClick,
   onImageDoubleClick,
   onLoad,
   path,
   rating,
+  flag,
   tags,
   aspectRatio: thumbnailAspectRatio,
   isEdited,
   exif,
   isCloudPlaceholder,
+  groupBadgeLabel,
+  onAspectRatioLoaded,
 }: any) => {
   const { t } = useTranslation();
   const data = useProcessStore((s) => s.thumbnails[path]);
@@ -54,6 +70,11 @@ const ThumbnailComponent = ({
     pathRef.current = path;
     hadDataOnPathChange.current = !!data;
   }
+
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `image-${path}`,
+    data: { type: 'library-image', path },
+  });
 
   const { baseName, isVirtualCopy } = useMemo(() => {
     const fullFileName = path.split(/[\\/]/).pop() || '';
@@ -130,7 +151,9 @@ const ThumbnailComponent = ({
     ? 'ring-2 ring-inset ring-accent'
     : isSelected
       ? 'ring-2 ring-inset ring-gray-400'
-      : 'group-hover:ring-2 group-hover:ring-inset group-hover:ring-hover-color';
+      : isForcedHover
+        ? 'ring-2 ring-inset ring-hover-color'
+        : 'group-hover:ring-2 group-hover:ring-inset group-hover:ring-hover-color';
 
   const colorTag = tags?.find((t: string) => t.startsWith('color:'))?.substring(6);
   const colorLabel = COLOR_LABELS.find((c: Color) => c.name === colorTag);
@@ -140,12 +163,21 @@ const ThumbnailComponent = ({
 
   const hasEditIcon = !!showEditIcon;
   const hasColorLabel = !!colorLabel;
-  const hasRating = rating > 0;
-  const hasAnyOverlay = hasEditIcon || hasColorLabel || hasRating;
+  const isRejected = flag === ImageFlag.Reject;
+  const hasRating = rating > 0 && !isRejected;
+  const hasGroupBadge = !!groupBadgeLabel;
+  const hasAnyOverlay = hasEditIcon || hasColorLabel || hasRating || !!flag || hasGroupBadge;
 
   return (
     <div
-      className="aspect-square bg-surface rounded-md overflow-hidden cursor-pointer group relative flex flex-col transition-all duration-150 transform-gpu [-webkit-mask-image:-webkit-radial-gradient(white,black)]"
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      className={clsx(
+        'w-full h-full bg-surface rounded-md overflow-hidden cursor-pointer group relative flex flex-col transition-all duration-150 transform-gpu [-webkit-mask-image:-webkit-radial-gradient(white,black)]',
+        isDragging && 'opacity-50 ring-2 ring-accent z-50',
+      )}
+      data-bench-id="thumbnail"
       onClick={(e: any) => {
         e.stopPropagation();
         onImageClick(path, e);
@@ -153,7 +185,12 @@ const ThumbnailComponent = ({
       onContextMenu={(e: any) => onContextMenu(e, path)}
       onDoubleClick={() => onImageDoubleClick(path)}
     >
-      <div className="relative w-full flex-1 min-h-0 z-0 bg-surface">
+      <div
+        className={clsx(
+          'relative w-full flex-1 min-h-0 z-0 bg-surface transition-opacity duration-200',
+          isRejected && !isForcedHover && 'opacity-40 group-hover:opacity-100',
+        )}
+      >
         {layers.length > 0 && (
           <div className="absolute inset-0 w-full h-full">
             {layers.map((layer) => (
@@ -168,13 +205,23 @@ const ThumbnailComponent = ({
               >
                 <img
                   alt={path.split(/[\\/]/).pop()}
-                  className={`w-full h-full group-hover:scale-[1.02] transition-transform duration-300 will-change-transform ${
-                    thumbnailAspectRatio === ThumbnailAspectRatio.Contain ? 'object-contain' : 'object-cover'
-                  } relative`}
+                  className={clsx(
+                    'w-full h-full transition-transform duration-300 will-change-transform relative',
+                    thumbnailAspectRatio === ThumbnailAspectRatio.Contain ? 'object-contain' : 'object-cover',
+                    isForcedHover ? 'scale-[1.02]' : 'group-hover:scale-[1.02]',
+                  )}
                   decoding="async"
                   loading="lazy"
                   src={layer.url}
-                  onLoad={() => onLoad(path)}
+                  onLoad={(e: any) => {
+                    onLoad(path);
+                    if (thumbnailAspectRatio === ThumbnailAspectRatio.Justified && onAspectRatioLoaded) {
+                      const img = e.target as HTMLImageElement;
+                      if (img.naturalWidth && img.naturalHeight) {
+                        onAspectRatioLoaded(path, img.naturalWidth / img.naturalHeight);
+                      }
+                    }
+                  }}
                 />
               </div>
             ))}
@@ -253,6 +300,19 @@ const ThumbnailComponent = ({
               {rating}
             </Text>
             <StarIcon size={12} className="text-white fill-white" />
+          </div>
+
+          <FlagBadges flag={flag} hasPrecedingBadge={hasEditIcon || hasColorLabel || hasRating} />
+
+          <div
+            className={clsx(
+              'flex items-center shrink-0 transition-all duration-200 ease-out overflow-hidden',
+              hasGroupBadge ? 'max-w-4 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
+              hasGroupBadge && (hasEditIcon || hasColorLabel || hasRating || !!flag) ? 'ml-1.5' : 'ml-0',
+            )}
+            data-tooltip={groupBadgeLabel}
+          >
+            <Layers size={12} className="text-white" />
           </div>
         </div>
       </div>
@@ -425,12 +485,15 @@ const ListItemComponent = ({
   onLoad,
   path,
   rating,
+  flag,
   tags,
   modified,
   aspectRatio: thumbnailAspectRatio,
   columnWidths,
   exif,
   isCloudPlaceholder,
+  isPrevSelected,
+  isNextSelected,
 }: any) => {
   const { t } = useTranslation();
   const data = useProcessStore((s) => s.thumbnails[path]);
@@ -452,6 +515,11 @@ const ListItemComponent = ({
     pathRef.current = path;
     hadDataOnPathChange.current = !!data;
   }
+
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `image-${path}`,
+    data: { type: 'library-image', path },
+  });
 
   const { baseName, isVirtualCopy } = useMemo(() => {
     const fullFileName = path.split(/[\\/]/).pop() || '';
@@ -536,6 +604,7 @@ const ListItemComponent = ({
 
   const colorTag = tags?.find((t: string) => t.startsWith('color:'))?.substring(6);
   const colorLabel = COLOR_LABELS.find((c: Color) => c.name === colorTag);
+  const isRejected = flag === ImageFlag.Reject;
 
   const dateObj = new Date(modified > 1e11 ? modified : modified * 1000);
   const dateStr =
@@ -543,15 +612,32 @@ const ListItemComponent = ({
     ' ' +
     dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+  let roundingClass = 'rounded-md';
+  if (isSelected || isActive) {
+    if (isPrevSelected && isNextSelected) {
+      roundingClass = 'rounded-none';
+    } else if (isPrevSelected) {
+      roundingClass = 'rounded-b-md';
+    } else if (isNextSelected) {
+      roundingClass = 'rounded-t-md';
+    }
+  }
+
+  const borderClass =
+    (isSelected || isActive) && isNextSelected ? 'border-b border-transparent' : 'border-b border-border-color/30';
+
   const stateClass = isActive
-    ? 'ring-1 ring-inset ring-accent bg-accent/10'
+    ? `ring-1 ring-inset ring-accent bg-accent/10 ${roundingClass}`
     : isSelected
-      ? 'ring-1 ring-inset ring-accent/50 bg-accent/5'
-      : 'hover:bg-surface/80';
+      ? `ring-1 ring-inset ring-accent/50 bg-accent/5 ${roundingClass}`
+      : 'hover:bg-surface/80 hover:rounded-md';
 
   return (
     <div
-      className={`flex items-center w-full h-full border-b border-border-color/30 cursor-pointer transition-colors duration-150 ${stateClass}`}
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      className={`flex items-center w-full h-full cursor-pointer transition-all duration-150 ${borderClass} ${roundingClass} ${stateClass} ${isDragging ? 'opacity-50 ring-2 ring-accent z-50' : ''}`}
       onClick={(e: any) => {
         e.stopPropagation();
         onImageClick(path, e);
@@ -563,7 +649,12 @@ const ListItemComponent = ({
         style={{ width: getW('thumbnail') }}
         className="flex items-center justify-center p-1.5 h-full overflow-hidden"
       >
-        <div className="w-full h-full relative overflow-hidden rounded-sm bg-surface flex items-center justify-center">
+        <div
+          className={clsx(
+            'w-full h-full relative overflow-hidden rounded-sm bg-surface flex items-center justify-center',
+            isRejected && 'opacity-40',
+          )}
+        >
           {layers.length > 0 && (
             <div className="absolute inset-0 w-full h-full flex items-center justify-center">
               {layers.map((layer) => (
@@ -576,7 +667,7 @@ const ListItemComponent = ({
                   <img
                     alt={baseName}
                     className={`w-full h-full relative ${
-                      thumbnailAspectRatio === ThumbnailAspectRatio.Contain ? 'object-contain' : 'object-cover'
+                      thumbnailAspectRatio === ThumbnailAspectRatio.Cover ? 'object-cover' : 'object-contain'
                     }`}
                     decoding="async"
                     loading="lazy"
@@ -639,12 +730,24 @@ const ListItemComponent = ({
       </div>
 
       <div style={{ width: getW('rating') }} className="flex items-center px-3 h-full overflow-hidden">
-        {rating > 0 && (
+        {isRejected ? (
           <div className="flex items-center gap-1">
-            <StarIcon size={12} className="text-accent fill-accent" />
-            <Text variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.medium}>
-              {rating}
+            <Ban size={12} className="text-text-secondary" />
+            <Text variant={TextVariants.small} color={TextColors.secondary} className="truncate">
+              {t('library.items.rejected')}
             </Text>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1">
+            {flag === ImageFlag.Pick && <Flag size={12} className="text-accent fill-accent" />}
+            {rating > 0 && (
+              <>
+                <StarIcon size={12} className="text-accent fill-accent" />
+                <Text variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.medium}>
+                  {rating}
+                </Text>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -694,7 +797,7 @@ const ListItemComponent = ({
 };
 
 export const Thumbnail = React.memo(ThumbnailComponent);
-export const ListItem = React.memo(ListItemComponent);
+const ListItem = React.memo(ListItemComponent);
 
 const RowComponent = ({
   index,
@@ -717,6 +820,8 @@ const RowComponent = ({
   columnWidths,
   queueThumbnailRequest,
   onToggleRecursiveFolder,
+  groupBadgeInfo,
+  onAspectRatioLoaded,
 }: any) => {
   const { t } = useTranslation();
   const row = rows[index];
@@ -728,7 +833,9 @@ const RowComponent = ({
       queueThumbnailRequest(img.path);
     });
 
-    const cloudPaths = row.images.filter((img: ImageFile) => img.is_cloud_placeholder).map((img: ImageFile) => img.path);
+    const cloudPaths = row.images
+      .filter((img: ImageFile) => img.is_cloud_placeholder)
+      .map((img: ImageFile) => img.path);
     if (cloudPaths.length === 0) return;
 
     const interval = setInterval(() => {
@@ -801,52 +908,80 @@ const RowComponent = ({
         width: isListView ? '100%' : 'auto',
         display: 'flex',
         gap: gap,
+        paddingLeft: isListView ? '8px' : '0px',
+        paddingRight: isListView ? '8px' : '0px',
+        boxSizing: 'border-box',
       }}
     >
-      {row.images.map((imageFile: ImageFile) => (
-        <div
-          key={imageFile.path}
-          style={{
-            width: isListView ? '100%' : itemWidth,
-            height: itemHeight,
-          }}
-        >
-          {isListView ? (
-            <ListItem
-              isActive={activePath === imageFile.path}
-              isSelected={multiSelectedSet.has(imageFile.path)}
-              onContextMenu={onContextMenu}
-              onImageClick={onImageClick}
-              onImageDoubleClick={onImageDoubleClick}
-              onLoad={onImageLoad}
-              path={imageFile.path}
-              rating={imageRatings?.[imageFile.path] || 0}
-              tags={imageFile.tags}
-              exif={imageFile.exif}
-              aspectRatio={thumbnailAspectRatio}
-              modified={imageFile.modified}
-              columnWidths={columnWidths}
-              isCloudPlaceholder={imageFile.is_cloud_placeholder}
-            />
-          ) : (
-            <Thumbnail
-              isActive={activePath === imageFile.path}
-              isSelected={multiSelectedSet.has(imageFile.path)}
-              onContextMenu={onContextMenu}
-              onImageClick={onImageClick}
-              onImageDoubleClick={onImageDoubleClick}
-              onLoad={onImageLoad}
-              path={imageFile.path}
-              rating={imageRatings?.[imageFile.path] || 0}
-              tags={imageFile.tags}
-              exif={imageFile.exif}
-              isEdited={imageFile.is_edited}
-              aspectRatio={thumbnailAspectRatio}
-              isCloudPlaceholder={imageFile.is_cloud_placeholder}
-            />
-          )}
-        </div>
-      ))}
+      {row.images.map((imageFile: ImageFile, imageIndex: number) => {
+        let isPrevSelected = false;
+        let isNextSelected = false;
+
+        if (isListView) {
+          const prevRow = index > 0 ? rows[index - 1] : null;
+          const nextRow = index < rows.length - 1 ? rows[index + 1] : null;
+
+          if (prevRow && prevRow.type === 'images' && prevRow.images.length > 0) {
+            isPrevSelected = multiSelectedSet.has(prevRow.images[0].path);
+          }
+          if (nextRow && nextRow.type === 'images' && nextRow.images.length > 0) {
+            isNextSelected = multiSelectedSet.has(nextRow.images[0].path);
+          }
+        }
+
+        const currentItemWidth = row.justifiedWidths ? row.justifiedWidths[imageIndex] : itemWidth;
+
+        return (
+          <div
+            key={imageFile.path}
+            style={{
+              width: isListView ? '100%' : currentItemWidth,
+              height: isListView ? itemHeight : row.rowHeight || itemHeight,
+            }}
+          >
+            {isListView ? (
+              <ListItem
+                isActive={activePath === imageFile.path}
+                isSelected={multiSelectedSet.has(imageFile.path)}
+                onContextMenu={onContextMenu}
+                onImageClick={onImageClick}
+                onImageDoubleClick={onImageDoubleClick}
+                onLoad={onImageLoad}
+                path={imageFile.path}
+                rating={imageRatings?.[imageFile.path] || 0}
+                flag={imageFile.flag}
+                tags={imageFile.tags}
+                exif={imageFile.exif}
+                aspectRatio={thumbnailAspectRatio}
+                modified={imageFile.modified}
+                columnWidths={columnWidths}
+                isCloudPlaceholder={imageFile.is_cloud_placeholder}
+                isPrevSelected={isPrevSelected}
+                isNextSelected={isNextSelected}
+              />
+            ) : (
+              <Thumbnail
+                isActive={activePath === imageFile.path}
+                isSelected={multiSelectedSet.has(imageFile.path)}
+                onContextMenu={onContextMenu}
+                onImageClick={onImageClick}
+                onImageDoubleClick={onImageDoubleClick}
+                onLoad={onImageLoad}
+                path={imageFile.path}
+                rating={imageRatings?.[imageFile.path] || 0}
+                flag={imageFile.flag}
+                tags={imageFile.tags}
+                exif={imageFile.exif}
+                isEdited={imageFile.is_edited}
+                aspectRatio={thumbnailAspectRatio}
+                isCloudPlaceholder={imageFile.is_cloud_placeholder}
+                groupBadgeLabel={imageFile.group_id && groupBadgeInfo?.get(imageFile.group_id)?.label}
+                onAspectRatioLoaded={onAspectRatioLoaded}
+              />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 };

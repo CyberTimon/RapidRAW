@@ -102,6 +102,30 @@ pub fn load_base_image_from_bytes(
         bytes,
     );
 
+    if is_raw_file(path_for_ext_check)
+        && !use_fast_raw_dev
+        && settings.use_apple_raw9.unwrap_or(false)
+    {
+        if let Some((tracker, generation)) = &cancel_token
+            && tracker.load(Ordering::SeqCst) != *generation
+        {
+            return Err(anyhow!("Load cancelled"));
+        }
+
+        match crate::apple_raw::develop_raw9(
+            bytes,
+            path_for_ext_check,
+            &crate::apple_raw::Raw9Options::for_loading(),
+        ) {
+            Ok(image) => return Ok(image),
+            Err(e) => log::warn!(
+                "Apple RAW 9 unavailable for '{}', falling back to rawler: {}",
+                path_for_ext_check,
+                e
+            ),
+        }
+    }
+
     if is_raw_file(path_for_ext_check) {
         match panic::catch_unwind(move || {
             crate::raw_processing::develop_raw_image(
@@ -141,7 +165,7 @@ pub fn load_base_image_from_bytes(
                     path_for_ext_check,
                     classified
                 );
-                if let Some(preview) = embedded_preview_fallback(bytes, path_for_ext_check) {
+                if let Some(preview) = safe_embedded_preview_fallback(bytes, path_for_ext_check) {
                     log::warn!(
                         "Using embedded preview fallback for '{}' ({}x{})",
                         path_for_ext_check,
@@ -149,31 +173,22 @@ pub fn load_base_image_from_bytes(
                         preview.height()
                     );
 
-                    let mut linear_preview = apply_srgb_to_linear(preview);
-                    match &mut linear_preview {
-                        image::DynamicImage::ImageRgb32F(img) => {
-                            for p in img.pixels_mut() {
-                                p[0] *= 0.4;
-                                p[1] *= 0.4;
-                                p[2] *= 0.4;
-                            }
-                        }
-                        image::DynamicImage::ImageRgba32F(img) => {
-                            for p in img.pixels_mut() {
-                                p[0] *= 0.4;
-                                p[1] *= 0.4;
-                                p[2] *= 0.4;
-                            }
-                        }
-                        _ => {}
-                    }
-
-                    return Ok(linear_preview);
+                    return Ok(linearize_embedded_preview(preview));
                 }
                 Err(classified)
             }
             Err(_) => {
                 log::error!("Panic while processing RAW file: {}", path_for_ext_check);
+                if let Some(preview) = safe_embedded_preview_fallback(bytes, path_for_ext_check) {
+                    log::warn!(
+                        "Using embedded preview fallback for '{}' after RAW decoder panic ({}x{})",
+                        path_for_ext_check,
+                        preview.width(),
+                        preview.height()
+                    );
+
+                    return Ok(linearize_embedded_preview(preview));
+                }
                 Err(anyhow!(
                     "Failed to process RAW file: {}",
                     path_for_ext_check
@@ -311,14 +326,9 @@ fn largest_tiff_jpeg_preview(buf: &[u8]) -> Option<DynamicImage> {
     None
 }
 
-fn embedded_preview_fallback(bytes: &[u8], path: &str) -> Option<DynamicImage> {
-    let img = match largest_tiff_jpeg_preview(bytes) {
-        Some(img) => img,
-        None => rawler::analyze::extract_preview_pixels(
-            path,
-            &rawler::decoders::RawDecodeParams::default(),
-        )
-        .ok()?,
+fn embedded_preview_fallback(bytes: &[u8]) -> Option<DynamicImage> {
+    let Some(img) = largest_tiff_jpeg_preview(bytes) else {
+        return crate::raw_processing::extract_embedded_preview(bytes);
     };
 
     let orientation = ExifReader::new()
@@ -334,6 +344,27 @@ fn embedded_preview_fallback(bytes: &[u8], path: &str) -> Option<DynamicImage> {
         Some(o) if o > 1 => apply_orientation(img, Orientation::from_u16(o as u16)),
         _ => img,
     })
+}
+
+pub fn safe_embedded_preview_fallback(bytes: &[u8], path: &str) -> Option<DynamicImage> {
+    match panic::catch_unwind(panic::AssertUnwindSafe(|| embedded_preview_fallback(bytes))) {
+        Ok(preview) => preview,
+        Err(_) => {
+            log::warn!("Embedded RAW preview extraction panicked for '{}'", path);
+            None
+        }
+    }
+}
+
+fn linearize_embedded_preview(preview: DynamicImage) -> DynamicImage {
+    let preview = DynamicImage::ImageRgb32F(preview.to_rgb32f());
+    let mut linear_preview = apply_srgb_to_linear(preview).into_rgb32f();
+    for pixel in linear_preview.pixels_mut() {
+        pixel[0] *= 0.4;
+        pixel[1] *= 0.4;
+        pixel[2] *= 0.4;
+    }
+    DynamicImage::ImageRgb32F(linear_preview)
 }
 
 pub fn load_image_with_orientation(
@@ -552,49 +583,75 @@ pub fn composite_patches_on_image(
     match &mut composited_image {
         DynamicImage::ImageRgb32F(img_buf) => {
             for patch in decoded_patches {
+                let mask_raw = patch.mask.as_raw();
+                let color_raw = patch.color.as_raw();
+                let patch_w = patch.mask.width() as usize;
+
                 if let (Some(ox), Some(oy)) = (patch.offset_x, patch.offset_y) {
                     let max_x = (ox + patch.mask.width()).min(base_w);
                     let max_y = (oy + patch.mask.height()).min(base_h);
 
-                    for y in oy..max_y {
-                        let py = y - oy;
-                        for x in ox..max_x {
-                            let px = x - ox;
-                            let mask_value = patch.mask.get_pixel(px, py)[0];
-                            if mask_value > 0 {
-                                let patch_pixel = patch.color.get_pixel(px, py);
-                                let (pr, pg, pb) = get_color(
-                                    &patch,
-                                    patch_pixel[0],
-                                    patch_pixel[1],
-                                    patch_pixel[2],
-                                );
+                    let crop_w = max_x.saturating_sub(ox) as usize;
+                    let crop_h = max_y.saturating_sub(oy) as usize;
 
-                                let alpha = mask_value as f32 / 255.0;
-                                let one_minus_alpha = 1.0 - alpha;
-
-                                let base_px = img_buf.get_pixel_mut(x, y);
-                                base_px[0] = pr * alpha + base_px[0] * one_minus_alpha;
-                                base_px[1] = pg * alpha + base_px[1] * one_minus_alpha;
-                                base_px[2] = pb * alpha + base_px[2] * one_minus_alpha;
-                            }
-                        }
+                    if crop_w == 0 || crop_h == 0 {
+                        continue;
                     }
+
+                    let base_w_usize = base_w as usize;
+                    let ox_usize = ox as usize;
+                    let oy_usize = oy as usize;
+
+                    img_buf
+                        .par_chunks_mut(base_w_usize * 3)
+                        .enumerate()
+                        .skip(oy_usize)
+                        .take(crop_h)
+                        .for_each(|(y, row)| {
+                            let py = y - oy_usize;
+                            let patch_row_start = py * patch_w;
+
+                            for x in ox_usize..(ox_usize + crop_w) {
+                                let px = x - ox_usize;
+                                let mask_idx = patch_row_start + px;
+                                let mask_value = mask_raw[mask_idx];
+
+                                if mask_value > 0 {
+                                    let color_idx = mask_idx * 3;
+                                    let pr_u8 = color_raw[color_idx];
+                                    let pg_u8 = color_raw[color_idx + 1];
+                                    let pb_u8 = color_raw[color_idx + 2];
+
+                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+
+                                    let alpha = mask_value as f32 / 255.0;
+                                    let one_minus_alpha = 1.0 - alpha;
+
+                                    let base_idx = x * 3;
+                                    row[base_idx] = pr * alpha + row[base_idx] * one_minus_alpha;
+                                    row[base_idx + 1] =
+                                        pg * alpha + row[base_idx + 1] * one_minus_alpha;
+                                    row[base_idx + 2] =
+                                        pb * alpha + row[base_idx + 2] * one_minus_alpha;
+                                }
+                            }
+                        });
                 } else {
                     img_buf
                         .par_chunks_mut((base_w * 3) as usize)
                         .enumerate()
                         .for_each(|(y, row)| {
+                            let patch_row_start = y * patch_w;
                             for x in 0..base_w as usize {
-                                let mask_value = patch.mask.get_pixel(x as u32, y as u32)[0];
+                                let mask_idx = patch_row_start + x;
+                                let mask_value = mask_raw[mask_idx];
                                 if mask_value > 0 {
-                                    let patch_pixel = patch.color.get_pixel(x as u32, y as u32);
-                                    let (pr, pg, pb) = get_color(
-                                        &patch,
-                                        patch_pixel[0],
-                                        patch_pixel[1],
-                                        patch_pixel[2],
-                                    );
+                                    let color_idx = mask_idx * 3;
+                                    let pr_u8 = color_raw[color_idx];
+                                    let pg_u8 = color_raw[color_idx + 1];
+                                    let pb_u8 = color_raw[color_idx + 2];
+
+                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
 
                                     let alpha = mask_value as f32 / 255.0;
                                     let one_minus_alpha = 1.0 - alpha;
@@ -610,49 +667,74 @@ pub fn composite_patches_on_image(
         }
         DynamicImage::ImageRgba32F(img_buf) => {
             for patch in decoded_patches {
+                let mask_raw = patch.mask.as_raw();
+                let color_raw = patch.color.as_raw();
+                let patch_w = patch.mask.width() as usize;
+
                 if let (Some(ox), Some(oy)) = (patch.offset_x, patch.offset_y) {
                     let max_x = (ox + patch.mask.width()).min(base_w);
                     let max_y = (oy + patch.mask.height()).min(base_h);
 
-                    for y in oy..max_y {
-                        let py = y - oy;
-                        for x in ox..max_x {
-                            let px = x - ox;
-                            let mask_value = patch.mask.get_pixel(px, py)[0];
-                            if mask_value > 0 {
-                                let patch_pixel = patch.color.get_pixel(px, py);
-                                let (pr, pg, pb) = get_color(
-                                    &patch,
-                                    patch_pixel[0],
-                                    patch_pixel[1],
-                                    patch_pixel[2],
-                                );
+                    let crop_w = max_x.saturating_sub(ox) as usize;
+                    let crop_h = max_y.saturating_sub(oy) as usize;
 
-                                let alpha = mask_value as f32 / 255.0;
-                                let one_minus_alpha = 1.0 - alpha;
-
-                                let base_px = img_buf.get_pixel_mut(x, y);
-                                base_px[0] = pr * alpha + base_px[0] * one_minus_alpha;
-                                base_px[1] = pg * alpha + base_px[1] * one_minus_alpha;
-                                base_px[2] = pb * alpha + base_px[2] * one_minus_alpha;
-                            }
-                        }
+                    if crop_w == 0 || crop_h == 0 {
+                        continue;
                     }
+
+                    let base_w_usize = base_w as usize;
+                    let ox_usize = ox as usize;
+                    let oy_usize = oy as usize;
+
+                    img_buf
+                        .par_chunks_mut(base_w_usize * 4)
+                        .enumerate()
+                        .skip(oy_usize)
+                        .take(crop_h)
+                        .for_each(|(y, row)| {
+                            let py = y - oy_usize;
+                            let patch_row_start = py * patch_w;
+
+                            for x in ox_usize..(ox_usize + crop_w) {
+                                let px = x - ox_usize;
+                                let mask_idx = patch_row_start + px;
+                                let mask_value = mask_raw[mask_idx];
+
+                                if mask_value > 0 {
+                                    let color_idx = mask_idx * 3;
+                                    let pr_u8 = color_raw[color_idx];
+                                    let pg_u8 = color_raw[color_idx + 1];
+                                    let pb_u8 = color_raw[color_idx + 2];
+
+                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+                                    let alpha = mask_value as f32 / 255.0;
+                                    let one_minus_alpha = 1.0 - alpha;
+
+                                    let base_idx = x * 4;
+                                    row[base_idx] = pr * alpha + row[base_idx] * one_minus_alpha;
+                                    row[base_idx + 1] =
+                                        pg * alpha + row[base_idx + 1] * one_minus_alpha;
+                                    row[base_idx + 2] =
+                                        pb * alpha + row[base_idx + 2] * one_minus_alpha;
+                                }
+                            }
+                        });
                 } else {
                     img_buf
                         .par_chunks_mut((base_w * 4) as usize)
                         .enumerate()
                         .for_each(|(y, row)| {
+                            let patch_row_start = y * patch_w;
                             for x in 0..base_w as usize {
-                                let mask_value = patch.mask.get_pixel(x as u32, y as u32)[0];
+                                let mask_idx = patch_row_start + x;
+                                let mask_value = mask_raw[mask_idx];
                                 if mask_value > 0 {
-                                    let patch_pixel = patch.color.get_pixel(x as u32, y as u32);
-                                    let (pr, pg, pb) = get_color(
-                                        &patch,
-                                        patch_pixel[0],
-                                        patch_pixel[1],
-                                        patch_pixel[2],
-                                    );
+                                    let color_idx = mask_idx * 3;
+                                    let pr_u8 = color_raw[color_idx];
+                                    let pg_u8 = color_raw[color_idx + 1];
+                                    let pb_u8 = color_raw[color_idx + 2];
+
+                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
 
                                     let alpha = mask_value as f32 / 255.0;
                                     let one_minus_alpha = 1.0 - alpha;
@@ -669,46 +751,83 @@ pub fn composite_patches_on_image(
         _ => {
             let mut rgba32_img = composited_image.to_rgba32f();
             for patch in decoded_patches {
+                let mask_raw = patch.mask.as_raw();
+                let color_raw = patch.color.as_raw();
+                let patch_w = patch.mask.width() as usize;
+
                 if let (Some(ox), Some(oy)) = (patch.offset_x, patch.offset_y) {
                     let max_x = (ox + patch.mask.width()).min(base_w);
                     let max_y = (oy + patch.mask.height()).min(base_h);
-                    for y in oy..max_y {
-                        let py = y - oy;
-                        for x in ox..max_x {
-                            let px = x - ox;
-                            let mask_val = patch.mask.get_pixel(px, py)[0];
-                            if mask_val > 0 {
-                                let patch_px = patch.color.get_pixel(px, py);
-                                let (pr, pg, pb) =
-                                    get_color(&patch, patch_px[0], patch_px[1], patch_px[2]);
 
-                                let alpha = mask_val as f32 / 255.0;
-                                let one_minus_alpha = 1.0 - alpha;
-                                let base_px = rgba32_img.get_pixel_mut(x, y);
-                                base_px[0] = pr * alpha + base_px[0] * one_minus_alpha;
-                                base_px[1] = pg * alpha + base_px[1] * one_minus_alpha;
-                                base_px[2] = pb * alpha + base_px[2] * one_minus_alpha;
-                            }
-                        }
+                    let crop_w = max_x.saturating_sub(ox) as usize;
+                    let crop_h = max_y.saturating_sub(oy) as usize;
+
+                    if crop_w == 0 || crop_h == 0 {
+                        continue;
                     }
+
+                    let base_w_usize = base_w as usize;
+                    let ox_usize = ox as usize;
+                    let oy_usize = oy as usize;
+
+                    rgba32_img
+                        .par_chunks_mut(base_w_usize * 4)
+                        .enumerate()
+                        .skip(oy_usize)
+                        .take(crop_h)
+                        .for_each(|(y, row)| {
+                            let py = y - oy_usize;
+                            let patch_row_start = py * patch_w;
+
+                            for x in ox_usize..(ox_usize + crop_w) {
+                                let px = x - ox_usize;
+                                let mask_idx = patch_row_start + px;
+                                let mask_value = mask_raw[mask_idx];
+
+                                if mask_value > 0 {
+                                    let color_idx = mask_idx * 3;
+                                    let pr_u8 = color_raw[color_idx];
+                                    let pg_u8 = color_raw[color_idx + 1];
+                                    let pb_u8 = color_raw[color_idx + 2];
+
+                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+                                    let alpha = mask_value as f32 / 255.0;
+                                    let one_minus_alpha = 1.0 - alpha;
+
+                                    let base_idx = x * 4;
+                                    row[base_idx] = pr * alpha + row[base_idx] * one_minus_alpha;
+                                    row[base_idx + 1] =
+                                        pg * alpha + row[base_idx + 1] * one_minus_alpha;
+                                    row[base_idx + 2] =
+                                        pb * alpha + row[base_idx + 2] * one_minus_alpha;
+                                }
+                            }
+                        });
                 } else {
-                    for y in 0..base_h {
-                        for x in 0..base_w {
-                            let mask_val = patch.mask.get_pixel(x, y)[0];
-                            if mask_val > 0 {
-                                let patch_px = patch.color.get_pixel(x, y);
-                                let (pr, pg, pb) =
-                                    get_color(&patch, patch_px[0], patch_px[1], patch_px[2]);
+                    rgba32_img
+                        .par_chunks_mut((base_w * 4) as usize)
+                        .enumerate()
+                        .for_each(|(y, row)| {
+                            let patch_row_start = y * patch_w;
+                            for x in 0..base_w as usize {
+                                let mask_idx = patch_row_start + x;
+                                let mask_value = mask_raw[mask_idx];
+                                if mask_value > 0 {
+                                    let color_idx = mask_idx * 3;
+                                    let pr_u8 = color_raw[color_idx];
+                                    let pg_u8 = color_raw[color_idx + 1];
+                                    let pb_u8 = color_raw[color_idx + 2];
 
-                                let alpha = mask_val as f32 / 255.0;
-                                let one_minus_alpha = 1.0 - alpha;
-                                let base_px = rgba32_img.get_pixel_mut(x, y);
-                                base_px[0] = pr * alpha + base_px[0] * one_minus_alpha;
-                                base_px[1] = pg * alpha + base_px[1] * one_minus_alpha;
-                                base_px[2] = pb * alpha + base_px[2] * one_minus_alpha;
+                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+                                    let alpha = mask_value as f32 / 255.0;
+                                    let one_minus_alpha = 1.0 - alpha;
+
+                                    row[x * 4] = pr * alpha + row[x * 4] * one_minus_alpha;
+                                    row[x * 4 + 1] = pg * alpha + row[x * 4 + 1] * one_minus_alpha;
+                                    row[x * 4 + 2] = pb * alpha + row[x * 4 + 2] * one_minus_alpha;
+                                }
                             }
-                        }
-                    }
+                        });
                 }
             }
             composited_image = DynamicImage::ImageRgba32F(rgba32_img);
@@ -741,19 +860,56 @@ pub async fn load_image(
     let cancel_token = Some((generation_tracker.clone(), my_generation));
 
     {
-        *state.original_image.lock().unwrap() = None;
-        *state.cached_preview.lock().unwrap() = None;
-        *state.gpu_image_cache.lock().unwrap() = None;
-        *state.full_warped_cache.lock().unwrap() = None;
-        *state.full_transformed_cache.lock().unwrap() = None;
+        *state
+            .original_image
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
+        *state
+            .cached_preview
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
+        *state
+            .gpu_image_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
+        *state
+            .full_warped_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
+        *state
+            .full_transformed_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
+        *state
+            .patched_warped_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
 
-        state.mask_cache.lock().unwrap().clear();
-        state.patch_cache.lock().unwrap().clear();
-        state.geometry_cache.lock().unwrap().clear();
+        state
+            .mask_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+        state
+            .patch_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+        state
+            .geometry_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
 
-        *state.denoise_result.lock().unwrap() = None;
-        *state.hdr_result.lock().unwrap() = None;
-        *state.panorama_result.lock().unwrap() = None;
+        *state
+            .denoise_result
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
+        *state.hdr_result.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *state
+            .panorama_result
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
     }
 
     let (source_path, sidecar_path) = parse_virtual_path(&path);

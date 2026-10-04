@@ -220,32 +220,43 @@ pub fn generate_tags_with_clip(
     }
 
     scored_tags.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-    let initial_tags: Vec<String> = scored_tags
-        .into_iter()
-        .take(max_tags)
-        .map(|(tag, _)| tag)
-        .collect();
+    let ranked_tags: Vec<String> = scored_tags.into_iter().map(|(tag, _)| tag).collect();
 
-    let mut final_tags_set: HashSet<String> = initial_tags.iter().cloned().collect();
+    let color_tags = if is_custom {
+        Vec::new()
+    } else {
+        extract_color_tags(image)
+    };
 
-    if !is_custom {
-        let color_tags = extract_color_tags(image);
-        for color_tag in color_tags {
-            final_tags_set.insert(color_tag);
+    Ok(limit_tags(&ranked_tags, !is_custom, color_tags, max_tags))
+}
+
+fn limit_tags(
+    ranked_tags: &[String],
+    add_parents: bool,
+    color_tags: Vec<String>,
+    max_tags: usize,
+) -> Vec<String> {
+    let mut final_tags: Vec<String> = Vec::new();
+    let mut add_tag = |tag: &str| {
+        if final_tags.len() < max_tags && !final_tags.iter().any(|t| t == tag) {
+            final_tags.push(tag.to_string());
         }
+    };
 
-        for tag in &initial_tags {
-            if let Some(parents) = TAG_HIERARCHY.get(tag.as_str()) {
-                for &parent in parents {
-                    final_tags_set.insert(parent.to_string());
-                }
+    for tag in ranked_tags {
+        add_tag(tag);
+        if add_parents && let Some(parents) = TAG_HIERARCHY.get(tag.as_str()) {
+            for parent in parents {
+                add_tag(parent);
             }
         }
     }
+    for color_tag in &color_tags {
+        add_tag(color_tag);
+    }
 
-    let final_tags = final_tags_set.into_iter().collect();
-
-    Ok(final_tags)
+    final_tags
 }
 
 #[tauri::command]
@@ -415,9 +426,10 @@ pub async fn start_background_indexing(
 
 fn modify_tags_for_path(
     path_str: &str,
+    app_handle: &AppHandle,
     modify_fn: impl Fn(&mut Vec<String>),
 ) -> Result<(), String> {
-    let (_, sidecar_path) = parse_virtual_path(path_str);
+    let (source_path, sidecar_path) = parse_virtual_path(path_str);
 
     let mut metadata = crate::exif_processing::load_sidecar(&sidecar_path);
 
@@ -434,14 +446,27 @@ fn modify_tags_for_path(
     }
 
     let json_string = serde_json::to_string_pretty(&metadata).map_err(|e| e.to_string())?;
-    fs::write(sidecar_path, json_string).map_err(|e| e.to_string())
+    fs::write(&sidecar_path, json_string).map_err(|e| e.to_string())?;
+
+    if let Ok(settings) = crate::load_settings(app_handle.clone())
+        && settings.enable_xmp_sync.unwrap_or(false)
+    {
+        let create_if_missing = settings.create_xmp_if_missing.unwrap_or(false);
+        file_management::sync_metadata_to_xmp(&source_path, &metadata, create_if_missing);
+    }
+
+    Ok(())
 }
 
 #[tauri::command]
-pub fn add_tag_for_paths(paths: Vec<String>, tag: String) -> Result<(), String> {
+pub fn add_tag_for_paths(
+    paths: Vec<String>,
+    tag: String,
+    app_handle: AppHandle,
+) -> Result<(), String> {
     paths.par_iter().for_each(|path| {
         let tag_clone = tag.clone();
-        if let Err(e) = modify_tags_for_path(path, |tags| {
+        if let Err(e) = modify_tags_for_path(path, &app_handle, |tags| {
             if !tags.contains(&tag_clone) {
                 tags.push(tag_clone.clone());
             }
@@ -453,10 +478,14 @@ pub fn add_tag_for_paths(paths: Vec<String>, tag: String) -> Result<(), String> 
 }
 
 #[tauri::command]
-pub fn remove_tag_for_paths(paths: Vec<String>, tag: String) -> Result<(), String> {
+pub fn remove_tag_for_paths(
+    paths: Vec<String>,
+    tag: String,
+    app_handle: AppHandle,
+) -> Result<(), String> {
     paths.par_iter().for_each(|path| {
         let tag_clone = tag.clone();
-        if let Err(e) = modify_tags_for_path(path, |tags| {
+        if let Err(e) = modify_tags_for_path(path, &app_handle, |tags| {
             tags.retain(|t| t != &tag_clone);
         }) {
             eprintln!("Failed to remove tag from {}: {}", path, e);
@@ -465,11 +494,47 @@ pub fn remove_tag_for_paths(paths: Vec<String>, tag: String) -> Result<(), Strin
     Ok(())
 }
 
+fn rrdata_source_path(rrdata: &Path) -> Option<PathBuf> {
+    let name = rrdata.file_name()?.to_str()?;
+    let base = name.strip_suffix(".rrdata")?;
+
+    let source_filename = if base.len() >= 7 && base.as_bytes()[base.len() - 7] == b'.' {
+        let id = &base[base.len() - 6..];
+        if id.chars().all(|c| c.is_ascii_hexdigit()) {
+            &base[..base.len() - 7]
+        } else {
+            base
+        }
+    } else {
+        base
+    };
+
+    Some(rrdata.with_file_name(source_filename))
+}
+
+fn sync_xmp_for_rrdata(
+    rrdata_path: &Path,
+    metadata: &ImageMetadata,
+    enable_xmp_sync: bool,
+    create_xmp_if_missing: bool,
+) {
+    if !enable_xmp_sync {
+        return;
+    }
+    if let Some(source_path) = rrdata_source_path(rrdata_path) {
+        file_management::sync_metadata_to_xmp(&source_path, metadata, create_xmp_if_missing);
+    }
+}
+
 #[tauri::command]
-pub fn clear_ai_tags(root_path: String) -> Result<usize, String> {
+pub fn clear_ai_tags(root_path: String, app_handle: AppHandle) -> Result<usize, String> {
     if !Path::new(&root_path).exists() {
         return Err(format!("Root path does not exist: {}", root_path));
     }
+
+    let settings = crate::load_settings(app_handle.clone()).unwrap_or_default();
+    let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
+    let create_xmp_if_missing = settings.create_xmp_if_missing.unwrap_or(false);
 
     let mut updated_count = 0;
     let walker = WalkDir::new(root_path).into_iter();
@@ -496,6 +561,7 @@ pub fn clear_ai_tags(root_path: String) -> Result<usize, String> {
                     && fs::write(path, json_string).is_ok()
                 {
                     updated_count += 1;
+                    sync_xmp_for_rrdata(path, &metadata, enable_xmp_sync, create_xmp_if_missing);
                 }
             }
         }
@@ -504,10 +570,14 @@ pub fn clear_ai_tags(root_path: String) -> Result<usize, String> {
 }
 
 #[tauri::command]
-pub fn clear_all_tags(root_path: String) -> Result<usize, String> {
+pub fn clear_all_tags(root_path: String, app_handle: AppHandle) -> Result<usize, String> {
     if !Path::new(&root_path).exists() {
         return Err(format!("Root path does not exist: {}", root_path));
     }
+
+    let settings = crate::load_settings(app_handle.clone()).unwrap_or_default();
+    let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
+    let create_xmp_if_missing = settings.create_xmp_if_missing.unwrap_or(false);
 
     let mut updated_count = 0;
     let walker = WalkDir::new(root_path).into_iter();
@@ -532,6 +602,7 @@ pub fn clear_all_tags(root_path: String) -> Result<usize, String> {
                     && fs::write(path, json_string).is_ok()
                 {
                     updated_count += 1;
+                    sync_xmp_for_rrdata(path, &metadata, enable_xmp_sync, create_xmp_if_missing);
                 }
             }
         }

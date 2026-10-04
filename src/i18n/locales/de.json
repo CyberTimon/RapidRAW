@@ -2,8 +2,8 @@
   "adjustments": {
     "basic": {
       "blacks": "Schwarz",
+      "brightness": "Helligkeit",
       "contrast": "Kontrast",
-      "evShift": "EV-Korrektur",
       "exposure": "Belichtung",
       "highlights": "Lichter",
       "mappers": {
@@ -111,12 +111,19 @@
       "threshold": "Schwellenwert"
     },
     "effects": {
-      "amount": "Betrag",
+      "amount": "Stärke",
+      "bokehCircular": "Kreisförmig",
+      "bokehHexagonal": "Sechseckig",
+      "bokehOctagonal": "Achteckig",
+      "bokehRing": "Blase (Ring)",
+      "bokehShape": "Bokeh-Form",
       "creative": "Kreativ",
       "feather": "Weiche Kante",
       "glow": "Glühen",
       "grain": "Körnung",
       "halation": "Lichthof",
+      "lensBlur": "Objektivunschärfe",
+      "lensDiffusion": "Streuung",
       "lightFlares": "Blendenflecke",
       "lut": "LUT",
       "midpoint": "Mittelpunkt",
@@ -171,6 +178,7 @@
     },
     "editor": {
       "autoAdjust": "Bild autom. anpassen",
+      "autoLensCorrection": "Autom. Objektivkorrektur",
       "cancel": "Abbrechen",
       "colorLabel": "Farbmarkierung",
       "confirmReset": "Zurücksetzen bestätigen",
@@ -180,6 +188,9 @@
       "denoise": "Bild entrauschen",
       "editImage": "Bild bearbeiten",
       "exportImage": "Bild exportieren",
+      "flag": "Markierung",
+      "flagPick": "Ausgewählt",
+      "flagReject": "Abgelehnt",
       "frameImage": "Bild rahmen",
       "mergeHdr": "Zu HDR zusammenfügen",
       "noLabel": "Keine Markierung",
@@ -193,7 +204,8 @@
       "resetAdjustments": "Einstellungen zurücksetzen",
       "stitchPanorama": "Panorama zusammenfügen",
       "tagging": "Tagging",
-      "undo": "Rückgängig"
+      "undo": "Rückgängig",
+      "unflagged": "Nicht markiert"
     },
     "folders": {
       "changeIcon": "Symbol ändern",
@@ -216,7 +228,12 @@
     "library": {
       "addCopiedToAlbum_one": "Kopiertes Bild zum Album hinzufügen",
       "addCopiedToAlbum_other": "{{count}} kopierte Bilder zum Album hinzufügen",
+      "deleteRejected": "Abgelehnte Bilder löschen",
       "refreshView": "Ansicht aktualisieren"
+    },
+    "merge": {
+      "focusStack": "Fokus-Stacking",
+      "title": "Zusammenfügen"
     },
     "tagging": {
       "addTagTooltip": "Tag hinzufügen",
@@ -229,6 +246,8 @@
       "addToAlbum": "Zu Album hinzufügen",
       "autoAdjust_one": "Bild autom. anpassen",
       "autoAdjust_other": "Bilder autom. anpassen",
+      "autoLensCorrection_one": "Autom. Objektivkorrektur",
+      "autoLensCorrection_other": "Autom. Objektivkorrektur",
       "collage_one": "Bild rahmen",
       "collage_other": "Collage erstellen",
       "confirmDelete": "Löschen bestätigen",
@@ -282,8 +301,10 @@
     "adjustments": {
       "actions": {
         "copySectionSettings": "{{section}}-Einstellungen kopieren",
+        "customizePanels": "Panels anpassen",
         "pasteLabel": "{{section}}-Einstellungen einfügen",
         "pasteSettings": "Einstellungen einfügen",
+        "resetPanelLayout": "Auf Standard zurücksetzen",
         "resetSectionSettings": "{{section}}-Einstellungen zurücksetzen"
       },
       "sections": {
@@ -296,7 +317,9 @@
       "title": "Anpassungen",
       "tooltips": {
         "autoAdjust": "Bild autom. anpassen",
+        "hideFromPanel": "Im Panel ausblenden",
         "resetAdjustments": "Anpassungen zurücksetzen",
+        "showInPanel": "Im Panel anzeigen",
         "toggleAnalytics": "Analyseanzeige umschalten"
       }
     },
@@ -352,30 +375,51 @@
       "dropzoneText": "Hier ablegen, um eine neue Bearbeitung zu erstellen",
       "editSettingsTitle": "Bearbeitungseinstellungen",
       "editsTitle": "Bearbeitungen",
+      "generatingDepthMap": "KI-Tiefenkarte wird berechnet...",
       "generativeEditTitle": "Generative Bearbeitung",
       "inpaintingTitle": "Reparieren",
+      "liquify": {
+        "mode": "Verflüssigen-Modus",
+        "modes": {
+          "expand": "Aufblasen",
+          "pinch": "Zusammenziehen",
+          "push": "Verschieben",
+          "twirl": "Strudel"
+        }
+      },
       "manualCleanupTitle": "Manuelle Bereinigung",
       "noImageSelected": "Kein Bild ausgewählt.",
       "params": {
         "feather": "Weiche Kante",
-        "grow": "Erweitern"
+        "grow": "Erweitern",
+        "intensity": "Intensität",
+        "pressure": "Druck"
       },
       "patches": {
         "aiEdit": "KI-Bearbeitung {{count}}",
         "aiEdit_one": "KI-Bearbeitung {{count}}",
         "aiEdit_other": "KI-Bearbeitung {{count}}",
         "clone": "Klonen {{count}}",
+        "clone_one": "Klonen {{count}}",
+        "clone_other": "Klonen {{count}}",
         "heal": "Reparieren {{count}}",
+        "heal_one": "Reparieren {{count}}",
+        "heal_other": "Reparieren {{count}}",
         "invertedName": "{{name}} umgekehrt",
+        "liquify": "Verflüssigen {{count}}",
+        "liquify_one": "Verflüssigen {{count}}",
+        "liquify_other": "Verflüssigen {{count}}",
         "quickErase": "Schnelles Löschen {{count}}",
         "quickErase_one": "Schnelles Löschen {{count}}",
-        "quickErase_other": "Schnelles Löschen {{count}}"
+        "quickErase_other": "Schnelles Löschen {{count}}",
+        "retouch": "Retusche {{count}}"
       },
       "resetInpaintingTooltip": "Reparieren zurücksetzen",
       "settings": {
         "aiModelDownloading": "KI-Modell wird heruntergeladen: ",
         "basicInpaintTooltipDisabled": "Generatives Backend nicht verfügbar. Einfaches Reparieren ist erforderlich.",
         "basicInpaintTooltipEnabled": "Einfaches Reparieren ist schneller, aber nicht generativ. Deaktivieren für Text-Prompt-KI.",
+        "cancelGeneration": "Generierung abbrechen",
         "componentPropertiesTitle": "{{name}}-Eigenschaften",
         "downloading": "Wird heruntergeladen: ",
         "fastInpaintDesc": "Auswahl basierend auf umliegenden Pixeln füllen.",
@@ -390,13 +434,17 @@
         "quickEraseDesc": "Auswahl füllen, um das Objekt zu entfernen.",
         "selectionPropertiesTitle": "Auswahleigenschaften",
         "useBasicInpaint": "Einfaches Reparieren verwenden"
-      }
+      },
+      "touchUpTitle": "Ausbessern"
     },
     "crop": {
       "aspectRatioHeading": "Seitenverhältnis",
       "custom": {
         "hPlaceholder": "H",
         "hTooltip": "Höhe",
+        "removeTooltip": "Gespeichertes Seitenverhältnis entfernen",
+        "saveTooltip": "Seitenverhältnis als Vorgabe speichern",
+        "savedTooltip": "Gespeichertes Seitenverhältnis {{ratio}}",
         "wPlaceholder": "B",
         "wTooltip": "Breite"
       },
@@ -414,6 +462,10 @@
         "armature": {
           "desc": "Harmonische Dreiecke",
           "name": "Dreiecke"
+        },
+        "center": {
+          "desc": "Mittellinien",
+          "name": "Mitte"
         },
         "diagonal": {
           "desc": "Diagonale Linien",
@@ -507,6 +559,19 @@
       "exporting": "Exportieren…",
       "savesTo": "Externe Bearbeitung — speichert in"
     },
+    "guided": {
+      "cancel": "Abbrechen",
+      "drawingActive": "Zeichnen aktiv",
+      "hint": "Zeichnen Sie entlang der Kanten in Ihrem Foto, die vertikal oder horizontal sein sollten.",
+      "linesStatus": "Aktive Hilfslinien",
+      "toast": {
+        "angleRejected": "Linienwinkel ist zu weit von horizontal oder vertikal entfernt",
+        "maxLines": "Maximal 2 vertikale und 2 horizontale Linien erlaubt"
+      }
+    },
+    "layout": {
+      "split": "Teilen"
+    },
     "masks": {
       "actions": {
         "addNewComponent": "Neue Komponente hinzufügen",
@@ -536,6 +601,8 @@
         "switchToSubtract": "Zu Subtrahieren wechseln"
       },
       "addNewMask": "Neue Maske hinzufügen",
+      "aiTitle": "KI-Auswahl",
+      "basicTitle": "Basis-Werkzeuge",
       "brush": {
         "brush": "Pinsel",
         "eraser": "Radierer",
@@ -544,7 +611,6 @@
         "size": "Pinselgröße"
       },
       "comingSoon": "Demnächst",
-      "createNewTitle": "Neue Maske erstellen",
       "depthRange": {
         "far": "Fern",
         "near": "Nah",
@@ -568,6 +634,7 @@
         "maskName_one": "Maske {{count}}",
         "maskName_other": "Maske {{count}}"
       },
+      "rangeTitle": "Bereiche & Global",
       "resetMaskingTooltip": "Maskierung zurücksetzen",
       "settings": {
         "aiModelDownloading": "KI-Modell wird heruntergeladen: ",
@@ -585,12 +652,12 @@
         "select": "Auswählen",
         "selectPresetTooltip": "Eine Vorgabe zum Anwenden auswählen"
       },
+      "toggleAnalyticsInAdjustments": "Analyseanzeige im Anpassungen-Panel umschalten",
       "toggleAnalyticsTooltip": "Analyseanzeige umschalten",
       "tooltips": {
         "addToCurrent": "{{name}} zur aktuellen Maske hinzufügen oder neu erstellen (Rechtsklick)",
         "createNew": "Neue {{name}}-Maske erstellen",
-        "selectNewSourcePoint": "{{modifier}} + Klicken, um einen neuen Quellpunkt auszuwählen",
-        "showMore": "Mehr Maskenarten anzeigen"
+        "selectNewSourcePoint": "{{modifier}} + Klicken, um einen neuen Quellpunkt auszuwählen"
       }
     },
     "metadata": {
@@ -701,10 +768,12 @@
         "info": "Info",
         "inpaint": "Reparieren",
         "masks": "Masken",
-        "presets": "Vorgaben"
+        "presets": "Vorgaben",
+        "tethering": "Tethering"
       }
     },
     "toolbar": {
+      "switchToVariant": "Switch to {{label}}",
       "tooltips": {
         "aperture": "Blende",
         "backToLibrary": "Zurück zur Bibliothek",
@@ -727,12 +796,32 @@
       "preserveTimestamps": "Dateizeitstempel aus EXIF-Aufnahmedatum setzen",
       "title": "Exporteinstellungen"
     },
+    "border": {
+      "addBorder": "Rahmen hinzufügen",
+      "bases": {
+        "eachEdge": "Jeweilige Kante",
+        "longEdge": "Lange Kante",
+        "shortEdge": "Kurze Kante"
+      },
+      "basis": "Basis der Stärke",
+      "color": "Rahmenfarbe",
+      "invalidPercent": "Geben Sie für beide eine Zahl zwischen 0 und 100 ein.",
+      "leftRight": "Links & Rechts",
+      "percent": "%",
+      "topBottom": "Oben & Unten"
+    },
     "bytes": {
       "bytes": "Bytes",
       "gb": "GB",
       "kb": "KB",
       "mb": "MB",
       "tb": "TB"
+    },
+    "destination": {
+      "customFolder": "Benutzerdefinierter Ordner",
+      "originalFolder": "Ursprungsordner des Bildes",
+      "subfolder": "Unterordner",
+      "subfolderPlaceholder": "z. B. final, WebP"
     },
     "dialog": {
       "saveEditedImageTitle": "Bearbeitetes Bild speichern",
@@ -742,7 +831,10 @@
     },
     "file": {
       "quality": "Qualität",
-      "qualityLossless": "Qualität (Verlustfrei)"
+      "qualityLossless": "Qualität (Verlustfrei)",
+      "tiffBitDepth": "TIFF-Bittiefe",
+      "tiffBitDepth16": "16 Bit",
+      "tiffBitDepth8": "8 Bit"
     },
     "labels": {
       "image": "Bild",
@@ -753,6 +845,14 @@
     "metadata": {
       "removeGps": "GPS-Daten entfernen",
       "saveWithMetadata": "Mit Metadaten speichern"
+    },
+    "pad": {
+      "aspectRatio": "Seitenverhältnis",
+      "backgroundColor": "Hintergrundfarbe",
+      "invalidRatio": "Geben Sie für Breite und Höhe eine positive Zahl ein.",
+      "padToAspectRatio": "Auf Seitenverhältnis erweitern",
+      "ratioHeight": "Höhe des Seitenverhältnisses",
+      "ratioWidth": "Breite des Seitenverhältnisses"
     },
     "resize": {
       "dontEnlarge": "Nicht vergrößern",
@@ -767,6 +867,7 @@
     },
     "sections": {
       "advanced": "Erweitert",
+      "destination": "Zielort",
       "fileNaming": "Dateibenennung",
       "fileSettings": "Dateieinstellungen",
       "imageSizing": "Bildgröße",
@@ -776,6 +877,7 @@
     "status": {
       "cancelExport": "Export abbrechen",
       "cancelled": "Export abgebrochen",
+      "cancelling": "Export wird abgebrochen…",
       "estimatedAverageSize": " ({{size}} Ø)",
       "estimatedSize": "Geschätzte Dateigröße: ~{{size}}",
       "estimatedTotalSize": "Geschätzte Gesamtgröße: ~{{size}}",
@@ -830,11 +932,42 @@
         "name": "Name (A-Z)"
       }
     },
+    "culling": {
+      "addTagPlaceholder": "Tag hinzufügen...",
+      "altCullingPreviewHighRes": "Culling-Vorschau in hoher Auflösung",
+      "altThumbnailLoading": "Miniaturansicht wird geladen",
+      "aperture": "Blende",
+      "cameraSettings": "Kameraeinstellungen",
+      "clickThumbnailsHint": "Klicken Sie auf Miniaturansichten in der rechten Seitenleiste, um sie zur Vergleichsansicht hinzuzufügen.",
+      "colorLabel": "Farbmarkierung",
+      "dimensions": "Abmessungen",
+      "editImage": "Bild bearbeiten",
+      "focalLength": "Brennweite",
+      "iso": "ISO",
+      "metadata": "Metadaten",
+      "noMetadataAvailable": "Keine Metadaten verfügbar",
+      "noTagsAdded": "Keine Tags hinzugefügt",
+      "none": "Keine",
+      "rateAndLabel": "Bewerten & Markieren",
+      "rating": "Bewertung",
+      "selectImagesToCompare": "Wählen Sie Bilder zum Vergleichen aus",
+      "shutterSpeed": "Verschlusszeit",
+      "syncZoomAndPan": "Zoom und Schwenken synchronisieren",
+      "tags": "Tags",
+      "toggleFit": "1:1 / Einpassen umschalten",
+      "vc": "VK"
+    },
     "filters": {
       "edited": {
         "all": "Alle Bilder",
         "editedOnly": "Nur bearbeitete",
         "uneditedOnly": "Nur unbearbeitete"
+      },
+      "flag": {
+        "all": "Alle Bilder",
+        "excludeRejected": "Abgelehnte ausblenden",
+        "picked": "Ausgewählt",
+        "rejected": "Abgelehnt"
       },
       "noMatch": "Keine Bilder gefunden, die Ihrem Filter entsprechen.",
       "rating": {
@@ -851,7 +984,6 @@
       "raw": {
         "all": "Alle Typen",
         "nonRawOnly": "Nur Nicht-RAW",
-        "preferRaw": "RAW bevorzugen",
         "rawOnly": "Nur RAW"
       }
     },
@@ -875,10 +1007,14 @@
         "modified": "Änderungsdatum",
         "name": "Alphabetisch"
       },
+      "sourcesTitle": "Quellen",
       "tooltips": {
         "clearSearch": "Suche löschen",
         "collapse": "Zuklappen",
         "expand": "Aufklappen",
+        "moreOptions": "Optionen",
+        "navBack": "Zurück",
+        "navForward": "Vorwärts",
         "sortFolders": "Ordner sortieren"
       }
     },
@@ -914,7 +1050,14 @@
         "filterByColorLabel": "Nach Farbmarkierung filtern",
         "filterByEdited": "Nach Bearbeitungsstatus filtern",
         "filterByFileType": "Nach Dateityp filtern",
+        "filterByFlag": "Nach Markierung filtern",
         "filterByRating": "Nach Bewertung filtern",
+        "groupEditedFiles": "Include edited files in groups",
+        "groupIgnoreMetadata": "Ignore mismatched EXIF dates",
+        "groupOff": "Off",
+        "groupPreferJpeg": "Prefer JPEG",
+        "groupPreferRaw": "Prefer RAW",
+        "groupRawJpeg": "Group RAW + JPEG",
         "metadataAlways": "Immer",
         "metadataHover": "Beim Darüberfahren",
         "metadataOff": "Aus",
@@ -941,11 +1084,21 @@
       "expandFolder": "Ordner aufklappen",
       "imagesCount_one": "1 Bild",
       "imagesCount_other": "{{count}} Bilder",
+      "rejected": "Abgelehnt",
       "tooltipAperture": "Blende",
       "tooltipFocalLength": "Brennweite",
       "tooltipIso": "ISO",
       "tooltipShutterSpeed": "Verschlusszeit",
       "tooltipVirtualCopy": "Virtuelle Kopie"
+    },
+    "reject": {
+      "deleteConfirm": "Abgelehnte löschen",
+      "deleteMessage_one": "Möchten Sie {{count}} abgelehntes Bild wirklich löschen? Es wird in den Papierkorb verschoben.",
+      "deleteMessage_other": "Möchten Sie {{count}} abgelehnte Bilder wirklich löschen? Sie werden in den Papierkorb verschoben.",
+      "deleteTitle": "Abgelehnte Bilder löschen",
+      "noneToDelete": "Es gibt keine abgelehnten Bilder zum Löschen.",
+      "virtualCopiesWarning_one": "{{count}} nicht abgelehnte virtuelle Kopie wird ebenfalls gelöscht, weil ihr Original abgelehnt ist.",
+      "virtualCopiesWarning_other": "{{count}} nicht abgelehnte virtuelle Kopien werden ebenfalls gelöscht, weil ihre Originale abgelehnt sind."
     },
     "search": {
       "noResults": "Keine Ergebnisse gefunden",
@@ -992,6 +1145,7 @@
     },
     "thumbnailFit": {
       "fillSquare": "Quadrat füllen",
+      "justified": "Mosaik",
       "originalRatio": "Original-Verhältnis"
     },
     "thumbnailSize": {
@@ -1017,11 +1171,13 @@
       "foreground": "Vordergrund",
       "heal": "Reparieren",
       "linear": "Linear",
+      "liquify": "Verflüssigen",
       "luminance": "Luminanz",
       "others": "Andere",
       "quickErase": "Schnelles Löschen",
       "quickEraser": "Schnell-Radierer",
       "radial": "Radial",
+      "retouch": "Retuschieren",
       "sky": "Himmel",
       "subject": "Motiv"
     }
@@ -1072,6 +1228,9 @@
       "confirm": "Bestätigen"
     },
     "copyPaste": {
+      "autoSyncDesc": "Wendet Anpassungen automatisch auf alle ausgewählten Bilder an.",
+      "autoSyncLabel": "Auto-Sync aktivieren",
+      "autoSyncTitle": "Anpassungen automatisch synchronisieren",
       "cancel": "Abbrechen",
       "descMerge": "Fügt Ihre kopierten Änderungen hinzu und lässt andere Einstellungen unberührt.",
       "descReplace": "Überschreibt alle ausgewählten Einstellungen und setzt den Rest auf Standardwerte zurück.",
@@ -1085,6 +1244,7 @@
         "curves": "Kurven",
         "exposureToneMapper": "Belichtung & Tonemapper",
         "grain": "Körnung",
+        "guidedPerspective": "Geführte Perspektive",
         "halationGlow": "Lichthof & Glühen",
         "hueShift": "Globaler Farbton-Shift",
         "lensCorrection": "Objektivkorrektur",
@@ -1122,7 +1282,7 @@
     "culling": {
       "actionDelete": "In den Papierkorb verschieben",
       "actionRateZero": "Bewertung auf 1 Stern setzen",
-      "actionReject": "Als abgelehnt markieren (Rote Markierung)",
+      "actionReject": "Als abgelehnt markieren",
       "applyButton_one": "Auf 1 Bild anwenden",
       "applyButton_other": "Auf {{count}} Bilder anwenden",
       "bestImage": "Bestes Bild",
@@ -1168,6 +1328,7 @@
       "methodAi": "NIND (KI - Am besten für RAW)",
       "methodBm3d": "BM3D (Traditionell - Alle Formate)",
       "methodLabel": "Methode",
+      "methodRaw9": "Apple RAW 9 (Neural Engine)",
       "openInEditor": "Im Editor öffnen",
       "original": "Original",
       "panZoomEnabled": "Schwenken & Zoomen aktiviert",
@@ -1179,6 +1340,23 @@
       "strengthLabel": "Stärke",
       "titleBatch": "Bilder entrauschen",
       "titleSingle": "Bild entrauschen"
+    },
+    "focusStack": {
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "depthMap": "Tiefenkarte",
+      "description": "Kombinieren Sie mehrere Bilder mit unterschiedlichen Fokusdistanzen zu einem einzigen, perfekt scharfen Bild.",
+      "descriptionWithCount_one": "Kombinieren Sie {{count}} Bild mit unterschiedlichen Fokusdistanzen zu einem einzigen, perfekt scharfen Bild.",
+      "descriptionWithCount_other": "Kombinieren Sie {{count}} Bilder mit unterschiedlichen Fokusdistanzen zu einem einzigen, perfekt scharfen Bild.",
+      "failed": "Fokus-Stacking fehlgeschlagen",
+      "initializing": "Wird initialisiert...",
+      "openInEditor": "Im Editor öffnen",
+      "result": "Ergebnis",
+      "save": "Speichern",
+      "savedSuccess": "Fokus-Stack erfolgreich gespeichert!",
+      "stacking": "Fokus wird gestapelt",
+      "start": "Start",
+      "title": "Fokus-Stacking"
     },
     "hdr": {
       "cancel": "Abbrechen",
@@ -1315,7 +1493,10 @@
       "cancel": "Abbrechen",
       "compareTooltip": "Halten zum Vergleichen",
       "distortion": "Verzerrung",
+      "geometry": "Geometrie",
+      "guided": "Geführte Perspektive",
       "horizontal": "Horizontal",
+      "manual": "Manuelle Transformation",
       "maskWarning": "Transformieren aktualisiert die Basisgeometrie. Masken können sich verschieben, KI-Masken müssen neu generiert werden.",
       "offset": "Versatz",
       "original": "Original",
@@ -1335,14 +1516,6 @@
     }
   },
   "settings": {
-    "adjustments": {
-      "chromaticAberration": "Chromatische Aberration",
-      "colorCalibration": "Farbkalibrierung",
-      "description": "Blenden Sie Bereiche aus, die Sie nicht oft verwenden, um das Panel zu vereinfachen. Ihre Einstellungen bleiben erhalten und werden weiterhin angewendet.",
-      "grain": "Körnung",
-      "noiseReduction": "Rauschreduzierung",
-      "title": "Sichtbarkeit von Anpassungen"
-    },
     "categories": {
       "general": "Allgemein",
       "processing": "Verarbeitung",
@@ -1362,6 +1535,9 @@
       "speed": "Geschwindigkeit",
       "title": "Maussteuerung",
       "zoom": "Zoom-Geschwindigkeitsfaktor",
+      "zoomClick": "Foto auf 100% zoomen",
+      "zoomClickDesc": "Foto im Editor bei Mausklick auf 100% zoomen",
+      "zoomClickInfo": "Klicken Sie auf das Foto, um sofort auf 100% (1:1 Pixel) zu zoomen, um Schärfe und Rauschen zu beurteilen. Wenn deaktiviert, wird beim Klicken stufenweise herangezoomt.",
       "zoomDesc": "Passen Sie an, wie schnell das Bild beim Scrollen oder Kneifen zoomt."
     },
     "data": {
@@ -1387,10 +1563,16 @@
         "confirmClearAll": "Alle Tags löschen",
         "confirmClearCache": "Cache löschen",
         "confirmDeleteAllEdits": "Alle Bearbeitungen löschen",
+        "confirmResetLayout": "Layout zurücksetzen",
+        "confirmResetLayoutTitle": "Arbeitsbereich-Layout zurücksetzen",
         "confirmTitle": "Löschen bestätigen",
+        "resetLayoutMessage": "Möchten Sie das Layout des Arbeitsbereichs wirklich zurücksetzen? Alle angedockten Panels, Breiten und Umschalter-Positionen werden auf ihre Standardwerte zurückgesetzt.",
         "sidecarMessage": "Sind Sie sicher, dass Sie alle Filialdateien löschen möchten?\n\nDies entfernt dauerhaft alle Ihre Bearbeitungen für alle Bilder in allen aktiven Stammordnern."
       },
       "noFolders": "Keine Ordner ausgewählt",
+      "resetLayoutButton": "Layout zurücksetzen",
+      "resetLayoutDesc": "Setzt Panel-Docks, seitliche Teiler, Höhen und Panel-Umschalter auf das Standard-Layout zurück.",
+      "resetLayoutTitle": "Arbeitsbereich-Layout zurücksetzen",
       "statuses": {
         "aiSuccess": "{{count}} Dateien aktualisiert. KI-Tags entfernt.",
         "aiSuccess_one": "{{count}} Datei aktualisiert. KI-Tags entfernt.",
@@ -1404,7 +1586,9 @@
         "clearingCache": "Miniaturbild-Cache löschen...",
         "deleting": "Filialdateien werden gelöscht, bitte warten...",
         "failedToGetPath": "Protokolldateipfad konnte nicht abgerufen werden.",
+        "layoutResetSuccess": "Layout des Arbeitsbereichs auf Standard zurückgesetzt.",
         "processing": "Wird verarbeitet...",
+        "resettingLayout": "Arbeitsbereich wird zurückgesetzt...",
         "sidecarSuccess": "{{count}} Filialdateien erfolgreich gelöscht.",
         "sidecarSuccess_one": "{{count}} Filialdatei erfolgreich gelöscht.",
         "sidecarSuccess_other": "{{count}} Filialdateien erfolgreich gelöscht."
@@ -1418,7 +1602,9 @@
       "displayEditIcon": "Bearbeitungssymbol anzeigen",
       "displayEditIconDesc": "Zeigt ein kleines Schieberegler-Symbol auf Miniaturbildern an, die bearbeitet wurden.",
       "enableFocusMode": "Fokusmodus aktivieren",
+      "enableNeutralGreyCanvas": "Neutralgrauen Hintergrund aktivieren",
       "enableOsTitlebar": "OS-Titelleiste aktivieren",
+      "enableToolFocusMode": "Werkzeug-Fokusmodus aktivieren",
       "enableXmpSync": "XMP-Sync aktivieren",
       "focusMode": "Fokusmodus",
       "focusModeDesc": "Hilft beim Fokussieren, indem andere Panels automatisch geschlossen werden, wenn Sie ein neues öffnen.",
@@ -1428,12 +1614,16 @@
       "fontDesc": "Ändern Sie die Schriftart der Anwendung.",
       "nativeTitlebar": "Native Titelleiste",
       "nativeTitlebarDesc": "Verwenden Sie die Standard-Fenstertitelleiste Ihres Systems anstelle der benutzerdefinierten von RapidRAW.",
+      "neutralGreyCanvas": "Neutralgraue Arbeitsfläche",
+      "neutralGreyCanvasDesc": "Verwenden Sie eine neutralgraue Arbeitsfläche für eine genauere Farb- und Belichtungskorrektur, ohne das App-Design zu ändern.",
       "poppins": "Poppins",
       "showImageCounts": "Bildanzahl anzeigen",
       "system": "Systemstandard",
       "theme": "Design",
       "themeDesc": "Ändern Sie das Aussehen und Gefühl der Anwendung.",
       "title": "Allgemeine Einstellungen",
+      "toolFocusMode": "Werkzeug-Fokusmodus",
+      "toolFocusModeDesc": "Klappt automatisch die anderen Werkzeuge eines Panels ein, wenn Sie eines aufklappen.",
       "xmpSync": "XMP-Metadaten-Sync",
       "xmpSyncDesc": "Synchronisieren Sie Bewertungen, Farbmarkierungen und Tags in Standard-XMP-Filialdateien für Kompatibilität mit anderen Foto-Editoren."
     },
@@ -1449,9 +1639,13 @@
         "color_label_yellow": "Farbmarkierung: Gelb",
         "copy_adjustments": "Ausgewählte Anpassungen kopieren",
         "copy_files": "Ausgewählte Datei(en) kopieren",
+        "copy_image_path": "Pfad des/der ausgewählten Bilder kopieren",
         "cycle_zoom": "Zoom durchwechseln (Einpassen, 2x Einpassen, 100%)",
+        "delete_rejected": "Abgelehnte Datei(en) löschen",
         "delete_selected": "Ausgewählte Datei(en) löschen",
+        "focus_search": "Suchfeld fokussieren",
         "open_image": "Ausgewähltes Bild öffnen",
+        "open_settings": "Einstellungen öffnen",
         "paste_adjustments": "Kopierte Anpassungen einfügen",
         "paste_files": "Datei(en) in aktuellen Ordner einfügen",
         "preview_next": "Nächstes Bild",
@@ -1470,15 +1664,22 @@
         "toggle_adjustments": "Anpassungen-Panel ein-/ausblenden",
         "toggle_ai": "KI-Panel ein-/ausblenden",
         "toggle_analytics": "Analyseanzeige ein-/ausblenden",
+        "toggle_bottom_panel": "Filmstreifen ein-/ausblenden",
         "toggle_crop": "Zuschnitt / Gerade ausrichten umschalten",
         "toggle_crop_panel": "Zuschneiden-Panel ein-/ausblenden",
         "toggle_export": "Exportieren-Panel ein-/ausblenden",
+        "toggle_folder_tree": "Ordnerstruktur-Panel ein-/ausblenden",
         "toggle_fullscreen": "Vollbild umschalten",
+        "toggle_left_panel": "Linkes Panel ein-/ausblenden",
         "toggle_library_exif": "EXIF-Überlagerung ein-/ausblenden",
         "toggle_masks": "Maskieren-Panel ein-/ausblenden",
         "toggle_metadata": "Metadaten-Panel ein-/ausblenden",
+        "toggle_pick": "Auswahlmarkierung umschalten",
         "toggle_presets": "Vorgaben-Panel ein-/ausblenden",
+        "toggle_reject": "Ablehnungsmarkierung umschalten",
+        "toggle_right_panel": "Rechtes Panel ein-/ausblenden",
         "undo": "Bearbeitung rückgängig machen",
+        "unflag": "Markierung entfernen",
         "zoom_100": "Auf 100% zoomen",
         "zoom_fit": "Auf Fenstergröße einpassen",
         "zoom_in": "Vergrößern",
@@ -1558,6 +1759,9 @@
         },
         "title": "Generative KI"
       },
+      "alwaysDecodeRaw": "RAW immer decodieren",
+      "alwaysDecodeRawDesc": "Erzwingt die vollständige RAW-Decodierung für Vorschaubilder, anstatt eingebettete JPEG-Vorschauen zu verwenden. Aktiviere diese Option, wenn sich die Vorschaubilder farblich oder im Kontrast vom geöffneten Bild unterscheiden.",
+      "alwaysDecodeRawLabel": "RAW für Vorschaubilder immer decodieren",
       "backend": "Verarbeitungs-Backend",
       "backendDesc": "Wählen Sie die Grafik-API. 'Auto' wird empfohlen. Kann Abstürze auf einigen Systemen beheben.",
       "backends": {
@@ -1582,12 +1786,16 @@
       "livePreviewQualityDesc": "Steuert die Auflösung beim Ziehen von Reglern. Niedrigere Qualität verbessert die Reaktionsfähigkeit erheblich.",
       "livePreviews": "Interaktive Live-Vorschauen",
       "livePreviewsDesc": "Aktualisiert die Vorschau sofort beim Ziehen von Reglern. Deaktivieren, wenn die Oberfläche beim Anpassen träge ist.",
+      "mediumThumbnailRes": "Editor-Miniaturbild-Auflösung",
+      "mediumThumbnailResDesc": "Auflösung der Vorschau, die während des Ladens von vollständigen Bildern im Editor angezeigt wird.",
       "modes": {
         "dynamic": "Dynamisch",
         "static": "Feste Auflösung"
       },
       "nativeDpi": "In nativer DPI rendern",
       "preprocessing": {
+        "appleRaw9": "Apple RAW 9 Engine",
+        "appleRaw9Desc": "Entwickelt RAW-Dateien mit Apples Core-Image-Decoder RAW 9, der Demosaicing und Entrauschen in einem Schritt auf der Neural Engine ausführt. Erfordert macOS 27 oder neuer und eine unterstützte Kamera; nicht unterstützte Dateien verwenden automatisch den integrierten Decoder. Langsamer als der Standard-Decoder. Vorschaubilder sind nicht betroffen.",
         "applyPreprocessing": "Vorverarbeitung auf Nicht-RAWs anwenden",
         "applyPreprocessingDesc": "Wenn aktiviert, wird die Rauschreduzierung und Vorschärfung auch auf Standardformate angewendet.",
         "colorNr": "Basis-Farbrauschreduzierung",
@@ -1596,6 +1804,7 @@
         "defaultNonRawTonemapperDesc": "Der Tonemapper für Nicht-RAW-Bilder (z. B. JPEG, PNG).",
         "defaultRawTonemapper": "Standard-Tonemapper (RAW)",
         "defaultRawTonemapperDesc": "Der Tonemapper für RAW-Bilder.",
+        "enableAppleRaw9": "Apple RAW 9 für RAW-Dateien verwenden",
         "enablePreprocessingNonRaws": "Für Nicht-RAWs aktivieren",
         "enableTonemapperOverride": "Tonemapper-Override aktivieren",
         "highlightRecovery": "RAW-Lichterwiederherstellung",
@@ -1630,6 +1839,8 @@
       "renderScaleDesc": "Skaliert die Renderauflösung relativ zu Ihrem Display. Niedrigere Werte verbessern die Leistung auf hochauflösenden Bildschirmen.",
       "restartRequired": "Änderungen an der Verarbeitungs-Engine erfordern einen Neustart der Anwendung.",
       "saveRelaunch": "Speichern & Neu starten",
+      "smallThumbnailRes": "Raster-Miniaturbild-Auflösung",
+      "smallThumbnailResDesc": "Auflösung der Miniaturbilder, die im Bibliotheksraster angezeigt werden.",
       "staticDesc": "Der Editor rendert das Bild in einer festen Auflösung. Dieser Modus ist am schnellsten und am besten für schwächere Hardware geeignet.",
       "staticPreviewRes": "Statische Vorschauauflösung",
       "staticPreviewResDesc": "Legt die Auflösung für statische Vorschauen wie Zuschnitt und Perspektive fest. Beeinflusst nicht die Hauptvorschau.",
@@ -1680,10 +1891,12 @@
         "depth": "Für das Modell zur monokularen Tiefenschätzung (Tiefenmasken).",
         "lama": "Für das leistungsstarke Bild-Inpainting-Modell.",
         "lensfun": "Für die unschätzbare Open-Source-Bibliothek für Objektivkorrektur.",
+        "libgphoto2": "Für die umfassende Kamera-Kommunikationsbibliothek, die RapidRAWs Tethering und Fernauslösung ermöglicht.",
         "negpy": "Für die Inspiration hinter der Negativumwandlungslogik.",
         "nind": "Für die Bereitstellung von KI-Modellen für die Rauschreduzierung.",
         "rawler": "Für die hervorragende Rust-Crate zur RAW-Bildverarbeitung.",
         "sam2": "Für das grundlegende Modell der KI-Motiverkennung.",
+        "spektrafilm": "Für die spektralbasierten Filmemulations-LUTs von Andrea Volpato, die RapidRAWs integrierte Filmemulationen ermöglichen. Lizenziert unter CC BY-SA 4.0.",
         "u2net": "Für die Architektur zur Erkennung von Himmel und Vordergrund.",
         "you": "Dafür, dass Sie RapidRAW nutzen. Ihr Interesse hält dieses Projekt am Leben.",
         "youLabel": "Ihnen"
@@ -1700,15 +1913,72 @@
       "goHome": "Zur Startseite"
     }
   },
+  "tethering": {
+    "aperture": "Blende",
+    "aperturePlaceholder": "z. B. 2.8",
+    "autoApplyPreset": "Preset autom. anwenden",
+    "autoOpenCaptured": "Aufgenommenes Bild autom. öffnen",
+    "cameraConnected": "Kamera verbunden",
+    "capturing": "Aufnahme läuft...",
+    "changePreset": "Ändern",
+    "clearPreset": "Preset entfernen",
+    "connectCamera": "Kamera verbinden",
+    "expComp": "Belichtungskorr.",
+    "expCompPlaceholder": "z. B. 0.0",
+    "expMode": "Belichtungsmodus",
+    "exposureSettings": "Belichtungseinstellungen",
+    "flipHorizontal": "Horizontal spiegeln",
+    "generalSettings": "Allgemeine Einstellungen",
+    "ghostOverlayAlt": "Geister-Überlagerung",
+    "iso": "ISO",
+    "isoPlaceholder": "z. B. 400",
+    "liveViewAlt": "Live-View",
+    "metering": "Messmodus",
+    "noCameraDetected": "Keine Kamera erkannt",
+    "noCamerasFound": "Keine Kameras gefunden. Stellen Sie sicher, dass sie angeschlossen und im PC-Fernsteuerungsmodus ist.",
+    "overlayLastShot": "Letzte Aufnahme überlagern",
+    "overlayOff": "Aus",
+    "rotate90": "90° drehen",
+    "scanTooltip": "Nach Kameras suchen",
+    "selectCamera": "Kamera auswählen",
+    "selectCameraPlaceholder": "Eine Kamera auswählen",
+    "shutter": "Verschluss",
+    "shutterPlaceholder": "z. B. 1/200",
+    "startLiveView": "Live-View starten",
+    "status": "Status",
+    "stopLiveView": "Live-View beenden",
+    "title": "Tethering",
+    "toasts": {
+      "afFailed": "Autofokus fehlgeschlagen",
+      "cameraDisconnected": "Kamera getrennt",
+      "captureFailed": "Aufnahme fehlgeschlagen: {{err}}",
+      "communicationFailed": "Kommunikation mit der Kamera fehlgeschlagen",
+      "connectionFailed": "Verbindung fehlgeschlagen: {{err}}",
+      "detectionFailed": "Erkennung fehlgeschlagen: {{err}}",
+      "noCamerasFound": "Keine Kameras gefunden. Stellen Sie sicher, dass sie im PC-Fernsteuerungsmodus ist.",
+      "presetApplyFailed": "Fehler beim Anwenden des Presets auf die Aufnahme",
+      "selectFolderFirst": "Bitte wählen Sie zuerst einen Standardordner in Ihrer Bibliothek aus.",
+      "setFailed": "Fehler beim Einstellen von {{key}}: {{err}}"
+    },
+    "triggerAutofocus": "Autofokus auslösen",
+    "triggerCapture": "Aufnehmen",
+    "wbTemp": "Farbtemp. (K)",
+    "wbTempPlaceholder": "z. B. 5600",
+    "whiteBalance": "Weißabgleich"
+  },
   "ui": {
     "bottomBar": {
       "imagesSelected": "{{current}} von {{total}} Bildern ausgewählt",
       "tooltips": {
         "collapseFilmstrip": "Filmstreifen minimieren",
+        "collapseLeft": "Linkes Panel einklappen",
+        "collapseRight": "Rechtes Panel einklappen",
         "copyPasteSettings": "Einstellungen kopieren & einfügen",
         "copySettings": "Einstellungen kopieren",
         "customZoom": "Klicken, um benutzerdefinierten Zoom-Prozentsatz einzugeben",
         "expandFilmstrip": "Filmstreifen erweitern",
+        "expandLeft": "Linkes Panel ausklappen",
+        "expandRight": "Rechtes Panel ausklappen",
         "export": "Exportieren",
         "pasteSettings": "Einstellungen einfügen",
         "quickFilter": "Schnellfilter",
@@ -1748,6 +2018,10 @@
       },
       "virtualCopyAbbreviation": "VK"
     },
+    "flags": {
+      "togglePick": "Auswahl umschalten",
+      "toggleReject": "Ablehnung umschalten"
+    },
     "imagePicker": {
       "clearImage": "Bild löschen",
       "filterLabel": "Bilddateien",
@@ -1756,7 +2030,9 @@
     },
     "lut": {
       "clearLut": "LUT löschen",
+      "customLuts": "Eigene LUTs",
       "empty": "Noch keine LUTs — importiere welche",
+      "filmEmulations": "Filmemulationen",
       "filterLabel": "LUT-Dateien",
       "import": "Profile importieren",
       "importFailed": "LUTs konnten nicht importiert werden",

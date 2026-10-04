@@ -4,151 +4,134 @@ from pathlib import Path
 LOCALES_DIR = Path("./locales")
 
 TRANSLATIONS = {
+    "ca": {
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "Cancel·lar generació"
+                }
+            }
+        }
+    },
     "de": {
-        "masks": {
-            "clone": "Klonen",
-            "heal": "Reparieren"
-        },
-        "ai": {
-            "manualCleanupTitle": "Manuelle Bereinigung",
-            "generativeEditTitle": "Generative Bearbeitung",
-            "patches_clone": "Klonen {{count}}",
-            "patches_heal": "Reparieren {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "Generierung abbrechen"
+                }
+            }
         }
     },
     "en": {
-        "masks": {
-            "clone": "Clone",
-            "heal": "Heal"
-        },
-        "ai": {
-            "manualCleanupTitle": "Manual Cleanup",
-            "generativeEditTitle": "Generative Edit",
-            "patches_clone": "Clone {{count}}",
-            "patches_heal": "Heal {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "Cancel Generation"
+                }
+            }
         }
     },
     "es": {
-        "masks": {
-            "clone": "Clonar",
-            "heal": "Curar"
-        },
-        "ai": {
-            "manualCleanupTitle": "Limpieza manual",
-            "generativeEditTitle": "Edición generativa",
-            "patches_clone": "Clonar {{count}}",
-            "patches_heal": "Curar {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "Cancelar generación"
+                }
+            }
         }
     },
     "fr": {
-        "masks": {
-            "clone": "Cloner",
-            "heal": "Corriger"
-        },
-        "ai": {
-            "manualCleanupTitle": "Nettoyage manuel",
-            "generativeEditTitle": "Édition générative",
-            "patches_clone": "Cloner {{count}}",
-            "patches_heal": "Corriger {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "Annuler la génération"
+                }
+            }
         }
     },
     "it": {
-        "masks": {
-            "clone": "Clona",
-            "heal": "Ripara"
-        },
-        "ai": {
-            "manualCleanupTitle": "Pulizia manuale",
-            "generativeEditTitle": "Modifica generativa",
-            "patches_clone": "Clona {{count}}",
-            "patches_heal": "Ripara {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "Annulla generazione"
+                }
+            }
         }
     },
     "ja": {
-        "masks": {
-            "clone": "クローン",
-            "heal": "修復"
-        },
-        "ai": {
-            "manualCleanupTitle": "手動クリーンアップ",
-            "generativeEditTitle": "生成編集",
-            "patches_clone": "クローン {{count}}",
-            "patches_heal": "修復 {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "生成をキャンセル"
+                }
+            }
         }
     },
     "ko": {
-        "masks": {
-            "clone": "복제",
-            "heal": "복구"
-        },
-        "ai": {
-            "manualCleanupTitle": "수동 정리",
-            "generativeEditTitle": "생성형 편집",
-            "patches_clone": "복제 {{count}}",
-            "patches_heal": "복구 {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "생성 취소"
+                }
+            }
         }
     },
     "pl": {
-        "masks": {
-            "clone": "Klonowanie",
-            "heal": "Naprawianie"
-        },
-        "ai": {
-            "manualCleanupTitle": "Ręczne czyszczenie",
-            "generativeEditTitle": "Edycja generatywna",
-            "patches_clone": "Klonowanie {{count}}",
-            "patches_heal": "Naprawianie {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "Anuluj generowanie"
+                }
+            }
         }
     },
     "pt": {
-        "masks": {
-            "clone": "Clonar",
-            "heal": "Restaurar"
-        },
-        "ai": {
-            "manualCleanupTitle": "Limpeza Manual",
-            "generativeEditTitle": "Edição Generativa",
-            "patches_clone": "Clonar {{count}}",
-            "patches_heal": "Restaurar {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "Cancelar geração"
+                }
+            }
         }
     },
     "ru": {
-        "masks": {
-            "clone": "Штамп",
-            "heal": "Восстановление"
-        },
-        "ai": {
-            "manualCleanupTitle": "Ручная очистка",
-            "generativeEditTitle": "Генеративное редактирование",
-            "patches_clone": "Штамп {{count}}",
-            "patches_heal": "Восстановление {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "Отменить генерацию"
+                }
+            }
         }
     },
     "zh-CN": {
-        "masks": {
-            "clone": "克隆",
-            "heal": "修复"
-        },
-        "ai": {
-            "manualCleanupTitle": "手动清理",
-            "generativeEditTitle": "生成式编辑",
-            "patches_clone": "克隆 {{count}}",
-            "patches_heal": "修复 {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "取消生成"
+                }
+            }
         }
     },
     "zh-TW": {
-        "masks": {
-            "clone": "仿製",
-            "heal": "修復"
-        },
-        "ai": {
-            "manualCleanupTitle": "手動清理",
-            "generativeEditTitle": "生成式編輯",
-            "patches_clone": "仿製 {{count}}",
-            "patches_heal": "修復 {{count}}"
+        "editor": {
+            "ai": {
+                "settings": {
+                    "cancelGeneration": "取消生成"
+                }
+            }
         }
     }
 }
+
+def deep_merge(target: dict, source: dict):
+    """Recursively merges source dict into target dict."""
+    for key, value in source.items():
+        if isinstance(value, dict):
+            node = target.setdefault(key, {})
+            if isinstance(node, dict):
+                deep_merge(node, value)
+        else:
+            target[key] = value
 
 def sort_dict_recursively(item):
     if isinstance(item, dict):
@@ -169,22 +152,7 @@ def update_json_file(file_path: Path, trans: dict):
         print(f"Error parsing JSON in {file_path.name}. Skipping.")
         return
 
-    # masks -> types -> clone / heal
-    masks_node = data.setdefault("masks", {})
-    types_node = masks_node.setdefault("types", {})
-    types_node["clone"] = trans["masks"]["clone"]
-    types_node["heal"] = trans["masks"]["heal"]
-
-    # editor -> ai -> title translations
-    editor_node = data.setdefault("editor", {})
-    ai_node = editor_node.setdefault("ai", {})
-    ai_node["manualCleanupTitle"] = trans["ai"]["manualCleanupTitle"]
-    ai_node["generativeEditTitle"] = trans["ai"]["generativeEditTitle"]
-
-    # editor -> ai -> patches -> clone / heal
-    patches_node = ai_node.setdefault("patches", {})
-    patches_node["clone"] = trans["ai"]["patches_clone"]
-    patches_node["heal"] = trans["ai"]["patches_heal"]
+    deep_merge(data, trans)
 
     sorted_data = sort_dict_recursively(data)
 
@@ -199,7 +167,7 @@ def main():
         print(f"Error: Locales directory '{LOCALES_DIR}' does not exist.")
         return
 
-    print("Starting sorted translation updates...")
+    print("Starting translation updates for Cancel Generation...")
     for lang, trans in TRANSLATIONS.items():
         file_path = LOCALES_DIR / f"{lang}.json"
         update_json_file(file_path, trans)

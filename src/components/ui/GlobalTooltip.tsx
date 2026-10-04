@@ -167,7 +167,7 @@ export default function GlobalTooltip() {
     }
   }, [tooltip, leftOverride]);
 
-  const left = leftOverride !== null ? leftOverride : tooltip?.centerX ?? 0;
+  const left = leftOverride !== null ? leftOverride : (tooltip?.centerX ?? 0);
 
   return createPortal(
     <AnimatePresence mode="wait">
@@ -181,7 +181,7 @@ export default function GlobalTooltip() {
           transition={{ duration: 0.15, ease: 'easeOut' }}
           style={{ top: tooltip.y, left }}
           className={clsx(
-            'fixed z-100 pointer-events-none',
+            'fixed z-10000 pointer-events-none',
             'bg-surface/80 backdrop-blur-xs',
             'border border-text-secondary/10 shadow-xl rounded-md',
             'px-2.5 py-1.5 whitespace-nowrap',

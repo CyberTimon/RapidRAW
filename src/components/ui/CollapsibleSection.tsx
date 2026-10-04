@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import Text from './Text';
 import { TextVariants, TextWeights } from '../../types/typography';
+import { useCollapsibleHeight } from '../../hooks/useCollapsibleHeight';
 
 interface CollapsibleSectionProps {
   canToggleVisibility?: boolean;
@@ -27,6 +28,7 @@ export default function CollapsibleSection({
   title,
 }: CollapsibleSectionProps) {
   const { t } = useTranslation();
+  const { contentRef, wrapperRef } = useCollapsibleHeight(isOpen);
   const [isHovering, setIsHovering] = useState(false);
   const hoverTimeoutRef = useRef<any>(null);
 
@@ -88,21 +90,15 @@ export default function CollapsibleSection({
           size={20}
         />
       </div>
-      <div
-        className={clsx(
-          'grid transition-[grid-template-rows] duration-300 ease-in-out',
-          isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-        )}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div
-            className={clsx(
-              'px-4 pt-4 pb-8 transition-opacity duration-300',
-              !isContentVisible && 'opacity-30 pointer-events-none',
-            )}
-          >
-            {children}
-          </div>
+      <div ref={wrapperRef} className="overflow-hidden transition-all duration-300 ease-in-out">
+        <div
+          className={clsx(
+            'px-4 pt-4 pb-8 transition-opacity duration-300',
+            !isContentVisible && 'opacity-30 pointer-events-none',
+          )}
+          ref={contentRef}
+        >
+          {children}
         </div>
       </div>
     </div>

@@ -21,6 +21,13 @@ pub struct Roi {
     pub height: u32,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RenderOutputPrecision {
+    #[default]
+    EightBit,
+    SixteenBit,
+}
+
 pub struct RenderRequest<'a> {
     pub adjustments: AllAdjustments,
     pub mask_bitmaps: &'a [ImageBuffer<Luma<u8>, Vec<u8>>],
@@ -130,7 +137,7 @@ impl WgpuDisplay {
                 }
             }
             queue.submit(Some(encoder.finish()));
-            queue.present(output);
+            output.present();
         }
     }
 }
@@ -142,7 +149,17 @@ pub fn get_or_init_gpu_context(
     #[cfg(not(any(target_os = "android", target_os = "linux")))]
     let app_handle = _app_handle;
 
-    let mut context_lock = state.gpu_context.lock().unwrap();
+    let mut context_lock = match state.gpu_context.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => {
+            log::warn!(
+                "GPU context lock was poisoned (previous crash). Wiping state to self-heal."
+            );
+            let mut guard = poisoned.into_inner();
+            *guard = None;
+            guard
+        }
+    };
     if let Some(context) = &*context_lock {
         return Ok(context.clone());
     }
@@ -233,6 +250,10 @@ pub fn get_or_init_gpu_context(
         e.to_string()
     })?;
 
+    device.on_uncaptured_error(Arc::new(|err: wgpu::Error| {
+        log::error!("[wgpu-error] {}", err);
+    }));
+
     if let Some(p) = &flag_path {
         let _ = std::fs::remove_file(p);
     }
@@ -278,7 +299,6 @@ pub fn get_or_init_gpu_context(
             width: size.width.max(1),
             height: size.height.max(1),
             format: swapchain_format,
-            color_space: wgpu::SurfaceColorSpace::Auto,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             present_mode: wgpu::PresentMode::Fifo,
             alpha_mode,
@@ -418,8 +438,9 @@ fn read_texture_data_roi(
     texture: &wgpu::Texture,
     origin: wgpu::Origin3d,
     size: wgpu::Extent3d,
+    bytes_per_pixel: u32,
 ) -> Result<Vec<u8>, String> {
-    let unpadded_bytes_per_row = 4 * size.width;
+    let unpadded_bytes_per_row = bytes_per_pixel * size.width;
     let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
     let padded_bytes_per_row = (unpadded_bytes_per_row + align - 1) & !(align - 1);
     let output_buffer_size = (padded_bytes_per_row * size.height) as u64;
@@ -468,10 +489,7 @@ fn read_texture_data_roi(
         .map_err(|e| format!("Failed receiving GPU map result: {}", e))?;
     map_result.map_err(|e| e.to_string())?;
 
-    let padded_data = buffer_slice
-        .get_mapped_range()
-        .map_err(|e| format!("Failed to get mapped GPU buffer range: {}", e))?
-        .to_vec();
+    let padded_data = buffer_slice.get_mapped_range().to_vec();
     output_buffer.unmap();
 
     if padded_bytes_per_row == unpadded_bytes_per_row {
@@ -486,8 +504,27 @@ fn read_texture_data_roi(
 }
 
 fn to_rgba_f16(img: &DynamicImage) -> Vec<f16> {
-    let rgba_f32 = img.to_rgba32f();
-    rgba_f32.into_raw().into_iter().map(f16::from_f32).collect()
+    match img {
+        DynamicImage::ImageRgb32F(buffer) => {
+            let mut output = Vec::with_capacity(buffer.as_raw().len() / 3 * 4);
+            for pixel in buffer.pixels() {
+                output.extend([
+                    f16::from_f32(pixel[0]),
+                    f16::from_f32(pixel[1]),
+                    f16::from_f32(pixel[2]),
+                    f16::ONE,
+                ]);
+            }
+            output
+        }
+        DynamicImage::ImageRgba32F(buffer) => {
+            buffer.as_raw().iter().copied().map(f16::from_f32).collect()
+        }
+        _ => {
+            let rgba_f32 = img.to_rgba32f();
+            rgba_f32.into_raw().into_iter().map(f16::from_f32).collect()
+        }
+    }
 }
 
 #[repr(C)]
@@ -535,6 +572,10 @@ pub struct GpuProcessor {
 
     main_bgl: wgpu::BindGroupLayout,
     main_pipeline: wgpu::ComputePipeline,
+    high_precision_bgl: wgpu::BindGroupLayout,
+    high_precision_pipeline: wgpu::ComputePipeline,
+    high_precision_tile: std::sync::OnceLock<HighPrecisionTile>,
+    tile_output_size: wgpu::Extent3d,
     adjustments_buffer: wgpu::Buffer,
     dummy_blur_view: wgpu::TextureView,
     dummy_lut_view: wgpu::TextureView,
@@ -551,6 +592,20 @@ pub struct GpuProcessor {
     pub working_texture_view: wgpu::TextureView,
     pub output_texture: wgpu::Texture,
     pub output_texture_view: wgpu::TextureView,
+}
+
+struct HighPrecisionTile {
+    texture: wgpu::Texture,
+    view: wgpu::TextureView,
+}
+
+enum RenderedPixels {
+    U8(Vec<u8>),
+    U16(Vec<u16>),
+}
+
+fn high_precision_shader_source() -> String {
+    include_str!("shaders/shader.wgsl").replace("rgba8unorm, write>", "rgba16float, write>")
 }
 
 const FLARE_MAP_SIZE: u32 = 512;
@@ -920,6 +975,39 @@ impl GpuProcessor {
             cache: None,
         });
 
+        bind_group_layout_entries[1].ty = wgpu::BindingType::StorageTexture {
+            access: wgpu::StorageTextureAccess::WriteOnly,
+            format: wgpu::TextureFormat::Rgba16Float,
+            view_dimension: wgpu::TextureViewDimension::D2,
+        };
+        let high_precision_bgl =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("High Precision Main BGL"),
+                entries: &bind_group_layout_entries,
+            });
+        let high_precision_pipeline_layout =
+            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("High Precision Pipeline Layout"),
+                bind_group_layouts: &[Some(&high_precision_bgl)],
+                immediate_size: 0,
+            });
+        let high_precision_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("High Precision Image Processing Shader"),
+            source: wgpu::ShaderSource::Wgsl(high_precision_shader_source().into()),
+        });
+        let high_precision_pipeline =
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some("High Precision Compute Pipeline"),
+                layout: Some(&high_precision_pipeline_layout),
+                module: &high_precision_shader,
+                entry_point: Some("main"),
+                compilation_options: wgpu::PipelineCompilationOptions {
+                    constants: &[("HIGH_PRECISION_OUTPUT", 1.0)],
+                    ..Default::default()
+                },
+                cache: None,
+            });
+
         let adjustments_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Adjustments Buffer"),
             size: std::mem::size_of::<AllAdjustments>() as u64,
@@ -951,7 +1039,19 @@ impl GpuProcessor {
         let dummy_lut_view = dummy_lut_texture.create_view(&Default::default());
         let dummy_lut_sampler = device.create_sampler(&wgpu::SamplerDescriptor::default());
 
-        let max_tile_size = wgpu::Extent3d {
+        const TILE_SIZE: u32 = 2048;
+        const TILE_OVERLAP: u32 = 128;
+
+        let clamped_tile_width = max_width.min(TILE_SIZE + TILE_OVERLAP * 2);
+        let clamped_tile_height = max_height.min(TILE_SIZE + TILE_OVERLAP * 2);
+
+        let clamped_tile_size = wgpu::Extent3d {
+            width: clamped_tile_width,
+            height: clamped_tile_height,
+            depth_or_array_layers: 1,
+        };
+
+        let full_image_size = wgpu::Extent3d {
             width: max_width,
             height: max_height,
             depth_or_array_layers: 1,
@@ -959,7 +1059,7 @@ impl GpuProcessor {
 
         let reusable_texture_desc = wgpu::TextureDescriptor {
             label: None,
-            size: max_tile_size,
+            size: clamped_tile_size,
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
@@ -1000,7 +1100,7 @@ impl GpuProcessor {
 
         let tile_output_texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Tile Output Texture"),
-            size: max_tile_size,
+            size: clamped_tile_size,
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
@@ -1014,13 +1114,12 @@ impl GpuProcessor {
 
         let working_texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Working Output Texture"),
-            size: max_tile_size,
+            size: full_image_size,
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING
-                | wgpu::TextureUsages::STORAGE_BINDING
                 | wgpu::TextureUsages::COPY_DST
                 | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
@@ -1029,13 +1128,12 @@ impl GpuProcessor {
 
         let output_texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Full Output Texture"),
-            size: max_tile_size,
+            size: full_image_size,
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING
-                | wgpu::TextureUsages::STORAGE_BINDING
                 | wgpu::TextureUsages::COPY_DST
                 | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
@@ -1059,6 +1157,10 @@ impl GpuProcessor {
             flare_sampler,
             main_bgl,
             main_pipeline,
+            high_precision_bgl,
+            high_precision_pipeline,
+            high_precision_tile: std::sync::OnceLock::new(),
+            tile_output_size: clamped_tile_size,
             adjustments_buffer,
             dummy_blur_view,
             dummy_lut_view,
@@ -1077,19 +1179,71 @@ impl GpuProcessor {
         })
     }
 
-    pub fn run(
+    fn high_precision_tile(&self) -> &HighPrecisionTile {
+        self.high_precision_tile.get_or_init(|| {
+            let texture = self
+                .context
+                .device
+                .create_texture(&wgpu::TextureDescriptor {
+                    label: Some("High Precision Tile Output Texture"),
+                    size: self.tile_output_size,
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: wgpu::TextureFormat::Rgba16Float,
+                    usage: wgpu::TextureUsages::TEXTURE_BINDING
+                        | wgpu::TextureUsages::STORAGE_BINDING
+                        | wgpu::TextureUsages::COPY_SRC,
+                    view_formats: &[],
+                });
+            let view = texture.create_view(&Default::default());
+            HighPrecisionTile { texture, view }
+        })
+    }
+
+    fn run(
         &self,
         input_texture_view: &wgpu::TextureView,
         width: u32,
         height: u32,
         request: RenderRequest,
-        skip_cpu_readback: bool,
         output_to_display: bool,
-    ) -> Result<(Vec<u8>, u32, u32, u32, u32), String> {
+        output_precision: RenderOutputPrecision,
+    ) -> Result<(RenderedPixels, u32, u32, u32, u32), String> {
         let device = &self.context.device;
         let queue = &self.context.queue;
         let scale = (width.min(height) as f32) / 1080.0;
         const MAX_MASK_BINDINGS: u32 = 1;
+
+        if output_precision == RenderOutputPrecision::SixteenBit && output_to_display {
+            return Err(
+                "High-precision GPU output is only supported for CPU-readback renders.".to_string(),
+            );
+        }
+
+        let high_precision_tile = if output_precision == RenderOutputPrecision::SixteenBit {
+            Some(self.high_precision_tile())
+        } else {
+            None
+        };
+        let (output_pipeline, output_bgl, output_tile_texture, output_tile_view, bytes_per_pixel) =
+            if let Some(high_precision_tile) = high_precision_tile {
+                (
+                    &self.high_precision_pipeline,
+                    &self.high_precision_bgl,
+                    &high_precision_tile.texture,
+                    &high_precision_tile.view,
+                    8,
+                )
+            } else {
+                (
+                    &self.main_pipeline,
+                    &self.main_bgl,
+                    &self.tile_output_texture,
+                    &self.tile_output_texture_view,
+                    4,
+                )
+            };
 
         let bounds = request.roi.unwrap_or(Roi {
             x: 0,
@@ -1141,7 +1295,7 @@ impl GpuProcessor {
             let lut_data = &lut_arc.data;
             let size = lut_arc.size;
             let mut rgba_lut_data_f16 = Vec::with_capacity(lut_data.len() / 3 * 4);
-            for chunk in lut_data.chunks_exact(3) {
+            for chunk in lut_data.as_chunks::<3>().0 {
                 rgba_lut_data_f16.push(f16::from_f32(chunk[0]));
                 rgba_lut_data_f16.push(f16::from_f32(chunk[1]));
                 rgba_lut_data_f16.push(f16::from_f32(chunk[2]));
@@ -1283,14 +1437,15 @@ impl GpuProcessor {
         const TILE_SIZE: u32 = 2048;
         const TILE_OVERLAP: u32 = 128;
 
-        let mut final_pixels = vec![
-            0u8;
-            if skip_cpu_readback {
-                0
-            } else {
-                (out_width * out_height * 4) as usize
-            }
-        ];
+        let output_len = if output_to_display {
+            0
+        } else {
+            (out_width * out_height * 4) as usize
+        };
+        let mut final_pixels = match output_precision {
+            RenderOutputPrecision::EightBit => RenderedPixels::U8(vec![0u8; output_len]),
+            RenderOutputPrecision::SixteenBit => RenderedPixels::U16(vec![0u16; output_len]),
+        };
 
         let start_tile_x = bounds.x / TILE_SIZE;
         let start_tile_y = bounds.y / TILE_SIZE;
@@ -1426,9 +1581,7 @@ impl GpuProcessor {
                     },
                     wgpu::BindGroupEntry {
                         binding: 1,
-                        resource: wgpu::BindingResource::TextureView(
-                            &self.tile_output_texture_view,
-                        ),
+                        resource: wgpu::BindingResource::TextureView(output_tile_view),
                     },
                     wgpu::BindGroupEntry {
                         binding: 2,
@@ -1497,13 +1650,13 @@ impl GpuProcessor {
 
                 let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("Tile Bind Group"),
-                    layout: &self.main_bgl,
+                    layout: output_bgl,
                     entries: &bind_group_entries,
                 });
 
                 {
                     let mut compute_pass = main_encoder.begin_compute_pass(&Default::default());
-                    compute_pass.set_pipeline(&self.main_pipeline);
+                    compute_pass.set_pipeline(output_pipeline);
                     compute_pass.set_bind_group(0, &bind_group, &[]);
                     compute_pass.dispatch_workgroups(
                         input_width.div_ceil(8),
@@ -1547,29 +1700,58 @@ impl GpuProcessor {
 
                 queue.submit(Some(main_encoder.finish()));
 
-                if !skip_cpu_readback {
+                if !output_to_display {
                     let processed_tile_data = read_texture_data_roi(
                         device,
                         queue,
-                        &self.tile_output_texture,
+                        output_tile_texture,
                         wgpu::Origin3d::ZERO,
                         input_texture_size,
+                        bytes_per_pixel,
                     )?;
 
-                    for row in 0..tile_height {
-                        let final_y = y_start + row - bounds.y;
-                        let final_x = x_start - bounds.x;
-                        let final_row_offset = (final_y * out_width + final_x) as usize * 4;
-                        let source_y = crop_y_start + row;
-                        let source_row_offset =
-                            (source_y * input_width + crop_x_start) as usize * 4;
-                        let copy_bytes = (tile_width * 4) as usize;
+                    match &mut final_pixels {
+                        RenderedPixels::U8(final_pixels) => {
+                            for row in 0..tile_height {
+                                let final_y = y_start + row - bounds.y;
+                                let final_x = x_start - bounds.x;
+                                let final_row_offset = (final_y * out_width + final_x) as usize * 4;
+                                let source_y = crop_y_start + row;
+                                let source_row_offset =
+                                    (source_y * input_width + crop_x_start) as usize * 4;
+                                let copy_bytes = (tile_width * 4) as usize;
 
-                        final_pixels[final_row_offset..final_row_offset + copy_bytes]
-                            .copy_from_slice(
-                                &processed_tile_data
-                                    [source_row_offset..source_row_offset + copy_bytes],
-                            );
+                                final_pixels[final_row_offset..final_row_offset + copy_bytes]
+                                    .copy_from_slice(
+                                        &processed_tile_data
+                                            [source_row_offset..source_row_offset + copy_bytes],
+                                    );
+                            }
+                        }
+                        RenderedPixels::U16(final_pixels) => {
+                            for row in 0..tile_height {
+                                let final_y = y_start + row - bounds.y;
+                                let final_x = x_start - bounds.x;
+                                let final_row_offset = (final_y * out_width + final_x) as usize * 4;
+                                let source_y = crop_y_start + row;
+                                let source_pixel_offset =
+                                    (source_y * input_width + crop_x_start) as usize;
+
+                                for sample in 0..(tile_width as usize * 4) {
+                                    let source_byte_offset = (source_pixel_offset * 4 + sample) * 2;
+                                    let bits = u16::from_ne_bytes([
+                                        processed_tile_data[source_byte_offset],
+                                        processed_tile_data[source_byte_offset + 1],
+                                    ]);
+                                    let value = f16::from_bits(bits).to_f32();
+                                    final_pixels[final_row_offset + sample] = if value.is_finite() {
+                                        (value.clamp(0.0, 1.0) * u16::MAX as f32).round() as u16
+                                    } else {
+                                        0
+                                    };
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1594,6 +1776,29 @@ pub fn process_and_get_dynamic_image(
         transform_hash,
         request,
         caller_id,
+        RenderOutputPrecision::EightBit,
+        false,
+        None,
+    )
+}
+
+pub fn process_and_get_dynamic_image_with_precision(
+    context: &GpuContext,
+    state: &tauri::State<AppState>,
+    base_image: &DynamicImage,
+    transform_hash: u64,
+    request: RenderRequest,
+    caller_id: &str,
+    output_precision: RenderOutputPrecision,
+) -> Result<DynamicImage, String> {
+    process_and_get_dynamic_image_inner(
+        context,
+        state,
+        base_image,
+        transform_hash,
+        request,
+        caller_id,
+        output_precision,
         false,
         None,
     )
@@ -1617,6 +1822,7 @@ pub fn process_and_get_dynamic_image_with_analytics(
         transform_hash,
         request,
         caller_id,
+        RenderOutputPrecision::EightBit,
         output_to_display,
         analytics_config,
     )
@@ -1630,6 +1836,7 @@ fn process_and_get_dynamic_image_inner(
     transform_hash: u64,
     request: RenderRequest,
     caller_id: &str,
+    output_precision: RenderOutputPrecision,
     output_to_display: bool,
     analytics_config: Option<crate::AnalyticsConfig>,
 ) -> Result<DynamicImage, String> {
@@ -1649,106 +1856,83 @@ fn process_and_get_dynamic_image_inner(
         return Ok(base_image.clone());
     }
 
-    let mut old_processor = None;
-    let mut reallocated = false;
+    let mut processor_lock = match state.gpu_processor.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => {
+            log::warn!("GPU processor lock was poisoned. Resetting to self-heal.");
+            let mut guard = poisoned.into_inner();
+            *guard = None;
+            guard
+        }
+    };
+    let mut needs_new_processor = false;
+    let new_width = (width + 255) & !255;
+    let new_height = (height + 255) & !255;
 
-    let mut processor_lock = state.gpu_processor.lock().unwrap();
-    if processor_lock.is_none()
-        || processor_lock.as_ref().unwrap().width < width
-        || processor_lock.as_ref().unwrap().height < height
-    {
-        let new_width = (width + 255) & !255;
-        let new_height = (height + 255) & !255;
+    if let Some(p) = processor_lock.as_ref() {
+        if p.width < width || p.height < height {
+            needs_new_processor = true;
+        }
+    } else {
+        needs_new_processor = true;
+    }
+
+    if needs_new_processor {
         log::info!(
             "Creating new GPU Processor for dimensions up to {}x{}",
             new_width,
             new_height
         );
-        let new_processor = GpuProcessor::new(context.clone(), new_width, new_height)?;
 
-        old_processor = processor_lock.take();
+        let old_processor = processor_lock.take();
+        drop(old_processor);
+
+        let _ = context.device.poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: Some(std::time::Duration::from_millis(500)),
+        });
+
+        let new_processor = GpuProcessor::new(context.clone(), new_width, new_height)?;
 
         *processor_lock = Some(crate::GpuProcessorState {
             processor: new_processor,
             width: new_width,
             height: new_height,
         });
-        reallocated = true;
     }
+
     let processor_state = processor_lock.as_ref().unwrap();
     let processor = &processor_state.processor;
 
-    if reallocated && let Some(old_state) = &old_processor {
-        let mut encoder = device.create_command_encoder(&Default::default());
-        let copy_w = old_state.width.min(processor_state.width);
-        let copy_h = old_state.height.min(processor_state.height);
-
-        encoder.copy_texture_to_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &old_state.processor.output_texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            wgpu::TexelCopyTextureInfo {
-                texture: &processor.output_texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            wgpu::Extent3d {
-                width: copy_w,
-                height: copy_h,
-                depth_or_array_layers: 1,
-            },
-        );
-        queue.submit(Some(encoder.finish()));
-
-        if let Ok(mut display_lock) = context.display.lock()
-            && let Some(display) = display_lock.as_mut()
-        {
-            display.latest_transform.texture_size =
-                [processor_state.width as f32, processor_state.height as f32];
-            queue.write_buffer(
-                &display.transform_buffer,
-                0,
-                bytemuck::bytes_of(&display.latest_transform),
-            );
-
-            let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                layout: &display.bind_group_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: display.transform_buffer.as_entire_binding(),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(
-                            &processor.output_texture_view,
-                        ),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::Sampler(&display.sampler),
-                    },
-                ],
-                label: Some("Migrated Display Bind Group"),
-            });
-            display.current_bind_group = Some(bind_group);
+    let mut cache_lock = match state.gpu_image_cache.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => {
+            log::warn!("GPU image cache lock was poisoned. Resetting to self-heal.");
+            let mut guard = poisoned.into_inner();
+            *guard = None;
+            guard
         }
+    };
+    let mut needs_new_cache = false;
+
+    if let Some(cache) = &*cache_lock {
+        if cache.transform_hash != transform_hash || cache.width != width || cache.height != height
+        {
+            needs_new_cache = true;
+        }
+    } else {
+        needs_new_cache = true;
     }
 
-    let mut cache_lock = state.gpu_image_cache.lock().unwrap();
-    if let Some(cache) = &*cache_lock
-        && (cache.transform_hash != transform_hash
-            || cache.width != width
-            || cache.height != height)
-    {
-        *cache_lock = None;
-    }
+    if needs_new_cache {
+        let old_cache = cache_lock.take();
+        drop(old_cache);
 
-    if cache_lock.is_none() {
+        let _ = context.device.poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: Some(std::time::Duration::from_millis(500)),
+        });
+
         let img_rgba_f16 = to_rgba_f16(base_image);
         let texture_size = wgpu::Extent3d {
             width,
@@ -1790,8 +1974,8 @@ fn process_and_get_dynamic_image_inner(
         cache.width,
         cache.height,
         request,
-        skip_readback,
         output_to_display,
+        output_precision,
     )?;
 
     let mut final_encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -1907,13 +2091,7 @@ fn process_and_get_dynamic_image_inner(
                 }
 
                 if let Ok(Ok(())) = rx.recv() {
-                    let padded_data = match buffer_slice.get_mapped_range() {
-                        Ok(range) => range.to_vec(),
-                        Err(e) => {
-                            log::error!("Failed to get mapped GPU buffer range: {}", e);
-                            return;
-                        }
-                    };
+                    let padded_data = buffer_slice.get_mapped_range().to_vec();
                     output_buffer.unmap();
 
                     let mut unpadded_data =
@@ -1941,26 +2119,33 @@ fn process_and_get_dynamic_image_inner(
                 }
             });
         } else {
-            let pixels_clone = processed_pixels.clone();
-            std::thread::spawn(move || {
-                if let Some(img_buf) =
-                    ImageBuffer::<Rgba<u8>, _>::from_raw(out_w, out_h, pixels_clone)
-                {
-                    let dynamic_img = DynamicImage::ImageRgba8(img_buf);
-                    let _ = analytics.sender.send(crate::AnalyticsJob {
-                        path: analytics.path,
-                        image: std::sync::Arc::new(dynamic_img),
-                        compute_waveform: analytics.compute_waveform,
-                        active_waveform_channel: analytics.active_waveform_channel,
-                    });
-                }
-            });
+            if let RenderedPixels::U8(pixels) = &processed_pixels {
+                let pixels_clone = pixels.clone();
+                std::thread::spawn(move || {
+                    if let Some(img_buf) =
+                        ImageBuffer::<Rgba<u8>, _>::from_raw(out_w, out_h, pixels_clone)
+                    {
+                        let dynamic_img = DynamicImage::ImageRgba8(img_buf);
+                        let _ = analytics.sender.send(crate::AnalyticsJob {
+                            path: analytics.path,
+                            image: std::sync::Arc::new(dynamic_img),
+                            compute_waveform: analytics.compute_waveform,
+                            active_waveform_channel: analytics.active_waveform_channel,
+                        });
+                    }
+                });
+            } else {
+                log::warn!("Skipping analytics for a high-precision CPU readback");
+            }
         }
     }
 
     if output_to_display
-        && let Ok(mut display_lock) = context.display.lock()
-        && let Some(display) = display_lock.as_mut()
+        && let Some(display) = context
+            .display
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_mut()
     {
         display.latest_transform.image_size = [width as f32, height as f32];
         display.latest_transform.texture_size =
@@ -1994,8 +2179,6 @@ fn process_and_get_dynamic_image_inner(
         display.render(device, queue);
     }
 
-    drop(old_processor);
-
     if skip_readback {
         let duration = start_time.elapsed();
         let fps = 1.0 / duration.as_secs_f64();
@@ -2023,7 +2206,16 @@ fn process_and_get_dynamic_image_inner(
         fps
     );
 
-    let img_buf = ImageBuffer::<Rgba<u8>, Vec<u8>>::from_raw(out_w, out_h, processed_pixels)
-        .ok_or("Failed to create image buffer from GPU data")?;
-    Ok(DynamicImage::ImageRgba8(img_buf))
+    match processed_pixels {
+        RenderedPixels::U8(pixels) => {
+            let img_buf = ImageBuffer::<Rgba<u8>, Vec<u8>>::from_raw(out_w, out_h, pixels)
+                .ok_or("Failed to create 8-bit image buffer from GPU data")?;
+            Ok(DynamicImage::ImageRgba8(img_buf))
+        }
+        RenderedPixels::U16(pixels) => {
+            let img_buf = ImageBuffer::<Rgba<u16>, Vec<u16>>::from_raw(out_w, out_h, pixels)
+                .ok_or("Failed to create 16-bit image buffer from GPU data")?;
+            Ok(DynamicImage::ImageRgba16(img_buf))
+        }
+    }
 }

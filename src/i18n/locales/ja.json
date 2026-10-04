@@ -2,9 +2,9 @@
   "adjustments": {
     "basic": {
       "blacks": "黒レベル",
+      "brightness": "明るさ",
       "contrast": "コントラスト",
-      "evShift": "露出補正",
-      "exposure": "露光量",
+      "exposure": "露出",
       "highlights": "ハイライト",
       "mappers": {
         "agx": "AgX",
@@ -112,11 +112,18 @@
     },
     "effects": {
       "amount": "適用量",
+      "bokehCircular": "円形",
+      "bokehHexagonal": "六角形",
+      "bokehOctagonal": "八角形",
+      "bokehRing": "バブル（リング）",
+      "bokehShape": "ボケの形状",
       "creative": "クリエイティブ",
       "feather": "ぼかし",
       "glow": "グロー",
       "grain": "粒子",
       "halation": "ハレーション",
+      "lensBlur": "レンズぼかし",
+      "lensDiffusion": "拡散",
       "lightFlares": "ライトフレア",
       "lut": "LUT",
       "midpoint": "中間点",
@@ -171,6 +178,7 @@
     },
     "editor": {
       "autoAdjust": "画像を自動補正",
+      "autoLensCorrection": "自動レンズ補正",
       "cancel": "キャンセル",
       "colorLabel": "カラーラベル",
       "confirmReset": "リセットを確認",
@@ -180,6 +188,9 @@
       "denoise": "ノイズ低減を実行",
       "editImage": "画像を編集",
       "exportImage": "画像を書き出し",
+      "flag": "フラグ",
+      "flagPick": "採用",
+      "flagReject": "除外",
       "frameImage": "画像にフレームを追加",
       "mergeHdr": "HDRに統合",
       "noLabel": "ラベルなし",
@@ -193,7 +204,8 @@
       "resetAdjustments": "補正設定をリセット",
       "stitchPanorama": "パノラマ写真を作成",
       "tagging": "タグ付け",
-      "undo": "元に戻す"
+      "undo": "元に戻す",
+      "unflagged": "フラグなし"
     },
     "folders": {
       "changeIcon": "アイコンを変更",
@@ -216,7 +228,12 @@
     "library": {
       "addCopiedToAlbum_one": "コピーした画像をアルバムに追加",
       "addCopiedToAlbum_other": "コピーした {{count}} 枚の画像をアルバムに追加",
+      "deleteRejected": "除外した画像を削除",
       "refreshView": "表示を更新"
+    },
+    "merge": {
+      "focusStack": "フォーカススタッキング",
+      "title": "結合"
     },
     "tagging": {
       "addTagTooltip": "タグを追加",
@@ -229,6 +246,8 @@
       "addToAlbum": "アルバムに追加",
       "autoAdjust_one": "画像を自動補正",
       "autoAdjust_other": "画像を自動補正",
+      "autoLensCorrection_one": "自動レンズ補正",
+      "autoLensCorrection_other": "自動レンズ補正",
       "collage_one": "画像にフレームを追加",
       "collage_other": "コラージュを作成",
       "confirmDelete": "削除を確認",
@@ -282,8 +301,10 @@
     "adjustments": {
       "actions": {
         "copySectionSettings": "{{section}}設定をコピー",
+        "customizePanels": "パネルをカスタマイズ",
         "pasteLabel": "{{section}}設定を貼り付け",
         "pasteSettings": "設定を貼り付け",
+        "resetPanelLayout": "デフォルトに戻す",
         "resetSectionSettings": "{{section}}設定をリセット"
       },
       "sections": {
@@ -296,7 +317,9 @@
       "title": "補正",
       "tooltips": {
         "autoAdjust": "画像を自動補正",
+        "hideFromPanel": "パネルに表示しない",
         "resetAdjustments": "補正設定をリセット",
+        "showInPanel": "パネルに表示",
         "toggleAnalytics": "アナリティクス表示の切り替え"
       }
     },
@@ -352,30 +375,49 @@
       "dropzoneText": "ここにドロップして新しい編集を作成",
       "editSettingsTitle": "編集設定",
       "editsTitle": "編集一覧",
+      "generatingDepthMap": "AI深度マップを計算中...",
       "generativeEditTitle": "生成編集",
       "inpaintingTitle": "インペインティング",
+      "liquify": {
+        "mode": "ゆがみモード",
+        "modes": {
+          "expand": "膨張",
+          "pinch": "ピンチ",
+          "push": "プッシュ",
+          "twirl": "渦巻き"
+        }
+      },
       "manualCleanupTitle": "手動クリーンアップ",
       "noImageSelected": "画像が選択されていません。",
       "params": {
         "feather": "ぼかし",
-        "grow": "拡張"
+        "grow": "拡張",
+        "intensity": "強度",
+        "pressure": "圧力"
       },
       "patches": {
         "aiEdit": "AI編集 {{count}}",
         "aiEdit_one": "AI編集 {{count}}",
         "aiEdit_other": "AI編集 {{count}}",
         "clone": "クローン {{count}}",
+        "clone_other": "クローン {{count}}",
         "heal": "修復 {{count}}",
+        "heal_other": "修復 {{count}}",
         "invertedName": "{{name}} 反転",
+        "liquify": "ゆがみ {{count}}",
+        "liquify_one": "ゆがみ {{count}}",
+        "liquify_other": "ゆがみ {{count}}",
         "quickErase": "クイック消去 {{count}}",
         "quickErase_one": "クイック消去 {{count}}",
-        "quickErase_other": "クイック消去 {{count}}"
+        "quickErase_other": "クイック消去 {{count}}",
+        "retouch": "レタッチ {{count}}"
       },
       "resetInpaintingTooltip": "インペインティングをリセット",
       "settings": {
         "aiModelDownloading": "AIモデルをダウンロード中: ",
         "basicInpaintTooltipDisabled": "生成バックエンドが利用できないか、設定されていません。簡易インペインティングが必要です。",
         "basicInpaintTooltipEnabled": "簡易インペインティングは高速ですが、非生成式です。テキストプロンプトによるAIを使用する場合はチェックを外してください。",
+        "cancelGeneration": "生成をキャンセル",
         "componentPropertiesTitle": "{{name}} のプロパティ",
         "downloading": "ダウンロード中: ",
         "fastInpaintDesc": "周囲のピクセルに基づいて選択範囲を塗りつぶします。",
@@ -390,13 +432,17 @@
         "quickEraseDesc": "選択範囲を塗りつぶしてオブジェクトを削除します。",
         "selectionPropertiesTitle": "選択範囲のプロパティ",
         "useBasicInpaint": "簡易インペインティングを使用"
-      }
+      },
+      "touchUpTitle": "タッチアップ"
     },
     "crop": {
       "aspectRatioHeading": "アスペクト比",
       "custom": {
         "hPlaceholder": "H",
         "hTooltip": "高さ",
+        "removeTooltip": "保存したアスペクト比を削除",
+        "saveTooltip": "アスペクト比をプリセットとして保存",
+        "savedTooltip": "保存したアスペクト比 {{ratio}}",
         "wPlaceholder": "W",
         "wTooltip": "幅"
       },
@@ -414,6 +460,10 @@
         "armature": {
           "desc": "アーマチュア",
           "name": "アーマチュア"
+        },
+        "center": {
+          "desc": "中央線",
+          "name": "中央"
         },
         "diagonal": {
           "desc": "対角線",
@@ -507,6 +557,19 @@
       "exporting": "書き出し中…",
       "savesTo": "外部編集 — 保存先"
     },
+    "guided": {
+      "cancel": "キャンセル",
+      "drawingActive": "描画中",
+      "hint": "垂直または水平であるべき写真の縁に沿って描画します。",
+      "linesStatus": "アクティブなガイドライン",
+      "toast": {
+        "angleRejected": "線の角度が水平または垂直から離れすぎています",
+        "maxLines": "垂直線と水平線はそれぞれ最大2本まで許可されています"
+      }
+    },
+    "layout": {
+      "split": "分割"
+    },
     "masks": {
       "actions": {
         "addNewComponent": "新しいコンポーネントを追加",
@@ -536,6 +599,8 @@
         "switchToSubtract": "減算に切り替え"
       },
       "addNewMask": "新しいマスクを追加",
+      "aiTitle": "AI選択",
+      "basicTitle": "基本ツール",
       "brush": {
         "brush": "ブラシ",
         "eraser": "消しゴム",
@@ -544,7 +609,6 @@
         "size": "ブラシサイズ"
       },
       "comingSoon": "近日公開",
-      "createNewTitle": "新しいマスクを作成",
       "depthRange": {
         "far": "遠景",
         "near": "近景",
@@ -568,6 +632,7 @@
         "maskName_one": "マスク {{count}}",
         "maskName_other": "マスク {{count}}"
       },
+      "rangeTitle": "範囲とグローバル",
       "resetMaskingTooltip": "マスク処理をリセット",
       "settings": {
         "aiModelDownloading": "AIモデルをダウンロード中: ",
@@ -585,12 +650,12 @@
         "select": "選択",
         "selectPresetTooltip": "適用するプリセットを選択"
       },
+      "toggleAnalyticsInAdjustments": "調整パネルでアナリティクスを切り替える",
       "toggleAnalyticsTooltip": "アナリティクス表示の切り替え",
       "tooltips": {
         "addToCurrent": "{{name}}を現在のマスクに追加、または新規作成 (右クリック)",
         "createNew": "新規の {{name}} マスクを作成",
-        "selectNewSourcePoint": "{{modifier}} + クリックで新しいソースポイントを選択",
-        "showMore": "他のマスクタイプを表示"
+        "selectNewSourcePoint": "{{modifier}} + クリックで新しいソースポイントを選択"
       }
     },
     "metadata": {
@@ -701,10 +766,12 @@
         "info": "情報",
         "inpaint": "インペイント",
         "masks": "マスク",
-        "presets": "プリセット"
+        "presets": "プリセット",
+        "tethering": "テザー撮影"
       }
     },
     "toolbar": {
+      "switchToVariant": "Switch to {{label}}",
       "tooltips": {
         "aperture": "絞り値",
         "backToLibrary": "ライブラリに戻る",
@@ -727,12 +794,32 @@
       "preserveTimestamps": "EXIFの撮影日時からファイルタイムスタンプを設定",
       "title": "書き出し設定"
     },
+    "border": {
+      "addBorder": "枠を追加",
+      "bases": {
+        "eachEdge": "それぞれの辺",
+        "longEdge": "長辺",
+        "shortEdge": "短辺"
+      },
+      "basis": "太さの基準",
+      "color": "枠の色",
+      "invalidPercent": "両方に0から100までの数値を入力してください。",
+      "leftRight": "左右",
+      "percent": "%",
+      "topBottom": "上下"
+    },
     "bytes": {
       "bytes": "バイト",
       "gb": "GB",
       "kb": "KB",
       "mb": "MB",
       "tb": "TB"
+    },
+    "destination": {
+      "customFolder": "カスタムフォルダー",
+      "originalFolder": "元の画像フォルダー",
+      "subfolder": "サブフォルダー",
+      "subfolderPlaceholder": "例：final, WebP"
     },
     "dialog": {
       "saveEditedImageTitle": "編集した画像を保存",
@@ -742,7 +829,10 @@
     },
     "file": {
       "quality": "画質",
-      "qualityLossless": "画質 (ロスレス)"
+      "qualityLossless": "画質 (ロスレス)",
+      "tiffBitDepth": "TIFF ビット深度",
+      "tiffBitDepth16": "16 ビット",
+      "tiffBitDepth8": "8 ビット"
     },
     "labels": {
       "image": "画像",
@@ -753,6 +843,14 @@
     "metadata": {
       "removeGps": "GPSデータを削除",
       "saveWithMetadata": "メタデータを含めて保存"
+    },
+    "pad": {
+      "aspectRatio": "アスペクト比",
+      "backgroundColor": "背景色",
+      "invalidRatio": "幅と高さに正の数を入力してください。",
+      "padToAspectRatio": "アスペクト比に合わせて余白を追加",
+      "ratioHeight": "アスペクト比の高さ",
+      "ratioWidth": "アスペクト比の幅"
     },
     "resize": {
       "dontEnlarge": "拡大しない",
@@ -767,6 +865,7 @@
     },
     "sections": {
       "advanced": "詳細設定",
+      "destination": "保存先",
       "fileNaming": "ファイル名の命名",
       "fileSettings": "ファイル設定",
       "imageSizing": "画像サイズ",
@@ -776,6 +875,7 @@
     "status": {
       "cancelExport": "書き出しをキャンセル",
       "cancelled": "書き出しがキャンセルされました",
+      "cancelling": "書き出しをキャンセル中…",
       "estimatedAverageSize": " (平均 {{size}})",
       "estimatedSize": "推定ファイルサイズ: ~{{size}}",
       "estimatedTotalSize": "推定合計サイズ: ~{{size}}",
@@ -791,6 +891,7 @@
       "noImagesSelected": "画像が選択されていません。",
       "success": "書き出しが成功しました！"
     },
+    "title": "エクスポート",
     "watermark": {
       "addWatermark": "ウォーターマークを追加",
       "anchors": {
@@ -829,11 +930,42 @@
         "name": "名前 (A-Z)"
       }
     },
+    "culling": {
+      "addTagPlaceholder": "タグを追加...",
+      "altCullingPreviewHighRes": "高解像度選別プレビュー",
+      "altThumbnailLoading": "サムネイル読み込み中",
+      "aperture": "絞り",
+      "cameraSettings": "カメラ設定",
+      "clickThumbnailsHint": "右サイドバーのサムネイルをクリックして比較ビューに追加します。",
+      "colorLabel": "カラーラベル",
+      "dimensions": "寸法",
+      "editImage": "画像を編集",
+      "focalLength": "焦点距離",
+      "iso": "ISO",
+      "metadata": "メタデータ",
+      "noMetadataAvailable": "メタデータがありません",
+      "noTagsAdded": "タグが追加されていません",
+      "none": "なし",
+      "rateAndLabel": "評価とラベル",
+      "rating": "評価",
+      "selectImagesToCompare": "比較する画像を選択",
+      "shutterSpeed": "シャッタースピード",
+      "syncZoomAndPan": "ズームとパンを同期",
+      "tags": "タグ",
+      "toggleFit": "1:1 / 全体表示の切り替え",
+      "vc": "VC"
+    },
     "filters": {
       "edited": {
         "all": "すべての画像",
         "editedOnly": "編集済みのみ",
         "uneditedOnly": "未編集のみ"
+      },
+      "flag": {
+        "all": "すべての画像",
+        "excludeRejected": "除外を非表示",
+        "picked": "採用",
+        "rejected": "除外"
       },
       "noMatch": "フィルターに一致する画像が見つかりません。",
       "rating": {
@@ -850,12 +982,11 @@
       "raw": {
         "all": "すべての種類",
         "nonRawOnly": "非RAWのみ",
-        "preferRaw": "RAWを優先",
         "rawOnly": "RAWのみ"
       }
     },
     "folders": {
-      "addFolder": "フォルダを追加",
+      "addFolder": "フォルダーを追加",
       "albumsEmpty": "右クリックでアルバムを作成します。",
       "collapseSection": "{{section}}をたたむ",
       "expandSection": "{{section}}を展開",
@@ -874,10 +1005,14 @@
         "modified": "更新日",
         "name": "アルファベット順"
       },
+      "sourcesTitle": "ソース",
       "tooltips": {
         "clearSearch": "検索をクリア",
         "collapse": "折りたたむ",
         "expand": "展開",
+        "moreOptions": "オプション",
+        "navBack": "戻る",
+        "navForward": "進む",
         "sortFolders": "フォルダーを並べ替え"
       }
     },
@@ -913,7 +1048,14 @@
         "filterByColorLabel": "カラーラベルでフィルター",
         "filterByEdited": "編集状態でフィルター",
         "filterByFileType": "ファイル形式でフィルター",
+        "filterByFlag": "フラグでフィルター",
         "filterByRating": "評価でフィルター",
+        "groupEditedFiles": "Include edited files in groups",
+        "groupIgnoreMetadata": "Ignore mismatched EXIF dates",
+        "groupOff": "Off",
+        "groupPreferJpeg": "Prefer JPEG",
+        "groupPreferRaw": "Prefer RAW",
+        "groupRawJpeg": "Group RAW + JPEG",
         "metadataAlways": "常に表示",
         "metadataHover": "ホバー時に表示",
         "metadataOff": "オフ",
@@ -940,11 +1082,21 @@
       "expandFolder": "フォルダを展開",
       "imagesCount_one": "1 枚の画像",
       "imagesCount_other": "{{count}} 枚の画像",
+      "rejected": "除外",
       "tooltipAperture": "絞り値",
       "tooltipFocalLength": "焦点距離",
       "tooltipIso": "ISO感度",
       "tooltipShutterSpeed": "シャッタースピード",
       "tooltipVirtualCopy": "仮想コピー"
+    },
+    "reject": {
+      "deleteConfirm": "除外した画像を削除",
+      "deleteMessage_one": "除外した画像 {{count}} 枚を削除してもよろしいですか？ゴミ箱に移動されます。",
+      "deleteMessage_other": "除外した画像 {{count}} 枚を削除してもよろしいですか？ゴミ箱に移動されます。",
+      "deleteTitle": "除外した画像を削除",
+      "noneToDelete": "削除する除外画像はありません。",
+      "virtualCopiesWarning_one": "元画像が除外されているため、除外されていない仮想コピー {{count}} 件も削除されます。",
+      "virtualCopiesWarning_other": "元画像が除外されているため、除外されていない仮想コピー {{count}} 件も削除されます。"
     },
     "search": {
       "noResults": "結果が見つかりません",
@@ -991,6 +1143,7 @@
     },
     "thumbnailFit": {
       "fillSquare": "正方形にフィット",
+      "justified": "メイソンリー",
       "originalRatio": "オリジナル比率"
     },
     "thumbnailSize": {
@@ -1016,11 +1169,13 @@
       "foreground": "手前",
       "heal": "修復",
       "linear": "線形",
+      "liquify": "ゆがみ",
       "luminance": "ルミナンス",
       "others": "その他",
       "quickErase": "クイック消去",
       "quickEraser": "クイック消しゴム",
       "radial": "円形",
+      "retouch": "レタッチ",
       "sky": "空",
       "subject": "被写体"
     }
@@ -1071,6 +1226,9 @@
       "confirm": "確認"
     },
     "copyPaste": {
+      "autoSyncDesc": "選択したすべての画像に調整を自動的に適用します。",
+      "autoSyncLabel": "自動同期を有効にする",
+      "autoSyncTitle": "調整の自動同期",
       "cancel": "キャンセル",
       "descMerge": "コピーした設定を追加し、その他の設定はそのまま残します。",
       "descReplace": "選択したすべての設定を上書きし、残りの設定をデフォルトにリセットします。",
@@ -1084,6 +1242,7 @@
         "curves": "トーンカーブ",
         "exposureToneMapper": "露光量とトーンマッパー",
         "grain": "粒子",
+        "guidedPerspective": "ガイド付きパースペクティブ",
         "halationGlow": "ハレーションとグロー",
         "hueShift": "グローバル色相シフト",
         "lensCorrection": "レンズ補正",
@@ -1121,7 +1280,7 @@
     "culling": {
       "actionDelete": "ゴミ箱に移動",
       "actionRateZero": "評価を星1に設定",
-      "actionReject": "除外としてマーク (赤ラベル)",
+      "actionReject": "除外としてマーク",
       "applyButton_one": "1 枚の画像に適用",
       "applyButton_other": "{{count}} 枚の画像に適用",
       "bestImage": "ベスト画像",
@@ -1167,6 +1326,7 @@
       "methodAi": "NIND (AI - RAWに最適)",
       "methodBm3d": "BM3D (従来型 - すべての形式に対応)",
       "methodLabel": "方式",
+      "methodRaw9": "Apple RAW 9 (Neural Engine)",
       "openInEditor": "エディタで開く",
       "original": "オリジナル",
       "panZoomEnabled": "パンとズームが有効",
@@ -1178,6 +1338,23 @@
       "strengthLabel": "適用量",
       "titleBatch": "画像を一括ノイズ低減",
       "titleSingle": "画像のノイズ低減"
+    },
+    "focusStack": {
+      "cancel": "キャンセル",
+      "close": "閉じる",
+      "depthMap": "深度マップ",
+      "description": "ピント位置の異なる複数の画像を結合し、全体にピントが合った1枚の画像を作成します。",
+      "descriptionWithCount_one": "ピント位置の異なる {{count}} 枚の画像を結合し、全体にピントが合った1枚の画像を作成します。",
+      "descriptionWithCount_other": "ピント位置の異なる {{count}} 枚の画像を結合し、全体にピントが合った1枚の画像を作成します。",
+      "failed": "フォーカススタッキングに失敗しました",
+      "initializing": "初期化中...",
+      "openInEditor": "エディターで開く",
+      "result": "結果",
+      "save": "保存",
+      "savedSuccess": "フォーカススタックを正常に保存しました！",
+      "stacking": "フォーカスをスタック中",
+      "start": "開始",
+      "title": "フォーカススタッキング"
     },
     "hdr": {
       "cancel": "キャンセル",
@@ -1314,7 +1491,10 @@
       "cancel": "キャンセル",
       "compareTooltip": "長押しで比較",
       "distortion": "歪み歪正",
+      "geometry": "ジオメトリ",
+      "guided": "ガイド付きパースペクティブ",
       "horizontal": "水平方向",
+      "manual": "手動変形",
       "maskWarning": "変形を適用するとベースの形状が変更されるため、既存のマスクがずれる場合があります。また、AIマスクは再生成する必要があります。",
       "offset": "オフセット",
       "original": "オリジナル",
@@ -1334,14 +1514,6 @@
     }
   },
   "settings": {
-    "adjustments": {
-      "chromaticAberration": "色収差",
-      "colorCalibration": "カラーキャリブレーション",
-      "description": "使わない調整項目を非表示にして、編集パネルをシンプルにすることができます。非表示にしても、設定自体は維持され適用され続けます。",
-      "grain": "粒子",
-      "noiseReduction": "ノイズ低減",
-      "title": "調整項目の表示/非表示"
-    },
     "categories": {
       "general": "一般",
       "processing": "画像処理",
@@ -1361,6 +1533,9 @@
       "speed": "速度",
       "title": "マウス操作設定",
       "zoom": "ズーム速度の倍率",
+      "zoomClick": "写真を100%にズーム",
+      "zoomClickDesc": "クリック時にエディターの写真を100%にズーム",
+      "zoomClickInfo": "写真をクリックするとすぐに100%（1:1 ピクセル）にズームされ、シャープネスとノイズを確認できます。無効の場合、クリックすると段階的にズームインします。",
       "zoomDesc": "スクロールホイールやピンチジェスチャを使用したときのズーム速度を調整します。"
     },
     "data": {
@@ -1386,10 +1561,16 @@
         "confirmClearAll": "すべてのタグを削除",
         "confirmClearCache": "キャッシュを削除",
         "confirmDeleteAllEdits": "すべての編集を削除",
+        "confirmResetLayout": "レイアウトをリセット",
+        "confirmResetLayoutTitle": "ワークスペースレイアウトのリセット",
         "confirmTitle": "削除の確認",
+        "resetLayoutMessage": "ワークスペースのレイアウトをリセットしてもよろしいですか？ドッキングされたすべてのパネル、幅、および切り替えボタンの位置がデフォルトに復元されます。",
         "sidecarMessage": "本当にすべてのサイドカーファイルを削除しますか？\n\nアクティブなルートフォルダとそのサブフォルダ内にある、すべての画像の編集内容が完全に削除されます。"
       },
       "noFolders": "フォルダが選択されていません",
+      "resetLayoutButton": "レイアウトをリセット",
+      "resetLayoutDesc": "パネルのドック、サイドスプリッター、高さ、パネル切り替えボタンをデフォルトの配置に復元します。",
+      "resetLayoutTitle": "ワークスペースレイアウトのリセット",
       "statuses": {
         "aiSuccess": "{{count}} 件のファイルを更新しました。AIタグを削除しました。",
         "aiSuccess_one": "{{count}} 件のファイルを更新しました。AIタグを削除しました。",
@@ -1403,7 +1584,9 @@
         "clearingCache": "サムネイルキャッシュを削除中...",
         "deleting": "サイドカーファイルを削除しています。しばらくお待ちください...",
         "failedToGetPath": "ログファイルのパスを取得できませんでした。",
+        "layoutResetSuccess": "ワークスペースレイアウトがデフォルトにリセットされました。",
         "processing": "処理中...",
+        "resettingLayout": "ワークスペースをリセット中...",
         "sidecarSuccess": "{{count}} 件のサイドカーファイルを正常に削除しました。",
         "sidecarSuccess_one": "{{count}} 件のサイドカーファイルを正常に削除しました。",
         "sidecarSuccess_other": "{{count}} 件のサイドカーファイルを正常に削除しました。"
@@ -1417,7 +1600,9 @@
       "displayEditIcon": "編集アイコンを表示",
       "displayEditIconDesc": "編集されたサムネイルに小さなスライダーアイコンを表示します。",
       "enableFocusMode": "フォーカスモードを有効にする",
+      "enableNeutralGreyCanvas": "ニュートラルグレーの背景を有効にする",
       "enableOsTitlebar": "OSのタイトルバーを有効にする",
+      "enableToolFocusMode": "ツールフォーカスモードを有効にする",
       "enableXmpSync": "XMP同期を有効にする",
       "focusMode": "フォーカスモード",
       "focusModeDesc": "新しいパネルを開いたときに他のパネルを自動的に閉じることで、編集作業に集中できるようにします。",
@@ -1427,12 +1612,16 @@
       "fontDesc": "アプリケーションのフォントを変更します。",
       "nativeTitlebar": "OS標準のタイトルバー",
       "nativeTitlebarDesc": "RapidRAWカスタムのもの代わりに、システムのデフォルトのウィンドウタイトルバーを使用します。",
+      "neutralGreyCanvas": "ニュートラルグレーのキャンバス",
+      "neutralGreyCanvasDesc": "アプリのテーマを変更せずに、より正確な色と露出のグレーディングを行うために、ニュートラルグレーのキャンバスを使用します。",
       "poppins": "Poppins",
       "showImageCounts": "画像数を表示",
       "system": "システムデフォルト",
       "theme": "テーマ",
       "themeDesc": "アプリケーションのテーマ（外観）を変更します。",
       "title": "全般設定",
+      "toolFocusMode": "ツールフォーカスモード",
+      "toolFocusModeDesc": "ツールを展開すると、同じパネル内の他のツールを自動的に折りたたみます。",
       "xmpSync": "XMPメタデータ同期",
       "xmpSyncDesc": "他の写真編集ソフトとの互換性のために、評価、カラーラベル、タグを標準のXMPサイドカーファイルと同期します。"
     },
@@ -1448,9 +1637,13 @@
         "color_label_yellow": "カラーラベル: イエロー",
         "copy_adjustments": "選択した補正設定をコピー",
         "copy_files": "選択したファイルをコピー",
+        "copy_image_path": "選択した画像のパスをコピー",
         "cycle_zoom": "ズームの切り替え (全体表示、2倍拡大、100%)",
+        "delete_rejected": "除外したファイルを削除",
         "delete_selected": "選択したファイルを削除",
+        "focus_search": "検索フィールドにフォーカス",
         "open_image": "選択した画像を開く",
+        "open_settings": "設定を開く",
         "paste_adjustments": "コピーした補正設定を貼り付け",
         "paste_files": "現在のフォルダにファイルを貼り付け",
         "preview_next": "次の画像",
@@ -1469,15 +1662,22 @@
         "toggle_adjustments": "補正設定パネルの表示/非表示",
         "toggle_ai": "AIパネルの表示/非表示",
         "toggle_analytics": "アナリティクス表示の表示/非表示",
+        "toggle_bottom_panel": "フィルムストリップの表示/非表示",
         "toggle_crop": "切り抜き/角度補正の切り替え",
         "toggle_crop_panel": "切り抜きパネルの表示/非表示",
         "toggle_export": "書き出しパネルの表示/非表示",
+        "toggle_folder_tree": "フォルダーツリーパネルの切り替え",
         "toggle_fullscreen": "全画面表示の切り替え",
+        "toggle_left_panel": "左パネルの表示/非表示",
         "toggle_library_exif": "EXIF重ね合わせ表示の表示/非表示",
         "toggle_masks": "マスクパネルの表示/非表示",
         "toggle_metadata": "メタデータパネルの表示/非表示",
+        "toggle_pick": "採用フラグを切り替え",
         "toggle_presets": "プリセットパネルの表示/非表示",
+        "toggle_reject": "除外フラグを切り替え",
+        "toggle_right_panel": "右パネルの表示/非表示",
         "undo": "操作を元に戻す",
+        "unflag": "フラグを解除",
         "zoom_100": "100%ズーム",
         "zoom_fit": "画面に合わせる",
         "zoom_in": "ズームイン",
@@ -1557,6 +1757,9 @@
         },
         "title": "生成AI"
       },
+      "alwaysDecodeRaw": "常にRAWをデコード",
+      "alwaysDecodeRawDesc": "埋め込まれたJPEGプレビューを使用する代わりに、サムネイルの完全なRAWデコードを強制します。サムネイルの色やコントラストが開いた画像と異なる場合に有効にしてください。",
+      "alwaysDecodeRawLabel": "サムネイル用に常にRAWをデコード",
       "backend": "処理バックエンド",
       "backendDesc": "グラフィックスAPIを選択します。「自動」を推奨します。一部のシステムでのクラッシュを回避できる場合があります。",
       "backends": {
@@ -1581,12 +1784,16 @@
       "livePreviewQualityDesc": "スライダーをドラッグしている間の画像の解像度と圧縮を制御します。低画質にすると、操作のレスポンスが大幅に向上します。",
       "livePreviews": "インタラクティブなリアルタイムプレビュー",
       "livePreviewsDesc": "スライダーのドラッグに合わせてプレビューを即座に更新します。調整中に操作が重く感じる場合は、これを無効にしてください。",
+      "mediumThumbnailRes": "エディターサムネイルの解像度",
+      "mediumThumbnailResDesc": "完全な画像がエディターに読み込まれる間に表示されるプレビューの解像度。",
       "modes": {
         "dynamic": "ダイナミック",
         "static": "固定解像度"
       },
       "nativeDpi": "本来の解像度でレンダリング",
       "preprocessing": {
+        "appleRaw9": "Apple RAW 9 エンジン",
+        "appleRaw9Desc": "AppleのCore Image RAW 9デコーダを使用してRAWファイルを現像します。これはNeural Engine上でデモザイク処理とノイズ低減を1ステップで行います。macOS 27以降および対応カメラが必要です。未対応のファイルは自動的に内蔵デコーダを使用します。デフォルトのデコーダより低速です。サムネイルには影響しません。",
         "applyPreprocessing": "RAW以外の画像にも事前処理を適用",
         "applyPreprocessingDesc": "有効にすると、上記のカラーノイズ低減と事前シャープ処理が標準フォーマットの画像にも適用されます。",
         "colorNr": "カラーノイズ低減 (基本)",
@@ -1595,6 +1802,7 @@
         "defaultNonRawTonemapperDesc": "RAW以外の画像 (JPEG, PNGなど) に適用されるトーンマッパーです。",
         "defaultRawTonemapper": "標準トーンマッパー (RAW)",
         "defaultRawTonemapperDesc": "RAW画像に適用される標準のトーンマッパーです。",
+        "enableAppleRaw9": "RAWファイルにApple RAW 9を使用する",
         "enablePreprocessingNonRaws": "RAW以外の画像にも適用",
         "enableTonemapperOverride": "トーンマッパーの上書きを有効化",
         "highlightRecovery": "RAWハイライト再現",
@@ -1629,6 +1837,8 @@
       "renderScaleDesc": "画面解像度に対する表示解像度の比率を調整します。高解像度ディスプレイで値を下げると、シャープネスがわずかに低下する代わりに動作が軽くなります。",
       "restartRequired": "処理エンジンの変更を有効にするには、アプリを再起動する必要があります。",
       "saveRelaunch": "保存して再起動",
+      "smallThumbnailRes": "グリッドサムネイルの解像度",
+      "smallThumbnailResDesc": "ライブラリのグリッドに表示されるサムネイルの解像度。",
       "staticDesc": "画像を固定の解像度でレンダリングします。このモードは最も軽量かつ安定しており、ズーム精度よりも軽快な動作を優先する低スペック環境に最適です。",
       "staticPreviewRes": "静的プレビュー解像度",
       "staticPreviewResDesc": "切り抜き、レンズ補正、変形ツールなどを使用する際のプレビュー解像度を設定します。メインエディタのプレビューには影響しません。",
@@ -1679,10 +1889,12 @@
         "depth": "AI奥行きマスクを可能にする、単眼深度推定モデルを提供しています。",
         "lama": "コンテンツに応じた塗りつぶしやオブジェクト削除を実現する、シンプルかつ強力な画像インペインティングモデルを提供しています。",
         "lensfun": "自動レンズ補正に不可欠な、オープンソースライブラリと膨大なデータベースを提供しています。",
+        "libgphoto2": "RapidRAW のテザリングおよびリモート撮影機能を支える、包括的なカメラ通信ライブラリを提供してくださったことに。",
         "negpy": "ネガ反転アルゴリズムのヒントとなりました。",
         "nind": "AIノイズ低減機能を支えるAIモデルを提供しています。",
         "rawler": "RAWファイル処理の基盤となる優れたRustライブラリを提供しています。",
         "sam2": "AI被写体検出機能の基盤となるモデルを提供しています。",
+        "spektrafilm": "RapidRAW の内蔵フィルムエミュレーションを支える、Andrea Volpato 氏によるスペクトルベースのフィルムエミュレーション LUT を提供してくださったことに。ライセンスは CC BY-SA 4.0 です。",
         "u2net": "AIによる空や手前の自動検出に用いる、堅牢なアーキテクチャを提供しています。",
         "you": "RapidRAWをご利用、ご支援いただきありがとうございます。皆様のご関心こそが、プロジェクトの存続と発展の支えです。",
         "youLabel": "皆様"
@@ -1699,15 +1911,72 @@
       "goHome": "ホームへ移動"
     }
   },
+  "tethering": {
+    "aperture": "絞り",
+    "aperturePlaceholder": "例: 2.8",
+    "autoApplyPreset": "プリセット自動適用",
+    "autoOpenCaptured": "撮影した画像を自動で開く",
+    "cameraConnected": "カメラ接続中",
+    "capturing": "撮影中...",
+    "changePreset": "変更",
+    "clearPreset": "プリセットを解除",
+    "connectCamera": "カメラを接続",
+    "expComp": "露出補正",
+    "expCompPlaceholder": "例: 0.0",
+    "expMode": "露出モード",
+    "exposureSettings": "露出設定",
+    "flipHorizontal": "左右反転",
+    "generalSettings": "一般設定",
+    "ghostOverlayAlt": "ゴーストオーバーレイ",
+    "iso": "ISO",
+    "isoPlaceholder": "例: 400",
+    "liveViewAlt": "ライブビュー",
+    "metering": "測光モード",
+    "noCameraDetected": "カメラが検出されません",
+    "noCamerasFound": "カメラが見つかりません。接続とPCリモートモードを確認してください。",
+    "overlayLastShot": "直前のショットをオーバーレイ",
+    "overlayOff": "オフ",
+    "rotate90": "90°回転",
+    "scanTooltip": "カメラをスキャン",
+    "selectCamera": "カメラを選択",
+    "selectCameraPlaceholder": "カメラを選択してください",
+    "shutter": "シャッター",
+    "shutterPlaceholder": "例: 1/200",
+    "startLiveView": "ライブビュー開始",
+    "status": "ステータス",
+    "stopLiveView": "ライブビュー停止",
+    "title": "テザー撮影",
+    "toasts": {
+      "afFailed": "オートフォーカスの実行に失敗しました",
+      "cameraDisconnected": "カメラが切断されました",
+      "captureFailed": "撮影に失敗しました: {{err}}",
+      "communicationFailed": "カメラとの通信に失敗しました",
+      "connectionFailed": "接続に失敗しました: {{err}}",
+      "detectionFailed": "検出に失敗しました: {{err}}",
+      "noCamerasFound": "カメラが見つかりません。PCリモートモードになっていることを確認してください。",
+      "presetApplyFailed": "撮影画像へのプリセット適用に失敗しました",
+      "selectFolderFirst": "最初にライブラリで通常のフォルダを選択してください。",
+      "setFailed": "{{key}} の設定に失敗しました: {{err}}"
+    },
+    "triggerAutofocus": "AFを実行",
+    "triggerCapture": "撮影",
+    "wbTemp": "色温度 (K)",
+    "wbTempPlaceholder": "例: 5600",
+    "whiteBalance": "ホワイトバランス"
+  },
   "ui": {
     "bottomBar": {
       "imagesSelected": "{{total}}枚中 {{current}}枚の画像を選択中",
       "tooltips": {
         "collapseFilmstrip": "フィルムストリップをたたむ",
+        "collapseLeft": "左パネルを折りたたむ",
+        "collapseRight": "右パネルを折りたたむ",
         "copyPasteSettings": "補正設定のコピーと貼り付け",
         "copySettings": "補正設定をコピー",
         "customZoom": "クリックしてカスタムのズーム倍率を入力",
         "expandFilmstrip": "フィルムストリップを展開",
+        "expandLeft": "左パネルを展開",
+        "expandRight": "右パネルを展開",
         "export": "書き出し",
         "pasteSettings": "補正設定を貼り付け",
         "quickFilter": "クイックフィルター",
@@ -1747,6 +2016,10 @@
       },
       "virtualCopyAbbreviation": "仮想"
     },
+    "flags": {
+      "togglePick": "採用を切り替え",
+      "toggleReject": "除外を切り替え"
+    },
     "imagePicker": {
       "clearImage": "画像をクリア",
       "filterLabel": "画像ファイル",
@@ -1755,7 +2028,9 @@
     },
     "lut": {
       "clearLut": "LUTをクリア",
+      "customLuts": "カスタム LUT",
       "empty": "LUTはまだありません — インポートしてください",
+      "filmEmulations": "フィルムエミュレーション",
       "filterLabel": "LUTファイル",
       "import": "プロファイルをインポート",
       "importFailed": "LUTのインポートに失敗しました",

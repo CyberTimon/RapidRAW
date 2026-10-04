@@ -2,7 +2,15 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RotateCcw, Copy, ClipboardPaste, Spline, Settings2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ActiveChannel, Adjustments, Coord, ParametricCurveSettings } from '../../utils/adjustments';
+import {
+  ActiveChannel,
+  Adjustments,
+  Coord,
+  DEFAULT_PARAMETRIC_CURVE,
+  DEFAULT_PARAMETRIC_CURVE_SETTINGS,
+  ParametricCurveSettings,
+  getDefaultCurves,
+} from '../../utils/adjustments';
 import { Theme, OPTION_SEPARATOR } from '../ui/AppProperties';
 import { useContextMenu } from '../../context/ContextMenuContext';
 import Text from '../ui/Text';
@@ -34,43 +42,7 @@ interface CurveGraphProps {
   onDragStateChange?: (isDragging: boolean) => void;
 }
 
-const DEFAULT_PARAMETRIC_CURVE_SETTINGS: ParametricCurveSettings = {
-  darks: 0,
-  shadows: 0,
-  highlights: 0,
-  lights: 0,
-  whiteLevel: 0,
-  blackLevel: 0,
-  split1: 25,
-  split2: 50,
-  split3: 75,
-};
-
-const DEFAULT_PARAMETRIC_CURVE = {
-  luma: { ...DEFAULT_PARAMETRIC_CURVE_SETTINGS },
-  red: { ...DEFAULT_PARAMETRIC_CURVE_SETTINGS },
-  green: { ...DEFAULT_PARAMETRIC_CURVE_SETTINGS },
-  blue: { ...DEFAULT_PARAMETRIC_CURVE_SETTINGS },
-};
-
-const DEFAULT_POINT_CURVES = {
-  blue: [
-    { x: 0, y: 0 },
-    { x: 255, y: 255 },
-  ],
-  green: [
-    { x: 0, y: 0 },
-    { x: 255, y: 255 },
-  ],
-  luma: [
-    { x: 0, y: 0 },
-    { x: 255, y: 255 },
-  ],
-  red: [
-    { x: 0, y: 0 },
-    { x: 255, y: 255 },
-  ],
-};
+const DEFAULT_POINT_CURVES = getDefaultCurves();
 
 function buildParametricPoints(settings: ParametricCurveSettings): Array<Coord> {
   const vH = settings.highlights / 100;
@@ -111,7 +83,7 @@ function buildParametricPoints(settings: ParametricCurveSettings): Array<Coord> 
 
   const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
-  let points = xs.map((x, i) => ({
+  const points = xs.map((x, i) => ({
     x: x * 255,
     y: clamp(ys[i]) * 255,
   }));
@@ -485,7 +457,9 @@ export default function CurveGraph({
     [histogram],
   );
 
-  const activePoints = isParametricMode
+  const inactiveChannels = Object.keys(channelConfig).filter((channel) => channel !== activeChannel);
+
+  const activePoints: Array<Coord> = isParametricMode
     ? buildParametricPoints(activeParametricSettings)
     : (localPoints ?? adjustments?.curves?.[activeChannel]);
 
@@ -626,12 +600,9 @@ export default function CurveGraph({
         });
       };
 
-      const areOtherParametricCurvesDirty = [
-        ActiveChannel.Luma,
-        ActiveChannel.Red,
-        ActiveChannel.Green,
-        ActiveChannel.Blue,
-      ].some((channel) => channel !== activeChannel && !isDefaultParametricCurve(parametricCurves[channel]));
+      const areOtherParametricCurvesDirty = inactiveChannels.some(
+        (channel) => !isDefaultParametricCurve(parametricCurves[channel]),
+      );
 
       const options = [
         {
@@ -713,12 +684,7 @@ export default function CurveGraph({
       }));
     };
 
-    const areOtherPointCurvesDirty = [
-      ActiveChannel.Luma,
-      ActiveChannel.Red,
-      ActiveChannel.Green,
-      ActiveChannel.Blue,
-    ].some((channel) => channel !== activeChannel && !isDefaultCurve(adjustments.curves?.[channel]));
+    const areOtherPointCurvesDirty = inactiveChannels.some((channel) => !isDefaultCurve(adjustments.curves?.[channel]));
 
     const options = [
       {
@@ -766,6 +732,11 @@ export default function CurveGraph({
     [activeParametricSettings.split1, activeParametricSettings.split2, activeParametricSettings.split3],
   );
 
+  const getParametricMarkers = (key: keyof ParametricCurveSettings) =>
+    inactiveChannels
+      .filter((channel) => parametricCurves[channel]?.[key] !== DEFAULT_PARAMETRIC_CURVE_SETTINGS[key])
+      .map((channel) => ({ channel, color: channelConfig[channel].color, value: parametricCurves[channel][key] }));
+
   if (!activePoints) {
     return (
       <Text
@@ -805,7 +776,7 @@ export default function CurveGraph({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {Object.keys(channelConfig).map((channel: any) => {
+          {(Object.keys(channelConfig) as Array<ActiveChannel>).map((channel) => {
             const selected = activeChannel === channel;
             const channelLabel = t(`adjustments.curves.channels.${channel}`);
             return (
@@ -814,7 +785,7 @@ export default function CurveGraph({
                 className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
                   selected ? 'ring-2 ring-offset-2 ring-offset-surface ring-accent' : 'bg-surface-secondary'
                 } ${channel === ActiveChannel.Luma ? 'text-text-primary' : ''}`}
-                onClick={() => setActiveChannel(channel as ActiveChannel)}
+                onClick={() => setActiveChannel(channel)}
                 type="button"
                 style={{
                   backgroundColor:
@@ -884,6 +855,24 @@ export default function CurveGraph({
                 return <line key={key} x1={x} y1="0" x2={x} y2="255" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />;
               })}
 
+            {inactiveChannels
+              .filter((channel) =>
+                isParametricMode
+                  ? !isDefaultParametricCurve(parametricCurves[channel])
+                  : !isDefaultCurve(adjustments.curves?.[channel]),
+              )
+              .map((channel) => (
+                <path
+                  d={getCurvePath(adjustments.curves[channel])}
+                  fill="none"
+                  key={channel}
+                  pointerEvents="none"
+                  stroke={channelConfig[channel].color}
+                  strokeOpacity={0.5}
+                  strokeWidth="1.5"
+                />
+              ))}
+
             <path d={getCurvePath(activePoints)} fill="none" stroke={color} strokeWidth="2.5" />
 
             {isParametricMode && activePoints.length >= 2 && (
@@ -946,6 +935,15 @@ export default function CurveGraph({
                         background: getSplitterGradient(activeChannel),
                       }}
                     />
+                    {splitPositions.flatMap(({ key }) =>
+                      getParametricMarkers(key).map(({ channel, color: markerColor, value }) => (
+                        <div
+                          className="absolute inset-y-0 w-0.5 -translate-x-1/2 pointer-events-none opacity-70"
+                          key={`${key}-${channel}`}
+                          style={{ backgroundColor: markerColor, left: `${value}%` }}
+                        />
+                      )),
+                    )}
                     {splitPositions.map(({ key, value }) => (
                       <button
                         key={key}
@@ -981,6 +979,7 @@ export default function CurveGraph({
               <div className="flex flex-col gap-2">
                 <Slider
                   label={t('adjustments.curves.params.whiteLevel')}
+                  markers={getParametricMarkers('whiteLevel')}
                   min={-100}
                   max={0}
                   step={1}
@@ -991,6 +990,7 @@ export default function CurveGraph({
                 />
                 <Slider
                   label={t('adjustments.curves.params.highlights')}
+                  markers={getParametricMarkers('highlights')}
                   min={-100}
                   max={100}
                   step={1}
@@ -1001,6 +1001,7 @@ export default function CurveGraph({
                 />
                 <Slider
                   label={t('adjustments.curves.params.lights')}
+                  markers={getParametricMarkers('lights')}
                   min={-100}
                   max={100}
                   step={1}
@@ -1011,6 +1012,7 @@ export default function CurveGraph({
                 />
                 <Slider
                   label={t('adjustments.curves.params.darks')}
+                  markers={getParametricMarkers('darks')}
                   min={-100}
                   max={100}
                   step={1}
@@ -1021,6 +1023,7 @@ export default function CurveGraph({
                 />
                 <Slider
                   label={t('adjustments.curves.params.shadows')}
+                  markers={getParametricMarkers('shadows')}
                   min={-100}
                   max={100}
                   step={1}
@@ -1031,6 +1034,7 @@ export default function CurveGraph({
                 />
                 <Slider
                   label={t('adjustments.curves.params.blackLevel')}
+                  markers={getParametricMarkers('blackLevel')}
                   min={0}
                   max={100}
                   step={1}
