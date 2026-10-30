@@ -2487,6 +2487,7 @@
       "actions": {
         "add_to_target_album": "대상 앨범에 추가",
         "auto_straighten": "자동 수평 맞추기",
+        "back_to_library": "라이브러리로 돌아가기",
         "brush_size_down": "브러시 크기 줄이기",
         "brush_size_up": "브러시 크기 늘리기",
         "color_label_blue": "색상 레이블: 파랑",
@@ -2621,6 +2622,10 @@
       "tips": {
         "cycle_zoom": "맞춤, 2배 맞춤, 100%를 차례로 전환합니다.",
         "show_original": "편집 전후의 사진을 보여 줍니다."
+      },
+      "mouseButtons": {
+        "back": "마우스 뒤로",
+        "forward": "마우스 앞으로"
       },
       "sections": {
         "editing": "편집",

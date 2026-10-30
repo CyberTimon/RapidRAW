@@ -2510,6 +2510,7 @@
       "actions": {
         "add_to_target_album": "Add to Target Album",
         "auto_straighten": "Auto Straighten",
+        "back_to_library": "Back to Library",
         "brush_size_down": "Decrease Brush Size",
         "brush_size_up": "Increase Brush Size",
         "color_label_blue": "Color Label: Blue",
@@ -2644,6 +2645,10 @@
       "tips": {
         "cycle_zoom": "Steps through Fit, 2x Fit and 100%.",
         "show_original": "Shows the photo before and after your edits."
+      },
+      "mouseButtons": {
+        "back": "Mouse Back",
+        "forward": "Mouse Forward"
       },
       "sections": {
         "editing": "Editing",

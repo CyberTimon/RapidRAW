@@ -2606,6 +2606,7 @@
       "actions": {
         "add_to_target_album": "Aggiungi all'Album di Destinazione",
         "auto_straighten": "Raddrizza automaticamente",
+        "back_to_library": "Torna alla libreria",
         "brush_size_down": "Riduci dimensione pennello",
         "brush_size_up": "Aumenta dimensione pennello",
         "color_label_blue": "Etichetta colore: Blu",
@@ -2740,6 +2741,10 @@
       "tips": {
         "cycle_zoom": "Passa tra Adatta, Adatta 2x e 100%.",
         "show_original": "Mostra la foto prima e dopo le modifiche."
+      },
+      "mouseButtons": {
+        "back": "Mouse indietro",
+        "forward": "Mouse avanti"
       },
       "sections": {
         "editing": "Modifica",

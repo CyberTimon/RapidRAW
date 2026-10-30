@@ -2487,6 +2487,7 @@
       "actions": {
         "add_to_target_album": "新增至目標相簿",
         "auto_straighten": "自動拉直",
+        "back_to_library": "返回相簿",
         "brush_size_down": "減小畫筆大小",
         "brush_size_up": "增大畫筆大小",
         "color_label_blue": "顏色標籤：藍色",
@@ -2621,6 +2622,10 @@
       "tips": {
         "cycle_zoom": "在適應、2倍適應和 100% 之間切換。",
         "show_original": "顯示編輯前後的照片。"
+      },
+      "mouseButtons": {
+        "back": "滑鼠後退",
+        "forward": "滑鼠前進"
       },
       "sections": {
         "editing": "編輯",

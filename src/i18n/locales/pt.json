@@ -2606,6 +2606,7 @@
       "actions": {
         "add_to_target_album": "Adicionar ao Álbum de Destino",
         "auto_straighten": "Endireitar automaticamente",
+        "back_to_library": "Voltar para a biblioteca",
         "brush_size_down": "Diminuir tamanho do pincel",
         "brush_size_up": "Aumentar tamanho do pincel",
         "color_label_blue": "Rótulo de cor: Azul",
@@ -2740,6 +2741,10 @@
       "tips": {
         "cycle_zoom": "Alterna entre Caber, 2x Caber e 100%.",
         "show_original": "Mostra a foto antes e depois das suas edições."
+      },
+      "mouseButtons": {
+        "back": "Mouse voltar",
+        "forward": "Mouse avançar"
       },
       "sections": {
         "editing": "Edição",

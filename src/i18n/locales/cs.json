@@ -2702,6 +2702,7 @@
       "actions": {
         "add_to_target_album": "Přidat do cílového alba",
         "auto_straighten": "Automatické vyrovnání",
+        "back_to_library": "Zpět do knihovny",
         "brush_size_down": "Zmenšit velikost štětce",
         "brush_size_up": "Zvětšit velikost štětce",
         "color_label_blue": "Barevný štítek: Modrá",
@@ -2836,6 +2837,10 @@
       "tips": {
         "cycle_zoom": "Přepíná mezi Přizpůsobit, 2x přizpůsobit a 100 %.",
         "show_original": "Ukáže fotku před úpravami a po nich."
+      },
+      "mouseButtons": {
+        "back": "Myš zpět",
+        "forward": "Myš vpřed"
       },
       "sections": {
         "editing": "Editace",

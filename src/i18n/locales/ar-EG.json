@@ -2894,6 +2894,7 @@
       "actions": {
         "add_to_target_album": "إضافة إلى الألبوم المستهدف",
         "auto_straighten": "تسوية تلقائية",
+        "back_to_library": "العودة إلى المكتبة",
         "brush_size_down": "تصغير حجم الفرشاة",
         "brush_size_up": "تكبير حجم الفرشاة",
         "color_label_blue": "تسمية لونية: أزرق",
@@ -3028,6 +3029,10 @@
       "tips": {
         "cycle_zoom": "يتنقّل بين: ملاءمة العرض، و2x ملاءمة العرض، و100%.",
         "show_original": "يعرض الصورة قبل تعديلاتك وبعدها."
+      },
+      "mouseButtons": {
+        "back": "رجوع بالماوس",
+        "forward": "تقدم بالماوس"
       },
       "sections": {
         "editing": "التحرير",

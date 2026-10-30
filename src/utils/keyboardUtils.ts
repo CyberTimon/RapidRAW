@@ -1,4 +1,4 @@
-import type { ParseKeys } from 'i18next';
+import i18n, { type ParseKeys } from 'i18next';
 
 export type KeybindContext = 'photo' | 'video' | 'media';
 
@@ -58,6 +58,12 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
     action: 'open_image',
     description: 'settings.keybinds.actions.open_image',
     defaultCombo: ['Enter'],
+    section: 'library',
+  },
+  {
+    action: 'back_to_library',
+    description: 'settings.keybinds.actions.back_to_library',
+    defaultCombo: ['MouseBack'],
     section: 'library',
   },
   {
@@ -608,7 +614,7 @@ export const refreshKeyboardLayout = async () => {
   layoutListeners.forEach((listener) => listener());
 };
 
-const modifierParts = (event: KeyboardEvent, isMacDelete: boolean) => {
+const modifierParts = (event: KeyboardEvent | MouseEvent, isMacDelete: boolean) => {
   const parts: string[] = [];
   if ((event.ctrlKey || event.metaKey) && !isMacDelete) parts.push('ctrl');
   if (event.shiftKey) parts.push('shift');
@@ -663,6 +669,17 @@ export const normalizeCombo = (event: KeyboardEvent, osPlatform?: string): strin
 const typedOnLayout = (symbol: string) =>
   [...(layoutKeys ?? [])].some(([code, key]) => key === symbol && !/^Digit[0-9]$/.test(code));
 
+const mouseButtonCodes: Record<number, string> = {
+  3: 'MouseBack',
+  4: 'MouseForward',
+};
+
+export function normalizeMouseCombo(event: MouseEvent): string[] {
+  const code = mouseButtonCodes[event.button];
+  if (!code) return [];
+  return [...modifierParts(event, false), code];
+}
+
 function keyLabel(code: string): string | null {
   if (/^Key[A-Z]$/.test(code) || /^Digit[0-9]$/.test(code)) {
     return code[code.length - 1].toUpperCase();
@@ -686,6 +703,8 @@ function isValidShortcutKey(code: string): boolean {
 }
 
 export function formatKeyCode(key: string, osPlatform: string): string {
+  if (key === 'MouseBack') return i18n.t('settings.keybinds.mouseButtons.back');
+  if (key === 'MouseForward') return i18n.t('settings.keybinds.mouseButtons.forward');
   if (key === 'ctrl') return osPlatform === 'macos' ? '⌘' : 'Ctrl';
   if (key === 'shift') return 'Shift';
   if (key === 'alt') return osPlatform === 'macos' ? '⌥' : 'Alt';

@@ -57,6 +57,7 @@ import {
   KEYBIND_DEFINITIONS,
   KEYBIND_SECTIONS,
   normalizeCombo,
+  normalizeMouseCombo,
   subscribeKeyboardLayout,
 } from '../../utils/keyboardUtils';
 import { DEFAULT_SPEED_EDIT_ADJUSTMENTS, SPEED_EDIT_ADJUSTMENTS } from '../../utils/adjustments';
@@ -202,8 +203,23 @@ const KeybindRow = ({
         onStartRecording('');
       }
     };
+    const mouseHandler = (e: MouseEvent) => {
+      const parts = normalizeMouseCombo(e);
+      if (parts.length === 0) return;
+      e.preventDefault();
+      if (e.type === 'mouseup') {
+        onSave(def.action, parts);
+        onStartRecording('');
+      }
+    };
     window.addEventListener('keydown', handler, { capture: true });
-    return () => window.removeEventListener('keydown', handler, { capture: true });
+    window.addEventListener('mousedown', mouseHandler, { capture: true });
+    window.addEventListener('mouseup', mouseHandler, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', handler, { capture: true });
+      window.removeEventListener('mousedown', mouseHandler, { capture: true });
+      window.removeEventListener('mouseup', mouseHandler, { capture: true });
+    };
   }, [recording, def.action, onSave, onStartRecording, osPlatform]);
 
   const defaultCombo = getDefaultCombo(def, osPlatform);
@@ -214,7 +230,6 @@ const KeybindRow = ({
     : isAssigned
       ? t('settings.data.clear')
       : t('settings.controls.speedEdit.keys.reset');
-
   return (
     <div className="group/keybind-row flex justify-between items-center py-2">
       <Text variant={TextVariants.label}>

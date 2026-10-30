@@ -2606,6 +2606,7 @@
       "actions": {
         "add_to_target_album": "Añadir al álbum de destino",
         "auto_straighten": "Enderezar automáticamente",
+        "back_to_library": "Volver a la biblioteca",
         "brush_size_down": "Reducir tamaño del pincel",
         "brush_size_up": "Aumentar tamaño del pincel",
         "color_label_blue": "Etiqueta de color: Azul",
@@ -2740,6 +2741,10 @@
       "tips": {
         "cycle_zoom": "Pasa por Ajustar, 2x Ajustar y 100%.",
         "show_original": "Muestra la foto antes y después de tus ediciones."
+      },
+      "mouseButtons": {
+        "back": "Ratón atrás",
+        "forward": "Ratón adelante"
       },
       "sections": {
         "editing": "Edición",

@@ -303,3 +303,11 @@ export const videoShortcutMatcher = (keybinds: Record<string, Array<string>> | u
       return found ?? videoShortcutFor(mediaCombos.get(combo)) ?? videoShortcutFor(combos.get(combo));
     }, null);
 };
+
+export const videoShortcutForCombo = (
+  combo: string,
+  keybinds: Record<string, Array<string>> | undefined,
+  osPlatform?: string,
+) =>
+  videoShortcutFor(comboMapFor('media', keybinds, osPlatform).get(combo)) ??
+  videoShortcutFor(comboMapFor('video', keybinds, osPlatform).get(combo));

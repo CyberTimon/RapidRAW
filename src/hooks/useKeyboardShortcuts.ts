@@ -4,7 +4,13 @@ import { ImageFile, ImageFlag } from '../types/library';
 import { Panel } from '../types/ui';
 import { MAX_BRUSH_SIZE } from '../utils/maskUtils';
 import { ExifOverlay, LibraryViewMode } from '../types/settings';
-import { actionFor, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
+import {
+  actionFor,
+  comboMapFor,
+  normalizeMouseCombo,
+  refreshKeyboardLayout,
+  speedEditKeyCode,
+} from '../utils/keyboardUtils';
 import { cancelCanvasTool, getZoomContentSize, getZoomPercent, useEditorStore } from '../store/useEditorStore';
 import { LibraryGridLayout, useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -30,6 +36,7 @@ import {
   projectMediaRating,
   shortcutEditorState,
   videoEscape,
+  videoShortcutForCombo,
   videoShortcutMatcher,
 } from '../store/videoIntegration';
 import { deleteActivePenPoint, hasActivePenPoint } from '../components/panel/editor/overlays/ShapeMaskOverlay';
@@ -181,6 +188,13 @@ export const useKeyboardShortcuts = ({
         execute: (e: any, s: any) => {
           e.preventDefault();
           handleImageSelect(s.library.libraryActivePath!, true);
+        },
+      },
+      back_to_library: {
+        shouldFire: (s: ShortcutState) => s.ui.activeView === 'editor',
+        execute: (e: Event) => {
+          e.preventDefault();
+          handleBackToLibrary();
         },
       },
       copy_adjustments: {
@@ -900,9 +914,47 @@ export const useKeyboardShortcuts = ({
       }
     };
 
+    const handleMouseButton = (event: MouseEvent) => {
+      const combo = normalizeMouseCombo(event).join('+');
+      if (!combo) return;
+      const current = useSettingsStore.getState();
+      const keybinds = current.appSettings?.keybinds;
+      const action = comboMapFor('photo', keybinds, current.osPlatform).get(combo);
+      const videoAction = videoShortcutForCombo(combo, keybinds, current.osPlatform);
+      const hasVideoBinding = (['media', 'video'] as const).some((context) =>
+        comboMapFor(context, keybinds, current.osPlatform).has(combo),
+      );
+      if (!action && !hasVideoBinding) return;
+      event.preventDefault();
+      if (event.type !== 'mousedown') return;
+
+      const state = getStoreState();
+      const focused = document.activeElement;
+      const isInputFocused =
+        focused instanceof HTMLTextAreaElement ||
+        (focused instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(focused.type));
+      if (state.ui.openModals > 0 || state.ui.isSettingsOpen || isInputFocused) return;
+      if (videoAction && state.ui.activeView === 'editor') {
+        videoAction();
+        return;
+      }
+      if (!action || blocksPhotoAction(action)) return;
+
+      const handler = actions[action];
+      if (handler && (!handler.shouldFire || handler.shouldFire(state))) {
+        handler.execute(event, state);
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('mousedown', handleMouseButton, { capture: true });
+    window.addEventListener('mouseup', handleMouseButton, { capture: true });
+    window.addEventListener('auxclick', handleMouseButton, { capture: true });
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('mousedown', handleMouseButton, { capture: true });
+      window.removeEventListener('mouseup', handleMouseButton, { capture: true });
+      window.removeEventListener('auxclick', handleMouseButton, { capture: true });
     };
   }, [
     handleBackToLibrary,

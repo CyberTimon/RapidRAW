@@ -2702,6 +2702,7 @@
       "actions": {
         "add_to_target_album": "Dodaj do albumu docelowego",
         "auto_straighten": "Automatyczne prostowanie",
+        "back_to_library": "Wróć do biblioteki",
         "brush_size_down": "Zmniejsz rozmiar pędzla",
         "brush_size_up": "Zwiększ rozmiar pędzla",
         "color_label_blue": "Etykieta koloru: Niebieski",
@@ -2836,6 +2837,10 @@
       "tips": {
         "cycle_zoom": "Przełącza między Dopasuj, 2x Dopasuj i 100%.",
         "show_original": "Pokazuje zdjęcie przed edycją i po niej."
+      },
+      "mouseButtons": {
+        "back": "Mysz wstecz",
+        "forward": "Mysz dalej"
       },
       "sections": {
         "editing": "Edycja",

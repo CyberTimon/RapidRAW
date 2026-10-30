@@ -2510,6 +2510,7 @@
       "actions": {
         "add_to_target_album": "Hedef Albüme Ekle",
         "auto_straighten": "Otomatik Düzleştir",
+        "back_to_library": "Kütüphaneye Dön",
         "brush_size_down": "Fırça Boyutunu Küçült",
         "brush_size_up": "Fırça Boyutunu Büyüt",
         "color_label_blue": "Renk Etiketi: Mavi",
@@ -2644,6 +2645,10 @@
       "tips": {
         "cycle_zoom": "Sığdır, 2x Sığdır ve %100 arasında sırayla geçer.",
         "show_original": "Fotoğrafı düzenlemelerinizden önce ve sonra gösterir."
+      },
+      "mouseButtons": {
+        "back": "Fare Geri",
+        "forward": "Fare İleri"
       },
       "sections": {
         "editing": "Düzenleme",

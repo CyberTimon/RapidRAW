@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { shortcutReach, useShortcutScope } from '../store/videoIntegration';
 import {
@@ -22,6 +23,8 @@ export function useShortcuts() {
   const osPlatform = useSettingsStore((state) => state.osPlatform);
   const scope = useShortcutScope();
   const layout = useSyncExternalStore(subscribeKeyboardLayout, keyboardLayout);
+  const { i18n } = useTranslation();
+  const language = i18n.language;
   return useMemo(() => {
     const reachable = shortcutReach(scope, keybinds, osPlatform);
     return (actions?: ShortcutAction | null): ShortcutProps => {
@@ -30,7 +33,7 @@ export function useShortcuts() {
         ? { 'data-shortcut': formatShortcut(combo, osPlatform), 'aria-keyshortcuts': ariaShortcut(combo, osPlatform) }
         : UNBOUND;
     };
-  }, [keybinds, osPlatform, scope, layout]);
+  }, [keybinds, osPlatform, scope, layout, language]);
 }
 
 export const useShortcut = (actions?: ShortcutAction | null) => useShortcuts()(actions);

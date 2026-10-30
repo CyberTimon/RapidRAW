@@ -2606,6 +2606,7 @@
       "actions": {
         "add_to_target_album": "Ajouter à l'album cible",
         "auto_straighten": "Redresser automatiquement",
+        "back_to_library": "Retour à la bibliothèque",
         "brush_size_down": "Diminuer la taille du pinceau",
         "brush_size_up": "Augmenter la taille du pinceau",
         "color_label_blue": "Étiquette de couleur : Bleu",
@@ -2740,6 +2741,10 @@
       "tips": {
         "cycle_zoom": "Passe par Ajuster, 2x Ajuster et 100%.",
         "show_original": "Montre la photo avant et après vos retouches."
+      },
+      "mouseButtons": {
+        "back": "Souris précédent",
+        "forward": "Souris suivant"
       },
       "sections": {
         "editing": "Retouche",

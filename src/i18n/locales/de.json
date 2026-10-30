@@ -2510,6 +2510,7 @@
       "actions": {
         "add_to_target_album": "Zum Zielalbum hinzufügen",
         "auto_straighten": "Automatisch ausrichten",
+        "back_to_library": "Zurück zur Bibliothek",
         "brush_size_down": "Pinselgröße verringern",
         "brush_size_up": "Pinselgröße erhöhen",
         "color_label_blue": "Farbmarkierung: Blau",
@@ -2644,6 +2645,10 @@
       "tips": {
         "cycle_zoom": "Wechselt zwischen Einpassen, 2x Einpassen und 100%.",
         "show_original": "Zeigt das Foto vor und nach der Bearbeitung."
+      },
+      "mouseButtons": {
+        "back": "Maus zurück",
+        "forward": "Maus vor"
       },
       "sections": {
         "editing": "Bearbeitung",
