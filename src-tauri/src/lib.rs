@@ -40,6 +40,7 @@ mod camera_tethering;
 mod clone_heal;
 mod culling;
 mod demosaic;
+mod depth_tiles;
 mod develop;
 mod edit_in;
 mod effect_maps;
