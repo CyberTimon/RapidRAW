@@ -12,6 +12,7 @@ import {
   Camera,
   CameraDefaults,
   DevelopDefaultsSettings,
+  ExposureSnapping,
   SliderResetTarget,
 } from '../../../types/settings';
 import { Invokes } from '../../../types/invokes';
@@ -67,6 +68,15 @@ export default function DefaultAdjustmentsSettings({ appSettings, onSettingsChan
     () => [
       { value: 'neutral', label: t('settings.processing.defaultAdjustments.sliderResetNeutral') },
       { value: 'defaults', label: t('settings.processing.defaultAdjustments.sliderResetDefaults') },
+    ],
+    [t],
+  );
+
+  const exposureSnappingOptions = useMemo<OptionItem<ExposureSnapping>[]>(
+    () => [
+      { value: 'off', label: t('settings.processing.defaultAdjustments.exposureSnappingOff') },
+      { value: 'third', label: t('settings.processing.defaultAdjustments.exposureSnappingThird') },
+      { value: 'half', label: t('settings.processing.defaultAdjustments.exposureSnappingHalf') },
     ],
     [t],
   );
@@ -168,6 +178,20 @@ export default function DefaultAdjustmentsSettings({ appSettings, onSettingsChan
           }
           options={sliderResetOptions}
           value={appSettings?.sliderResetTarget ?? 'neutral'}
+          triggerClassName="bg-bg-primary"
+        />
+      </SettingItem>
+
+      <SettingItem
+        label={t('settings.processing.defaultAdjustments.exposureSnapping')}
+        description={t('settings.processing.defaultAdjustments.exposureSnappingDesc')}
+      >
+        <Dropdown
+          onChange={(value: ExposureSnapping) =>
+            appSettings && onSettingsChange({ ...appSettings, exposureSnapping: value })
+          }
+          options={exposureSnappingOptions}
+          value={appSettings?.exposureSnapping ?? 'off'}
           triggerClassName="bg-bg-primary"
         />
       </SettingItem>
