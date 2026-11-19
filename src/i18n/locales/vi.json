@@ -1494,6 +1494,8 @@
       "images_other": "{{count}} ảnh",
       "kinds": {
         "aiTagging": "Gắn thẻ bằng AI",
+        "autoAdjust": "Auto adjust",
+        "autoStraighten": "Auto straighten",
         "copy": "Chép tệp",
         "export": "Xuất ảnh",
         "import": "Nhập ảnh",

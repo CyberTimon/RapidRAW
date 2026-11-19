@@ -1494,6 +1494,8 @@
       "images_other": "{{count}} bilder",
       "kinds": {
         "aiTagging": "AI-taggning",
+        "autoAdjust": "Auto adjust",
+        "autoStraighten": "Auto straighten",
         "copy": "Kopiera filer",
         "export": "Export",
         "import": "Import",
