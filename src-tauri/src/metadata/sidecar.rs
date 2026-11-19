@@ -301,7 +301,14 @@ pub fn load_sidecar(sidecar_path: &Path) -> ImageMetadata {
 }
 
 pub fn fill_missing_exif(meta: &mut ImageMetadata, source_path: &Path) {
-    if meta.exif.is_some() {
+    if let Some(stored) = &meta.exif {
+        // The file was changed after the sidecar was written, take over the new EXIF.
+        if crate::metadata::exif_processing::sidecar_exif_is_stale(source_path)
+            && let Some(fresh) =
+                crate::metadata::exif_processing::refresh_stale_exif(source_path, stored)
+        {
+            meta.exif = Some(fresh);
+        }
         return;
     }
 
@@ -487,5 +494,74 @@ pub fn persist_exif_if_missing(source_path: &Path, source_path_str: &str, file_b
         metadata.exif.get_or_insert_with(|| exif_map.clone());
     }) {
         save_exif_to_rrcache(source_path, exif_map);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::metadata::exif_processing::{merge_refreshed_exif, sidecar_exif_is_stale};
+    use std::time::{Duration, SystemTime};
+
+    fn set_modified(path: &Path, time: SystemTime) {
+        fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(time)
+            .unwrap();
+    }
+
+    #[test]
+    fn refreshed_exif_keeps_user_edits_only() {
+        let fresh = HashMap::from([
+            ("LensModel".to_string(), "Manual 50mm".to_string()),
+            ("Artist".to_string(), "Camera Owner".to_string()),
+        ]);
+        let stored = HashMap::from([
+            ("Artist".to_string(), "Edited".to_string()),
+            ("GPSLatitude".to_string(), "1 deg".to_string()),
+        ]);
+        let merged = merge_refreshed_exif(fresh, &stored);
+        assert_eq!(merged["LensModel"], "Manual 50mm");
+        assert_eq!(merged["Artist"], "Edited");
+        assert!(!merged.contains_key("GPSLatitude"));
+    }
+
+    #[test]
+    fn sidecar_exif_is_stale_only_when_the_image_is_newer() {
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("IMG_0001.jpg");
+        let sidecar = get_primary_sidecar_path(&image);
+        fs::write(&image, b"image").unwrap();
+        assert!(!sidecar_exif_is_stale(&image));
+
+        fs::write(&sidecar, b"{}").unwrap();
+        let now = SystemTime::now();
+        set_modified(&image, now - Duration::from_secs(60));
+        set_modified(&sidecar, now);
+        assert!(!sidecar_exif_is_stale(&image));
+
+        set_modified(&image, now + Duration::from_secs(60));
+        assert!(sidecar_exif_is_stale(&image));
+    }
+
+    #[test]
+    fn stored_exif_is_kept_when_the_changed_image_cannot_be_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("IMG_0001.jpg");
+        fs::write(&image, b"not an image").unwrap();
+        let stored = HashMap::from([("Artist".to_string(), "Edited".to_string())]);
+        let mut metadata = ImageMetadata {
+            exif: Some(stored.clone()),
+            ..Default::default()
+        };
+        set_modified(&image, SystemTime::now() + Duration::from_secs(60));
+        let sidecar = get_primary_sidecar_path(&image);
+        fs::write(&sidecar, b"{}").unwrap();
+        set_modified(&sidecar, SystemTime::now());
+
+        fill_missing_exif(&mut metadata, &image);
+        assert_eq!(metadata.exif, Some(stored));
     }
 }
