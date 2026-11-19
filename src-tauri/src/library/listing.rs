@@ -3,6 +3,7 @@ use crate::app::state::{AppState, PendingMetadata};
 use crate::decode::formats::{is_supported_media_file, is_video_file, is_video_project_file};
 use crate::library::file_ops::{is_cloud_placeholder, read_file_mapped};
 use crate::library::sidecars::{parse_sidecar_name, parse_virtual_path};
+use crate::metadata::exif_processing::EMBEDDED_RATING_KEY;
 use crate::metadata::sidecar::{ImageFlag, ImageMetadata, is_image_edited};
 use crate::metadata::xmp::{backfill_missing_xmp, resolve_xmp_path, sync_metadata_from_xmp};
 use crate::render::options::resolve_tonemapper_override;
@@ -38,6 +39,56 @@ pub fn rating_and_edited(path_str: &str, settings: &AppSettings) -> (u8, bool) {
     (metadata.rating, metadata.is_edited)
 }
 
+/// The in-camera rating found while reading the file's EXIF, without touching
+/// the image file itself.
+fn cached_embedded_rating(image_path: &Path, metadata: &ImageMetadata) -> Option<u8> {
+    let parse = |exif: &HashMap<String, String>| {
+        exif.get(EMBEDDED_RATING_KEY)
+            .and_then(|v| v.trim().parse::<u8>().ok())
+            .filter(|r| (1..=5).contains(r))
+    };
+    match &metadata.exif {
+        Some(exif) => parse(exif),
+        None => crate::metadata::exif_cache::get_exif_from_rrcache(image_path)
+            .as_ref()
+            .and_then(parse),
+    }
+}
+
+fn should_import_embedded_rating(metadata: &ImageMetadata) -> bool {
+    metadata.rating == 0 && metadata.flag.is_none() && metadata.embedded_rating.is_none()
+}
+
+/// Takes over the rating the camera stored in the file (Sony, Canon, Panasonic
+/// in-camera ratings) for images RapidRAW has no rating for yet. Remembered in
+/// the sidecar, so a rating the user clears later stays cleared.
+fn import_embedded_rating(image_path: &Path, sidecar_path: &Path, metadata: &mut ImageMetadata) {
+    if !should_import_embedded_rating(metadata)
+        || sidecar_path != crate::metadata::sidecar::get_primary_sidecar_path(image_path)
+    {
+        return;
+    }
+    let Some(rating) = cached_embedded_rating(image_path, metadata) else {
+        return;
+    };
+    match crate::metadata::sidecar::update_sidecar(sidecar_path, image_path, |current| {
+        if should_import_embedded_rating(current) {
+            current.rating = rating;
+        }
+        current.embedded_rating.get_or_insert(rating);
+    }) {
+        Ok(updated) => {
+            metadata.rating = updated.rating;
+            metadata.embedded_rating = updated.embedded_rating;
+        }
+        Err(e) => log::warn!(
+            "Could not store the in-camera rating of {}: {}",
+            image_path.display(),
+            e
+        ),
+    }
+}
+
 fn resolve_image_metadata(
     image_path: &Path,
     sidecar_path: &Path,
@@ -56,6 +107,7 @@ fn resolve_image_metadata(
             sync_metadata_from_xmp(image_path, sidecar_path, current);
         });
     }
+    import_embedded_rating(image_path, sidecar_path, &mut metadata);
     if enable_xmp_sync && settings.create_xmp_if_missing.unwrap_or(false) {
         backfill_missing_xmp(image_path, sidecar_path, &metadata);
     }
@@ -305,6 +357,7 @@ fn exif_read_pool() -> Option<&'static rayon::ThreadPool> {
 pub async fn read_exif_for_paths(
     paths: Vec<String>,
     state: tauri::State<'_, AppState>,
+    app_handle: AppHandle,
 ) -> Result<HashMap<String, HashMap<String, String>>, String> {
     let is_hdd = state
         .thumbnail_manager
@@ -346,6 +399,35 @@ pub async fn read_exif_for_paths(
         } else {
             paths.par_iter().filter_map(process_path).collect()
         };
+
+        // The listing ran before the EXIF was read, so ratings set in the camera
+        // are only known now.
+        let rated: Vec<&String> = exif_data
+            .iter()
+            .filter(|(_, exif)| exif.contains_key(EMBEDDED_RATING_KEY))
+            .map(|(path, _)| path)
+            .collect();
+        if !rated.is_empty() {
+            let settings = load_settings(app_handle.clone()).unwrap_or_default();
+            for virtual_path in rated {
+                let (source_path, sidecar_path) = parse_virtual_path(virtual_path);
+                if !should_import_embedded_rating(&crate::metadata::sidecar::load_sidecar(
+                    &sidecar_path,
+                )) {
+                    continue;
+                }
+                let metadata = resolve_image_metadata(
+                    &source_path,
+                    &sidecar_path,
+                    sidecar_path.exists(),
+                    false,
+                    &settings,
+                );
+                if metadata.rating > 0 {
+                    emit_image_metadata_loaded(&app_handle, virtual_path, &metadata);
+                }
+            }
+        }
 
         Ok(exif_data)
     })
@@ -697,4 +779,80 @@ pub fn get_supported_file_types() -> Result<serde_json::Value, String> {
         "audio": crate::decode::formats::AUDIO_EXTENSIONS,
         "videoProject": [crate::decode::formats::VIDEO_PROJECT_EXTENSION]
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::metadata::sidecar::{get_primary_sidecar_path, load_sidecar};
+
+    fn metadata_with_camera_rating(rating: &str) -> ImageMetadata {
+        ImageMetadata {
+            exif: Some(HashMap::from([(
+                EMBEDDED_RATING_KEY.to_string(),
+                rating.to_string(),
+            )])),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn in_camera_rating_is_taken_over_once_and_stays_cleared() {
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("IMG_0001.ARW");
+        std::fs::write(&image, b"raw").unwrap();
+        let sidecar = get_primary_sidecar_path(&image);
+
+        let mut metadata = metadata_with_camera_rating("4");
+        import_embedded_rating(&image, &sidecar, &mut metadata);
+        assert_eq!(metadata.rating, 4);
+        assert_eq!(metadata.embedded_rating, Some(4));
+        let stored = load_sidecar(&sidecar);
+        assert_eq!(stored.rating, 4);
+        assert_eq!(stored.embedded_rating, Some(4));
+
+        // The user clears the rating: the camera rating must not come back.
+        let mut cleared = ImageMetadata {
+            rating: 0,
+            ..stored
+        };
+        cleared.exif = metadata_with_camera_rating("4").exif;
+        assert!(!should_import_embedded_rating(&cleared));
+        import_embedded_rating(&image, &sidecar, &mut cleared);
+        assert_eq!(cleared.rating, 0);
+    }
+
+    #[test]
+    fn in_camera_rating_never_replaces_a_rating_or_flag_set_in_rapidraw() {
+        let rated = ImageMetadata {
+            rating: 2,
+            ..metadata_with_camera_rating("5")
+        };
+        assert!(!should_import_embedded_rating(&rated));
+        let flagged = ImageMetadata {
+            flag: Some(ImageFlag::Reject),
+            ..metadata_with_camera_rating("5")
+        };
+        assert!(!should_import_embedded_rating(&flagged));
+        assert!(should_import_embedded_rating(&metadata_with_camera_rating(
+            "5"
+        )));
+    }
+
+    #[test]
+    fn out_of_range_camera_ratings_are_ignored() {
+        let image = Path::new("IMG_0001.ARW");
+        assert_eq!(
+            cached_embedded_rating(image, &metadata_with_camera_rating("0")),
+            None
+        );
+        assert_eq!(
+            cached_embedded_rating(image, &metadata_with_camera_rating("9")),
+            None
+        );
+        assert_eq!(
+            cached_embedded_rating(image, &metadata_with_camera_rating("3")),
+            Some(3)
+        );
+    }
 }
