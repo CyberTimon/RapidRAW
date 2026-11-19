@@ -72,6 +72,12 @@ export type GroupPreference = 'jpeg' | 'raw';
 
 export type GroupingMode = 'off' | GroupPreference;
 
+export interface LastImportSettings {
+  filenameTemplate?: string;
+  organizeByDate?: boolean;
+  dateFolderFormat?: string;
+}
+
 export type CompareView = 'off' | 'vertical' | 'horizontal' | 'sideBySide';
 
 export type CompareMode = 'toggle' | Exclude<CompareView, 'off'>;
@@ -139,6 +145,7 @@ export interface AppSettings {
   exportPresets?: ExportPreset[];
   myLenses?: any;
   customAspectRatios?: CustomAspectRatio[];
+  lastImportSettings?: LastImportSettings;
   editInApps?: EditInApp[];
   adjustmentLayout?: AdjustmentLayout;
   enableFolderImageCounts?: boolean;
