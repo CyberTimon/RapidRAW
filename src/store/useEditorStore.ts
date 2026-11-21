@@ -1,22 +1,24 @@
 import { RefObject } from 'react';
 import { create } from 'zustand';
 import debounce from 'lodash.debounce';
+import { Adjustments, INITIAL_ADJUSTMENTS, MaskContainer, CropGeometry, pickCropGeometry } from '../utils/adjustments';
 import {
-  Adjustments,
-  INITIAL_ADJUSTMENTS,
-  MaskContainer,
-  AiPatch,
-  CropGeometry,
-  pickCropGeometry,
-} from '../utils/adjustments';
-import { SelectedImage, WaveformData, BrushSettings, CompareView, Preset } from '../components/ui/AppProperties';
-import { ChannelConfig } from '../components/adjustments/Curves';
+  SelectedImage,
+  WaveformData,
+  BrushSettings,
+  ChannelConfig,
+  OverlayMode,
+  Preset,
+  type SpeedEditTarget,
+  type ImageDefaults,
+} from '../types/editor';
+import { CompareView } from '../types/settings';
 import { ImageDimensions } from '../hooks/useImageRenderSize';
-import { ToolType } from '../components/panel/right/Masks';
-import { OverlayMode } from '../components/panel/right/CropPanel';
-import { describeHistoryChange } from '../utils/editHistory';
+import { ToolType } from '../types/masks';
+import { describeHistoryChange, isSameValue } from '../utils/editHistory';
 import { HslMixerProperty } from '../utils/hslMixer';
-import type { SpeedEditTarget } from '../components/ui/Slider';
+import { getCroppedDimensions } from '../utils/cropUtils';
+import { getDevicePixelRatio } from '../utils/displayScale';
 
 export type CenterMarker = 'vignette' | 'centre';
 
@@ -66,6 +68,8 @@ interface EditorState {
   histogram: ChannelConfig | null;
   waveform: WaveformData | null;
   isWaveformVisible: boolean;
+  scopeWhite: number;
+  displayRevision: number;
   activeWaveformChannel: string;
   waveformHeight: number;
 
@@ -112,6 +116,8 @@ interface EditorState {
   copiedSectionAdjustments: any | null;
   copiedMask: MaskContainer | null;
   copiedAdjustments: Adjustments | null;
+  copiedAdjustmentsDefaults: Adjustments | null;
+  imageDefaults: ImageDefaults | null;
 
   // Presets State
   activePresets: ActivePresetState[];
@@ -122,9 +128,40 @@ interface EditorState {
   pushHistory: (newAdjustments: Adjustments, label?: string) => void;
   undo: () => void;
   redo: () => void;
-  resetHistory: (initialState: Adjustments) => void;
+  resetHistory: (initialState: Adjustments, path?: string | null) => void;
+  stashHistory: () => void;
   goToHistoryIndex: (index: number) => void;
 }
+
+export const getZoomContentSize = (state: Pick<EditorState, 'originalSize' | 'adjustments'>): ImageDimensions =>
+  getCroppedDimensions(
+    state.originalSize.width,
+    state.originalSize.height,
+    state.adjustments.orientationSteps || 0,
+    state.adjustments.crop,
+  );
+
+export const getZoomPercent = (state: Pick<EditorState, 'originalSize' | 'adjustments' | 'displaySize'>): number => {
+  const contentWidth = getZoomContentSize(state).width;
+  return contentWidth > 0 && state.displaySize.width > 0
+    ? (state.displaySize.width * getDevicePixelRatio()) / contentWidth
+    : 1.0;
+};
+
+type StoredHistory = Pick<EditorState, 'history' | 'historyLabels' | 'historyIndex'>;
+
+const MAX_STORED_HISTORIES = 20;
+const storedHistories = new Map<string, StoredHistory>();
+let historyPath: string | null = null;
+
+const restoreStoredHistory = (path: string, initialState: Adjustments): StoredHistory | null => {
+  const stored = storedHistories.get(path);
+  if (!stored || !isSameValue(stored.history[stored.historyIndex], initialState)) return null;
+  storedHistories.delete(path);
+  const history = [...stored.history];
+  history[stored.historyIndex] = initialState;
+  return { ...stored, history };
+};
 
 export const debouncedSetHistory = debounce((newAdj: Adjustments, label?: string) => {
   useEditorStore.getState().pushHistory(newAdj, label);
@@ -143,7 +180,7 @@ export const canvasToolState = (activeTool: Partial<CanvasToolState> = {}): Canv
   ...activeTool,
 });
 
-export const useEditorStore = create<EditorState>((set) => ({
+export const useEditorStore = create<EditorState>((set, get) => ({
   selectedImage: null,
   adjustments: INITIAL_ADJUSTMENTS,
   previewOverride: null,
@@ -160,6 +197,8 @@ export const useEditorStore = create<EditorState>((set) => ({
   histogram: null,
   waveform: null,
   isWaveformVisible: false,
+  scopeWhite: 1,
+  displayRevision: 0,
   activeWaveformChannel: 'luma',
   waveformHeight: 220,
 
@@ -195,6 +234,8 @@ export const useEditorStore = create<EditorState>((set) => ({
   copiedMask: null,
   brushSettings: { size: 100, feather: 50, tool: ToolType.Brush },
   copiedAdjustments: null,
+  copiedAdjustmentsDefaults: null,
+  imageDefaults: null,
 
   activePresets: [],
   presetBaseAdjustments: null,
@@ -245,11 +286,11 @@ export const useEditorStore = create<EditorState>((set) => ({
     });
   },
 
-  resetHistory: (initialState) =>
+  resetHistory: (initialState, path) => {
+    if (path !== undefined) historyPath = path;
+    const restored = path ? restoreStoredHistory(path, initialState) : null;
     set((state) => ({
-      history: [initialState],
-      historyLabels: [''],
-      historyIndex: 0,
+      ...(restored ?? { history: [initialState], historyLabels: [''], historyIndex: 0 }),
       adjustments: initialState,
       activePresets: [],
       presetBaseAdjustments: null,
@@ -261,7 +302,22 @@ export const useEditorStore = create<EditorState>((set) => ({
             },
           }
         : {}),
-    })),
+    }));
+  },
+
+  stashHistory: () => {
+    debouncedSetHistory.flush();
+    if (!historyPath) return;
+    const { history, historyLabels, historyIndex } = get();
+    storedHistories.delete(historyPath);
+    if (history.length > 1) {
+      storedHistories.set(historyPath, { history, historyLabels, historyIndex });
+      if (storedHistories.size > MAX_STORED_HISTORIES) {
+        storedHistories.delete(storedHistories.keys().next().value!);
+      }
+    }
+    historyPath = null;
+  },
 
   goToHistoryIndex: (index) => {
     debouncedSetHistory.flush();
@@ -273,3 +329,15 @@ export const useEditorStore = create<EditorState>((set) => ({
     });
   },
 }));
+
+export const cancelCanvasTool = (): boolean => {
+  const state = useEditorStore.getState();
+  const isActive =
+    state.isWbPickerActive ||
+    state.isRelightPickerActive ||
+    state.activeCenterMarker !== null ||
+    state.mixerPickerProperty !== null ||
+    state.isStraightenActive;
+  if (isActive) state.setEditor({ ...canvasToolState(), isStraightenActive: false });
+  return isActive;
+};

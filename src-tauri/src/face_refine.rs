@@ -8,12 +8,12 @@ use image::{GrayImage, RgbImage, imageops};
 use rayon::prelude::*;
 use serde_json::Value;
 
-use crate::ai_processing::get_or_init_face_models;
-use crate::app_state::AppState;
+use crate::ai::models::get_or_init_face_models;
+use crate::app::state::AppState;
 use crate::face_parsing::{
     FaceRegion, ParsedFace, analyze_faces, keep_bright_neutral, render_region,
 };
-use crate::inpainting::{encode_patch_result, prepare_source_image};
+use crate::retouch::inpainting::{encode_patch_result, prepare_source_image};
 use crate::skin_retouch::{
     FaceHints, FeatureEnhance, SkinRetouchParams, enhance_eyes_and_teeth, retouch_skin_scaled,
 };
@@ -526,6 +526,7 @@ pub async fn generate_face_refine_patch(
         crop.w,
         crop.h,
         cache.is_raw,
+        true,
         100,
         false,
     )

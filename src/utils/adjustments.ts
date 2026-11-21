@@ -1,9 +1,10 @@
 import { Crop } from 'react-image-crop';
 import { v4 as uuidv4 } from 'uuid';
-import { SubMask, SubMaskMode } from '../components/panel/right/Masks';
-import type { AdjustmentLayout, AppSettings } from '../components/ui/AppProperties';
+import { SubMask, SubMaskMode } from '../types/masks';
+import type { AdjustmentLayout, AppSettings } from '../types/settings';
 import type { WhiteBalance } from './whiteBalance';
 import defaultAdjustments from './defaultAdjustments.json';
+import type { ParseKeys } from 'i18next';
 
 export enum ActiveChannel {
   Blue = 'blue',
@@ -78,6 +79,23 @@ export const getAiDenoiseEnablePatch = (aiProvider?: string): Partial<Adjustment
   aiDenoiseEnabled: true,
   aiDenoiseMethod: aiProvider === 'ai-free' ? DenoiseMethod.Bm3d : DenoiseMethod.Ai,
 });
+
+export const LENS_CORRECTION_AUTO: Partial<Adjustments> = {
+  lensCorrectionMode: 'auto',
+  lensDistortionEnabled: true,
+  lensTcaEnabled: true,
+  lensVignetteEnabled: true,
+};
+
+export const LENS_CORRECTION_OFF: Partial<Adjustments> = {
+  lensDistortionEnabled: false,
+  lensTcaEnabled: false,
+  lensVignetteEnabled: false,
+};
+
+export const isLensCorrectionActive = (adjustments: Adjustments): boolean =>
+  (adjustments.lensCorrectionMode === 'auto' || (!!adjustments.lensMaker && !!adjustments.lensModel)) &&
+  (adjustments.lensDistortionEnabled || adjustments.lensTcaEnabled || adjustments.lensVignetteEnabled);
 
 export enum DetailsAdjustment {
   AiDenoiseAmount = 'aiDenoiseAmount',
@@ -907,7 +925,7 @@ export const MONOCHROME_ADJUSTMENT_KEYS = [
 ] as const;
 
 export interface AdjustmentGroup {
-  label: string;
+  label: ParseKeys;
   keys: string[];
 }
 
@@ -1055,6 +1073,7 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
         Effect.MotionBlurAmount,
         Effect.MotionBlurAngle,
         Effect.MotionBlurType,
+        Effect.MotionBlurLayer,
         Effect.MotionBlurHighlights,
         Effect.MotionBlurDepthEnabled,
         Effect.MotionBlurDepth,

@@ -10,7 +10,7 @@ import Switch from '../ui/Switch';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
 import { Adjustments, AiPatch } from '../../utils/adjustments';
-import { Mask, SubMaskMode } from '../panel/right/Masks';
+import { Mask, SubMaskMode } from '../../types/masks';
 import { useEditorStore } from '../../store/useEditorStore';
 import { selectAiModelDownloadStatus, useProcessStore } from '../../store/useProcessStore';
 

@@ -327,7 +327,7 @@ mod tests {
         );
         let image = image::open(std::env::var("DEPTH_TEST_IMAGE").unwrap()).unwrap();
         let started = std::time::Instant::now();
-        let depth = crate::ai_processing::run_depth_anything_model(&image, &session).unwrap();
+        let depth = crate::ai::processing::run_depth_anything_model(&image, &session).unwrap();
         println!("{:?} in {:?}", depth.dimensions(), started.elapsed());
         assert_eq!(
             depth.width().max(depth.height()),
