@@ -2351,6 +2351,8 @@
           "description": "Chạy mask, gắn thẻ và thay thế tạo sinh đơn giản ngay trên máy này.",
           "gpuAcceleration": "Tăng tốc bằng card đồ hoạ",
           "gpuAccelerationDesc": "Chạy khử nhiễu, mask, bản đồ độ sâu và gắn thẻ trên card đồ hoạ. Tắt đi nếu tính năng AI bị treo hoặc cho kết quả sai.",
+          "halfPrecision": "Độ chính xác nửa",
+          "halfPrecisionDesc": "Chạy khử nhiễu AI trên card đồ hoạ với độ chính xác 16-bit. Nhanh hơn, nhưng kết quả có thể khác đi rất ít.",
           "title": "AI có sẵn"
         },
         "description": "Chọn nơi chạy các tính năng AI.",
