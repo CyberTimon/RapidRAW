@@ -1330,7 +1330,7 @@ export default function SettingsPanel({
                               description={t('settings.processing.ai.cpu.description')}
                             />
                             {(osPlatform === 'windows' || osPlatform === 'macos' || osPlatform === 'linux') && (
-                              <div className="mt-8">
+                              <div className="mt-8 space-y-8">
                                 <SettingItem
                                   inline
                                   label={t('settings.processing.ai.cpu.gpuAcceleration')}
@@ -1344,6 +1344,21 @@ export default function SettingsPanel({
                                     }
                                   />
                                 </SettingItem>
+                                {osPlatform === 'linux' && (appSettings?.aiGpuAcceleration ?? true) && (
+                                  <SettingItem
+                                    inline
+                                    label={t('settings.processing.ai.cpu.halfPrecision')}
+                                    description={t('settings.processing.ai.cpu.halfPrecisionDesc')}
+                                  >
+                                    <Switch
+                                      checked={appSettings?.aiHalfPrecision ?? false}
+                                      id="ai-half-precision-toggle"
+                                      onChange={(checked) =>
+                                        onSettingsChange({ ...appSettings, aiHalfPrecision: checked })
+                                      }
+                                    />
+                                  </SettingItem>
+                                )}
                               </div>
                             )}
                           </motion.div>
