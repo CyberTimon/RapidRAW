@@ -684,6 +684,7 @@ impl ModelSession {
                 None,
                 fallback.patch,
                 &fallback.fixed_dims,
+                None,
             )?;
             self.cpu_fallback = None;
         }
@@ -842,6 +843,7 @@ fn compile_in_background(model_path: PathBuf) {
             Some(GpuProvider::Default),
             None,
             &[],
+            None,
         ) {
             log::warn!(
                 "GPU acceleration unavailable for {}: {}",
@@ -859,6 +861,7 @@ fn cpu_session(model_path: &Path) -> Result<Session> {
         None,
         None,
         &[],
+        None,
     )?)
 }
 
@@ -1001,12 +1004,14 @@ fn create_session(
     gpu: Option<GpuProvider>,
     patch: Option<ModelPatch>,
     fixed_dims: &[(&str, i64)],
+    half_precision_except: Option<&[&str]>,
 ) -> ort::Result<Session> {
     #[cfg(target_os = "macos")]
     let coreml = gpu == Some(GpuProvider::Default);
     #[cfg(target_os = "macos")]
     let _compiling = coreml.then(|| COREML_COMPILE.lock().unwrap_or_else(|e| e.into_inner()));
-    let model = crate::ai::onnx_rewrite::optimized_model(model_path, gpu.is_some());
+    let model =
+        crate::ai::onnx_rewrite::optimized_model(model_path, gpu.is_some(), half_precision_except);
     let mut builder = session_builder()?;
     if gpu.is_some() || kind == SessionKind::OneShot {
         builder = builder.with_memory_pattern(false)?;
@@ -1053,7 +1058,7 @@ fn build_session(
     patch: Option<ModelPatch>,
 ) -> Result<ModelSession> {
     let gpu = use_gpu.then_some(GpuProvider::Default);
-    build_session_with_dims(model_path, kind, gpu, patch, &[])
+    build_session_with_dims(model_path, kind, gpu, patch, &[], None)
 }
 
 fn build_session_with_dims(
@@ -1062,9 +1067,17 @@ fn build_session_with_dims(
     gpu: Option<GpuProvider>,
     patch: Option<ModelPatch>,
     fixed_dims: &[(&'static str, i64)],
+    half_precision_except: Option<&[&str]>,
 ) -> Result<ModelSession> {
     if gpu.is_some() && !gpu_failed(model_path) && gpu_provider_available() {
-        match create_session(model_path, kind, gpu, patch, fixed_dims) {
+        match create_session(
+            model_path,
+            kind,
+            gpu,
+            patch,
+            fixed_dims,
+            half_precision_except,
+        ) {
             Ok(session) => {
                 return Ok(ModelSession {
                     session,
@@ -1085,10 +1098,15 @@ fn build_session_with_dims(
         }
     }
     Ok(ModelSession {
-        session: create_session(model_path, kind, None, patch, fixed_dims)?,
+        session: create_session(model_path, kind, None, patch, fixed_dims, None)?,
         cpu_fallback: None,
         generation: SESSION_GENERATION.load(Ordering::Relaxed),
     })
+}
+
+fn gpu_half_precision_enabled(app_handle: &tauri::AppHandle) -> bool {
+    crate::app::settings::load_settings(app_handle.clone())
+        .is_ok_and(|settings| settings.ai_half_precision.unwrap_or(false))
 }
 
 pub fn gpu_acceleration_enabled(app_handle: &tauri::AppHandle) -> bool {
@@ -1504,9 +1522,14 @@ impl RemovalModels {
             .or_else(|| webgpu_half_precision(app_handle).then_some(GpuProvider::Default));
         let session = |model: ParkedModel, filename: &str| match take_parked_session(model) {
             Some(session) => Ok(session),
-            None => {
-                build_session_with_dims(&dir.join(filename), SessionKind::OneShot, gpu, None, &[])
-            }
+            None => build_session_with_dims(
+                &dir.join(filename),
+                SessionKind::OneShot,
+                gpu,
+                None,
+                &[],
+                None,
+            ),
         };
         Ok(Self {
             encoder: session(ParkedModel::RemovalEncoder, "osor_sdxl_encoder_fp16.onnx")?,
@@ -1610,11 +1633,13 @@ pub async fn get_or_init_denoise_model(
     download_and_verify_model(app_handle, &models_dir, &DENOISE_ASSET).await?;
 
     let model_path = models_dir.join(DENOISE_FILENAME);
-    let session = build_session(
+    let session = build_session_with_dims(
         &model_path,
         SessionKind::Persistent,
-        gpu_acceleration_enabled(app_handle),
+        gpu_acceleration_enabled(app_handle).then_some(GpuProvider::Default),
         Some(denoise_crop_as_slice),
+        &[],
+        gpu_half_precision_enabled(app_handle).then_some(&["conv2d_9"]),
     )?;
     let denoise_model = Arc::new(Mutex::new(session));
 
@@ -1654,6 +1679,7 @@ pub async fn get_or_init_upscale_model(
         gpu_acceleration_enabled(app_handle).then_some(GpuProvider::Default),
         None,
         &UPSCALE_SPATIAL_DIMS.map(|dim| (dim, tile)),
+        None,
     )?;
     let upscale_model = Arc::new(Mutex::new(session));
 
@@ -1763,7 +1789,7 @@ async fn lama_session(
         let _guard = ai_init_lock.lock().await;
         download_and_verify_model(app_handle, &models_dir, asset).await?;
     }
-    build_session_with_dims(&models_dir.join(asset.filename), kind, gpu, None, &[])
+    build_session_with_dims(&models_dir.join(asset.filename), kind, gpu, None, &[], None)
 }
 
 async fn normal_model_stream(
