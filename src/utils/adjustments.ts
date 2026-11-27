@@ -452,6 +452,34 @@ export interface AiPatch {
   visible: boolean;
 }
 
+/** The copy and paste entry for Facial Refine, in place of an adjustments key. */
+export const FACIAL_REFINE_COPY_KEY = 'facialRefine';
+/**
+ * Holds pasted Facial Refine settings until the AI jobs have found the faces of the image
+ * and replaced them with retouched face patches.
+ */
+export const FACIAL_REFINE_TEMPLATE_KEY = 'facialRefineTemplate';
+export const FACIAL_REFINE_SLIDER_KEYS = ['intensity', 'blemish', 'shine', 'textureSmoothing', 'eyes', 'teeth'];
+
+export type FacialRefineTemplate = Array<Record<string, unknown>>;
+
+/** The settings of each Facial Refine face, left to right, as they are copied. */
+export const facialRefineTemplateOf = (adjustments: Partial<Adjustments>): FacialRefineTemplate => {
+  const pending = adjustments[FACIAL_REFINE_TEMPLATE_KEY];
+  if (Array.isArray(pending)) return structuredClone(pending);
+
+  const centerX = (patch: AiPatch) => patch.subMasks[0]?.parameters?.faceCenter?.x ?? 0;
+  return (adjustments.aiPatches || [])
+    .filter((patch) => patch.faceRefine)
+    .sort((a, b) => centerX(a) - centerX(b))
+    .map((patch) => {
+      const parameters = patch.subMasks[0]?.parameters ?? {};
+      const settings: Record<string, unknown> = { visible: patch.visible };
+      FACIAL_REFINE_SLIDER_KEYS.forEach((key) => (settings[key] = parameters[key] ?? 0));
+      return settings;
+    });
+};
+
 /** Inserts a patch at `index` (or last) among the regular patches, keeping Facial Refine patches at the end. */
 export const insertAiPatch = (patches: Array<AiPatch>, patch: AiPatch, index?: number): Array<AiPatch> => {
   const regular = patches.filter((p) => !p.faceRefine);
@@ -1091,6 +1119,9 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
         Effect.RelightShadowSoftness,
       ],
     },
+    // Not an adjustment of its own: it carries the settings of every Facial Refine face, and
+    // the faces of each image it is pasted onto are detected again.
+    { label: 'modals.copyPaste.groups.facialRefine', keys: [FACIAL_REFINE_COPY_KEY] },
   ],
   geometry: [
     { label: 'modals.copyPaste.groups.cropAspectRatio', keys: ['crop', 'aspectRatio'] },

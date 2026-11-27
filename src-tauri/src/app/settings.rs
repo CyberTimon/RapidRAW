@@ -225,6 +225,7 @@ pub fn all_available_adjustments() -> HashSet<String> {
         "relightShine",
         "relightShadows",
         "relightShadowSoftness",
+        "facialRefine",
         "crop",
         "aspectRatio",
         "rotation",

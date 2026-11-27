@@ -13,11 +13,15 @@ import { useProcessStore } from '../store/useProcessStore';
 import { useUIStore } from '../store/useUIStore';
 import {
   Adjustments,
+  AiPatch,
   AutoAdjustMode,
   CROP_GEOMETRY_KEYS,
   INITIAL_ADJUSTMENTS,
   COPYABLE_ADJUSTMENT_KEYS,
+  FACIAL_REFINE_COPY_KEY,
+  FACIAL_REFINE_TEMPLATE_KEY,
   PasteMode,
+  facialRefineTemplateOf,
   getActiveTools,
   mergeActiveTools,
   normalizeLoadedAdjustments,
@@ -455,6 +459,7 @@ export function useEditorActions() {
         adjustmentsToCopy[key] = structuredClone(sourceAdjustments[key]);
       }
     }
+    adjustmentsToCopy[FACIAL_REFINE_COPY_KEY] = facialRefineTemplateOf(sourceAdjustments);
     const copiedAdjustmentsDefaults = pathToCopyFrom
       ? await getDefaultAdjustmentsFor(pathToCopyFrom).catch(() => null)
       : null;
@@ -478,6 +483,14 @@ export function useEditorActions() {
       const adjustmentsToApply: Partial<Adjustments> = {};
 
       for (const key of includedAdjustments) {
+        if (key === FACIAL_REFINE_COPY_KEY) {
+          // The faces of each image are found again, so only their settings travel.
+          const template = copiedAdjustments[key];
+          if (Array.isArray(template) && (template.length > 0 || mode !== PasteMode.Merge)) {
+            adjustmentsToApply[FACIAL_REFINE_TEMPLATE_KEY] = template;
+          }
+          continue;
+        }
         if (Object.prototype.hasOwnProperty.call(copiedAdjustments, key)) {
           const value = copiedAdjustments[key as keyof Adjustments];
           if (mode === PasteMode.Merge) {
@@ -513,7 +526,21 @@ export function useEditorActions() {
           if (!meta.adjustments || useEditorStore.getState().selectedImage?.path !== openPath) return;
 
           const pasted = Object.fromEntries(Object.keys(adjustmentsToApply).map((key) => [key, meta.adjustments[key]]));
-          setAdjustments((prev: any) => ({ ...prev, ...pasted }), t('contextMenus.editor.pasteAdjustments'));
+          // When the faces were already retouched, the patches made for them come along.
+          const facesDone =
+            FACIAL_REFINE_TEMPLATE_KEY in adjustmentsToApply &&
+            meta.adjustments[FACIAL_REFINE_TEMPLATE_KEY] === undefined;
+          setAdjustments((prev: any) => {
+            const next = { ...prev, ...pasted };
+            if (facesDone) {
+              delete next[FACIAL_REFINE_TEMPLATE_KEY];
+              next.aiPatches = [
+                ...(prev.aiPatches || []).filter((p: AiPatch) => !p.faceRefine),
+                ...(meta.adjustments.aiPatches || []).filter((p: AiPatch) => p.faceRefine),
+              ];
+            }
+            return next;
+          }, t('contextMenus.editor.pasteAdjustments'));
         })
         .catch((err) => toast.error(`Failed to paste adjustments: ${err}`));
 

@@ -9,7 +9,7 @@ import Slider from '../ui/Slider';
 import Switch from '../ui/Switch';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
-import { Adjustments, AiPatch } from '../../utils/adjustments';
+import { Adjustments, AiPatch, FACIAL_REFINE_TEMPLATE_KEY } from '../../utils/adjustments';
 import { Mask, SubMaskMode } from '../../types/masks';
 import { useEditorStore } from '../../store/useEditorStore';
 import { selectAiModelDownloadStatus, useProcessStore } from '../../store/useProcessStore';
@@ -92,6 +92,10 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
 
   const faces = (adjustments.aiPatches || []).filter((patch) => patch.faceRefine);
   const selectedFace = faces.find((face) => face.id === selectedFaceId) ?? faces[0];
+  // Pasted settings wait here until the AI jobs have found this image's faces.
+  const isPastePending = Array.isArray(adjustments[FACIAL_REFINE_TEMPLATE_KEY]);
+  const isBusy = isDetecting || isPastePending;
+  const faceName = (face: AiPatch) => t('adjustments.effects.facialRefineFace', { index: faces.indexOf(face) + 1 });
 
   useEffect(() => {
     const pendingTimers = timers.current;
@@ -271,12 +275,12 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
     <div className="space-y-3">
       <button
         className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md bg-bg-primary hover:bg-card-active text-text-primary transition-colors disabled:opacity-50"
-        disabled={isDetecting}
+        disabled={isBusy}
         onClick={handleDetect}
       >
-        {isDetecting ? <Loader2 size={16} className="animate-spin shrink-0" /> : <ScanFace size={16} />}
+        {isBusy ? <Loader2 size={16} className="animate-spin shrink-0" /> : <ScanFace size={16} />}
         <Text variant={TextVariants.label}>
-          {isDetecting
+          {isBusy
             ? t('adjustments.effects.facialRefineDetecting')
             : faces.length > 0
               ? t('adjustments.effects.facialRefineRedetect')
@@ -291,7 +295,7 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
         </Text>
       )}
 
-      {faces.length === 0 && !isDetecting && (
+      {faces.length === 0 && !isBusy && (
         <Text variant={TextVariants.small} className="text-text-secondary block px-1">
           {t('adjustments.effects.facialRefineHint')}
         </Text>
@@ -301,29 +305,38 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
         <>
           <div className="flex flex-wrap gap-2 p-2 rounded-md bg-bg-primary">
             {faces.map((face) => (
-              <button
-                key={face.id}
-                aria-label={face.name}
-                data-tooltip={face.name}
-                className={clsx(
-                  'relative w-12 h-12 rounded-full overflow-hidden ring-2 transition-all',
-                  face.id === selectedFace.id ? 'ring-accent' : 'ring-transparent hover:ring-card-active',
-                  !face.visible && 'opacity-40 grayscale',
-                )}
-                onClick={() => setSelectedFaceId(face.id)}
-              >
-                <img
-                  alt={face.name}
-                  className="w-full h-full object-cover"
-                  draggable={false}
-                  src={faceParameters(face).thumbnail}
-                />
-                {busyFaces.has(face.id) && (
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/50">
-                    <Loader2 size={16} className="animate-spin text-white" />
-                  </span>
-                )}
-              </button>
+              <div key={face.id} className="relative group">
+                <button
+                  aria-label={faceName(face)}
+                  data-tooltip={faceName(face)}
+                  className={clsx(
+                    'relative w-12 h-12 rounded-full overflow-hidden ring-2 transition-all',
+                    face.id === selectedFace.id ? 'ring-accent' : 'ring-transparent group-hover:ring-card-active',
+                    !face.visible && 'opacity-40 grayscale',
+                  )}
+                  onClick={() => setSelectedFaceId(face.id)}
+                >
+                  <img
+                    alt={faceName(face)}
+                    className="w-full h-full object-cover"
+                    draggable={false}
+                    src={faceParameters(face).thumbnail}
+                  />
+                  {busyFaces.has(face.id) && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/50">
+                      <Loader2 size={16} className="animate-spin text-white" />
+                    </span>
+                  )}
+                </button>
+                <button
+                  aria-label={t('adjustments.effects.facialRefineRemove')}
+                  className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center rounded-full bg-bg-secondary text-text-secondary shadow-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-red-500 hover:text-white transition-all"
+                  data-tooltip={t('adjustments.effects.facialRefineRemove')}
+                  onClick={() => handleRemoveFace(face.id)}
+                >
+                  <X size={12} />
+                </button>
+              </div>
             ))}
           </div>
 
@@ -331,7 +344,7 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
             <div className="grow">
               <Switch
                 checked={selectedFace.visible}
-                label={selectedFace.name}
+                label={faceName(selectedFace)}
                 onChange={(visible: boolean) => handleToggleFace(selectedFace, visible)}
               />
             </div>

@@ -6,7 +6,7 @@ import { Status } from '../types/export';
 import { Invokes } from '../types/invokes';
 import { Progress } from '../types/library';
 import { ImageDefaults, WaveformData } from '../types/editor';
-import { Adjustments, MaskContainer } from '../utils/adjustments';
+import { Adjustments, AiPatch, FACIAL_REFINE_TEMPLATE_KEY, MaskContainer } from '../utils/adjustments';
 import { AiJobsStatus, JobKind, JobStatus, useProcessStore } from '../store/useProcessStore';
 import { useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
@@ -494,31 +494,39 @@ export function useTauriListeners({
           });
         }
       }),
-      listen<{ path: string; subMasks: Record<string, any>; maps: Record<string, string>; noResults: string[] }>(
-        'ai-job-result',
-        (event) => {
-          const { path, subMasks, maps, noResults } = event.payload;
-          const { selectedImage, patchesSentToBackend, setEditor } = useEditorStore.getState();
-          if (!isEffectActive || selectedImage?.path !== path) return;
+      listen<{
+        path: string;
+        subMasks: Record<string, any>;
+        maps: Record<string, string>;
+        noResults: string[];
+        faceRefinePatches: AiPatch[] | null;
+      }>('ai-job-result', (event) => {
+        const { path, subMasks, maps, noResults, faceRefinePatches } = event.payload;
+        const { selectedImage, patchesSentToBackend, setEditor } = useEditorStore.getState();
+        if (!isEffectActive || selectedImage?.path !== path) return;
 
-          noResults.forEach((noResult) => toast.error(`AI Mask: ${noResult}`));
-          Object.keys(subMasks).forEach((id) => patchesSentToBackend.delete(id));
-          setEditor((state) => ({
-            adjustments: {
-              ...state.adjustments,
-              ...maps,
-              masks: state.adjustments.masks?.map((container: MaskContainer) => ({
-                ...container,
-                subMasks: container.subMasks.map((subMask) =>
-                  subMasks[subMask.id]
-                    ? { ...subMask, parameters: { ...subMask.parameters, ...subMasks[subMask.id] } }
-                    : subMask,
-                ),
-              })),
-            },
-          }));
-        },
-      ),
+        noResults.forEach((noResult) => toast.error(`AI Mask: ${noResult}`));
+        Object.keys(subMasks).forEach((id) => patchesSentToBackend.delete(id));
+        faceRefinePatches?.forEach((patch) => patchesSentToBackend.delete(patch.id));
+        setEditor((state) => ({
+          adjustments: {
+            ...state.adjustments,
+            ...maps,
+            ...(faceRefinePatches && {
+              [FACIAL_REFINE_TEMPLATE_KEY]: undefined,
+              aiPatches: [...(state.adjustments.aiPatches || []).filter((p) => !p.faceRefine), ...faceRefinePatches],
+            }),
+            masks: state.adjustments.masks?.map((container: MaskContainer) => ({
+              ...container,
+              subMasks: container.subMasks.map((subMask) =>
+                subMasks[subMask.id]
+                  ? { ...subMask, parameters: { ...subMask.parameters, ...subMasks[subMask.id] } }
+                  : subMask,
+              ),
+            })),
+          },
+        }));
+      }),
       listen('viewer-closed', () => {
         if (isEffectActive) {
           useUIStore.getState().setUI({ isViewerOpen: false });

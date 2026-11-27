@@ -29,6 +29,7 @@ const MASK_DATA_KEYS: [&str; 2] = ["maskDataBase64", "mask_data_base64"];
 const AI_SOURCE_KEY: &str = "aiSource";
 const TEXT_PROMPT_KEY: &str = "prompt";
 const FACE_PARTS_KEY: &str = "parts";
+const FACE_REFINE_TEMPLATE_KEY: &str = crate::face_refine::TEMPLATE_KEY;
 const SUBJECT_BOX_KEYS: [&str; 4] = ["startX", "startY", "endX", "endY"];
 const MASK_RESULT_KEYS: [&str; 6] = [
     "maskDataBase64",
@@ -131,6 +132,7 @@ enum Job {
         kind: MaskKind,
         name: String,
     },
+    FaceRefine,
 }
 
 impl Job {
@@ -140,6 +142,7 @@ impl Job {
             Job::Upscale => "upscale",
             Job::EffectMap(EffectMapKind::Depth) => "depthMap",
             Job::EffectMap(EffectMapKind::Normal) => "normalMap",
+            Job::FaceRefine => "facialRefine",
             Job::Mask { kind, .. } => match kind {
                 MaskKind::Foreground => "foregroundMask",
                 MaskKind::Sky => "skyMask",
@@ -226,8 +229,13 @@ fn ai_sub_masks(adjustments: &Value) -> impl Iterator<Item = (MaskKind, &Value)>
         .filter_map(|sub_mask| Some((MaskKind::from_type(sub_mask["type"].as_str()?)?, sub_mask)))
 }
 
+fn face_refine_template(adjustments: &Value) -> Option<&Vec<Value>> {
+    adjustments.get(FACE_REFINE_TEMPLATE_KEY)?.as_array()
+}
+
 pub fn has_ai_results(adjustments: &Value) -> bool {
     ai_sub_masks(adjustments).next().is_some()
+        || face_refine_template(adjustments).is_some()
         || adjustments["aiDenoiseEnabled"].as_bool().unwrap_or(false)
         || adjustments["aiUpscaleEnabled"].as_bool().unwrap_or(false)
         || EffectMapKind::ALL
@@ -287,6 +295,11 @@ fn plan(adjustments: &Value, path: &str, source_id: &str) -> Vec<Job> {
                 });
             }
         }
+    }
+
+    // Last, so the faces are read from the image with every other AI result applied.
+    if face_refine_template(adjustments).is_some() {
+        jobs.push(Job::FaceRefine);
     }
 
     jobs
@@ -789,6 +802,8 @@ struct JobResults {
     sub_masks: HashMap<String, (Value, Value)>,
     no_results: HashMap<String, String>,
     maps: Vec<(EffectMapKind, String)>,
+    /// The template the faces were retouched from, and the patches made for them.
+    face_refine: Option<(Value, Vec<Value>)>,
 }
 
 fn decode_source(app_handle: &AppHandle, source_path: &Path) -> Result<Arc<DynamicImage>, String> {
@@ -866,7 +881,10 @@ fn process_path(
         interrupt_generation,
     )?;
 
-    if !run.results.sub_masks.is_empty() || !run.results.maps.is_empty() {
+    if !run.results.sub_masks.is_empty()
+        || !run.results.maps.is_empty()
+        || run.results.face_refine.is_some()
+    {
         commit_results(app_handle, path, &source_id, run.results)?;
     }
 
@@ -1003,6 +1021,20 @@ fn run_jobs(
                     source_id,
                 ))
                 .map(|reference| results.maps.push((*map, reference)))
+            }
+            Job::FaceRefine => {
+                let template = face_refine_template(adjustments)
+                    .cloned()
+                    .unwrap_or_default();
+                crate::face_refine::patches_from_template(
+                    app_handle,
+                    &base,
+                    is_raw,
+                    path,
+                    adjustments,
+                    &template,
+                )
+                .map(|patches| results.face_refine = Some((json!(template), patches)))
             }
             Job::Mask {
                 sub_mask_id, kind, ..
@@ -1162,16 +1194,38 @@ fn geometry_adjustments(adjustments: &Value) -> Value {
         .into()
 }
 
-fn apply_results(
-    adjustments: &mut Value,
-    source_id: &str,
-    results: &JobResults,
-) -> (
-    serde_json::Map<String, Value>,
-    serde_json::Map<String, Value>,
-) {
+/// What [`apply_results`] changed, to tell the editor about.
+#[derive(Default)]
+struct Committed {
+    sub_masks: serde_json::Map<String, Value>,
+    maps: serde_json::Map<String, Value>,
+    faces: Option<Vec<Value>>,
+}
+
+fn apply_results(adjustments: &mut Value, source_id: &str, results: &JobResults) -> Committed {
     let mut committed_sub_masks = serde_json::Map::new();
     let mut committed_maps = serde_json::Map::new();
+    let mut committed_faces = None;
+
+    // The faces replace the image's own only while the settings they were made from are
+    // still the ones waiting there.
+    if let Some((template, patches)) = &results.face_refine
+        && adjustments.get(FACE_REFINE_TEMPLATE_KEY) == Some(template)
+    {
+        let mut kept: Vec<Value> = adjustments["aiPatches"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|patch| patch["faceRefine"].as_bool() != Some(true))
+            .cloned()
+            .collect();
+        kept.extend(patches.iter().cloned());
+        adjustments["aiPatches"] = Value::Array(kept);
+        if let Some(map) = adjustments.as_object_mut() {
+            map.remove(FACE_REFINE_TEMPLATE_KEY);
+        }
+        committed_faces = Some(patches.clone());
+    }
 
     for (map, reference) in &results.maps {
         for map_use in map.uses() {
@@ -1199,7 +1253,11 @@ fn apply_results(
         }
     }
 
-    (committed_sub_masks, committed_maps)
+    Committed {
+        sub_masks: committed_sub_masks,
+        maps: committed_maps,
+        faces: committed_faces,
+    }
 }
 
 fn commit_results(
@@ -1209,13 +1267,17 @@ fn commit_results(
     results: JobResults,
 ) -> Result<(), String> {
     let (source_path, sidecar_path) = parse_virtual_path(path);
-    let mut committed = Default::default();
+    let mut committed = Committed::default();
     crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, |metadata| {
         committed = apply_results(&mut metadata.adjustments, source_id, &results);
     })
     .map_err(|e| e.to_string())?;
 
-    let (sub_masks, maps) = committed;
+    let Committed {
+        sub_masks,
+        maps,
+        faces,
+    } = committed;
     let no_results: Vec<&String> = results
         .no_results
         .iter()
@@ -1224,7 +1286,13 @@ fn commit_results(
         .collect();
     let _ = app_handle.emit(
         "ai-job-result",
-        json!({ "path": path, "subMasks": sub_masks, "maps": maps, "noResults": no_results }),
+        json!({
+            "path": path,
+            "subMasks": sub_masks,
+            "maps": maps,
+            "noResults": no_results,
+            "faceRefinePatches": faces,
+        }),
     );
     Ok(())
 }
@@ -1301,4 +1369,70 @@ pub async fn retry_failed_ai_jobs(app_handle: AppHandle) {
         .map(|job| job.path)
         .collect();
     enqueue(&app_handle, &failed, false);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn face_results(template: Value) -> JobResults {
+        JobResults {
+            face_refine: Some((
+                template,
+                vec![json!({ "id": "new-face", "faceRefine": true })],
+            )),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn pasted_facial_refine_is_planned_last() {
+        let adjustments = json!({ FACE_REFINE_TEMPLATE_KEY: [{ "intensity": 40 }] });
+        assert!(has_ai_results(&adjustments));
+        let jobs = plan(&adjustments, "missing.jpg", "source");
+        assert!(matches!(jobs.last(), Some(Job::FaceRefine)));
+    }
+
+    #[test]
+    fn retouched_faces_replace_the_old_ones_and_clear_the_template() {
+        let template = json!([{ "intensity": 40 }]);
+        let mut adjustments = json!({
+            FACE_REFINE_TEMPLATE_KEY: template.clone(),
+            "aiPatches": [
+                { "id": "inpaint" },
+                { "id": "old-face", "faceRefine": true },
+            ],
+        });
+
+        let faces = apply_results(&mut adjustments, "source", &face_results(template)).faces;
+
+        assert_eq!(faces.map(|f| f.len()), Some(1));
+        assert!(adjustments.get(FACE_REFINE_TEMPLATE_KEY).is_none());
+        let ids: Vec<&str> = adjustments["aiPatches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["id"].as_str().unwrap())
+            .collect();
+        assert_eq!(ids, ["inpaint", "new-face"]);
+    }
+
+    #[test]
+    fn faces_made_from_older_settings_are_dropped() {
+        let mut adjustments = json!({
+            FACE_REFINE_TEMPLATE_KEY: [{ "intensity": 80 }],
+            "aiPatches": [{ "id": "old-face", "faceRefine": true }],
+        });
+
+        let faces = apply_results(
+            &mut adjustments,
+            "source",
+            &face_results(json!([{ "intensity": 40 }])),
+        )
+        .faces;
+
+        assert!(faces.is_none());
+        assert!(adjustments.get(FACE_REFINE_TEMPLATE_KEY).is_some());
+        assert_eq!(adjustments["aiPatches"][0]["id"], "old-face");
+    }
 }

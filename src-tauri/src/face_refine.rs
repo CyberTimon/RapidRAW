@@ -4,15 +4,18 @@ use std::io::Cursor;
 use std::sync::{Arc, OnceLock};
 
 use base64::{Engine as _, engine::general_purpose};
-use image::{GrayImage, RgbImage, imageops};
+use image::{DynamicImage, GrayImage, RgbImage, imageops};
 use rayon::prelude::*;
 use serde_json::Value;
+use tauri::Manager;
 
 use crate::ai::models::get_or_init_face_models;
 use crate::app::state::AppState;
+use crate::decode::image_loader::prepare_base_image_cow;
 use crate::face_parsing::{
-    FaceRegion, ParsedFace, analyze_faces, keep_bright_neutral, render_region,
+    FaceModels, FaceRegion, ParsedFace, analyze_faces, keep_bright_neutral, render_region,
 };
+use crate::render::image_processing::apply_linear_to_srgb;
 use crate::retouch::inpainting::{encode_patch_result, prepare_source_image};
 use crate::skin_retouch::{
     FaceHints, FeatureEnhance, SkinRetouchParams, enhance_eyes_and_teeth, retouch_skin_scaled,
@@ -377,6 +380,17 @@ fn source_key(path: &str, stripped_adjustments: &Value) -> String {
     format!("{}|{:x}", path, hasher.finish())
 }
 
+/// Every face of `source`, left to right.
+fn detect_face_crops(source: &RgbImage, models: &FaceModels) -> Result<Vec<FaceCrop>, String> {
+    let faces = analyze_faces(source, models).map_err(|e| e.to_string())?;
+    let mut crops: Vec<FaceCrop> = faces
+        .iter()
+        .filter_map(|face| build_face_crop(face, source))
+        .collect();
+    crops.sort_by(|a, b| a.center[0].total_cmp(&b.center[0]));
+    Ok(crops)
+}
+
 async fn face_crops(
     current_adjustments: &Value,
     state: &tauri::State<'_, AppState>,
@@ -411,12 +425,7 @@ async fn face_crops(
         let (source_dynamic, is_raw) = prepare_source_image("", &stripped, state)?;
         (source_dynamic.to_rgb8(), is_raw)
     };
-    let faces = analyze_faces(&source, &models).map_err(|e| e.to_string())?;
-    let mut crops: Vec<FaceCrop> = faces
-        .iter()
-        .filter_map(|face| build_face_crop(face, &source))
-        .collect();
-    crops.sort_by(|a, b| a.center[0].total_cmp(&b.center[0]));
+    let crops = detect_face_crops(&source, &models)?;
 
     let cache = Arc::new(FaceCropCache { key, is_raw, crops });
     if let Some(ai_state) = state.ai_state.lock().unwrap().as_mut() {
@@ -475,25 +484,37 @@ pub async fn generate_face_refine_patch(
         .min_by(|a, b| distance(a).total_cmp(&distance(b)))
         .ok_or("The selected face was not found in this image.")?;
 
-    let percent = |key: &str, default: f32| {
+    face_patch_data(crop, cache.is_raw, &settings_from(&parameters)).map(|v| v.to_string())
+}
+
+/// The Facial Refine sliders of a face, `0..=100` each, as retouch settings.
+fn settings_from(parameters: &Value) -> FaceRefineSettings {
+    let percent = |key: &str| {
         parameters
             .get(key)
             .and_then(|v| v.as_f64())
-            .map_or(default, |v| (v as f32 / 100.0).clamp(0.0, 1.0))
+            .map_or(0.0, |v| (v as f32 / 100.0).clamp(0.0, 1.0))
     };
     // Every slider is an amount of change, so 0 everywhere leaves the face untouched.
-    let settings = FaceRefineSettings {
+    FaceRefineSettings {
         skin: SkinRetouchParams {
-            smoothing: percent("intensity", 0.0),
-            texture: 1.0 - percent("textureSmoothing", 0.0),
-            blemish: percent("blemish", 0.0),
-            shine: percent("shine", 0.0),
+            smoothing: percent("intensity"),
+            texture: 1.0 - percent("textureSmoothing"),
+            blemish: percent("blemish"),
+            shine: percent("shine"),
             skin_protection: 0.85,
         },
-        eyes: percent("eyes", 0.0),
-        teeth: percent("teeth", 0.0),
-    };
+        eyes: percent("eyes"),
+        teeth: percent("teeth"),
+    }
+}
 
+/// Retouches one face and returns it as the `patchData` of its patch.
+fn face_patch_data(
+    crop: &FaceCrop,
+    is_raw: bool,
+    settings: &FaceRefineSettings,
+) -> Result<Value, String> {
     // Pasting the crop back would still re-encode the face, so a face with nothing to do
     // gets an empty patch, which the image pipeline skips.
     if settings.is_neutral() {
@@ -504,13 +525,12 @@ pub async fn generate_face_refine_patch(
             "offsetY": crop.y,
             "width": crop.w,
             "height": crop.h,
-            "isSrgbEncoded": cache.is_raw
-        })
-        .to_string());
+            "isSrgbEncoded": is_raw
+        }));
     }
 
     let started = std::time::Instant::now();
-    let (color, mask) = refine_face_crop(crop, &settings);
+    let (color, mask) = refine_face_crop(crop, settings);
     log::info!(
         "facial refine ({}x{} face crop) took {:.2?}",
         crop.w,
@@ -525,12 +545,98 @@ pub async fn generate_face_refine_patch(
         crop.y,
         crop.w,
         crop.h,
-        cache.is_raw,
+        is_raw,
         true,
         100,
         false,
     )
-    .map(|v| v.to_string())
+}
+
+/// The adjustments key that holds copied Facial Refine settings until the faces of the
+/// image they were pasted onto have been found and retouched.
+pub const TEMPLATE_KEY: &str = "facialRefineTemplate";
+
+const SLIDER_KEYS: [&str; 6] = [
+    "intensity",
+    "blemish",
+    "shine",
+    "textureSmoothing",
+    "eyes",
+    "teeth",
+];
+
+/// Facial Refine patches for every face of `base`, which does not have to be the open
+/// image. Faces are matched to the copied ones left to right, and faces beyond the copied
+/// ones take the settings of the last copied face.
+pub fn patches_from_template(
+    app_handle: &tauri::AppHandle,
+    base: &DynamicImage,
+    is_raw_file: bool,
+    path: &str,
+    adjustments: &Value,
+    template: &[Value],
+) -> Result<Vec<Value>, String> {
+    let Some(last) = template.last() else {
+        return Ok(Vec::new());
+    };
+    let state = app_handle.state::<AppState>();
+    let models = tauri::async_runtime::block_on(get_or_init_face_models(
+        app_handle,
+        &state.ai_state,
+        &state.ai_init_lock,
+    ))
+    .map_err(|e| e.to_string())?;
+
+    let mut stripped = without_face_patches(adjustments);
+    if let Some(map) = stripped.as_object_mut() {
+        map.remove(TEMPLATE_KEY);
+    }
+    let is_raw = crate::adjustments::negative_conversion::effective_is_raw(is_raw_file, &stripped);
+    let composited = prepare_base_image_cow(base, path, &stripped)
+        .map_err(|e| format!("Failed to prepare source image: {}", e))?
+        .into_owned();
+    let source = if is_raw {
+        apply_linear_to_srgb(composited)
+    } else {
+        composited
+    }
+    .to_rgb8();
+
+    detect_face_crops(&source, &models)?
+        .iter()
+        .enumerate()
+        .map(|(index, crop)| {
+            let copied = template.get(index).unwrap_or(last);
+            let mut parameters = serde_json::json!({
+                "lines": [],
+                "faceCenter": { "x": crop.center[0], "y": crop.center[1] },
+                "thumbnail": crop.thumbnail,
+            });
+            for key in SLIDER_KEYS {
+                parameters[key] = copied.get(key).cloned().unwrap_or(serde_json::json!(0));
+            }
+            let patch_data = face_patch_data(crop, is_raw, &settings_from(&parameters))?;
+            Ok(serde_json::json!({
+                "id": uuid::Uuid::new_v4().to_string(),
+                "faceRefine": true,
+                "invert": false,
+                "isLoading": false,
+                "name": format!("Face {}", index + 1),
+                "patchData": patch_data,
+                "prompt": "",
+                "visible": copied.get("visible").and_then(Value::as_bool).unwrap_or(true),
+                "subMasks": [{
+                    "id": uuid::Uuid::new_v4().to_string(),
+                    "invert": false,
+                    "mode": "additive",
+                    "opacity": 100,
+                    "parameters": parameters,
+                    "type": "retouch",
+                    "visible": true,
+                }],
+            }))
+        })
+        .collect()
 }
 
 #[cfg(test)]
