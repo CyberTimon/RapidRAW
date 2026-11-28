@@ -7,7 +7,6 @@ import { ChevronLeft, ChevronRight, Diamond, type LucideIcon } from 'lucide-reac
 import CollapsibleSection from '../../ui/CollapsibleSection';
 import Slider, { type SliderScale } from '../../ui/Slider';
 import Text from '../../ui/Text';
-import { normalizeHexColor, useParsedTextField } from '../../ui/ColorField';
 import { TextVariants } from '../../../types/typography';
 import { Animated, FrameRate, Ticks, TimelineItem } from '../../../types/video';
 import { editProject, getVideo, setPlayhead, useVideoStore } from '../../../store/useVideoStore';
@@ -279,43 +278,6 @@ export function ActionButton({
 
 const FIELD_INPUT_CLASS =
   'bg-bg-primary text-center text-sm text-text-primary rounded-md px-1 py-1 border border-surface focus:border-accent focus:outline-hidden';
-
-export function ColorRow({
-  label,
-  value,
-  onChange,
-  action,
-}: {
-  label: string;
-  value: string;
-  onChange(color: string): void;
-  action?: ReactNode;
-}) {
-  const field = useParsedTextField(value, onChange, normalizeHexColor);
-  return (
-    <FieldRow label={label}>
-      <div className="flex items-center gap-2">
-        <input
-          className={clsx('w-20', FIELD_INPUT_CLASS)}
-          aria-label={label}
-          onBlur={field.resetText}
-          onChange={(e) => field.handleChange(e.target.value)}
-          spellCheck={false}
-          type="text"
-          value={field.text}
-        />
-        <input
-          className="w-7 h-7 p-0 border-none rounded-sm cursor-pointer bg-transparent"
-          aria-label={label}
-          onChange={(e) => onChange(e.target.value)}
-          type="color"
-          value={value}
-        />
-        {action}
-      </div>
-    </FieldRow>
-  );
-}
 
 export function TimecodeRow({
   label,

@@ -548,7 +548,7 @@ const installFrame = async (
   shutter: StillShutter | null,
 ): Promise<InstalledFrame | undefined> => {
   const { path } = media;
-  const { project, useProxies } = getVideo();
+  const { project } = getVideo();
   installedShutter = JSON.stringify(shutter?.look ?? null);
   if (media.kind === 'sequence' && project) {
     installedStill = null;
@@ -559,7 +559,7 @@ const installFrame = async (
         request: {
           revision,
           time: ticksToSeconds(sourceTime),
-          view: { targetResolution: null, contentPath: path, titleKeys, useProxies, lookOverrides: {} },
+          view: { targetResolution: null, contentPath: path, titleKeys, useProxies: false, lookOverrides: {} },
         },
       }),
     );

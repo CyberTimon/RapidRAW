@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useLayoutEffect, useMemo } fr
 import { invoke } from '@tauri-apps/api/core';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import ColorField from '../ui/ColorField';
 import {
   CheckCircle,
   XCircle,
@@ -707,20 +708,7 @@ export default function CollageModal({ isOpen, onClose, onSave, sourceImages }: 
         <Text variant={TextVariants.heading} className="mb-2 flex items-center gap-2">
           <Palette size={16} /> {t('modals.collage.background')}
         </Text>
-        <div className="flex items-center gap-2 bg-surface p-2 rounded-md">
-          <input
-            type="color"
-            value={backgroundColor}
-            onChange={(e) => setBackgroundColor(e.target.value)}
-            className="w-8 h-8 p-0 border-none rounded-sm cursor-pointer bg-transparent"
-          />
-          <input
-            type="text"
-            value={backgroundColor}
-            onChange={(e) => setBackgroundColor(e.target.value)}
-            className="w-full bg-bg-primary text-center rounded-md p-1 border border-surface focus:border-accent focus:ring-accent"
-          />
-        </div>
+        <ColorField value={backgroundColor} onChange={setBackgroundColor} />
       </div>
 
       <div>

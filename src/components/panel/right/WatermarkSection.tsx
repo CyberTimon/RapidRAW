@@ -9,7 +9,7 @@ import PanelSection from '../../ui/PanelSection';
 import SegmentedControl from '../../ui/SegmentedControl';
 import Input from '../../ui/Input';
 import Dropdown from '../../ui/Dropdown';
-import ColorField, { normalizeHexColor, useParsedTextField } from '../../ui/ColorField';
+import ColorField from '../../ui/ColorField';
 import FontPicker, { useFontWeights } from '../../ui/FontPicker';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants } from '../../../types/typography';
@@ -119,7 +119,6 @@ function TextWatermarkFields({ disabled }: { disabled: boolean }) {
   const watermark = useWatermarkStore((state) => state.watermark);
   const setWatermark = useWatermarkStore((state) => state.setWatermark);
   const weights = useFontWeights(watermark.font);
-  const colorField = useParsedTextField(watermark.color, (color) => setWatermark({ color }), normalizeHexColor);
   const weight = weights?.length
     ? weights.reduce((best, option) =>
         Math.abs(option - watermark.fontWeight) < Math.abs(best - watermark.fontWeight) ? option : best,
@@ -155,11 +154,10 @@ function TextWatermarkFields({ disabled }: { disabled: boolean }) {
         )}
       </div>
       <ColorField
-        color={watermark.color}
-        disabled={disabled}
-        field={colorField}
         label={t('export.watermark.color')}
-        onColorChange={(color) => setWatermark({ color })}
+        value={watermark.color}
+        onChange={(color) => setWatermark({ color })}
+        disabled={disabled}
       />
     </div>
   );

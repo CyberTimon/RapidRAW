@@ -2043,185 +2043,188 @@ export default function Timeline() {
         </div>
       </OverflowBar>
 
-      <div
-        ref={(node) => {
-          scrollRef.current = node;
-          setDropRef(node);
-        }}
-        className={clsx(
-          'relative flex-1 min-h-0 overflow-auto custom-scrollbar transition-[opacity,visibility] duration-300 ease-in-out',
-          collapsed && 'opacity-0 invisible',
-        )}
-        onScroll={updateScroll}
-      >
-        <div className="relative" style={{ width: contentWidth + HEADER_WIDTH, minHeight: '100%' }}>
-          <div className="sticky top-0 z-50 flex bg-bg-secondary" style={{ height: RULER_HEIGHT }}>
-            <RangeButtons />
-            <div
-              className="relative flex-1 border-b border-surface cursor-ew-resize"
-              onPointerDown={beginScrub}
-              onContextMenu={openRulerMenu}
-            >
-              <Ruler duration={duration} pps={pps} scroll={scroll} />
-              <RulerMarkers
-                markers={shown.markers}
-                range={shown.range ?? null}
-                fps={shown.settings.fps}
-                pps={pps}
-                timeAt={pointerTime}
-              />
-              <PlayheadHead pps={pps} />
-            </div>
-          </div>
-
-          <div className="relative flex" style={{ height: view.height }}>
-            <div className="sticky left-0 z-40 shrink-0 bg-bg-secondary" style={{ width: HEADER_WIDTH }}>
-              {view.captions && (
-                <div className="absolute left-0" style={{ top: view.captions.top }}>
-                  <CaptionHeader enabled={shown.captions?.enabled ?? false} height={view.captions.height} />
-                </div>
-              )}
-              {view.rows.map((row) => (
-                <div
-                  key={rowKey(row)}
-                  className={clsx('absolute left-0', row.isNew && 'z-10')}
-                  style={{ top: row.top }}
-                >
-                  <TrackHeader
-                    kind={row.kind}
-                    trackIndex={row.trackIndex}
-                    trackId={row.track.id}
-                    height={row.height}
-                    isNew={!!row.isNew}
-                    hidden={row.track.hidden}
-                    muted={row.track.muted}
-                    locked={row.track.locked}
-                    label={trackLabel(row.kind, row.trackIndex, t('video.timeline.main'))}
-                    resize={resizeHandlers}
-                  />
-                </div>
-              ))}
-            </div>
-            <div
-              ref={lanesRef}
-              data-lane
-              className={clsx(
-                'relative flex-1',
-                reflows &&
-                  '[&_[data-item]:not([data-ghost])]:transition-[left] [&_[data-item]:not([data-ghost])]:duration-150',
-              )}
-              onPointerDown={beginEmpty}
-            >
-              <LaneGuides markers={shown.markers} range={shown.range ?? null} pps={pps} />
-              {view.captions && (
-                <CaptionLane
-                  captions={shown.captions}
+      <div className="relative flex-1 min-h-0">
+        <div
+          ref={(node) => {
+            scrollRef.current = node;
+            setDropRef(node);
+          }}
+          className={clsx(
+            'absolute inset-0 overflow-auto custom-scrollbar transition-[opacity,visibility] duration-300 ease-in-out',
+            collapsed && 'opacity-0 invisible',
+          )}
+          onScroll={updateScroll}
+        >
+          <div className="relative" style={{ width: contentWidth + HEADER_WIDTH, minHeight: '100%' }}>
+            <div className="sticky top-0 z-50 flex bg-bg-secondary" style={{ height: RULER_HEIGHT }}>
+              <RangeButtons />
+              <div
+                className="relative flex-1 border-b border-surface cursor-ew-resize"
+                onPointerDown={beginScrub}
+                onContextMenu={openRulerMenu}
+              >
+                <Ruler duration={duration} pps={pps} scroll={scroll} />
+                <RulerMarkers
+                  markers={shown.markers}
+                  range={shown.range ?? null}
                   fps={shown.settings.fps}
                   pps={pps}
-                  top={view.captions.top}
-                  height={view.captions.height}
                   timeAt={pointerTime}
-                  onSnap={setCaptionSnap}
                 />
-              )}
-              {view.rows.map((row) => (
-                <div
-                  key={rowKey(row)}
-                  className={clsx(
-                    'absolute left-0 right-0 rounded-md',
-                    row.isNew
-                      ? 'z-30 bg-bg-secondary bg-linear-to-b from-accent/5 to-accent/5 ring-1 ring-inset ring-accent/40'
-                      : isMainRow(row)
-                        ? 'bg-bg-primary/60'
-                        : 'bg-bg-primary/30',
-                    row.track.hidden && 'opacity-40',
-                  )}
-                  style={{ top: row.top, height: row.height }}
-                  data-lane
-                >
-                  {isMainRow(row) && <GapLayer project={shown} pps={pps} />}
-                  {row.track.items.map((item, index) => {
-                    const span = spanFor(row, item, index);
-                    const { left, width } = spanBox(span.start, span.end, pps);
-                    const isSelected = selection.includes(item.id);
-                    const isGhost = ghosts.has(item.id);
-                    const offscreen = left > scroll.end + margin || left + width < scroll.start - margin;
-                    if (offscreen && !isSelected && !isGhost && !interacting.includes(item.id)) return null;
-                    const ref = 'media' in item ? mediaOf(shown, item.media) : null;
-                    const covers = isMainRow(row) ? row.track.items : null;
-                    return (
-                      <ItemView
-                        key={item.id}
-                        item={item}
-                        path={ref?.path ?? null}
-                        name={ref?.name}
-                        info={ref ? media[ref.path] : undefined}
-                        analysis={ref && item.type === 'audio' ? beatAnalyses[ref.path] : undefined}
-                        left={left}
-                        width={width}
-                        stripFrom={item.type === 'clip' ? Math.min(width, Math.max(0, stripStart - left)) : 0}
-                        stripTo={item.type === 'clip' ? Math.min(width, Math.max(0, stripEnd - left)) : 0}
-                        height={row.height}
-                        pps={pps}
-                        isSelected={isSelected}
-                        isPartner={isSelected && !leaders.has(item.id)}
-                        isGhost={isGhost}
-                        isSlipping={slipping === item.id}
-                        slide={sliding === item.id && project ? slideOf(project, shown, item.id) : null}
-                        trim={
-                          trimming?.id === item.id && project ? trimOf(project, shown, item.id, trimming.edge) : null
-                        }
-                        isLinked={!!item.link && paired.has(item.link)}
-                        isLocked={row.track.locked}
-                        matte={mattes.get(item.id)}
-                        coverStart={covers ? transitionCover(transitionOverlap(covers, index, frame), pps) : 0}
-                        coverEnd={covers ? transitionCover(transitionOverlap(covers, index + 1, frame), pps) : 0}
-                        dropEdge={plan?.edge?.item === item.id ? plan.edge.edge : null}
-                        handlers={itemHandlers}
-                      />
-                    );
-                  })}
-                  {isMainRow(row) &&
-                    row.track.items.map((item, index) => {
-                      const overlap = transitionOverlap(row.track.items, index, frame);
-                      if (item.type !== 'clip' || overlap === 0) return null;
+                <PlayheadHead pps={pps} />
+              </div>
+            </div>
+
+            <div className="relative flex" style={{ height: view.height }}>
+              <div className="sticky left-0 z-40 shrink-0 bg-bg-secondary" style={{ width: HEADER_WIDTH }}>
+                {view.captions && (
+                  <div className="absolute left-0" style={{ top: view.captions.top }}>
+                    <CaptionHeader enabled={shown.captions?.enabled ?? false} height={view.captions.height} />
+                  </div>
+                )}
+                {view.rows.map((row) => (
+                  <div
+                    key={rowKey(row)}
+                    className={clsx('absolute left-0', row.isNew && 'z-10')}
+                    style={{ top: row.top }}
+                  >
+                    <TrackHeader
+                      kind={row.kind}
+                      trackIndex={row.trackIndex}
+                      trackId={row.track.id}
+                      height={row.height}
+                      isNew={!!row.isNew}
+                      hidden={row.track.hidden}
+                      muted={row.track.muted}
+                      locked={row.track.locked}
+                      label={trackLabel(row.kind, row.trackIndex, t('video.timeline.main'))}
+                      resize={resizeHandlers}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div
+                ref={lanesRef}
+                data-lane
+                className={clsx(
+                  'relative flex-1',
+                  reflows &&
+                    '[&_[data-item]:not([data-ghost])]:transition-[left] [&_[data-item]:not([data-ghost])]:duration-150',
+                )}
+                onPointerDown={beginEmpty}
+              >
+                <LaneGuides markers={shown.markers} range={shown.range ?? null} pps={pps} />
+                {view.captions && (
+                  <CaptionLane
+                    captions={shown.captions}
+                    fps={shown.settings.fps}
+                    pps={pps}
+                    top={view.captions.top}
+                    height={view.captions.height}
+                    timeAt={pointerTime}
+                    onSnap={setCaptionSnap}
+                  />
+                )}
+                {view.rows.map((row) => (
+                  <div
+                    key={rowKey(row)}
+                    className={clsx(
+                      'absolute left-0 right-0 rounded-md',
+                      row.isNew
+                        ? 'z-30 bg-bg-secondary bg-linear-to-b from-accent/5 to-accent/5 ring-1 ring-inset ring-accent/40'
+                        : isMainRow(row)
+                          ? 'bg-bg-primary/60'
+                          : 'bg-bg-primary/30',
+                      row.track.hidden && 'opacity-40',
+                    )}
+                    style={{ top: row.top, height: row.height }}
+                    data-lane
+                  >
+                    {isMainRow(row) && <GapLayer project={shown} pps={pps} />}
+                    {row.track.items.map((item, index) => {
+                      const span = spanFor(row, item, index);
+                      const { left, width } = spanBox(span.start, span.end, pps);
+                      const isSelected = selection.includes(item.id);
+                      const isGhost = ghosts.has(item.id);
+                      const offscreen = left > scroll.end + margin || left + width < scroll.start - margin;
+                      if (offscreen && !isSelected && !isGhost && !interacting.includes(item.id)) return null;
+                      const ref = 'media' in item ? mediaOf(shown, item.media) : null;
+                      const covers = isMainRow(row) ? row.track.items : null;
                       return (
-                        <TransitionMarker
-                          key={`transition-${item.id}`}
+                        <ItemView
+                          key={item.id}
                           item={item}
-                          overlap={overlap}
+                          path={ref?.path ?? null}
+                          name={ref?.name}
+                          info={ref ? media[ref.path] : undefined}
+                          analysis={ref && item.type === 'audio' ? beatAnalyses[ref.path] : undefined}
+                          left={left}
+                          width={width}
+                          stripFrom={item.type === 'clip' ? Math.min(width, Math.max(0, stripStart - left)) : 0}
+                          stripTo={item.type === 'clip' ? Math.min(width, Math.max(0, stripEnd - left)) : 0}
+                          height={row.height}
                           pps={pps}
-                          isSelected={selection.includes(item.id)}
-                          isTarget={plan?.cut === item.id}
-                          onSelect={selectTransition}
-                          onResize={itemHandlers.resizeTransition}
+                          isSelected={isSelected}
+                          isPartner={isSelected && !leaders.has(item.id)}
+                          isGhost={isGhost}
+                          isSlipping={slipping === item.id}
+                          slide={sliding === item.id && project ? slideOf(project, shown, item.id) : null}
+                          trim={
+                            trimming?.id === item.id && project ? trimOf(project, shown, item.id, trimming.edge) : null
+                          }
+                          isLinked={!!item.link && paired.has(item.link)}
+                          isLocked={row.track.locked}
+                          matte={mattes.get(item.id)}
+                          coverStart={covers ? transitionCover(transitionOverlap(covers, index, frame), pps) : 0}
+                          coverEnd={covers ? transitionCover(transitionOverlap(covers, index + 1, frame), pps) : 0}
+                          dropEdge={plan?.edge?.item === item.id ? plan.edge.edge : null}
+                          handlers={itemHandlers}
                         />
                       );
                     })}
-                </div>
-              ))}
-              {snap !== null && (
-                <div
-                  className="absolute top-0 bottom-0 z-30 w-px -ml-px bg-accent shadow-[0_0_6px] shadow-accent pointer-events-none"
-                  style={{ left: Math.max(1, timeToX(snap, pps)) }}
+                    {isMainRow(row) &&
+                      row.track.items.map((item, index) => {
+                        const overlap = transitionOverlap(row.track.items, index, frame);
+                        if (item.type !== 'clip' || overlap === 0) return null;
+                        return (
+                          <TransitionMarker
+                            key={`transition-${item.id}`}
+                            item={item}
+                            overlap={overlap}
+                            pps={pps}
+                            isSelected={selection.includes(item.id)}
+                            isTarget={plan?.cut === item.id}
+                            onSelect={selectTransition}
+                            onResize={itemHandlers.resizeTransition}
+                          />
+                        );
+                      })}
+                  </div>
+                ))}
+                {snap !== null && (
+                  <div
+                    className="absolute top-0 bottom-0 z-30 w-px -ml-px bg-accent shadow-[0_0_6px] shadow-accent pointer-events-none"
+                    style={{ left: Math.max(1, timeToX(snap, pps)) }}
+                  />
+                )}
+                {marquee && (
+                  <div
+                    className="absolute z-30 rounded-sm border border-accent bg-accent/10 pointer-events-none"
+                    style={marquee}
+                  />
+                )}
+                <PlayheadLine
+                  pps={pps}
+                  scrollRef={scrollRef}
+                  visibleRef={visibleRef}
+                  onFollow={followPlayhead}
+                  onPointerDown={beginScrub}
                 />
-              )}
-              {marquee && (
-                <div
-                  className="absolute z-30 rounded-sm border border-accent bg-accent/10 pointer-events-none"
-                  style={marquee}
-                />
-              )}
-              <PlayheadLine
-                pps={pps}
-                scrollRef={scrollRef}
-                visibleRef={visibleRef}
-                onFollow={followPlayhead}
-                onPointerDown={beginScrub}
-              />
+              </div>
             </div>
           </div>
         </div>
+        <div className="absolute inset-y-0 -left-px w-0.5 bg-bg-secondary pointer-events-none" />
       </div>
     </div>
   );

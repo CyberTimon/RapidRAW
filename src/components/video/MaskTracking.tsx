@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Invokes } from '../../types/invokes';
 import { useTranslation } from 'react-i18next';
+import ColorField from '../ui/ColorField';
 import type { ParseKeys } from 'i18next';
 import { Crosshair, Pipette, X } from 'lucide-react';
 import Slider from '../ui/Slider';
@@ -33,7 +34,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { lookOf } from '../../utils/video/model';
 import { numericLeaves } from '../../utils/video/lookAnimation';
 import { useEditorLookItem, useLookKeyframes } from './inspector/LookKeyframes';
-import { ActionButton, ColorRow, IconToggle } from './inspector/InspectorControls';
+import { ActionButton, IconToggle } from './inspector/InspectorControls';
 import {
   AttachControl,
   JobProgress,
@@ -140,7 +141,7 @@ function ColorKeyControls({ value, onChange }: { value: ColorKey; onChange(key: 
         }}
       />
       {mode === 'custom' && (
-        <ColorRow
+        <ColorField
           label={t('video.masks.keyColor')}
           value={value.color}
           onChange={(color) => set({ color })}

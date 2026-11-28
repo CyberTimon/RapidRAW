@@ -562,7 +562,7 @@ export const useViewerHeader = (baseName: string, image: { width: number; height
       const media = item && 'media' in item ? mediaOf(state.project, item.media) : null;
       const info = media ? state.media[media.path] : undefined;
       return {
-        title: [state.project.name, item && lookItemName(state.project, item, t)].filter(Boolean).join(' · '),
+        title: (item && lookItemName(state.project, item, t)) || state.project.name,
         fps: fpsLabel(state.project.settings.fps),
         clipFps: info && !info.isStill && info.fps > 0 ? roundFps(info.fps) : null,
         draft: state.session.draft,

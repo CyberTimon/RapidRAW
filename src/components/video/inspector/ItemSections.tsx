@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import ColorField from '../../ui/ColorField';
 import {
   AlignCenter,
   AlignLeft,
@@ -115,7 +116,6 @@ import {
   ActionButton,
   AnimatedEdit,
   AnimatedSlider,
-  ColorRow,
   FieldRow,
   IconToggle,
   InspectorSection,
@@ -991,7 +991,8 @@ export function TitleSection({ item }: { item: TitleItem }) {
         onChange={setNumber('outline')}
       />
       {(item.outline ?? 0) > 0 && (
-        <ColorRow
+        <ColorField
+          className="mb-3"
           label={t('video.inspector.outlineColor')}
           value={item.outlineColor ?? DEFAULT_OUTLINE_COLOR}
           onChange={(outlineColor) => patch('title.outlineColor', { outlineColor })}
@@ -1025,7 +1026,7 @@ export function SolidSection({ item }: { item: SolidItem }) {
       title={t('video.inspector.solid')}
       menu={fieldMenu('solid', item, { color: DEFAULT_SOLID_COLOR })}
     >
-      <ColorRow
+      <ColorField
         label={t('video.inspector.color')}
         value={item.color}
         onChange={(color) => editItem<SolidItem>(item.id, 'solid.color', { color })}
