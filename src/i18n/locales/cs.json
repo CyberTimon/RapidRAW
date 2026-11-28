@@ -2870,6 +2870,9 @@
         "offline": "Žádné připojení k internetu.",
         "missingFolder": "Složka chybí."
       }
+    },
+    "toolbar": {
+      "more": "Více"
     }
   },
   "video": {
@@ -3256,6 +3259,7 @@
       "deleteAll": "Smazat všechny klíčové snímky",
       "allValues": "Všechny hodnoty",
       "transform": "Klíčové snímky transformace",
+      "equalizer": "Klíčové snímky ekvalizéru",
       "ease": {
         "linear": "Lineární",
         "easeIn": "Zrychlení",
@@ -3428,6 +3432,7 @@
       "duplicate": "Duplikovat",
       "fit": "Přizpůsobit",
       "hideBeats": "Skrýt beaty",
+      "hideWaveform": "Skrýt průběh zvuku",
       "crossfade": "Křížové prolnutí",
       "removeCrossfade": "Odebrat křížové prolnutí",
       "hideTrack": "Skrýt stopu",
@@ -3458,6 +3463,7 @@
       "setIn": "Nastavit vstup",
       "setOut": "Nastavit výstup",
       "showBeats": "Zobrazit beaty",
+      "showWaveform": "Zobrazit průběh zvuku",
       "showTrack": "Zobrazit stopu",
       "snapping": "Přichytávání",
       "solid": "Barva",
@@ -3674,7 +3680,6 @@
       "equalizer": "Ekvalizér",
       "enhance": "Vylepšit",
       "off": "Vypnuto",
-      "resetEqualizer": "Obnovit ekvalizér",
       "compressorInfo": "Práh {{threshold}} · Poměr {{ratio}}:1"
     },
     "timelapse": {

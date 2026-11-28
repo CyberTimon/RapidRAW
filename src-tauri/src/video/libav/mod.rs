@@ -625,6 +625,13 @@ impl Drop for BufferRef {
 
 pub struct Graph(pub *mut AVFilterGraph);
 
+pub struct Command {
+    pub target: String,
+    pub command: &'static str,
+    pub arg: String,
+    pub time: f64,
+}
+
 unsafe impl Send for Graph {}
 
 impl Graph {
@@ -781,6 +788,33 @@ impl Graph {
             .check(
                 configured,
                 &format!("Could not set up the filters '{}'", description),
+            )
+            .map(|_| ())
+    }
+
+    pub fn queue(&self, libav: &Libav, command: &Command) -> Result<(), String> {
+        let (target, name, arg) = (
+            cstring(&command.target)?,
+            cstring(command.command)?,
+            cstring(&command.arg)?,
+        );
+        let queued = unsafe {
+            libav.filter.avfilter_graph_queue_command(
+                self.0,
+                target.as_ptr(),
+                name.as_ptr(),
+                arg.as_ptr(),
+                0,
+                command.time,
+            )
+        };
+        libav
+            .check(
+                queued,
+                &format!(
+                    "Could not schedule {} on {}",
+                    command.command, command.target
+                ),
             )
             .map(|_| ())
     }

@@ -2870,6 +2870,9 @@
         "offline": "Brak połączenia z internetem.",
         "missingFolder": "Brak folderu."
       }
+    },
+    "toolbar": {
+      "more": "Więcej"
     }
   },
   "video": {
@@ -3256,6 +3259,7 @@
       "deleteAll": "Usuń wszystkie klatki kluczowe",
       "allValues": "Wszystkie wartości",
       "transform": "Klatki kluczowe transformacji",
+      "equalizer": "Klatki kluczowe korektora",
       "ease": {
         "linear": "Liniowo",
         "easeIn": "Przyspieszenie",
@@ -3428,6 +3432,7 @@
       "duplicate": "Duplikuj",
       "fit": "Dopasuj",
       "hideBeats": "Ukryj bity",
+      "hideWaveform": "Ukryj przebieg fali",
       "crossfade": "Przenikanie",
       "removeCrossfade": "Usuń przenikanie",
       "hideTrack": "Ukryj ścieżkę",
@@ -3458,6 +3463,7 @@
       "setIn": "Ustaw wejście",
       "setOut": "Ustaw wyjście",
       "showBeats": "Pokaż bity",
+      "showWaveform": "Pokaż przebieg fali",
       "showTrack": "Pokaż ścieżkę",
       "snapping": "Przyciąganie",
       "solid": "Kolor",
@@ -3674,7 +3680,6 @@
       "equalizer": "Korektor",
       "enhance": "Ulepsz",
       "off": "Wyłączone",
-      "resetEqualizer": "Resetuj korektor",
       "compressorInfo": "Próg {{threshold}} · Współczynnik {{ratio}}:1"
     },
     "timelapse": {

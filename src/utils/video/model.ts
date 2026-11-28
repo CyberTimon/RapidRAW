@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import {
   AdjustmentItem,
+  Animated,
   AudioItem,
   AudioTrack,
   ClipItem,
@@ -30,9 +31,11 @@ import {
 } from '../../types/video';
 import type { Adjustments } from '../adjustments';
 import { animated, valueAt } from './animation';
+import type { Sound } from './sound';
 import { DEFAULT_FPS, frameTicks, fromFrame, rateFromNumber, secondsToTicks, snapTicks, toFrame } from './time';
 
-const STILL_SECONDS = 3;
+export const STILL_SECONDS = 3;
+export const DEFAULT_SOLID_COLOR = '#000000';
 export const MIN_SPEED = 0.1;
 export const MAX_SPEED = 16;
 const MAX_DEFAULT_DIMENSION = 3840;
@@ -282,33 +285,29 @@ const TITLE_STYLES: Record<
   lowerThird: { size: 0.055, bold: true, align: 'left', backdrop: true, y: 0.32 },
 };
 
+export const titleStyleOf = (preset: TitlePreset = 'title') => {
+  const { size, bold, align, backdrop } = TITLE_STYLES[preset];
+  return { font: null, size, color: '#ffffff', bold, italic: false, align, backdrop };
+};
+
 export const createTitleItem = (
   preset: TitlePreset,
   text: string,
   start: Ticks,
   duration: Ticks,
   fadeTicks: Ticks,
-): TitleItem => {
-  const style = TITLE_STYLES[preset];
-  return {
-    id: uuidv4(),
-    type: 'title',
-    start,
-    duration,
-    fadeIn: fadeTicks,
-    fadeOut: fadeTicks,
-    text,
-    font: null,
-    size: style.size,
-    color: '#ffffff',
-    bold: style.bold,
-    italic: false,
-    align: style.align,
-    backdrop: style.backdrop,
-    transform: { ...identityTransform(), y: animated(style.y) },
-    blend: 'normal',
-  };
-};
+): TitleItem => ({
+  id: uuidv4(),
+  type: 'title',
+  start,
+  duration,
+  fadeIn: fadeTicks,
+  fadeOut: fadeTicks,
+  text,
+  ...titleStyleOf(preset),
+  transform: { ...identityTransform(), y: animated(TITLE_STYLES[preset].y) },
+  blend: 'normal',
+});
 
 export const createAdjustmentItem = (start: Ticks, duration: Ticks): AdjustmentItem => ({
   id: uuidv4(),
@@ -406,8 +405,31 @@ export const lookOf = (project: VideoProject, item: TimelineItem): Adjustments |
 const fill = <T extends object>(defaults: T, value: unknown): T =>
   value && typeof value === 'object' ? { ...defaults, ...(value as Partial<T>) } : defaults;
 
+const animatedOf = (value: Animated | number | undefined) => (typeof value === 'number' ? animated(value) : value);
+
+const normalizeSound = (item: ClipItem | AudioItem): Sound => {
+  const sound: Sound = {};
+  for (const key of ['lowCut', 'highCut', 'compress', 'denoise'] as const) {
+    const value = animatedOf(item[key]);
+    if (value) sound[key] = value;
+  }
+  if (item.eq !== undefined) {
+    sound.eq = item.eq && {
+      low: animatedOf(item.eq.low) ?? animated(0),
+      mid: animatedOf(item.eq.mid) ?? animated(0),
+      high: animatedOf(item.eq.high) ?? animated(0),
+    };
+  }
+  return sound;
+};
+
 const normalizeItem = (item: TimelineItem): TimelineItem => {
-  const base = { ...item, fadeIn: item.fadeIn ?? 0, fadeOut: item.fadeOut ?? 0 };
+  const base = {
+    ...item,
+    fadeIn: item.fadeIn ?? 0,
+    fadeOut: item.fadeOut ?? 0,
+    ...(item.type === 'clip' || item.type === 'audio' ? normalizeSound(item) : {}),
+  };
   switch (item.type) {
     case 'clip':
       return {

@@ -84,6 +84,7 @@ import {
 import { frameTicks, fromFrame, secondsToTicks, snapTicks, ticksToSeconds, toFrame } from './time';
 import { placementAt, shownQuad } from './tracking';
 import { scaleQuad } from './planar';
+import { SOUND_KEYS, soundChannel, soundKeyOf, soundValue, withSoundValue, zipSound } from './sound';
 
 const MIN_ITEM_FRAMES = 2;
 export const DEFAULT_TRANSITION_SECONDS = 0.5;
@@ -241,6 +242,8 @@ export const tidy = (project: VideoProject) => pruneTracks(separateLinked(normal
 
 const TRANSFORM_KEYS = ['x', 'y', 'scale', 'rotation', 'opacity', 'radius'] as const;
 
+const isAudible = (item: TimelineItem): item is ClipItem | AudioItem => item.type === 'clip' || item.type === 'audio';
+
 type TrackMerge = (
   track: MotionTrack | null | undefined,
   partner: MotionTrack | null | undefined,
@@ -252,7 +255,8 @@ const zipAnimated = <T extends TimelineItem>(
   merge: (value: Animated, partner: Animated) => Animated,
   mergeTrack: TrackMerge = (track) => track,
 ): T => {
-  const next = { ...item } as T & Record<string, unknown>;
+  const next = { ...(isAudible(item) && isAudible(other) ? zipSound(item, other, merge) : item) } as T &
+    Record<string, unknown>;
   if ('transform' in item && 'transform' in other) {
     const transform = { ...item.transform };
     TRANSFORM_KEYS.forEach((key) => {
@@ -811,6 +815,9 @@ export const withTransitionKind = (project: VideoProject, clipId: string, kind: 
         ...(isDirectional(kind) ? { direction: current?.direction ?? 'left' } : {}),
       }))
     : setTransition(project, clipId, null);
+
+export const applyTransition = (project: VideoProject, clipId: string, transition: Transition | null) =>
+  transition ? fitTransition(project, clipId, () => transition) : setTransition(project, clipId, null);
 
 export const setTransitionDuration = (project: VideoProject, clipId: string, duration: Ticks) =>
   fitTransition(project, clipId, (current) => current && { ...current, duration });
@@ -1823,6 +1830,7 @@ const valueChannels = (item: TimelineItem): Array<[string, Animated]> => [
     ? TRANSFORM_KEYS.map((key): [string, Animated] => [`transform.${key}`, item.transform[key]])
     : []),
   ...('volume' in item ? [['volume', item.volume] as [string, Animated]] : []),
+  ...('volume' in item ? SOUND_KEYS.map((key): [string, Animated] => [soundChannel(key), soundValue(item, key)]) : []),
   ...('opacity' in item ? [['opacity', item.opacity] as [string, Animated]] : []),
   ...((item.type === 'clip' || item.type === 'audio') && isRamped(item)
     ? [[SPEED_CHANNEL, speedOf(item)] as [string, Animated]]
@@ -1836,6 +1844,8 @@ const withValue = (item: TimelineItem, channel: string, map: (value: Animated) =
     return { ...item, transform: { ...item.transform, [transformKey]: map(item.transform[transformKey]) } };
   }
   if (head === 'volume' && 'volume' in item) return { ...item, volume: map(item.volume) };
+  const sound = soundKeyOf(channel);
+  if (sound && 'volume' in item) return withSoundValue(item, sound, map(soundValue(item, sound)));
   if (head === 'opacity' && 'opacity' in item) return { ...item, opacity: map(item.opacity) };
   return item;
 };

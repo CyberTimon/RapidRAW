@@ -39,7 +39,14 @@ import {
 import { minItemDuration } from '../../utils/video/edit';
 import { formatTimecode, secondsToTicks, snapTicks } from '../../utils/video/time';
 import { showError } from '../../utils/errors';
-import { ActionButton, AutoTextArea, ColorRow, FieldRow, InspectorSection } from './inspector/InspectorControls';
+import {
+  ActionButton,
+  AutoTextArea,
+  ColorRow,
+  FieldRow,
+  InspectorSection,
+  clipboardMenu,
+} from './inspector/InspectorControls';
 import { JobProgress } from './TrackControls';
 import { useCaptionText } from './CaptionInspector';
 
@@ -117,7 +124,16 @@ function CaptionStyleSection() {
   const setStyle = (patch: Partial<CaptionStyle>, key: string) =>
     editCaptions((current) => ({ ...current, style: { ...current.style, ...patch } }), `captionStyle:${key}`);
   return (
-    <InspectorSection id="captions-style" title={t('video.captions.style')}>
+    <InspectorSection
+      id="captions-style"
+      title={t('video.captions.style')}
+      menu={clipboardMenu(
+        'captionStyle',
+        () => style,
+        (next) => editCaptions((current) => ({ ...current, style: next })),
+        () => editCaptions((current) => ({ ...current, style: DEFAULT_CAPTION_STYLE })),
+      )}
+    >
       <FieldRow label={t('video.inspector.font')}>
         <FontPicker value={style.font ?? null} onChange={(font) => setStyle({ font }, 'font')} />
       </FieldRow>

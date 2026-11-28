@@ -202,6 +202,11 @@ export const toggleKeyAt = (value: Animated, time: Ticks, tolerance: Ticks): Ani
         keys: sortKeys([...(value.keys ?? []), { time, value: valueAt(value, time), ease: 'ease' }]),
       };
 
+export const toggleKeysAt = (values: Array<Animated>, time: Ticks, tolerance: Ticks) => {
+  const onKey = values.some((value) => keyAt(value, time, tolerance));
+  return values.map((value) => (onKey ? removeKeyAt(value, time, tolerance) : toggleKeyAt(value, time, tolerance)));
+};
+
 export const scaleKeys = (value: Animated, ratio: number): Animated =>
   isAnimated(value) && ratio !== 1
     ? { ...value, keys: value.keys!.map((key) => ({ ...key, time: Math.round(key.time * ratio) })) }

@@ -2726,6 +2726,9 @@
         "offline": "无网络连接。",
         "missingFolder": "文件夹不存在。"
       }
+    },
+    "toolbar": {
+      "more": "更多"
     }
   },
   "video": {
@@ -3094,6 +3097,7 @@
       "deleteAll": "删除所有关键帧",
       "allValues": "所有值",
       "transform": "变换关键帧",
+      "equalizer": "均衡器关键帧",
       "ease": {
         "linear": "线性",
         "easeIn": "缓入",
@@ -3262,6 +3266,7 @@
       "duplicate": "创建副本",
       "fit": "适应",
       "hideBeats": "隐藏节拍",
+      "hideWaveform": "隐藏波形",
       "crossfade": "交叉淡化",
       "removeCrossfade": "移除交叉淡化",
       "hideTrack": "隐藏轨道",
@@ -3292,6 +3297,7 @@
       "setIn": "设置入点",
       "setOut": "设置出点",
       "showBeats": "显示节拍",
+      "showWaveform": "显示波形",
       "showTrack": "显示轨道",
       "snapping": "吸附",
       "solid": "纯色",
@@ -3500,7 +3506,6 @@
       "equalizer": "均衡器",
       "enhance": "增强",
       "off": "关",
-      "resetEqualizer": "重置均衡器",
       "compressorInfo": "阈值 {{threshold}} · 比率 {{ratio}}:1"
     },
     "timelapse": {

@@ -1,43 +1,46 @@
 import { memo } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Check, MonitorPlay } from 'lucide-react';
-import { OPTION_SEPARATOR } from '../../../types/ui';
+import { OPTION_SEPARATOR, Option } from '../../../types/ui';
 import { useContextMenu } from '../../../context/ContextMenuContext';
-import { PlaybackQuality, setVideo, useVideoStore } from '../../../store/useVideoStore';
+import { PlaybackQuality, getVideo, setVideo, useVideoStore } from '../../../store/useVideoStore';
 import { requestProgramFrame } from '../../../store/videoView';
 
 const QUALITIES: Array<PlaybackQuality> = ['auto', 'full', 'half', 'quarter'];
 
 export const preventFocus = (event: React.MouseEvent) => event.preventDefault();
 
+export const playbackOptions = (t: TFunction): Array<Option> => {
+  const { playbackQuality, useProxies } = getVideo();
+  return [
+    ...QUALITIES.map((option) => ({
+      icon: option === playbackQuality ? Check : undefined,
+      label: t(`video.timeline.quality.${option}`),
+      onClick: () => {
+        setVideo({ playbackQuality: option });
+        void requestProgramFrame();
+      },
+    })),
+    { type: OPTION_SEPARATOR },
+    {
+      icon: useProxies ? Check : undefined,
+      label: t('video.timeline.useProxies'),
+      onClick: () => {
+        setVideo({ useProxies: !useProxies });
+        void requestProgramFrame();
+      },
+    },
+  ];
+};
+
 export const PlaybackMenuButton = memo(function PlaybackMenuButton() {
   const { t } = useTranslation();
-  const { showContextMenu } = useContextMenu();
-  const { quality, useProxies } = useVideoStore(
-    useShallow((s) => ({ quality: s.playbackQuality, useProxies: s.useProxies })),
-  );
+  const { showMenuAt } = useContextMenu();
+  const quality = useVideoStore((s) => s.playbackQuality);
   const open = (event: React.MouseEvent) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    showContextMenu(rect.left, rect.bottom + 4, [
-      ...QUALITIES.map((option) => ({
-        icon: option === quality ? Check : undefined,
-        label: t(`video.timeline.quality.${option}`),
-        onClick: () => {
-          setVideo({ playbackQuality: option });
-          void requestProgramFrame();
-        },
-      })),
-      { type: OPTION_SEPARATOR },
-      {
-        icon: useProxies ? Check : undefined,
-        label: t('video.timeline.useProxies'),
-        onClick: () => {
-          setVideo({ useProxies: !useProxies });
-          void requestProgramFrame();
-        },
-      },
-    ]);
+    showMenuAt(rect, playbackOptions(t));
   };
   return (
     <button

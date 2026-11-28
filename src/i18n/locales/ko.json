@@ -2726,6 +2726,9 @@
         "offline": "인터넷에 연결되어 있지 않습니다.",
         "missingFolder": "폴더가 없습니다."
       }
+    },
+    "toolbar": {
+      "more": "더 보기"
     }
   },
   "video": {
@@ -3094,6 +3097,7 @@
       "deleteAll": "모든 키프레임 삭제",
       "allValues": "모든 값",
       "transform": "변형 키프레임",
+      "equalizer": "이퀄라이저 키프레임",
       "ease": {
         "linear": "선형",
         "easeIn": "천천히 들어오기",
@@ -3262,6 +3266,7 @@
       "duplicate": "복제",
       "fit": "맞춤",
       "hideBeats": "비트 숨기기",
+      "hideWaveform": "파형 숨기기",
       "crossfade": "크로스페이드",
       "removeCrossfade": "크로스페이드 제거",
       "hideTrack": "트랙 숨기기",
@@ -3292,6 +3297,7 @@
       "setIn": "시작 지점 설정",
       "setOut": "끝 지점 설정",
       "showBeats": "비트 표시",
+      "showWaveform": "파형 표시",
       "showTrack": "트랙 표시",
       "snapping": "스냅",
       "solid": "단색",
@@ -3500,7 +3506,6 @@
       "equalizer": "이퀄라이저",
       "enhance": "향상",
       "off": "끄기",
-      "resetEqualizer": "이퀄라이저 초기화",
       "compressorInfo": "임계값 {{threshold}} · 비율 {{ratio}}:1"
     },
     "timelapse": {

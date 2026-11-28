@@ -2726,6 +2726,9 @@
         "offline": "Ingen internetanslutning.",
         "missingFolder": "Mappen saknas."
       }
+    },
+    "toolbar": {
+      "more": "Mer"
     }
   },
   "video": {
@@ -3094,6 +3097,7 @@
       "deleteAll": "Radera alla nyckelbildrutor",
       "allValues": "Alla värden",
       "transform": "Nyckelbildrutor för transformering",
+      "equalizer": "Equalizer-nyckelbildrutor",
       "ease": {
         "linear": "Linjär",
         "easeIn": "Mjuk start",
@@ -3262,6 +3266,7 @@
       "duplicate": "Duplicera",
       "fit": "Anpassa",
       "hideBeats": "Dölj taktslag",
+      "hideWaveform": "Dölj vågform",
       "crossfade": "Övertoning",
       "removeCrossfade": "Ta bort övertoning",
       "hideTrack": "Dölj spår",
@@ -3292,6 +3297,7 @@
       "setIn": "Ange inpunkt",
       "setOut": "Ange utpunkt",
       "showBeats": "Visa taktslag",
+      "showWaveform": "Visa vågform",
       "showTrack": "Visa spår",
       "snapping": "Fästning",
       "solid": "Färgyta",
@@ -3500,7 +3506,6 @@
       "equalizer": "Equalizer",
       "enhance": "Förbättra",
       "off": "Av",
-      "resetEqualizer": "Återställ equalizer",
       "compressorInfo": "Tröskel {{threshold}} · Förhållande {{ratio}}:1"
     },
     "timelapse": {

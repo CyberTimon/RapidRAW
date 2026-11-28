@@ -2870,6 +2870,9 @@
         "offline": "Nėra interneto ryšio.",
         "missingFolder": "Aplanko nėra."
       }
+    },
+    "toolbar": {
+      "more": "Daugiau"
     }
   },
   "video": {
@@ -3256,6 +3259,7 @@
       "deleteAll": "Ištrinti visus raktinius kadrus",
       "allValues": "Visos reikšmės",
       "transform": "Transformacijos raktiniai kadrai",
+      "equalizer": "Ekvalaizerio rakto kadrai",
       "ease": {
         "linear": "Tiesinis",
         "easeIn": "Greitėjimas",
@@ -3428,6 +3432,7 @@
       "duplicate": "Dubliuoti",
       "fit": "Talpinti",
       "hideBeats": "Slėpti ritmo dūžius",
+      "hideWaveform": "Slėpti bangos formą",
       "crossfade": "Kryžminis perėjimas",
       "removeCrossfade": "Pašalinti kryžminį perėjimą",
       "hideTrack": "Slėpti takelį",
@@ -3458,6 +3463,7 @@
       "setIn": "Nustatyti įėjimą",
       "setOut": "Nustatyti išėjimą",
       "showBeats": "Rodyti ritmo dūžius",
+      "showWaveform": "Rodyti bangos formą",
       "showTrack": "Rodyti takelį",
       "snapping": "Pritraukimas",
       "solid": "Spalva",
@@ -3674,7 +3680,6 @@
       "equalizer": "Ekvalaizeris",
       "enhance": "Pagerinti",
       "off": "Išjungta",
-      "resetEqualizer": "Atstatyti ekvalaizerį",
       "compressorInfo": "Slenkstis {{threshold}} · Santykis {{ratio}}:1"
     },
     "timelapse": {

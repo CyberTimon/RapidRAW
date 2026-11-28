@@ -51,6 +51,13 @@ const VALUE_LABELS: Record<string, ParseKeys> = {
   volume: 'video.inspector.volume',
   opacity: 'video.inspector.opacity',
   speed: 'video.inspector.speed',
+  'eq.low': 'video.inspector.eq.low',
+  'eq.mid': 'video.inspector.eq.mid',
+  'eq.high': 'video.inspector.eq.high',
+  lowCut: 'video.inspector.lowCut',
+  highCut: 'video.inspector.highCut',
+  compress: 'video.inspector.compress',
+  denoise: 'video.inspector.denoise',
 };
 
 export const channelLabel = (t: TFunction, project: VideoProject, item: TimelineItem, channel: string) => {

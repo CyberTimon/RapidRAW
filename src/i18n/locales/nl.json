@@ -2726,6 +2726,9 @@
         "offline": "Geen internetverbinding.",
         "missingFolder": "De map ontbreekt."
       }
+    },
+    "toolbar": {
+      "more": "Meer"
     }
   },
   "video": {
@@ -3094,6 +3097,7 @@
       "deleteAll": "Alle keyframes verwijderen",
       "allValues": "Alle waarden",
       "transform": "Transformatie-keyframes",
+      "equalizer": "Equalizer-keyframes",
       "ease": {
         "linear": "Lineair",
         "easeIn": "Ease-in",
@@ -3262,6 +3266,7 @@
       "duplicate": "Dupliceren",
       "fit": "Passend maken",
       "hideBeats": "Beats verbergen",
+      "hideWaveform": "Golfvorm verbergen",
       "crossfade": "Crossfade",
       "removeCrossfade": "Crossfade verwijderen",
       "hideTrack": "Track verbergen",
@@ -3292,6 +3297,7 @@
       "setIn": "In-punt instellen",
       "setOut": "Uit-punt instellen",
       "showBeats": "Beats tonen",
+      "showWaveform": "Golfvorm tonen",
       "showTrack": "Track tonen",
       "snapping": "Magnetisch uitlijnen",
       "solid": "Kleurvlak",
@@ -3500,7 +3506,6 @@
       "equalizer": "Equalizer",
       "enhance": "Verbeteren",
       "off": "Uit",
-      "resetEqualizer": "Equalizer herstellen",
       "compressorInfo": "Drempel {{threshold}} · Ratio {{ratio}}:1"
     },
     "timelapse": {

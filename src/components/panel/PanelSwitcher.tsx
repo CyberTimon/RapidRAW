@@ -23,9 +23,10 @@ import {
 } from 'lucide-react';
 import { Panel, PanelRegion } from '../../types/ui';
 import { getRegionActivePanel, isPanelAvailable, SwitcherPlacement, useUIStore } from '../../store/useUIStore';
-import type { ParseKeys } from 'i18next';
+import type { ParseKeys, TFunction } from 'i18next';
 import { useShortcut } from '../../hooks/useShortcuts';
 import type { ShortcutAction } from '../../utils/keyboardUtils';
+import { actionOption } from '../ui/Overflow';
 
 export const PANEL_ICONS: Record<Panel, LucideIcon> = {
   [Panel.Metadata]: Info,
@@ -90,6 +91,14 @@ interface PanelTabButtonProps {
   dragId?: string;
   shortcut?: ShortcutAction;
 }
+
+export const panelOption = (
+  t: TFunction,
+  panel: Panel,
+  onClick: () => void,
+  isActive: boolean,
+  shortcut = PANEL_SHORTCUTS[panel],
+) => actionOption({ icon: PANEL_ICONS[panel], label: t(PANEL_TITLES[panel]), onClick, shortcut, isActive });
 
 export const PanelTabButton = memo(function PanelTabButton({
   panel,

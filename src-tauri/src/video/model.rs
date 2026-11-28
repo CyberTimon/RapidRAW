@@ -15,6 +15,10 @@ pub fn seconds(ticks: i64) -> f64 {
     ticks as f64 / TICKS_PER_SECOND as f64
 }
 
+pub fn ticks(seconds: f64) -> i64 {
+    (seconds * TICKS_PER_SECOND as f64).round() as i64
+}
+
 pub fn clamp_speed(speed: f64) -> f64 {
     speed.clamp(MIN_SPEED, MAX_SPEED)
 }
@@ -87,29 +91,45 @@ pub struct Stabilize {
     pub strength: f64,
 }
 
-#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Deserialize, Clone, Debug, Default)]
 pub struct Equalizer {
     #[serde(default)]
-    pub low: f64,
+    pub low: Animated,
     #[serde(default)]
-    pub mid: f64,
+    pub mid: Animated,
     #[serde(default)]
-    pub high: f64,
+    pub high: Animated,
 }
 
-#[derive(Deserialize, Clone, Copy, Debug, Default)]
+#[derive(Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Sound {
     #[serde(default)]
     pub eq: Option<Equalizer>,
     #[serde(default)]
-    pub denoise: f64,
+    pub denoise: Animated,
     #[serde(default)]
-    pub low_cut: f64,
+    pub low_cut: Animated,
     #[serde(default)]
-    pub high_cut: f64,
+    pub high_cut: Animated,
     #[serde(default)]
-    pub compress: f64,
+    pub compress: Animated,
+}
+
+impl Sound {
+    pub fn map(&self, map: impl Fn(&Animated) -> Animated) -> Self {
+        Self {
+            eq: self.eq.as_ref().map(|eq| Equalizer {
+                low: map(&eq.low),
+                mid: map(&eq.mid),
+                high: map(&eq.high),
+            }),
+            denoise: map(&self.denoise),
+            low_cut: map(&self.low_cut),
+            high_cut: map(&self.high_cut),
+            compress: map(&self.compress),
+        }
+    }
 }
 
 impl Ease {
@@ -165,10 +185,33 @@ pub struct Keyframe {
     pub handle_out: Option<[f64; 2]>,
 }
 
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum AnimatedValue {
+    Constant(f64),
+    Keyed {
+        value: f64,
+        #[serde(default)]
+        keys: Vec<Keyframe>,
+    },
+}
+
+impl From<AnimatedValue> for Animated {
+    fn from(value: AnimatedValue) -> Self {
+        match value {
+            AnimatedValue::Constant(value) => Self {
+                value,
+                keys: Vec::new(),
+            },
+            AnimatedValue::Keyed { value, keys } => Self { value, keys },
+        }
+    }
+}
+
 #[derive(Deserialize, Clone, Debug, Default)]
+#[serde(from = "AnimatedValue")]
 pub struct Animated {
     pub value: f64,
-    #[serde(default)]
     pub keys: Vec<Keyframe>,
 }
 
@@ -204,6 +247,14 @@ impl Animated {
 
     pub fn is_animated(&self) -> bool {
         !self.keys.is_empty()
+    }
+
+    pub fn reaches(&self, predicate: impl Fn(f64) -> bool) -> bool {
+        if self.is_animated() {
+            self.keys.iter().any(|key| predicate(key.value))
+        } else {
+            predicate(self.value)
+        }
     }
 }
 

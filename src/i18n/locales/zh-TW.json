@@ -2726,6 +2726,9 @@
         "offline": "沒有網路連線。",
         "missingFolder": "資料夾不存在。"
       }
+    },
+    "toolbar": {
+      "more": "更多"
     }
   },
   "video": {
@@ -3094,6 +3097,7 @@
       "deleteAll": "刪除所有關鍵影格",
       "allValues": "所有值",
       "transform": "變形關鍵影格",
+      "equalizer": "等化器關鍵影格",
       "ease": {
         "linear": "線性",
         "easeIn": "緩入",
@@ -3262,6 +3266,7 @@
       "duplicate": "建立副本",
       "fit": "符合",
       "hideBeats": "隱藏節拍",
+      "hideWaveform": "隱藏波形",
       "crossfade": "交叉淡化",
       "removeCrossfade": "移除交叉淡化",
       "hideTrack": "隱藏軌道",
@@ -3292,6 +3297,7 @@
       "setIn": "設定入點",
       "setOut": "設定出點",
       "showBeats": "顯示節拍",
+      "showWaveform": "顯示波形",
       "showTrack": "顯示軌道",
       "snapping": "靠齊",
       "solid": "純色",
@@ -3500,7 +3506,6 @@
       "equalizer": "等化器",
       "enhance": "增強",
       "off": "關",
-      "resetEqualizer": "重設等化器",
       "compressorInfo": "臨界值 {{threshold}} · 比率 {{ratio}}:1"
     },
     "timelapse": {

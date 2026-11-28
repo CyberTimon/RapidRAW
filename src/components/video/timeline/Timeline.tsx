@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
+import type { ComponentProps, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { useDndMonitor, useDroppable } from '@dnd-kit/core';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import {
+  AudioLines,
   AudioWaveform,
   Blend,
   Bookmark,
@@ -33,6 +34,7 @@ import {
   LockOpen,
   Magnet,
   Maximize2,
+  MonitorPlay,
   Merge,
   PanelBottom,
   PanelLeft,
@@ -167,7 +169,8 @@ import ItemView, { type ItemHandlers, type SlideInfo, type TrimInfo } from './It
 import GapLayer from './GapLayer';
 import Timecode, { PlayheadState, PlayheadTimecode, usePlayheadEffect } from './Timecode';
 import { LaneGuides, RulerMarkers } from './MarkerLayer';
-import { PlaybackMenuButton, preventFocus } from './PlaybackControls';
+import { PlaybackMenuButton, playbackOptions, preventFocus } from './PlaybackControls';
+import { OverflowBar, OverflowItem, OverflowMore, actionOption, flexProps, regionProps } from '../../ui/Overflow';
 import PlayButton from '../PlayButton';
 import TrackToggle from '../TrackToggle';
 import { RECORDING_CLASS } from '../RecordingBadge';
@@ -284,39 +287,74 @@ const ToolbarButton = memo(function ToolbarButton({
   );
 });
 
+type ToolbarButtonProps = ComponentProps<typeof ToolbarButton>;
+
+const PRIORITY = {
+  zoomSlider: 1,
+  exportFrame: 2,
+  loop: 3,
+  marker: 4,
+  title: 5,
+  frameStep: 6,
+  skip: 7,
+  zoom: 8,
+  record: 9,
+  snapping: 10,
+  quality: 11,
+  leftPanel: 12,
+  panels: 13,
+  fit: 14,
+  delete: 15,
+  split: 16,
+};
+
+const buttonOption = (props: ToolbarButtonProps) => actionOption({ ...props, label: props.tooltip });
+
+function OverflowButton({ priority, ...props }: ToolbarButtonProps & { priority: number }) {
+  return (
+    <OverflowItem priority={priority} menu={() => [buttonOption(props)]}>
+      <ToolbarButton {...props} />
+    </OverflowItem>
+  );
+}
+
 function PanelToggles({ edge }: { edge: 'start' | 'end' }) {
   const { t } = useTranslation();
   const { leftPanel, rightPanel } = useUIStore(useShallow((state) => state.uiVisibility));
   const collapsed = useUIStore((state) => state.timelineCollapsed);
+  const divider = <div className="h-5 w-px bg-surface mx-1" />;
   if (edge === 'start') {
+    const left: ToolbarButtonProps = {
+      icon: PanelLeft,
+      tooltip: leftPanel ? t('ui.bottomBar.tooltips.collapseLeft') : t('ui.bottomBar.tooltips.expandLeft'),
+      onClick: () => toggleSidePanel('left'),
+      shortcut: 'toggle_left_panel',
+    };
     return (
-      <div className="flex items-center gap-1 shrink-0 @max-[52rem]:hidden">
-        <ToolbarButton
-          icon={PanelLeft}
-          tooltip={leftPanel ? t('ui.bottomBar.tooltips.collapseLeft') : t('ui.bottomBar.tooltips.expandLeft')}
-          onClick={() => toggleSidePanel('left')}
-          shortcut="toggle_left_panel"
-        />
-        <div className="h-5 w-px bg-surface mx-1" />
-      </div>
+      <OverflowItem priority={PRIORITY.leftPanel} className="gap-1" menu={() => [buttonOption(left)]}>
+        <ToolbarButton {...left} />
+        {divider}
+      </OverflowItem>
     );
   }
+  const bottom: ToolbarButtonProps = {
+    icon: PanelBottom,
+    tooltip: collapsed ? t('video.timeline.expand') : t('video.timeline.collapse'),
+    onClick: toggleTimeline,
+    shortcut: 'toggle_bottom_panel',
+  };
+  const right: ToolbarButtonProps = {
+    icon: PanelRight,
+    tooltip: rightPanel ? t('ui.bottomBar.tooltips.collapseRight') : t('ui.bottomBar.tooltips.expandRight'),
+    onClick: () => toggleSidePanel('right'),
+    shortcut: 'toggle_right_panel',
+  };
   return (
-    <div className="flex items-center gap-1 shrink-0 @max-[52rem]:hidden">
-      <div className="h-5 w-px bg-surface mx-1" />
-      <ToolbarButton
-        icon={PanelBottom}
-        tooltip={collapsed ? t('video.timeline.expand') : t('video.timeline.collapse')}
-        onClick={toggleTimeline}
-        shortcut="toggle_bottom_panel"
-      />
-      <ToolbarButton
-        icon={PanelRight}
-        tooltip={rightPanel ? t('ui.bottomBar.tooltips.collapseRight') : t('ui.bottomBar.tooltips.expandRight')}
-        onClick={() => toggleSidePanel('right')}
-        shortcut="toggle_right_panel"
-      />
-    </div>
+    <OverflowItem priority={PRIORITY.panels} className="gap-1" menu={() => [buttonOption(bottom), buttonOption(right)]}>
+      {divider}
+      <ToolbarButton {...bottom} />
+      <ToolbarButton {...right} />
+    </OverflowItem>
   );
 }
 
@@ -326,50 +364,50 @@ const Transport = memo(function Transport({ duration }: { duration: Ticks }) {
   const fps = useProjectFps();
   const toEnd = useCallback(() => setPlayhead(duration), [duration]);
   return (
-    <div className="flex items-center gap-1">
-      <ToolbarButton
+    <div className="shrink-0 flex items-center gap-1">
+      <OverflowButton
+        priority={PRIORITY.skip}
         icon={SkipBack}
         tooltip={t('video.timeline.toStart')}
         onClick={toStart}
         shortcut="video_go_start"
-        className="@max-[40rem]:hidden"
       />
-      <ToolbarButton
+      <OverflowButton
+        priority={PRIORITY.frameStep}
         icon={ChevronLeft}
         tooltip={t('video.timeline.previousFrame')}
         onClick={previousFrame}
         shortcut="video_prev_frame"
-        className="@max-[50rem]:hidden"
       />
       <PlayButton className="mx-1" />
-      <ToolbarButton
+      <OverflowButton
+        priority={PRIORITY.frameStep}
         icon={ChevronRight}
         tooltip={t('video.timeline.nextFrame')}
         onClick={nextFrame}
         shortcut="video_next_frame"
-        className="@max-[50rem]:hidden"
       />
-      <ToolbarButton
+      <OverflowButton
+        priority={PRIORITY.skip}
         icon={SkipForward}
         tooltip={t('video.timeline.toEnd')}
         onClick={toEnd}
         shortcut="video_go_end"
-        className="@max-[40rem]:hidden"
       />
-      <ToolbarButton
+      <OverflowButton
+        priority={PRIORITY.loop}
         icon={Repeat}
         tooltip={t('video.timeline.loop')}
         onClick={toggleLoop}
         isActive={loop}
         shortcut="video_loop"
-        className="@max-[30rem]:hidden"
       />
-      <ToolbarButton
+      <OverflowButton
+        priority={PRIORITY.exportFrame}
         icon={Camera}
         tooltip={t('video.frame.export')}
         onClick={exportFrame}
         shortcut="video_export_frame"
-        className="@max-[30rem]:hidden"
       />
       <Text as="span" variant={TextVariants.small} className="ml-2 flex items-center gap-1 whitespace-nowrap">
         <PlayheadTimecode fps={fps} className="text-text-primary" />
@@ -712,7 +750,7 @@ const SequencePath = memo(function SequencePath({ project }: { project: VideoPro
   const open = openSequences(project);
   if (open.length === 0) return null;
   return (
-    <div className="flex items-center gap-0.5 min-w-0 mr-1">
+    <div {...flexProps} className="flex items-center gap-0.5 min-w-20 mr-1 overflow-hidden">
       <ToolbarButton icon={ChevronLeft} tooltip={t('video.nesting.back')} onClick={leaveOne} />
       {[{ id: null, name: project.name }, ...open].map((entry, index) => (
         <div key={entry.id ?? 'root'} className="flex items-center gap-0.5 min-w-0">
@@ -741,7 +779,8 @@ const SplitButton = memo(function SplitButton({ project }: { project: VideoProje
     allItems(project).some((item) => s.playhead > item.start && s.playhead < itemEnd(item)),
   );
   return (
-    <ToolbarButton
+    <OverflowButton
+      priority={PRIORITY.split}
       icon={Scissors}
       tooltip={t('video.timeline.split')}
       onClick={splitAtPlayhead}
@@ -755,7 +794,8 @@ const MarkerButton = memo(function MarkerButton() {
   const { t } = useTranslation();
   const isOnMarker = useVideoStore((s) => !!s.project && !!markerAtPlayhead(s.project, s.playhead));
   return (
-    <ToolbarButton
+    <OverflowButton
+      priority={PRIORITY.marker}
       icon={Bookmark}
       tooltip={isOnMarker ? t('video.markers.remove') : t('video.markers.add')}
       onClick={toggleMarkerAtPlayhead}
@@ -1585,6 +1625,7 @@ export default function Timeline() {
       editProject((current) => updateItem<TimelineItem>(current, item.id, update));
     const sharedLook = hasLook(item) && item.look && lookUsers(project, item.look).length > 1;
     const muted = 'muted' in item && item.muted;
+    const waveformHidden = (item.type === 'clip' || item.type === 'audio') && !!item.hideWaveform;
 
     const structure: Array<Option> = [
       {
@@ -1773,6 +1814,16 @@ export default function Timeline() {
             },
           ]
         : []),
+      ...((hasAudio && !detached) || item.type === 'audio'
+        ? [
+            {
+              icon: AudioLines,
+              label: waveformHidden ? t('video.timeline.showWaveform') : t('video.timeline.hideWaveform'),
+              disabled: !single,
+              onClick: () => patch({ hideWaveform: waveformHidden ? undefined : true } as Partial<TimelineItem>),
+            },
+          ]
+        : []),
     ];
 
     const remove: Array<Option> = [
@@ -1891,92 +1942,106 @@ export default function Timeline() {
     resizeTransition: (event, item, side) => beginTransition(event, item, side),
   };
 
+  const titleButton: ToolbarButtonProps = {
+    icon: Type,
+    tooltip: t('video.timeline.addTitle'),
+    onClick: addTitle,
+    shortcut: 'video_add_title',
+  };
+
   return (
     <div className="flex flex-col h-full select-none">
-      <div
+      <OverflowBar
         className={clsx(
-          '@container h-10 shrink-0 flex items-center gap-1 px-2 border-b transition-colors',
+          'h-10 shrink-0 flex items-center gap-1 px-2 border-b transition-colors',
           collapsed ? 'border-transparent' : 'border-surface',
         )}
       >
-        <div className="flex-1 flex items-center gap-1 h-8">
+        <div {...regionProps} className="flex-1 flex items-center gap-1 h-8">
           <PanelToggles edge="start" />
           <SequencePath project={shown} />
           <SplitButton project={shown} />
-          <ToolbarButton
+          <OverflowButton
+            priority={PRIORITY.delete}
             icon={Trash2}
             tooltip={t('video.timeline.delete')}
             onClick={deleteSelected}
             disabled={selection.length === 0 && !gapSelected}
             shortcut="video_delete"
           />
-          <div className="flex-1 flex flex-wrap items-center gap-1 h-8 min-w-0 overflow-hidden before:h-8 before:-mr-1 before:content-['']">
+          <OverflowItem priority={PRIORITY.title} className="gap-1" menu={() => [buttonOption(titleButton)]}>
             <div className="h-5 w-px bg-surface mx-1" />
-            <ToolbarButton
-              icon={Type}
-              tooltip={t('video.timeline.addTitle')}
-              onClick={addTitle}
-              shortcut="video_add_title"
-            />
-            <MarkerButton />
-          </div>
+            <ToolbarButton {...titleButton} />
+          </OverflowItem>
+          <MarkerButton />
         </div>
         <Transport duration={duration} />
-        <div className="flex-1 flex items-center gap-1 h-8">
-          <div className="flex-1 flex flex-row-reverse flex-wrap items-center gap-1 h-8 min-w-0 overflow-hidden before:h-8 before:-ml-1 before:content-['']">
-            <ToolbarButton
-              icon={Maximize2}
-              tooltip={t('video.timeline.fit')}
-              onClick={zoomToFit}
-              shortcut="video_zoom_fit"
-            />
-            <div className="flex items-center gap-1 @max-[59rem]:hidden">
-              <ToolbarButton
-                icon={ZoomOut}
-                tooltip={t('video.timeline.zoomOut')}
-                onClick={zoomOut}
-                shortcut="video_zoom_out"
-              />
-              <input
-                type="range"
-                min={Math.log(minPps)}
-                max={Math.log(MAX_PPS)}
-                step={0.01}
-                value={Math.log(pps)}
-                onChange={(e) => zoomTo(Math.exp(parseFloat(e.target.value)))}
-                onDoubleClick={() => zoomTo(DEFAULT_PIXELS_PER_SECOND)}
-                onMouseUp={(e) => e.currentTarget.blur()}
-                className="w-24 h-1.5 shrink-0 appearance-none bg-surface rounded-full cursor-pointer slider-input @max-[71rem]:hidden"
-                aria-label={t('video.timeline.zoom')}
-              />
-              <ToolbarButton
-                icon={ZoomIn}
-                tooltip={t('video.timeline.zoomIn')}
-                onClick={zoomIn}
-                shortcut="video_zoom_in"
-              />
-            </div>
-            <div className="h-5 w-px bg-surface mx-1" />
-            <ToolbarButton
-              icon={Magnet}
-              tooltip={t('video.timeline.snapping')}
-              onClick={toggleSnapping}
-              isActive={snapping}
-              shortcut="video_toggle_snapping"
-            />
-            <ToolbarButton
-              icon={CircleDot}
-              tooltip={recordKeyframes ? t('video.keyframes.stopRecording') : t('video.keyframes.record')}
-              onClick={toggleRecordKeyframes}
-              isActive={recordKeyframes}
-              activeClassName={RECORDING_CLASS}
-              shortcut="video_record_keyframes"
-            />
+        <div {...regionProps} className="flex-1 flex items-center justify-end gap-1 h-8">
+          <OverflowItem
+            priority={PRIORITY.quality}
+            menu={() => [
+              { icon: MonitorPlay, label: t('video.timeline.playbackSettings'), submenu: playbackOptions(t) },
+            ]}
+          >
             <PlaybackMenuButton />
-          </div>
+          </OverflowItem>
+          <OverflowButton
+            priority={PRIORITY.record}
+            icon={CircleDot}
+            tooltip={recordKeyframes ? t('video.keyframes.stopRecording') : t('video.keyframes.record')}
+            onClick={toggleRecordKeyframes}
+            isActive={recordKeyframes}
+            activeClassName={RECORDING_CLASS}
+            shortcut="video_record_keyframes"
+          />
+          <OverflowButton
+            priority={PRIORITY.snapping}
+            icon={Magnet}
+            tooltip={t('video.timeline.snapping')}
+            onClick={toggleSnapping}
+            isActive={snapping}
+            shortcut="video_toggle_snapping"
+          />
+          <div className="h-5 w-px bg-surface mx-1" />
+          <OverflowButton
+            priority={PRIORITY.zoom}
+            icon={ZoomOut}
+            tooltip={t('video.timeline.zoomOut')}
+            onClick={zoomOut}
+            shortcut="video_zoom_out"
+          />
+          <OverflowItem priority={PRIORITY.zoomSlider}>
+            <input
+              type="range"
+              min={Math.log(minPps)}
+              max={Math.log(MAX_PPS)}
+              step={0.01}
+              value={Math.log(pps)}
+              onChange={(e) => zoomTo(Math.exp(parseFloat(e.target.value)))}
+              onDoubleClick={() => zoomTo(DEFAULT_PIXELS_PER_SECOND)}
+              onMouseUp={(e) => e.currentTarget.blur()}
+              className="w-24 h-1.5 shrink-0 appearance-none bg-surface rounded-full cursor-pointer slider-input"
+              aria-label={t('video.timeline.zoom')}
+            />
+          </OverflowItem>
+          <OverflowButton
+            priority={PRIORITY.zoom}
+            icon={ZoomIn}
+            tooltip={t('video.timeline.zoomIn')}
+            onClick={zoomIn}
+            shortcut="video_zoom_in"
+          />
+          <OverflowButton
+            priority={PRIORITY.fit}
+            icon={Maximize2}
+            tooltip={t('video.timeline.fit')}
+            onClick={zoomToFit}
+            shortcut="video_zoom_fit"
+          />
           <PanelToggles edge="end" />
+          <OverflowMore className="w-8 h-8" />
         </div>
-      </div>
+      </OverflowBar>
 
       <div
         ref={(node) => {

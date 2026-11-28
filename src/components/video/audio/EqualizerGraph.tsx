@@ -9,21 +9,19 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { Equalizer } from '../../../types/video';
 import { hasFineAdjustmentModifier } from '../../../utils/fineAdjustment';
 import {
   BAND_HZ,
-  EQ_BANDS,
-  EqBand,
+  EQ_KEYS,
+  EqKey,
   MAX_EQ_DB,
   MAX_HZ,
   MAX_LOW_CUT_HZ,
   MIN_HIGH_CUT_HZ,
   MIN_HZ,
-  Sound,
-  formatDb,
+  SoundLevels,
+  formatSoundLevel,
   frequencyToUnit,
-  isNeutralSound,
   responseDb,
   soundFilters,
   unitToFrequency,
@@ -39,10 +37,6 @@ import {
 } from './outputMeter';
 import { GraphDrag, clamp, draggedPoint, graphPoint, nearestWithin } from '../inspector/CurveEditor';
 
-type EqHandle = 'lowCut' | EqBand | 'highCut';
-type SoundPatch = Partial<Pick<Sound, 'eq' | 'lowCut' | 'highCut'>>;
-
-const HANDLES: Array<EqHandle> = ['lowCut', ...EQ_BANDS, 'highCut'];
 const WIDTH = 280;
 const HEIGHT = 132;
 const GUTTER = 22;
@@ -72,12 +66,7 @@ const frequencyAt = (px: number) => unitToFrequency((px - GUTTER) / PLOT_WIDTH);
 const dbAt = (py: number) => (1 - (py - PAD) / PLOT_HEIGHT) * 2 * RANGE_DB - RANGE_DB;
 const percent = (value: number, total: number) => `${(value / total) * 100}%`;
 
-const formatHz = (frequency: number) =>
-  frequency >= 1000 ? `${(frequency / 1000).toFixed(frequency >= 10000 ? 1 : 2)} kHz` : `${Math.round(frequency)} Hz`;
-
-const eqOf = (sound: Sound): Equalizer => ({ low: 0, mid: 0, high: 0, ...sound.eq });
-
-const isCut = (handle: EqHandle): handle is 'lowCut' | 'highCut' => handle === 'lowCut' || handle === 'highCut';
+const isCut = (handle: EqKey): handle is 'lowCut' | 'highCut' => handle === 'lowCut' || handle === 'highCut';
 
 const cutValue = (handle: 'lowCut' | 'highCut', frequency: number) =>
   handle === 'lowCut'
@@ -88,42 +77,37 @@ const cutValue = (handle: 'lowCut' | 'highCut', frequency: number) =>
       ? 0
       : clamp(Math.round(frequency / HIGH_CUT_STEP_HZ) * HIGH_CUT_STEP_HZ, MIN_HIGH_CUT_HZ, HIGH_CUT_OFF_HZ);
 
-const handleFrequency = (sound: Sound, handle: EqHandle) =>
+const handleFrequency = (levels: SoundLevels, handle: EqKey) =>
   handle === 'lowCut'
-    ? clamp(sound.lowCut || MIN_HZ, MIN_HZ, MAX_LOW_CUT_HZ)
+    ? clamp(levels.lowCut || MIN_HZ, MIN_HZ, MAX_LOW_CUT_HZ)
     : handle === 'highCut'
-      ? clamp(sound.highCut || MAX_HZ, MIN_HIGH_CUT_HZ, MAX_HZ)
+      ? clamp(levels.highCut || MAX_HZ, MIN_HIGH_CUT_HZ, MAX_HZ)
       : BAND_HZ[handle];
 
-const patchFor = (sound: Sound, handle: EqHandle, value: number): SoundPatch =>
-  isCut(handle) ? { [handle]: value } : { eq: { ...eqOf(sound), [handle]: value } };
-
-const valueOf = (sound: Sound, handle: EqHandle) => (isCut(handle) ? (sound[handle] ?? 0) : eqOf(sound)[handle]);
-
 interface Drag extends GraphDrag {
-  handle: EqHandle;
+  handle: EqKey;
   sent: number;
 }
 
 export default function EqualizerGraph({
-  sound,
+  levels,
   item,
   disabled,
   onChange,
 }: {
-  sound: Sound;
+  levels: SoundLevels;
   item: string;
   disabled: boolean;
-  onChange(patch: SoundPatch, mergeKey: string | null): void;
+  onChange(handle: EqKey, value: number, merge: boolean): void;
 }) {
   const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const color = useRef<string | null>(null);
   const drag = useRef<Drag | null>(null);
-  const [active, setActive] = useState<EqHandle | null>(null);
-  const [hovered, setHovered] = useState<EqHandle | null>(null);
-  const filters = useMemo(() => soundFilters(sound), [sound]);
+  const [active, setActive] = useState<EqKey | null>(null);
+  const [hovered, setHovered] = useState<EqKey | null>(null);
+  const filters = useMemo(() => soundFilters(levels), [levels]);
   const response = useCallback((frequency: number) => responseDb(filters, frequency), [filters]);
   const curve = useMemo(
     () =>
@@ -133,20 +117,20 @@ export default function EqualizerGraph({
       }),
     [response],
   );
-  const labels: Record<EqHandle, string> = {
+  const labels: Record<EqKey, string> = {
     lowCut: t('video.inspector.lowCut'),
     low: t('video.inspector.eq.low'),
     mid: t('video.inspector.eq.mid'),
     high: t('video.inspector.eq.high'),
     highCut: t('video.inspector.highCut'),
   };
-  const display = (handle: EqHandle) => {
-    const value = valueOf(sound, handle);
-    return isCut(handle) ? (value > 0 ? formatHz(value) : t('video.audio.off')) : formatDb(value);
+  const display = (handle: EqKey) => {
+    const value = levels[handle];
+    return isCut(handle) && value <= 0 ? t('video.audio.off') : formatSoundLevel(handle, value);
   };
-  const point = (handle: EqHandle) => {
-    const frequency = handleFrequency(sound, handle);
-    return { x: x(frequency), y: y(isCut(handle) ? response(frequency) : eqOf(sound)[handle]) };
+  const point = (handle: EqKey) => {
+    const frequency = handleFrequency(levels, handle);
+    return { x: x(frequency), y: y(isCut(handle) ? response(frequency) : levels[handle]) };
   };
 
   const draw = useCallback(({ spectrum, fresh }: OutputFrame) => {
@@ -166,20 +150,19 @@ export default function EqualizerGraph({
   useCanvasSize(canvasRef, redraw);
   useThemeChange(redraw);
 
-  const send = (handle: EqHandle, value: number, merge: boolean) => {
-    if (value === valueOf(sound, handle)) return;
-    onChange(patchFor(sound, handle, value), merge ? (isCut(handle) ? handle : `eq:${handle}`) : null);
+  const send = (handle: EqKey, value: number, merge: boolean) => {
+    if (value !== levels[handle]) onChange(handle, value, merge);
   };
 
   const local = (event: { clientX: number; clientY: number }) => graphPoint(svgRef.current!, event, WIDTH, HEIGHT);
 
   const hitAt = (px: number, py: number) =>
     nearestWithin(
-      HANDLES.map((handle) => ({ target: handle, distance: Math.hypot(point(handle).x - px, point(handle).y - py) })),
+      EQ_KEYS.map((handle) => ({ target: handle, distance: Math.hypot(point(handle).x - px, point(handle).y - py) })),
       HIT_RADIUS,
     );
 
-  const valueAt = (handle: EqHandle, px: number, py: number, fine: boolean) => {
+  const valueAt = (handle: EqKey, px: number, py: number, fine: boolean) => {
     if (isCut(handle)) return cutValue(handle, frequencyAt(px));
     const step = fine ? FINE_DB_STEP : DB_STEP;
     return clamp(Math.round(dbAt(py) / step) * step, -MAX_EQ_DB, MAX_EQ_DB);
@@ -193,7 +176,7 @@ export default function EqualizerGraph({
     event.preventDefault();
     svgRef.current?.querySelector<SVGCircleElement>(`[data-handle="${handle}"]`)?.focus();
     svgRef.current?.setPointerCapture(event.pointerId);
-    drag.current = { handle, origin: pointer, anchor: point(handle), sent: valueOf(sound, handle) };
+    drag.current = { handle, origin: pointer, anchor: point(handle), sent: levels[handle] };
     setActive(handle);
   };
 
@@ -223,8 +206,8 @@ export default function EqualizerGraph({
     if (handle) send(handle, 0, false);
   };
 
-  const handleKeyDown = (handle: EqHandle) => (event: ReactKeyboardEvent<SVGCircleElement>) => {
-    const value = valueOf(sound, handle);
+  const handleKeyDown = (handle: EqKey) => (event: ReactKeyboardEvent<SVGCircleElement>) => {
+    const value = levels[handle];
     const direction = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key];
     if (event.key === 'Delete' || event.key === 'Backspace') {
       send(handle, 0, false);
@@ -325,9 +308,9 @@ export default function EqualizerGraph({
               strokeLinejoin="round"
               pointerEvents="none"
             />
-            {HANDLES.map((handle) => {
+            {EQ_KEYS.map((handle) => {
               const { x: cx, y: cy } = point(handle);
-              const on = valueOf(sound, handle) !== 0;
+              const on = levels[handle] !== 0;
               const highlighted = focus === handle;
               return (
                 <circle
@@ -367,7 +350,7 @@ export default function EqualizerGraph({
         </div>
       </div>
       <div className="grid grid-cols-5 gap-1 mt-2">
-        {HANDLES.map((handle) => (
+        {EQ_KEYS.map((handle) => (
           <div
             key={handle}
             className="min-w-0 flex flex-col items-center select-none"
@@ -387,17 +370,6 @@ export default function EqualizerGraph({
           </div>
         ))}
       </div>
-      {!isNeutralSound(sound) && !disabled && (
-        <div className="flex justify-end mt-1">
-          <button
-            type="button"
-            className="text-sm text-accent hover:underline"
-            onClick={() => onChange({ eq: null, lowCut: 0, highCut: 0 }, null)}
-          >
-            {t('video.audio.resetEqualizer')}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

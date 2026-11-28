@@ -2798,6 +2798,9 @@
         "offline": "Sem conexão com a internet.",
         "missingFolder": "A pasta não foi encontrada."
       }
+    },
+    "toolbar": {
+      "more": "Mais"
     }
   },
   "video": {
@@ -3175,6 +3178,7 @@
       "deleteAll": "Excluir todos os quadros-chave",
       "allValues": "Todos os valores",
       "transform": "Quadros-chave de transformação",
+      "equalizer": "Quadros-chave do equalizador",
       "ease": {
         "linear": "Linear",
         "easeIn": "Suavizar entrada",
@@ -3345,6 +3349,7 @@
       "duplicate": "Duplicar",
       "fit": "Ajustar",
       "hideBeats": "Ocultar batidas",
+      "hideWaveform": "Ocultar forma de onda",
       "crossfade": "Fade cruzado",
       "removeCrossfade": "Remover fade cruzado",
       "hideTrack": "Ocultar faixa",
@@ -3375,6 +3380,7 @@
       "setIn": "Definir entrada",
       "setOut": "Definir saída",
       "showBeats": "Mostrar batidas",
+      "showWaveform": "Mostrar forma de onda",
       "showTrack": "Mostrar faixa",
       "snapping": "Encaixe",
       "solid": "Cor",
@@ -3587,7 +3593,6 @@
       "equalizer": "Equalizador",
       "enhance": "Aprimorar",
       "off": "Desativado",
-      "resetEqualizer": "Redefinir equalizador",
       "compressorInfo": "Limiar {{threshold}} · Razão {{ratio}}:1"
     },
     "timelapse": {

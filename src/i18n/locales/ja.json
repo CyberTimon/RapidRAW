@@ -2726,6 +2726,9 @@
         "offline": "インターネットに接続されていません。",
         "missingFolder": "フォルダが見つかりません。"
       }
+    },
+    "toolbar": {
+      "more": "その他"
     }
   },
   "video": {
@@ -3094,6 +3097,7 @@
       "deleteAll": "すべてのキーフレームを削除",
       "allValues": "すべての値",
       "transform": "変形のキーフレーム",
+      "equalizer": "イコライザーのキーフレーム",
       "ease": {
         "linear": "リニア",
         "easeIn": "イーズイン",
@@ -3262,6 +3266,7 @@
       "duplicate": "複製",
       "fit": "全体表示",
       "hideBeats": "ビートを非表示",
+      "hideWaveform": "波形を非表示",
       "crossfade": "クロスフェード",
       "removeCrossfade": "クロスフェードを削除",
       "hideTrack": "トラックを非表示",
@@ -3292,6 +3297,7 @@
       "setIn": "イン点を設定",
       "setOut": "アウト点を設定",
       "showBeats": "ビートを表示",
+      "showWaveform": "波形を表示",
       "showTrack": "トラックを表示",
       "snapping": "スナップ",
       "solid": "カラー",
@@ -3500,7 +3506,6 @@
       "equalizer": "イコライザー",
       "enhance": "強調",
       "off": "オフ",
-      "resetEqualizer": "イコライザーをリセット",
       "compressorInfo": "しきい値 {{threshold}} · レシオ {{ratio}}:1"
     },
     "timelapse": {
