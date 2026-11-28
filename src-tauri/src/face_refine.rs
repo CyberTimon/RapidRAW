@@ -1,7 +1,7 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::io::Cursor;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use base64::{Engine as _, engine::general_purpose};
 use image::{DynamicImage, GrayImage, RgbImage, imageops};
@@ -15,8 +15,11 @@ use crate::decode::image_loader::prepare_base_image_cow;
 use crate::face_parsing::{
     FaceModels, FaceRegion, ParsedFace, analyze_faces, keep_bright_neutral, render_region,
 };
-use crate::render::image_processing::apply_linear_to_srgb;
-use crate::retouch::inpainting::{encode_patch_result, prepare_source_image};
+use crate::face_swap::{
+    SwapControls, SwapTarget, display_rgb8, donor_image, encode_base_patch, swap_face,
+};
+use crate::render::color_space::{srgb_decode, srgb_encode};
+use crate::retouch::inpainting::encode_patch_result;
 use crate::skin_retouch::{
     FaceHints, FeatureEnhance, SkinRetouchParams, enhance_eyes_and_teeth, retouch_skin_scaled,
 };
@@ -40,8 +43,41 @@ pub struct FaceCrop {
     eye_whites: Vec<u8>,
     teeth: Vec<u8>,
     thumbnail: String,
+    /// The crop in the values of the base image, for a face swap: linear for raw files,
+    /// so a swapped face keeps the full dynamic range of the image.
+    base: Vec<f32>,
+    landmarks: [[f32; 2]; 5],
+    swap_zone: Vec<u8>,
     /// Computed once per face, so slider changes only have to mix them.
     layers: OnceLock<EffectLayers>,
+}
+
+impl FaceCrop {
+    /// The same face with other pixels, such as a face swapped into it, to be retouched
+    /// with the regions found on the original.
+    fn with_pixels(&self, rgb: Vec<u8>) -> FaceCrop {
+        FaceCrop {
+            center: self.center,
+            width: self.width,
+            x: self.x,
+            y: self.y,
+            w: self.w,
+            h: self.h,
+            rgb,
+            selection: self.selection.clone(),
+            skin: self.skin.clone(),
+            features: self.features.clone(),
+            blemish_zone: self.blemish_zone.clone(),
+            eyes: self.eyes.clone(),
+            eye_whites: self.eye_whites.clone(),
+            teeth: self.teeth.clone(),
+            thumbnail: String::new(),
+            base: Vec::new(),
+            landmarks: self.landmarks,
+            swap_zone: Vec::new(),
+            layers: OnceLock::new(),
+        }
+    }
 }
 
 /// What each Facial Refine setting does to a face at full strength, as a per-channel
@@ -192,7 +228,7 @@ fn to_u8(plane: &[f32]) -> Vec<u8> {
         .collect()
 }
 
-fn build_face_crop(face: &ParsedFace, source: &RgbImage) -> Option<FaceCrop> {
+fn build_face_crop(face: &ParsedFace, source: &RgbImage, base: &DynamicImage) -> Option<FaceCrop> {
     let (img_w, img_h) = source.dimensions();
     let face_slice = std::slice::from_ref(face);
 
@@ -281,6 +317,15 @@ fn build_face_crop(face: &ParsedFace, source: &RgbImage) -> Option<FaceCrop> {
             "data:image/jpeg;base64,{}",
             general_purpose::STANDARD.encode(jpeg.get_ref())
         ),
+        base: base.crop_imm(x, y, w, h).to_rgb32f().into_raw(),
+        landmarks: face.image_landmarks(),
+        swap_zone: to_u8(&render_region(
+            face_slice,
+            FaceRegion::SwapZone,
+            origin,
+            w,
+            h,
+        )),
         layers: OnceLock::new(),
     })
 }
@@ -380,12 +425,18 @@ fn source_key(path: &str, stripped_adjustments: &Value) -> String {
     format!("{}|{:x}", path, hasher.finish())
 }
 
-/// Every face of `source`, left to right.
-fn detect_face_crops(source: &RgbImage, models: &FaceModels) -> Result<Vec<FaceCrop>, String> {
-    let faces = analyze_faces(source, models).map_err(|e| e.to_string())?;
+/// Every face of `base`, the image with every other edit that changes its pixels, left
+/// to right.
+fn detect_face_crops(
+    base: &DynamicImage,
+    is_raw: bool,
+    models: &FaceModels,
+) -> Result<Vec<FaceCrop>, String> {
+    let source = display_rgb8(base, is_raw);
+    let faces = analyze_faces(&source, models).map_err(|e| e.to_string())?;
     let mut crops: Vec<FaceCrop> = faces
         .iter()
-        .filter_map(|face| build_face_crop(face, source))
+        .filter_map(|face| build_face_crop(face, &source, base))
         .collect();
     crops.sort_by(|a, b| a.center[0].total_cmp(&b.center[0]));
     Ok(crops)
@@ -421,11 +472,18 @@ async fn face_crops(
         .await
         .map_err(|e| e.to_string())?;
 
-    let (source, is_raw) = {
-        let (source_dynamic, is_raw) = prepare_source_image("", &stripped, state)?;
-        (source_dynamic.to_rgb8(), is_raw)
-    };
-    let crops = detect_face_crops(&source, &models)?;
+    let loaded_image = state
+        .original_image
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or("No original image loaded")?;
+    let is_raw =
+        crate::adjustments::negative_conversion::effective_is_raw(loaded_image.is_raw, &stripped);
+    let composited = prepare_base_image_cow(&loaded_image.image, &loaded_image.path, &stripped)
+        .map_err(|e| format!("Failed to prepare source image: {}", e))?;
+    let crops = detect_face_crops(&composited, is_raw, &models)?;
+    drop(composited);
 
     let cache = Arc::new(FaceCropCache { key, is_raw, crops });
     if let Some(ai_state) = state.ai_state.lock().unwrap().as_mut() {
@@ -484,7 +542,206 @@ pub async fn generate_face_refine_patch(
         .min_by(|a, b| distance(a).total_cmp(&distance(b)))
         .ok_or("The selected face was not found in this image.")?;
 
-    face_patch_data(crop, cache.is_raw, &settings_from(&parameters)).map(|v| v.to_string())
+    let swapped = match swap_source(&parameters) {
+        Some(source) => Some(swapped_face(&app_handle, &cache, crop, &source).await?),
+        None => None,
+    };
+    face_patch_data(
+        crop,
+        cache.is_raw,
+        &settings_from(&parameters),
+        swapped.as_deref(),
+    )
+    .map(|v| v.to_string())
+}
+
+/// What a face is swapped with.
+struct SwapSource {
+    /// The donor photo.
+    path: String,
+    /// Its face, counted left to right.
+    index: usize,
+    controls: SwapControls,
+}
+
+/// Reads the face swap of a face's parameters. The controls are stored as the sliders
+/// show them; any that is missing keeps its automatic value.
+fn swap_source(parameters: &Value) -> Option<SwapSource> {
+    let swap = parameters.get("swap")?;
+    let slider = |key: &str, min: f64, max: f64| {
+        swap.get(key)
+            .and_then(Value::as_f64)
+            .map(|v| v.clamp(min, max) as f32)
+    };
+    let defaults = SwapControls::default();
+    let controls = SwapControls {
+        light: slider("light", 0.0, 100.0).map_or(defaults.light, |v| v / 100.0),
+        opacity: slider("opacity", 0.0, 100.0).map_or(defaults.opacity, |v| v / 100.0),
+        size: slider("size", -20.0, 30.0).map_or(defaults.size, |v| 1.0 + v / 100.0),
+        feather: slider("feather", 0.0, 100.0).map_or(defaults.feather, |v| v / 50.0),
+        offset: [
+            slider("offsetX", -25.0, 25.0).map_or(0.0, |v| v / 100.0),
+            slider("offsetY", -25.0, 25.0).map_or(0.0, |v| v / 100.0),
+        ],
+        rotation: slider("rotation", -20.0, 20.0).map_or(0.0, |v| v.to_radians()),
+        scale: slider("scale", -20.0, 20.0).map_or(1.0, |v| 1.0 + v / 100.0),
+    };
+    Some(SwapSource {
+        path: swap.get("path")?.as_str()?.to_string(),
+        index: swap.get("face").and_then(Value::as_u64).unwrap_or(0) as usize,
+        controls,
+    })
+}
+
+/// A face with another photo's face swapped into it.
+pub struct SwappedFace {
+    key: String,
+    /// The crop with the swapped face, in the values of the base image.
+    composite: Vec<f32>,
+    /// The swapped face alone and where it applies.
+    face: Vec<f32>,
+    mask: Vec<f32>,
+    /// The composite as an 8 bit face crop, for the retouch sliders.
+    crop: FaceCrop,
+}
+
+fn swapped_cache() -> &'static Mutex<Vec<Arc<SwappedFace>>> {
+    static CACHE: Mutex<Vec<Arc<SwappedFace>>> = Mutex::new(Vec::new());
+    &CACHE
+}
+
+fn encode_for_display(v: f32, is_raw: bool) -> f32 {
+    if is_raw { srgb_encode(v) } else { v }
+}
+
+fn decode_from_display(v: f32, is_raw: bool) -> f32 {
+    if is_raw { srgb_decode(v) } else { v }
+}
+
+async fn swapped_face(
+    app_handle: &tauri::AppHandle,
+    cache: &FaceCropCache,
+    crop: &FaceCrop,
+    source: &SwapSource,
+) -> Result<Arc<SwappedFace>, String> {
+    let key = format!(
+        "{}|{},{}|{}|{}|{:?}",
+        cache.key, crop.x, crop.y, source.path, source.index, source.controls
+    );
+    if let Some(found) = swapped_cache()
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|swapped| swapped.key == key)
+    {
+        return Ok(found.clone());
+    }
+
+    let donor = donor_image(app_handle, &source.path).await?;
+    let donor_face = donor
+        .faces
+        .get(source.index)
+        .ok_or("The face to swap in was not found in the other photo.")?;
+    let started = std::time::Instant::now();
+    let is_raw = cache.is_raw;
+    let result = swap_face(
+        &SwapTarget {
+            x: crop.x,
+            y: crop.y,
+            w: crop.w,
+            h: crop.h,
+            width: crop.width,
+            landmarks: crop.landmarks,
+            base: &crop.base,
+            is_raw,
+            zone: &crop.swap_zone,
+            features: &crop.features,
+            controls: source.controls,
+        },
+        donor_face,
+    );
+    let composite: Vec<f32> = crop
+        .base
+        .par_iter()
+        .enumerate()
+        .map(|(i, &original)| {
+            let m = result.mask[i / 3];
+            original * (1.0 - m) + result.face[i] * m
+        })
+        .collect();
+    let display: Vec<u8> = composite
+        .par_iter()
+        .map(|&v| (encode_for_display(v, is_raw).clamp(0.0, 1.0) * 255.0).round() as u8)
+        .collect();
+    log::info!(
+        "face swap ({}x{} face crop) took {:.2?}",
+        crop.w,
+        crop.h,
+        started.elapsed()
+    );
+
+    let swapped = Arc::new(SwappedFace {
+        key,
+        composite,
+        face: result.face,
+        mask: result.mask,
+        crop: crop.with_pixels(display),
+    });
+    let mut cached = swapped_cache().lock().unwrap();
+    cached.push(swapped.clone());
+    if cached.len() > 4 {
+        cached.remove(0);
+    }
+    Ok(swapped)
+}
+
+/// A swapped face, with the retouch sliders on top, as the `patchData` of its patch. The
+/// retouch changes are applied as offsets of the encoded values, so the swap keeps its
+/// linear values, highlights above white included, wherever the sliders leave it alone.
+fn swapped_patch_data(
+    original: &FaceCrop,
+    swapped: &SwappedFace,
+    is_raw: bool,
+    settings: &FaceRefineSettings,
+) -> Result<Value, String> {
+    let (x, y, w, h) = (original.x, original.y, original.w, original.h);
+    if settings.is_neutral() {
+        return encode_base_patch(&swapped.face, &swapped.mask, x, y, w, h, is_raw);
+    }
+
+    let started = std::time::Instant::now();
+    let (color, retouch_mask) = refine_face_crop(&swapped.crop, settings);
+    let n = (w * h) as usize;
+    let alpha: Vec<f32> = (0..n)
+        .map(|i| swapped.mask[i].max(retouch_mask[i] as f32 / 255.0))
+        .collect();
+    let mut out = vec![0.0_f32; n * 3];
+    out.par_chunks_exact_mut(3).enumerate().for_each(|(i, px)| {
+        let a = alpha[i];
+        if a <= 0.0 {
+            return;
+        }
+        let r = retouch_mask[i] as f32 / 255.0;
+        for (c, value) in px.iter_mut().enumerate() {
+            let j = i * 3 + c;
+            let swapped_value = swapped.composite[j];
+            let change = (color[j] as f32 - swapped.crop.rgb[j] as f32) / 255.0;
+            let retouched =
+                decode_from_display(encode_for_display(swapped_value, is_raw) + change, is_raw)
+                    .max(0.0);
+            let result = swapped_value * (1.0 - r) + retouched * r;
+            // The patch is mixed over the original with `a`, so this is what makes the
+            // mix land on `result`.
+            *value = ((result - original.base[j] * (1.0 - a)) / a).max(0.0);
+        }
+    });
+    log::info!(
+        "facial refine on swapped face ({}x{} face crop) took {:.2?}",
+        w,
+        h,
+        started.elapsed()
+    );
+    encode_base_patch(&out, &alpha, x, y, w, h, is_raw)
 }
 
 /// The Facial Refine sliders of a face, `0..=100` each, as retouch settings.
@@ -514,7 +771,11 @@ fn face_patch_data(
     crop: &FaceCrop,
     is_raw: bool,
     settings: &FaceRefineSettings,
+    swapped: Option<&SwappedFace>,
 ) -> Result<Value, String> {
+    if let Some(swapped) = swapped {
+        return swapped_patch_data(crop, swapped, is_raw, settings);
+    }
     // Pasting the crop back would still re-encode the face, so a face with nothing to do
     // gets an empty patch, which the image pipeline skips.
     if settings.is_neutral() {
@@ -593,16 +854,9 @@ pub fn patches_from_template(
     }
     let is_raw = crate::adjustments::negative_conversion::effective_is_raw(is_raw_file, &stripped);
     let composited = prepare_base_image_cow(base, path, &stripped)
-        .map_err(|e| format!("Failed to prepare source image: {}", e))?
-        .into_owned();
-    let source = if is_raw {
-        apply_linear_to_srgb(composited)
-    } else {
-        composited
-    }
-    .to_rgb8();
+        .map_err(|e| format!("Failed to prepare source image: {}", e))?;
 
-    detect_face_crops(&source, &models)?
+    detect_face_crops(&composited, is_raw, &models)?
         .iter()
         .enumerate()
         .map(|(index, crop)| {
@@ -615,7 +869,7 @@ pub fn patches_from_template(
             for key in SLIDER_KEYS {
                 parameters[key] = copied.get(key).cloned().unwrap_or(serde_json::json!(0));
             }
-            let patch_data = face_patch_data(crop, is_raw, &settings_from(&parameters))?;
+            let patch_data = face_patch_data(crop, is_raw, &settings_from(&parameters), None)?;
             Ok(serde_json::json!({
                 "id": uuid::Uuid::new_v4().to_string(),
                 "faceRefine": true,
@@ -702,6 +956,9 @@ mod tests {
             eye_whites: band(100, 120),
             teeth: band(220, 235),
             thumbnail: String::new(),
+            base: Vec::new(),
+            landmarks: [[0.0; 2]; 5],
+            swap_zone: Vec::new(),
             layers: OnceLock::new(),
         }
     }
@@ -808,7 +1065,8 @@ mod tests {
         for (name, image) in [("small", small), ("large", large)] {
             let faces = analyze_faces(&image, &models).unwrap();
             assert_eq!(faces.len(), 1, "{name}");
-            let crop = build_face_crop(&faces[0], &image).unwrap();
+            let base = DynamicImage::ImageRgb8(image.clone());
+            let crop = build_face_crop(&faces[0], &image, &base).unwrap();
             for (region, plane) in [
                 ("selection", &crop.selection),
                 ("blemish zone", &crop.blemish_zone),

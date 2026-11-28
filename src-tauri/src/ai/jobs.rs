@@ -806,7 +806,10 @@ struct JobResults {
     face_refine: Option<(Value, Vec<Value>)>,
 }
 
-fn decode_source(app_handle: &AppHandle, source_path: &Path) -> Result<Arc<DynamicImage>, String> {
+pub(crate) fn decode_source(
+    app_handle: &AppHandle,
+    source_path: &Path,
+) -> Result<Arc<DynamicImage>, String> {
     let state = app_handle.state::<AppState>();
     let source_path_str = source_path.to_string_lossy().to_string();
     let settings = crate::app::settings::load_settings(app_handle.clone()).unwrap_or_default();

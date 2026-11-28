@@ -28,6 +28,7 @@ mod effects;
 mod export;
 mod face_parsing;
 mod face_refine;
+mod face_swap;
 mod integrations;
 mod library;
 mod masks;
@@ -700,6 +701,7 @@ pub fn run() {
             retouch::inpainting::generate_retouch_patch,
             face_refine::detect_faces_for_refine,
             face_refine::generate_face_refine_patch,
+            face_swap::detect_swap_faces,
             decode::image_loader::load_image,
             decode::image_loader::is_image_cached,
             decode::image_preload::preload_images,

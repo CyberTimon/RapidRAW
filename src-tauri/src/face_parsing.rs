@@ -124,6 +124,10 @@ pub enum FaceRegion {
     /// nostrils and the wings of the nose, the nasolabial folds, the area around the
     /// mouth, the ears and the neck are left out.
     BlemishZone,
+    /// What can be replaced when a face is swapped for a face of another photo: brows,
+    /// eyes, nose, mouth and the skin of the face. The swap narrows it down to an oval
+    /// around the features (see `face_swap`).
+    SwapZone,
 }
 
 impl FaceRegion {
@@ -133,6 +137,9 @@ impl FaceRegion {
             Self::Eyes | Self::EyeWhites => &[LEFT_EYE, RIGHT_EYE],
             Self::Teeth => &[MOUTH],
             Self::BlemishZone => &[SKIN, NOSE],
+            Self::SwapZone => &[
+                SKIN, NOSE, LEFT_BROW, RIGHT_BROW, LEFT_EYE, RIGHT_EYE, MOUTH, UPPER_LIP, LOWER_LIP,
+            ],
             Self::Features => &[
                 LEFT_BROW, RIGHT_BROW, LEFT_EYE, RIGHT_EYE, GLASSES, EARRING, MOUTH, UPPER_LIP,
                 LOWER_LIP, HAIR, HAT,
@@ -299,6 +306,12 @@ impl ParsedFace {
     /// Image-space position that identifies this face.
     pub fn center(&self) -> [f32; 2] {
         self.center
+    }
+
+    /// The detector's landmarks in image coordinates: right eye, left eye, nose, right
+    /// mouth corner, left mouth corner.
+    pub fn image_landmarks(&self) -> [[f32; 2]; 5] {
+        self.landmarks.map(|[u, v]| self.crop_to_image(u, v))
     }
 
     /// Small upright portrait of the face, for listing it in the interface.

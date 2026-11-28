@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
+import { open } from '@tauri-apps/plugin-dialog';
 import { toast } from 'react-toastify';
 import { v4 as uuidv4 } from 'uuid';
 import clsx from 'clsx';
-import { Loader2, ScanFace, X } from 'lucide-react';
+import { Loader2, Replace, ScanFace, X } from 'lucide-react';
 import Slider from '../ui/Slider';
 import Switch from '../ui/Switch';
 import Text from '../ui/Text';
@@ -13,6 +14,7 @@ import { Adjustments, AiPatch, FACIAL_REFINE_TEMPLATE_KEY } from '../../utils/ad
 import { Mask, SubMaskMode } from '../../types/masks';
 import { useEditorStore } from '../../store/useEditorStore';
 import { selectAiModelDownloadStatus, useProcessStore } from '../../store/useProcessStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 
 interface DetectedFace {
   centerX: number;
@@ -37,7 +39,51 @@ const FACE_SLIDERS = [
 ] as const;
 
 type FaceSliderKey = (typeof FACE_SLIDERS)[number]['key'];
-type FaceSettings = Partial<Record<FaceSliderKey, number>>;
+
+type SwapSliderKey = 'feather' | 'light' | 'offsetX' | 'offsetY' | 'opacity' | 'rotation' | 'scale' | 'size';
+
+// The face of another photo that replaces this face, by its place among that photo's
+// faces from left to right, with the slider values that place and mix it.
+type FaceSwap = Partial<Record<SwapSliderKey, number>> & {
+  face: number;
+  path: string;
+  thumbnail: string;
+};
+
+interface SwapSlider {
+  defaultValue: number;
+  fillOrigin?: 'min';
+  key: SwapSliderKey;
+  max: number;
+  min: number;
+  suffix?: string;
+}
+
+// Placement moves the other face from where its eyes put it, in the face's own axes.
+const SWAP_PLACEMENT_SLIDERS: SwapSlider[] = [
+  { key: 'offsetX', defaultValue: 0, min: -25, max: 25 },
+  { key: 'offsetY', defaultValue: 0, min: -25, max: 25 },
+  { key: 'rotation', defaultValue: 0, min: -20, max: 20, suffix: '°' },
+  { key: 'scale', defaultValue: 0, min: -20, max: 20, suffix: '%' },
+];
+
+const SWAP_BLEND_SLIDERS: SwapSlider[] = [
+  { key: 'opacity', defaultValue: 100, min: 0, max: 100, fillOrigin: 'min' },
+  { key: 'size', defaultValue: 0, min: -20, max: 30 },
+  { key: 'feather', defaultValue: 50, min: 0, max: 100, fillOrigin: 'min' },
+  { key: 'light', defaultValue: 50, min: 0, max: 100, fillOrigin: 'min' },
+];
+
+type FaceSettings = Partial<Record<FaceSliderKey, number>> & { swap?: FaceSwap | null };
+
+interface DonorChoice {
+  faceId: string;
+  faces: DetectedFace[];
+  path: string;
+}
+
+const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
+const folderOf = (path: string) => path.replace(/[\\/][^\\/]*$/, '');
 
 const REFINE_DEBOUNCE_MS = 40;
 
@@ -82,7 +128,10 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
   // Slider edits live here until their result is ready, so the image is only reprocessed
   // once per change, when the settings and the retouched face are committed together.
   const [drafts, setDrafts] = useState<Record<string, FaceSettings>>({});
+  const [donorChoice, setDonorChoice] = useState<DonorChoice | null>(null);
+  const [loadingDonorFor, setLoadingDonorFor] = useState<string | null>(null);
   const aiModelDownloadStatus = useProcessStore(selectAiModelDownloadStatus);
+  const supportedTypes = useSettingsStore((state) => state.supportedTypes);
 
   const draftsRef = useRef(drafts);
   draftsRef.current = drafts;
@@ -112,7 +161,7 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
       const patch = useEditorStore.getState().adjustments.aiPatches?.find((p) => p.id === id);
       if (!patch) return;
 
-      const used = { ...draftsRef.current[id] };
+      const used: FaceSettings = { ...draftsRef.current[id] };
       const parameters = { ...faceParameters(patch), ...used };
       setBusyFaces((prev) => new Set(prev).add(id));
       try {
@@ -127,7 +176,7 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
         // Anything moved again while this was running stays pending for the next pass.
         setDrafts((prev) => {
           const remaining = { ...prev[id] };
-          (Object.keys(used) as FaceSliderKey[]).forEach((key) => {
+          (Object.keys(used) as (keyof FaceSettings)[]).forEach((key) => {
             if (remaining[key] === used[key]) delete remaining[key];
           });
           const next = { ...prev };
@@ -255,6 +304,54 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
     }));
   };
 
+  const swapOf = (face: AiPatch): FaceSwap | null => {
+    const draft = drafts[face.id];
+    return draft && draft.swap !== undefined ? draft.swap : (faceParameters(face).swap ?? null);
+  };
+
+  const applySwap = (face: AiPatch, swap: FaceSwap | null, isDragging = false) => {
+    setDonorChoice(null);
+    setDrafts((prev) => ({ ...prev, [face.id]: { ...prev[face.id], swap } }));
+    if (isDragging) scheduleRefine(face.id);
+    else requestRefine(face.id);
+  };
+
+  const handleChooseDonor = async (face: AiPatch) => {
+    const extensions = [...(supportedTypes?.raw ?? []), ...(supportedTypes?.nonRaw ?? [])];
+    const openPath = useEditorStore.getState().selectedImage?.path;
+    const picked = await open({
+      defaultPath: openPath ? folderOf(openPath) : undefined,
+      directory: false,
+      filters:
+        extensions.length > 0
+          ? [
+              {
+                name: t('adjustments.effects.facialRefineSwapFiles'),
+                extensions: [...extensions, ...extensions.map((ext) => ext.toUpperCase())],
+              },
+            ]
+          : [],
+      multiple: false,
+    });
+    if (typeof picked !== 'string') return;
+
+    setLoadingDonorFor(face.id);
+    try {
+      const donorFaces = await invoke<DetectedFace[]>('detect_swap_faces', { path: picked });
+      if (donorFaces.length === 0) {
+        toast.info(t('adjustments.effects.facialRefineSwapNoFaces'));
+      } else if (donorFaces.length === 1) {
+        applySwap(face, { face: 0, path: picked, thumbnail: donorFaces[0].thumbnail });
+      } else {
+        setDonorChoice({ faceId: face.id, faces: donorFaces, path: picked });
+      }
+    } catch (err) {
+      reportFailure(err);
+    } finally {
+      setLoadingDonorFor(null);
+    }
+  };
+
   const settingOf = (face: AiPatch, key: FaceSliderKey, defaultValue: number): number =>
     drafts[face.id]?.[key] ?? faceParameters(face)[key] ?? defaultValue;
 
@@ -359,6 +456,21 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
           </div>
 
           <div className={clsx('transition-opacity', !selectedFace.visible && 'opacity-50 pointer-events-none')}>
+            <FaceSwapControl
+              choice={donorChoice?.faceId === selectedFace.id ? donorChoice : null}
+              isLoading={loadingDonorFor === selectedFace.id}
+              onCancelChoice={() => setDonorChoice(null)}
+              onChoose={() => handleChooseDonor(selectedFace)}
+              onPick={(swap) => applySwap(selectedFace, swap)}
+              onDragStateChange={onDragStateChange}
+              onSliderChange={(key, value) => {
+                const swap = swapOf(selectedFace);
+                if (swap) applySwap(selectedFace, { ...swap, [key]: value }, true);
+              }}
+              onRemove={() => applySwap(selectedFace, null)}
+              swap={swapOf(selectedFace)}
+            />
+
             {FACE_SLIDERS.map((slider) => (
               <Slider
                 key={`${selectedFace.id}-${slider.key}`}
@@ -384,6 +496,132 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
             </button>
           )}
         </>
+      )}
+    </div>
+  );
+}
+
+interface FaceSwapControlProps {
+  choice: DonorChoice | null;
+  isLoading: boolean;
+  onCancelChoice(): void;
+  onChoose(): void;
+  onPick(swap: FaceSwap): void;
+  onDragStateChange?: (isDragging: boolean) => void;
+  onSliderChange(key: SwapSliderKey, value: number): void;
+  onRemove(): void;
+  swap: FaceSwap | null;
+}
+
+function FaceSwapControl({
+  choice,
+  isLoading,
+  onCancelChoice,
+  onChoose,
+  onPick,
+  onDragStateChange,
+  onSliderChange,
+  onRemove,
+  swap,
+}: FaceSwapControlProps) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="mb-3 p-2 rounded-md bg-bg-primary space-y-2">
+      <div className="flex items-center gap-2">
+        {swap && (
+          <img
+            alt={fileName(swap.path)}
+            className="w-8 h-8 rounded-full object-cover shrink-0"
+            draggable={false}
+            src={swap.thumbnail}
+          />
+        )}
+        <div className="grow min-w-0">
+          <Text variant={TextVariants.label} className="block">
+            {t('adjustments.effects.facialRefineSwap')}
+          </Text>
+          <Text variant={TextVariants.small} className="text-text-secondary block truncate">
+            {swap ? fileName(swap.path) : t('adjustments.effects.facialRefineSwapHint')}
+          </Text>
+        </div>
+        <button
+          aria-label={t('adjustments.effects.facialRefineSwapChoose')}
+          className="p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-card-active transition-colors disabled:opacity-50"
+          data-tooltip={t('adjustments.effects.facialRefineSwapChoose')}
+          disabled={isLoading}
+          onClick={onChoose}
+        >
+          {isLoading ? <Loader2 size={16} className="animate-spin" /> : <Replace size={16} />}
+        </button>
+        {swap && (
+          <button
+            aria-label={t('adjustments.effects.facialRefineSwapRemove')}
+            className="p-1.5 rounded-md text-text-secondary hover:text-red-500 transition-colors"
+            data-tooltip={t('adjustments.effects.facialRefineSwapRemove')}
+            onClick={onRemove}
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
+
+      {swap &&
+        [
+          { title: t('adjustments.effects.facialRefineSwapPlacement'), sliders: SWAP_PLACEMENT_SLIDERS },
+          { title: t('adjustments.effects.facialRefineSwapBlend'), sliders: SWAP_BLEND_SLIDERS },
+        ].map((group) => (
+          <div key={group.title}>
+            <Text variant={TextVariants.small} className="text-text-secondary block uppercase tracking-wide mt-1">
+              {group.title}
+            </Text>
+            {group.sliders.map((slider) => (
+              <Slider
+                key={slider.key}
+                defaultValue={slider.defaultValue}
+                fillOrigin={slider.fillOrigin}
+                label={t(`adjustments.effects.facialRefineSwapParams.${slider.key}`)}
+                max={slider.max}
+                min={slider.min}
+                onChange={(e: { target: { value: string } }) =>
+                  onSliderChange(slider.key, parseInt(e.target.value, 10))
+                }
+                onDragStateChange={onDragStateChange}
+                step={1}
+                suffix={slider.suffix}
+                value={swap[slider.key] ?? slider.defaultValue}
+              />
+            ))}
+          </div>
+        ))}
+
+      {choice && (
+        <div className="space-y-2">
+          <Text variant={TextVariants.small} className="text-text-secondary block">
+            {t('adjustments.effects.facialRefineSwapPick')}
+          </Text>
+          <div className="flex flex-wrap items-center gap-2">
+            {choice.faces.map((face, index) => (
+              <button
+                key={`${face.centerX}-${face.centerY}`}
+                aria-label={t('adjustments.effects.facialRefineFace', { index: index + 1 })}
+                className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-transparent hover:ring-accent transition-all"
+                data-tooltip={t('adjustments.effects.facialRefineFace', { index: index + 1 })}
+                onClick={() => onPick({ face: index, path: choice.path, thumbnail: face.thumbnail })}
+              >
+                <img alt="" className="w-full h-full object-cover" draggable={false} src={face.thumbnail} />
+              </button>
+            ))}
+            <button
+              aria-label={t('adjustments.effects.facialRefineSwapCancel')}
+              className="p-1 rounded-md text-text-secondary hover:text-text-primary transition-colors"
+              data-tooltip={t('adjustments.effects.facialRefineSwapCancel')}
+              onClick={onCancelChoice}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
