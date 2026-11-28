@@ -1363,12 +1363,9 @@
       "addTagPlaceholder": "Adicionar tag...",
       "altCullingPreviewHighRes": "Visualização de seleção em alta resolução",
       "altThumbnailLoading": "Carregando miniatura",
-      "aperture": "Abertura",
       "cameraSettings": "Configurações da câmera",
       "colorLabel": "Rótulo de cor",
       "dimensions": "Dimensões",
-      "focalLength": "Distância focal",
-      "iso": "ISO",
       "metadata": "Metadados",
       "noMetadataAvailable": "Nenhum metadado disponível",
       "none": "Nenhum",
@@ -1376,7 +1373,6 @@
       "rateAndLabel": "Avaliar e Rotular",
       "rating": "Avaliação",
       "selectImagesToCompare": "Selecione imagens para comparar",
-      "shutterSpeed": "Velocidade do obturador",
       "syncZoomAndPan": "Sincronizar zoom e deslocamento",
       "tags": "Tags",
       "toggleFit": "Alternar 1:1 / Ajustar",
@@ -1527,10 +1523,6 @@
       "imagesCount_other": "{{count}} imagens",
       "immichPlaceholder": "Armazenado no Immich — não baixado",
       "rejected": "Rejeitada",
-      "tooltipAperture": "Abertura",
-      "tooltipFocalLength": "Distância Focal",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Velocidade do Obturador",
       "tooltipVirtualCopy": "Cópia Virtual"
     },
     "jobs": {
@@ -3146,7 +3138,8 @@
       "cornerRadius": "Raio dos cantos",
       "captionCount_one": "{{count}} legenda selecionada",
       "captionCount_many": "{{count}} legendas selecionadas",
-      "captionCount_other": "{{count}} legendas selecionadas"
+      "captionCount_other": "{{count}} legendas selecionadas",
+      "codec": "Codec"
     },
     "jobs": {
       "cancel": "Cancelar",
@@ -3427,8 +3420,12 @@
       "probeFailed_other": "Não foi possível ler {{count}} arquivos.",
       "aiMasksFailed": "Não foi possível atualizar as máscaras de IA.",
       "reframeFailed": "Não foi possível reenquadrar o clipe.",
-      "frameFailed": "Não foi possível mostrar este quadro.",
-      "needsGpuRenderer": "A edição de vídeo requer o renderizador de GPU."
+      "frameFailed": "Não foi possível mostrar este quadro."
+    },
+    "gpuRenderer": {
+      "title": "Edição de vídeo indisponível",
+      "message": "A edição de vídeo precisa de {{setting}}. Ative em {{settings}} › {{category}} e reinicie o RapidRAW.",
+      "openSettings": "Abrir configurações"
     },
     "tracking": {
       "backward": "Para trás",
@@ -3549,7 +3546,8 @@
       "noRecent": "Nenhum projeto recente",
       "removeFromRecent": "Remover dos recentes",
       "more": "Mais…",
-      "saveAs": "Salvar projeto como"
+      "saveAs": "Salvar projeto como",
+      "fpsMismatch": "Este clipe está a {{clip}} fps e o projeto a {{project}} fps."
     },
     "proxies": {
       "title": "Proxies",

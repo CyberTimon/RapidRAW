@@ -29,12 +29,13 @@ import { TextColors, TextVariants, TextWeights } from '../../../types/typography
 import { useProcessStore } from '../../../store/useProcessStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { isProjectPath, libraryName } from '../../../store/videoIntegration';
+import { editLabel, isProjectPath, libraryName } from '../../../store/videoIntegration';
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
 import { expandGroupedPaths } from '../../../utils/imageGrouping';
-import { formatFocalLength } from '../../../utils/exif';
-import { IconAperture, IconFocalLength, IconIso, IconShutter } from '../editor/ExifIcons';
+import { videoFacts } from '../../../utils/exif';
+import { photoItems, videoFactItems } from '../editor/ExifIcons';
+import { VideoBadge, VideoSkim } from './VideoOverlays';
 
 const NOOP = () => {};
 
@@ -132,43 +133,16 @@ function CullingPreview({
   }, [image.tags]);
 
   const imageExif = useLibraryStore((s) => s.exifByPath[image.path]);
-  const { exifData, hasExif } = useMemo(() => {
-    const exif = imageExif || {};
-
-    let fNum = exif.FNumber;
-    if (fNum) {
-      const fStr = String(fNum);
-      fNum = fStr.toLowerCase().startsWith('f') ? fStr : `f/${fStr}`;
-    }
-
-    let captureDate = null;
-    let captureTime = null;
-
-    if (exif.DateTimeOriginal) {
-      const dateTimeParts = exif.DateTimeOriginal.split(' ');
-      captureDate = dateTimeParts[0]?.replace(/:/g, '-') || null;
-      if (dateTimeParts[1]) {
-        const timeParts = dateTimeParts[1].split(':');
-        captureTime = `${timeParts[0]}:${timeParts[1]}`;
-      }
-    }
-
-    const data = {
-      iso: exif.PhotographicSensitivity || exif.ISO,
-      fNumber: fNum,
-      shutter: exif.ExposureTime,
-      focal: exif.FocalLengthIn35mmFilm,
-      captureDate: captureDate,
-      captureTime: captureTime,
-    };
-
-    const hasData = !!(data.iso || data.fNumber || data.shutter || data.focal || data.captureDate);
-
+  const { exifHeading, items, duration } = useMemo(() => {
+    const facts = videoFacts(imageExif);
     return {
-      exifData: data,
-      hasExif: hasData,
+      exifHeading: facts ? t('video.mediaPool.kinds.video') : t('library.culling.cameraSettings'),
+      items: (facts ? videoFactItems(facts, t, 'resolution') : photoItems(imageExif, t)).filter((item) => item.value),
+      duration: facts?.duration ?? '',
     };
-  }, [imageExif]);
+  }, [imageExif, t]);
+  const hasExif = items.length > 0;
+  const isVideo = image.is_video || image.is_video_project;
 
   const imageWidth = (image as any).width || imageExif?.ExifImageWidth || imageExif?.PixelXDimension;
   const imageHeight = (image as any).height || imageExif?.ExifImageHeight || imageExif?.PixelYDimension;
@@ -544,6 +518,18 @@ function CullingPreview({
         </div>
       </div>
 
+      {image.is_video && !image.is_cloud_placeholder && zoom === 1 && thumbUrl && (
+        <VideoSkim path={image.path} fit="contain" className="z-10" />
+      )}
+
+      {isVideo && (
+        <VideoBadge
+          project={image.is_video_project}
+          duration={duration}
+          className="absolute top-2 left-2 z-20 pointer-events-none"
+        />
+      )}
+
       <AnimatePresence>
         {isInfoMenuVisible && (
           <motion.div
@@ -589,44 +575,17 @@ function CullingPreview({
                     variant={TextVariants.small}
                     className="text-white/50 text-[10px] uppercase tracking-wider mb-1.5 block"
                   >
-                    {t('library.culling.cameraSettings')}
+                    {exifHeading}
                   </Text>
                   <div className="grid grid-cols-2 gap-3">
-                    {exifData.shutter && (
-                      <div
-                        className="flex items-center gap-1.5 text-white/90"
-                        title={t('library.culling.shutterSpeed')}
-                      >
+                    {items.map(({ key, icon: Icon, value, tooltip }) => (
+                      <div key={key} className="flex items-center gap-1.5 text-white/90" title={tooltip}>
                         <span className="opacity-70">
-                          <IconShutter />
+                          <Icon className="w-4 h-4" />
                         </span>
-                        <Text variant={TextVariants.small}>{exifData.shutter}</Text>
+                        <Text variant={TextVariants.small}>{value}</Text>
                       </div>
-                    )}
-                    {exifData.fNumber && (
-                      <div className="flex items-center gap-1.5 text-white/90" title={t('library.culling.aperture')}>
-                        <span className="opacity-70">
-                          <IconAperture />
-                        </span>
-                        <Text variant={TextVariants.small}>{exifData.fNumber}</Text>
-                      </div>
-                    )}
-                    {exifData.iso && (
-                      <div className="flex items-center gap-1.5 text-white/90" title={t('library.culling.iso')}>
-                        <span className="opacity-70">
-                          <IconIso />
-                        </span>
-                        <Text variant={TextVariants.small}>{exifData.iso}</Text>
-                      </div>
-                    )}
-                    {exifData.focal && (
-                      <div className="flex items-center gap-1.5 text-white/90" title={t('library.culling.focalLength')}>
-                        <span className="opacity-70">
-                          <IconFocalLength />
-                        </span>
-                        <Text variant={TextVariants.small}>{formatFocalLength(exifData.focal)}</Text>
-                      </div>
-                    )}
+                    ))}
                   </div>
                 </div>
               )}
@@ -941,7 +900,7 @@ function CullingPreview({
           }}
           className="flex items-center justify-center gap-1.5 w-full px-3 py-1.5 text-white/60 hover:bg-white/10 hover:text-white transition-colors"
         >
-          <span className="text-xs truncate">{t('contextMenus.editor.editImage')}</span>
+          <span className="text-xs truncate">{editLabel(t, image.path)}</span>
           <SquarePen size={12} className="shrink-0" />
         </button>
       </div>
@@ -1006,6 +965,8 @@ const Row = ({
           isEdited={image.is_edited}
           aspectRatio={thumbnailAspectRatio}
           isCloudPlaceholder={image.is_cloud_placeholder}
+          isVideo={image.is_video}
+          isVideoProject={image.is_video_project}
         />
       </div>
     </div>

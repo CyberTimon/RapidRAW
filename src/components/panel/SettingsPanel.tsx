@@ -34,6 +34,7 @@ import clsx from 'clsx';
 import { ClerkProvider, SignIn, useClerk } from '@clerk/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useCloudStore } from '../../store/useCloudStore';
+import { useUIStore } from '../../store/useUIStore';
 import Button from '../ui/Button';
 import ConfirmModal from '../modals/ConfirmModal';
 import Dropdown, { OptionItem } from '../ui/Dropdown';
@@ -734,7 +735,11 @@ export default function SettingsPanel({
     removeHotPixels: appSettings?.removeHotPixels ?? true,
   });
   const [restartRequired, setRestartRequired] = useState(false);
-  const [activeCategory, setActiveCategory] = useState('general');
+  const [activeCategory, setActiveCategory] = useState(() => useUIStore.getState().settingsCategory ?? 'general');
+
+  useEffect(() => {
+    useUIStore.getState().setUI({ settingsCategory: null });
+  }, []);
   const [dpr, setDpr] = useState(() => getDevicePixelRatio());
 
   const settingCategories = useMemo(

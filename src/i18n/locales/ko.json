@@ -1312,12 +1312,9 @@
       "addTagPlaceholder": "태그 추가...",
       "altCullingPreviewHighRes": "고해상도 선별 미리보기",
       "altThumbnailLoading": "썸네일 로딩 중",
-      "aperture": "조리개",
       "cameraSettings": "카메라 설정",
       "colorLabel": "색상 라벨",
       "dimensions": "크기",
-      "focalLength": "초점 거리",
-      "iso": "ISO",
       "metadata": "메타데이터",
       "noMetadataAvailable": "메타데이터 없음",
       "none": "없음",
@@ -1325,7 +1322,6 @@
       "rateAndLabel": "평가 및 라벨",
       "rating": "평가",
       "selectImagesToCompare": "비교할 이미지 선택",
-      "shutterSpeed": "셔터 속도",
       "syncZoomAndPan": "줌 및 이동 동기화",
       "tags": "태그",
       "toggleFit": "1:1 / 맞춤 전환",
@@ -1474,10 +1470,6 @@
       "imagesCount_other": "이미지 {{count}}개",
       "immichPlaceholder": "Immich에 저장됨 — 다운로드되지 않음",
       "rejected": "거부됨",
-      "tooltipAperture": "조리개",
-      "tooltipFocalLength": "초점 거리",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "셔터 속도",
       "tooltipVirtualCopy": "가상 복사본"
     },
     "jobs": {
@@ -3065,7 +3057,8 @@
       "end": "끝",
       "cornerRadius": "모서리 둥글기",
       "captionCount_one": "캡션 {{count}}개 선택됨",
-      "captionCount_other": "캡션 {{count}}개 선택됨"
+      "captionCount_other": "캡션 {{count}}개 선택됨",
+      "codec": "코덱"
     },
     "jobs": {
       "cancel": "취소",
@@ -3343,8 +3336,12 @@
       "probeFailed_other": "파일 {{count}}개를 읽지 못했습니다.",
       "aiMasksFailed": "AI 마스크를 업데이트하지 못했습니다.",
       "reframeFailed": "클립을 리프레임하지 못했습니다.",
-      "frameFailed": "이 프레임을 표시하지 못했습니다.",
-      "needsGpuRenderer": "동영상 편집에는 GPU 렌더러가 필요합니다."
+      "frameFailed": "이 프레임을 표시하지 못했습니다."
+    },
+    "gpuRenderer": {
+      "title": "동영상 편집을 사용할 수 없음",
+      "message": "동영상 편집에는 {{setting}}이(가) 필요합니다. {{settings}} › {{category}}에서 켠 다음 RapidRAW를 다시 시작하세요.",
+      "openSettings": "설정 열기"
     },
     "tracking": {
       "backward": "뒤로",
@@ -3464,7 +3461,8 @@
       "noRecent": "최근 프로젝트 없음",
       "removeFromRecent": "최근 프로젝트에서 제거",
       "more": "더 보기…",
-      "saveAs": "다른 이름으로 프로젝트 저장"
+      "saveAs": "다른 이름으로 프로젝트 저장",
+      "fpsMismatch": "이 클립은 {{clip}} fps이고 프로젝트는 {{project}} fps입니다."
     },
     "proxies": {
       "title": "프록시",

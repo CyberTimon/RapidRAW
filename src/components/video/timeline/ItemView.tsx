@@ -259,7 +259,7 @@ function Frames({
   const project = useVideoStore((s) => (sequence ? s.project : null));
   const revision = useMemo(() => (project && sequence ? sequenceRevision(project, sequence) : ''), [project, sequence]);
   const rendering = useTimelapseState(path)?.state === 'running';
-  const strip = useMediaImage('sprite', path, isVideo && !rendering, revision);
+  const strip = useMediaImage('sprite', path, isVideo && !rendering, { revision });
   const thumbnail = useProcessStore((s) => s.thumbnails[path]);
   const duration = info?.duration ?? 0;
   const tiles = useMemo(() => {

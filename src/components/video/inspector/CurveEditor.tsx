@@ -324,7 +324,7 @@ export default function CurveEditor({
       if (points) begin(event, hit, keys);
       return;
     }
-    if (onPlayhead(x)) {
+    if (onPlayhead(x) || (!points && seek && x >= GUTTER)) {
       svgRef.current?.setPointerCapture(event.pointerId);
       scrubbing.current = true;
       holdSeekResume(true);

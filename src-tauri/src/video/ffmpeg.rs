@@ -217,7 +217,7 @@ pub struct MediaInfo {
     pub captured: Option<String>,
     #[serde(skip)]
     pub color: VideoColor,
-    #[serde(skip)]
+    #[serde(skip_serializing_if = "HashMap::is_empty")]
     pub exif: HashMap<String, String>,
     #[serde(skip)]
     pub deflicker: Option<Deflicker>,

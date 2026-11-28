@@ -1312,12 +1312,9 @@
       "addTagPlaceholder": "Tag hinzufügen...",
       "altCullingPreviewHighRes": "Culling-Vorschau in hoher Auflösung",
       "altThumbnailLoading": "Miniaturansicht wird geladen",
-      "aperture": "Blende",
       "cameraSettings": "Kameraeinstellungen",
       "colorLabel": "Farbmarkierung",
       "dimensions": "Abmessungen",
-      "focalLength": "Brennweite",
-      "iso": "ISO",
       "metadata": "Metadaten",
       "noMetadataAvailable": "Keine Metadaten verfügbar",
       "none": "Keine",
@@ -1325,7 +1322,6 @@
       "rateAndLabel": "Bewerten & Markieren",
       "rating": "Bewertung",
       "selectImagesToCompare": "Wählen Sie Bilder zum Vergleichen aus",
-      "shutterSpeed": "Verschlusszeit",
       "syncZoomAndPan": "Zoom und Schwenken synchronisieren",
       "tags": "Tags",
       "toggleFit": "1:1 / Einpassen umschalten",
@@ -1474,10 +1470,6 @@
       "imagesCount_other": "{{count}} Bilder",
       "immichPlaceholder": "In Immich gespeichert — nicht heruntergeladen",
       "rejected": "Abgelehnt",
-      "tooltipAperture": "Blende",
-      "tooltipFocalLength": "Brennweite",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Verschlusszeit",
       "tooltipVirtualCopy": "Virtuelle Kopie"
     },
     "jobs": {
@@ -3065,7 +3057,8 @@
       "end": "Ende",
       "cornerRadius": "Eckenradius",
       "captionCount_one": "{{count}} Untertitel ausgewählt",
-      "captionCount_other": "{{count}} Untertitel ausgewählt"
+      "captionCount_other": "{{count}} Untertitel ausgewählt",
+      "codec": "Codec"
     },
     "jobs": {
       "cancel": "Abbrechen",
@@ -3343,8 +3336,12 @@
       "probeFailed_other": "{{count}} Dateien konnten nicht gelesen werden.",
       "aiMasksFailed": "Die KI-Masken konnten nicht aktualisiert werden.",
       "reframeFailed": "Der Clip konnte nicht reframt werden.",
-      "frameFailed": "Dieser Frame kann nicht angezeigt werden.",
-      "needsGpuRenderer": "Die Videobearbeitung benötigt den GPU-Renderer."
+      "frameFailed": "Dieser Frame kann nicht angezeigt werden."
+    },
+    "gpuRenderer": {
+      "title": "Videobearbeitung nicht verfügbar",
+      "message": "Die Videobearbeitung benötigt {{setting}}. Aktiviere es unter {{settings}} › {{category}} und starte RapidRAW neu.",
+      "openSettings": "Einstellungen öffnen"
     },
     "tracking": {
       "backward": "Rückwärts",
@@ -3464,7 +3461,8 @@
       "noRecent": "Keine zuletzt geöffneten Projekte",
       "removeFromRecent": "Aus letzten Projekten entfernen",
       "more": "Mehr…",
-      "saveAs": "Projekt speichern unter"
+      "saveAs": "Projekt speichern unter",
+      "fpsMismatch": "Dieser Clip hat {{clip}} fps, das Projekt {{project}} fps."
     },
     "proxies": {
       "title": "Proxys",

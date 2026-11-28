@@ -319,6 +319,8 @@ pub async fn read_exif_for_paths(
                 sidecar_exif
             } else if is_cloud_placeholder(&source_path) {
                 HashMap::new()
+            } else if is_video_file(&source_path_str) {
+                crate::metadata::sidecar::read_exif_data(&source_path_str, &[])
             } else if let Ok(mmap) = read_file_mapped(&source_path) {
                 crate::metadata::sidecar::read_exif_data(&source_path_str, &mmap)
             } else if let Ok(bytes) = fs::read(&source_path) {

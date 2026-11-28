@@ -206,7 +206,7 @@ function MediaTile({
             />
           </div>
         )}
-        {kind !== 'image' && !isMissing && <MediaSkim path={path} kind={kind} />}
+        {kind !== 'image' && !isMissing && <MediaSkim path={path} kind={kind} thumbnail={thumbnail} />}
         <Badge className="absolute top-1 left-1 bg-black/40">
           <KindIcon size={11} className="text-white" />
         </Badge>

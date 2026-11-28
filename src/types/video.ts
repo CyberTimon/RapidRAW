@@ -392,6 +392,7 @@ export interface MediaInfo {
   isRaw: boolean;
   detectedLog?: CameraLog;
   captured?: string;
+  exif?: Record<string, string>;
 }
 
 export interface RecentProject {

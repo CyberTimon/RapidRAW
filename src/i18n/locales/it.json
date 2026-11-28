@@ -1363,12 +1363,9 @@
       "addTagPlaceholder": "Aggiungi tag...",
       "altCullingPreviewHighRes": "Anteprima di selezione ad alta risoluzione",
       "altThumbnailLoading": "Caricamento miniatura",
-      "aperture": "Apertura",
       "cameraSettings": "Impostazioni fotocamera",
       "colorLabel": "Etichetta colore",
       "dimensions": "Dimensioni",
-      "focalLength": "Lunghezza focale",
-      "iso": "ISO",
       "metadata": "Metadati",
       "noMetadataAvailable": "Nessun metadato disponibile",
       "none": "Nessuno",
@@ -1376,7 +1373,6 @@
       "rateAndLabel": "Valuta ed Etichetta",
       "rating": "Valutazione",
       "selectImagesToCompare": "Seleziona le immagini da confrontare",
-      "shutterSpeed": "Tempo di posa",
       "syncZoomAndPan": "Sincronizza zoom e panoramica",
       "tags": "Tag",
       "toggleFit": "Alterna 1:1 / Adatta",
@@ -1527,10 +1523,6 @@
       "imagesCount_other": "{{count}} immagini",
       "immichPlaceholder": "Archiviato in Immich — non scaricato",
       "rejected": "Rifiutata",
-      "tooltipAperture": "Apertura",
-      "tooltipFocalLength": "Lunghezza Focale",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Tempo di Esposizione",
       "tooltipVirtualCopy": "Copia Virtuale"
     },
     "jobs": {
@@ -3146,7 +3138,8 @@
       "cornerRadius": "Raggio degli angoli",
       "captionCount_one": "{{count}} sottotitolo selezionato",
       "captionCount_many": "{{count}} sottotitoli selezionati",
-      "captionCount_other": "{{count}} sottotitoli selezionati"
+      "captionCount_other": "{{count}} sottotitoli selezionati",
+      "codec": "Codec"
     },
     "jobs": {
       "cancel": "Annulla",
@@ -3427,8 +3420,12 @@
       "probeFailed_other": "Impossibile leggere {{count}} file.",
       "aiMasksFailed": "Impossibile aggiornare le maschere IA.",
       "reframeFailed": "Impossibile riformattare la clip.",
-      "frameFailed": "Impossibile mostrare questo fotogramma.",
-      "needsGpuRenderer": "Il montaggio video richiede il renderer GPU."
+      "frameFailed": "Impossibile mostrare questo fotogramma."
+    },
+    "gpuRenderer": {
+      "title": "Montaggio video non disponibile",
+      "message": "Il montaggio video richiede {{setting}}. Attivalo in {{settings}} › {{category}}, poi riavvia RapidRAW.",
+      "openSettings": "Apri impostazioni"
     },
     "tracking": {
       "backward": "Indietro",
@@ -3549,7 +3546,8 @@
       "noRecent": "Nessun progetto recente",
       "removeFromRecent": "Rimuovi dai recenti",
       "more": "Altri…",
-      "saveAs": "Salva progetto con nome"
+      "saveAs": "Salva progetto con nome",
+      "fpsMismatch": "Questa clip è a {{clip}} fps, il progetto a {{project}} fps."
     },
     "proxies": {
       "title": "Proxy",
