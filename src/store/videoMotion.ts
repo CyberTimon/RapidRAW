@@ -28,6 +28,7 @@ import {
   locateItem,
   lookOf,
   mediaOf,
+  sourceLength,
 } from '../utils/video/model';
 import { fpsValue, frameTicks, ticksToSeconds } from '../utils/video/time';
 import { withRevision } from '../utils/video/revisions';
@@ -128,10 +129,9 @@ export const stabilizeLevelOf = (clip: ClipItem): StabilizeLevel => {
   );
 };
 
-type CachedWork = 'analysis' | 'reversed';
+type CachedWork = 'reversed';
 
 const WORK_COMMANDS: Record<CachedWork, { start: Invokes; status: Invokes }> = {
-  analysis: { start: Invokes.VideoStabilize, status: Invokes.VideoStabilizeStatus },
   reversed: { start: Invokes.VideoReverse, status: Invokes.VideoReverseStatus },
 };
 
@@ -172,7 +172,7 @@ useVideoMotion.subscribe(({ placing }) => hideLayer(placing?.itemId ?? null));
 const polling = new Set<string>();
 let cancelled = false;
 
-const setWorkState = (work: CachedWork, path: string, state: AnalysisState) =>
+const setWorkState = (work: CachedWork | 'analysis', path: string, state: AnalysisState) =>
   useVideoMotion.setState((current) => ({ [work]: { ...current[work], [path]: state } }));
 
 const pollWork = async (work: CachedWork, path: string) => {
@@ -202,8 +202,6 @@ const startWork = (work: CachedWork, paths: Array<string>) =>
     .catch(console.error)
     .finally(() => paths.forEach((path) => void pollWork(work, path)));
 
-export const watchAnalysis = (path: string) => void pollWork('analysis', path);
-
 export const prepareReverse = (paths: Array<string>) => void startWork('reversed', paths);
 
 export const reversedPaths = (project: VideoProject) =>
@@ -219,17 +217,96 @@ export const reversedPaths = (project: VideoProject) =>
     ),
   ].sort();
 
-const stabilizedPaths = (project: VideoProject) => [
-  ...new Set(
-    allTimelines(project)
-      .flatMap((timeline) => timeline.videoTracks)
-      .flatMap((track) => track.items)
-      .flatMap((item) => {
-        const media = item.type === 'clip' && item.stabilize ? mediaOf(project, item.media) : null;
-        return media?.kind === 'video' ? [media.path] : [];
-      }),
-  ),
-];
+interface StabilizeRequest {
+  path: string;
+  ranges: Array<[number, number]>;
+}
+
+export const stabilizeRequests = (project: VideoProject): Array<StabilizeRequest> => {
+  const ranges = new Map<string, Array<[number, number]>>();
+  allTimelines(project)
+    .flatMap((timeline) => timeline.videoTracks)
+    .flatMap((track) => track.items)
+    .forEach((item) => {
+      if (item.type !== 'clip' || item.freeze || !((item.stabilize?.strength ?? 0) > 0)) return;
+      const media = mediaOf(project, item.media);
+      if (media?.kind !== 'video') return;
+      const span = sourceLength(item, project.settings.fps);
+      const low = item.reverse ? item.sourceIn - span : item.sourceIn;
+      const range: [number, number] = [ticksToSeconds(low), ticksToSeconds(low + span)];
+      ranges.set(media.path, [...(ranges.get(media.path) ?? []), range]);
+    });
+  return [...ranges].map(([path, list]) => ({ path, ranges: list }));
+};
+
+const analyze = (requests: Array<StabilizeRequest>, retry: boolean, exclusive: boolean) =>
+  invoke<Record<string, AnalysisState>>(Invokes.VideoStabilize, { requests, retry, exclusive });
+
+const projectRequests = () => {
+  const { project, session } = getVideo();
+  return project && session?.kind === 'project' ? stabilizeRequests(project) : [];
+};
+
+let analysisSync: Promise<void> | null = null;
+let analysisAgain = false;
+let analysisRetry = false;
+let analysisKey: string | null = null;
+
+const syncAnalysis = (retry = false) => {
+  analysisRetry ||= retry;
+  analysisAgain = true;
+  analysisSync ??= (async () => {
+    try {
+      while (analysisAgain) {
+        analysisAgain = false;
+        const retrying = analysisRetry;
+        analysisRetry = false;
+        const states = await analyze(projectRequests(), retrying, true);
+        const before = useVideoMotion.getState().analysis;
+        setMotion({ analysis: states });
+        const finished = Object.entries(states).some(
+          ([path, state]) => state.state === 'ready' && before[path]?.state !== 'ready',
+        );
+        if (finished) void requestProgramFrame();
+        if (Object.values(states).some((state) => state.state === 'running')) {
+          analysisAgain = true;
+          await new Promise((resolve) => setTimeout(resolve, STATUS_POLL_MS));
+        }
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      analysisSync = null;
+    }
+  })();
+  return analysisSync;
+};
+
+export const followAnalysis = () => {
+  const key = JSON.stringify(projectRequests());
+  if (key === analysisKey) return;
+  analysisKey = key;
+  void syncAnalysis();
+};
+
+export const awaitAnalysis = async (
+  project: VideoProject,
+  onProgress: (fraction: number) => void,
+  cancelled: () => boolean,
+) => {
+  const requests = stabilizeRequests(project);
+  while (requests.length > 0 && !cancelled()) {
+    const states = Object.values(await analyze(requests, false, false));
+    if (states.some((state) => state.state === 'failed')) throw new Error(i18n.t('video.motion.analysisFailed'));
+    if (!states.some((state) => state.state === 'running')) return;
+    const done = states.reduce(
+      (sum, state) => sum + (state.state === 'running' ? state.progress : state.state === 'ready' ? 1 : 0),
+      0,
+    );
+    onProgress(done / states.length);
+    await new Promise((resolve) => setTimeout(resolve, STATUS_POLL_MS));
+  }
+};
 
 export type VideoCachePart = 'proxies' | 'reversed' | 'analysis' | 'timelapses';
 
@@ -242,8 +319,7 @@ export const restoreAfterCacheClear = (part: VideoCachePart) => {
   if (part === 'analysis') {
     useVideoMotion.setState(({ aiEpoch }) => ({ analysis: {}, aiEpoch: aiEpoch + 1 }));
     void requestProgramFrame();
-    const paths = project ? stabilizedPaths(project) : [];
-    if (paths.length > 0) void startWork('analysis', paths);
+    void syncAnalysis();
   }
   if (part === 'timelapses') restoreTimelapses();
 };
@@ -255,9 +331,9 @@ export const setStabilizeLevel = (clipId: string, path: string, level: Stabilize
       stabilize: level === 'off' ? null : { strength: STRENGTHS[level] },
     })),
   );
-  if (level === 'off') return;
-  setWorkState('analysis', path, { state: 'running', progress: 0 });
-  void startWork('analysis', [path]);
+  analysisKey = JSON.stringify(projectRequests());
+  if (level !== 'off') setWorkState('analysis', path, { state: 'running', progress: 0 });
+  void syncAnalysis(level !== 'off');
 };
 
 export const setClipReversed = (clipId: string, path: string, reverse: boolean) => {

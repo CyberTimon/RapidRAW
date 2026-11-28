@@ -849,7 +849,6 @@ pub fn run() {
             video::proxy::video_create_proxies,
             video::proxy::video_clear_cache,
             video::stabilization::video_stabilize,
-            video::stabilization::video_stabilize_status,
             video::reframe::video_reframe_analyze,
             video::reframe::video_reframe_status,
             video::reframe::video_reframe_path,

@@ -138,10 +138,7 @@ fn field(
         enc,
         "fl_front",
         Params {
-            values: [
-                [scale, FRONT_REACH * longest, 0.0, response],
-                [0.0; 4],
-            ],
+            values: [[scale, FRONT_REACH * longest, 0.0, response], [0.0; 4]],
             modes,
             steady,
             ..Params::new(base)

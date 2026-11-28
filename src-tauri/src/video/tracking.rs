@@ -658,6 +658,7 @@ pub fn track_region(
             },
             from as f64 / info.fps,
             Some(count as u64),
+            false,
         )
     };
     let mut run = Run {
@@ -747,8 +748,14 @@ pub async fn video_track_corners(path: String, time: f64) -> Result<Vec<[f32; 2]
             return Err("Only video clips can be tracked".to_string());
         }
         let index = shown_frame(time, 1.0 / info.fps, info.fps);
-        let mut video =
-            GrayVideo::open(&source, &info, PLANE_SIDE, index as f64 / info.fps, Some(1))?;
+        let mut video = GrayVideo::open(
+            &source,
+            &info,
+            PLANE_SIDE,
+            index as f64 / info.fps,
+            Some(1),
+            false,
+        )?;
         let frame = video
             .next_frame()
             .ok_or_else(|| "Could not read the frame".to_string())?;

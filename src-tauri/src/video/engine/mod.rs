@@ -53,7 +53,7 @@ use decode::{
     StreamRequest,
 };
 use flow::{FlowCache, Interpolation};
-use look::{Look, LookTarget, MaskCache, has_cutout, render_look};
+use look::{FrameView, Look, LookTarget, MaskCache, has_cutout, has_grain, render_look};
 use motion::{MotionSpan, MotionState};
 use shutter::{ShutterInput, Steady};
 use titles::TitleStore;
@@ -1037,7 +1037,7 @@ pub struct Engine {
     plans: HashMap<String, (u64, Arc<FramePlan>)>,
     pictures: HashMap<String, (u64, f64)>,
     renders: u64,
-    analyses: HashMap<PathBuf, (Instant, Option<Arc<MotionAnalysis>>)>,
+    analyses: HashMap<PathBuf, (u64, Instant, Option<Arc<MotionAnalysis>>)>,
     stabilizations: HashMap<String, (u64, Option<Arc<ClipStabilization>>)>,
     flows: HashMap<String, FlowCache>,
     missing_maps: Vec<crate::video::ai_maps::Block>,
@@ -1335,16 +1335,20 @@ impl Engine {
         offsets
     }
 
-    fn analysis(&mut self, source: &Path) -> Option<Arc<MotionAnalysis>> {
-        if let Some((loaded, analysis)) = self.analyses.get(source)
+    fn analysis(&mut self, source: &Path) -> Option<(u64, Arc<MotionAnalysis>)> {
+        let revision = stabilization::revision();
+        if let Some((seen, loaded, analysis)) = self.analyses.get(source)
+            && *seen == revision
             && (analysis.is_some() || loaded.elapsed() < ANALYSIS_RETRY)
         {
-            return analysis.clone();
+            return analysis.clone().map(|analysis| (revision, analysis));
         }
         let analysis = stabilization::load_analysis(&self.app, source).map(Arc::new);
-        self.analyses
-            .insert(source.to_path_buf(), (Instant::now(), analysis.clone()));
-        analysis
+        self.analyses.insert(
+            source.to_path_buf(),
+            (revision, Instant::now(), analysis.clone()),
+        );
+        analysis.map(|analysis| (revision, analysis))
     }
 
     fn stabilization(
@@ -1358,14 +1362,14 @@ impl Engine {
         if strength <= 0.0 {
             return None;
         }
-        let analysis = self.analysis(source)?;
+        let (revision, analysis) = self.analysis(source)?;
         let key = hash_of((
             source,
             strength.to_bits(),
             range.0.to_bits(),
             range.1.to_bits(),
             aspect.to_bits(),
-            analysis.motions.len(),
+            revision,
         ));
         if let Some((cached, result)) = self.stabilizations.get(&clip.id)
             && *cached == key
@@ -2225,19 +2229,28 @@ impl Engine {
         let Some(source_slot) = source_slot.filter(|_| !self.decoders.warming()) else {
             return Ok(None);
         };
+        let correction = correction.and_then(|correction| {
+            Self::framing(&basis, source_time, clip.cell_aspect)
+                .correction(&stabilizing(&correction, full))
+        });
+        let view = FrameView {
+            correction,
+            cell_aspect: clip.cell_aspect,
+        };
         let layer_key = hash_of((
             &clip.id,
             source_key,
             media.log,
             look.as_ref().map(|look| look.hash),
             look.as_ref()
-                .filter(|look| look::is_animated(&look.json))
+                .filter(|look| look::is_animated(&look.json) || has_grain(&look.json))
                 .map(|_| timeline_frame),
             source_slot.size,
             frame.output_space.map(|space| space as u32),
             frame.precision,
             frame.preview,
             crate::video::ai_frames::revision(),
+            view.key(),
         ));
         let layer_key = match &shutter_input {
             Some(input) => hash_of((
@@ -2340,6 +2353,8 @@ impl Engine {
                         follows: &[],
                         stamps: kind == MediaKind::Video,
                         footage: kind != MediaKind::Image || reference.is_some(),
+                        view,
+                        grain_frame: timeline_frame,
                     },
                     look.as_deref().unwrap_or(&neutral_look),
                     options,
@@ -2371,10 +2386,6 @@ impl Engine {
                 slot
             }
         };
-        let correction = correction.and_then(|correction| {
-            Self::framing(&basis, source_time, clip.cell_aspect)
-                .correction(&stabilizing(&correction, full))
-        });
         let graded = match cell_crop(graded.size, clip.cell_aspect) {
             Some((origin, size)) => compute::encode(&self.context, |enc| {
                 compose::crop(enc, &graded, origin, size).detach()
@@ -2879,6 +2890,8 @@ impl Engine {
                                     follows: &follows,
                                     stamps: false,
                                     footage: true,
+                                    view: FrameView::default(),
+                                    grain_frame: project.frame_of(ticks),
                                 },
                                 look,
                                 options,

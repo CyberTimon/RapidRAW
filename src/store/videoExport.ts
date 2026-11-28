@@ -48,6 +48,7 @@ import { debouncedSave, useEditorStore } from './useEditorStore';
 import { useSettingsStore } from './useSettingsStore';
 import { chooseSavePath, ensureMedia, fileStem, folderOf, getVideo, joinPath, readSidecarLook } from './useVideoStore';
 import { VideoTaskHandle, startVideoTask } from './videoJobs';
+import { awaitAnalysis } from './videoMotion';
 import { CLIP_LOOK, pause, playbackProject } from './videoPlayback';
 import { ensureTitleRasters, viewRequest } from './videoView';
 import { rootProject } from '../utils/video/nesting';
@@ -55,7 +56,7 @@ import { withRevision } from '../utils/video/revisions';
 import { prepareImmichExport } from '../utils/immichApi';
 
 export type VideoExportStatus = 'idle' | 'exporting' | 'cancelling' | 'success' | 'error' | 'cancelled';
-export type VideoExportStage = 'encoding' | 'measuring' | 'uploading';
+export type VideoExportStage = 'analyzing' | 'encoding' | 'measuring' | 'uploading';
 export type VideoExportTarget = { kind: 'project' } | { kind: 'videos'; paths: Array<string> };
 
 export interface VideoOutputOptions {
@@ -440,10 +441,13 @@ const failureOf = (error: unknown): VideoExportError => {
 };
 
 const STAGE_TASKS: Record<VideoExportStage, string> = {
+  analyzing: 'stabilize',
   encoding: 'export',
   measuring: 'loudness',
   uploading: 'upload',
 };
+
+const ANALYSIS_STEPS = 1000;
 
 let cancelRequested = false;
 let resetTimer: ReturnType<typeof setTimeout> | undefined;
@@ -533,6 +537,16 @@ const runQueue = async (jobs: Array<ExportJob>, uploads: boolean) => {
     try {
       const project = await job.build(settings);
       if (cancelRequested) break;
+      await awaitAnalysis(
+        project,
+        (fraction) => {
+          setExport({ stage: 'analyzing', frame: Math.round(fraction * ANALYSIS_STEPS), frames: ANALYSIS_STEPS });
+          task.update({ kind: STAGE_TASKS.analyzing, progress: (index + fraction) / jobs.length });
+        },
+        () => cancelRequested,
+      );
+      if (cancelRequested) break;
+      setExport({ stage: 'encoding', frame: 0, frames: 0 });
       const output = await renderVideo(project, job, settings, (fraction, stage) =>
         task.update({ kind: STAGE_TASKS[stage], progress: (index + fraction) / jobs.length }),
       );

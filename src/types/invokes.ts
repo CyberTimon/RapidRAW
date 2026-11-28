@@ -154,7 +154,6 @@ export enum Invokes {
   VideoSeek = 'video_seek',
   VideoSpeechModelReady = 'video_speech_model_ready',
   VideoStabilize = 'video_stabilize',
-  VideoStabilizeStatus = 'video_stabilize_status',
   VideoReframeAnalyze = 'video_reframe_analyze',
   VideoReframePath = 'video_reframe_path',
   VideoReframeStatus = 'video_reframe_status',

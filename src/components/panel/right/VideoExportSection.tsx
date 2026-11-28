@@ -679,13 +679,15 @@ export default function VideoExportSection({
           icon={Clapperboard}
           label={count > 1 ? t('video.export.buttonMultiple', { count }) : t('video.export.button')}
           progressLabel={
-            stage === 'measuring'
-              ? t('video.export.measuring', { percent })
-              : stage === 'uploading'
-                ? t('video.export.uploading', { percent })
-                : total > 1
-                  ? t('video.export.progressBatch', { current: current + 1, total, percent })
-                  : t('video.export.progress', { percent })
+            stage === 'analyzing'
+              ? t('video.motion.analyzing', { percent })
+              : stage === 'measuring'
+                ? t('video.export.measuring', { percent })
+                : stage === 'uploading'
+                  ? t('video.export.uploading', { percent })
+                  : total > 1
+                    ? t('video.export.progressBatch', { current: current + 1, total, percent })
+                    : t('video.export.progress', { percent })
           }
           onExport={() => void handleExport()}
           onCancel={cancelVideoExport}
