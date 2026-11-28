@@ -2,8 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
-import { Option as AppOption, OPTION_SEPARATOR } from '../components/ui/AppProperties';
+import { Option as AppOption, OPTION_SEPARATOR } from '../types/ui';
 import clsx from 'clsx';
+import Shortcut from '../components/ui/Shortcut';
+import { useShortcut } from '../hooks/useShortcuts';
 
 interface ContextMenuProviderProps {
   children: any;
@@ -18,7 +20,38 @@ interface MenuItemProps {
   hideContextMenu(): void;
   path: number[];
   option: Option;
+  iconSlot: boolean;
 }
+
+const hasIcons = (options: Array<Option>) => options.some((option) => option.icon);
+
+const customOf = (options: Array<Option>) => (options.length === 1 && options[0].customComponent ? options[0] : null);
+
+const MENU_GAP = 4;
+const VIEWPORT_MARGIN = 10;
+
+export type MenuPlacement = 'below-start' | 'above-center';
+
+interface MenuAnchor {
+  rect: DOMRect;
+  placement: MenuPlacement;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
+
+const anchoredPosition = ({ rect, placement }: MenuAnchor, width: number, height: number) => {
+  const below = rect.bottom + MENU_GAP;
+  const above = rect.top - height - MENU_GAP;
+  const fitsBelow = below + height <= window.innerHeight - VIEWPORT_MARGIN;
+  const fitsAbove = above >= VIEWPORT_MARGIN;
+  const onTop = placement === 'above-center' ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove;
+  const left = placement === 'above-center' ? rect.left + rect.width / 2 - width / 2 : rect.left;
+  return {
+    left: clamp(left, VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN),
+    top: onTop ? above : below,
+    origin: `${placement === 'above-center' ? 'center' : 'left'} ${onTop ? 'bottom' : 'top'}`,
+  };
+};
 
 interface SubMenuProps {
   cancelCloseSubmenu(): void;
@@ -41,7 +74,7 @@ function SubMenu({ cancelCloseSubmenu, closeSubmenu, hideContextMenu, options, p
   const [safeAreaPath, setSafeAreaPath] = useState<string | null>(null);
   const [menuHeight, setMenuHeight] = useState(0);
 
-  const customOption = options.length === 1 && options[0].customComponent ? options[0] : null;
+  const customOption = customOf(options);
   const CustomComponent = customOption?.customComponent;
   const isInteractiveSubmenu = Boolean(customOption);
 
@@ -86,7 +119,7 @@ function SubMenu({ cancelCloseSubmenu, closeSubmenu, hideContextMenu, options, p
       setStyle({ top: `${top}px`, left: `${left}px`, opacity: 1 });
 
       const isRightSide = left >= parentRect.right - 10;
-      let path = '';
+      let path: string;
 
       if (isRightSide) {
         path = `
@@ -108,6 +141,8 @@ function SubMenu({ cancelCloseSubmenu, closeSubmenu, hideContextMenu, options, p
       setSafeAreaPath(path);
     }
   }, [parentRef, options, menuHeight]);
+
+  const iconSlot = hasIcons(options);
 
   const menuMarkup = (
     <>
@@ -142,14 +177,23 @@ function SubMenu({ cancelCloseSubmenu, closeSubmenu, hideContextMenu, options, p
         transition={{ duration: 0.1, ease: 'easeOut' }}
       >
         <div
-          className={clsx('backdrop-blur-md rounded-lg shadow-xl', !CustomComponent && 'bg-surface/95 p-2 w-56')}
+          className={clsx(
+            'backdrop-blur-md rounded-lg shadow-xl',
+            !CustomComponent && 'bg-surface/95 p-2 w-max min-w-56 max-w-72',
+          )}
           role="menu"
         >
           {CustomComponent && customOption ? (
             <CustomComponent {...customOption.customProps} hideContextMenu={hideContextMenu} />
           ) : (
             options.map((option: any, index: number) => (
-              <MenuItem hideContextMenu={hideContextMenu} key={index} option={option} path={[...parentPath, index]} />
+              <MenuItem
+                hideContextMenu={hideContextMenu}
+                key={index}
+                option={option}
+                path={[...parentPath, index]}
+                iconSlot={iconSlot}
+              />
             ))
           )}
         </div>
@@ -160,11 +204,12 @@ function SubMenu({ cancelCloseSubmenu, closeSubmenu, hideContextMenu, options, p
   return createPortal(menuMarkup, document.body);
 }
 
-function MenuItem({ option, path, hideContextMenu }: MenuItemProps) {
+function MenuItem({ option, path, hideContextMenu, iconSlot }: MenuItemProps) {
   const { activeSubmenu, openSubmenu, closeSubmenu, cancelCloseSubmenu } = useContextMenu();
   const itemRef = useRef(null);
   const hoverTimeoutRef = useRef<any>(null);
   const hasInteractiveSubmenu = Boolean(option.submenu?.length === 1 && option.submenu[0].customComponent);
+  const shortcut = useShortcut(option.submenu ? null : option.shortcut);
 
   const isSubmenuOpen =
     option.submenu &&
@@ -233,13 +278,16 @@ function MenuItem({ option, path, hideContextMenu }: MenuItemProps) {
         }}
         ref={itemRef}
         role="menuitem"
+        aria-keyshortcuts={shortcut['aria-keyshortcuts']}
+        data-tooltip={option.tooltip}
       >
         <div className="flex items-center gap-3">
           {option.color && <div className="w-3 h-3 rounded-full" style={{ backgroundColor: option.color }}></div>}
-          {option.icon && <option.icon size={16} />}
+          {option.icon ? <option.icon size={16} /> : iconSlot && !option.color && <span className="w-4 shrink-0" />}
           <span>{option.label}</span>
         </div>
-        {option.submenu && <ChevronRight size={16} />}
+        <Shortcut keys={shortcut['data-shortcut']} className="ms-3" />
+        {option.submenu && <ChevronRight className="shrink-0" size={16} />}
       </button>
 
       <AnimatePresence>
@@ -260,7 +308,24 @@ function MenuItem({ option, path, hideContextMenu }: MenuItemProps) {
 
 function ContextMenu() {
   const { menuState, hideContextMenu, menuRef, menuId } = useContextMenu();
-  const { isVisible, x, y, options } = menuState;
+  const { isVisible, x, y, options, anchor } = menuState;
+  const iconSlot = hasIcons(options);
+  const customOption = customOf(options);
+  const CustomComponent = customOption?.customComponent;
+  const [anchored, setAnchored] = useState<{ id: number; left: number; top: number; origin: string } | null>(null);
+
+  useLayoutEffect(() => {
+    const element = menuRef.current;
+    if (!isVisible || !anchor || !element) return;
+    setAnchored({ id: menuId, ...anchoredPosition(anchor, element.offsetWidth, element.offsetHeight) });
+  }, [isVisible, anchor, menuId, menuRef]);
+
+  const placed = anchor && anchored?.id === menuId ? anchored : null;
+  const style = anchor
+    ? placed
+      ? { top: placed.top, left: placed.left, transformOrigin: placed.origin }
+      : { top: 0, left: 0, visibility: 'hidden' as const }
+    : { top: y, left: x };
 
   return (
     <AnimatePresence>
@@ -273,13 +338,29 @@ function ContextMenu() {
           key={menuId}
           onContextMenu={(e: any) => e.preventDefault()}
           ref={menuRef}
-          style={{ top: y, left: x }}
+          style={style}
           transition={{ duration: 0.1, ease: 'easeOut' }}
         >
-          <div className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-2 w-64" role="menu">
-            {options.map((option: any, index: number) => (
-              <MenuItem hideContextMenu={hideContextMenu} key={index} option={option} path={[index]} />
-            ))}
+          <div
+            className={clsx(
+              'backdrop-blur-md rounded-lg shadow-xl',
+              !CustomComponent && 'bg-surface/95 p-2 w-max min-w-64 max-w-80',
+            )}
+            role="menu"
+          >
+            {CustomComponent && customOption ? (
+              <CustomComponent {...customOption.customProps} hideContextMenu={hideContextMenu} />
+            ) : (
+              options.map((option: any, index: number) => (
+                <MenuItem
+                  hideContextMenu={hideContextMenu}
+                  key={index}
+                  option={option}
+                  path={[index]}
+                  iconSlot={iconSlot}
+                />
+              ))
+            )}
           </div>
         </motion.div>
       )}
@@ -295,13 +376,19 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
   const submenuTimeoutRef = useRef<any>(null);
 
   const showContextMenu = useCallback((x: number, y: number, options: Array<Option>) => {
-    const menuWidth = 256;
+    const menuWidth = 320;
     const menuHeight =
       options.reduce((acc: number, opt: Option) => acc + (opt.type === OPTION_SEPARATOR ? 9 : 40), 0) + 16;
     const adjustedX = x + menuWidth > window.innerWidth ? window.innerWidth - menuWidth - 10 : x;
     const adjustedY = y + menuHeight > window.innerHeight ? window.innerHeight - menuHeight - 10 : y;
 
     setMenuState({ isVisible: true, x: adjustedX, y: adjustedY, options });
+    setMenuId((id) => id + 1);
+    setActiveSubmenu(null);
+  }, []);
+
+  const showMenuAt = useCallback((rect: DOMRect, options: Array<Option>, placement: MenuPlacement = 'below-start') => {
+    setMenuState({ isVisible: true, x: 0, y: 0, options, anchor: { rect, placement } });
     setMenuId((id) => id + 1);
     setActiveSubmenu(null);
   }, []);
@@ -349,6 +436,8 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
         hideContextMenu();
       }
     };
@@ -376,6 +465,7 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
     menuState,
     openSubmenu,
     showContextMenu,
+    showMenuAt,
   };
 
   return (

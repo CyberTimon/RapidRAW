@@ -6,9 +6,9 @@ import {
   SortCriteria,
   SortDirection,
   AlbumItem,
-} from '../components/ui/AppProperties';
+  ColumnWidths,
+} from '../types/library';
 import { Adjustments, INITIAL_ADJUSTMENTS } from '../utils/adjustments';
-import { ColumnWidths } from '../components/panel/MainLibrary';
 
 export interface NavHistoryItem {
   type: 'folder' | 'album';
@@ -39,6 +39,7 @@ interface LibraryState {
   // Images & Selection
   imageList: Array<ImageFile>;
   imageRatings: Record<string, number>;
+  exifByPath: Record<string, Record<string, string>>;
   multiSelectedPaths: Array<string>;
   selectionAnchorPath: string | null;
   libraryActivePath: string | null;
@@ -54,6 +55,7 @@ interface LibraryState {
   isViewLoading: boolean;
   libraryScrollTop: number;
   listColumnWidths: ColumnWidths;
+  libraryGridRows: Array<Array<{ path: string; center: number }>>;
 
   // Navigation History
   navHistory: NavHistoryItem[];
@@ -81,6 +83,7 @@ export const useLibraryStore = create<LibraryState>((set) => ({
 
   imageList: [],
   imageRatings: {},
+  exifByPath: {},
   multiSelectedPaths: [],
   selectionAnchorPath: null,
   libraryActivePath: null,
@@ -93,6 +96,7 @@ export const useLibraryStore = create<LibraryState>((set) => ({
   isTreeLoading: false,
   isViewLoading: false,
   libraryScrollTop: 0,
+  libraryGridRows: [],
   listColumnWidths: {
     thumbnail: 4,
     name: 20,
@@ -140,3 +144,8 @@ export const useLibraryStore = create<LibraryState>((set) => ({
       return { navHistory: newHistory, navIndex: newHistory.length - 1 };
     }),
 }));
+
+export const selectionWith = (path: string) => {
+  const { multiSelectedPaths } = useLibraryStore.getState();
+  return multiSelectedPaths.includes(path) ? multiSelectedPaths : [path];
+};

@@ -1,5 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { platform } from '@tauri-apps/plugin-os';
+import { formatKeyCode } from '../utils/keyboardUtils';
 
 import en from './locales/en.json';
 import de from './locales/de.json';
@@ -13,8 +15,20 @@ import pt from './locales/pt.json';
 import ja from './locales/ja.json';
 import ko from './locales/ko.json';
 import ru from './locales/ru.json';
+import uk from './locales/uk.json';
 import ca from './locales/ca.json';
 import nl from './locales/nl.json';
+import cs from './locales/cs.json';
+import lt from './locales/lt.json';
+import sv from './locales/sv.json';
+
+const osPlatform = (() => {
+  try {
+    return platform();
+  } catch (_error) {
+    return '';
+  }
+})();
 
 i18n.use(initReactI18next).init({
   resources: {
@@ -30,13 +44,18 @@ i18n.use(initReactI18next).init({
     ja: { translation: ja },
     ko: { translation: ko },
     ru: { translation: ru },
+    uk: { translation: uk },
     ca: { translation: ca },
     nl: { translation: nl },
+    cs: { translation: cs },
+    lt: { translation: lt },
+    sv: { translation: sv },
   },
   lng: 'en',
   fallbackLng: 'en',
   returnEmptyString: false,
   interpolation: {
     escapeValue: false,
+    defaultVariables: { alt: formatKeyCode('alt', osPlatform) },
   },
 });

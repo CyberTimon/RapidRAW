@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Ban,
+  Clapperboard,
   Flag,
   Image as ImageIcon,
   Folder,
@@ -9,19 +10,30 @@ import {
   SlidersHorizontal,
   CloudOff,
   Layers,
+  Loader2,
+  Pause,
+  Video,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useDraggable } from '@dnd-kit/core';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
-import FlagBadges from '../../ui/FlagBadges';
-import { ThumbnailAspectRatio, ImageFile, ImageFlag, ExifOverlay } from '../../ui/AppProperties';
+import FlagBadges from './FlagBadges';
+import { ThumbnailAspectRatio, ExifOverlay } from '../../../types/settings';
+import { ImageFile, ImageFlag, ColumnWidths } from '../../../types/library';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights, TEXT_COLOR_KEYS } from '../../../types/typography';
-import { ColumnWidths } from '../MainLibrary';
+import { formatFocalLength } from '../../../utils/exif';
 import { useProcessStore } from '../../../store/useProcessStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
+import { useLibraryStore } from '../../../store/useLibraryStore';
+import { libraryName } from '../../../store/videoIntegration';
+import { isImmichAlbumId } from '../../../utils/immichApi';
 import { IconAperture, IconFocalLength, IconIso, IconShutter } from '../editor/ExifIcons';
+import { useCtrlClickMenuGuard } from '../../../hooks/useCtrlClickMenuGuard';
+
+const LIST_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+const LIST_TIME_FORMAT = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
 
 interface ImageLayer {
   id: string;
@@ -36,6 +48,7 @@ const ThumbnailComponent = ({
   onContextMenu,
   onImageClick,
   onImageDoubleClick,
+  selectionModeActive,
   onLoad,
   path,
   rating,
@@ -43,13 +56,34 @@ const ThumbnailComponent = ({
   tags,
   aspectRatio: thumbnailAspectRatio,
   isEdited,
-  exif,
   isCloudPlaceholder,
+  isVideo,
+  isVideoProject,
   groupBadgeLabel,
   onAspectRatioLoaded,
+  showFileInfo = true,
 }: any) => {
   const { t } = useTranslation();
   const data = useProcessStore((s) => s.thumbnails[path]);
+  const exif = useLibraryStore((s) => s.exifByPath[path]);
+  const handleClick = (e: React.MouseEvent) => {
+    if (selectionModeActive) {
+      const state = useLibraryStore.getState();
+      const newSet = new Set(state.multiSelectedPaths);
+      if (newSet.has(path)) newSet.delete(path);
+      else newSet.add(path);
+      const newArr = Array.from(newSet);
+      state.setLibrary({ multiSelectedPaths: newArr });
+    } else {
+      onImageClick(path, e);
+    }
+  };
+  const ctrlClickMenuGuard = useCtrlClickMenuGuard(handleClick);
+  const isAiPending = useProcessStore((s) => !!s.aiPendingPaths[path]);
+  const isAiPaused = useProcessStore((s) => s.aiJobs.paused);
+  const cloudTooltip = useLibraryStore((s) =>
+    isImmichAlbumId(s.activeAlbumId) ? 'library.items.immichPlaceholder' : 'library.items.cloudPlaceholder',
+  );
   const exifOverlay = useSettingsStore((s) => s.appSettings?.exifOverlay || ExifOverlay.Off);
   const displayEditIcon = useSettingsStore((s) => s.appSettings?.displayEditIcon ?? true);
   const showEditIcon = isEdited && displayEditIcon;
@@ -76,14 +110,8 @@ const ThumbnailComponent = ({
     data: { type: 'library-image', path },
   });
 
-  const { baseName, isVirtualCopy } = useMemo(() => {
-    const fullFileName = path.split(/[\\/]/).pop() || '';
-    const parts = fullFileName.split('?vc=');
-    return {
-      baseName: parts[0],
-      isVirtualCopy: parts.length > 1,
-    };
-  }, [path]);
+  const baseName = useMemo(() => libraryName(path), [path]);
+  const isVirtualCopy = path.includes('?vc=');
 
   const { shutter, fNumber, iso, focal } = useMemo(() => {
     const e = exif || {};
@@ -96,6 +124,7 @@ const ThumbnailComponent = ({
       focal: e.FocalLengthIn35mmFilm || e.FocalLength || '',
     };
   }, [exif]);
+  const hidesExif = (isVideo || isVideoProject) && !shutter && !fNumber && !iso && !focal;
 
   useEffect(() => {
     if (data) {
@@ -166,7 +195,8 @@ const ThumbnailComponent = ({
   const isRejected = flag === ImageFlag.Reject;
   const hasRating = rating > 0 && !isRejected;
   const hasGroupBadge = !!groupBadgeLabel;
-  const hasAnyOverlay = hasEditIcon || hasColorLabel || hasRating || !!flag || hasGroupBadge;
+  const hasOtherBadge = hasEditIcon || hasColorLabel || hasRating || !!flag || hasGroupBadge;
+  const hasAnyOverlay = hasOtherBadge || isAiPending;
 
   return (
     <div
@@ -178,13 +208,34 @@ const ThumbnailComponent = ({
         isDragging && 'opacity-50 ring-2 ring-accent z-50',
       )}
       data-bench-id="thumbnail"
+      {...ctrlClickMenuGuard}
       onClick={(e: any) => {
         e.stopPropagation();
-        onImageClick(path, e);
+        handleClick(e);
       }}
       onContextMenu={(e: any) => onContextMenu(e, path)}
       onDoubleClick={() => onImageDoubleClick(path)}
     >
+      {selectionModeActive && (
+        <div
+          className={clsx(
+            'absolute top-2 left-2 z-20 w-6 h-6 rounded-full border-2 flex items-center justify-center pointer-events-none',
+            isSelected ? 'bg-accent border-white' : 'bg-black/40 border-white/60',
+          )}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={clsx('w-4 h-4', isSelected ? 'block text-button-text' : 'hidden')}
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
+      )}
       <div
         className={clsx(
           'relative w-full flex-1 min-h-0 z-0 bg-surface transition-opacity duration-200',
@@ -233,20 +284,37 @@ const ThumbnailComponent = ({
           (isCloudPlaceholder ? (
             <div
               className="absolute inset-0 w-full h-full flex items-center justify-center bg-surface"
-              data-tooltip={t('library.items.cloudPlaceholder')}
+              data-tooltip={t(cloudTooltip)}
             >
               <CloudOff className="text-text-secondary" />
             </div>
           ) : (
             <div className="absolute inset-0 w-full h-full flex items-center justify-center bg-surface">
-              <ImageIcon className="text-text-secondary animate-pulse" />
+              {isVideoProject ? (
+                <Clapperboard className="text-text-secondary" />
+              ) : (
+                <ImageIcon className="text-text-secondary animate-pulse" />
+              )}
             </div>
           ))}
 
+        {(isVideo || isVideoProject) && layers.length > 0 && (
+          <div className="absolute top-1.5 left-1.5 z-10 rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md pointer-events-none">
+            {isVideoProject ? (
+              <Clapperboard size={12} className="text-white" />
+            ) : (
+              <Video size={12} className="text-white" />
+            )}
+          </div>
+        )}
+
         {isCloudPlaceholder && layers.length > 0 && (
           <div
-            className="absolute top-1.5 left-1.5 z-10 rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md pointer-events-none"
-            data-tooltip={t('library.items.cloudPlaceholder')}
+            className={clsx(
+              'absolute top-1.5 z-10 rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md pointer-events-none',
+              isVideo || isVideoProject ? 'left-7.5' : 'left-1.5',
+            )}
+            data-tooltip={t(cloudTooltip)}
           >
             <CloudOff size={12} className="text-white" />
           </div>
@@ -314,6 +382,21 @@ const ThumbnailComponent = ({
           >
             <Layers size={12} className="text-white" />
           </div>
+
+          <div
+            className={clsx(
+              'flex items-center shrink-0 transition-all duration-200 ease-out overflow-hidden',
+              isAiPending ? 'max-w-4 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
+              isAiPending && hasOtherBadge ? 'ml-1.5' : 'ml-0',
+            )}
+            data-tooltip={t(isAiPaused ? 'library.aiJobs.thumbnailPaused' : 'library.aiJobs.thumbnailPending')}
+          >
+            {isAiPaused ? (
+              <Pause size={12} className="text-white" />
+            ) : (
+              <Loader2 size={12} className="text-white animate-spin" />
+            )}
+          </div>
         </div>
       </div>
 
@@ -321,14 +404,14 @@ const ThumbnailComponent = ({
         className={clsx(
           'absolute bottom-0 left-0 right-0 h-16 transition-opacity duration-300 pointer-events-none z-10',
           'bg-linear-to-t from-black/70 to-transparent',
-          isAlways ? 'opacity-0' : isHover ? 'opacity-100 group-hover:opacity-0' : 'opacity-100',
+          !showFileInfo || isAlways ? 'opacity-0' : isHover ? 'opacity-100 group-hover:opacity-0' : 'opacity-100',
         )}
       />
 
       <div
         className={clsx(
           'w-full transition-[grid-template-rows] duration-300 ease-in-out grid shrink-0 z-0',
-          isAlways ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+          showFileInfo && isAlways ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
         )}
         aria-hidden="true"
       >
@@ -366,7 +449,7 @@ const ThumbnailComponent = ({
               <div className="flex items-center gap-1">
                 <IconFocalLength className="w-2.5 h-2.5" />
                 <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {focal ? (String(focal).endsWith('mm') ? focal : `${focal}mm`) : '-'}
+                  {formatFocalLength(focal) || '-'}
                 </Text>
               </div>
             </div>
@@ -377,11 +460,13 @@ const ThumbnailComponent = ({
       <div
         className={clsx(
           'absolute bottom-0 left-0 right-0 flex flex-col p-2 pb-1.5 transition-all duration-300 ease-in-out z-20',
-          isAlways
-            ? 'bg-surface border-t border-border-color/50 pointer-events-auto'
-            : isHover
-              ? 'bg-transparent group-hover:bg-surface/60 backdrop-blur-none group-hover:backdrop-blur-md border-t border-transparent group-hover:border-border-color/50 pointer-events-none group-hover:pointer-events-auto'
-              : 'bg-transparent border-t border-transparent pointer-events-none',
+          !showFileInfo
+            ? 'opacity-0 translate-y-2 bg-transparent border-t border-transparent pointer-events-none'
+            : isAlways
+              ? 'bg-surface border-t border-border-color/50 pointer-events-auto'
+              : isHover
+                ? 'bg-transparent group-hover:bg-surface/60 backdrop-blur-none group-hover:backdrop-blur-md border-t border-transparent group-hover:border-border-color/50 pointer-events-none group-hover:pointer-events-auto'
+                : 'bg-transparent border-t border-transparent pointer-events-none',
         )}
       >
         <div className="flex items-end justify-between shrink-0">
@@ -429,6 +514,7 @@ const ThumbnailComponent = ({
               className={clsx(
                 'pt-1.5 pb-0.5 flex flex-wrap items-center gap-x-2.5 shrink-0 transition-transform duration-300 ease-in-out',
                 isAlways ? 'translate-y-0' : isHover ? 'translate-y-3 group-hover:translate-y-0' : 'translate-y-3',
+                hidesExif && 'invisible',
               )}
             >
               <div
@@ -461,13 +547,28 @@ const ThumbnailComponent = ({
               >
                 <IconFocalLength className="w-2.5 h-2.5" />
                 <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {focal ? (String(focal).endsWith('mm') ? focal : `${focal}mm`) : '-'}
+                  {formatFocalLength(focal) || '-'}
                 </Text>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {isVirtualCopy && (
+        <Text
+          as="div"
+          variant={TextVariants.small}
+          weight={TextWeights.bold}
+          className={clsx(
+            'absolute bottom-1.5 right-1.5 z-20 px-1.5 py-0.5 rounded-full bg-black/30 text-white backdrop-blur-xs shadow-md transition-opacity duration-300',
+            showFileInfo ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto',
+          )}
+          data-tooltip={t('library.items.tooltipVirtualCopy')}
+        >
+          VC
+        </Text>
+      )}
 
       <div
         className={clsx('absolute inset-0 rounded-md pointer-events-none z-30 transition-all duration-150', ringClass)}
@@ -482,6 +583,7 @@ const ListItemComponent = ({
   onContextMenu,
   onImageClick,
   onImageDoubleClick,
+  selectionModeActive,
   onLoad,
   path,
   rating,
@@ -490,13 +592,29 @@ const ListItemComponent = ({
   modified,
   aspectRatio: thumbnailAspectRatio,
   columnWidths,
-  exif,
   isCloudPlaceholder,
   isPrevSelected,
   isNextSelected,
 }: any) => {
   const { t } = useTranslation();
   const data = useProcessStore((s) => s.thumbnails[path]);
+  const exif = useLibraryStore((s) => s.exifByPath[path]);
+  const handleClick = (e: React.MouseEvent) => {
+    if (selectionModeActive) {
+      const state = useLibraryStore.getState();
+      const newSet = new Set(state.multiSelectedPaths);
+      if (newSet.has(path)) newSet.delete(path);
+      else newSet.add(path);
+      const newArr = Array.from(newSet);
+      state.setLibrary({ multiSelectedPaths: newArr });
+    } else {
+      onImageClick(path, e);
+    }
+  };
+  const ctrlClickMenuGuard = useCtrlClickMenuGuard(handleClick);
+  const cloudTooltip = useLibraryStore((s) =>
+    isImmichAlbumId(s.activeAlbumId) ? 'library.items.immichPlaceholder' : 'library.items.cloudPlaceholder',
+  );
   const exifOverlay = useSettingsStore((s) => s.appSettings?.exifOverlay || ExifOverlay.Off);
 
   const [showPlaceholder, setShowPlaceholder] = useState(false);
@@ -521,14 +639,8 @@ const ListItemComponent = ({
     data: { type: 'library-image', path },
   });
 
-  const { baseName, isVirtualCopy } = useMemo(() => {
-    const fullFileName = path.split(/[\\/]/).pop() || '';
-    const parts = fullFileName.split('?vc=');
-    return {
-      baseName: parts[0],
-      isVirtualCopy: parts.length > 1,
-    };
-  }, [path]);
+  const baseName = useMemo(() => libraryName(path), [path]);
+  const isVirtualCopy = path.includes('?vc=');
 
   const { shutter, fNumber, iso, focal } = useMemo(() => {
     const e = exif || {};
@@ -607,10 +719,11 @@ const ListItemComponent = ({
   const isRejected = flag === ImageFlag.Reject;
 
   const dateObj = new Date(modified > 1e11 ? modified : modified * 1000);
-  const dateStr =
-    dateObj.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) +
-    ' ' +
-    dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const dateStr = Number.isNaN(dateObj.getTime())
+    ? dateObj.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) +
+      ' ' +
+      dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : LIST_DATE_FORMAT.format(dateObj) + ' ' + LIST_TIME_FORMAT.format(dateObj);
 
   let roundingClass = 'rounded-md';
   if (isSelected || isActive) {
@@ -638,13 +751,36 @@ const ListItemComponent = ({
       {...listeners}
       {...attributes}
       className={`flex items-center w-full h-full cursor-pointer transition-all duration-150 ${borderClass} ${roundingClass} ${stateClass} ${isDragging ? 'opacity-50 ring-2 ring-accent z-50' : ''}`}
+      {...ctrlClickMenuGuard}
       onClick={(e: any) => {
         e.stopPropagation();
-        onImageClick(path, e);
+        handleClick(e);
       }}
       onContextMenu={(e: any) => onContextMenu(e, path)}
       onDoubleClick={() => onImageDoubleClick(path)}
     >
+      {selectionModeActive && (
+        <div className="flex items-center justify-center w-8 h-full shrink-0">
+          <div
+            className={clsx(
+              'w-5 h-5 rounded-full border-2 flex items-center justify-center',
+              isSelected ? 'bg-accent border-white' : 'bg-black/20 border-white/60',
+            )}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={clsx('w-3 h-3', isSelected ? 'block text-button-text' : 'hidden')}
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+        </div>
+      )}
       <div
         style={{ width: getW('thumbnail') }}
         className="flex items-center justify-center p-1.5 h-full overflow-hidden"
@@ -684,7 +820,7 @@ const ListItemComponent = ({
             (isCloudPlaceholder ? (
               <div
                 className="absolute inset-0 w-full h-full flex items-center justify-center"
-                data-tooltip={t('library.items.cloudPlaceholder')}
+                data-tooltip={t(cloudTooltip)}
               >
                 <CloudOff size={14} className="text-text-secondary" />
               </div>
@@ -697,7 +833,7 @@ const ListItemComponent = ({
           {isCloudPlaceholder && layers.length > 0 && (
             <div
               className="absolute top-0.5 left-0.5 z-10 rounded-full h-3.5 w-3.5 flex items-center justify-center bg-black/40 pointer-events-none"
-              data-tooltip={t('library.items.cloudPlaceholder')}
+              data-tooltip={t(cloudTooltip)}
             >
               <CloudOff size={9} className="text-white" />
             </div>
@@ -787,7 +923,7 @@ const ListItemComponent = ({
           </div>
           <div style={{ width: getW('focal') }} className="flex items-center px-3 h-full overflow-hidden">
             <Text variant={TextVariants.small} color={TextColors.secondary} className="truncate">
-              {focal ? (String(focal).endsWith('mm') ? focal : `${focal}mm`) : ''}
+              {formatFocalLength(focal)}
             </Text>
           </div>
         </>
@@ -799,7 +935,7 @@ const ListItemComponent = ({
 export const Thumbnail = React.memo(ThumbnailComponent);
 const ListItem = React.memo(ListItemComponent);
 
-const RowComponent = ({
+export const Row = ({
   index,
   style,
   rows,
@@ -808,6 +944,7 @@ const RowComponent = ({
   onContextMenu,
   onImageClick,
   onImageDoubleClick,
+  selectionModeActive,
   thumbnailAspectRatio,
   onImageLoad,
   imageRatings,
@@ -822,6 +959,7 @@ const RowComponent = ({
   onToggleRecursiveFolder,
   groupBadgeInfo,
   onAspectRatioLoaded,
+  showFileInfo,
 }: any) => {
   const { t } = useTranslation();
   const row = rows[index];
@@ -832,18 +970,26 @@ const RowComponent = ({
     row.images.forEach((img: ImageFile) => {
       queueThumbnailRequest(img.path);
     });
+  }, [row, queueThumbnailRequest]);
 
-    const cloudPaths = row.images
-      .filter((img: ImageFile) => img.is_cloud_placeholder)
-      .map((img: ImageFile) => img.path);
-    if (cloudPaths.length === 0) return;
+  const cloudPathsKey =
+    row && row.type === 'images'
+      ? row.images
+          .filter((img: ImageFile) => img.is_cloud_placeholder)
+          .map((img: ImageFile) => img.path)
+          .join('\n')
+      : '';
+
+  useEffect(() => {
+    if (!cloudPathsKey) return;
+    const cloudPaths = cloudPathsKey.split('\n');
 
     const interval = setInterval(() => {
       cloudPaths.forEach((path: string) => queueThumbnailRequest(path));
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [row, queueThumbnailRequest]);
+  }, [cloudPathsKey, queueThumbnailRequest]);
 
   if (row.type === 'footer') return null;
   const shiftedStyle = {
@@ -946,12 +1092,12 @@ const RowComponent = ({
                 onContextMenu={onContextMenu}
                 onImageClick={onImageClick}
                 onImageDoubleClick={onImageDoubleClick}
+                selectionModeActive={selectionModeActive}
                 onLoad={onImageLoad}
                 path={imageFile.path}
                 rating={imageRatings?.[imageFile.path] || 0}
                 flag={imageFile.flag}
                 tags={imageFile.tags}
-                exif={imageFile.exif}
                 aspectRatio={thumbnailAspectRatio}
                 modified={imageFile.modified}
                 columnWidths={columnWidths}
@@ -966,17 +1112,20 @@ const RowComponent = ({
                 onContextMenu={onContextMenu}
                 onImageClick={onImageClick}
                 onImageDoubleClick={onImageDoubleClick}
+                selectionModeActive={selectionModeActive}
                 onLoad={onImageLoad}
                 path={imageFile.path}
                 rating={imageRatings?.[imageFile.path] || 0}
                 flag={imageFile.flag}
                 tags={imageFile.tags}
-                exif={imageFile.exif}
                 isEdited={imageFile.is_edited}
                 aspectRatio={thumbnailAspectRatio}
                 isCloudPlaceholder={imageFile.is_cloud_placeholder}
+                isVideo={imageFile.is_video}
+                isVideoProject={imageFile.is_video_project}
                 groupBadgeLabel={imageFile.group_id && groupBadgeInfo?.get(imageFile.group_id)?.label}
                 onAspectRatioLoaded={onAspectRatioLoaded}
+                showFileInfo={showFileInfo}
               />
             )}
           </div>
@@ -985,5 +1134,3 @@ const RowComponent = ({
     </div>
   );
 };
-
-export const Row = React.memo(RowComponent);

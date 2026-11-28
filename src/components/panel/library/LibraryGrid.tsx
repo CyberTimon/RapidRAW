@@ -6,18 +6,13 @@ import { useTranslation } from 'react-i18next';
 import { Row } from './LibraryItems';
 import { useShallow } from 'zustand/react/shallow';
 import { useLibraryStore } from '../../../store/useLibraryStore';
-import {
-  LibraryViewMode,
-  SortDirection,
-  LibraryDisplayMode,
-  ThumbnailAspectRatio,
-  ExifOverlay,
-  ImageFile,
-} from '../../ui/AppProperties';
+import { LibraryViewMode, LibraryDisplayMode, ThumbnailAspectRatio, ExifOverlay } from '../../../types/settings';
+import { SortDirection, ImageFile } from '../../../types/library';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights, TEXT_COLOR_KEYS } from '../../../types/typography';
-import { useProcessStore } from '../../../store/useProcessStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
+import { useAspectRatioMap } from '../../../hooks/useAspectRatioMap';
+import { useThumbnailRequestQueue } from '../../../hooks/useThumbnailRequestQueue';
 
 function ListHeader({ widths, setWidths, containerRef, sortCriteria, onSortChange }: any) {
   const { t } = useTranslation();
@@ -253,25 +248,11 @@ export default function LibraryGrid(props: any) {
   const libraryContainerRef = useRef<HTMLDivElement>(null);
   const gridObserverRef = useRef<ResizeObserver | null>(null);
   const loadedThumbnailsRef = useRef(new Set<string>());
-  const requestQueueRef = useRef<Set<string>>(new Set());
-  const requestTimeoutRef = useRef<any>(null);
   const exifOverlay = useSettingsStore((s) => s.appSettings?.exifOverlay || ExifOverlay.Off);
   const showExifCols = exifOverlay !== ExifOverlay.Off;
 
   const isClickSelectionRef = useRef(false);
   const clickTimerRef = useRef<any>(null);
-
-  const handleImageClick = useCallback(
-    (path: string, e: any) => {
-      isClickSelectionRef.current = true;
-      if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
-      clickTimerRef.current = setTimeout(() => {
-        isClickSelectionRef.current = false;
-      }, 300);
-      onImageClick?.(path, e);
-    },
-    [onImageClick],
-  );
 
   const handleImageDoubleClick = useCallback(
     (path: string) => {
@@ -291,34 +272,7 @@ export default function LibraryGrid(props: any) {
     };
   }, []);
 
-  const ratioMapRef = useRef<Record<string, number>>({});
-  const [ratioMapVersion, setRatioMapVersion] = useState(0);
-  const ratioTimeoutRef = useRef<any>(null);
-
-  const handleAspectRatioLoaded = useCallback(
-    (path: string, ratio: number) => {
-      if (Math.abs((ratioMapRef.current[path] || 0) - ratio) > 0.01) {
-        ratioMapRef.current[path] = ratio;
-
-        if (!ratioTimeoutRef.current) {
-          ratioTimeoutRef.current = setTimeout(() => {
-            if (listHandle && typeof (listHandle as any).resetAfterIndex === 'function') {
-              (listHandle as any).resetAfterIndex(0);
-            }
-            setRatioMapVersion((v) => v + 1);
-            ratioTimeoutRef.current = null;
-          }, 150);
-        }
-      }
-    },
-    [listHandle],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (ratioTimeoutRef.current) clearTimeout(ratioTimeoutRef.current);
-    };
-  }, []);
+  const { ratioMapRef, ratioMapVersion, onAspectRatioLoaded: handleAspectRatioLoaded } = useAspectRatioMap();
 
   useEffect(() => {
     const el = libraryContainerRef.current;
@@ -382,29 +336,15 @@ export default function LibraryGrid(props: any) {
 
   useEffect(() => () => handleScroll.cancel(), [handleScroll]);
 
-  const queueThumbnailRequest = useCallback(
-    (path: string) => {
-      if (!onRequestThumbnails) return;
-      if (useProcessStore.getState().thumbnails[path]) return;
-      requestQueueRef.current.add(path);
-      if (!requestTimeoutRef.current) {
-        requestTimeoutRef.current = setTimeout(() => {
-          const paths = Array.from(requestQueueRef.current);
-          if (paths.length > 0) {
-            onRequestThumbnails(paths);
-            requestQueueRef.current.clear();
-          }
-          requestTimeoutRef.current = null;
-        }, 50);
-      }
-    },
-    [onRequestThumbnails],
-  );
+  const { queueThumbnailRequest, clearThumbnailRequests } = useThumbnailRequestQueue(onRequestThumbnails);
+
+  useEffect(() => clearThumbnailRequests, [currentFolderPath, clearThumbnailRequests]);
 
   const handleToggleRecursiveFolder = useCallback((path: string) => {
     setCollapsedRecursiveFolders((prev) => {
       const next = new Set(prev);
-      next.has(path) ? next.delete(path) : next.add(path);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
       return next;
     });
   }, []);
@@ -508,6 +448,49 @@ export default function LibraryGrid(props: any) {
     thumbnailAspectRatio,
     ratioMapVersion,
   ]);
+
+  const visibleImagePaths = useMemo(
+    () =>
+      gridData
+        ? gridData.rows.flatMap((row) =>
+            row.type === 'images' ? row.images.map((image: ImageFile) => image.path) : [],
+          )
+        : [],
+    [gridData],
+  );
+
+  useEffect(() => {
+    if (!gridData) {
+      setLibrary({ libraryGridRows: [] });
+      return;
+    }
+    const navRows = gridData.rows
+      .filter((row) => row.type === 'images')
+      .map((row) => {
+        let x = 0;
+        return row.images.map((image: ImageFile, i: number) => {
+          const width = row.justifiedWidths ? row.justifiedWidths[i] : gridData.itemWidth;
+          const center = x + width / 2;
+          x += width + gridData.ITEM_GAP;
+          return { path: image.path, center };
+        });
+      });
+    setLibrary({ libraryGridRows: navRows });
+  }, [gridData, setLibrary]);
+
+  useEffect(() => () => setLibrary({ libraryGridRows: [] }), [setLibrary]);
+
+  const handleImageClick = useCallback(
+    (path: string, e: any) => {
+      isClickSelectionRef.current = true;
+      if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+      clickTimerRef.current = setTimeout(() => {
+        isClickSelectionRef.current = false;
+      }, 300);
+      onImageClick?.(path, e, visibleImagePaths);
+    },
+    [onImageClick, visibleImagePaths],
+  );
 
   useEffect(() => {
     if (!listHandle?.element || !gridData) return;
@@ -631,6 +614,7 @@ export default function LibraryGrid(props: any) {
       onToggleRecursiveFolder: handleToggleRecursiveFolder,
       groupBadgeInfo,
       onAspectRatioLoaded: handleAspectRatioLoaded,
+      selectionModeActive: props.selectionModeActive,
     };
   }, [
     gridData,
@@ -639,6 +623,7 @@ export default function LibraryGrid(props: any) {
     onContextMenu,
     handleImageClick,
     handleImageDoubleClick,
+    props.selectionModeActive,
     thumbnailAspectRatio,
     handleImageLoad,
     imageRatings,
@@ -655,7 +640,7 @@ export default function LibraryGrid(props: any) {
       <div
         ref={libraryContainerRef}
         className="flex-1 w-full min-h-0 overflow-hidden"
-        onClick={props.onClearSelection}
+        onClick={props.selectionModeActive ? undefined : props.onClearSelection}
         onContextMenu={props.onEmptyAreaContextMenu}
       />
     );
@@ -679,7 +664,7 @@ export default function LibraryGrid(props: any) {
     <div
       ref={libraryContainerRef}
       className="flex-1 w-full min-h-0 overflow-hidden"
-      onClick={props.onClearSelection}
+      onClick={props.selectionModeActive ? undefined : props.onClearSelection}
       onContextMenu={props.onEmptyAreaContextMenu}
     >
       <div className="flex flex-col w-full h-full min-h-0">

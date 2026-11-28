@@ -1,10 +1,29 @@
-import { useState, useMemo, useCallback } from 'react';
-import { BorderBasis, ExportPreset, TiffBitDepth, WatermarkAnchor } from '../components/ui/ExportImportProperties';
+import { useState, useMemo, useCallback, useEffect, useLayoutEffect } from 'react';
+import {
+  BorderBasis,
+  ConflictAction,
+  DEFAULT_EXPORT_DPI,
+  DEFAULT_HDR_HEADROOM,
+  ExportColorSpace,
+  ExportPreset,
+  TiffBitDepth,
+} from '../types/export';
+import { useWatermarkStore } from '../store/useWatermarkStore';
+import { watermarkFromPreset, watermarkPresetFields } from '../utils/watermark';
+
+type SessionSettings = Omit<ExportPreset, 'id' | 'name'>;
+
+let sessionSettings: SessionSettings | null = null;
 
 export function useExportSettings() {
+  const [restored] = useState(() => sessionSettings);
   const [fileFormat, setFileFormat] = useState('jpeg');
   const [jpegQuality, setJpegQuality] = useState(90);
   const [tiffBitDepth, setTiffBitDepth] = useState<TiffBitDepth>(16);
+  const [colorSpace, setColorSpace] = useState<ExportColorSpace>(ExportColorSpace.Srgb);
+  const [hdr, setHdr] = useState(false);
+  const [hdrHeadroom, setHdrHeadroom] = useState(DEFAULT_HDR_HEADROOM);
+  const [dpi, setDpi] = useState(DEFAULT_EXPORT_DPI);
   const [enableResize, setEnableResize] = useState(false);
   const [resizeMode, setResizeMode] = useState('longEdge');
   const [resizeValue, setResizeValue] = useState(2048);
@@ -22,21 +41,24 @@ export function useExportSettings() {
   const [preserveTimestamps, setPreserveTimestamps] = useState(false);
   const [stripGps, setStripGps] = useState(true);
   const [exportMasks, setExportMasks] = useState(false);
+  const [exportOriginal, setExportOriginal] = useState(false);
+  const [originalCrop, setOriginalCrop] = useState(true);
+  const [originalKeepExposure, setOriginalKeepExposure] = useState(false);
   const [preserveFolders, setPreserveFolders] = useState(false);
   const [filenameTemplate, setFilenameTemplate] = useState('{original_filename}_edited');
-  const [enableWatermark, setEnableWatermark] = useState(false);
-  const [watermarkPath, setWatermarkPath] = useState<string | null>(null);
-  const [watermarkAnchor, setWatermarkAnchor] = useState<WatermarkAnchor>(WatermarkAnchor.BottomRight);
-  const [watermarkScale, setWatermarkScale] = useState(10);
-  const [watermarkSpacing, setWatermarkSpacing] = useState(5);
-  const [watermarkOpacity, setWatermarkOpacity] = useState(75);
+  const watermark = useWatermarkStore((state) => state.watermark);
   const [destinationType, setDestinationType] = useState<string>('customFolder');
   const [subfolder, setSubfolder] = useState<string>('');
+  const [onConflict, setOnConflict] = useState<ConflictAction>(ConflictAction.CreateUnique);
 
-  const handleApplyPreset = useCallback((preset: ExportPreset) => {
+  const handleApplyPreset = useCallback((preset: SessionSettings) => {
     setFileFormat(preset.fileFormat);
     setJpegQuality(preset.jpegQuality);
     setTiffBitDepth(preset.tiffBitDepth ?? 16);
+    setColorSpace(preset.colorSpace ?? ExportColorSpace.Srgb);
+    setHdr(preset.hdr ?? false);
+    setHdrHeadroom(preset.hdrHeadroom ?? DEFAULT_HDR_HEADROOM);
+    setDpi(preset.dpi ?? DEFAULT_EXPORT_DPI);
     setEnableResize(preset.enableResize);
     setResizeMode(preset.resizeMode);
     setResizeValue(preset.resizeValue);
@@ -54,16 +76,15 @@ export function useExportSettings() {
     setPreserveTimestamps(preset.preserveTimestamps ?? false);
     setStripGps(preset.stripGps);
     setExportMasks(preset.exportMasks ?? false);
+    setExportOriginal(preset.exportOriginal ?? false);
+    setOriginalCrop(preset.originalCrop ?? true);
+    setOriginalKeepExposure(preset.originalKeepExposure ?? false);
     setPreserveFolders(preset.preserveFolders ?? false);
     setFilenameTemplate(preset.filenameTemplate);
-    setEnableWatermark(preset.enableWatermark);
-    setWatermarkPath(preset.watermarkPath);
-    setWatermarkAnchor(preset.watermarkAnchor as WatermarkAnchor);
-    setWatermarkScale(preset.watermarkScale);
-    setWatermarkSpacing(preset.watermarkSpacing);
-    setWatermarkOpacity(preset.watermarkOpacity);
+    useWatermarkStore.getState().setWatermark(watermarkFromPreset(preset));
     setDestinationType(preset.destinationType || 'customFolder');
     setSubfolder(preset.subfolder || '');
+    setOnConflict(preset.onConflict ?? ConflictAction.CreateUnique);
   }, []);
 
   const currentSettingsObject = useMemo(
@@ -71,6 +92,10 @@ export function useExportSettings() {
       fileFormat,
       jpegQuality,
       tiffBitDepth,
+      colorSpace,
+      hdr,
+      hdrHeadroom,
+      dpi,
       enableResize,
       resizeMode,
       resizeValue,
@@ -88,21 +113,24 @@ export function useExportSettings() {
       preserveTimestamps,
       stripGps,
       exportMasks,
+      exportOriginal,
+      originalCrop,
+      originalKeepExposure,
       preserveFolders,
       filenameTemplate,
-      enableWatermark,
-      watermarkPath,
-      watermarkAnchor,
-      watermarkScale,
-      watermarkSpacing,
-      watermarkOpacity,
+      ...watermarkPresetFields(watermark),
       destinationType,
       subfolder,
+      onConflict,
     }),
     [
       fileFormat,
       jpegQuality,
       tiffBitDepth,
+      colorSpace,
+      hdr,
+      hdrHeadroom,
+      dpi,
       enableResize,
       resizeMode,
       resizeValue,
@@ -120,26 +148,42 @@ export function useExportSettings() {
       preserveTimestamps,
       stripGps,
       exportMasks,
+      exportOriginal,
+      originalCrop,
+      originalKeepExposure,
       preserveFolders,
       filenameTemplate,
-      enableWatermark,
-      watermarkPath,
-      watermarkAnchor,
-      watermarkScale,
-      watermarkSpacing,
-      watermarkOpacity,
+      watermark,
       destinationType,
       subfolder,
+      onConflict,
     ],
   );
 
+  useLayoutEffect(() => {
+    if (restored) handleApplyPreset({ ...restored, ...watermarkPresetFields(useWatermarkStore.getState().watermark) });
+  }, [restored, handleApplyPreset]);
+
+  useEffect(() => {
+    sessionSettings = currentSettingsObject;
+  }, [currentSettingsObject]);
+
   return {
+    restored: restored !== null,
     fileFormat,
     setFileFormat,
     jpegQuality,
     setJpegQuality,
     tiffBitDepth,
     setTiffBitDepth,
+    colorSpace,
+    setColorSpace,
+    hdr,
+    setHdr,
+    hdrHeadroom,
+    setHdrHeadroom,
+    dpi,
+    setDpi,
     enableResize,
     setEnableResize,
     resizeMode,
@@ -174,26 +218,23 @@ export function useExportSettings() {
     setStripGps,
     exportMasks,
     setExportMasks,
+    exportOriginal,
+    setExportOriginal,
+    originalCrop,
+    setOriginalCrop,
+    originalKeepExposure,
+    setOriginalKeepExposure,
     preserveFolders,
     setPreserveFolders,
     filenameTemplate,
     setFilenameTemplate,
-    enableWatermark,
-    setEnableWatermark,
-    watermarkPath,
-    setWatermarkPath,
-    watermarkAnchor,
-    setWatermarkAnchor,
-    watermarkScale,
-    setWatermarkScale,
-    watermarkSpacing,
-    setWatermarkSpacing,
-    watermarkOpacity,
-    setWatermarkOpacity,
+    watermark,
     destinationType,
     setDestinationType,
     subfolder,
     setSubfolder,
+    onConflict,
+    setOnConflict,
     handleApplyPreset,
     currentSettingsObject,
   };

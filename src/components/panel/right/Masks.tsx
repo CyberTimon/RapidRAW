@@ -15,110 +15,37 @@ import {
   Bandage,
   Spline,
   MopSparkles,
+  PenTool,
+  Square,
+  TextSearch,
+  ScanFace,
+  Magnet,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import Text from '../../ui/Text';
 import { TextWeights } from '../../../types/typography';
-import i18n from 'i18next';
-
-export enum Mask {
-  AiDepth = 'ai-depth',
-  AiForeground = 'ai-foreground',
-  AiSky = 'ai-sky',
-  AiSubject = 'ai-subject',
-  All = 'all',
-  Brush = 'brush',
-  Flow = 'flow',
-  Color = 'color',
-  Linear = 'linear',
-  Luminance = 'luminance',
-  QuickEraser = 'quick-eraser',
-  Radial = 'radial',
-  Clone = 'clone',
-  Heal = 'heal',
-  Liquify = 'liquify',
-  Retouch = 'retouch',
-}
-
-export enum SubMaskMode {
-  Additive = 'additive',
-  Subtractive = 'subtractive',
-  Intersect = 'intersect',
-}
-
-export enum ToolType {
-  AiSeletor = 'ai-selector',
-  Brush = 'brush',
-  Eraser = 'eraser',
-  GenerativeReplace = 'generative-replace',
-  SelectSubject = 'select-subject',
-}
-
-export interface MaskType {
-  disabled: boolean;
-  icon: any;
-  id?: string;
-  name: string;
-  type: Mask;
-}
-
-export interface SubMask {
-  id: string;
-  invert: boolean;
-  mode: SubMaskMode;
-  name?: string;
-  opacity: number;
-  parameters?: any;
-  type: Mask;
-  visible: boolean;
-}
-
-export function formatMaskTypeName(type: string) {
-  if (type === Mask.AiDepth) return i18n.t('masks.types.depth');
-  if (type === Mask.AiSubject) return i18n.t('masks.types.subject');
-  if (type === Mask.AiForeground) return i18n.t('masks.types.foreground');
-  if (type === Mask.AiSky) return i18n.t('masks.types.sky');
-  if (type === Mask.All) return i18n.t('masks.types.all');
-  if (type === Mask.QuickEraser) return i18n.t('masks.types.quickEraser');
-  if (type === Mask.Brush) return i18n.t('masks.types.brush');
-  if (type === Mask.Flow) return i18n.t('masks.types.flow');
-  if (type === Mask.Color) return i18n.t('masks.types.color');
-  if (type === Mask.Linear) return i18n.t('masks.types.linear');
-  if (type === Mask.Luminance) return i18n.t('masks.types.luminance');
-  if (type === Mask.Radial) return i18n.t('masks.types.radial');
-  if (type === Mask.Clone) return i18n.t('masks.types.clone');
-  if (type === Mask.Heal) return i18n.t('masks.types.heal');
-  if (type === Mask.Liquify) return i18n.t('masks.types.liquify');
-  if (type === Mask.Retouch) return i18n.t('masks.types.retouch');
-  return type.charAt(0).toUpperCase() + type.slice(1);
-}
-
-export function getMaskTypeName(mask: MaskType) {
-  if (mask.id === 'others') return i18n.t('masks.types.others');
-  if (mask.type === Mask.QuickEraser && mask.name === 'Quick Erase') {
-    return i18n.t('masks.types.quickErase');
-  }
-  return formatMaskTypeName(mask.type);
-}
-
-export function getSubMaskName(subMask: Pick<SubMask, 'name' | 'type'>) {
-  return subMask.name?.trim() || formatMaskTypeName(subMask.type);
-}
+import type { ParseKeys } from 'i18next';
+import { Mask, MaskType } from '../../../types/masks';
 
 export const MASK_ICON_MAP: Record<Mask, any> = {
   [Mask.AiDepth]: BringToFront,
   [Mask.AiForeground]: User,
   [Mask.AiSky]: Cloud,
   [Mask.AiSubject]: SquareMousePointer,
+  [Mask.AiText]: TextSearch,
+  [Mask.AiFace]: ScanFace,
   [Mask.All]: RectangleHorizontal,
   [Mask.Brush]: Brush,
   [Mask.Flow]: Droplets,
+  [Mask.MatchBrush]: Magnet,
   [Mask.Color]: Droplet,
   [Mask.Linear]: TriangleRight,
   [Mask.Luminance]: Sun,
+  [Mask.Pen]: PenTool,
   [Mask.QuickEraser]: Eraser,
   [Mask.Radial]: Circle,
+  [Mask.Rectangle]: Square,
   [Mask.Clone]: Stamp,
   [Mask.Heal]: Bandage,
   [Mask.Liquify]: Spline,
@@ -130,13 +57,31 @@ export const MASK_AI_TYPES: Array<MaskType> = [
   { disabled: false, icon: Cloud, name: 'Sky', type: Mask.AiSky },
   { disabled: false, icon: User, name: 'Foreground', type: Mask.AiForeground },
   { disabled: false, icon: BringToFront, name: 'Depth', type: Mask.AiDepth },
+  { disabled: false, icon: TextSearch, name: 'Text', type: Mask.AiText },
+  { disabled: false, icon: ScanFace, name: 'Face', type: Mask.AiFace },
 ];
+
+export const FACE_PARTS = [
+  'faceSkin',
+  'bodySkin',
+  'eyebrows',
+  'eyeWhites',
+  'iris',
+  'lips',
+  'teeth',
+  'nose',
+  'hair',
+] as const;
+export type FacePart = (typeof FACE_PARTS)[number];
 
 export const MASK_BASIC_TYPES: Array<MaskType> = [
   { disabled: false, icon: Brush, name: 'Brush', type: Mask.Brush },
   { disabled: false, icon: TriangleRight, name: 'Linear', type: Mask.Linear },
   { disabled: false, icon: Circle, name: 'Radial', type: Mask.Radial },
+  { disabled: false, icon: Square, name: 'Rectangle', type: Mask.Rectangle },
+  { disabled: false, icon: PenTool, name: 'Pen', type: Mask.Pen },
   { disabled: false, icon: Droplets, name: 'Flow', type: Mask.Flow },
+  { disabled: false, icon: Magnet, name: 'Match Brush', type: Mask.MatchBrush },
 ];
 
 export const MASK_RANGE_TYPES: Array<MaskType> = [
@@ -214,6 +159,18 @@ export const AI_GENERATIVE_CREATION_TYPES: Array<MaskType> = [
     name: 'Radial',
     type: Mask.Radial,
   },
+  {
+    disabled: false,
+    icon: Square,
+    name: 'Rectangle',
+    type: Mask.Rectangle,
+  },
+  {
+    disabled: false,
+    icon: PenTool,
+    name: 'Pen',
+    type: Mask.Pen,
+  },
 ];
 
 export const OTHERS_MASK_TYPES: Array<MaskType> = [
@@ -261,7 +218,7 @@ export const AI_SUB_MASK_COMPONENT_TYPES: Array<MaskType> = [
   ...AI_GENERATIVE_CREATION_TYPES,
 ];
 
-export function NewMaskDropZone({ isOver, textKey }: { isOver: boolean; textKey: string }) {
+export function NewMaskDropZone({ isOver, textKey }: { isOver: boolean; textKey: ParseKeys }) {
   const { t } = useTranslation();
   return (
     <motion.div

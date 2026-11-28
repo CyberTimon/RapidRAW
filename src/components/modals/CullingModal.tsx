@@ -3,13 +3,18 @@ import { invoke } from '@tauri-apps/api/core';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle, XCircle, Loader2, Users, Trash2, Star, Tag } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CullingSettings, CullingSuggestions, Invokes, Progress } from '../ui/AppProperties';
+import { CullingSettings, CullingSuggestions, Progress } from '../../types/library';
+import { Invokes } from '../../types/invokes';
 import Button from '../ui/Button';
 import Switch from '../ui/Switch';
 import Slider from '../ui/Slider';
 import Dropdown from '../ui/Dropdown';
 import Text from '../ui/Text';
 import { TextColors, TextVariants } from '../../types/typography';
+import { useProcessStore } from '../../store/useProcessStore';
+import { useModalGate } from '../../store/useUIStore';
+
+const EMPTY_THUMBNAILS: Record<string, string> = {};
 
 interface CullingModalProps {
   isOpen: boolean;
@@ -18,7 +23,6 @@ interface CullingModalProps {
   suggestions: CullingSuggestions | null;
   error: string | null;
   imagePaths: string[];
-  thumbnails: Record<string, string>;
   onApply(action: 'reject' | 'rate_zero' | 'delete', paths: string[]): void;
   onError(error: string): void;
 }
@@ -66,13 +70,14 @@ export default function CullingModal({
   suggestions,
   error,
   imagePaths,
-  thumbnails,
   onApply,
   onError,
 }: CullingModalProps) {
   const { t } = useTranslation();
   const [isMounted, setIsMounted] = useState(false);
+  useModalGate(isOpen);
   const [show, setShow] = useState(false);
+  const thumbnails = useProcessStore((s) => (isMounted ? s.thumbnails : EMPTY_THUMBNAILS));
   const [stage, setStage] = useState<'settings' | 'progress' | 'results'>('settings');
 
   const [settings, setSettings] = useState<CullingSettings>({
@@ -178,6 +183,7 @@ export default function CullingModal({
             label={t('modals.culling.groupSimilar')}
             checked={settings.groupSimilar}
             onChange={(v) => setSettings((s) => ({ ...s, groupSimilar: v }))}
+            tooltip={t('modals.culling.similarityThresholdDesc')}
           />
           {settings.groupSimilar && (
             <div className="mt-2 pl-4 border-l-2 border-border-color ml-1">
@@ -191,9 +197,6 @@ export default function CullingModal({
                 onChange={(e) => setSettings((s) => ({ ...s, similarityThreshold: Number(e.target.value) }))}
                 fillOrigin="min"
               />
-              <Text variant={TextVariants.small} className="mt-1">
-                {t('modals.culling.similarityThresholdDesc')}
-              </Text>
             </div>
           )}
         </div>
@@ -202,6 +205,7 @@ export default function CullingModal({
             label={t('modals.culling.filterBlurry')}
             checked={settings.filterBlurry}
             onChange={(v) => setSettings((s) => ({ ...s, filterBlurry: v }))}
+            tooltip={t('modals.culling.blurThresholdDesc')}
           />
           {settings.filterBlurry && (
             <div className="mt-2  pl-4 border-l-2 border-border-color ml-1">
@@ -215,9 +219,6 @@ export default function CullingModal({
                 onChange={(e) => setSettings((s) => ({ ...s, blurThreshold: Number(e.target.value) }))}
                 fillOrigin="min"
               />
-              <Text variant={TextVariants.small} className="mt-1">
-                {t('modals.culling.blurThresholdDesc')}
-              </Text>
             </div>
           )}
         </div>
@@ -242,7 +243,7 @@ export default function CullingModal({
         <div className="w-full bg-surface rounded-full h-2.5 mt-2">
           <div
             className="bg-accent h-2.5 rounded-full"
-            style={{ width: `${(progress.current / progress.total) * 100}%` }}
+            style={{ width: `${((progress.current ?? 0) / progress.total) * 100}%` }}
           />
         </div>
       )}

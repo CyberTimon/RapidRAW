@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, memo, ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RotateCcw, Copy, ClipboardPaste, Spline, Settings2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -10,32 +10,24 @@ import {
   DEFAULT_PARAMETRIC_CURVE_SETTINGS,
   ParametricCurveSettings,
   getDefaultCurves,
+  areSectionPropsEqual,
 } from '../../utils/adjustments';
-import { Theme, OPTION_SEPARATOR } from '../ui/AppProperties';
+import { Theme } from '../../types/settings';
+import { OPTION_SEPARATOR } from '../../types/ui';
 import { useContextMenu } from '../../context/ContextMenuContext';
+import { useLiveValues } from '../../context/SliderKeyframeContext';
 import Text from '../ui/Text';
 import Slider from '../ui/Slider';
 import { TextColors, TextVariants, TextWeights } from '../../types/typography';
+import { useEditorStore } from '../../store/useEditorStore';
+import { useVideoPlaying } from '../../store/videoIntegration';
+import { FINE_ADJUSTMENT_MULTIPLIER, hasFineAdjustmentModifier } from '../../utils/fineAdjustment';
 
 let curveClipboard: Array<Coord> | null = null;
 let parametricClipboard: any = null;
 
-export interface ChannelConfig {
-  [index: string]: ColorData;
-  [ActiveChannel.Luma]: ColorData;
-  [ActiveChannel.Red]: ColorData;
-  [ActiveChannel.Green]: ColorData;
-  [ActiveChannel.Blue]: ColorData;
-}
-
-interface ColorData {
-  color: string;
-  data: any;
-}
-
 interface CurveGraphProps {
   adjustments: Adjustments | any;
-  histogram: ChannelConfig | null;
   isForMask?: boolean;
   setAdjustments(updater: (prev: any) => any): void;
   theme: string;
@@ -43,6 +35,13 @@ interface CurveGraphProps {
 }
 
 const DEFAULT_POINT_CURVES = getDefaultCurves();
+
+const CHANNEL_COLORS: Record<ActiveChannel, string> = {
+  [ActiveChannel.Luma]: 'var(--color-accent)',
+  [ActiveChannel.Red]: '#FF6B6B',
+  [ActiveChannel.Green]: '#6BCB77',
+  [ActiveChannel.Blue]: '#4D96FF',
+};
 
 function buildParametricPoints(settings: ParametricCurveSettings): Array<Coord> {
   const vH = settings.highlights / 100;
@@ -176,6 +175,63 @@ function getCurvePath(points: Array<Coord>) {
   return path;
 }
 
+const PARAMETRIC_KEYS = Object.keys(DEFAULT_PARAMETRIC_CURVE_SETTINGS) as Array<keyof ParametricCurveSettings>;
+const SPLIT_KEYS = ['split1', 'split2', 'split3'] as const;
+
+interface LiveParametricProps {
+  settings: ParametricCurveSettings;
+  channel: ActiveChannel;
+  interacting: boolean;
+}
+
+function useShownParametric({ settings, channel, interacting }: LiveParametricProps) {
+  const live = useLiveValues(
+    PARAMETRIC_KEYS.map((key) => `parametricCurve.${channel}.${key}`),
+    interacting,
+  );
+  return PARAMETRIC_KEYS.reduce((shown, key, index) => {
+    const value = live[index];
+    return value === undefined ? shown : { ...shown, [key]: value };
+  }, settings);
+}
+
+function ParametricSplits({
+  children,
+  ...props
+}: LiveParametricProps & { children(key: (typeof SPLIT_KEYS)[number], value: number): ReactNode }) {
+  const shown = useShownParametric(props);
+  return <>{SPLIT_KEYS.map((key) => children(key, shown[key]))}</>;
+}
+
+function ParametricCurvePath({ color, ...props }: LiveParametricProps & { color: string }) {
+  const points = buildParametricPoints(useShownParametric(props));
+  return (
+    <>
+      <path d={getCurvePath(points)} fill="none" stroke={color} strokeWidth="2.5" />
+      {points.length >= 2 && (
+        <>
+          <circle
+            cx={points[0]?.x || 0}
+            cy={255 - (points[0]?.y || 0)}
+            fill={color}
+            r="6"
+            stroke="#1e1e1e"
+            strokeWidth="2"
+          />
+          <circle
+            cx={points[points.length - 1]?.x || 255}
+            cy={255 - (points[points.length - 1]?.y || 255)}
+            fill={color}
+            r="6"
+            stroke="#1e1e1e"
+            strokeWidth="2"
+          />
+        </>
+      )}
+    </>
+  );
+}
+
 function getHistogramPath(data: Array<any>) {
   if (!data || data.length === 0) return '';
   const maxVal = Math.max(...data);
@@ -188,11 +244,53 @@ function getHistogramPath(data: Array<any>) {
   return `M0,255 L${pathData} L255,255 Z`;
 }
 
+function sdrHistogram(data: number[], sdrWhite: number) {
+  if (sdrWhite >= 0.999 || data.length < 2) return data;
+  const last = data.length - 1;
+  return data.map((_, index) => {
+    const position = index * sdrWhite;
+    const low = Math.floor(position);
+    const fraction = position - low;
+    return data[low] * (1 - fraction) + data[Math.min(low + 1, last)] * fraction;
+  });
+}
+
 function getZeroHistogramPath(data: Array<any>) {
   if (!data || data.length === 0) return '';
   const pathData = data.map((_, index: number) => `${(index / 255) * 255},255`).join(' ');
   return `M0,255 L${pathData} L255,255 Z`;
 }
+
+const HistogramFill = memo(({ channel, opacity }: { channel: ActiveChannel; opacity: number }) => {
+  const displayed: number[] | undefined = useEditorStore((state) => state.histogram?.[channel]) as any;
+  const sdrWhite = useEditorStore((state) => state.scopeWhite);
+  const data = useMemo(() => displayed && sdrHistogram(displayed, sdrWhite), [displayed, sdrWhite]);
+  const histogramPath = useMemo(() => getHistogramPath(data ?? []), [data]);
+  const zeroHistogramPath = useMemo(() => getZeroHistogramPath(data ?? []), [data]);
+  const playing = useVideoPlaying();
+
+  return (
+    <AnimatePresence>
+      {data && (
+        <motion.path
+          key={channel}
+          fill={CHANNEL_COLORS[channel]}
+          initial={{ d: zeroHistogramPath, opacity: 0 }}
+          animate={{
+            d: histogramPath,
+            opacity,
+            transition: { d: { duration: playing ? 0.3 : 0.5, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 1 } },
+          }}
+          exit={{
+            d: zeroHistogramPath,
+            opacity: 0,
+            transition: { d: { duration: 0.3, ease: [0.55, 0, 0.78, 0.34] }, opacity: { duration: 1 } },
+          }}
+        />
+      )}
+    </AnimatePresence>
+  );
+});
 
 function isDefaultCurve(points: Array<Coord> | undefined) {
   if (!points || points.length !== 2) return false;
@@ -234,13 +332,10 @@ function convertParametricToPoints(settings: ParametricCurveSettings): Array<Coo
   return buildParametricPoints(settings);
 }
 
-export default function CurveGraph({
-  adjustments,
-  setAdjustments,
-  histogram,
-  theme,
-  onDragStateChange,
-}: CurveGraphProps) {
+const POINT_HIT_RADIUS_PX = 12;
+const MIN_POINT_GAP_X = 1;
+
+function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: CurveGraphProps) {
   const { t } = useTranslation();
   const { showContextMenu } = useContextMenu();
   const [curveMode, setCurveMode] = useState<'point' | 'parametric'>(adjustments.curveMode || 'point');
@@ -262,6 +357,10 @@ export default function CurveGraph({
   const parametricCurves = adjustments?.parametricCurve || DEFAULT_PARAMETRIC_CURVE;
   const parametricCurvesRef = useRef(parametricCurves);
 
+  const lastPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const accumulatedPointRef = useRef<Coord>({ x: 0, y: 0 });
+  const accumulatedSplitRef = useRef<number>(0);
+
   useEffect(() => {
     parametricCurvesRef.current = parametricCurves;
   }, [parametricCurves]);
@@ -272,6 +371,11 @@ export default function CurveGraph({
 
   const activeParametricSettings =
     (draggingSplitKey ? localParametricSettings : null) ?? parametricCurves[activeChannel];
+  const liveParametric = {
+    settings: activeParametricSettings,
+    channel: activeChannel,
+    interacting: draggingSplitKey !== null,
+  };
 
   const handleToggleMode = (newMode: 'point' | 'parametric') => {
     if (newMode === curveMode) return;
@@ -345,17 +449,28 @@ export default function CurveGraph({
 
   useEffect(() => {
     const handleMove = (e: any) => {
+      if (e.touches && e.touches.length === 0) return;
+
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const isFineAdjust = hasFineAdjustmentModifier(e);
+      const multiplier = isFineAdjust ? FINE_ADJUSTMENT_MULTIPLIER : 1;
+
+      const deltaClientX = clientX - lastPointerRef.current.x;
+      const deltaClientY = clientY - lastPointerRef.current.y;
+      lastPointerRef.current = { x: clientX, y: clientY };
+
       if (isParametricMode && draggingSplitKey) {
         const container = splitterContainerRef.current;
         if (!container) return;
 
         const rect = container.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const rawX = ((clientX - rect.left) / rect.width) * 100;
+        const deltaPercent = (deltaClientX / rect.width) * 100 * multiplier;
+
+        accumulatedSplitRef.current = Math.max(0, Math.min(100, accumulatedSplitRef.current + deltaPercent));
+        let nextValue = accumulatedSplitRef.current;
 
         const minGap = 10;
-        let nextValue = Math.max(0, Math.min(100, rawX));
-
         const currentSettings =
           localParametricSettingsRef.current || parametricCurvesRef.current[activeChannelRef.current];
 
@@ -367,10 +482,11 @@ export default function CurveGraph({
           nextValue = Math.max(currentSettings.split2 + minGap, Math.min(nextValue, 90));
         }
 
+        accumulatedSplitRef.current = nextValue;
+
         const newSettings = { ...currentSettings, [draggingSplitKey]: nextValue };
         localParametricSettingsRef.current = newSettings;
         setLocalParametricSettings(newSettings);
-
         updateParametricValue(draggingSplitKey, nextValue);
 
         if (e.cancelable) e.preventDefault();
@@ -385,24 +501,31 @@ export default function CurveGraph({
         const svg = svgRef.current;
         if (!svg) return;
 
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
         const rect = svg.getBoundingClientRect();
-        let x = Math.max(0, Math.min(255, ((clientX - rect.left) / rect.width) * 255));
-        const y = Math.max(0, Math.min(255, 255 - ((clientY - rect.top) / rect.height) * 255));
+        const deltaX = (deltaClientX / rect.width) * 255 * multiplier;
+        const deltaY = (-deltaClientY / rect.height) * 255 * multiplier;
 
-        const newPoints = [...currentPoints];
-        const SNAP_THRESHOLD = 5;
-        if (x < SNAP_THRESHOLD) x = 0;
-        if (x > 255 - SNAP_THRESHOLD) x = 255;
+        accumulatedPointRef.current.x = Math.max(0, Math.min(255, accumulatedPointRef.current.x + deltaX));
+        accumulatedPointRef.current.y = Math.max(0, Math.min(255, accumulatedPointRef.current.y + deltaY));
 
         const prevX = index > 0 ? currentPoints[index - 1].x : 0;
         const nextX = index < currentPoints.length - 1 ? currentPoints[index + 1].x : 255;
         const minX = index === 0 ? 0 : prevX + 0.01;
         const maxX = index === currentPoints.length - 1 ? 255 : nextX - 0.01;
 
-        x = Math.max(minX, Math.min(maxX, x));
+        accumulatedPointRef.current.x = Math.max(minX, Math.min(maxX, accumulatedPointRef.current.x));
+
+        let x = accumulatedPointRef.current.x;
+        const y = accumulatedPointRef.current.y;
+
+        if (!isFineAdjust) {
+          const SNAP_THRESHOLD = 5;
+          if (x < SNAP_THRESHOLD) x = 0;
+          if (x > 255 - SNAP_THRESHOLD) x = 255;
+          x = Math.max(minX, Math.min(maxX, x));
+        }
+
+        const newPoints = [...currentPoints];
         newPoints[index] = { x, y };
 
         localPointsRef.current = newPoints;
@@ -447,28 +570,26 @@ export default function CurveGraph({
   const isLightTheme = theme === Theme.Light || theme === Theme.Arctic;
   const histogramOpacity = isLightTheme ? 0.6 : 0.15;
 
-  const channelConfig: ChannelConfig = useMemo(
-    () => ({
-      luma: { color: 'var(--color-accent)', data: histogram?.luma },
-      red: { color: '#FF6B6B', data: histogram?.red },
-      green: { color: '#6BCB77', data: histogram?.green },
-      blue: { color: '#4D96FF', data: histogram?.blue },
-    }),
-    [histogram],
+  const inactiveChannels = (Object.keys(CHANNEL_COLORS) as Array<ActiveChannel>).filter(
+    (channel) => channel !== activeChannel,
   );
-
-  const inactiveChannels = Object.keys(channelConfig).filter((channel) => channel !== activeChannel);
 
   const activePoints: Array<Coord> = isParametricMode
     ? buildParametricPoints(activeParametricSettings)
     : (localPoints ?? adjustments?.curves?.[activeChannel]);
 
-  const { color, data: histogramData } = channelConfig[activeChannel];
+  const color = CHANNEL_COLORS[activeChannel];
 
   const handlePointStart = (e: any, index: number) => {
     if (isParametricMode || e.button === 2) return;
     if (!e.touches) e.preventDefault();
     e.stopPropagation();
+
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+    lastPointerRef.current = { x: clientX, y: clientY };
+    accumulatedPointRef.current = { ...activePoints[index] };
 
     onDragStateChange?.(true);
     setLocalPoints(activePoints);
@@ -494,18 +615,41 @@ export default function CurveGraph({
 
   const handleContainerStart = (e: any) => {
     if (isParametricMode || (!e.touches && e.button !== 0) || e.target.tagName === 'circle') return;
-    onDragStateChange?.(true);
 
     const svg = svgRef.current;
     if (!svg) return;
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     const rect = svg.getBoundingClientRect();
+
+    let nearestIndex = -1;
+    let nearestDistance = Infinity;
+    activePoints.forEach((p: Coord, i: number) => {
+      const px = rect.left + (p.x / 255) * rect.width;
+      const py = rect.top + ((255 - p.y) / 255) * rect.height;
+      const distance = Math.hypot(clientX - px, clientY - py);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = i;
+      }
+    });
+    if (nearestIndex !== -1 && nearestDistance <= POINT_HIT_RADIUS_PX) {
+      handlePointStart(e, nearestIndex);
+      return;
+    }
+
     const x = Math.max(0, Math.min(255, ((clientX - rect.left) / rect.width) * 255));
     const y = Math.max(0, Math.min(255, 255 - ((clientY - rect.top) / rect.height) * 255));
 
+    if (activePoints.some((p: Coord) => Math.abs(p.x - x) < MIN_POINT_GAP_X)) return;
+
+    onDragStateChange?.(true);
+
     const newPoints = [...activePoints, { x, y }].sort((a: Coord, b: Coord) => a.x - b.x);
     const newPointIndex = newPoints.findIndex((p: Coord) => p.x === x && p.y === y);
+
+    lastPointerRef.current = { x: clientX, y: clientY };
+    accumulatedPointRef.current = { x, y };
 
     setLocalPoints(newPoints);
     localPointsRef.current = newPoints;
@@ -723,19 +867,10 @@ export default function CurveGraph({
     showContextMenu(e.clientX, e.clientY, options);
   };
 
-  const splitPositions = useMemo(
-    () => [
-      { key: 'split1' as const, value: activeParametricSettings.split1 },
-      { key: 'split2' as const, value: activeParametricSettings.split2 },
-      { key: 'split3' as const, value: activeParametricSettings.split3 },
-    ],
-    [activeParametricSettings.split1, activeParametricSettings.split2, activeParametricSettings.split3],
-  );
-
   const getParametricMarkers = (key: keyof ParametricCurveSettings) =>
     inactiveChannels
       .filter((channel) => parametricCurves[channel]?.[key] !== DEFAULT_PARAMETRIC_CURVE_SETTINGS[key])
-      .map((channel) => ({ channel, color: channelConfig[channel].color, value: parametricCurves[channel][key] }));
+      .map((channel) => ({ channel, color: CHANNEL_COLORS[channel], value: parametricCurves[channel][key] }));
 
   if (!activePoints) {
     return (
@@ -776,7 +911,7 @@ export default function CurveGraph({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {(Object.keys(channelConfig) as Array<ActiveChannel>).map((channel) => {
+          {(Object.keys(CHANNEL_COLORS) as Array<ActiveChannel>).map((channel) => {
             const selected = activeChannel === channel;
             const channelLabel = t(`adjustments.curves.channels.${channel}`);
             return (
@@ -789,7 +924,7 @@ export default function CurveGraph({
                 type="button"
                 style={{
                   backgroundColor:
-                    channel !== ActiveChannel.Luma && !selected ? channelConfig[channel].color + '40' : undefined,
+                    channel !== ActiveChannel.Luma && !selected ? CHANNEL_COLORS[channel] + '40' : undefined,
                 }}
                 title={t('adjustments.curves.channelTitle', { channel: channelLabel })}
               >
@@ -820,25 +955,7 @@ export default function CurveGraph({
               stroke="rgba(255,255,255,0.1)"
               strokeWidth="0.5"
             />
-            <AnimatePresence>
-              {histogramData && (
-                <motion.path
-                  key={activeChannel}
-                  fill={color}
-                  initial={{ d: getZeroHistogramPath(histogramData), opacity: 0 }}
-                  animate={{
-                    d: getHistogramPath(histogramData),
-                    opacity: histogramOpacity,
-                    transition: { d: { duration: 0.5, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 1 } },
-                  }}
-                  exit={{
-                    d: getZeroHistogramPath(histogramData),
-                    opacity: 0,
-                    transition: { d: { duration: 0.3, ease: [0.55, 0, 0.78, 0.34] }, opacity: { duration: 1 } },
-                  }}
-                />
-              )}
-            </AnimatePresence>
+            <HistogramFill channel={activeChannel} opacity={histogramOpacity} />
             <line
               x1="0"
               y1="255"
@@ -849,11 +966,16 @@ export default function CurveGraph({
               strokeDasharray="2 2"
             />
 
-            {isParametricMode &&
-              splitPositions.map(({ key, value }) => {
-                const x = (value / 100) * 255;
-                return <line key={key} x1={x} y1="0" x2={x} y2="255" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />;
-              })}
+            {isParametricMode && (
+              <ParametricSplits {...liveParametric}>
+                {(key, value) => {
+                  const x = (value / 100) * 255;
+                  return (
+                    <line key={key} x1={x} y1="0" x2={x} y2="255" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+                  );
+                }}
+              </ParametricSplits>
+            )}
 
             {inactiveChannels
               .filter((channel) =>
@@ -867,33 +989,16 @@ export default function CurveGraph({
                   fill="none"
                   key={channel}
                   pointerEvents="none"
-                  stroke={channelConfig[channel].color}
+                  stroke={CHANNEL_COLORS[channel]}
                   strokeOpacity={0.5}
                   strokeWidth="1.5"
                 />
               ))}
 
-            <path d={getCurvePath(activePoints)} fill="none" stroke={color} strokeWidth="2.5" />
-
-            {isParametricMode && activePoints.length >= 2 && (
-              <>
-                <circle
-                  cx={activePoints[0]?.x || 0}
-                  cy={255 - (activePoints[0]?.y || 0)}
-                  fill={color}
-                  r="6"
-                  stroke="#1e1e1e"
-                  strokeWidth="2"
-                />
-                <circle
-                  cx={activePoints[activePoints.length - 1]?.x || 255}
-                  cy={255 - (activePoints[activePoints.length - 1]?.y || 255)}
-                  fill={color}
-                  r="6"
-                  stroke="#1e1e1e"
-                  strokeWidth="2"
-                />
-              </>
+            {isParametricMode ? (
+              <ParametricCurvePath {...liveParametric} color={color} />
+            ) : (
+              <path d={getCurvePath(activePoints)} fill="none" stroke={color} strokeWidth="2.5" />
             )}
 
             {!isParametricMode &&
@@ -935,7 +1040,7 @@ export default function CurveGraph({
                         background: getSplitterGradient(activeChannel),
                       }}
                     />
-                    {splitPositions.flatMap(({ key }) =>
+                    {SPLIT_KEYS.flatMap((key) =>
                       getParametricMarkers(key).map(({ channel, color: markerColor, value }) => (
                         <div
                           className="absolute inset-y-0 w-0.5 -translate-x-1/2 pointer-events-none opacity-70"
@@ -944,34 +1049,40 @@ export default function CurveGraph({
                         />
                       )),
                     )}
-                    {splitPositions.map(({ key, value }) => (
-                      <button
-                        key={key}
-                        className="absolute top-0 bottom-0 w-3 -translate-x-1/2 cursor-ew-resize group"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          localParametricSettingsRef.current = { ...activeParametricSettings };
-                          setDraggingSplitKey(key);
-                        }}
-                        onTouchStart={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          localParametricSettingsRef.current = { ...activeParametricSettings };
-                          setDraggingSplitKey(key);
-                        }}
-                        onDoubleClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          updateParametricValue(key, DEFAULT_PARAMETRIC_CURVE_SETTINGS[key]);
-                        }}
-                        style={{ left: `${value}%` }}
-                        type="button"
-                      >
-                        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-white/70 group-hover:bg-white" />
-                        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-4 rounded-sm bg-white/80 border border-white/60 group-hover:bg-white group-hover:border-white" />
-                      </button>
-                    ))}
+                    <ParametricSplits {...liveParametric}>
+                      {(key, value) => (
+                        <button
+                          key={key}
+                          className="absolute top-0 bottom-0 w-3 -translate-x-1/2 cursor-ew-resize group"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            lastPointerRef.current = { x: e.clientX, y: e.clientY };
+                            accumulatedSplitRef.current = value;
+                            localParametricSettingsRef.current = { ...activeParametricSettings };
+                            setDraggingSplitKey(key);
+                          }}
+                          onTouchStart={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            lastPointerRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                            accumulatedSplitRef.current = value;
+                            localParametricSettingsRef.current = { ...activeParametricSettings };
+                            setDraggingSplitKey(key);
+                          }}
+                          onDoubleClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            updateParametricValue(key, DEFAULT_PARAMETRIC_CURVE_SETTINGS[key]);
+                          }}
+                          style={{ left: `${value}%` }}
+                          type="button"
+                        >
+                          <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-white/70 group-hover:bg-white" />
+                          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-4 rounded-sm bg-white/80 border border-white/60 group-hover:bg-white group-hover:border-white" />
+                        </button>
+                      )}
+                    </ParametricSplits>
                   </div>
                 </div>
               </div>
@@ -984,6 +1095,8 @@ export default function CurveGraph({
                   max={0}
                   step={1}
                   defaultValue={0}
+                  resetKey={`parametricCurve.${activeChannel}.whiteLevel`}
+
                   value={activeParametricSettings.whiteLevel}
                   onChange={(e: any) => updateParametricValue('whiteLevel', parseFloat(e.target.value))}
                   onDragStateChange={onDragStateChange}
@@ -995,6 +1108,8 @@ export default function CurveGraph({
                   max={100}
                   step={1}
                   defaultValue={0}
+                  resetKey={`parametricCurve.${activeChannel}.highlights`}
+
                   value={activeParametricSettings.highlights}
                   onChange={(e: any) => updateParametricValue('highlights', parseFloat(e.target.value))}
                   onDragStateChange={onDragStateChange}
@@ -1006,6 +1121,8 @@ export default function CurveGraph({
                   max={100}
                   step={1}
                   defaultValue={0}
+                  resetKey={`parametricCurve.${activeChannel}.lights`}
+
                   value={activeParametricSettings.lights}
                   onChange={(e: any) => updateParametricValue('lights', parseFloat(e.target.value))}
                   onDragStateChange={onDragStateChange}
@@ -1017,6 +1134,8 @@ export default function CurveGraph({
                   max={100}
                   step={1}
                   defaultValue={0}
+                  resetKey={`parametricCurve.${activeChannel}.darks`}
+
                   value={activeParametricSettings.darks}
                   onChange={(e: any) => updateParametricValue('darks', parseFloat(e.target.value))}
                   onDragStateChange={onDragStateChange}
@@ -1028,6 +1147,8 @@ export default function CurveGraph({
                   max={100}
                   step={1}
                   defaultValue={0}
+                  resetKey={`parametricCurve.${activeChannel}.shadows`}
+
                   value={activeParametricSettings.shadows}
                   onChange={(e: any) => updateParametricValue('shadows', parseFloat(e.target.value))}
                   onDragStateChange={onDragStateChange}
@@ -1039,6 +1160,8 @@ export default function CurveGraph({
                   max={100}
                   step={1}
                   defaultValue={0}
+                  resetKey={`parametricCurve.${activeChannel}.blackLevel`}
+
                   value={activeParametricSettings.blackLevel}
                   onChange={(e: any) => updateParametricValue('blackLevel', parseFloat(e.target.value))}
                   onDragStateChange={onDragStateChange}
@@ -1051,3 +1174,5 @@ export default function CurveGraph({
     </div>
   );
 }
+
+export default memo(CurveGraph, areSectionPropsEqual('curves'));

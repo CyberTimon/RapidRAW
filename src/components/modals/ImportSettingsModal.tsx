@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Switch from '../ui/Switch';
-import { FILENAME_VARIABLES } from '../ui/ExportImportProperties';
+import { FILENAME_VARIABLES, isUniqueFilenameTemplate } from '../../types/export';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
+import { useModalGate } from '../../store/useUIStore';
 
 interface ImportSettingsModalProps {
   fileCount: number;
@@ -15,6 +16,7 @@ interface ImportSettingsModalProps {
 export default function ImportSettingsModal({ fileCount, isOpen, onClose, onSave }: ImportSettingsModalProps) {
   const { t } = useTranslation();
   const [isMounted, setIsMounted] = useState(false);
+  useModalGate(isOpen);
   const [show, setShow] = useState(false);
 
   const [filenameTemplate, setFilenameTemplate] = useState('{original_filename}');
@@ -38,17 +40,8 @@ export default function ImportSettingsModal({ fileCount, isOpen, onClose, onSave
   }, [isOpen]);
 
   const handleSave = useCallback(() => {
-    let finalFilenameTemplate = filenameTemplate;
-    if (
-      fileCount > 1 &&
-      !filenameTemplate.includes('{sequence}') &&
-      !filenameTemplate.includes('{original_filename}')
-    ) {
-      finalFilenameTemplate = `${filenameTemplate}_{sequence}`;
-    }
-
     onSave({
-      filenameTemplate: finalFilenameTemplate,
+      filenameTemplate,
       organizeByDate,
       dateFolderFormat,
       deleteAfterImport,
@@ -132,6 +125,11 @@ export default function ImportSettingsModal({ fileCount, isOpen, onClose, onSave
                 </button>
               ))}
             </div>
+            {fileCount > 1 && !isUniqueFilenameTemplate(filenameTemplate) && (
+              <Text variant={TextVariants.small} className="mt-2">
+                {t('modals.importSettings.notUniqueWarning')}
+              </Text>
+            )}
           </div>
 
           <div>

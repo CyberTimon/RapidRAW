@@ -1,11 +1,9 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import {
   Aperture,
-  Ban,
-  Flag,
-  FlagOff,
   Check,
+  Eraser,
   ClipboardPaste,
   Copy,
   CopyPlus,
@@ -14,10 +12,13 @@ import {
   FileInput,
   Folder,
   FolderInput,
+  FolderMinus,
   FolderPlus,
   Images,
   LayoutTemplate,
   LayersArrowDown,
+  GalleryHorizontalEnd,
+  Waves,
   Redo,
   RefreshCw,
   RotateCcw,
@@ -34,7 +35,12 @@ import {
   Gauge,
   Layers,
   Grip,
+  Maximize2,
   Film,
+  Clapperboard,
+  ListPlus,
+  Timer,
+  Contrast,
   Home,
   Plane,
   Mountain,
@@ -47,30 +53,122 @@ import {
   User,
   Album as AlbumIcon,
   PencilSparkles,
+  ScanLine,
+  MonitorUp,
+  AppWindow,
+  Settings,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useContextMenu } from '../context/ContextMenuContext';
 import { useEditorStore } from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
-import { useProcessStore } from '../store/useProcessStore';
-import { useUIStore } from '../store/useUIStore';
-import { useSettingsStore } from '../store/useSettingsStore';
+import { JobKind, useProcessStore } from '../store/useProcessStore';
+import { openMergeModal, useUIStore } from '../store/useUIStore';
 import {
-  Invokes,
-  ImageFlag,
-  Option,
-  OPTION_SEPARATOR,
-  Panel,
-  AlbumItem,
-  Album,
-  AlbumGroup,
-} from '../components/ui/AppProperties';
-import { Color, COLOR_LABELS, INITIAL_ADJUSTMENTS, normalizeLoadedAdjustments } from '../utils/adjustments';
-import TaggingSubMenu from '../context/TaggingSubMenu';
-import { useEditorActions } from './useEditorActions';
+  MenuEntry,
+  addToProjectFile,
+  canCreateFrom,
+  editHistory,
+  editorMenu,
+  followProjectDelete,
+  isPhotoFile,
+  isProjectPath,
+  isVideoPath,
+  mediaMenu,
+  newVideoProject,
+  newVideoProjectFrom,
+  openTimelapseDialog,
+  projectsToAddTo,
+  timelapsePhotos,
+  videoKind,
+} from '../store/videoIntegration';
+import { exportVideoFrame } from '../store/videoExport';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { getOpenImageDefaults, hasCustomDefaults, openImageHasCustomDefaults } from '../utils/developDefaults';
+import { Invokes } from '../types/invokes';
+import { ImageFlag, AlbumItem, Album, AlbumGroup, MAX_BURST_FRAMES } from '../types/library';
+import { Option, OPTION_SEPARATOR, Panel } from '../types/ui';
+import { EditInApp } from '../types/settings';
+import { colorLabelMenu, flagMenu, ratingMenu } from '../utils/metadataMenus';
+import {
+  AutoAdjustMode,
+  getAiDenoiseEnablePatch,
+  INITIAL_ADJUSTMENTS,
+  isLensCorrectionActive,
+  LENS_CORRECTION_AUTO,
+  LENS_CORRECTION_OFF,
+} from '../utils/adjustments';
+import TaggingSubMenu from '../components/panel/library/TaggingSubMenu';
+import {
+  adjustmentsCopySource,
+  buildAutoAdjustModeOptions,
+  debouncedSave,
+  reloadAdjustmentsForPaths,
+  useEditorActions,
+} from './useEditorActions';
 import { useLibraryActions } from './useLibraryActions';
+import { transferFiles } from './useFileOperations';
 import { globalImageCache } from '../utils/ImageLRUCache';
+import { immichAlbumOf, isImmichAlbumId, isImmichPath, removeFromImmichAlbum } from '../utils/immichApi';
+import { useImmichStore } from '../store/useImmichStore';
+import type { ParseKeys, TFunction } from 'i18next';
+
+const FILE_LABELS = {
+  copy: [
+    'contextMenus.thumbnail.copyImage',
+    'contextMenus.videos.copy',
+    'contextMenus.files.copy',
+    'contextMenus.projects.copy',
+  ],
+  rename: [
+    'contextMenus.thumbnail.renameImage',
+    'contextMenus.videos.rename',
+    'contextMenus.thumbnail.renameFile',
+    'contextMenus.projects.rename',
+  ],
+  delete: [
+    'contextMenus.thumbnail.deleteImage',
+    'contextMenus.videos.delete',
+    'contextMenus.files.delete',
+    'contextMenus.projects.delete',
+  ],
+  export: ['contextMenus.thumbnail.exportImage', 'contextMenus.videos.export', 'contextMenus.files.export'],
+  pasteAdjustments: [
+    'contextMenus.thumbnail.pasteAdjustments',
+    'contextMenus.videos.pasteAdjustments',
+    'contextMenus.files.pasteAdjustments',
+  ],
+  resetAdjustments: [
+    'contextMenus.thumbnail.resetAdjustments',
+    'contextMenus.videos.resetAdjustments',
+    'contextMenus.files.resetAdjustments',
+  ],
+  removeFromAlbum: [
+    'contextMenus.thumbnail.removeFromAlbum',
+    'contextMenus.videos.removeFromAlbum',
+    'contextMenus.files.removeFromAlbum',
+  ],
+  copyHere: ['contextMenus.folders.copyHere', 'contextMenus.videos.copyHere', 'contextMenus.files.copyHere'],
+  moveHere: ['contextMenus.folders.moveHere', 'contextMenus.videos.moveHere', 'contextMenus.files.moveHere'],
+  addCopiedToAlbum: [
+    'contextMenus.library.addCopiedToAlbum',
+    'contextMenus.videos.addCopiedToAlbum',
+    'contextMenus.files.addCopiedToAlbum',
+  ],
+} as const satisfies Record<string, readonly [ParseKeys, ParseKeys, ParseKeys, ParseKeys?]>;
+
+const fileLabel = (t: TFunction, label: keyof typeof FILE_LABELS, paths: Array<string>) => {
+  const [photo, video, file, project = file] = FILE_LABELS[label];
+  const key = paths.every(isPhotoFile)
+    ? photo
+    : paths.every(isVideoPath)
+      ? video
+      : paths.every(isProjectPath)
+        ? project
+        : file;
+  return t(key, { count: paths.length });
+};
 
 export interface UseAppContextMenusProps {
   handleImageSelect: (path: string) => void;
@@ -85,13 +183,33 @@ export interface UseAppContextMenusProps {
   handleTogglePinFolder: (path: string) => Promise<void>;
 }
 
-export function useAppContextMenus(props: UseAppContextMenusProps) {
+export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
+  const propsRef = useRef(latestProps);
+  propsRef.current = latestProps;
+  const props = useMemo<UseAppContextMenusProps>(
+    () => ({
+      handleImageSelect: (path) => propsRef.current.handleImageSelect(path),
+      handleBackToLibrary: () => propsRef.current.handleBackToLibrary(),
+      handleRenameFiles: (paths) => propsRef.current.handleRenameFiles(paths),
+      handleImportClick: (path) => propsRef.current.handleImportClick(path),
+      handleLibraryRefresh: () => propsRef.current.handleLibraryRefresh(),
+      refreshAllFolderTrees: () => propsRef.current.refreshAllFolderTrees(),
+      refreshImageList: () => propsRef.current.refreshImageList(),
+      executeDelete: (paths, options) => propsRef.current.executeDelete(paths, options),
+      handleDeleteRejected: () => propsRef.current.handleDeleteRejected(),
+      handleTogglePinFolder: (path) => propsRef.current.handleTogglePinFolder(path),
+    }),
+    [],
+  );
   const { t } = useTranslation();
   const { showContextMenu } = useContextMenu();
 
   const {
     handleAutoAdjustments,
     handleAutoLensCorrection,
+    handleAutoStraighten,
+    handleAutoStraightenPaths,
+    handleEnableAdjustments,
     handleResetAdjustments,
     handleCopyAdjustments,
     handlePasteAdjustments,
@@ -99,20 +217,18 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
   const { handleRate, handleSetFlag, handleSetColorLabel, handleTagsChanged } = useLibraryActions();
 
   const buildFlagMenu = useCallback(
-    (paths?: string[]) => ({
-      label: t('contextMenus.editor.flag'),
-      icon: Flag,
-      submenu: [
-        { label: t('contextMenus.editor.flagPick'), icon: Flag, onClick: () => handleSetFlag(ImageFlag.Pick, paths) },
-        {
-          label: t('contextMenus.editor.flagReject'),
-          icon: Ban,
-          onClick: () => handleSetFlag(ImageFlag.Reject, paths),
-        },
-        { label: t('contextMenus.editor.unflagged'), icon: FlagOff, onClick: () => handleSetFlag(null, paths) },
-      ],
-    }),
+    (paths?: string[], keys = true) => flagMenu(t, (flag) => handleSetFlag(flag, paths), keys),
     [handleSetFlag, t],
+  );
+
+  const buildRatingMenu = useCallback(
+    (paths?: string[], keys = true) => ratingMenu(t, (rating) => handleRate(rating, paths), keys),
+    [handleRate, t],
+  );
+
+  const buildColorLabelMenu = useCallback(
+    (paths?: string[], keys = true) => colorLabelMenu(t, (color) => handleSetColorLabel(color, paths), keys),
+    [handleSetColorLabel, t],
   );
 
   const albumIcons = useMemo(
@@ -194,130 +310,244 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
     [albumIcons, t],
   );
 
+  const handleEditInApp = useCallback(
+    async (path: string, app: EditInApp) => {
+      const { selectedImage, adjustments } = useEditorStore.getState();
+      const sessionId = crypto.randomUUID();
+      let running = true;
+      let cancelled = false;
+      debouncedSave.flush();
+      const toastId = toast.info(t('contextMenus.toasts.editInWaiting', { app: app.name }), {
+        autoClose: false,
+        closeOnClick: false,
+        onClose: () => {
+          if (!running) return;
+          cancelled = true;
+          invoke(Invokes.CancelEditInApp, { sessionId });
+        },
+      });
+      try {
+        const newPath = await invoke<string | null>(Invokes.EditInApp, {
+          path,
+          app,
+          sessionId,
+          currentEditAdjustments: selectedImage?.path === path ? adjustments : null,
+        });
+        running = false;
+        toast.dismiss(toastId);
+        await props.refreshImageList();
+        if (newPath) {
+          props.handleImageSelect(newPath);
+        } else if (!cancelled) {
+          toast.info(t('contextMenus.toasts.editInNoOutput', { app: app.name }));
+        }
+      } catch (err) {
+        running = false;
+        toast.dismiss(toastId);
+        await props.refreshImageList();
+        toast.error(t('contextMenus.toasts.editInFailed', { app: app.name, err }));
+      }
+    },
+    [props, t],
+  );
+
+  const buildEditInOptions = useCallback(
+    (path: string): Array<MenuEntry> => {
+      const apps = useSettingsStore.getState().appSettings?.editInApps ?? [];
+      if (apps.length === 0) return [];
+      return [
+        {
+          photoOnly: true,
+          label: t('contextMenus.editor.editIn'),
+          icon: AppWindow,
+          submenu: apps.map((app) => ({ label: app.name, onClick: () => handleEditInApp(path, app) })),
+        },
+      ];
+    },
+    [handleEditInApp, t],
+  );
+
   const handleEditorContextMenu = useCallback(
     (event: any) => {
       event.preventDefault();
       event.stopPropagation();
 
-      const { selectedImage, history, historyIndex, undo, redo, resetHistory, copiedAdjustments, setEditor } =
-        useEditorStore.getState();
-      const { appSettings } = useSettingsStore.getState();
-      const { setPanel, setUI } = useUIStore.getState();
+      const { selectedImage, adjustments, resetHistory, copiedAdjustments, setEditor } = useEditorStore.getState();
+      const { appSettings, osPlatform } = useSettingsStore.getState();
+      const { setPanel, setUI, isViewerOpen, toggleViewerWindow } = useUIStore.getState();
 
       if (!selectedImage) return;
 
-      const canUndo = historyIndex > 0;
-      const canRedo = historyIndex < history.length - 1;
+      const history = editHistory();
       const commonTags = getCommonTags([selectedImage.path]);
 
-      const options: Array<Option> = [
+      const options: Array<MenuEntry> = [
         {
-          label: t('contextMenus.editor.exportImage'),
+          label: videoKind() === 'none' ? t('contextMenus.editor.exportImage') : t('video.export.button'),
           icon: FileInput,
           onClick: () => setPanel(Panel.Export),
+          shortcut: 'toggle_export',
         },
-        { type: OPTION_SEPARATOR },
-        { label: t('contextMenus.editor.undo'), icon: Undo, onClick: undo, disabled: !canUndo },
-        { label: t('contextMenus.editor.redo'), icon: Redo, onClick: redo, disabled: !canRedo },
+        {
+          videoOnly: true,
+          label: t('video.frame.export'),
+          icon: Camera,
+          onClick: () => void exportVideoFrame(),
+          shortcut: 'video_export_frame',
+        },
+        ...buildEditInOptions(selectedImage.path),
+        ...(osPlatform !== 'android'
+          ? [
+              {
+                label: isViewerOpen ? t('contextMenus.editor.closeViewer') : t('contextMenus.editor.openViewer'),
+                icon: MonitorUp,
+                onClick: toggleViewerWindow,
+                shortcut: 'toggle_viewer_window',
+              },
+            ]
+          : []),
         { type: OPTION_SEPARATOR },
         {
+          label: t('contextMenus.editor.undo'),
+          icon: Undo,
+          onClick: history.undo,
+          disabled: !history.canUndo,
+          shortcut: ['video_undo', 'undo'],
+        },
+        {
+          label: t('contextMenus.editor.redo'),
+          icon: Redo,
+          onClick: history.redo,
+          disabled: !history.canRedo,
+          shortcut: ['video_redo', 'redo'],
+        },
+        { type: OPTION_SEPARATOR },
+        {
+          needsLook: true,
           label: t('contextMenus.editor.copyAdjustments'),
           icon: Copy,
           onClick: () => handleCopyAdjustments(),
+          shortcut: ['video_copy_adjustments', 'copy_adjustments'],
         },
         {
+          needsLook: true,
           label: t('contextMenus.editor.pasteAdjustments'),
           icon: ClipboardPaste,
           onClick: () => handlePasteAdjustments(),
           disabled: copiedAdjustments === null,
+          shortcut: 'paste_adjustments',
         },
         {
+          needsLook: true,
+          videoOnly: true,
+          label: t('contextMenus.editor.copyPasteSettings'),
+          icon: Settings,
+          onClick: () => setUI({ isCopyPasteSettingsModalOpen: true }),
+        },
+        {
+          needsLook: true,
           label: t('contextMenus.editor.productivity'),
           icon: Gauge,
           submenu: [
             {
               label: t('contextMenus.editor.autoAdjust'),
               icon: PencilSparkles,
-              onClick: handleAutoAdjustments,
               disabled: !selectedImage?.isReady,
+              submenu: buildAutoAdjustModeOptions(t, handleAutoAdjustments),
             },
             {
-              label: t('contextMenus.editor.autoLensCorrection'),
+              photoOnly: true,
+              label: t('contextMenus.editor.autoStraighten'),
+              icon: ScanLine,
+              onClick: handleAutoStraighten,
+              disabled: !selectedImage?.isReady,
+              shortcut: 'auto_straighten',
+            },
+            { type: OPTION_SEPARATOR },
+            {
+              photoOnly: true,
+              label: isLensCorrectionActive(adjustments)
+                ? t('contextMenus.editor.removeLensCorrection')
+                : t('contextMenus.editor.lensCorrection'),
               icon: Aperture,
-              onClick: () => handleAutoLensCorrection([selectedImage.path]),
+              onClick: () =>
+                handleEnableAdjustments(
+                  [selectedImage.path],
+                  isLensCorrectionActive(adjustments) ? LENS_CORRECTION_OFF : LENS_CORRECTION_AUTO,
+                ),
               disabled: !selectedImage?.isReady,
             },
             {
-              label: t('contextMenus.editor.denoise'),
+              photoOnly: true,
+              label: adjustments.aiDenoiseEnabled
+                ? t('contextMenus.editor.removeDenoise')
+                : t('contextMenus.editor.denoise'),
               icon: Grip,
-              onClick: () => {
-                setUI({
-                  denoiseModalState: {
-                    isOpen: true,
-                    isProcessing: false,
-                    previewBase64: null,
-                    error: null,
-                    targetPaths: [selectedImage.path],
-                    progressMessage: null,
-                    isRaw: selectedImage?.isRaw || false,
+              onClick: () =>
+                handleEnableAdjustments(
+                  [selectedImage.path],
+                  adjustments.aiDenoiseEnabled
+                    ? { aiDenoiseEnabled: false }
+                    : getAiDenoiseEnablePatch(useSettingsStore.getState().appSettings?.aiProvider),
+                ),
+              disabled: !selectedImage?.isReady,
+            },
+            ...(useSettingsStore.getState().appSettings?.aiProvider === 'ai-free'
+              ? []
+              : [
+                  {
+                    photoOnly: true,
+                    label: adjustments.aiUpscaleEnabled
+                      ? t('contextMenus.editor.removeSuperResolution')
+                      : t('contextMenus.editor.superResolution'),
+                    icon: Maximize2,
+                    onClick: () =>
+                      handleEnableAdjustments([selectedImage.path], {
+                        aiUpscaleEnabled: !adjustments.aiUpscaleEnabled,
+                      }),
+                    disabled: !selectedImage?.isReady,
                   },
-                });
-              },
+                ]),
+            {
+              label: adjustments.monochromeEnabled
+                ? t('contextMenus.editor.removeBlackWhite')
+                : t('contextMenus.editor.convertBlackWhite'),
+              icon: Contrast,
+              onClick: () =>
+                handleEnableAdjustments([selectedImage.path], {
+                  monochromeEnabled: !adjustments.monochromeEnabled,
+                }),
+              disabled: !selectedImage?.isReady,
+              shortcut: 'toggle_black_white',
             },
             {
-              label: t('contextMenus.editor.convertNegative'),
+              photoOnly: true,
+              label: adjustments.negativeConversionEnabled
+                ? t('contextMenus.editor.removeNegativeConversion')
+                : t('contextMenus.editor.convertNegative'),
               icon: Film,
-              onClick: () => {
-                if (selectedImage) {
-                  setUI({ negativeModalState: { isOpen: true, targetPaths: [selectedImage.path] } });
-                }
-              },
+              onClick: () =>
+                handleEnableAdjustments([selectedImage.path], {
+                  negativeConversionEnabled: !adjustments.negativeConversionEnabled,
+                }),
+              disabled: !selectedImage?.isReady,
             },
-            {
-              icon: LayoutTemplate,
-              label: t('contextMenus.editor.frameImage'),
-              onClick: () => {
-                setUI({ collageModalState: { isOpen: true, sourceImages: [selectedImage] } });
-              },
-            },
-            { label: t('contextMenus.editor.cullImage'), icon: Users, disabled: true },
           ],
         },
         {
-          label: t('contextMenus.merge.title'),
-          icon: LayersArrowDown,
-          submenu: [
-            { disabled: true, icon: SquaresUnite, label: t('contextMenus.editor.stitchPanorama') },
-            { disabled: true, icon: Images, label: t('contextMenus.editor.mergeHdr') },
-            { disabled: true, icon: Layers, label: t('contextMenus.merge.focusStack') },
-          ],
+          photoOnly: true,
+          icon: LayoutTemplate,
+          label: t('contextMenus.editor.frameImage'),
+          onClick: () => {
+            setUI({ collageModalState: { isOpen: true, sourceImages: [selectedImage] } });
+          },
         },
-        { type: OPTION_SEPARATOR },
+        { libraryOnly: true, type: OPTION_SEPARATOR },
+        { libraryOnly: true, ...buildRatingMenu() },
+        { libraryOnly: true, ...buildFlagMenu() },
+        { libraryOnly: true, ...buildColorLabelMenu() },
         {
-          label: t('contextMenus.editor.rating'),
-          icon: Star,
-          submenu: [0, 1, 2, 3, 4, 5].map((rating: number) => ({
-            label:
-              rating === 0
-                ? t('contextMenus.editor.noRating')
-                : t('contextMenus.editor.ratingLabel', { count: rating }),
-            onClick: () => handleRate(rating),
-          })),
-        },
-        buildFlagMenu(),
-        {
-          label: t('contextMenus.editor.colorLabel'),
-          icon: Palette,
-          submenu: [
-            { label: t('contextMenus.editor.noLabel'), onClick: () => handleSetColorLabel(null) },
-            ...COLOR_LABELS.map((label: Color) => ({
-              label: t(`contextMenus.colors.${label.name}`),
-              color: label.color,
-              onClick: () => handleSetColorLabel(label.name),
-            })),
-          ],
-        },
-        {
+          libraryOnly: true,
           label: t('contextMenus.editor.tagging'),
           icon: Tag,
           submenu: [
@@ -334,39 +564,52 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
         },
         { type: OPTION_SEPARATOR },
         {
+          needsLook: true,
           label: t('contextMenus.editor.resetAdjustments'),
           icon: RotateCcw,
           submenu: [
             { label: t('contextMenus.editor.cancel'), icon: X, onClick: () => {} },
             {
-              label: t('contextMenus.editor.confirmReset'),
+              label: openImageHasCustomDefaults()
+                ? t('contextMenus.editor.resetToDefaults')
+                : t('contextMenus.editor.confirmReset'),
               icon: Check,
               isDestructive: true,
-              onClick: () => {
-                const originalAspectRatio =
-                  selectedImage.width && selectedImage.height ? selectedImage.width / selectedImage.height : null;
-                resetHistory({
-                  ...INITIAL_ADJUSTMENTS,
-                  aspectRatio: originalAspectRatio,
-                  aiPatches: [],
-                });
-                setEditor({ adjustments: { ...INITIAL_ADJUSTMENTS, aspectRatio: originalAspectRatio, aiPatches: [] } });
+              onClick: async () => {
+                const resetData = { ...(await getOpenImageDefaults()), aiPatches: [] };
+                resetHistory(resetData);
+                setEditor({ adjustments: resetData });
               },
             },
+            ...(openImageHasCustomDefaults()
+              ? [
+                  {
+                    label: t('contextMenus.editor.resetToNeutral'),
+                    icon: Eraser,
+                    isDestructive: true,
+                    onClick: () => {
+                      const resetData = { ...structuredClone(INITIAL_ADJUSTMENTS), aiPatches: [] };
+                      resetHistory(resetData);
+                      setEditor({ adjustments: resetData });
+                    },
+                  },
+                ]
+              : []),
           ],
         },
       ];
-      showContextMenu(event.clientX, event.clientY, options);
+      showContextMenu(event.clientX, event.clientY, editorMenu(options));
     },
     [
       getCommonTags,
       handleCopyAdjustments,
       handlePasteAdjustments,
       handleAutoAdjustments,
-      handleRate,
+      buildRatingMenu,
       buildFlagMenu,
-      handleSetColorLabel,
+      buildColorLabelMenu,
       handleTagsChanged,
+      buildEditInOptions,
       showContextMenu,
       t,
     ],
@@ -377,8 +620,8 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
       event.preventDefault();
       event.stopPropagation();
 
-      const { selectedImage, copiedAdjustments, setEditor } = useEditorStore.getState();
-      const { multiSelectedPaths, imageList, libraryActivePath, albumTree, activeAlbumId, setLibrary } =
+      const { selectedImage, copiedAdjustments } = useEditorStore.getState();
+      const { multiSelectedPaths, imageList, albumTree, activeAlbumId, currentFolderPath, setLibrary } =
         useLibraryStore.getState();
       const { appSettings } = useSettingsStore.getState();
       const { activeView, setUI, setPanel } = useUIStore.getState();
@@ -399,13 +642,69 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
         finalSelection = multiSelectedPaths;
       }
 
+      const copyLabel = fileLabel(t, 'copy', finalSelection);
+      const renameLabel = fileLabel(t, 'rename', finalSelection);
+      const deleteLabel = fileLabel(t, 'delete', finalSelection);
+      const inLibrary = activeView === 'library';
+      const keySelection = useLibraryStore.getState().multiSelectedPaths;
+      const keysActOnSelection =
+        keySelection.length === finalSelection.length && finalSelection.every((p) => keySelection.includes(p));
+      const openShortcut =
+        inLibrary && useLibraryStore.getState().libraryActivePath === path ? ('open_image' as const) : undefined;
+
+      if (finalSelection.some(isProjectPath)) {
+        const single = finalSelection.length === 1;
+        showContextMenu(event.clientX, event.clientY, [
+          {
+            disabled: !single,
+            icon: Clapperboard,
+            label: t('contextMenus.thumbnail.openVideoProject'),
+            onClick: () => props.handleImageSelect(finalSelection[0]),
+            shortcut: openShortcut,
+          },
+          { type: OPTION_SEPARATOR },
+          {
+            label: copyLabel,
+            icon: Copy,
+            onClick: () => setProcess({ copiedFilePaths: finalSelection, isCopied: true }),
+            shortcut: keysActOnSelection ? 'copy_files' : undefined,
+          },
+          { icon: FileEdit, label: renameLabel, onClick: () => props.handleRenameFiles(finalSelection) },
+          { type: OPTION_SEPARATOR },
+          {
+            disabled: !single,
+            icon: Folder,
+            label: t('contextMenus.thumbnail.showExplorer'),
+            onClick: () => {
+              invoke(Invokes.ShowInFinder, { path: finalSelection[0] }).catch((err) =>
+                toast.error(t('contextMenus.toasts.couldNotShowExplorer', { err })),
+              );
+            },
+          },
+          {
+            label: deleteLabel,
+            icon: Trash2,
+            isDestructive: true,
+            submenu: [
+              { label: t('contextMenus.editor.cancel'), icon: X, onClick: () => {} },
+              {
+                label: t('contextMenus.thumbnail.confirmDelete'),
+                icon: Check,
+                isDestructive: true,
+                onClick: () => props.executeDelete(finalSelection, { includeAssociated: false }),
+              },
+            ],
+          },
+        ]);
+        return;
+      }
+
       const commonTags = getCommonTags(finalSelection);
 
       const selectionCount = finalSelection.length;
       const isSingleSelection = selectionCount === 1;
       const isEditingThisImage = activeView === 'editor' && selectedImage?.path === path;
-      const deleteLabel = t('contextMenus.thumbnail.deleteImage', { count: selectionCount });
-      const exportLabel = t('contextMenus.thumbnail.exportImage', { count: selectionCount });
+      const exportLabel = fileLabel(t, 'export', finalSelection);
 
       const selectionHasVirtualCopies =
         isSingleSelection &&
@@ -466,16 +765,14 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
         ];
       }
 
-      const pasteLabel = t('contextMenus.thumbnail.pasteAdjustments', { count: selectionCount });
-      const resetLabel = t('contextMenus.thumbnail.resetAdjustments', { count: selectionCount });
-      const copyLabel = t('contextMenus.thumbnail.copyImage', { count: selectionCount });
+      const pasteLabel = fileLabel(t, 'pasteAdjustments', finalSelection);
+      const resetLabel = fileLabel(t, 'resetAdjustments', finalSelection);
       const autoAdjustLabel = t('contextMenus.thumbnail.autoAdjust', { count: selectionCount });
-      const renameLabel = t('contextMenus.thumbnail.renameImage', { count: selectionCount });
       const cullLabel = t('contextMenus.thumbnail.cullImage', { count: selectionCount });
       const collageLabel = t('contextMenus.thumbnail.collage', { count: selectionCount });
       const stitchLabel = t('contextMenus.editor.stitchPanorama');
-      const conversionLabel = t('contextMenus.thumbnail.convertNegative', { count: selectionCount });
       const denoiseLabel = t('contextMenus.thumbnail.denoise', { count: selectionCount });
+      const superResolutionLabel = t('contextMenus.thumbnail.superResolution', { count: selectionCount });
       const mergeLabel = t('contextMenus.editor.mergeHdr');
 
       const handleCreateVirtualCopy = async (sourcePath: string) => {
@@ -495,28 +792,17 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
         }
       };
 
-      const handleApplyAutoAdjustmentsToSelection = () => {
-        if (finalSelection.length === 0) return;
-        finalSelection.forEach((p) => globalImageCache.delete(p));
+      const handleApplyAutoAdjustmentsToSelection = (mode: AutoAdjustMode) => {
+        const editingPath = activeView === 'editor' ? selectedImage?.path : undefined;
+        const batchPaths = finalSelection.filter((p) => p !== editingPath);
+        if (batchPaths.length < finalSelection.length) {
+          handleAutoAdjustments(mode);
+        }
+        if (batchPaths.length === 0) return;
+        batchPaths.forEach((p) => globalImageCache.delete(p));
 
-        invoke(Invokes.ApplyAutoAdjustmentsToPaths, { paths: finalSelection })
-          .then(async () => {
-            if (selectedImage && finalSelection.includes(selectedImage.path)) {
-              const metadata: any = await invoke(Invokes.LoadMetadata, { path: selectedImage.path });
-              if (metadata.adjustments && !metadata.adjustments.is_null) {
-                const normalized = normalizeLoadedAdjustments(metadata.adjustments);
-                setEditor({ adjustments: normalized });
-                useEditorStore.getState().resetHistory(normalized);
-              }
-            }
-            if (libraryActivePath && finalSelection.includes(libraryActivePath)) {
-              const metadata: any = await invoke(Invokes.LoadMetadata, { path: libraryActivePath });
-              if (metadata.adjustments && !metadata.adjustments.is_null) {
-                const normalized = normalizeLoadedAdjustments(metadata.adjustments);
-                setLibrary({ libraryActiveAdjustments: normalized });
-              }
-            }
-          })
+        invoke(Invokes.ApplyAutoAdjustmentsToPaths, { paths: batchPaths, mode })
+          .then(() => reloadAdjustmentsForPaths(batchPaths))
           .catch((err) => {
             console.error('Failed to apply auto adjustments to paths:', err);
             toast.error(t('contextMenus.toasts.failedApplyAuto', { err }));
@@ -533,6 +819,22 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
 
       const handleRemoveFromAlbum = async () => {
         if (!activeAlbumId) return;
+        const immichAlbum = immichAlbumOf(activeAlbumId);
+        if (immichAlbum) {
+          try {
+            await removeFromImmichAlbum(immichAlbum, finalSelection);
+            const removed = new Set(finalSelection.filter((p) => !p.includes('?vc=')));
+            if (useLibraryStore.getState().activeAlbumId === activeAlbumId) {
+              setLibrary((state) => ({
+                imageList: state.imageList.filter((i) => !removed.has(i.path.split('?vc=')[0])),
+              }));
+            }
+            useImmichStore.getState().loadAlbums();
+          } catch (e) {
+            toast.error(String(e));
+          }
+          return;
+        }
         const newTree = JSON.parse(JSON.stringify(albumTree));
 
         const removeImages = (nodes: AlbumItem[]): boolean => {
@@ -572,77 +874,69 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
         }
       };
 
+      const exportOption = {
+        icon: FileInput,
+        label: exportLabel,
+        onClick: onExportClick,
+        shortcut: keysActOnSelection && (inLibrary || isEditingThisImage) ? 'toggle_export' : undefined,
+      };
+      const newProjectOption = {
+        icon: Clapperboard,
+        label: t('contextMenus.library.newVideoProject'),
+        disabled: !canCreateFrom(finalSelection),
+        shortcut: keysActOnSelection && inLibrary ? 'new_video_project' : undefined,
+        onClick: () => newVideoProjectFrom(finalSelection),
+      };
+      const addToProjects = projectsToAddTo().map((recent) => ({
+        icon: ListPlus,
+        label: t('contextMenus.thumbnail.addToNamedProject', { name: recent.name }),
+        onClick: () => void addToProjectFile(recent.path, finalSelection),
+      }));
       const options = [
         ...(!isEditingThisImage
           ? [
               {
                 disabled: !isSingleSelection,
                 icon: Edit,
-                label: t('contextMenus.editor.editImage'),
+                label: isVideoPath(path) ? t('contextMenus.videos.edit') : t('contextMenus.editor.editImage'),
                 onClick: () => props.handleImageSelect(finalSelection[0]),
+                shortcut: openShortcut,
               },
-              { icon: FileInput, label: exportLabel, onClick: onExportClick },
-              { type: OPTION_SEPARATOR },
+              exportOption,
             ]
-          : [{ icon: FileInput, label: exportLabel, onClick: onExportClick }, { type: OPTION_SEPARATOR }]),
+          : [exportOption]),
+        ...(isSingleSelection ? buildEditInOptions(finalSelection[0]) : []),
+        { type: OPTION_SEPARATOR },
         {
-          disabled: !isSingleSelection,
           icon: Copy,
           label: t('contextMenus.editor.copyAdjustments'),
-          onClick: () => handleCopyAdjustments(finalSelection[0]),
+          onClick: () => handleCopyAdjustments(path),
+          shortcut: adjustmentsCopySource() === path ? 'copy_adjustments' : undefined,
         },
         {
           disabled: copiedAdjustments === null,
           icon: ClipboardPaste,
           label: pasteLabel,
           onClick: () => handlePasteAdjustments(finalSelection),
+          shortcut: keysActOnSelection ? 'paste_adjustments' : undefined,
         },
         {
           label: t('contextMenus.editor.productivity'),
           icon: Gauge,
           submenu: [
-            { label: autoAdjustLabel, icon: PencilSparkles, onClick: handleApplyAutoAdjustmentsToSelection },
             {
-              label: t('contextMenus.thumbnail.autoLensCorrection', { count: selectionCount }),
-              icon: Aperture,
-              onClick: () => handleAutoLensCorrection(finalSelection),
+              label: autoAdjustLabel,
+              icon: PencilSparkles,
+              submenu: buildAutoAdjustModeOptions(t, handleApplyAutoAdjustmentsToSelection),
             },
             {
-              label: denoiseLabel,
-              icon: Grip,
-              disabled: finalSelection.length === 0,
-              onClick: () => {
-                setUI({
-                  denoiseModalState: {
-                    isOpen: true,
-                    isProcessing: false,
-                    previewBase64: null,
-                    error: null,
-                    targetPaths: finalSelection,
-                    progressMessage: null,
-                    isRaw: selectedImage?.isRaw || false,
-                  },
-                });
-              },
+              photoOnly: true,
+              label: t('contextMenus.thumbnail.autoStraighten', { count: selectionCount }),
+              icon: ScanLine,
+              onClick: () => handleAutoStraightenPaths(finalSelection),
             },
             {
-              label: conversionLabel,
-              icon: Film,
-              disabled: selectionCount === 0,
-              onClick: () => {
-                setUI({ negativeModalState: { isOpen: true, targetPaths: finalSelection } });
-              },
-            },
-            {
-              icon: LayoutTemplate,
-              label: collageLabel,
-              onClick: () => {
-                const imagesForCollage = imageList.filter((img) => finalSelection.includes(img.path));
-                setUI({ collageModalState: { isOpen: true, sourceImages: imagesForCollage } });
-              },
-              disabled: selectionCount === 0 || selectionCount > 9,
-            },
-            {
+              photoOnly: true,
               label: cullLabel,
               icon: Users,
               onClick: () =>
@@ -657,9 +951,108 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
                 }),
               disabled: selectionCount < 2,
             },
+            { type: OPTION_SEPARATOR },
+            {
+              photoOnly: true,
+              label: t('contextMenus.thumbnail.lensCorrection', { count: selectionCount }),
+              icon: Aperture,
+              disabled: selectionCount === 0,
+              submenu: [
+                {
+                  label: t('contextMenus.thumbnail.enable'),
+                  icon: Check,
+                  onClick: () => handleAutoLensCorrection(finalSelection),
+                },
+                {
+                  label: t('contextMenus.thumbnail.remove'),
+                  icon: X,
+                  onClick: () => handleEnableAdjustments(finalSelection, LENS_CORRECTION_OFF),
+                },
+              ],
+            },
+            {
+              photoOnly: true,
+              label: denoiseLabel,
+              icon: Grip,
+              disabled: finalSelection.length === 0,
+              submenu: [
+                {
+                  label: t('contextMenus.thumbnail.enable'),
+                  icon: Check,
+                  onClick: () =>
+                    handleEnableAdjustments(
+                      finalSelection,
+                      getAiDenoiseEnablePatch(useSettingsStore.getState().appSettings?.aiProvider),
+                    ),
+                },
+                {
+                  label: t('contextMenus.thumbnail.remove'),
+                  icon: X,
+                  onClick: () => handleEnableAdjustments(finalSelection, { aiDenoiseEnabled: false }),
+                },
+              ],
+            },
+            ...(useSettingsStore.getState().appSettings?.aiProvider === 'ai-free'
+              ? []
+              : [
+                  {
+                    photoOnly: true,
+                    label: superResolutionLabel,
+                    icon: Maximize2,
+                    disabled: finalSelection.length === 0,
+                    submenu: [
+                      {
+                        label: t('contextMenus.thumbnail.enable'),
+                        icon: Check,
+                        onClick: () => handleEnableAdjustments(finalSelection, { aiUpscaleEnabled: true }),
+                      },
+                      {
+                        label: t('contextMenus.thumbnail.remove'),
+                        icon: X,
+                        onClick: () => handleEnableAdjustments(finalSelection, { aiUpscaleEnabled: false }),
+                      },
+                    ],
+                  },
+                ]),
+            {
+              label: t('contextMenus.editor.convertBlackWhite'),
+              icon: Contrast,
+              disabled: selectionCount === 0,
+              submenu: [
+                {
+                  label: t('contextMenus.thumbnail.enable'),
+                  icon: Check,
+                  onClick: () => handleEnableAdjustments(finalSelection, { monochromeEnabled: true }),
+                },
+                {
+                  label: t('contextMenus.thumbnail.remove'),
+                  icon: X,
+                  onClick: () => handleEnableAdjustments(finalSelection, { monochromeEnabled: false }),
+                },
+              ],
+            },
+            {
+              photoOnly: true,
+              label: t('contextMenus.editor.convertNegative'),
+              icon: Film,
+              disabled: selectionCount === 0,
+              submenu: [
+                {
+                  label: t('contextMenus.thumbnail.enable'),
+                  icon: Check,
+                  onClick: () => handleEnableAdjustments(finalSelection, { negativeConversionEnabled: true }),
+                },
+                {
+                  label: t('contextMenus.thumbnail.remove'),
+                  icon: X,
+                  onClick: () => handleEnableAdjustments(finalSelection, { negativeConversionEnabled: false }),
+                },
+              ],
+            },
           ],
         },
         {
+          photoOnly: true,
           label: t('contextMenus.merge.title'),
           icon: LayersArrowDown,
           submenu: [
@@ -667,56 +1060,62 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
               disabled: selectionCount < 2 || selectionCount > 30,
               icon: SquaresUnite,
               label: stitchLabel,
-              onClick: () => {
-                setUI({
-                  panoramaModalState: {
-                    error: null,
-                    finalImageBase64: null,
-                    isOpen: true,
-                    isProcessing: false,
-                    progressMessage: null,
-                    stitchingSourcePaths: finalSelection,
-                  },
-                });
-              },
+              onClick: () => openMergeModal('panorama', finalSelection),
             },
             {
               disabled: selectionCount < 2 || selectionCount > 9,
               icon: Images,
               label: mergeLabel,
-              onClick: () => {
-                setUI({
-                  hdrModalState: {
-                    error: null,
-                    finalImageBase64: null,
-                    isOpen: true,
-                    isProcessing: false,
-                    progressMessage: null,
-                    stitchingSourcePaths: finalSelection,
-                  },
-                });
-              },
+              onClick: () => openMergeModal('hdr', finalSelection),
             },
             {
               disabled: selectionCount < 2,
               icon: Layers,
               label: t('contextMenus.merge.focusStack'),
+              onClick: () => openMergeModal('focusStack', finalSelection),
+            },
+            {
+              disabled: selectionCount < 2 || selectionCount > MAX_BURST_FRAMES,
+              icon: GalleryHorizontalEnd,
+              label: t('contextMenus.merge.burstDenoise'),
+              onClick: () => openMergeModal('burstDenoise', finalSelection),
+            },
+            {
+              disabled: selectionCount < 2 || selectionCount > MAX_BURST_FRAMES,
+              icon: Waves,
+              label: t('contextMenus.merge.longExposure'),
+              onClick: () => openMergeModal('longExposure', finalSelection),
+            },
+            { type: OPTION_SEPARATOR },
+            {
+              icon: LayoutTemplate,
+              label: collageLabel,
               onClick: () => {
-                setUI({
-                  focusStackModalState: {
-                    error: null,
-                    finalImageBase64: null,
-                    depthMapBase64: null,
-                    isOpen: true,
-                    isProcessing: false,
-                    progressMessage: null,
-                    sourcePaths: finalSelection,
-                  },
-                });
+                const imagesForCollage = imageList.filter((img) => finalSelection.includes(img.path));
+                setUI({ collageModalState: { isOpen: true, sourceImages: imagesForCollage } });
               },
+              disabled: selectionCount === 0 || selectionCount > 9,
             },
           ],
         },
+        addToProjects.length > 0 || finalSelection.some(isPhotoFile)
+          ? {
+              label: t('contextMenus.thumbnail.videoProject'),
+              icon: Clapperboard,
+              submenu: [
+                newProjectOption,
+                {
+                  photoOnly: true,
+                  icon: Timer,
+                  label: t('video.timelapse.create'),
+                  disabled: timelapsePhotos(finalSelection).length < 2,
+                  onClick: () => openTimelapseDialog(finalSelection),
+                },
+                { type: OPTION_SEPARATOR },
+                ...addToProjects,
+              ],
+            }
+          : newProjectOption,
         { type: OPTION_SEPARATOR },
         {
           label: copyLabel,
@@ -724,11 +1123,18 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
           onClick: () => {
             setProcess({ copiedFilePaths: finalSelection, isCopied: true });
           },
+          shortcut: keysActOnSelection ? 'copy_files' : undefined,
         },
         {
           icon: CopyPlus,
-          label: t('contextMenus.thumbnail.duplicateImage'),
+          label: isVideoPath(path) ? t('contextMenus.videos.duplicate') : t('contextMenus.thumbnail.duplicateImage'),
           submenu: [
+            {
+              label: t('contextMenus.thumbnail.virtualCopy'),
+              icon: CopyPlus,
+              disabled: !isSingleSelection,
+              onClick: () => handleCreateVirtualCopy(finalSelection[0]),
+            },
             {
               label: t('contextMenus.thumbnail.physicalCopy'),
               icon: Copy,
@@ -750,40 +1156,13 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
                 }
               },
             },
-            {
-              label: t('contextMenus.thumbnail.virtualCopy'),
-              icon: CopyPlus,
-              disabled: !isSingleSelection,
-              onClick: () => handleCreateVirtualCopy(finalSelection[0]),
-            },
           ],
         },
         { icon: FileEdit, label: renameLabel, onClick: () => props.handleRenameFiles(finalSelection) },
         { type: OPTION_SEPARATOR },
-        {
-          icon: Star,
-          label: t('contextMenus.editor.rating'),
-          submenu: [0, 1, 2, 3, 4, 5].map((rating: number) => ({
-            label:
-              rating === 0
-                ? t('contextMenus.editor.noRating')
-                : t('contextMenus.editor.ratingLabel', { count: rating }),
-            onClick: () => handleRate(rating, finalSelection),
-          })),
-        },
-        buildFlagMenu(finalSelection),
-        {
-          label: t('contextMenus.editor.colorLabel'),
-          icon: Palette,
-          submenu: [
-            { label: t('contextMenus.editor.noLabel'), onClick: () => handleSetColorLabel(null, finalSelection) },
-            ...COLOR_LABELS.map((label: Color) => ({
-              label: t(`contextMenus.colors.${label.name}`),
-              color: label.color,
-              onClick: () => handleSetColorLabel(label.name, finalSelection),
-            })),
-          ],
-        },
+        buildRatingMenu(finalSelection, keysActOnSelection),
+        buildFlagMenu(finalSelection, keysActOnSelection),
+        buildColorLabelMenu(finalSelection, keysActOnSelection),
         {
           label: t('contextMenus.editor.tagging'),
           icon: Tag,
@@ -800,18 +1179,22 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
           ],
         },
         { type: OPTION_SEPARATOR },
-        {
-          label: t('contextMenus.thumbnail.addToAlbum'),
-          icon: FolderPlus,
-          submenu:
-            albumTree.length > 0
-              ? buildAddToAlbumMenu(albumTree, finalSelection)
-              : [{ label: t('contextMenus.thumbnail.noAlbums'), disabled: true }],
-        },
-        ...(activeAlbumId
+        ...(isImmichAlbumId(activeAlbumId)
+          ? []
+          : [
+              {
+                label: t('contextMenus.thumbnail.addToAlbum'),
+                icon: FolderPlus,
+                submenu:
+                  albumTree.length > 0
+                    ? buildAddToAlbumMenu(albumTree, finalSelection)
+                    : [{ label: t('contextMenus.thumbnail.noAlbums'), disabled: true }],
+              },
+            ]),
+        ...(activeAlbumId && (!isImmichAlbumId(activeAlbumId) || immichAlbumOf(activeAlbumId))
           ? [
               {
-                label: t('contextMenus.thumbnail.removeFromAlbum', { count: selectionCount }),
+                label: fileLabel(t, 'removeFromAlbum', finalSelection),
                 icon: Trash2,
                 isDestructive: true,
                 onClick: handleRemoveFromAlbum,
@@ -835,11 +1218,23 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
           submenu: [
             { label: t('contextMenus.editor.cancel'), icon: X, onClick: () => {} },
             {
-              label: t('contextMenus.editor.confirmReset'),
+              label: hasCustomDefaults(appSettings)
+                ? t('contextMenus.editor.resetToDefaults')
+                : t('contextMenus.editor.confirmReset'),
               icon: Check,
               isDestructive: true,
               onClick: () => handleResetAdjustments(finalSelection),
             },
+            ...(hasCustomDefaults(appSettings)
+              ? [
+                  {
+                    label: t('contextMenus.editor.resetToNeutral'),
+                    icon: Eraser,
+                    isDestructive: true,
+                    onClick: () => handleResetAdjustments(finalSelection, true),
+                  },
+                ]
+              : []),
           ],
         },
         {
@@ -849,18 +1244,20 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
           submenu: deleteSubmenu,
         },
       ];
-      showContextMenu(event.clientX, event.clientY, options);
+      showContextMenu(event.clientX, event.clientY, mediaMenu(options, finalSelection));
     },
     [
       getCommonTags,
       buildAddToAlbumMenu,
       handleCopyAdjustments,
       handlePasteAdjustments,
-      handleRate,
+      handleAutoAdjustments,
+      buildRatingMenu,
       buildFlagMenu,
-      handleSetColorLabel,
+      buildColorLabelMenu,
       handleTagsChanged,
       handleResetAdjustments,
+      buildEditInOptions,
       showContextMenu,
       props,
       t,
@@ -889,9 +1286,8 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
       const { setUI } = useUIStore.getState();
       const targetPath = path;
       const isRoot = rootPaths.includes(targetPath);
-      const numCopied = copiedFilePaths.length;
-      const copyPastedLabel = t('contextMenus.folders.copyHere', { count: numCopied });
-      const movePastedLabel = t('contextMenus.folders.moveHere', { count: numCopied });
+      const copyPastedLabel = fileLabel(t, 'copyHere', copiedFilePaths);
+      const movePastedLabel = fileLabel(t, 'moveHere', copiedFilePaths);
 
       const pinOption = isCurrentlyPinned
         ? {
@@ -902,58 +1298,6 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
         : { icon: Pin, label: t('contextMenus.folders.pin'), onClick: () => props.handleTogglePinFolder(targetPath) };
 
       const options = [
-        ...(isRoot
-          ? [
-              {
-                icon: Trash2,
-                label: t('contextMenus.folders.removeRoot'),
-                isDestructive: true,
-                onClick: () => {
-                  const newRoots = rootPaths.filter((r: string) => r !== targetPath);
-                  const newFolderTrees = folderTrees.filter((t: any) => t.path !== targetPath);
-
-                  const isCurrentInTarget =
-                    currentFolderPath === targetPath ||
-                    currentFolderPath?.startsWith(targetPath + '/') ||
-                    currentFolderPath?.startsWith(targetPath + '\\');
-
-                  const updates: any = {
-                    rootPaths: newRoots,
-                    folderTrees: newFolderTrees,
-                  };
-
-                  if (isCurrentInTarget) {
-                    updates.currentFolderPath = null;
-                    updates.imageList = [];
-                    updates.libraryActivePath = null;
-                    updates.multiSelectedPaths = [];
-                    updates.selectionAnchorPath = null;
-                    props.handleBackToLibrary();
-                  }
-
-                  setLibrary(updates);
-
-                  const { appSettings, handleSettingsChange } = useSettingsStore.getState();
-                  if (appSettings) {
-                    const newSettings = { ...appSettings, rootFolders: newRoots } as any;
-                    if (newRoots.length === 0) {
-                      newSettings.lastRootPath = null;
-                      newSettings.lastFolderState = null;
-                    } else if (newSettings.lastRootPath === targetPath) {
-                      newSettings.lastRootPath = newRoots[0];
-                    }
-
-                    if (isCurrentInTarget) {
-                      newSettings.lastFolderState = null;
-                    }
-
-                    handleSettingsChange(newSettings);
-                  }
-                },
-              },
-              { type: OPTION_SEPARATOR },
-            ]
-          : []),
         pinOption,
         { type: OPTION_SEPARATOR },
         {
@@ -1003,7 +1347,7 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
               label: copyPastedLabel,
               onClick: async () => {
                 try {
-                  await invoke(Invokes.CopyFiles, { sourcePaths: copiedFilePaths, destinationFolder: targetPath });
+                  await transferFiles(JobKind.Copy, copiedFilePaths, targetPath);
                   if (targetPath === currentFolderPath) props.handleLibraryRefresh();
                 } catch (err) {
                   toast.error(t('contextMenus.toasts.failedCopy', { err }));
@@ -1012,9 +1356,10 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
             },
             {
               label: movePastedLabel,
+              disabled: copiedFilePaths.some(isImmichPath),
               onClick: async () => {
                 try {
-                  await invoke(Invokes.MoveFiles, { sourcePaths: copiedFilePaths, destinationFolder: targetPath });
+                  await transferFiles(JobKind.Move, copiedFilePaths, targetPath);
                   setProcess({ copiedFilePaths: [] });
                   setLibrary({ multiSelectedPaths: [] });
                   props.refreshAllFolderTrees();
@@ -1045,50 +1390,103 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
           label: t('contextMenus.folders.refresh'),
           onClick: () => props.refreshAllFolderTrees(),
         },
-        {
-          disabled: isRoot,
-          icon: Trash2,
-          isDestructive: true,
-          label: t('contextMenus.folders.deleteFolder'),
-          submenu: [
-            { label: t('contextMenus.editor.cancel'), icon: X, onClick: () => {} },
-            {
-              label: t('contextMenus.folders.confirm'),
-              icon: Check,
+        isRoot
+          ? {
+              icon: FolderMinus,
+              label: t('contextMenus.folders.removeRoot'),
               isDestructive: true,
-              onClick: async () => {
-                try {
-                  await invoke(Invokes.DeleteFolder, { path: targetPath });
+              onClick: () => {
+                const newRoots = rootPaths.filter((r: string) => r !== targetPath);
+                const newFolderTrees = folderTrees.filter((t: any) => t.path !== targetPath);
 
-                  const isCurrentInTarget =
-                    currentFolderPath === targetPath ||
-                    currentFolderPath?.startsWith(targetPath + '/') ||
-                    currentFolderPath?.startsWith(targetPath + '\\');
+                const isCurrentInTarget =
+                  currentFolderPath === targetPath ||
+                  currentFolderPath?.startsWith(targetPath + '/') ||
+                  currentFolderPath?.startsWith(targetPath + '\\');
 
-                  if (isCurrentInTarget) {
-                    props.handleBackToLibrary();
-                    setLibrary({
-                      currentFolderPath: null,
-                      imageList: [],
-                      libraryActivePath: null,
-                      multiSelectedPaths: [],
-                      selectionAnchorPath: null,
-                    });
+                const updates: any = {
+                  rootPaths: newRoots,
+                  folderTrees: newFolderTrees,
+                };
 
-                    const { appSettings, handleSettingsChange } = useSettingsStore.getState();
-                    if (appSettings) {
-                      handleSettingsChange({ ...appSettings, lastFolderState: null } as any);
-                    }
+                if (isCurrentInTarget) {
+                  updates.currentFolderPath = null;
+                  updates.imageList = [];
+                  updates.libraryActivePath = null;
+                  updates.multiSelectedPaths = [];
+                  updates.selectionAnchorPath = null;
+                  props.handleBackToLibrary();
+                }
+
+                setLibrary(updates);
+
+                const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+                if (appSettings) {
+                  const newSettings = { ...appSettings, rootFolders: newRoots } as any;
+                  if (newRoots.length === 0) {
+                    newSettings.lastRootPath = null;
+                    newSettings.lastFolderState = null;
+                  } else if (newSettings.lastRootPath === targetPath) {
+                    newSettings.lastRootPath = newRoots[0];
                   }
 
-                  props.refreshAllFolderTrees();
-                } catch (err) {
-                  toast.error(t('contextMenus.toasts.failedDeleteFolder', { err }));
+                  if (isCurrentInTarget) {
+                    newSettings.lastFolderState = null;
+                  }
+
+                  handleSettingsChange(newSettings);
                 }
               },
+            }
+          : {
+              icon: Trash2,
+              isDestructive: true,
+              label: t('contextMenus.folders.deleteFolder'),
+              submenu: [
+                { label: t('contextMenus.editor.cancel'), icon: X, onClick: () => {} },
+                {
+                  label: t('contextMenus.folders.confirm'),
+                  icon: Check,
+                  isDestructive: true,
+                  onClick: async () => {
+                    try {
+                      await followProjectDelete([targetPath], () => invoke(Invokes.DeleteFolder, { path: targetPath }));
+
+                      const isCurrentInTarget =
+                        currentFolderPath === targetPath ||
+                        currentFolderPath?.startsWith(targetPath + '/') ||
+                        currentFolderPath?.startsWith(targetPath + '\\');
+
+                      if (isCurrentInTarget) {
+                        props.handleBackToLibrary();
+                        setLibrary({
+                          currentFolderPath: null,
+                          imageList: [],
+                          libraryActivePath: null,
+                          multiSelectedPaths: [],
+                          selectionAnchorPath: null,
+                        });
+
+                        const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+                        if (appSettings) {
+                          handleSettingsChange({ ...appSettings, lastFolderState: null } as any);
+                        }
+                      } else if (
+                        currentFolderPath &&
+                        (targetPath.startsWith(currentFolderPath + '/') ||
+                          targetPath.startsWith(currentFolderPath + '\\'))
+                      ) {
+                        props.refreshImageList();
+                      }
+
+                      props.refreshAllFolderTrees();
+                    } catch (err) {
+                      toast.error(t('contextMenus.toasts.failedDeleteFolder', { err }));
+                    }
+                  },
+                },
+              ],
             },
-          ],
-        },
       ];
       showContextMenu(event.clientX, event.clientY, options);
     },
@@ -1331,9 +1729,9 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
       const { currentFolderPath, activeAlbumId, imageList, setLibrary } = useLibraryStore.getState();
 
       const numCopied = copiedFilePaths.length;
-      const copyPastedLabel = t('contextMenus.folders.copyHere', { count: numCopied });
-      const movePastedLabel = t('contextMenus.folders.moveHere', { count: numCopied });
-      const addCopiedToAlbumLabel = t('contextMenus.library.addCopiedToAlbum', { count: numCopied });
+      const copyPastedLabel = fileLabel(t, 'copyHere', copiedFilePaths);
+      const movePastedLabel = fileLabel(t, 'moveHere', copiedFilePaths);
+      const addCopiedToAlbumLabel = fileLabel(t, 'addCopiedToAlbum', copiedFilePaths);
 
       const isAlbumView = !!activeAlbumId;
 
@@ -1363,10 +1761,7 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
                 label: copyPastedLabel,
                 onClick: async () => {
                   try {
-                    await invoke(Invokes.CopyFiles, {
-                      sourcePaths: copiedFilePaths,
-                      destinationFolder: currentFolderPath,
-                    });
+                    await transferFiles(JobKind.Copy, copiedFilePaths, currentFolderPath as string);
                     props.handleLibraryRefresh();
                   } catch (err) {
                     toast.error(t('contextMenus.toasts.failedCopy', { err }));
@@ -1375,12 +1770,10 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
               },
               {
                 label: movePastedLabel,
+                disabled: copiedFilePaths.some(isImmichPath),
                 onClick: async () => {
                   try {
-                    await invoke(Invokes.MoveFiles, {
-                      sourcePaths: copiedFilePaths,
-                      destinationFolder: currentFolderPath,
-                    });
+                    await transferFiles(JobKind.Move, copiedFilePaths, currentFolderPath as string);
                     setProcess({ copiedFilePaths: [] });
                     setLibrary({ multiSelectedPaths: [] });
                     props.refreshAllFolderTrees();
@@ -1403,6 +1796,13 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
           onClick: () => props.handleImportClick(currentFolderPath as string),
           disabled: !currentFolderPath || isAlbumView,
         },
+        {
+          icon: Clapperboard,
+          label: t('contextMenus.library.newVideoProject'),
+          disabled: !canCreateFrom(useLibraryStore.getState().multiSelectedPaths),
+          shortcut: 'new_video_project',
+          onClick: newVideoProject,
+        },
         { type: OPTION_SEPARATOR },
         {
           icon: Trash2,
@@ -1410,6 +1810,7 @@ export function useAppContextMenus(props: UseAppContextMenusProps) {
           isDestructive: true,
           disabled: !imageList.some((image) => image.flag === ImageFlag.Reject),
           onClick: props.handleDeleteRejected,
+          shortcut: 'delete_rejected',
         },
       ];
 
