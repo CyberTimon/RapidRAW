@@ -17,7 +17,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
@@ -112,7 +112,9 @@ const CLIP_MODEL_SHA256: &str = "57879bb1c23cdeb350d23569dd251ed4b740a96d747c529
 
 const DENOISE_URL: &str = "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/nind_denoise_utnet_684.onnx?download=true";
 
-const DENOISE_FILENAME: &str = "nind_denoise_utnet_684.onnx";
+pub(super) const DENOISE_FILENAME: &str = "nind_denoise_utnet_684.onnx";
+/// Kept in f32 in half precision: the GPU tile patch reads it.
+pub(super) const DENOISE_HALF_PRECISION_EXCEPT: &[&str] = &["conv2d_9"];
 
 const DENOISE_SHA256: &str = "ee3586279d514df557ff3f7dec6df37fafc51ba5d3a3435b2cc9ac2d9017e7fe";
 
@@ -168,6 +170,8 @@ const GPU_FAILED: u8 = 2;
 const GPU_DISABLED: u8 = 3;
 
 static GPU_STATUS: AtomicU8 = AtomicU8::new(GPU_IDLE);
+
+static SESSIONS_RESET: AtomicU64 = AtomicU64::new(0);
 
 const PARKED_SESSION_IDLE: Duration = Duration::from_secs(30);
 
@@ -592,14 +596,14 @@ impl AiModels {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum SessionKind {
+pub(super) enum SessionKind {
     OneShot,
     Persistent,
 }
 
 static ENVIRONMENT: OnceCell<Environment> = OnceCell::new();
 
-fn environment() -> ort::Result<&'static Environment> {
+pub(super) fn environment() -> ort::Result<&'static Environment> {
     ENVIRONMENT.get_or_try_init(|| {
         let environment = ort::init().with_name("AI").with_telemetry(false).build()?;
         crate::register_exit_handler();
@@ -812,13 +816,15 @@ fn half_precision_gpu() -> bool {
     gpu_allowed_on_platform() && !cfg!(target_os = "linux")
 }
 
-type ModelPatch = fn() -> ort::Result<Model>;
+pub(super) type ModelPatch = fn() -> ort::Result<Model>;
 
 fn i64_initializer(values: &[i64]) -> ort::Result<Tensor<i64>> {
     let mut tensor = Tensor::<i64>::new(&Allocator::default(), [values.len()])?;
     tensor.extract_tensor_mut().1.copy_from_slice(values);
     Ok(tensor)
 }
+
+pub(super) type AddProvider = fn(SessionBuilder, &Path) -> ort::Result<SessionBuilder>;
 
 fn create_session(
     model_path: &Path,
@@ -828,6 +834,26 @@ fn create_session(
     fixed_dims: &[(&str, i64)],
     half_precision_except: Option<&[&str]>,
 ) -> ort::Result<Session> {
+    let gpu = use_gpu.then_some(add_gpu_provider as AddProvider);
+    create_session_with(
+        model_path,
+        kind,
+        gpu,
+        patch,
+        fixed_dims,
+        half_precision_except,
+    )
+}
+
+pub(super) fn create_session_with(
+    model_path: &Path,
+    kind: SessionKind,
+    gpu: Option<AddProvider>,
+    patch: Option<ModelPatch>,
+    fixed_dims: &[(&str, i64)],
+    half_precision_except: Option<&[&str]>,
+) -> ort::Result<Session> {
+    let use_gpu = gpu.is_some();
     #[cfg(target_os = "macos")]
     let _compiling = use_gpu.then(|| COREML_COMPILE.lock().unwrap_or_else(|e| e.into_inner()));
     let model =
@@ -842,8 +868,8 @@ fn create_session(
     for &(name, size) in fixed_dims {
         builder = builder.with_dimension_override(name, size)?;
     }
-    if use_gpu {
-        builder = add_gpu_provider(builder, model_path)?;
+    if let Some(add_provider) = gpu {
+        builder = add_provider(builder, model_path)?;
     }
     let cpu = CPU::default()
         .with_arena_allocator(kind == SessionKind::Persistent)
@@ -898,12 +924,7 @@ fn build_session_with_dims(
             half_precision_except,
         ) {
             Ok(session) => {
-                let _ = GPU_STATUS.compare_exchange(
-                    GPU_IDLE,
-                    GPU_ACTIVE,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
-                );
+                mark_gpu_active();
                 return Ok(session);
             }
             Err(e) => log::warn!(
@@ -918,7 +939,11 @@ fn build_session_with_dims(
     )?)
 }
 
-fn gpu_half_precision_enabled(app_handle: &tauri::AppHandle) -> bool {
+pub(super) fn mark_gpu_active() {
+    let _ = GPU_STATUS.compare_exchange(GPU_IDLE, GPU_ACTIVE, Ordering::AcqRel, Ordering::Acquire);
+}
+
+pub(super) fn gpu_half_precision_enabled(app_handle: &tauri::AppHandle) -> bool {
     crate::app::settings::load_settings(app_handle.clone())
         .is_ok_and(|settings| settings.ai_half_precision.unwrap_or(false))
 }
@@ -947,9 +972,12 @@ pub fn gpu_inference<T>(result: ort::Result<T>) -> Result<T> {
 }
 
 pub fn reset_ai_sessions(ai_state_mutex: &Mutex<Option<AiState>>) {
-    if let Some(ai_state) = ai_state_mutex.lock().unwrap().as_mut() {
+    let mut ai_state = ai_state_mutex.lock().unwrap();
+    SESSIONS_RESET.fetch_add(1, Ordering::Relaxed);
+    if let Some(ai_state) = ai_state.as_mut() {
         ai_state.release_sessions();
     }
+    drop(ai_state);
     PARKED_SESSIONS.lock().unwrap().clear();
     GPU_STATUS.store(GPU_IDLE, Ordering::Release);
 }
@@ -959,7 +987,7 @@ pub struct ClipModels {
     pub tokenizer: Tokenizer,
 }
 
-fn get_models_dir(app_handle: &tauri::AppHandle) -> Result<PathBuf> {
+pub(super) fn get_models_dir(app_handle: &tauri::AppHandle) -> Result<PathBuf> {
     let models_dir = app_handle.path().app_data_dir()?.join("models");
     if !models_dir.exists() {
         fs::create_dir_all(&models_dir)?;
@@ -1300,21 +1328,43 @@ pub async fn get_or_init_denoise_model(
     download_and_verify_model(app_handle, &models_dir, &DENOISE_ASSET).await?;
 
     let model_path = models_dir.join(DENOISE_FILENAME);
-    let session = build_session_with_dims(
-        &model_path,
-        SessionKind::Persistent,
-        gpu_acceleration_enabled(app_handle),
-        Some(denoise_crop_as_slice),
-        &[],
-        gpu_half_precision_enabled(app_handle).then_some(&["conv2d_9"]),
-    )?;
+    let resets = SESSIONS_RESET.load(Ordering::Relaxed);
+    let use_gpu = gpu_acceleration_enabled(app_handle);
+    let half_precision_except =
+        gpu_half_precision_enabled(app_handle).then_some(DENOISE_HALF_PRECISION_EXCEPT);
+    #[cfg(target_os = "linux")]
+    let (migraphx, _guard) = if use_gpu && crate::ai::migraphx::enabled(app_handle) {
+        // Compiling the model for MIGraphX can take a minute: other AI models don't wait for it.
+        drop(_guard);
+        let session =
+            crate::ai::migraphx::denoise_session(app_handle, &model_path, half_precision_except)
+                .await;
+        (session, ai_init_lock.lock().await)
+    } else {
+        (None, _guard)
+    };
+    #[cfg(not(target_os = "linux"))]
+    let migraphx = None;
+    let session = match migraphx {
+        Some(session) => session,
+        None => build_session_with_dims(
+            &model_path,
+            SessionKind::Persistent,
+            use_gpu,
+            Some(denoise_crop_as_slice),
+            &[],
+            half_precision_except,
+        )?,
+    };
     let denoise_model = Arc::new(Mutex::new(session));
 
-    ai_state_mutex
-        .lock()
-        .unwrap()
-        .get_or_insert_with(AiState::default)
-        .denoise_model = Some(denoise_model.clone());
+    let mut ai_state = ai_state_mutex.lock().unwrap();
+    // AI settings changed while the model loaded: the next denoise loads it with them.
+    if SESSIONS_RESET.load(Ordering::Relaxed) == resets {
+        ai_state.get_or_insert_with(AiState::default).denoise_model = Some(denoise_model.clone());
+    } else {
+        log::info!("AI settings changed while the denoise model loaded, not keeping it");
+    }
 
     Ok(denoise_model)
 }
@@ -1578,7 +1628,7 @@ fn cached_ai_state<T>(
 
 pub const DENOISE_OUTPUT: &str = "denoised";
 
-fn denoise_crop_as_slice() -> ort::Result<Model> {
+pub(super) fn denoise_crop_as_slice() -> ort::Result<Model> {
     let output_type = ValueType::Tensor {
         ty: TensorElementType::Float32,
         shape: Shape::new([1, 3, -1, -1]),

@@ -6,6 +6,8 @@ pub mod denoise;
 pub mod guided_filter;
 pub mod jobs;
 pub mod lama;
+#[cfg(target_os = "linux")]
+pub mod migraphx;
 pub mod models;
 pub mod onnx_rewrite;
 pub mod processing;
