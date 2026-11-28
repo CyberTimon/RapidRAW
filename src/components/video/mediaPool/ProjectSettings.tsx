@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import ColorField from '../../ui/ColorField';
 import { Gauge } from 'lucide-react';
 import Dropdown from '../../ui/Dropdown';
 import AspectRatioPicker from '../../ui/AspectRatioPicker';
@@ -11,7 +12,7 @@ import { isCreatingProxy, useProxyStateMap } from '../../../store/videoProxies';
 import { withFrameRate } from '../../../utils/video/edit';
 import { canvasSize, mainTrack, mediaPathOf, sameRatio, sequenceDuration } from '../../../utils/video/model';
 import { FRAME_RATES, formatDuration, fpsLabel, sameRate } from '../../../utils/video/time';
-import { ActionButton, ColorRow, FieldRow, InspectorSection } from '../inspector/InspectorControls';
+import { ActionButton, FieldRow, InspectorSection } from '../inspector/InspectorControls';
 import { InterpolationField } from '../inspector/FrameInterpolation';
 import { ReframeClips } from '../inspector/ReframeControl';
 import { withCanvasSize } from '../../../store/videoReframe';
@@ -93,7 +94,7 @@ function CanvasSection({ project }: { project: VideoProject }) {
         value={settings.interpolation ?? 'none'}
         onChange={(interpolation) => update({ interpolation: interpolation === 'none' ? undefined : interpolation })}
       />
-      <ColorRow
+      <ColorField
         label={t('video.inspector.background')}
         value={settings.background}
         onChange={(background) => update({ background }, 'settings.background')}

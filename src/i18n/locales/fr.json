@@ -1363,12 +1363,9 @@
       "addTagPlaceholder": "Ajouter un tag...",
       "altCullingPreviewHighRes": "Aperçu de sélection haute résolution",
       "altThumbnailLoading": "Chargement de la miniature",
-      "aperture": "Ouverture",
       "cameraSettings": "Paramètres de l'appareil",
       "colorLabel": "Étiquette de couleur",
       "dimensions": "Dimensions",
-      "focalLength": "Distance focale",
-      "iso": "ISO",
       "metadata": "Métadonnées",
       "noMetadataAvailable": "Aucune métadonnée disponible",
       "none": "Aucun",
@@ -1376,7 +1373,6 @@
       "rateAndLabel": "Noter et Étiqueter",
       "rating": "Note",
       "selectImagesToCompare": "Sélectionnez des images à comparer",
-      "shutterSpeed": "Vitesse d'obturation",
       "syncZoomAndPan": "Synchroniser le zoom et le panoramique",
       "tags": "Tags",
       "toggleFit": "Basculer 1:1 / Ajuster",
@@ -1527,10 +1523,6 @@
       "imagesCount_other": "{{count}} images",
       "immichPlaceholder": "Stocké dans Immich — non téléchargé",
       "rejected": "Rejetée",
-      "tooltipAperture": "Ouverture",
-      "tooltipFocalLength": "Longueur focale",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Vitesse d'obturation",
       "tooltipVirtualCopy": "Copie virtuelle"
     },
     "jobs": {
@@ -2798,6 +2790,9 @@
         "offline": "Pas de connexion Internet.",
         "missingFolder": "Le dossier est introuvable."
       }
+    },
+    "toolbar": {
+      "more": "Plus"
     }
   },
   "video": {
@@ -3143,7 +3138,8 @@
       "cornerRadius": "Rayon des coins",
       "captionCount_one": "{{count}} sous-titre sélectionné",
       "captionCount_many": "{{count}} sous-titres sélectionnés",
-      "captionCount_other": "{{count}} sous-titres sélectionnés"
+      "captionCount_other": "{{count}} sous-titres sélectionnés",
+      "codec": "Codec"
     },
     "jobs": {
       "cancel": "Annuler",
@@ -3175,6 +3171,7 @@
       "deleteAll": "Supprimer toutes les images clés",
       "allValues": "Toutes les valeurs",
       "transform": "Images clés de transformation",
+      "equalizer": "Images clés de l'égaliseur",
       "ease": {
         "linear": "Linéaire",
         "easeIn": "Lissage en entrée",
@@ -3345,6 +3342,7 @@
       "duplicate": "Dupliquer",
       "fit": "Ajuster",
       "hideBeats": "Masquer les beats",
+      "hideWaveform": "Masquer la forme d'onde",
       "crossfade": "Fondu enchaîné",
       "removeCrossfade": "Supprimer le fondu enchaîné",
       "hideTrack": "Masquer la piste",
@@ -3375,6 +3373,7 @@
       "setIn": "Définir l'entrée",
       "setOut": "Définir la sortie",
       "showBeats": "Afficher les beats",
+      "showWaveform": "Afficher la forme d'onde",
       "showTrack": "Afficher la piste",
       "snapping": "Magnétisme",
       "solid": "Couleur",
@@ -3421,8 +3420,12 @@
       "probeFailed_other": "Impossible de lire {{count}} fichiers.",
       "aiMasksFailed": "Impossible de mettre à jour les masques IA.",
       "reframeFailed": "Impossible de recadrer le clip.",
-      "frameFailed": "Impossible d'afficher cette image.",
-      "needsGpuRenderer": "Le montage vidéo nécessite le rendu GPU."
+      "frameFailed": "Impossible d'afficher cette image."
+    },
+    "gpuRenderer": {
+      "title": "Montage vidéo indisponible",
+      "message": "Le montage vidéo nécessite {{setting}}. Activez-le dans {{settings}} › {{category}}, puis relancez RapidRAW.",
+      "openSettings": "Ouvrir les paramètres"
     },
     "tracking": {
       "backward": "Arrière",
@@ -3543,7 +3546,8 @@
       "noRecent": "Aucun projet récent",
       "removeFromRecent": "Retirer des projets récents",
       "more": "Plus…",
-      "saveAs": "Enregistrer le projet sous"
+      "saveAs": "Enregistrer le projet sous",
+      "fpsMismatch": "Ce clip est à {{clip}} ips, le projet à {{project}} ips."
     },
     "proxies": {
       "title": "Proxys",
@@ -3587,7 +3591,6 @@
       "equalizer": "Égaliseur",
       "enhance": "Améliorer",
       "off": "Désactivé",
-      "resetEqualizer": "Réinitialiser l'égaliseur",
       "compressorInfo": "Seuil {{threshold}} · Ratio {{ratio}}:1"
     },
     "timelapse": {

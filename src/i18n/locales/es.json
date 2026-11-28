@@ -1363,12 +1363,9 @@
       "addTagPlaceholder": "Añadir etiqueta...",
       "altCullingPreviewHighRes": "Vista previa de selección en alta resolución",
       "altThumbnailLoading": "Cargando miniatura",
-      "aperture": "Apertura",
       "cameraSettings": "Ajustes de cámara",
       "colorLabel": "Etiqueta de color",
       "dimensions": "Dimensiones",
-      "focalLength": "Distancia focal",
-      "iso": "ISO",
       "metadata": "Metadatos",
       "noMetadataAvailable": "No hay metadatos disponibles",
       "none": "Ninguno",
@@ -1376,7 +1373,6 @@
       "rateAndLabel": "Puntuar y Etiquetar",
       "rating": "Puntuación",
       "selectImagesToCompare": "Selecciona imágenes para comparar",
-      "shutterSpeed": "Velocidad de obturación",
       "syncZoomAndPan": "Sincronizar zoom y desplazamiento",
       "tags": "Etiquetas",
       "toggleFit": "Alternar 1:1 / Ajustar",
@@ -1527,10 +1523,6 @@
       "imagesCount_other": "{{count}} imágenes",
       "immichPlaceholder": "Almacenado en Immich — no descargado",
       "rejected": "Rechazada",
-      "tooltipAperture": "Apertura",
-      "tooltipFocalLength": "Distancia focal",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Velocidad de obturación",
       "tooltipVirtualCopy": "Copia virtual"
     },
     "jobs": {
@@ -2798,6 +2790,9 @@
         "offline": "Sin conexión a Internet.",
         "missingFolder": "Falta la carpeta."
       }
+    },
+    "toolbar": {
+      "more": "Más"
     }
   },
   "video": {
@@ -3143,7 +3138,8 @@
       "cornerRadius": "Radio de las esquinas",
       "captionCount_one": "{{count}} subtítulo seleccionado",
       "captionCount_many": "{{count}} subtítulos seleccionados",
-      "captionCount_other": "{{count}} subtítulos seleccionados"
+      "captionCount_other": "{{count}} subtítulos seleccionados",
+      "codec": "Códec"
     },
     "jobs": {
       "cancel": "Cancelar",
@@ -3175,6 +3171,7 @@
       "deleteAll": "Eliminar todos los fotogramas clave",
       "allValues": "Todos los valores",
       "transform": "Fotogramas clave de transformación",
+      "equalizer": "Fotogramas clave del ecualizador",
       "ease": {
         "linear": "Lineal",
         "easeIn": "Entrada suave",
@@ -3345,6 +3342,7 @@
       "duplicate": "Duplicar",
       "fit": "Ajustar",
       "hideBeats": "Ocultar beats",
+      "hideWaveform": "Ocultar forma de onda",
       "crossfade": "Fundido cruzado",
       "removeCrossfade": "Quitar fundido cruzado",
       "hideTrack": "Ocultar pista",
@@ -3375,6 +3373,7 @@
       "setIn": "Marcar entrada",
       "setOut": "Marcar salida",
       "showBeats": "Mostrar beats",
+      "showWaveform": "Mostrar forma de onda",
       "showTrack": "Mostrar pista",
       "snapping": "Ajuste magnético",
       "solid": "Color",
@@ -3421,8 +3420,12 @@
       "probeFailed_other": "No se pudieron leer {{count}} archivos.",
       "aiMasksFailed": "No se pudieron actualizar las máscaras de IA.",
       "reframeFailed": "No se pudo reencuadrar el clip.",
-      "frameFailed": "No se pudo mostrar este fotograma.",
-      "needsGpuRenderer": "La edición de vídeo requiere el renderizador de GPU."
+      "frameFailed": "No se pudo mostrar este fotograma."
+    },
+    "gpuRenderer": {
+      "title": "Edición de vídeo no disponible",
+      "message": "La edición de vídeo necesita {{setting}}. Actívalo en {{settings}} › {{category}} y reinicia RapidRAW.",
+      "openSettings": "Abrir ajustes"
     },
     "tracking": {
       "backward": "Atrás",
@@ -3543,7 +3546,8 @@
       "noRecent": "Sin proyectos recientes",
       "removeFromRecent": "Quitar de recientes",
       "more": "Más…",
-      "saveAs": "Guardar proyecto como"
+      "saveAs": "Guardar proyecto como",
+      "fpsMismatch": "Este clip va a {{clip}} fps y el proyecto a {{project}} fps."
     },
     "proxies": {
       "title": "Proxies",
@@ -3587,7 +3591,6 @@
       "equalizer": "Ecualizador",
       "enhance": "Mejorar",
       "off": "Desactivado",
-      "resetEqualizer": "Restablecer ecualizador",
       "compressorInfo": "Umbral {{threshold}} · Relación {{ratio}}:1"
     },
     "timelapse": {

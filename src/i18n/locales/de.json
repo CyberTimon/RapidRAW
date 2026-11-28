@@ -1312,12 +1312,9 @@
       "addTagPlaceholder": "Tag hinzufügen...",
       "altCullingPreviewHighRes": "Culling-Vorschau in hoher Auflösung",
       "altThumbnailLoading": "Miniaturansicht wird geladen",
-      "aperture": "Blende",
       "cameraSettings": "Kameraeinstellungen",
       "colorLabel": "Farbmarkierung",
       "dimensions": "Abmessungen",
-      "focalLength": "Brennweite",
-      "iso": "ISO",
       "metadata": "Metadaten",
       "noMetadataAvailable": "Keine Metadaten verfügbar",
       "none": "Keine",
@@ -1325,7 +1322,6 @@
       "rateAndLabel": "Bewerten & Markieren",
       "rating": "Bewertung",
       "selectImagesToCompare": "Wählen Sie Bilder zum Vergleichen aus",
-      "shutterSpeed": "Verschlusszeit",
       "syncZoomAndPan": "Zoom und Schwenken synchronisieren",
       "tags": "Tags",
       "toggleFit": "1:1 / Einpassen umschalten",
@@ -1474,10 +1470,6 @@
       "imagesCount_other": "{{count}} Bilder",
       "immichPlaceholder": "In Immich gespeichert — nicht heruntergeladen",
       "rejected": "Abgelehnt",
-      "tooltipAperture": "Blende",
-      "tooltipFocalLength": "Brennweite",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Verschlusszeit",
       "tooltipVirtualCopy": "Virtuelle Kopie"
     },
     "jobs": {
@@ -2726,6 +2718,9 @@
         "offline": "Keine Internetverbindung.",
         "missingFolder": "Der Ordner fehlt."
       }
+    },
+    "toolbar": {
+      "more": "Mehr"
     }
   },
   "video": {
@@ -3062,7 +3057,8 @@
       "end": "Ende",
       "cornerRadius": "Eckenradius",
       "captionCount_one": "{{count}} Untertitel ausgewählt",
-      "captionCount_other": "{{count}} Untertitel ausgewählt"
+      "captionCount_other": "{{count}} Untertitel ausgewählt",
+      "codec": "Codec"
     },
     "jobs": {
       "cancel": "Abbrechen",
@@ -3094,6 +3090,7 @@
       "deleteAll": "Alle Keyframes löschen",
       "allValues": "Alle Werte",
       "transform": "Transformations-Keyframes",
+      "equalizer": "Equalizer-Keyframes",
       "ease": {
         "linear": "Linear",
         "easeIn": "Ease-In",
@@ -3262,6 +3259,7 @@
       "duplicate": "Duplizieren",
       "fit": "Einpassen",
       "hideBeats": "Beats ausblenden",
+      "hideWaveform": "Wellenform ausblenden",
       "crossfade": "Überblendung",
       "removeCrossfade": "Überblendung entfernen",
       "hideTrack": "Spur ausblenden",
@@ -3292,6 +3290,7 @@
       "setIn": "In-Punkt setzen",
       "setOut": "Out-Punkt setzen",
       "showBeats": "Beats einblenden",
+      "showWaveform": "Wellenform einblenden",
       "showTrack": "Spur einblenden",
       "snapping": "Einrasten",
       "solid": "Farbfläche",
@@ -3337,8 +3336,12 @@
       "probeFailed_other": "{{count}} Dateien konnten nicht gelesen werden.",
       "aiMasksFailed": "Die KI-Masken konnten nicht aktualisiert werden.",
       "reframeFailed": "Der Clip konnte nicht reframt werden.",
-      "frameFailed": "Dieser Frame kann nicht angezeigt werden.",
-      "needsGpuRenderer": "Die Videobearbeitung benötigt den GPU-Renderer."
+      "frameFailed": "Dieser Frame kann nicht angezeigt werden."
+    },
+    "gpuRenderer": {
+      "title": "Videobearbeitung nicht verfügbar",
+      "message": "Die Videobearbeitung benötigt {{setting}}. Aktiviere es unter {{settings}} › {{category}} und starte RapidRAW neu.",
+      "openSettings": "Einstellungen öffnen"
     },
     "tracking": {
       "backward": "Rückwärts",
@@ -3458,7 +3461,8 @@
       "noRecent": "Keine zuletzt geöffneten Projekte",
       "removeFromRecent": "Aus letzten Projekten entfernen",
       "more": "Mehr…",
-      "saveAs": "Projekt speichern unter"
+      "saveAs": "Projekt speichern unter",
+      "fpsMismatch": "Dieser Clip hat {{clip}} fps, das Projekt {{project}} fps."
     },
     "proxies": {
       "title": "Proxys",
@@ -3500,7 +3504,6 @@
       "equalizer": "Equalizer",
       "enhance": "Verbessern",
       "off": "Aus",
-      "resetEqualizer": "Equalizer zurücksetzen",
       "compressorInfo": "Schwelle {{threshold}} · Verhältnis {{ratio}}:1"
     },
     "timelapse": {

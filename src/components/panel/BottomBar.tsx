@@ -1,4 +1,5 @@
-import { Star, Copy, ClipboardPaste, Check, Settings, Filter, PanelLeft, PanelRight } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
+import { Star, Copy, ClipboardPaste, Check, Settings, Filter, Maximize2, PanelLeft, PanelRight } from 'lucide-react';
 import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
@@ -18,8 +19,19 @@ import { useShortcut, useShortcuts } from '../../hooks/useShortcuts';
 import type { ShortcutAction } from '../../utils/keyboardUtils';
 import { isFilmstripDocked, toggleBottomPanel, toggleSidePanel, useUIStore } from '../../store/useUIStore';
 import { Panel } from '../../types/ui';
-import { PanelTabButton } from './PanelSwitcher';
+import { PanelTabButton, panelOption } from './PanelSwitcher';
 import { QuickFilterControls, useQuickFilterToggle } from './QuickFilter';
+import {
+  OverflowBar,
+  OverflowItem,
+  OverflowMore,
+  actionOption,
+  regionProps,
+  useOverflowItem,
+  useOverflowRoom,
+} from '../ui/Overflow';
+import { useContextMenu } from '../../context/ContextMenuContext';
+import { flagMenu, ratingMenu } from '../../utils/metadataMenus';
 
 interface BottomBarProps {
   filmstripHeight?: number;
@@ -60,12 +72,17 @@ interface BottomBarProps {
 }
 
 const PRIORITY = {
-  counter: ['@max-[52rem]:hidden', '@max-[39rem]:hidden'],
-  filter: ['@max-[43rem]:hidden', '@max-[30rem]:hidden'],
-  gear: ['@max-[40rem]:hidden', '@max-[27rem]:hidden'],
-  flags: ['@max-[37rem]:hidden', '@max-[24rem]:hidden'],
-  copy: ['@max-[34rem]:hidden', '@max-[21rem]:hidden'],
-} as const;
+  counter: 1,
+  zoom: 2,
+  filterControls: 3,
+  gear: 4,
+  filter: 5,
+  flags: 6,
+  clipboard: 7,
+  rating: 8,
+  panels: 9,
+  filmstrip: 10,
+};
 
 const COLLAPSED_TIMELINE_HEIGHT = 56;
 
@@ -111,6 +128,109 @@ const StarRating = ({ rating, onRate, disabled }: StarRatingProps) => {
         );
       })}
     </div>
+  );
+};
+
+const QuickFilterMenu = () => (
+  <div className="bg-surface/95 px-3 py-1 rounded-lg">
+    <QuickFilterControls className="flex items-center gap-3 h-8 whitespace-nowrap" />
+  </div>
+);
+
+const QUICK_FILTER_POPOVER = [{ customComponent: QuickFilterMenu }];
+
+function QuickFilter() {
+  const { t } = useTranslation();
+  const { showMenuAt } = useContextMenu();
+  const { isExpanded, toggle } = useQuickFilterToggle('quickFilter');
+  const controls = useOverflowItem({ priority: PRIORITY.filterControls, active: isExpanded });
+  const room = useOverflowRoom();
+  const natural = useRef(0);
+  const inline = isExpanded && !controls.hidden;
+
+  useLayoutEffect(() => {
+    if (controls.ref.current && !controls.hidden) natural.current = controls.ref.current.scrollWidth;
+  });
+
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (isExpanded ? !controls.hidden : room(natural.current, PRIORITY.filterControls)) {
+      toggle();
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    showMenuAt(rect, QUICK_FILTER_POPOVER, 'above-center');
+  };
+
+  return (
+    <OverflowItem
+      priority={PRIORITY.filter}
+      className="gap-3"
+      menu={() => [{ icon: Filter, label: t('ui.bottomBar.tooltips.quickFilter'), submenu: QUICK_FILTER_POPOVER }]}
+    >
+      <div className="h-5 w-px bg-surface" />
+      <div
+        className={clsx(
+          'flex items-center transition-all duration-300',
+          inline ? 'bg-surface rounded-md' : 'bg-transparent',
+        )}
+      >
+        <button
+          className={clsx(
+            'relative w-8 h-8 flex items-center justify-center rounded-md transition-colors shrink-0',
+            inline ? 'text-text-primary' : 'text-text-secondary hover:bg-surface hover:text-text-primary',
+          )}
+          onClick={handleClick}
+          data-tooltip={t('ui.bottomBar.tooltips.quickFilter')}
+        >
+          <Filter size={18} />
+        </button>
+        <div
+          ref={controls.ref}
+          className={clsx(
+            'shrink-0 flex items-center transition-all duration-300 ease-in-out overflow-hidden',
+            isExpanded ? 'max-w-xl opacity-100' : 'max-w-0 opacity-0',
+            controls.hidden && 'hidden',
+          )}
+        >
+          <QuickFilterControls className="flex items-center gap-3 h-8 pl-1 pr-2 whitespace-nowrap" />
+        </div>
+      </div>
+    </OverflowItem>
+  );
+}
+
+interface ClipboardButtonProps {
+  icon: React.ElementType;
+  done: boolean;
+  disabled: boolean;
+  onClick(): void;
+  tooltip: string;
+  shortcut: ShortcutAction;
+}
+
+const ClipboardButton = ({ icon: Icon, done, disabled, onClick, tooltip, shortcut }: ClipboardButtonProps) => {
+  const shortcutProps = useShortcut(disabled ? null : shortcut);
+  return (
+    <button
+      className="relative w-8 h-8 flex items-center justify-center rounded-md text-text-secondary hover:bg-surface hover:text-text-primary transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+      disabled={disabled}
+      onClick={onClick}
+      data-tooltip={tooltip}
+      {...shortcutProps}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={done ? 'done' : 'idle'}
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.5 }}
+          transition={{ duration: 0.15 }}
+          className="absolute"
+        >
+          {done ? <Check size={18} className="text-green-500" /> : <Icon size={18} />}
+        </motion.div>
+      </AnimatePresence>
+    </button>
   );
 };
 
@@ -176,8 +296,7 @@ export default function BottomBar({
   totalImages,
 }: BottomBarProps) {
   const { t } = useTranslation();
-  const shortcut = useShortcuts();
-  const { handleToggleFlag } = useLibraryActions();
+  const { handleToggleFlag, handleSetFlag } = useLibraryActions();
 
   const { isInstantTransition, uiVisibility } = useUIStore(
     useShallow((state) => ({
@@ -193,16 +312,35 @@ export default function BottomBar({
   const isLeftOpen = uiVisibility.leftPanel;
   const isRightOpen = uiVisibility.rightPanel;
   const isBottomOpen = uiVisibility.filmstrip;
-  const showLeftPanelToggle = layoutMode === 'full';
-  const showRightPanelToggle = layoutMode === 'full' || layoutMode === 'wide';
+  const panelToggles: Array<PanelToggleButtonProps & { side: 'left' | 'right' }> = [
+    ...(layoutMode === 'full'
+      ? [
+          {
+            side: 'left' as const,
+            onClick: () => toggleSidePanel('left'),
+            Icon: PanelLeft,
+            shortcut: 'toggle_left_panel' as const,
+            tooltip: isLeftOpen ? t('ui.bottomBar.tooltips.collapseLeft') : t('ui.bottomBar.tooltips.expandLeft'),
+          },
+        ]
+      : []),
+    ...(layoutMode === 'full' || layoutMode === 'wide'
+      ? [
+          {
+            side: 'right' as const,
+            onClick: () => toggleSidePanel('right'),
+            Icon: PanelRight,
+            shortcut: 'toggle_right_panel' as const,
+            tooltip: isRightOpen ? t('ui.bottomBar.tooltips.collapseRight') : t('ui.bottomBar.tooltips.expandRight'),
+          },
+        ]
+      : []),
+  ];
   const showFilmstripTab = layoutMode !== 'compact' && hasBottomFilmstrip;
-  const hasZoom = !isLibraryView && showZoomControls;
-  const priority = (item: keyof typeof PRIORITY) => (isProjectSession ? undefined : PRIORITY[item][hasZoom ? 0 : 1]);
   const numSelected = multiSelectedPaths.length;
   const total = totalImages ?? 0;
   const showSelectionCounter = numSelected > 1;
 
-  const { isExpanded: isFilterExpanded, toggle: toggleQuickFilter } = useQuickFilterToggle('quickFilter');
   const currentHeight = filmstripHeight ?? 120;
   const isCollapsed = !isFilmstripVisible;
   const effectiveHeight = isFilmstripVisible ? currentHeight : hasVideoTimeline ? COLLAPSED_TIMELINE_HEIGHT : 0;
@@ -248,194 +386,161 @@ export default function BottomBar({
       )}
 
       {!hasVideoTimeline && (
-        <div
+        <OverflowBar
           className={clsx(
-            '@container shrink-0 h-12 flex items-center justify-between px-3',
+            'shrink-0 h-12 flex items-center gap-3 px-3',
             !isLibraryView && 'border-t transition-colors duration-300',
             !isLibraryView && hasBottomFilmstrip && isFilmstripVisible ? 'border-surface' : 'border-transparent',
           )}
         >
-          <div className="flex flex-wrap items-center gap-3 h-8 min-w-0 overflow-hidden before:h-8 before:-mr-3 before:content-['']">
-            <div className={isProjectSession ? 'hidden' : 'contents'}>
-              <StarRating rating={rating} onRate={onRate} disabled={isRatingDisabled} />
-              <FlagToggles
-                flag={flag}
-                onToggle={(option) => handleToggleFlag(option)}
-                inactiveClassName="text-text-secondary hover:text-accent"
-                disabled={isRatingDisabled}
-                showShortcuts
-                className={priority('flags')}
-              />
-              <div className={clsx('h-5 w-px bg-surface', priority('copy'))}></div>
-            </div>
-            <div className={clsx('flex items-center gap-2', priority('copy'))}>
-              <button
-                className="relative w-8 h-8 flex items-center justify-center rounded-md text-text-secondary hover:bg-surface hover:text-text-primary transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
-                disabled={isCopyDisabled}
-                onClick={onCopy}
-                data-tooltip={t('ui.bottomBar.tooltips.copySettings')}
-                {...shortcut(isCopyDisabled ? null : ['video_copy_adjustments', 'copy_adjustments'])}
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  {isCopied ? (
-                    <motion.div
-                      key="copied"
-                      initial={{ opacity: 0, scale: 0.5 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.5 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute"
-                    >
-                      <Check size={18} className="text-green-500" />
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="copy"
-                      initial={{ opacity: 0, scale: 0.5 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.5 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute"
-                    >
-                      <Copy size={18} />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </button>
-
-              <button
-                className="relative w-8 h-8 flex items-center justify-center rounded-md text-text-secondary hover:bg-surface hover:text-text-primary transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
-                disabled={isPasteDisabled}
-                onClick={onPaste}
-                data-tooltip={t('ui.bottomBar.tooltips.pasteSettings')}
-                {...shortcut(isPasteDisabled ? null : 'paste_adjustments')}
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  {isPasted ? (
-                    <motion.div
-                      key="pasted"
-                      initial={{ opacity: 0, scale: 0.5 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.5 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute"
-                    >
-                      <Check size={18} className="text-green-500" />
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="paste"
-                      initial={{ opacity: 0, scale: 0.5 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.5 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute"
-                    >
-                      <ClipboardPaste size={18} />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </button>
-
-              <button
-                className={clsx(
-                  'w-8 h-8 flex items-center justify-center rounded-md text-text-secondary hover:bg-surface hover:text-text-primary transition-colors',
-                  priority('gear'),
-                )}
-                onClick={onOpenCopyPasteSettings}
-                data-tooltip={t('ui.bottomBar.tooltips.copyPasteSettings')}
-              >
-                <Settings size={18} />
-              </button>
-            </div>
-
-            <div className={isProjectSession ? 'hidden' : 'contents'}>
-              <div className={clsx('h-5 w-px bg-surface', priority('filter'))}></div>
-
-              <div
-                className={clsx(
-                  'flex items-center grow basis-0 min-w-8 max-w-max transition-all duration-300',
-                  isFilterExpanded ? 'bg-surface rounded-md' : 'bg-transparent',
-                  priority('filter'),
-                )}
-              >
-                <button
-                  className={clsx(
-                    'relative w-8 h-8 flex items-center justify-center rounded-md transition-colors shrink-0',
-                    isFilterExpanded
-                      ? 'text-text-primary'
-                      : 'text-text-secondary hover:bg-surface hover:text-text-primary',
-                  )}
-                  onClick={toggleQuickFilter}
-                  data-tooltip={t('ui.bottomBar.tooltips.quickFilter')}
-                >
-                  <Filter size={18} />
-                </button>
-
-                <div
-                  className={clsx(
-                    'flex items-center min-w-0 transition-all duration-300 ease-in-out overflow-hidden',
-                    isFilterExpanded ? 'max-w-xl opacity-100 pr-2 ml-1' : 'max-w-0 opacity-0 pr-0 ml-0',
-                  )}
-                >
-                  <QuickFilterControls className="flex flex-wrap items-center gap-3 h-8 overflow-hidden whitespace-nowrap before:h-8 before:-mr-3 before:content-['']" />
-                </div>
-              </div>
-
-              <div
-                className={clsx(
-                  'flex items-center shrink-0 transition-all duration-300 ease-out overflow-hidden',
-                  showSelectionCounter ? 'max-w-xs opacity-100' : 'max-w-0 opacity-0',
-                  priority('counter'),
-                )}
-              >
-                <div className="h-5 w-px bg-surface mr-3"></div>
-                <Text as="span" className="whitespace-nowrap">
-                  {t('ui.bottomBar.imagesSelected', { current: numSelected, total })}
-                </Text>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-1 flex items-center justify-end gap-3">
-            {!isLibraryView && showZoomControls && (
+          <div {...regionProps} className="flex-1 flex items-center gap-3 h-8">
+            {!isProjectSession && (
               <>
-                <ViewerZoom className="flex-1 max-w-56" isLoading={isLoading} onZoomChange={onZoomChange} />
-
-                <div className="h-5 w-px shrink-0 bg-surface"></div>
+                <OverflowItem
+                  priority={PRIORITY.rating}
+                  menu={() => [{ ...ratingMenu(t, onRate), disabled: isRatingDisabled }]}
+                >
+                  <StarRating rating={rating} onRate={onRate} disabled={isRatingDisabled} />
+                </OverflowItem>
+                <OverflowItem
+                  priority={PRIORITY.flags}
+                  className="gap-3"
+                  menu={() => [{ ...flagMenu(t, (option) => handleSetFlag(option)), disabled: isRatingDisabled }]}
+                >
+                  <FlagToggles
+                    flag={flag}
+                    onToggle={(option) => handleToggleFlag(option)}
+                    inactiveClassName="text-text-secondary hover:text-accent"
+                    disabled={isRatingDisabled}
+                    showShortcuts
+                  />
+                  <div className="h-5 w-px bg-surface" />
+                </OverflowItem>
               </>
             )}
-
-            <div className="flex items-center gap-1 shrink-0">
-              {(showLeftPanelToggle || showRightPanelToggle) && (
-                <>
-                  {showLeftPanelToggle && (
-                    <PanelToggleButton
-                      onClick={() => toggleSidePanel('left')}
-                      Icon={PanelLeft}
-                      shortcut="toggle_left_panel"
-                      tooltip={
-                        isLeftOpen ? t('ui.bottomBar.tooltips.collapseLeft') : t('ui.bottomBar.tooltips.expandLeft')
-                      }
-                    />
+            <OverflowItem
+              priority={PRIORITY.clipboard}
+              className="gap-2"
+              menu={() => [
+                actionOption({
+                  icon: Copy,
+                  label: t('ui.bottomBar.tooltips.copySettings'),
+                  onClick: onCopy,
+                  shortcut: 'copy_adjustments',
+                  disabled: isCopyDisabled,
+                }),
+                actionOption({
+                  icon: ClipboardPaste,
+                  label: t('ui.bottomBar.tooltips.pasteSettings'),
+                  onClick: onPaste,
+                  shortcut: 'paste_adjustments',
+                  disabled: isPasteDisabled,
+                }),
+              ]}
+            >
+              <ClipboardButton
+                icon={Copy}
+                done={isCopied}
+                disabled={isCopyDisabled}
+                onClick={onCopy}
+                tooltip={t('ui.bottomBar.tooltips.copySettings')}
+                shortcut={['video_copy_adjustments', 'copy_adjustments']}
+              />
+              <ClipboardButton
+                icon={ClipboardPaste}
+                done={isPasted}
+                disabled={isPasteDisabled}
+                onClick={onPaste}
+                tooltip={t('ui.bottomBar.tooltips.pasteSettings')}
+                shortcut="paste_adjustments"
+              />
+            </OverflowItem>
+            {onOpenCopyPasteSettings && (
+              <OverflowItem
+                priority={PRIORITY.gear}
+                menu={() => [
+                  actionOption({
+                    icon: Settings,
+                    label: t('ui.bottomBar.tooltips.copyPasteSettings'),
+                    onClick: onOpenCopyPasteSettings,
+                  }),
+                ]}
+              >
+                <button
+                  className="w-8 h-8 flex items-center justify-center rounded-md text-text-secondary hover:bg-surface hover:text-text-primary transition-colors"
+                  onClick={onOpenCopyPasteSettings}
+                  data-tooltip={t('ui.bottomBar.tooltips.copyPasteSettings')}
+                >
+                  <Settings size={18} />
+                </button>
+              </OverflowItem>
+            )}
+            {!isProjectSession && (
+              <>
+                <QuickFilter />
+                <OverflowItem
+                  priority={PRIORITY.counter}
+                  active={showSelectionCounter}
+                  className={clsx(
+                    'transition-all duration-300 ease-out overflow-hidden',
+                    showSelectionCounter ? 'max-w-xs opacity-100' : 'max-w-0 opacity-0',
                   )}
+                >
+                  <div className="h-5 w-px bg-surface mr-3"></div>
+                  <Text as="span" className="whitespace-nowrap">
+                    {t('ui.bottomBar.imagesSelected', { current: numSelected, total })}
+                  </Text>
+                </OverflowItem>
+              </>
+            )}
+          </div>
 
-                  {showRightPanelToggle && (
-                    <PanelToggleButton
-                      onClick={() => toggleSidePanel('right')}
-                      Icon={PanelRight}
-                      shortcut="toggle_right_panel"
-                      tooltip={
-                        isRightOpen ? t('ui.bottomBar.tooltips.collapseRight') : t('ui.bottomBar.tooltips.expandRight')
-                      }
-                    />
-                  )}
-                </>
-              )}
-            </div>
+          <div {...regionProps} className="flex-1 flex items-center justify-end gap-3">
+            {!isLibraryView && showZoomControls && (
+              <OverflowItem
+                priority={PRIORITY.zoom}
+                flexible
+                className="flex-1 min-w-34 max-w-60 gap-3"
+                menu={() => [
+                  actionOption({
+                    icon: Maximize2,
+                    label: t('ui.bottomBar.tooltips.resetZoom'),
+                    onClick: () => onZoomChange?.(0, true),
+                    shortcut: 'zoom_fit',
+                  }),
+                ]}
+              >
+                <ViewerZoom className="flex-1 min-w-30" isLoading={isLoading} onZoomChange={onZoomChange} />
+                <div className="h-5 w-px shrink-0 bg-surface"></div>
+              </OverflowItem>
+            )}
+
+            {panelToggles.length > 0 && (
+              <OverflowItem
+                priority={PRIORITY.panels}
+                className="gap-1"
+                menu={() =>
+                  panelToggles.map(({ Icon, tooltip, onClick, shortcut, disabled }) =>
+                    actionOption({ icon: Icon, label: tooltip, onClick, shortcut, disabled }),
+                  )
+                }
+              >
+                {panelToggles.map(({ side, ...toggle }) => (
+                  <PanelToggleButton key={side} {...toggle} />
+                ))}
+              </OverflowItem>
+            )}
 
             {showFilmstripTab && (
-              <>
+              <OverflowItem
+                priority={PRIORITY.filmstrip}
+                className="gap-3"
+                menu={() =>
+                  isLibraryView
+                    ? []
+                    : [panelOption(t, Panel.Filmstrip, toggleBottomPanel, isBottomOpen, 'toggle_bottom_panel')]
+                }
+              >
                 <div className="h-5 w-px shrink-0 bg-surface"></div>
                 <PanelTabButton
                   panel={Panel.Filmstrip}
@@ -448,10 +553,11 @@ export default function BottomBar({
                   isCompact
                   dragId={isLibraryView ? `layout-tab-${Panel.Filmstrip}-library` : undefined}
                 />
-              </>
+              </OverflowItem>
             )}
+            <OverflowMore className="w-8 h-8" iconSize={18} />
           </div>
-        </div>
+        </OverflowBar>
       )}
     </div>
   );

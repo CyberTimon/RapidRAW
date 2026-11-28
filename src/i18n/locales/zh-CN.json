@@ -1312,12 +1312,9 @@
       "addTagPlaceholder": "添加标签...",
       "altCullingPreviewHighRes": "高分辨率筛选预览",
       "altThumbnailLoading": "缩略图加载中",
-      "aperture": "光圈",
       "cameraSettings": "相机设置",
       "colorLabel": "颜色标签",
       "dimensions": "尺寸",
-      "focalLength": "焦距",
-      "iso": "ISO",
       "metadata": "元数据",
       "noMetadataAvailable": "无可用元数据",
       "none": "无",
@@ -1325,7 +1322,6 @@
       "rateAndLabel": "评分与标签",
       "rating": "评分",
       "selectImagesToCompare": "选择要比较的图像",
-      "shutterSpeed": "快门速度",
       "syncZoomAndPan": "同步缩放和平移",
       "tags": "标签",
       "toggleFit": "切换 1:1 / 适应",
@@ -1474,10 +1470,6 @@
       "imagesCount_other": "{{count}} 张图像",
       "immichPlaceholder": "存储在 Immich 中 — 未下载",
       "rejected": "已拒绝",
-      "tooltipAperture": "光圈",
-      "tooltipFocalLength": "焦距",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "快门速度",
       "tooltipVirtualCopy": "虚拟副本"
     },
     "jobs": {
@@ -2726,6 +2718,9 @@
         "offline": "无网络连接。",
         "missingFolder": "文件夹不存在。"
       }
+    },
+    "toolbar": {
+      "more": "更多"
     }
   },
   "video": {
@@ -3062,7 +3057,8 @@
       "end": "结束",
       "cornerRadius": "圆角",
       "captionCount_one": "已选择 {{count}} 条字幕",
-      "captionCount_other": "已选择 {{count}} 条字幕"
+      "captionCount_other": "已选择 {{count}} 条字幕",
+      "codec": "编解码器"
     },
     "jobs": {
       "cancel": "取消",
@@ -3094,6 +3090,7 @@
       "deleteAll": "删除所有关键帧",
       "allValues": "所有值",
       "transform": "变换关键帧",
+      "equalizer": "均衡器关键帧",
       "ease": {
         "linear": "线性",
         "easeIn": "缓入",
@@ -3262,6 +3259,7 @@
       "duplicate": "创建副本",
       "fit": "适应",
       "hideBeats": "隐藏节拍",
+      "hideWaveform": "隐藏波形",
       "crossfade": "交叉淡化",
       "removeCrossfade": "移除交叉淡化",
       "hideTrack": "隐藏轨道",
@@ -3292,6 +3290,7 @@
       "setIn": "设置入点",
       "setOut": "设置出点",
       "showBeats": "显示节拍",
+      "showWaveform": "显示波形",
       "showTrack": "显示轨道",
       "snapping": "吸附",
       "solid": "纯色",
@@ -3337,8 +3336,12 @@
       "probeFailed_other": "无法读取 {{count}} 个文件。",
       "aiMasksFailed": "无法更新 AI 蒙版。",
       "reframeFailed": "无法对片段重新构图。",
-      "frameFailed": "无法显示此帧。",
-      "needsGpuRenderer": "视频编辑需要 GPU 渲染器。"
+      "frameFailed": "无法显示此帧。"
+    },
+    "gpuRenderer": {
+      "title": "无法使用视频编辑",
+      "message": "视频编辑需要{{setting}}。请在 {{settings}} › {{category}} 中开启，然后重新启动 RapidRAW。",
+      "openSettings": "打开设置"
     },
     "tracking": {
       "backward": "向后",
@@ -3458,7 +3461,8 @@
       "noRecent": "无最近项目",
       "removeFromRecent": "从最近项目中移除",
       "more": "更多…",
-      "saveAs": "项目另存为"
+      "saveAs": "项目另存为",
+      "fpsMismatch": "此片段为 {{clip}} fps，项目为 {{project}} fps。"
     },
     "proxies": {
       "title": "代理",
@@ -3500,7 +3504,6 @@
       "equalizer": "均衡器",
       "enhance": "增强",
       "off": "关",
-      "resetEqualizer": "重置均衡器",
       "compressorInfo": "阈值 {{threshold}} · 比率 {{ratio}}:1"
     },
     "timelapse": {

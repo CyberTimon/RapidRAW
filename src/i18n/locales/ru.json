@@ -1414,12 +1414,9 @@
       "addTagPlaceholder": "Добавить тег...",
       "altCullingPreviewHighRes": "Предпросмотр отбора в высоком разрешении",
       "altThumbnailLoading": "Загрузка миниатюры",
-      "aperture": "Диафрагма",
       "cameraSettings": "Настройки камеры",
       "colorLabel": "Цветовая метка",
       "dimensions": "Размеры",
-      "focalLength": "Фокусное расстояние",
-      "iso": "ISO",
       "metadata": "Метаданные",
       "noMetadataAvailable": "Метаданные недоступны",
       "none": "Нет",
@@ -1427,7 +1424,6 @@
       "rateAndLabel": "Оценка и метка",
       "rating": "Оценка",
       "selectImagesToCompare": "Выберите изображения для сравнения",
-      "shutterSpeed": "Выдержка",
       "syncZoomAndPan": "Синхронизировать масштаб и панорамирование",
       "tags": "Теги",
       "toggleFit": "Переключить 1:1 / Вписать",
@@ -1580,10 +1576,6 @@
       "imagesCount_other": "{{count}} изображений",
       "immichPlaceholder": "Хранится в Immich — не загружено",
       "rejected": "Отклонено",
-      "tooltipAperture": "Диафрагма",
-      "tooltipFocalLength": "Фокусное расстояние",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Выдержка",
       "tooltipVirtualCopy": "Виртуальная копия"
     },
     "jobs": {
@@ -2870,6 +2862,9 @@
         "offline": "Нет подключения к интернету.",
         "missingFolder": "Папка отсутствует."
       }
+    },
+    "toolbar": {
+      "more": "Ещё"
     }
   },
   "video": {
@@ -3224,7 +3219,8 @@
       "captionCount_one": "Выбран {{count}} субтитр",
       "captionCount_few": "Выбрано {{count}} субтитра",
       "captionCount_many": "Выбрано {{count}} субтитров",
-      "captionCount_other": "Выбрано {{count}} субтитра"
+      "captionCount_other": "Выбрано {{count}} субтитра",
+      "codec": "Кодек"
     },
     "jobs": {
       "cancel": "Отмена",
@@ -3256,6 +3252,7 @@
       "deleteAll": "Удалить все ключевые кадры",
       "allValues": "Все значения",
       "transform": "Ключевые кадры трансформации",
+      "equalizer": "Ключевые кадры эквалайзера",
       "ease": {
         "linear": "Линейно",
         "easeIn": "Плавный вход",
@@ -3428,6 +3425,7 @@
       "duplicate": "Дублировать",
       "fit": "Вписать",
       "hideBeats": "Скрыть биты",
+      "hideWaveform": "Скрыть форму волны",
       "crossfade": "Кроссфейд",
       "removeCrossfade": "Удалить кроссфейд",
       "hideTrack": "Скрыть дорожку",
@@ -3458,6 +3456,7 @@
       "setIn": "Установить вход",
       "setOut": "Установить выход",
       "showBeats": "Показать биты",
+      "showWaveform": "Показать форму волны",
       "showTrack": "Показать дорожку",
       "snapping": "Привязка",
       "solid": "Цвет",
@@ -3505,8 +3504,12 @@
       "probeFailed_other": "Не удалось прочитать {{count}} файла.",
       "aiMasksFailed": "Не удалось обновить ИИ-маски.",
       "reframeFailed": "Не удалось выполнить автокадрирование клипа.",
-      "frameFailed": "Не удалось показать этот кадр.",
-      "needsGpuRenderer": "Для видеомонтажа нужен GPU-рендерер."
+      "frameFailed": "Не удалось показать этот кадр."
+    },
+    "gpuRenderer": {
+      "title": "Видеомонтаж недоступен",
+      "message": "Для видеомонтажа нужен {{setting}}. Включите его в {{settings}} › {{category}} и перезапустите RapidRAW.",
+      "openSettings": "Открыть настройки"
     },
     "tracking": {
       "backward": "Назад",
@@ -3628,7 +3631,8 @@
       "noRecent": "Нет недавних проектов",
       "removeFromRecent": "Удалить из недавних",
       "more": "Ещё…",
-      "saveAs": "Сохранить проект как"
+      "saveAs": "Сохранить проект как",
+      "fpsMismatch": "У этого клипа {{clip}} к/с, у проекта {{project}} к/с."
     },
     "proxies": {
       "title": "Прокси",
@@ -3674,7 +3678,6 @@
       "equalizer": "Эквалайзер",
       "enhance": "Улучшение",
       "off": "Выкл.",
-      "resetEqualizer": "Сбросить эквалайзер",
       "compressorInfo": "Порог {{threshold}} · Соотношение {{ratio}}:1"
     },
     "timelapse": {

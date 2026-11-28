@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
-import { RotateCcw, Copy, ClipboardPaste, PencilSparkles, ChartArea, LayoutList } from 'lucide-react';
+import { RotateCcw, PencilSparkles, ChartArea, LayoutList } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,8 @@ import {
   toggleToolActive,
 } from '../../../utils/adjustments';
 import { useContextMenu } from '../../../context/ContextMenuContext';
-import { OPTION_SEPARATOR, Orientation } from '../../../types/ui';
+import { OPTION_SEPARATOR, Option, Orientation } from '../../../types/ui';
+import { sectionMenuOptions } from '../../../utils/sectionMenu';
 import Text from '../../ui/Text';
 import { TextVariants, TextColors, TextWeights } from '../../../types/typography';
 import { useShallow } from 'zustand/react/shallow';
@@ -209,26 +210,14 @@ export default function Controls() {
       }));
     };
 
-    const isPasteAllowed = copiedSectionAdjustments && copiedSectionAdjustments.section === sectionName;
     const translatedSection = t(`editor.adjustments.sections.${sectionName}` as ParseKeys);
-
-    const pasteLabel = copiedSectionAdjustments
-      ? t('editor.adjustments.actions.pasteLabel', { section: translatedSection })
-      : t('editor.adjustments.actions.pasteSettings');
-
-    const options: any = [
-      {
-        label: t('editor.adjustments.actions.copySectionSettings', { section: translatedSection }),
-        icon: Copy,
-        onClick: handleCopy,
-      },
-      { label: pasteLabel, icon: ClipboardPaste, onClick: handlePaste, disabled: !isPasteAllowed },
-      { type: OPTION_SEPARATOR },
-      {
-        label: t('editor.adjustments.actions.resetSectionSettings', { section: translatedSection }),
-        icon: RotateCcw,
-        onClick: handleReset,
-      },
+    const options: Array<Option> = [
+      ...sectionMenuOptions(t, translatedSection, {
+        copy: handleCopy,
+        paste: handlePaste,
+        canPaste: () => copiedSectionAdjustments?.section === sectionName,
+        reset: handleReset,
+      }),
       { type: OPTION_SEPARATOR },
       {
         label: t('editor.adjustments.actions.customizePanels'),

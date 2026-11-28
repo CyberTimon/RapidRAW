@@ -26,7 +26,7 @@ use crate::video::compose::ColorKey;
 use crate::video::engine::range_masks::{self, MaskSpace, RangeMasks};
 use crate::video::geometry::{cell_crop, scaling, shift, similarity};
 use crate::video::hash_of;
-use crate::video::model::{Animated, Keyframe, TICKS_PER_SECOND};
+use crate::video::model::{Animated, Keyframe, ticks};
 use crate::video::tracking::{Follow, MotionTrack, TrackWarp};
 use crate::video::vision::{Homography, Similarity};
 
@@ -391,14 +391,14 @@ pub(crate) fn animate_look(json: &Value, time: f64) -> Option<Value> {
     if !is_animated(json) {
         return None;
     }
-    let ticks = (time * TICKS_PER_SECOND as f64).round() as i64;
+    let local = ticks(time);
     let mut look = json.clone();
     for (path, keys) in json["animation"].as_object()? {
         let Ok(keys) = serde_json::from_value::<Vec<Keyframe>>(keys.clone()) else {
             continue;
         };
         if let Some(slot) = path_mut(&mut look, path).filter(|slot| slot.is_number()) {
-            *slot = Animated { value: 0.0, keys }.at(ticks).into();
+            *slot = Animated { value: 0.0, keys }.at(local).into();
         }
     }
     Some(look)

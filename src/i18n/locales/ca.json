@@ -1363,12 +1363,9 @@
       "addTagPlaceholder": "Afegir etiqueta...",
       "altCullingPreviewHighRes": "Vista prèvia de cribratge d'alta resolució",
       "altThumbnailLoading": "S'està carregant la miniatura",
-      "aperture": "Obertura",
       "cameraSettings": "Configuració de la càmera",
       "colorLabel": "Etiqueta de color",
       "dimensions": "Dimensions",
-      "focalLength": "Distància focal",
-      "iso": "ISO",
       "metadata": "Metadades",
       "noMetadataAvailable": "No hi ha metadades disponibles",
       "none": "Cap",
@@ -1376,7 +1373,6 @@
       "rateAndLabel": "Puntuar i Etiquetar",
       "rating": "Puntuació",
       "selectImagesToCompare": "Seleccioneu imatges per comparar",
-      "shutterSpeed": "Velocitat d'obturació",
       "syncZoomAndPan": "Sincronitzar zoom i desplaçament",
       "tags": "Etiquetes",
       "toggleFit": "Alternar 1:1 / Ajustar",
@@ -1527,10 +1523,6 @@
       "imagesCount_other": "{{count}} imatges",
       "immichPlaceholder": "Emmagatzemat a Immich — no baixat",
       "rejected": "Rebutjada",
-      "tooltipAperture": "Obertura",
-      "tooltipFocalLength": "Distància focal",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Velocitat d'obturació",
       "tooltipVirtualCopy": "Còpia virtual"
     },
     "jobs": {
@@ -2798,6 +2790,9 @@
         "offline": "No hi ha connexió a Internet.",
         "missingFolder": "Falta la carpeta."
       }
+    },
+    "toolbar": {
+      "more": "Més"
     }
   },
   "video": {
@@ -3143,7 +3138,8 @@
       "cornerRadius": "Radi de les cantonades",
       "captionCount_one": "{{count}} subtítol seleccionat",
       "captionCount_many": "{{count}} subtítols seleccionats",
-      "captionCount_other": "{{count}} subtítols seleccionats"
+      "captionCount_other": "{{count}} subtítols seleccionats",
+      "codec": "Còdec"
     },
     "jobs": {
       "cancel": "Cancel·lar",
@@ -3175,6 +3171,7 @@
       "deleteAll": "Eliminar tots els fotogrames clau",
       "allValues": "Tots els valors",
       "transform": "Fotogrames clau de transformació",
+      "equalizer": "Fotogrames clau de l'equalitzador",
       "ease": {
         "linear": "Lineal",
         "easeIn": "Entrada suau",
@@ -3345,6 +3342,7 @@
       "duplicate": "Duplicar",
       "fit": "Ajustar",
       "hideBeats": "Amagar els beats",
+      "hideWaveform": "Amaga la forma d'ona",
       "crossfade": "Fosa encadenada",
       "removeCrossfade": "Treure la fosa encadenada",
       "hideTrack": "Amagar la pista",
@@ -3375,6 +3373,7 @@
       "setIn": "Marcar entrada",
       "setOut": "Marcar sortida",
       "showBeats": "Mostrar els beats",
+      "showWaveform": "Mostra la forma d'ona",
       "showTrack": "Mostrar la pista",
       "snapping": "Ajust magnètic",
       "solid": "Color",
@@ -3421,8 +3420,12 @@
       "probeFailed_other": "No s'han pogut llegir {{count}} fitxers.",
       "aiMasksFailed": "No s'han pogut actualitzar les màscares d'IA.",
       "reframeFailed": "No s'ha pogut reenquadrar el clip.",
-      "frameFailed": "No s'ha pogut mostrar aquest fotograma.",
-      "needsGpuRenderer": "L'edició de vídeo necessita el renderitzador de GPU."
+      "frameFailed": "No s'ha pogut mostrar aquest fotograma."
+    },
+    "gpuRenderer": {
+      "title": "Edició de vídeo no disponible",
+      "message": "L'edició de vídeo necessita {{setting}}. Activa-ho a {{settings}} › {{category}} i reinicia RapidRAW.",
+      "openSettings": "Obre la configuració"
     },
     "tracking": {
       "backward": "Enrere",
@@ -3543,7 +3546,8 @@
       "noRecent": "Cap projecte recent",
       "removeFromRecent": "Treure dels recents",
       "more": "Més…",
-      "saveAs": "Anomena i desa el projecte"
+      "saveAs": "Anomena i desa el projecte",
+      "fpsMismatch": "Aquest clip va a {{clip}} fps i el projecte a {{project}} fps."
     },
     "proxies": {
       "title": "Intermediaris",
@@ -3587,7 +3591,6 @@
       "equalizer": "Equalitzador",
       "enhance": "Millorar",
       "off": "Desactivat",
-      "resetEqualizer": "Restablir l'equalitzador",
       "compressorInfo": "Llindar {{threshold}} · Relació {{ratio}}:1"
     },
     "timelapse": {

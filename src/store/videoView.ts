@@ -5,12 +5,13 @@ import { Panel, PanelRegion } from '../types/ui';
 import { Caption, CaptionStyle, ClipItem, Ticks, TitleItem, VideoProject, VisualItem } from '../types/video';
 import { getDevicePixelRatio } from '../utils/displayScale';
 import { captionAsTitle } from '../utils/video/captions';
-import { updateItem } from '../utils/video/edit';
+import { updateItem, visualItemsAt } from '../utils/video/edit';
 import { allTimelines, hasLook, hashString, itemEnd, mainTrack, mediaOf } from '../utils/video/model';
 import { TitleRaster, hasTextMotion, rasterizeTitle } from '../utils/video/titles';
 import { frameTicks, ticksToSeconds } from '../utils/video/time';
 import { reuseLast, withRevision } from '../utils/video/revisions';
 import { croppedImageSize, useEditorStore } from './useEditorStore';
+import { hasReadyProxy } from './proxyStatus';
 import { useSettingsStore } from './useSettingsStore';
 import { UIState, getRegionActivePanel, isPanelAvailable, useUIStore } from './useUIStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -366,8 +367,11 @@ export const playbackViewRequest = async (project: VideoProject) => ({
   adaptive: getVideo().playbackQuality === 'auto',
 });
 
+const SETTLE_MS = 250;
+
 let rendering = false;
 let queued = false;
+let refineTimer: ReturnType<typeof setTimeout> | null = null;
 let renderedInputs: Array<unknown> | null = null;
 let hiddenLayer: string | null = null;
 
@@ -416,18 +420,52 @@ const programInputs = () => {
 const rendersInputs = (inputs: Array<unknown>) =>
   !!renderedInputs && renderedInputs.every((value, index) => value === inputs[index]);
 
-const renderOnce = async () => {
+const renderOnce = async (originals = false) => {
   const { project, playhead, isPlaying } = getVideo();
   if (!project || isPlaying || !isProgramView()) return;
   renderedInputs = programInputs();
   const view = await viewRequest(project);
   await withRevision(withoutHiddenLayer(project, hiddenLayer), (revision) =>
-    invoke(Invokes.VideoRenderFrame, { request: { revision, time: ticksToSeconds(playhead), view } }),
+    invoke(Invokes.VideoRenderFrame, {
+      request: { revision, time: ticksToSeconds(playhead), view: originals ? { ...view, useProxies: false } : view },
+    }),
   );
+};
+
+const renderSafely = (originals = false) =>
+  renderOnce(originals).catch((err) => {
+    renderedInputs = null;
+    notifyFrameError(err);
+  });
+
+const showsProxies = async (project: VideoProject, time: Ticks) => {
+  const media = visualItemsAt(project, time).flatMap(({ item }) =>
+    item.type === 'clip' ? [mediaOf(project, item.media)].filter((ref) => !!ref) : [],
+  );
+  return (
+    media.some((ref) => ref.kind === 'sequence') ||
+    hasReadyProxy(media.filter((ref) => ref.kind === 'video').map((ref) => ref.path))
+  );
+};
+
+const refineWithOriginals = async () => {
+  refineTimer = null;
+  const { project, playhead, isPlaying } = getVideo();
+  if (!project || isPlaying || rendering || !isProgramView() || !(await showsProxies(project, playhead))) return;
+  if (refineTimer || rendering) return;
+  rendering = true;
+  try {
+    await renderSafely(true);
+  } finally {
+    rendering = false;
+  }
+  if (queued) void requestProgramFrame();
 };
 
 export const requestProgramFrame = async (unlessRendered = false) => {
   if (unlessRendered && rendersInputs(programInputs())) return;
+  if (refineTimer) clearTimeout(refineTimer);
+  refineTimer = null;
   if (rendering) {
     queued = true;
     return;
@@ -436,12 +474,10 @@ export const requestProgramFrame = async (unlessRendered = false) => {
   try {
     do {
       queued = false;
-      await renderOnce().catch((err) => {
-        renderedInputs = null;
-        notifyFrameError(err);
-      });
+      await renderSafely();
     } while (queued);
   } finally {
     rendering = false;
   }
+  if (getVideo().useProxies) refineTimer = setTimeout(() => void refineWithOriginals(), SETTLE_MS);
 };

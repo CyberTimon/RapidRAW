@@ -74,6 +74,7 @@ import {
   followProjectDelete,
   isPhotoFile,
   isProjectPath,
+  editLabel,
   isVideoPath,
   mediaMenu,
   newVideoProject,
@@ -898,7 +899,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
               {
                 disabled: !isSingleSelection,
                 icon: Edit,
-                label: isVideoPath(path) ? t('contextMenus.videos.edit') : t('contextMenus.editor.editImage'),
+                label: editLabel(t, path),
                 onClick: () => props.handleImageSelect(finalSelection[0]),
                 shortcut: openShortcut,
               },

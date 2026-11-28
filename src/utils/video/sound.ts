@@ -1,4 +1,5 @@
-import { ClipItem, Equalizer } from '../../types/video';
+import { Animated, ClipItem, Equalizer, Ticks } from '../../types/video';
+import { animated, valueAt } from './animation';
 
 export const SAMPLE_RATE = 48000;
 export const MIN_HZ = 20;
@@ -9,9 +10,65 @@ export const MIN_HIGH_CUT_HZ = 2000;
 
 export type Sound = Pick<ClipItem, 'eq' | 'lowCut' | 'highCut' | 'compress' | 'denoise'>;
 export type EqBand = keyof Equalizer;
+export type EqKey = EqBand | 'lowCut' | 'highCut';
+export type SoundKey = EqKey | 'compress' | 'denoise';
+export type SoundLevels = Record<SoundKey, number>;
 
 export const EQ_BANDS: Array<EqBand> = ['low', 'mid', 'high'];
+export const EQ_KEYS: Array<EqKey> = ['lowCut', ...EQ_BANDS, 'highCut'];
+export const SOUND_KEYS: Array<SoundKey> = [...EQ_KEYS, 'compress', 'denoise'];
 export const BAND_HZ: Record<EqBand, number> = { low: 110, mid: 1000, high: 7000 };
+
+const SILENT = animated(0);
+const EQ_CHANNEL = 'eq.';
+
+const isBand = (key: SoundKey): key is EqBand => (EQ_BANDS as Array<SoundKey>).includes(key);
+
+const storedValue = (sound: Sound, key: SoundKey) => (isBand(key) ? sound.eq?.[key] : sound[key]);
+
+export const soundValue = (sound: Sound, key: SoundKey): Animated => storedValue(sound, key) ?? SILENT;
+
+export const withSoundValue = <T extends Sound>(sound: T, key: SoundKey, value: Animated): T =>
+  isBand(key)
+    ? {
+        ...sound,
+        eq: {
+          low: soundValue(sound, 'low'),
+          mid: soundValue(sound, 'mid'),
+          high: soundValue(sound, 'high'),
+          [key]: value,
+        },
+      }
+    : { ...sound, [key]: value };
+
+export const zipSound = <T extends Sound>(
+  sound: T,
+  other: Sound,
+  merge: (value: Animated, partner: Animated) => Animated,
+): T =>
+  SOUND_KEYS.reduce(
+    (current, key) =>
+      storedValue(sound, key) || storedValue(other, key)
+        ? withSoundValue(current, key, merge(soundValue(sound, key), soundValue(other, key)))
+        : current,
+    sound,
+  );
+
+export const soundLevelsAt = (sound: Sound, time: Ticks) =>
+  Object.fromEntries(SOUND_KEYS.map((key) => [key, valueAt(soundValue(sound, key), time)])) as SoundLevels;
+
+export const soundChannel = (key: SoundKey) => (isBand(key) ? `${EQ_CHANNEL}${key}` : key);
+
+export const formatSoundLevel = (key: SoundKey, value: number) => {
+  if (key === 'lowCut' || key === 'highCut') return formatHz(value);
+  if (key === 'compress' || key === 'denoise') return `${Number((value * 100).toFixed(1))}%`;
+  return formatDb(value);
+};
+
+export const soundKeyOf = (channel: string): SoundKey | null => {
+  const key = (channel.startsWith(EQ_CHANNEL) ? channel.slice(EQ_CHANNEL.length) : channel) as SoundKey;
+  return SOUND_KEYS.includes(key) && channel === soundChannel(key) ? key : null;
+};
 
 const SHELF_Q = 0.6;
 const PEAK_Q = 0.8;
@@ -69,14 +126,13 @@ const biquad = (kind: BiquadKind, frequency: number, q: number, gain = 0): Biqua
   }
 };
 
-export const soundFilters = (sound: Sound): Array<Biquad> => {
+export const soundFilters = (levels: SoundLevels): Array<Biquad> => {
   const filters: Array<Biquad> = [];
-  if ((sound.lowCut ?? 0) > 0) filters.push(biquad('highpass', sound.lowCut!, CUT_Q));
-  if ((sound.highCut ?? 0) > 0) filters.push(biquad('lowpass', sound.highCut!, CUT_Q));
-  const eq = sound.eq;
-  if (eq?.low) filters.push(biquad('bass', BAND_HZ.low, SHELF_Q, eq.low));
-  if (eq?.mid) filters.push(biquad('equalizer', BAND_HZ.mid, PEAK_Q, eq.mid));
-  if (eq?.high) filters.push(biquad('treble', BAND_HZ.high, SHELF_Q, eq.high));
+  if (levels.lowCut > 0) filters.push(biquad('highpass', levels.lowCut, CUT_Q));
+  if (levels.highCut > 0) filters.push(biquad('lowpass', levels.highCut, CUT_Q));
+  if (levels.low) filters.push(biquad('bass', BAND_HZ.low, SHELF_Q, levels.low));
+  if (levels.mid) filters.push(biquad('equalizer', BAND_HZ.mid, PEAK_Q, levels.mid));
+  if (levels.high) filters.push(biquad('treble', BAND_HZ.high, SHELF_Q, levels.high));
   return filters;
 };
 
@@ -86,6 +142,9 @@ export const responseDb = (filters: Array<Biquad>, frequency: number) => {
   const power = ([c0, c1, c2]: Coefficients) => (c0 + c1 * cos1 + c2 * cos2) ** 2 + (c1 * sin1 + c2 * sin2) ** 2;
   return filters.reduce((gain, { b, a }) => gain + 10 * Math.log10(power(b) / power(a)), 0);
 };
+
+export const formatHz = (frequency: number) =>
+  frequency >= 1000 ? `${(frequency / 1000).toFixed(frequency >= 10000 ? 1 : 2)} kHz` : `${Math.round(frequency)} Hz`;
 
 export const formatDb = (value: number) =>
   value === 0 ? '0 dB' : `${value > 0 ? '+' : '−'}${Math.abs(value).toFixed(1)} dB`;
@@ -108,9 +167,6 @@ export const VOLUME_SLIDER = {
 };
 
 export const GAIN_DB = { toDisplay: gainToDb, fromDisplay: dbToGain };
-
-export const isNeutralSound = (sound: Sound) =>
-  !sound.lowCut && !sound.highCut && !sound.eq?.low && !sound.eq?.mid && !sound.eq?.high;
 
 export const frequencyToUnit = (frequency: number) => Math.log(frequency / MIN_HZ) / Math.log(MAX_HZ / MIN_HZ);
 export const unitToFrequency = (unit: number) => MIN_HZ * (MAX_HZ / MIN_HZ) ** unit;

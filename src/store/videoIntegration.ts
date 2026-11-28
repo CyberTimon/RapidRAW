@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
-import i18n from 'i18next';
+import i18n, { type TFunction } from 'i18next';
 import { ListPlus } from 'lucide-react';
 import type { Active } from '@dnd-kit/core';
 import { draggedPaths } from '../components/video/timeline/drop';
@@ -16,9 +16,10 @@ import { OPTION_SEPARATOR, Option, Panel } from '../types/ui';
 import { Adjustments, MaskContainer } from '../utils/adjustments';
 import { KEYBIND_DEFINITIONS, comboMapFor } from '../utils/keyboardUtils';
 import { StampContainer, Trackable, VIDEO_AI_MASKS } from '../utils/video/maskTracking';
-import { fileName, locateItem, mediaOf } from '../utils/video/model';
+import { fileName, locateItem, mediaOf, sequenceDuration } from '../utils/video/model';
 import { lookItemName } from '../utils/video/items';
-import { fpsLabel, roundFps } from '../utils/video/time';
+import { formatTimecode, fpsLabel, rateFromNumber, roundFps, sameRate } from '../utils/video/time';
+import type { VideoFacts } from '../utils/exif';
 import { useEditorStore } from './useEditorStore';
 import { useLibraryStore } from './useLibraryStore';
 import { isPanelVisible, useUIStore, type UIState } from './useUIStore';
@@ -121,6 +122,15 @@ export const videoKind = () => kindOf(getVideo());
 export const useVideoKind = () => useVideoStore(kindOf);
 
 export const isPhotoFile = (path: string) => !isProjectPath(path) && !isVideoPath(path) && !isAudioPath(path);
+
+export const editLabel = (t: TFunction, path: string) =>
+  t(
+    isProjectPath(path)
+      ? 'contextMenus.thumbnail.openVideoProject'
+      : isVideoPath(path)
+        ? 'contextMenus.videos.edit'
+        : 'contextMenus.editor.editImage',
+  );
 
 const CODEC_NAMES: Record<string, string> = { h264: 'H.264', hevc: 'HEVC', prores: 'ProRes' };
 
@@ -557,26 +567,49 @@ export const useViewerHeader = (baseName: string, image: { width: number; height
   const header = useVideoStore(
     useShallow((state) => {
       if (state.session?.kind !== 'project' || !state.project)
-        return { title: baseName, fps: null, clipFps: null, draft: false };
+        return {
+          title: baseName,
+          rate: null,
+          duration: 0,
+          item: false,
+          clipWidth: 0,
+          clipHeight: 0,
+          clipFps: null,
+          draft: false,
+        };
       const item = locateItem(state.project, state.editorItemId)?.item;
       const media = item && 'media' in item ? mediaOf(state.project, item.media) : null;
       const info = media ? state.media[media.path] : undefined;
       return {
-        title: [state.project.name, item && lookItemName(state.project, item, t)].filter(Boolean).join(' · '),
-        fps: fpsLabel(state.project.settings.fps),
-        clipFps: info && !info.isStill && info.fps > 0 ? roundFps(info.fps) : null,
+        title: (item && lookItemName(state.project, item, t)) || state.project.name,
+        rate: state.project.settings.fps,
+        duration: sequenceDuration(state.project),
+        item: !!item,
+        clipWidth: info?.width ?? 0,
+        clipHeight: info?.height ?? 0,
+        clipFps: info && !info.isStill && info.fps > 0 ? info.fps : null,
         draft: state.session.draft,
       };
     }),
   );
   const projectPanelShown = useUIStore((state) => isPanelVisible(state, Panel.MediaPool));
-  const size = canvas ?? (image.width > 0 && image.height > 0 ? image : null);
-  const fps = canvas ? header.fps : header.clipFps;
-  const details = size ? [`${size.width} × ${size.height}`, ...(fps ? [`${fps} fps`] : [])] : [];
+  const { rate, duration, clipFps } = header;
+  const clip =
+    header.clipWidth > 0 && header.clipHeight > 0 ? { width: header.clipWidth, height: header.clipHeight } : null;
+  const size = rate ? (header.item ? clip : canvas) : (canvas ?? (image.width > 0 && image.height > 0 ? image : null));
+  const projectFacts = useMemo<Partial<VideoFacts> | null>(
+    () => rate && { duration: formatTimecode(duration, rate), frameRate: `${fpsLabel(rate)} fps` },
+    [rate, duration],
+  );
+  const clipRate = clipFps ? rateFromNumber(clipFps) : null;
+  const fpsMismatch =
+    rate && clipRate && !sameRate(clipRate, rate) ? { clip: fpsLabel(clipRate), project: fpsLabel(rate) } : null;
   return {
     title: header.title,
-    details,
-    inProject: header.fps !== null,
+    resolution: size ? `${size.width} × ${size.height}` : null,
+    inProject: rate !== null,
     unsaved: header.draft && !projectPanelShown,
+    projectFacts,
+    fpsMismatch,
   };
 };

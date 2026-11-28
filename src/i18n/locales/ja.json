@@ -1312,12 +1312,9 @@
       "addTagPlaceholder": "タグを追加...",
       "altCullingPreviewHighRes": "高解像度選別プレビュー",
       "altThumbnailLoading": "サムネイル読み込み中",
-      "aperture": "絞り",
       "cameraSettings": "カメラ設定",
       "colorLabel": "カラーラベル",
       "dimensions": "寸法",
-      "focalLength": "焦点距離",
-      "iso": "ISO",
       "metadata": "メタデータ",
       "noMetadataAvailable": "メタデータがありません",
       "none": "なし",
@@ -1325,7 +1322,6 @@
       "rateAndLabel": "評価とラベル",
       "rating": "評価",
       "selectImagesToCompare": "比較する画像を選択",
-      "shutterSpeed": "シャッタースピード",
       "syncZoomAndPan": "ズームとパンを同期",
       "tags": "タグ",
       "toggleFit": "1:1 / 全体表示の切り替え",
@@ -1474,10 +1470,6 @@
       "imagesCount_other": "{{count}} 枚の画像",
       "immichPlaceholder": "Immichに保存されています — 未ダウンロード",
       "rejected": "除外",
-      "tooltipAperture": "絞り値",
-      "tooltipFocalLength": "焦点距離",
-      "tooltipIso": "ISO感度",
-      "tooltipShutterSpeed": "シャッタースピード",
       "tooltipVirtualCopy": "仮想コピー"
     },
     "jobs": {
@@ -2726,6 +2718,9 @@
         "offline": "インターネットに接続されていません。",
         "missingFolder": "フォルダが見つかりません。"
       }
+    },
+    "toolbar": {
+      "more": "その他"
     }
   },
   "video": {
@@ -3062,7 +3057,8 @@
       "end": "終了",
       "cornerRadius": "角の丸み",
       "captionCount_one": "{{count}} 件のキャプションを選択中",
-      "captionCount_other": "{{count}} 件のキャプションを選択中"
+      "captionCount_other": "{{count}} 件のキャプションを選択中",
+      "codec": "コーデック"
     },
     "jobs": {
       "cancel": "キャンセル",
@@ -3094,6 +3090,7 @@
       "deleteAll": "すべてのキーフレームを削除",
       "allValues": "すべての値",
       "transform": "変形のキーフレーム",
+      "equalizer": "イコライザーのキーフレーム",
       "ease": {
         "linear": "リニア",
         "easeIn": "イーズイン",
@@ -3262,6 +3259,7 @@
       "duplicate": "複製",
       "fit": "全体表示",
       "hideBeats": "ビートを非表示",
+      "hideWaveform": "波形を非表示",
       "crossfade": "クロスフェード",
       "removeCrossfade": "クロスフェードを削除",
       "hideTrack": "トラックを非表示",
@@ -3292,6 +3290,7 @@
       "setIn": "イン点を設定",
       "setOut": "アウト点を設定",
       "showBeats": "ビートを表示",
+      "showWaveform": "波形を表示",
       "showTrack": "トラックを表示",
       "snapping": "スナップ",
       "solid": "カラー",
@@ -3337,8 +3336,12 @@
       "probeFailed_other": "{{count}} 件のファイルを読み込めませんでした。",
       "aiMasksFailed": "AI マスクを更新できませんでした。",
       "reframeFailed": "クリップをリフレームできませんでした。",
-      "frameFailed": "このフレームを表示できませんでした。",
-      "needsGpuRenderer": "動画編集には GPU レンダラーが必要です。"
+      "frameFailed": "このフレームを表示できませんでした。"
+    },
+    "gpuRenderer": {
+      "title": "動画編集を利用できません",
+      "message": "動画編集には{{setting}}が必要です。{{settings}} › {{category}} でオンにしてから、RapidRAW を再起動してください。",
+      "openSettings": "設定を開く"
     },
     "tracking": {
       "backward": "後方",
@@ -3458,7 +3461,8 @@
       "noRecent": "最近のプロジェクトはありません",
       "removeFromRecent": "最近のプロジェクトから削除",
       "more": "その他…",
-      "saveAs": "プロジェクトを別名で保存"
+      "saveAs": "プロジェクトを別名で保存",
+      "fpsMismatch": "このクリップは {{clip}} fps、プロジェクトは {{project}} fps です。"
     },
     "proxies": {
       "title": "プロキシ",
@@ -3500,7 +3504,6 @@
       "equalizer": "イコライザー",
       "enhance": "強調",
       "off": "オフ",
-      "resetEqualizer": "イコライザーをリセット",
       "compressorInfo": "しきい値 {{threshold}} · レシオ {{ratio}}:1"
     },
     "timelapse": {

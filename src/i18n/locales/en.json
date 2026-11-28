@@ -1312,12 +1312,9 @@
       "addTagPlaceholder": "Add tag...",
       "altCullingPreviewHighRes": "Culling Preview High Res",
       "altThumbnailLoading": "Thumbnail Loading",
-      "aperture": "Aperture",
       "cameraSettings": "Camera Settings",
       "colorLabel": "Color Label",
       "dimensions": "Dimensions",
-      "focalLength": "Focal Length",
-      "iso": "ISO",
       "metadata": "Metadata",
       "noMetadataAvailable": "No metadata available",
       "none": "None",
@@ -1325,7 +1322,6 @@
       "rateAndLabel": "Rate & Label",
       "rating": "Rating",
       "selectImagesToCompare": "Select images to compare",
-      "shutterSpeed": "Shutter Speed",
       "syncZoomAndPan": "Sync Zoom and Pan",
       "tags": "Tags",
       "toggleFit": "Toggle 1:1 / Fit",
@@ -1474,10 +1470,6 @@
       "imagesCount_other": "{{count}} images",
       "immichPlaceholder": "Stored in Immich — not downloaded",
       "rejected": "Rejected",
-      "tooltipAperture": "Aperture",
-      "tooltipFocalLength": "Focal Length",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Shutter Speed",
       "tooltipVirtualCopy": "Virtual Copy"
     },
     "jobs": {
@@ -2726,6 +2718,9 @@
         "offline": "No internet connection.",
         "missingFolder": "The folder is missing."
       }
+    },
+    "toolbar": {
+      "more": "More"
     }
   },
   "video": {
@@ -3062,7 +3057,8 @@
       "end": "End",
       "cornerRadius": "Corner Radius",
       "captionCount_one": "{{count}} caption selected",
-      "captionCount_other": "{{count}} captions selected"
+      "captionCount_other": "{{count}} captions selected",
+      "codec": "Codec"
     },
     "jobs": {
       "cancel": "Cancel",
@@ -3094,6 +3090,7 @@
       "deleteAll": "Delete All Keyframes",
       "allValues": "All Values",
       "transform": "Transform Keyframes",
+      "equalizer": "Equalizer Keyframes",
       "ease": {
         "linear": "Linear",
         "easeIn": "Ease In",
@@ -3262,6 +3259,7 @@
       "duplicate": "Duplicate",
       "fit": "Fit",
       "hideBeats": "Hide Beats",
+      "hideWaveform": "Hide Waveform",
       "crossfade": "Crossfade",
       "removeCrossfade": "Remove Crossfade",
       "hideTrack": "Hide Track",
@@ -3292,6 +3290,7 @@
       "setIn": "Set In",
       "setOut": "Set Out",
       "showBeats": "Show Beats",
+      "showWaveform": "Show Waveform",
       "showTrack": "Show Track",
       "snapping": "Snapping",
       "solid": "Color",
@@ -3337,8 +3336,12 @@
       "probeFailed_other": "Could not read {{count}} files.",
       "aiMasksFailed": "Could not update the AI masks.",
       "reframeFailed": "Could not reframe the clip.",
-      "frameFailed": "Could not show this frame.",
-      "needsGpuRenderer": "Video editing needs the GPU renderer."
+      "frameFailed": "Could not show this frame."
+    },
+    "gpuRenderer": {
+      "title": "Video editing is unavailable",
+      "message": "Video editing needs {{setting}}. Turn it on in {{settings}} › {{category}}, then relaunch RapidRAW.",
+      "openSettings": "Open Settings"
     },
     "tracking": {
       "backward": "Back",
@@ -3458,7 +3461,8 @@
       "noRecent": "No recent projects",
       "removeFromRecent": "Remove from Recent",
       "more": "More…",
-      "saveAs": "Save Project As"
+      "saveAs": "Save Project As",
+      "fpsMismatch": "This clip is {{clip}} fps, the project is {{project}} fps."
     },
     "proxies": {
       "title": "Proxies",
@@ -3500,7 +3504,6 @@
       "equalizer": "Equalizer",
       "enhance": "Enhance",
       "off": "Off",
-      "resetEqualizer": "Reset Equalizer",
       "compressorInfo": "Threshold {{threshold}} · Ratio {{ratio}}:1"
     },
     "timelapse": {

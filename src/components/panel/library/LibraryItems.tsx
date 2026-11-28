@@ -12,7 +12,6 @@ import {
   Layers,
   Loader2,
   Pause,
-  Video,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -23,14 +22,15 @@ import { ThumbnailAspectRatio, ExifOverlay } from '../../../types/settings';
 import { ImageFile, ImageFlag, ColumnWidths } from '../../../types/library';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights, TEXT_COLOR_KEYS } from '../../../types/typography';
-import { formatFocalLength } from '../../../utils/exif';
+import { formatAperture, formatFocalLength, videoFacts } from '../../../utils/exif';
 import { useProcessStore } from '../../../store/useProcessStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { libraryName } from '../../../store/videoIntegration';
 import { isImmichAlbumId } from '../../../utils/immichApi';
-import { IconAperture, IconFocalLength, IconIso, IconShutter } from '../editor/ExifIcons';
+import { photoItems, videoFactItems } from '../editor/ExifIcons';
 import { useCtrlClickMenuGuard } from '../../../hooks/useCtrlClickMenuGuard';
+import { VideoBadge, VideoSkim } from './VideoOverlays';
 
 const LIST_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 const LIST_TIME_FORMAT = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
@@ -113,18 +113,14 @@ const ThumbnailComponent = ({
   const baseName = useMemo(() => libraryName(path), [path]);
   const isVirtualCopy = path.includes('?vc=');
 
-  const { shutter, fNumber, iso, focal } = useMemo(() => {
-    const e = exif || {};
-    let fNum = e.FNumber ? String(e.FNumber) : '';
-    if (fNum && !fNum.toLowerCase().startsWith('f')) fNum = `f/${fNum}`;
+  const { items, duration } = useMemo(() => {
+    const facts = videoFacts(exif);
     return {
-      shutter: e.ExposureTime || '',
-      fNumber: fNum,
-      iso: e.PhotographicSensitivity || e.ISOSpeedRatings || '',
-      focal: e.FocalLengthIn35mmFilm || e.FocalLength || '',
+      items: facts ? videoFactItems(facts, t, 'duration') : photoItems(exif, t),
+      duration: facts?.duration ?? '',
     };
-  }, [exif]);
-  const hidesExif = (isVideo || isVideoProject) && !shutter && !fNumber && !iso && !focal;
+  }, [exif, t]);
+  const hidesExif = (isVideo || isVideoProject) && items.every((item) => !item.value);
 
   useEffect(() => {
     if (data) {
@@ -279,6 +275,10 @@ const ThumbnailComponent = ({
           </div>
         )}
 
+        {isVideo && !isCloudPlaceholder && layers.length > 0 && (
+          <VideoSkim path={path} fit={thumbnailAspectRatio === ThumbnailAspectRatio.Contain ? 'contain' : 'cover'} />
+        )}
+
         {layers.length === 0 &&
           showPlaceholder &&
           (isCloudPlaceholder ? (
@@ -298,25 +298,17 @@ const ThumbnailComponent = ({
             </div>
           ))}
 
-        {(isVideo || isVideoProject) && layers.length > 0 && (
-          <div className="absolute top-1.5 left-1.5 z-10 rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md pointer-events-none">
-            {isVideoProject ? (
-              <Clapperboard size={12} className="text-white" />
-            ) : (
-              <Video size={12} className="text-white" />
+        {layers.length > 0 && (isVideo || isVideoProject || isCloudPlaceholder) && (
+          <div className="absolute top-1.5 left-1.5 z-10 flex items-center gap-1 pointer-events-none">
+            {(isVideo || isVideoProject) && <VideoBadge project={isVideoProject} duration={duration} />}
+            {isCloudPlaceholder && (
+              <div
+                className="rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md"
+                data-tooltip={t(cloudTooltip)}
+              >
+                <CloudOff size={12} className="text-white" />
+              </div>
             )}
-          </div>
-        )}
-
-        {isCloudPlaceholder && layers.length > 0 && (
-          <div
-            className={clsx(
-              'absolute top-1.5 z-10 rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md pointer-events-none',
-              isVideo || isVideoProject ? 'left-7.5' : 'left-1.5',
-            )}
-            data-tooltip={t(cloudTooltip)}
-          >
-            <CloudOff size={12} className="text-white" />
           </div>
         )}
       </div>
@@ -428,30 +420,14 @@ const ThumbnailComponent = ({
               )}
             </div>
             <div className="pt-1.5 pb-0.5 flex flex-wrap items-center gap-x-2.5 shrink-0">
-              <div className="flex items-center gap-1">
-                <IconShutter className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {shutter || '-'}
-                </Text>
-              </div>
-              <div className="flex items-center gap-1">
-                <IconAperture className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {fNumber || '-'}
-                </Text>
-              </div>
-              <div className="flex items-center gap-1">
-                <IconIso className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {iso || '-'}
-                </Text>
-              </div>
-              <div className="flex items-center gap-1">
-                <IconFocalLength className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {formatFocalLength(focal) || '-'}
-                </Text>
-              </div>
+              {items.map(({ key, icon: Icon, value }) => (
+                <div key={key} className="flex items-center gap-1">
+                  <Icon className="w-2.5 h-2.5" />
+                  <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
+                    {value || '-'}
+                  </Text>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -517,39 +493,14 @@ const ThumbnailComponent = ({
                 hidesExif && 'invisible',
               )}
             >
-              <div
-                className="flex items-center gap-1 text-text-secondary"
-                data-tooltip={t('library.items.tooltipShutterSpeed')}
-              >
-                <IconShutter className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {shutter || '-'}
-                </Text>
-              </div>
-              <div
-                className="flex items-center gap-1 text-text-secondary"
-                data-tooltip={t('library.items.tooltipAperture')}
-              >
-                <IconAperture className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {fNumber || '-'}
-                </Text>
-              </div>
-              <div className="flex items-center gap-1 text-text-secondary" data-tooltip={t('library.items.tooltipIso')}>
-                <IconIso className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {iso || '-'}
-                </Text>
-              </div>
-              <div
-                className="flex items-center gap-1 text-text-secondary"
-                data-tooltip={t('library.items.tooltipFocalLength')}
-              >
-                <IconFocalLength className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {formatFocalLength(focal) || '-'}
-                </Text>
-              </div>
+              {items.map(({ key, icon: Icon, value, tooltip }) => (
+                <div key={key} className="flex items-center gap-1 text-text-secondary" data-tooltip={tooltip}>
+                  <Icon className="w-2.5 h-2.5" />
+                  <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
+                    {value || '-'}
+                  </Text>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -644,11 +595,9 @@ const ListItemComponent = ({
 
   const { shutter, fNumber, iso, focal } = useMemo(() => {
     const e = exif || {};
-    let fNum = e.FNumber ? String(e.FNumber) : '';
-    if (fNum && !fNum.toLowerCase().startsWith('f')) fNum = `f/${fNum}`;
     return {
       shutter: e.ExposureTime || '',
-      fNumber: fNum,
+      fNumber: formatAperture(e.FNumber),
       iso: e.PhotographicSensitivity || e.ISOSpeedRatings || '',
       focal: e.FocalLengthIn35mmFilm || e.FocalLength || '',
     };

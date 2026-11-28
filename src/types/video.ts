@@ -194,17 +194,17 @@ interface ItemBase {
 }
 
 export interface Equalizer {
-  low: number;
-  mid: number;
-  high: number;
+  low: Animated;
+  mid: Animated;
+  high: Animated;
 }
 
 interface AudioProcessing {
   eq?: Equalizer | null;
-  denoise?: number;
-  lowCut?: number;
-  highCut?: number;
-  compress?: number;
+  denoise?: Animated;
+  lowCut?: Animated;
+  highCut?: Animated;
+  compress?: Animated;
 }
 
 export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessing {
@@ -226,6 +226,7 @@ export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessin
   interpolation?: Interpolation;
   freeze?: boolean;
   reverse?: boolean;
+  hideWaveform?: boolean;
 }
 
 export interface TitleItem extends ItemBase, Animations, Layering, LayerMotionBlur {
@@ -270,6 +271,7 @@ export interface AudioItem extends ItemBase, AudioProcessing {
   volume: Animated;
   muted: boolean;
   beats?: boolean;
+  hideWaveform?: boolean;
   crossfade?: Ticks;
   reverse?: boolean;
   speedRamp?: Array<Keyframe> | null;
@@ -390,6 +392,7 @@ export interface MediaInfo {
   isRaw: boolean;
   detectedLog?: CameraLog;
   captured?: string;
+  exif?: Record<string, string>;
 }
 
 export interface RecentProject {

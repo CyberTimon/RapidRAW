@@ -1414,12 +1414,9 @@
       "addTagPlaceholder": "Додати тег...",
       "altCullingPreviewHighRes": "Попередній перегляд відбору у високій роздільній здатності",
       "altThumbnailLoading": "Завантаження мініатюри",
-      "aperture": "Діафрагма",
       "cameraSettings": "Налаштування камери",
       "colorLabel": "Колірна мітка",
       "dimensions": "Розміри",
-      "focalLength": "Фокусна відстань",
-      "iso": "ISO",
       "metadata": "Метадані",
       "noMetadataAvailable": "Метадані недоступні",
       "none": "Немає",
@@ -1427,7 +1424,6 @@
       "rateAndLabel": "Оцінка й мітка",
       "rating": "Оцінка",
       "selectImagesToCompare": "Виберіть зображення для порівняння",
-      "shutterSpeed": "Витримка",
       "syncZoomAndPan": "Синхронізувати масштаб і панорамування",
       "tags": "Теги",
       "toggleFit": "Перемкнути 1:1 / За розміром",
@@ -1580,10 +1576,6 @@
       "imagesCount_other": "{{count}} зображення",
       "immichPlaceholder": "Зберігається в Immich — не завантажено",
       "rejected": "Відхилено",
-      "tooltipAperture": "Діафрагма",
-      "tooltipFocalLength": "Фокусна відстань",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Витримка",
       "tooltipVirtualCopy": "Віртуальна копія"
     },
     "jobs": {
@@ -2870,6 +2862,9 @@
         "offline": "Немає підключення до інтернету.",
         "missingFolder": "Папка відсутня."
       }
+    },
+    "toolbar": {
+      "more": "Ще"
     }
   },
   "video": {
@@ -3224,7 +3219,8 @@
       "captionCount_one": "Вибрано {{count}} субтитр",
       "captionCount_few": "Вибрано {{count}} субтитри",
       "captionCount_many": "Вибрано {{count}} субтитрів",
-      "captionCount_other": "Вибрано {{count}} субтитру"
+      "captionCount_other": "Вибрано {{count}} субтитру",
+      "codec": "Кодек"
     },
     "jobs": {
       "cancel": "Скасувати",
@@ -3256,6 +3252,7 @@
       "deleteAll": "Видалити всі ключові кадри",
       "allValues": "Усі значення",
       "transform": "Ключові кадри трансформації",
+      "equalizer": "Ключові кадри еквалайзера",
       "ease": {
         "linear": "Лінійно",
         "easeIn": "Плавний вхід",
@@ -3428,6 +3425,7 @@
       "duplicate": "Дублювати",
       "fit": "Вписати",
       "hideBeats": "Сховати біти",
+      "hideWaveform": "Сховати форму хвилі",
       "crossfade": "Кросфейд",
       "removeCrossfade": "Прибрати кросфейд",
       "hideTrack": "Сховати доріжку",
@@ -3458,6 +3456,7 @@
       "setIn": "Встановити вхід",
       "setOut": "Встановити вихід",
       "showBeats": "Показати біти",
+      "showWaveform": "Показати форму хвилі",
       "showTrack": "Показати доріжку",
       "snapping": "Прив'язка",
       "solid": "Колір",
@@ -3505,8 +3504,12 @@
       "probeFailed_other": "Не вдалося прочитати {{count}} файлу.",
       "aiMasksFailed": "Не вдалося оновити маски ШІ.",
       "reframeFailed": "Не вдалося виконати автокадрування кліпу.",
-      "frameFailed": "Не вдалося показати цей кадр.",
-      "needsGpuRenderer": "Для відеомонтажу потрібен GPU-рендерер."
+      "frameFailed": "Не вдалося показати цей кадр."
+    },
+    "gpuRenderer": {
+      "title": "Відеомонтаж недоступний",
+      "message": "Для відеомонтажу потрібен {{setting}}. Увімкніть його в {{settings}} › {{category}} і перезапустіть RapidRAW.",
+      "openSettings": "Відкрити налаштування"
     },
     "tracking": {
       "backward": "Назад",
@@ -3628,7 +3631,8 @@
       "noRecent": "Немає нещодавніх проєктів",
       "removeFromRecent": "Вилучити з нещодавніх",
       "more": "Ще…",
-      "saveAs": "Зберегти проєкт як"
+      "saveAs": "Зберегти проєкт як",
+      "fpsMismatch": "У цього кліпу {{clip}} к/с, у проєкту {{project}} к/с."
     },
     "proxies": {
       "title": "Проксі",
@@ -3674,7 +3678,6 @@
       "equalizer": "Еквалайзер",
       "enhance": "Покращення",
       "off": "Вимк.",
-      "resetEqualizer": "Скинути еквалайзер",
       "compressorInfo": "Поріг {{threshold}} · Співвідношення {{ratio}}:1"
     },
     "timelapse": {

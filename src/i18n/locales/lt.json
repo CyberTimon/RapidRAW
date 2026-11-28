@@ -1414,12 +1414,9 @@
       "addTagPlaceholder": "Pridėti žymą...",
       "altCullingPreviewHighRes": "Atrankos peržiūra didelės raiškos",
       "altThumbnailLoading": "Miniatiūra įkeliama",
-      "aperture": "Diafragma",
       "cameraSettings": "Kameros nustatymai",
       "colorLabel": "Spalvinė žyma",
       "dimensions": "Matmenys",
-      "focalLength": "Židinio nuotolis",
-      "iso": "ISO",
       "metadata": "Metaduomenys",
       "noMetadataAvailable": "Metaduomenų nėra",
       "none": "Nėra",
@@ -1427,7 +1424,6 @@
       "rateAndLabel": "Įvertinti ir pažymėti",
       "rating": "Įvertinimas",
       "selectImagesToCompare": "Pasirinkite nuotraukas palyginimui",
-      "shutterSpeed": "Išlaikymas",
       "syncZoomAndPan": "Sinchronizuoti mastelį ir slinkimą",
       "tags": "Žymos",
       "toggleFit": "Perjungti 1:1 / Talpinti",
@@ -1580,10 +1576,6 @@
       "imagesCount_other": "{{count}} nuotrauka",
       "immichPlaceholder": "Saugoma Immich — neatsisiųsta",
       "rejected": "Atmesta",
-      "tooltipAperture": "Diafragma",
-      "tooltipFocalLength": "Židinio nuotolis",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Išlaikymas",
       "tooltipVirtualCopy": "Virtuali kopija"
     },
     "jobs": {
@@ -2870,6 +2862,9 @@
         "offline": "Nėra interneto ryšio.",
         "missingFolder": "Aplanko nėra."
       }
+    },
+    "toolbar": {
+      "more": "Daugiau"
     }
   },
   "video": {
@@ -3224,7 +3219,8 @@
       "captionCount_one": "Pasirinktas {{count}} subtitras",
       "captionCount_few": "Pasirinkti {{count}} subtitrai",
       "captionCount_many": "Pasirinkta {{count}} subtitro",
-      "captionCount_other": "Pasirinkta {{count}} subtitrų"
+      "captionCount_other": "Pasirinkta {{count}} subtitrų",
+      "codec": "Kodekas"
     },
     "jobs": {
       "cancel": "Atšaukti",
@@ -3256,6 +3252,7 @@
       "deleteAll": "Ištrinti visus raktinius kadrus",
       "allValues": "Visos reikšmės",
       "transform": "Transformacijos raktiniai kadrai",
+      "equalizer": "Ekvalaizerio rakto kadrai",
       "ease": {
         "linear": "Tiesinis",
         "easeIn": "Greitėjimas",
@@ -3428,6 +3425,7 @@
       "duplicate": "Dubliuoti",
       "fit": "Talpinti",
       "hideBeats": "Slėpti ritmo dūžius",
+      "hideWaveform": "Slėpti bangos formą",
       "crossfade": "Kryžminis perėjimas",
       "removeCrossfade": "Pašalinti kryžminį perėjimą",
       "hideTrack": "Slėpti takelį",
@@ -3458,6 +3456,7 @@
       "setIn": "Nustatyti įėjimą",
       "setOut": "Nustatyti išėjimą",
       "showBeats": "Rodyti ritmo dūžius",
+      "showWaveform": "Rodyti bangos formą",
       "showTrack": "Rodyti takelį",
       "snapping": "Pritraukimas",
       "solid": "Spalva",
@@ -3505,8 +3504,12 @@
       "probeFailed_other": "Nepavyko nuskaityti {{count}} failų.",
       "aiMasksFailed": "Nepavyko atnaujinti DI kaukių.",
       "reframeFailed": "Nepavyko perkadruoti klipo.",
-      "frameFailed": "Nepavyko parodyti šio kadro.",
-      "needsGpuRenderer": "Vaizdo montažui reikia GPU atvaizdavimo."
+      "frameFailed": "Nepavyko parodyti šio kadro."
+    },
+    "gpuRenderer": {
+      "title": "Vaizdo įrašų redagavimas negalimas",
+      "message": "Vaizdo įrašų redagavimui reikia {{setting}}. Įjunkite tai skiltyje {{settings}} › {{category}} ir paleiskite RapidRAW iš naujo.",
+      "openSettings": "Atidaryti nustatymus"
     },
     "tracking": {
       "backward": "Atgal",
@@ -3628,7 +3631,8 @@
       "noRecent": "Nėra neseniai naudotų projektų",
       "removeFromRecent": "Pašalinti iš naujausių",
       "more": "Daugiau…",
-      "saveAs": "Išsaugoti projektą kaip"
+      "saveAs": "Išsaugoti projektą kaip",
+      "fpsMismatch": "Šio klipo kadrų dažnis {{clip}} fps, projekto {{project}} fps."
     },
     "proxies": {
       "title": "Tarpinės kopijos",
@@ -3674,7 +3678,6 @@
       "equalizer": "Ekvalaizeris",
       "enhance": "Pagerinti",
       "off": "Išjungta",
-      "resetEqualizer": "Atstatyti ekvalaizerį",
       "compressorInfo": "Slenkstis {{threshold}} · Santykis {{ratio}}:1"
     },
     "timelapse": {

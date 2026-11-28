@@ -1312,12 +1312,9 @@
       "addTagPlaceholder": "新增標籤...",
       "altCullingPreviewHighRes": "高解析度篩選預覽",
       "altThumbnailLoading": "縮圖載入中",
-      "aperture": "光圈",
       "cameraSettings": "相機設定",
       "colorLabel": "顏色標籤",
       "dimensions": "尺寸",
-      "focalLength": "焦距",
-      "iso": "ISO",
       "metadata": "中繼資料",
       "noMetadataAvailable": "無可用中繼資料",
       "none": "無",
@@ -1325,7 +1322,6 @@
       "rateAndLabel": "評分與標籤",
       "rating": "評分",
       "selectImagesToCompare": "選擇要比較的影像",
-      "shutterSpeed": "快門速度",
       "syncZoomAndPan": "同步縮放與平移",
       "tags": "標籤",
       "toggleFit": "切換 1:1 / 適應",
@@ -1474,10 +1470,6 @@
       "imagesCount_other": "{{count}} 張影像",
       "immichPlaceholder": "儲存在 Immich 中 — 未下載",
       "rejected": "已拒絕",
-      "tooltipAperture": "光圈",
-      "tooltipFocalLength": "焦距",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "快門速度",
       "tooltipVirtualCopy": "虛擬副本"
     },
     "jobs": {
@@ -2726,6 +2718,9 @@
         "offline": "沒有網路連線。",
         "missingFolder": "資料夾不存在。"
       }
+    },
+    "toolbar": {
+      "more": "更多"
     }
   },
   "video": {
@@ -3062,7 +3057,8 @@
       "end": "結束",
       "cornerRadius": "圓角",
       "captionCount_one": "已選取 {{count}} 則字幕",
-      "captionCount_other": "已選取 {{count}} 則字幕"
+      "captionCount_other": "已選取 {{count}} 則字幕",
+      "codec": "編解碼器"
     },
     "jobs": {
       "cancel": "取消",
@@ -3094,6 +3090,7 @@
       "deleteAll": "刪除所有關鍵影格",
       "allValues": "所有值",
       "transform": "變形關鍵影格",
+      "equalizer": "等化器關鍵影格",
       "ease": {
         "linear": "線性",
         "easeIn": "緩入",
@@ -3262,6 +3259,7 @@
       "duplicate": "建立副本",
       "fit": "符合",
       "hideBeats": "隱藏節拍",
+      "hideWaveform": "隱藏波形",
       "crossfade": "交叉淡化",
       "removeCrossfade": "移除交叉淡化",
       "hideTrack": "隱藏軌道",
@@ -3292,6 +3290,7 @@
       "setIn": "設定入點",
       "setOut": "設定出點",
       "showBeats": "顯示節拍",
+      "showWaveform": "顯示波形",
       "showTrack": "顯示軌道",
       "snapping": "靠齊",
       "solid": "純色",
@@ -3337,8 +3336,12 @@
       "probeFailed_other": "無法讀取 {{count}} 個檔案。",
       "aiMasksFailed": "無法更新 AI 遮色片。",
       "reframeFailed": "無法對片段重新構圖。",
-      "frameFailed": "無法顯示此影格。",
-      "needsGpuRenderer": "影片編輯需要 GPU 算繪器。"
+      "frameFailed": "無法顯示此影格。"
+    },
+    "gpuRenderer": {
+      "title": "無法使用影片編輯",
+      "message": "影片編輯需要{{setting}}。請在 {{settings}} › {{category}} 中開啟，然後重新啟動 RapidRAW。",
+      "openSettings": "開啟設定"
     },
     "tracking": {
       "backward": "向後",
@@ -3458,7 +3461,8 @@
       "noRecent": "沒有最近的專案",
       "removeFromRecent": "從最近的專案中移除",
       "more": "更多…",
-      "saveAs": "專案另存新檔"
+      "saveAs": "專案另存新檔",
+      "fpsMismatch": "此片段為 {{clip}} fps，專案為 {{project}} fps。"
     },
     "proxies": {
       "title": "代理",
@@ -3500,7 +3504,6 @@
       "equalizer": "等化器",
       "enhance": "增強",
       "off": "關",
-      "resetEqualizer": "重設等化器",
       "compressorInfo": "臨界值 {{threshold}} · 比率 {{ratio}}:1"
     },
     "timelapse": {

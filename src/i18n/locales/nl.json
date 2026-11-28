@@ -1312,12 +1312,9 @@
       "addTagPlaceholder": "Tag toevoegen...",
       "altCullingPreviewHighRes": "Selectievoorbeeld hoge resolutie",
       "altThumbnailLoading": "Miniatuur laden",
-      "aperture": "Diafragma",
       "cameraSettings": "Camera-instellingen",
       "colorLabel": "Kleurlabel",
       "dimensions": "Afmetingen",
-      "focalLength": "Brandpuntsafstand",
-      "iso": "ISO",
       "metadata": "Metadata",
       "noMetadataAvailable": "Geen metadata beschikbaar",
       "none": "Geen",
@@ -1325,7 +1322,6 @@
       "rateAndLabel": "Beoordelen & labelen",
       "rating": "Beoordeling",
       "selectImagesToCompare": "Selecteer afbeeldingen om te vergelijken",
-      "shutterSpeed": "Sluitertijd",
       "syncZoomAndPan": "Zoom en pan synchroniseren",
       "tags": "Tags",
       "toggleFit": "1:1 / Passend aan/uit",
@@ -1474,10 +1470,6 @@
       "imagesCount_other": "{{count}} afbeeldingen",
       "immichPlaceholder": "Opgeslagen in Immich — niet gedownload",
       "rejected": "Afgewezen",
-      "tooltipAperture": "Diafragma",
-      "tooltipFocalLength": "Brandpuntsafstand",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Sluitertijd",
       "tooltipVirtualCopy": "Virtuele kopie"
     },
     "jobs": {
@@ -2726,6 +2718,9 @@
         "offline": "Geen internetverbinding.",
         "missingFolder": "De map ontbreekt."
       }
+    },
+    "toolbar": {
+      "more": "Meer"
     }
   },
   "video": {
@@ -3062,7 +3057,8 @@
       "end": "Einde",
       "cornerRadius": "Hoekradius",
       "captionCount_one": "{{count}} ondertitel geselecteerd",
-      "captionCount_other": "{{count}} ondertitels geselecteerd"
+      "captionCount_other": "{{count}} ondertitels geselecteerd",
+      "codec": "Codec"
     },
     "jobs": {
       "cancel": "Annuleren",
@@ -3094,6 +3090,7 @@
       "deleteAll": "Alle keyframes verwijderen",
       "allValues": "Alle waarden",
       "transform": "Transformatie-keyframes",
+      "equalizer": "Equalizer-keyframes",
       "ease": {
         "linear": "Lineair",
         "easeIn": "Ease-in",
@@ -3262,6 +3259,7 @@
       "duplicate": "Dupliceren",
       "fit": "Passend maken",
       "hideBeats": "Beats verbergen",
+      "hideWaveform": "Golfvorm verbergen",
       "crossfade": "Crossfade",
       "removeCrossfade": "Crossfade verwijderen",
       "hideTrack": "Track verbergen",
@@ -3292,6 +3290,7 @@
       "setIn": "In-punt instellen",
       "setOut": "Uit-punt instellen",
       "showBeats": "Beats tonen",
+      "showWaveform": "Golfvorm tonen",
       "showTrack": "Track tonen",
       "snapping": "Magnetisch uitlijnen",
       "solid": "Kleurvlak",
@@ -3337,8 +3336,12 @@
       "probeFailed_other": "Kon {{count}} bestanden niet lezen.",
       "aiMasksFailed": "Kon de AI-maskers niet bijwerken.",
       "reframeFailed": "Kon de clip niet herkaderen.",
-      "frameFailed": "Kon dit frame niet tonen.",
-      "needsGpuRenderer": "Videobewerking vereist de GPU-renderer."
+      "frameFailed": "Kon dit frame niet tonen."
+    },
+    "gpuRenderer": {
+      "title": "Videobewerking niet beschikbaar",
+      "message": "Videobewerking vereist {{setting}}. Schakel het in via {{settings}} › {{category}} en start RapidRAW opnieuw.",
+      "openSettings": "Instellingen openen"
     },
     "tracking": {
       "backward": "Achteruit",
@@ -3458,7 +3461,8 @@
       "noRecent": "Geen recente projecten",
       "removeFromRecent": "Verwijderen uit recente projecten",
       "more": "Meer…",
-      "saveAs": "Project opslaan als"
+      "saveAs": "Project opslaan als",
+      "fpsMismatch": "Deze clip is {{clip}} fps, het project {{project}} fps."
     },
     "proxies": {
       "title": "Proxy's",
@@ -3500,7 +3504,6 @@
       "equalizer": "Equalizer",
       "enhance": "Verbeteren",
       "off": "Uit",
-      "resetEqualizer": "Equalizer herstellen",
       "compressorInfo": "Drempel {{threshold}} · Ratio {{ratio}}:1"
     },
     "timelapse": {

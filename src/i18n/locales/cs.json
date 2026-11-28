@@ -1414,12 +1414,9 @@
       "addTagPlaceholder": "Přidat značku...",
       "altCullingPreviewHighRes": "Náhled třídění ve vysokém rozlišení",
       "altThumbnailLoading": "Načítání miniatury",
-      "aperture": "Clona",
       "cameraSettings": "Nastavení fotoaparátu",
       "colorLabel": "Barevný štítek",
       "dimensions": "Rozměry",
-      "focalLength": "Ohnisková vzdálenost",
-      "iso": "ISO",
       "metadata": "Metadata",
       "noMetadataAvailable": "Nejsou k dispozici žádná metadata",
       "none": "Žádné",
@@ -1427,7 +1424,6 @@
       "rateAndLabel": "Hodnocení a štítek",
       "rating": "Hodnocení",
       "selectImagesToCompare": "Vyberte snímky k porovnání",
-      "shutterSpeed": "Rychlost závěrky",
       "syncZoomAndPan": "Synchronizovat přiblížení a posun",
       "tags": "Tagy",
       "toggleFit": "Přepnout 1:1 / Přizpůsobit",
@@ -1580,10 +1576,6 @@
       "imagesCount_other": "{{count}} snímků",
       "immichPlaceholder": "Uloženo v Immichi — nestaženo",
       "rejected": "Odmítnuté",
-      "tooltipAperture": "Clona",
-      "tooltipFocalLength": "Ohnisková vzdálenost",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Rychlost závěrky",
       "tooltipVirtualCopy": "Virtuální kopie"
     },
     "jobs": {
@@ -2870,6 +2862,9 @@
         "offline": "Žádné připojení k internetu.",
         "missingFolder": "Složka chybí."
       }
+    },
+    "toolbar": {
+      "more": "Více"
     }
   },
   "video": {
@@ -3224,7 +3219,8 @@
       "captionCount_one": "Vybrán {{count}} titulek",
       "captionCount_few": "Vybrány {{count}} titulky",
       "captionCount_many": "Vybráno {{count}} titulku",
-      "captionCount_other": "Vybráno {{count}} titulků"
+      "captionCount_other": "Vybráno {{count}} titulků",
+      "codec": "Kodek"
     },
     "jobs": {
       "cancel": "Zrušit",
@@ -3256,6 +3252,7 @@
       "deleteAll": "Smazat všechny klíčové snímky",
       "allValues": "Všechny hodnoty",
       "transform": "Klíčové snímky transformace",
+      "equalizer": "Klíčové snímky ekvalizéru",
       "ease": {
         "linear": "Lineární",
         "easeIn": "Zrychlení",
@@ -3428,6 +3425,7 @@
       "duplicate": "Duplikovat",
       "fit": "Přizpůsobit",
       "hideBeats": "Skrýt beaty",
+      "hideWaveform": "Skrýt průběh zvuku",
       "crossfade": "Křížové prolnutí",
       "removeCrossfade": "Odebrat křížové prolnutí",
       "hideTrack": "Skrýt stopu",
@@ -3458,6 +3456,7 @@
       "setIn": "Nastavit vstup",
       "setOut": "Nastavit výstup",
       "showBeats": "Zobrazit beaty",
+      "showWaveform": "Zobrazit průběh zvuku",
       "showTrack": "Zobrazit stopu",
       "snapping": "Přichytávání",
       "solid": "Barva",
@@ -3505,8 +3504,12 @@
       "probeFailed_other": "{{count}} souborů nelze načíst.",
       "aiMasksFailed": "AI masky se nepodařilo aktualizovat.",
       "reframeFailed": "Klip se nepodařilo přerámovat.",
-      "frameFailed": "Tento snímek nelze zobrazit.",
-      "needsGpuRenderer": "Střih videa vyžaduje vykreslování na GPU."
+      "frameFailed": "Tento snímek nelze zobrazit."
+    },
+    "gpuRenderer": {
+      "title": "Úpravy videa nejsou k dispozici",
+      "message": "Úpravy videa vyžadují {{setting}}. Zapněte je v {{settings}} › {{category}} a restartujte RapidRAW.",
+      "openSettings": "Otevřít nastavení"
     },
     "tracking": {
       "backward": "Zpět",
@@ -3628,7 +3631,8 @@
       "noRecent": "Žádné nedávné projekty",
       "removeFromRecent": "Odebrat z nedávných",
       "more": "Další…",
-      "saveAs": "Uložit projekt jako"
+      "saveAs": "Uložit projekt jako",
+      "fpsMismatch": "Tento klip má {{clip}} fps, projekt {{project}} fps."
     },
     "proxies": {
       "title": "Proxy",
@@ -3674,7 +3678,6 @@
       "equalizer": "Ekvalizér",
       "enhance": "Vylepšit",
       "off": "Vypnuto",
-      "resetEqualizer": "Obnovit ekvalizér",
       "compressorInfo": "Práh {{threshold}} · Poměr {{ratio}}:1"
     },
     "timelapse": {

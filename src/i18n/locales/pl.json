@@ -1414,12 +1414,9 @@
       "addTagPlaceholder": "Dodaj tag...",
       "altCullingPreviewHighRes": "Podgląd selekcji w wysokiej rozdzielczości",
       "altThumbnailLoading": "Ładowanie miniatury",
-      "aperture": "Przysłona",
       "cameraSettings": "Ustawienia aparatu",
       "colorLabel": "Etykieta koloru",
       "dimensions": "Wymiary",
-      "focalLength": "Ogniskowa",
-      "iso": "ISO",
       "metadata": "Metadane",
       "noMetadataAvailable": "Brak dostępnych metadanych",
       "none": "Brak",
@@ -1427,7 +1424,6 @@
       "rateAndLabel": "Oceń i Oznacz",
       "rating": "Ocena",
       "selectImagesToCompare": "Wybierz obrazy do porównania",
-      "shutterSpeed": "Czas otwarcia migawki",
       "syncZoomAndPan": "Synchronizuj powiększenie i przesuwanie",
       "tags": "Tagi",
       "toggleFit": "Przełącz 1:1 / Dopasuj",
@@ -1580,10 +1576,6 @@
       "imagesCount_other": "{{count}} obrazów",
       "immichPlaceholder": "Przechowywane w Immich — niepobrane",
       "rejected": "Odrzucone",
-      "tooltipAperture": "Przysłona",
-      "tooltipFocalLength": "Ogniskowa",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Czas otwarcia migawki",
       "tooltipVirtualCopy": "Kopia wirtualna"
     },
     "jobs": {
@@ -2870,6 +2862,9 @@
         "offline": "Brak połączenia z internetem.",
         "missingFolder": "Brak folderu."
       }
+    },
+    "toolbar": {
+      "more": "Więcej"
     }
   },
   "video": {
@@ -3224,7 +3219,8 @@
       "captionCount_one": "Zaznaczono {{count}} napis",
       "captionCount_few": "Zaznaczono {{count}} napisy",
       "captionCount_many": "Zaznaczono {{count}} napisów",
-      "captionCount_other": "Zaznaczono {{count}} napisu"
+      "captionCount_other": "Zaznaczono {{count}} napisu",
+      "codec": "Kodek"
     },
     "jobs": {
       "cancel": "Anuluj",
@@ -3256,6 +3252,7 @@
       "deleteAll": "Usuń wszystkie klatki kluczowe",
       "allValues": "Wszystkie wartości",
       "transform": "Klatki kluczowe transformacji",
+      "equalizer": "Klatki kluczowe korektora",
       "ease": {
         "linear": "Liniowo",
         "easeIn": "Przyspieszenie",
@@ -3428,6 +3425,7 @@
       "duplicate": "Duplikuj",
       "fit": "Dopasuj",
       "hideBeats": "Ukryj bity",
+      "hideWaveform": "Ukryj przebieg fali",
       "crossfade": "Przenikanie",
       "removeCrossfade": "Usuń przenikanie",
       "hideTrack": "Ukryj ścieżkę",
@@ -3458,6 +3456,7 @@
       "setIn": "Ustaw wejście",
       "setOut": "Ustaw wyjście",
       "showBeats": "Pokaż bity",
+      "showWaveform": "Pokaż przebieg fali",
       "showTrack": "Pokaż ścieżkę",
       "snapping": "Przyciąganie",
       "solid": "Kolor",
@@ -3505,8 +3504,12 @@
       "probeFailed_other": "Nie udało się odczytać {{count}} plików.",
       "aiMasksFailed": "Nie udało się zaktualizować masek AI.",
       "reframeFailed": "Nie udało się automatycznie skadrować klipu.",
-      "frameFailed": "Nie udało się wyświetlić tej klatki.",
-      "needsGpuRenderer": "Edycja wideo wymaga renderera GPU."
+      "frameFailed": "Nie udało się wyświetlić tej klatki."
+    },
+    "gpuRenderer": {
+      "title": "Edycja wideo niedostępna",
+      "message": "Edycja wideo wymaga {{setting}}. Włącz to w {{settings}} › {{category}} i uruchom ponownie RapidRAW.",
+      "openSettings": "Otwórz ustawienia"
     },
     "tracking": {
       "backward": "Wstecz",
@@ -3628,7 +3631,8 @@
       "noRecent": "Brak ostatnio używanych projektów",
       "removeFromRecent": "Usuń z ostatnich",
       "more": "Więcej…",
-      "saveAs": "Zapisz projekt jako"
+      "saveAs": "Zapisz projekt jako",
+      "fpsMismatch": "Ten klip ma {{clip}} kl./s, a projekt {{project}} kl./s."
     },
     "proxies": {
       "title": "Proxy",
@@ -3674,7 +3678,6 @@
       "equalizer": "Korektor",
       "enhance": "Ulepsz",
       "off": "Wyłączone",
-      "resetEqualizer": "Resetuj korektor",
       "compressorInfo": "Próg {{threshold}} · Współczynnik {{ratio}}:1"
     },
     "timelapse": {

@@ -49,7 +49,7 @@ const CHANNEL_HEADER: &str = "playback-channel";
 const REVISION_HEADER: &str = "playback-revision";
 const MISSING_REVISION: &str = "Missing project revision";
 const FRAME_JPEG_QUALITY: u8 = 95;
-const NEEDS_GPU_RENDERER: &str = "Video editing needs the GPU renderer";
+const NEEDS_GPU_RENDERER: &str = "Video editing needs WGPU Direct Rendering";
 
 #[derive(Default)]
 struct Updates {

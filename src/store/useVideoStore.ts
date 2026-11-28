@@ -245,7 +245,19 @@ export const canOpenInEditor = (path: string) => hasGpuRenderer() || !isVideoPat
 
 export const videoUnavailable = () => {
   if (hasGpuRenderer()) return false;
-  showError('video.toasts.needsGpuRenderer', null);
+  useUIStore.getState().setUI({
+    confirmModalState: {
+      isOpen: true,
+      title: i18n.t('video.gpuRenderer.title'),
+      message: i18n.t('video.gpuRenderer.message', {
+        setting: i18n.t('settings.processing.wgpu'),
+        settings: i18n.t('settings.title'),
+        category: i18n.t('settings.categories.processing'),
+      }),
+      confirmText: i18n.t('video.gpuRenderer.openSettings'),
+      onConfirm: () => useUIStore.getState().setUI({ isSettingsOpen: true, settingsCategory: 'processing' }),
+    },
+  });
   return true;
 };
 
@@ -516,7 +528,7 @@ const showInEditor = (
       path,
       isReady: true,
       isRaw: loaded?.is_raw ?? info.isRaw,
-      exif: loaded?.exif ?? null,
+      exif: loaded?.exif ?? info.exif ?? null,
       metadata: loaded?.metadata ?? null,
       asShotWhiteBalance: loaded?.as_shot_white_balance,
       thumbnailUrl: useProcessStore.getState().thumbnails[path] ?? '',
@@ -548,7 +560,7 @@ const installFrame = async (
   shutter: StillShutter | null,
 ): Promise<InstalledFrame | undefined> => {
   const { path } = media;
-  const { project, useProxies } = getVideo();
+  const { project } = getVideo();
   installedShutter = JSON.stringify(shutter?.look ?? null);
   if (media.kind === 'sequence' && project) {
     installedStill = null;
@@ -559,7 +571,7 @@ const installFrame = async (
         request: {
           revision,
           time: ticksToSeconds(sourceTime),
-          view: { targetResolution: null, contentPath: path, titleKeys, useProxies, lookOverrides: {} },
+          view: { targetResolution: null, contentPath: path, titleKeys, useProxies: false, lookOverrides: {} },
         },
       }),
     );

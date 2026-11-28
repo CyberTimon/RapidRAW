@@ -9,9 +9,10 @@ use tauri::{AppHandle, Manager};
 use crate::app::storage::mark_used;
 use crate::library::sidecars::parse_virtual_path;
 use crate::video::ffmpeg;
+use crate::video::libav::Command;
 use crate::video::model::{
-    Animated, AudioItem, Ease, Item, Keyframe, MediaKind, Motion, MotionKind, Sound,
-    TICKS_PER_SECOND, Track, VideoProject, seconds,
+    Animated, AudioItem, Ease, Equalizer, Item, Keyframe, MediaKind, Motion, MotionKind, Sound,
+    TICKS_PER_SECOND, Track, VideoProject, seconds, ticks,
 };
 use crate::video::proxy::{cache_file, fingerprint, write_cache_file};
 use crate::video::retime::{self, Schedule};
@@ -88,6 +89,161 @@ const DUCK_GRID_SECONDS: f64 = 0.01;
 const DUCK_LOOKAHEAD_SECONDS: f64 = 0.1;
 const DUCK_ATTACK_SECONDS: f64 = 0.15;
 const DUCK_RELEASE_SECONDS: f64 = 0.5;
+const COMMAND_STEP_SECONDS: f64 = 0.02;
+const OPEN_LOW_CUT_HZ: f64 = 10.0;
+const OPEN_HIGH_CUT_HZ: f64 = 22000.0;
+const NO_NOISE_REDUCTION_DB: f64 = 0.01;
+
+type Settings = Vec<(&'static str, String)>;
+
+struct Automation {
+    tag: String,
+    from: f64,
+    to: f64,
+    commands: Vec<Command>,
+}
+
+impl Automation {
+    fn samples(&self, value: &Animated) -> Vec<(f64, f64)> {
+        let (Some(first), Some(last)) = (value.keys.first(), value.keys.last()) else {
+            return Vec::new();
+        };
+        let start = seconds(first.time).max(self.from) - self.from;
+        let end = seconds(last.time).min(self.to) - self.from;
+        if start > end {
+            return Vec::new();
+        }
+        let steps =
+            (start / COMMAND_STEP_SECONDS).ceil() as i64..=(end / COMMAND_STEP_SECONDS) as i64 + 1;
+        steps
+            .map(|step| {
+                let time = step as f64 * COMMAND_STEP_SECONDS;
+                (time, value.at(ticks(self.from + time)))
+            })
+            .collect()
+    }
+
+    fn filter(
+        &mut self,
+        filter: &str,
+        name: &str,
+        options: &str,
+        value: &Animated,
+        settings: impl Fn(f64) -> Settings,
+    ) -> String {
+        let target = format!("{}@{}_{}", filter, self.tag, name);
+        let initial = settings(value.at(ticks(self.from)));
+        let mut current = initial.clone();
+        for (time, level) in self.samples(value) {
+            for (setting, (command, arg)) in current.iter_mut().zip(settings(level)) {
+                if setting.1 != arg {
+                    self.commands.push(Command {
+                        target: target.clone(),
+                        command,
+                        arg: arg.clone(),
+                        time,
+                    });
+                    setting.1 = arg;
+                }
+            }
+        }
+        let arguments = initial
+            .iter()
+            .map(|(option, arg)| format!("{}={}", option, arg))
+            .chain((!options.is_empty()).then(|| options.to_string()))
+            .collect::<Vec<_>>()
+            .join(":");
+        format!("{}={}", target, arguments)
+    }
+
+    fn equalizer(&mut self, sound: &Sound) -> Vec<String> {
+        let mut filters = Vec::new();
+        let poles = format!("poles={}", CUT_POLES);
+        if sound.low_cut.reaches(|hz| hz > 0.0) {
+            filters.push(self.filter(
+                "highpass",
+                "lowcut",
+                &poles,
+                &sound.low_cut,
+                cutoff(OPEN_LOW_CUT_HZ),
+            ));
+        }
+        if sound.high_cut.reaches(|hz| hz > 0.0) {
+            filters.push(self.filter(
+                "lowpass",
+                "highcut",
+                &poles,
+                &sound.high_cut,
+                cutoff(OPEN_HIGH_CUT_HZ),
+            ));
+        }
+        let flat = Equalizer::default();
+        let eq = sound.eq.as_ref().unwrap_or(&flat);
+        let bands = [
+            ("bass", "low", format!("f={}:w=0.6", BASS_HZ), &eq.low),
+            (
+                "equalizer",
+                "mid",
+                format!("f={}:t=q:w=0.8", MID_HZ),
+                &eq.mid,
+            ),
+            ("treble", "high", format!("f={}:w=0.6", TREBLE_HZ), &eq.high),
+        ];
+        for (filter, name, options, value) in bands {
+            if value.reaches(|db| db != 0.0) {
+                filters.push(self.filter(filter, name, &options, value, gain));
+            }
+        }
+        filters
+    }
+}
+
+fn cutoff(open: f64) -> impl Fn(f64) -> Settings {
+    move |hz| vec![("f", format!("{:.1}", if hz > 0.0 { hz } else { open }))]
+}
+
+fn gain(db: f64) -> Settings {
+    vec![("g", format!("{:.2}", db))]
+}
+
+fn noise_reduction(amount: f64) -> Settings {
+    let amount = amount.clamp(0.0, 1.0);
+    let reduction = if amount > 0.0 {
+        MIN_NOISE_REDUCTION_DB + (MAX_NOISE_REDUCTION_DB - MIN_NOISE_REDUCTION_DB) * amount
+    } else {
+        NO_NOISE_REDUCTION_DB
+    };
+    vec![
+        ("nr", format!("{:.2}", reduction)),
+        (
+            "nf",
+            format!(
+                "{:.1}",
+                QUIET_NOISE_FLOOR_DB + (LOUD_NOISE_FLOOR_DB - QUIET_NOISE_FLOOR_DB) * amount
+            ),
+        ),
+    ]
+}
+
+fn compression(amount: f64) -> Settings {
+    let amount = amount.clamp(0.0, 1.0);
+    let threshold = MIN_COMPRESS_THRESHOLD_DB
+        + (MAX_COMPRESS_THRESHOLD_DB - MIN_COMPRESS_THRESHOLD_DB) * amount;
+    let ratio = 1.0 + (MAX_COMPRESS_RATIO - 1.0) * amount;
+    let makeup = -threshold * (1.0 - 1.0 / ratio) * 0.5;
+    vec![
+        ("threshold", format!("{:.5}", 10f64.powf(threshold / 20.0))),
+        ("ratio", format!("{:.2}", ratio)),
+        ("makeup", format!("{:.4}", 10f64.powf(makeup / 20.0))),
+    ]
+}
+
+struct Input {
+    seek: f64,
+    path: PathBuf,
+    chain: String,
+    commands: Vec<Command>,
+}
 
 #[derive(Clone, Copy)]
 pub struct Window {
@@ -189,7 +345,7 @@ pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
                 crossfade_out: overlap_out,
                 gain: track.volume,
                 pan: track.pan,
-                sound: clip.sound,
+                sound: clip.sound.clone(),
                 duck: None,
                 timing: Timing {
                     path: source,
@@ -252,7 +408,7 @@ pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
                 crossfade_out: after * 2.0,
                 gain: track.volume,
                 pan: track.pan,
-                sound: audio.sound,
+                sound: audio.sound.map(|value| shift_keys(value, before)),
                 duck: audio.duck.filter(|amount| *amount < 0.0),
                 timing: Timing {
                     path: source,
@@ -515,11 +671,11 @@ fn write_retimed(
         .ok()
 }
 
-fn shift_keys(volume: &Animated, by: f64) -> Animated {
-    let offset = (by * TICKS_PER_SECOND as f64).round() as i64;
+fn shift_keys(value: &Animated, by: f64) -> Animated {
+    let offset = ticks(by);
     Animated {
-        value: volume.value,
-        keys: volume
+        value: value.value,
+        keys: value
             .keys
             .iter()
             .map(|key| Keyframe {
@@ -594,7 +750,8 @@ fn input_for(
     source: &AudioSource,
     window: Option<Window>,
     curve: &[(f64, f64)],
-) -> Option<(f64, PathBuf, String)> {
+    index: usize,
+) -> Option<Input> {
     let (window_start, window_end) = bounds(window);
     if !overlaps(source, (window_start, window_end)) {
         return None;
@@ -640,9 +797,9 @@ fn input_for(
             source.crossfade_out.min(source.duration)
         );
     }
-    let sound = source.sound;
-    let denoise = sound.denoise.clamp(0.0, 1.0);
-    let latency = if denoise > 0.0 {
+    let sound = &source.sound;
+    let denoising = sound.denoise.reaches(|amount| amount > 0.0);
+    let latency = if denoising {
         DENOISE_LATENCY_SAMPLES as f64 / SAMPLE_RATE as f64
     } else {
         0.0
@@ -656,32 +813,30 @@ fn input_for(
         "aformat=sample_rates={}:channel_layouts=stereo",
         SAMPLE_RATE
     ));
-    filters.extend(sound_filters(&sound));
-    if denoise > 0.0 {
+    let mut automation = Automation {
+        tag: format!("s{}", index),
+        from: local_start,
+        to: local_start + take,
+        commands: Vec::new(),
+    };
+    filters.extend(automation.equalizer(sound));
+    if denoising {
         let start = DENOISE_LATENCY_SAMPLES as u64;
         let end = start + (take * SAMPLE_RATE as f64).round() as u64;
         filters.push(format!("apad=whole_len={}", end));
-        filters.push(format!(
-            "afftdn=nr={:.1}:nf={:.1}",
-            MIN_NOISE_REDUCTION_DB + (MAX_NOISE_REDUCTION_DB - MIN_NOISE_REDUCTION_DB) * denoise,
-            QUIET_NOISE_FLOOR_DB + (LOUD_NOISE_FLOOR_DB - QUIET_NOISE_FLOOR_DB) * denoise
-        ));
+        filters.push(automation.filter("afftdn", "denoise", "", &sound.denoise, noise_reduction));
         filters.push(format!(
             "atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS",
             start, end
         ));
     }
-    if sound.compress > 0.0 {
-        let amount = sound.compress.clamp(0.0, 1.0);
-        let threshold = MIN_COMPRESS_THRESHOLD_DB
-            + (MAX_COMPRESS_THRESHOLD_DB - MIN_COMPRESS_THRESHOLD_DB) * amount;
-        let ratio = 1.0 + (MAX_COMPRESS_RATIO - 1.0) * amount;
-        let makeup = -threshold * (1.0 - 1.0 / ratio) * 0.5;
-        filters.push(format!(
-            "acompressor=threshold={:.5}:ratio={:.2}:attack=10:release=200:makeup={:.4}",
-            10f64.powf(threshold / 20.0),
-            ratio,
-            10f64.powf(makeup / 20.0)
+    if sound.compress.reaches(|amount| amount > 0.0) {
+        filters.push(automation.filter(
+            "acompressor",
+            "compress",
+            "attack=10:release=200",
+            &sound.compress,
+            compression,
         ));
     }
     let from = source.start + local_start;
@@ -704,12 +859,18 @@ fn input_for(
             (1.0 + pan).min(1.0)
         ));
     }
-    Some((seek, path, filters.join(",")))
+    Some(Input {
+        seek,
+        path,
+        chain: filters.join(","),
+        commands: automation.commands,
+    })
 }
 
 pub struct MixGraph {
     pub inputs: Vec<(f64, PathBuf)>,
     pub filters: Vec<String>,
+    commands: Vec<Command>,
     master: f64,
     limit: bool,
 }
@@ -718,17 +879,20 @@ impl MixGraph {
     pub fn new(project: &VideoProject, window: Option<Window>) -> Self {
         let mut inputs = Vec::new();
         let mut chains = Vec::new();
+        let mut commands = Vec::new();
         let sources = sources(project);
         let curve = duck_curve(&sources, window);
         for source in sources {
-            if let Some((seek, path, chain)) = input_for(&source, window, &curve) {
-                inputs.push((seek, path));
-                chains.push(chain);
+            if let Some(input) = input_for(&source, window, &curve, inputs.len()) {
+                inputs.push((input.seek, input.path));
+                chains.push(input.chain);
+                commands.extend(input.commands);
             }
         }
         Self {
             inputs,
             filters: chains,
+            commands,
             master: project.master_volume.max(0.0),
             limit: false,
         }
@@ -806,7 +970,12 @@ impl MixGraph {
             sample_rate,
             channel_layout
         ));
-        crate::video::libav::audio::AudioMix::open(&inputs, &graph.join(";"), frame_size)
+        crate::video::libav::audio::AudioMix::open(
+            &inputs,
+            &graph.join(";"),
+            &self.commands,
+            frame_size,
+        )
     }
 }
 
@@ -833,6 +1002,7 @@ fn decode_s16(
             sample_rate,
             if channels == 1 { "mono" } else { "stereo" }
         ),
+        &[],
         None,
     )?
     .read_all()
@@ -861,33 +1031,6 @@ pub fn s16_to_f32(bytes: &[u8]) -> impl Iterator<Item = f32> + '_ {
 
 fn silence(duration: f64) -> Vec<u8> {
     vec![0; (duration * SAMPLE_RATE as f64).round() as usize * CHANNELS * BYTES_PER_SAMPLE]
-}
-
-fn sound_filters(sound: &Sound) -> Vec<String> {
-    let mut filters = Vec::new();
-    if sound.low_cut > 0.0 {
-        filters.push(format!(
-            "highpass=f={:.1}:poles={}",
-            sound.low_cut, CUT_POLES
-        ));
-    }
-    if sound.high_cut > 0.0 {
-        filters.push(format!(
-            "lowpass=f={:.1}:poles={}",
-            sound.high_cut, CUT_POLES
-        ));
-    }
-    let eq = sound.eq.unwrap_or_default();
-    if eq.low != 0.0 {
-        filters.push(format!("bass=g={:.2}:f={}:w=0.6", eq.low, BASS_HZ));
-    }
-    if eq.mid != 0.0 {
-        filters.push(format!("equalizer=f={}:t=q:w=0.8:g={:.2}", MID_HZ, eq.mid));
-    }
-    if eq.high != 0.0 {
-        filters.push(format!("treble=g={:.2}:f={}:w=0.6", eq.high, TREBLE_HZ));
-    }
-    filters
 }
 
 fn wav(samples: &[u8]) -> Vec<u8> {

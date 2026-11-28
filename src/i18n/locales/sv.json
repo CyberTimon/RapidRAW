@@ -1312,12 +1312,9 @@
       "addTagPlaceholder": "Lägg till tagg…",
       "altCullingPreviewHighRes": "Högupplöst förhandsvisning för bildurval",
       "altThumbnailLoading": "Miniatyrbild läses in",
-      "aperture": "Bländare",
       "cameraSettings": "Kamerainställningar",
       "colorLabel": "Färgetikett",
       "dimensions": "Mått",
-      "focalLength": "Brännvidd",
-      "iso": "ISO",
       "metadata": "Metadata",
       "noMetadataAvailable": "Inga metadata tillgängliga",
       "none": "Ingen",
@@ -1325,7 +1322,6 @@
       "rateAndLabel": "Betygsätt och märk",
       "rating": "Betyg",
       "selectImagesToCompare": "Välj bilder att jämföra",
-      "shutterSpeed": "Slutartid",
       "syncZoomAndPan": "Synkronisera zoom och panorering",
       "tags": "Taggar",
       "toggleFit": "Växla mellan 1:1 och anpassad storlek",
@@ -1474,10 +1470,6 @@
       "imagesCount_other": "{{count}} bilder",
       "immichPlaceholder": "Lagrad i Immich – inte hämtad",
       "rejected": "Bortvald",
-      "tooltipAperture": "Bländare",
-      "tooltipFocalLength": "Brännvidd",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Slutartid",
       "tooltipVirtualCopy": "Virtuell kopia"
     },
     "jobs": {
@@ -2726,6 +2718,9 @@
         "offline": "Ingen internetanslutning.",
         "missingFolder": "Mappen saknas."
       }
+    },
+    "toolbar": {
+      "more": "Mer"
     }
   },
   "video": {
@@ -3062,7 +3057,8 @@
       "end": "Slut",
       "cornerRadius": "Hörnradie",
       "captionCount_one": "{{count}} undertext markerad",
-      "captionCount_other": "{{count}} undertexter markerade"
+      "captionCount_other": "{{count}} undertexter markerade",
+      "codec": "Kodek"
     },
     "jobs": {
       "cancel": "Avbryt",
@@ -3094,6 +3090,7 @@
       "deleteAll": "Radera alla nyckelbildrutor",
       "allValues": "Alla värden",
       "transform": "Nyckelbildrutor för transformering",
+      "equalizer": "Equalizer-nyckelbildrutor",
       "ease": {
         "linear": "Linjär",
         "easeIn": "Mjuk start",
@@ -3262,6 +3259,7 @@
       "duplicate": "Duplicera",
       "fit": "Anpassa",
       "hideBeats": "Dölj taktslag",
+      "hideWaveform": "Dölj vågform",
       "crossfade": "Övertoning",
       "removeCrossfade": "Ta bort övertoning",
       "hideTrack": "Dölj spår",
@@ -3292,6 +3290,7 @@
       "setIn": "Ange inpunkt",
       "setOut": "Ange utpunkt",
       "showBeats": "Visa taktslag",
+      "showWaveform": "Visa vågform",
       "showTrack": "Visa spår",
       "snapping": "Fästning",
       "solid": "Färgyta",
@@ -3337,8 +3336,12 @@
       "probeFailed_other": "Kunde inte läsa {{count}} filer.",
       "aiMasksFailed": "Kunde inte uppdatera AI-maskerna.",
       "reframeFailed": "Kunde inte rama om klippet.",
-      "frameFailed": "Kunde inte visa den här bildrutan.",
-      "needsGpuRenderer": "Videoredigering kräver GPU-renderaren."
+      "frameFailed": "Kunde inte visa den här bildrutan."
+    },
+    "gpuRenderer": {
+      "title": "Videoredigering är inte tillgänglig",
+      "message": "Videoredigering kräver {{setting}}. Aktivera det under {{settings}} › {{category}} och starta om RapidRAW.",
+      "openSettings": "Öppna inställningar"
     },
     "tracking": {
       "backward": "Bakåt",
@@ -3458,7 +3461,8 @@
       "noRecent": "Inga nyligen öppnade projekt",
       "removeFromRecent": "Ta bort från senaste",
       "more": "Fler…",
-      "saveAs": "Spara projekt som"
+      "saveAs": "Spara projekt som",
+      "fpsMismatch": "Det här klippet är {{clip}} fps, projektet är {{project}} fps."
     },
     "proxies": {
       "title": "Proxyfiler",
@@ -3500,7 +3504,6 @@
       "equalizer": "Equalizer",
       "enhance": "Förbättra",
       "off": "Av",
-      "resetEqualizer": "Återställ equalizer",
       "compressorInfo": "Tröskel {{threshold}} · Förhållande {{ratio}}:1"
     },
     "timelapse": {

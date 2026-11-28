@@ -27,7 +27,7 @@ import { BeatEntry, TimelineBeat, beatsOnTimeline } from '../../../store/videoBe
 import { MAX_DUCK_DB, useDuckCurves } from '../../../store/videoDucking';
 import { useProjectFps, useVideoStore } from '../../../store/useVideoStore';
 import { useTimelapseState } from '../../../store/videoTimelapse';
-import { AnimatedItem, animationMenu, isAnimatedItem } from '../../../store/videoEffects';
+import { animationMenu, isAnimatedItem } from '../../../store/videoEffects';
 import { MOTION_ICONS } from '../../../utils/video/effectRegistry';
 import {
   clipSpeed,
@@ -131,47 +131,6 @@ function TrimHandle({
   );
 }
 
-function FadeRamps({
-  fadeIn,
-  fadeOut,
-  width,
-  pps,
-  target,
-}: {
-  fadeIn: number;
-  fadeOut: number;
-  width: number;
-  pps: number;
-  target?: 'in' | 'out' | null;
-}) {
-  const size = (ticks: number) => Math.min(width / 2, ticksToSeconds(ticks) * pps);
-  const tone = (edge: 'in' | 'out') => (target === edge ? 'bg-accent/55' : 'bg-black/40');
-  return (
-    <>
-      {fadeIn > 0 && (
-        <div
-          className={clsx('absolute top-0 bottom-0 left-0 pointer-events-none transition-colors', tone('in'))}
-          style={{ width: size(fadeIn), clipPath: 'polygon(0 0, 100% 0, 0 100%)' }}
-        />
-      )}
-      {fadeOut > 0 && (
-        <div
-          className={clsx('absolute top-0 bottom-0 right-0 pointer-events-none transition-colors', tone('out'))}
-          style={{ width: size(fadeOut), clipPath: 'polygon(0 0, 100% 0, 100% 100%)' }}
-        />
-      )}
-      {target && (
-        <div
-          className={clsx(
-            'absolute top-0 bottom-0 w-0.5 bg-accent shadow-[0_0_6px] shadow-accent pointer-events-none',
-            target === 'in' ? 'left-0' : 'right-0',
-          )}
-        />
-      )}
-    </>
-  );
-}
-
 function EdgeMarker({
   item,
   edge,
@@ -181,7 +140,7 @@ function EdgeMarker({
   canResize,
   onResize,
 }: {
-  item: AnimatedItem;
+  item: TimelineItem;
   edge: 'in' | 'out';
   width: number;
   pps: number;
@@ -191,14 +150,18 @@ function EdgeMarker({
 }) {
   const { t } = useTranslation();
   const { showContextMenu } = useContextMenu();
-  const fade = edge === 'in' ? item.fadeIn : item.fadeOut;
+  const isIn = edge === 'in';
+  const fade = isIn ? item.fadeIn : item.fadeOut;
   if (fade <= 0) return null;
-  const kind = item[edge === 'in' ? 'animIn' : 'animOut']?.kind ?? 'fade';
+  const motion = isAnimatedItem(item) ? item[isIn ? 'animIn' : 'animOut'] : null;
+  const kind = motion?.kind ?? 'fade';
   const Icon = MOTION_ICONS[kind];
   const ramp = Math.min(width / 2, ticksToSeconds(fade) * pps);
   const size = Math.min(width / 2, Math.max(MIN_EDGE_WIDTH, ramp));
   const label = formatDuration(fade);
-  const isIn = edge === 'in';
+  const title = isAnimatedItem(item)
+    ? `${t(isIn ? 'video.inspector.animIn' : 'video.inspector.animOut')} · ${t(`video.transitions.${kind}`)}`
+    : t(isIn ? 'video.inspector.fadeIn' : 'video.inspector.fadeOut');
 
   const openMenu = (event: React.MouseEvent) => {
     event.preventDefault();
@@ -211,7 +174,7 @@ function EdgeMarker({
       className={clsx('group/edge absolute top-0 bottom-0 z-10', isIn ? 'left-0' : 'right-0')}
       style={{ width: size }}
       onContextMenu={openMenu}
-      data-tooltip={`${t(isIn ? 'video.inspector.animIn' : 'video.inspector.animOut')} · ${t(`video.transitions.${kind}`)} · ${label}`}
+      data-tooltip={`${title} · ${label}`}
     >
       <div
         className={clsx(
@@ -296,7 +259,7 @@ function Frames({
   const project = useVideoStore((s) => (sequence ? s.project : null));
   const revision = useMemo(() => (project && sequence ? sequenceRevision(project, sequence) : ''), [project, sequence]);
   const rendering = useTimelapseState(path)?.state === 'running';
-  const strip = useMediaImage('sprite', path, isVideo && !rendering, revision);
+  const strip = useMediaImage('sprite', path, isVideo && !rendering, { revision });
   const thumbnail = useProcessStore((s) => s.thumbnails[path]);
   const duration = info?.duration ?? 0;
   const tiles = useMemo(() => {
@@ -591,7 +554,7 @@ function ItemView({
             fps={fps}
           />
           <TimelapseProgress path={path} className="absolute inset-x-1 bottom-1 bg-black/40" />
-          {!nested && !muted && !item.freeze && info?.hasAudio && !info.isStill && (
+          {!nested && !muted && !item.freeze && !item.hideWaveform && info?.hasAudio && !info.isStill && (
             <Waveform
               path={path}
               item={item}
@@ -611,15 +574,17 @@ function ItemView({
     if (path)
       content = (
         <>
-          <Waveform
-            path={path}
-            item={item}
-            info={info}
-            width={width}
-            fps={fps}
-            className="absolute inset-0 top-4"
-            color="bg-accent"
-          />
+          {!item.hideWaveform && (
+            <Waveform
+              path={path}
+              item={item}
+              info={info}
+              width={width}
+              fps={fps}
+              className="absolute inset-0 top-4"
+              color="bg-accent"
+            />
+          )}
           <DuckCurve item={item} width={width} />
         </>
       );
@@ -675,22 +640,18 @@ function ItemView({
     >
       {content}
       {beats && <BeatTicks beats={beats} start={item.start} pps={pps} />}
-      {isAnimatedItem(item) ? (
-        (['in', 'out'] as const).map((edge) => (
-          <EdgeMarker
-            key={edge}
-            item={item}
-            edge={edge}
-            width={width}
-            pps={pps}
-            isTarget={dropEdge === edge}
-            canResize={!isLocked && !isGhost}
-            onResize={(event) => handlers.fadeStart(event, item, edge)}
-          />
-        ))
-      ) : (
-        <FadeRamps fadeIn={item.fadeIn} fadeOut={item.fadeOut} width={width} pps={pps} target={dropEdge} />
-      )}
+      {(['in', 'out'] as const).map((edge) => (
+        <EdgeMarker
+          key={edge}
+          item={item}
+          edge={edge}
+          width={width}
+          pps={pps}
+          isTarget={dropEdge === edge}
+          canResize={!isLocked && !isGhost}
+          onResize={(event) => handlers.fadeStart(event, item, edge)}
+        />
+      ))}
       {matte && <MatteSpans spans={matte.spans} start={item.start} pps={pps} />}
       {isSelected && <div className="absolute inset-0 pointer-events-none bg-white/5" />}
       <div
