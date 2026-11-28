@@ -421,8 +421,9 @@ fn behind(flag: f32) -> f32 {
     return smoothstep(FIELD_BEHIND, 1.0 - FIELD_BEHIND, flag);
 }
 
-fn framed(q: vec2<f32>, size: vec2<f32>) -> f32 {
-    return select(0.0, 1.0, all(q >= vec2<f32>(0.0)) && all(q <= size));
+fn framed(q: vec2<f32>, size: vec2<f32>, stride: f32) -> f32 {
+    let inside = min(min(q.x, q.y), min(size.x - q.x, size.y - q.y));
+    return clamp(inside / max(stride, 1.0) + 0.5, 0.0, 1.0);
 }
 
 @compute @workgroup_size(8, 8, 1)
@@ -433,12 +434,13 @@ fn mb_field(@builtin(global_invocation_id) id: vec3<u32>) {
     let size = vec2<f32>(dims);
     let p = vec2<f32>(id.xy) + 0.5;
     let own = blur_field(p);
+    let stride = length(own.xy) * params.spacing;
     var acc = vec4<f32>(0.0);
     var weight = 0.0;
     for (var i = 0; i < TAPS; i = i + 1) {
         let q = p + own.xy * ((f32(i) - 0.5 * f32(TAPS - 1)) * params.spacing);
         let other = blur_field(q);
-        let w = framed(q, size) * max(alike(own.xy, other.xy), behind(other.z - own.z));
+        let w = framed(q, size, stride) * max(alike(own.xy, other.xy), behind(other.z - own.z));
         acc += w * textureSampleLevel(src, samp, q / size, 0.0);
         weight += w;
     }
@@ -463,11 +465,12 @@ fn mb_front(@builtin(global_invocation_id) id: vec3<u32>) {
         textureStore(dst, id.xy, own);
         return;
     }
+    let stride = length(sweep) / f32(FRONT_TAPS);
     var acc = vec4<f32>(0.0);
     for (var i = 0; i < FRONT_TAPS; i = i + 1) {
         let q = p + sweep * ((f32(i) + 0.5) / f32(FRONT_TAPS) - 0.5);
         let other = blur_field(q);
-        let w = framed(q, size) * alike(sweep, other.xy) * (1.0 - behind(other.z));
+        let w = framed(q, size, stride) * alike(sweep, other.xy) * (1.0 - behind(other.z));
         acc += mix(own, textureSampleLevel(src, samp, q / size, 0.0), w);
     }
     textureStore(dst, id.xy, mix(own, acc / f32(FRONT_TAPS), cover));

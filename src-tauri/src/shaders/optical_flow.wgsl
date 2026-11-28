@@ -17,15 +17,14 @@ const FRONT_FLAG: f32 = 0.5;
 const FRONT_RINGS: i32 = 6;
 const FRONT_DIRECTIONS: i32 = 12;
 const SELECT_SLACK: f32 = 0.5;
-const RESPONSE_REFERENCE: f32 = 4.0;
 const RESPONSE_POWER: f32 = 1.5;
 const RESPONSE_MAX: f32 = 3.0;
 
 fn exposed(v: vec2<f32>) -> vec2<f32> {
-    let scaled = v * params.values[0].x;
-    let len = length(scaled);
-    if (len <= 0.0) { return scaled; }
-    return scaled * min(pow(len / RESPONSE_REFERENCE, RESPONSE_POWER - 1.0), RESPONSE_MAX);
+    let speed = length(v);
+    if (speed <= 0.0) { return v; }
+    let response = min(pow(speed / params.values[0].w, RESPONSE_POWER - 1.0), RESPONSE_MAX);
+    return v * params.values[0].x * response;
 }
 
 fn steadied(v: vec2<f32>, at: vec2<f32>) -> vec2<f32> {
@@ -234,6 +233,13 @@ fn side_weight(flow: vec2<f32>, back: vec2<f32>) -> f32 {
     return 1.0 - smooth_step(bound, 4.0 * bound, miss);
 }
 
+fn reachable(p: vec2<f32>, flow: vec2<f32>) -> f32 {
+    let q = p + flow;
+    let last = vec2<f32>(params.grid.dst) - vec2<f32>(1.0);
+    let inside = min(min(q.x, q.y), min(last.x - q.x, last.y - q.y));
+    return clamp(inside + 0.5, 0.0, 1.0);
+}
+
 @compute @workgroup_size(8, 8, 1)
 fn fl_field(@builtin(global_invocation_id) id: vec3<u32>) {
     if (outside(id)) { return; }
@@ -246,12 +252,12 @@ fn fl_field(@builtin(global_invocation_id) id: vec3<u32>) {
     var wb = 0.0;
     if (has_next) {
         let flow = textureLoad(t0, id.xy, 0).xy;
-        wf = side_weight(flow, half_bilinear(t0, p + flow, true).xy);
+        wf = side_weight(flow, half_bilinear(t0, p + flow, true).xy) * reachable(p, flow);
         ahead = flow * params.values[0].x;
     }
     if (has_prev) {
         let back = textureLoad(t1, id.xy + vec2<u32>(params.grid.dst.x, 0u), 0).xy;
-        wb = side_weight(back, half_bilinear(t1, p + back, false).xy);
+        wb = side_weight(back, half_bilinear(t1, p + back, false).xy) * reachable(p, back);
         behind = -back * params.values[0].y;
     }
     let sides = f32(has_next) + f32(has_prev);
