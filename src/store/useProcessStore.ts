@@ -40,6 +40,7 @@ export enum JobKind {
   Export = 'export',
   ImmichDownload = 'immichDownload',
   Import = 'import',
+  MigraphxCompile = 'migraphxCompile',
   ModelDownload = 'modelDownload',
   Move = 'move',
 }
@@ -71,7 +72,7 @@ export interface Job {
   transfer?: TransferRate;
 }
 
-export type JobUpdate = Partial<Pick<Job, 'status' | 'progress' | 'detail' | 'error' | 'skipped'>>;
+export type JobUpdate = Partial<Pick<Job, 'status' | 'progress' | 'detail' | 'error' | 'skipped' | 'startedAt'>>;
 
 export const isJobActive = (status: JobStatus) => status === JobStatus.Running || status === JobStatus.Cancelling;
 
@@ -101,6 +102,9 @@ export const selectAiModelDownloadProgress = (state: ProcessState) => {
   const progress = findActiveJob(state.jobs, JobKind.ModelDownload)?.progress;
   return progress?.current !== undefined && progress.total > 0 ? progress.current / progress.total : 0;
 };
+
+export const selectMigraphxCompileStart = (state: ProcessState) =>
+  findActiveJob(state.jobs, JobKind.MigraphxCompile)?.startedAt ?? null;
 
 export const selectAiModelDownloadStatus = (state: ProcessState) => {
   const job = findActiveJob(state.jobs, JobKind.ModelDownload);
