@@ -72,6 +72,7 @@ fetch_ffmpeg() {
     echo "The FFmpeg tag $FFMPEG_TAG does not point to $FFMPEG_COMMIT." >&2
     exit 1
   fi
+  git -C "$1" apply "$SCRIPT_DIR/scale_d3d11.patch"
 }
 
 rust_entry() {

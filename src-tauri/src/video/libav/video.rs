@@ -29,6 +29,7 @@ pub type Demand = Box<dyn FnMut(f64) -> bool + Send>;
 pub struct DeviceScale<'a> {
     pub size: (u32, u32),
     pub format: &'a str,
+    pub finish: Option<&'a str>,
 }
 
 #[derive(Clone, Copy)]
@@ -57,10 +58,10 @@ const HARDWARE: &[&str] = &["d3d11va", "dxva2", "cuda"];
 const HARDWARE: &[&str] = &["videotoolbox"];
 #[cfg(all(unix, not(target_os = "macos")))]
 const HARDWARE: &[&str] = &["vaapi", "cuda", "vdpau"];
-const DEVICE_SCALERS: [(&str, AVPixelFormat, Scaler); 3] = [
+const DEVICE_SCALERS: [(&str, AVPixelFormat, Scaler); 4] = [
     ("cuda", AV_PIX_FMT_CUDA, |(width, height), format| {
         format!(
-            "scale_cuda={}:{}:format={}:interp_algo=bicubic",
+            "scale_cuda={}:{}:format={}:interp_algo=lanczos",
             width, height, format
         )
     }),
@@ -72,6 +73,12 @@ const DEVICE_SCALERS: [(&str, AVPixelFormat, Scaler); 3] = [
         AV_PIX_FMT_VIDEOTOOLBOX,
         |(width, height), _| format!("scale_vt=w={}:h={}", width, height),
     ),
+    ("d3d11va", AV_PIX_FMT_D3D11, |(width, height), format| {
+        format!(
+            "scale_d3d11=width={}:height={}:format={}",
+            width, height, format
+        )
+    }),
 ];
 const SLICE_THREADS: c_int = 2;
 const EXTRA_HARDWARE_FRAMES: c_int = 4;
@@ -448,14 +455,22 @@ impl VideoPipe {
             } else {
                 scale.size
             };
-            let interleaved = format!("format=pix_fmts={}", scale.format);
+            let output = format!(
+                "format=pix_fmts={}",
+                if scale.finish.is_some() {
+                    spec.pixel_format
+                } else {
+                    scale.format
+                }
+            );
             DeviceChain {
                 size,
                 format: scale.format.to_string(),
                 tail: rotations
                     .iter()
                     .copied()
-                    .chain([interleaved.as_str()])
+                    .chain(scale.finish)
+                    .chain([output.as_str()])
                     .collect::<Vec<_>>()
                     .join(","),
             }

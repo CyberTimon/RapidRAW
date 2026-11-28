@@ -21,7 +21,7 @@ use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::video::blocking;
 use crate::video::camera_log::CameraLog;
 use crate::video::compose::{Packing, pack, upload_rgba8};
-use crate::video::engine::look::{Look, LookTarget, MaskCache, render_look};
+use crate::video::engine::look::{FrameView, Look, LookTarget, MaskCache, render_look};
 use crate::video::engine::shutter::StillShutter;
 use crate::video::ffmpeg::{self, MediaInfo};
 use crate::video::gpu::frame_to_working;
@@ -517,6 +517,8 @@ fn grade_filmstrip(
                 follows: &[],
                 stamps: false,
                 footage: true,
+                view: FrameView::default(),
+                grain_frame: index as u64,
             },
             look,
             options,

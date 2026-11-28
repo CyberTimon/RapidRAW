@@ -73,6 +73,8 @@ impl RawVideo {
 pub struct GrayVideo {
     frames: RawVideo,
     size: (u32, u32),
+    overscan: usize,
+    limited: bool,
     buffer: Vec<u8>,
     raw: Vec<u8>,
 }
@@ -87,15 +89,23 @@ impl GrayVideo {
         on_device: bool,
     ) -> Result<Self, String> {
         let size = even_fit((info.width, info.height), longest, MIN_ANALYSIS_SIDE);
-        let device = (size.0 * DEVICE_OVERSCAN, size.1 * DEVICE_OVERSCAN);
+        let shrinks = |factor: u32| {
+            let device = (size.0 * factor, size.1 * factor);
+            device.0 <= info.width && device.1 <= info.height && device != (info.width, info.height)
+        };
+        let overscan = [DEVICE_OVERSCAN, 1]
+            .into_iter()
+            .find(|&factor| shrinks(factor))
+            .unwrap_or(1);
         let device_scale = info
             .color
             .layout
             .interleaved_format()
-            .filter(|_| on_device && device.0 <= info.width && device.1 <= info.height)
+            .filter(|_| on_device && shrinks(overscan))
             .map(|format| DeviceScale {
-                size: device,
+                size: (size.0 * overscan, size.1 * overscan),
                 format,
+                finish: None,
             });
         let frames = RawVideo::open(
             &VideoSpec {
@@ -115,6 +125,8 @@ impl GrayVideo {
         Ok(Self {
             frames,
             size,
+            overscan: overscan as usize,
+            limited: !info.color.full_range,
             buffer: Vec::new(),
             raw: Vec::new(),
         })
@@ -133,8 +145,9 @@ impl GrayVideo {
             std::mem::swap(luma, &mut self.raw);
             return true;
         }
-        let across = width * DEVICE_OVERSCAN as usize;
-        let down = height * DEVICE_OVERSCAN as usize;
+        let factor = self.overscan;
+        let across = width * factor;
+        let down = height * factor;
         let wide = self.raw.len() >= across * down * 2;
         let raw = &self.raw;
         let sample = |x: usize, y: usize| -> u32 {
@@ -145,18 +158,21 @@ impl GrayVideo {
                 raw[index] as u32
             }
         };
+        let unit = (factor * factor) as f32 * if wide { 256.0 } else { 1.0 };
+        let limited = self.limited;
         luma.resize(width * height, 0);
         for y in 0..height {
             for x in 0..width {
-                let sum = sample(2 * x, 2 * y)
-                    + sample(2 * x + 1, 2 * y)
-                    + sample(2 * x, 2 * y + 1)
-                    + sample(2 * x + 1, 2 * y + 1);
-                luma[y * width + x] = if wide {
-                    ((sum + 512) >> 10).min(255) as u8
+                let sum: u32 = (0..factor * factor)
+                    .map(|index| sample(factor * x + index % factor, factor * y + index / factor))
+                    .sum();
+                let value = sum as f32 / unit;
+                let level = if limited {
+                    (value - 16.0) * (255.0 / 219.0)
                 } else {
-                    ((sum + 2) >> 2) as u8
+                    value
                 };
+                luma[y * width + x] = level.round().clamp(0.0, 255.0) as u8;
             }
         }
         true

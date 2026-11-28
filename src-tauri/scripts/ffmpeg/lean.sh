@@ -61,6 +61,7 @@ lean_configure() {
     windows)
       hardware="d3d11va dxva2 mediafoundation"
       encoders="$encoders h264_mf hevc_mf"
+      filters="$filters scale_d3d11"
       hwaccels="$(lean_hwaccels d3d11va "av1 h264 hevc mpeg2 vc1 vp9 wmv3")
         $(lean_hwaccels d3d11va2 "av1 h264 hevc mpeg2 vc1 vp9 wmv3")
         $(lean_hwaccels dxva2 "av1 h264 hevc mpeg2 vc1 vp9 wmv3")"

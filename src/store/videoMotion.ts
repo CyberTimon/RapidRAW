@@ -119,7 +119,11 @@ const AREA_PADDING = 0.25;
 const MIN_AREA_PADDING = 0.04;
 
 export type AnalysisState =
-  { state: 'none' } | { state: 'running'; progress: number } | { state: 'failed' } | { state: 'ready' };
+  | { state: 'none' }
+  | { state: 'running'; progress: number }
+  | { state: 'failed' }
+  | { state: 'cancelled' }
+  | { state: 'ready' };
 
 export const stabilizeLevelOf = (clip: ClipItem): StabilizeLevel => {
   const strength = clip.stabilize?.strength ?? 0;
@@ -247,6 +251,18 @@ const projectRequests = () => {
   return project && session?.kind === 'project' ? stabilizeRequests(project) : [];
 };
 
+const stopStabilizing = (paths: Array<string>) =>
+  editProject((project) =>
+    allTimelines(project)
+      .flatMap((timeline) => timeline.videoTracks)
+      .flatMap((track) => track.items)
+      .filter(
+        (item): item is ClipItem =>
+          item.type === 'clip' && !!item.stabilize && paths.includes(mediaOf(project, item.media)?.path ?? ''),
+      )
+      .reduce((next, clip) => updateItem<ClipItem>(next, clip.id, { stabilize: null }), project),
+  );
+
 let analysisSync: Promise<void> | null = null;
 let analysisAgain = false;
 let analysisRetry = false;
@@ -264,6 +280,8 @@ const syncAnalysis = (retry = false) => {
         const states = await analyze(projectRequests(), retrying, true);
         const before = useVideoMotion.getState().analysis;
         setMotion({ analysis: states });
+        const declined = Object.keys(states).filter((path) => states[path].state === 'cancelled');
+        if (declined.length > 0) stopStabilizing(declined);
         const finished = Object.entries(states).some(
           ([path, state]) => state.state === 'ready' && before[path]?.state !== 'ready',
         );
@@ -297,7 +315,9 @@ export const awaitAnalysis = async (
   const requests = stabilizeRequests(project);
   while (requests.length > 0 && !cancelled()) {
     const states = Object.values(await analyze(requests, false, false));
-    if (states.some((state) => state.state === 'failed')) throw new Error(i18n.t('video.motion.analysisFailed'));
+    if (states.some((state) => state.state === 'failed' || state.state === 'cancelled')) {
+      throw new Error(i18n.t('video.motion.analysisFailed'));
+    }
     if (!states.some((state) => state.state === 'running')) return;
     const done = states.reduce(
       (sum, state) => sum + (state.state === 'running' ? state.progress : state.state === 'ready' ? 1 : 0),

@@ -226,11 +226,11 @@ fn ffmpeg_archive(target_os: &str, target_arch: &str) -> Option<(&'static str, &
     match (target_os, target_arch) {
         ("windows", "x86_64") => Some((
             "ffmpeg-windows-x86_64.zip",
-            "a363110e8b739a0092a95aa985bd27cb1ae3737f67a9447b61d85e48fe5be84e",
+            "79b98b25b7fe192d700c42467b70660e01dfdc4af1235609e972fdbe6e149a23",
         )),
         ("windows", "aarch64") => Some((
             "ffmpeg-windows-aarch64.zip",
-            "7d99304c5d1c5b896e54e29a4590d7ac5711fca1c7c67aadd9c67e5a44b983d1",
+            "1e3d1cb1d51b2d2f74d9cb1af8b9fb7d5a8868a395b8cb439f67edeb660d2870",
         )),
         ("linux", "x86_64") => Some((
             "ffmpeg-linux-x86_64.tar.xz",

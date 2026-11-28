@@ -42,6 +42,7 @@ struct Bookkeeping {
     coverage: HashMap<PathBuf, Vec<[usize; 2]>>,
     running: HashMap<String, (String, Vec<[usize; 2]>)>,
     failed: HashSet<String>,
+    declined: HashSet<String>,
 }
 
 static BOOKS: Mutex<Option<Bookkeeping>> = Mutex::new(None);
@@ -410,6 +411,7 @@ pub enum AnalysisState {
     None,
     Running { progress: f32 },
     Failed,
+    Cancelled,
     Ready,
 }
 
@@ -438,15 +440,31 @@ fn ensure(
     crate::video::libav::require()?;
     std::fs::create_dir_all(cache_root(app)?.join(JOB.dir)).map_err(|e| e.to_string())?;
     let jobs = app.state::<JobManager>();
-    let active: HashMap<String, (JobState, f32)> = jobs
+    let statuses: Vec<_> = jobs
         .list()
         .into_iter()
-        .filter(|status| {
-            status.kind == JOB.kind && matches!(status.state, JobState::Queued | JobState::Running)
-        })
-        .map(|status| (status.id, (status.state, status.progress)))
+        .filter(|status| status.kind == JOB.kind)
         .collect();
-    books(|books| books.running.retain(|_, (id, _)| active.contains_key(id)));
+    let active: HashMap<String, f32> = statuses
+        .iter()
+        .filter(|status| matches!(status.state, JobState::Queued | JobState::Running))
+        .map(|status| (status.id.clone(), status.progress))
+        .collect();
+    let cancelled: HashSet<&str> = statuses
+        .iter()
+        .filter(|status| status.state == JobState::Cancelled)
+        .map(|status| status.id.as_str())
+        .collect();
+    books(|books| {
+        let declined: Vec<String> = books
+            .running
+            .iter()
+            .filter(|(_, (id, _))| cancelled.contains(id.as_str()))
+            .map(|(key, _)| key.clone())
+            .collect();
+        books.declined.extend(declined);
+        books.running.retain(|_, (id, _)| active.contains_key(id));
+    });
     let mut wanted = HashSet::new();
     let mut states = HashMap::new();
     for request in requests {
@@ -473,25 +491,34 @@ fn ensure(
         let target = JOB.file(app, &key)?;
         let missing = subtract(&needed, &coverage(&target));
         if missing.is_empty() {
-            books(|books| books.failed.remove(&key));
+            books(|books| {
+                books.failed.remove(&key);
+                books.declined.remove(&key);
+            });
             states.insert(request.path.clone(), AnalysisState::Ready);
             continue;
         }
-        wanted.insert(key.clone());
         if retry {
-            books(|books| books.failed.remove(&key));
+            books(|books| {
+                books.failed.remove(&key);
+                books.declined.remove(&key);
+            });
+        } else if books(|books| books.declined.contains(&key)) {
+            states.insert(request.path.clone(), AnalysisState::Cancelled);
+            continue;
         }
+        wanted.insert(key.clone());
         let running = books(|books| books.running.get(&key).cloned());
         if let Some((id, ranges)) = running {
-            let length: usize = ranges.iter().map(|[first, last]| last - first).sum();
-            let useful = overlap(&ranges, &missing) as f64 >= STALE_SHARE * length as f64;
-            if useful {
-                let progress = active.get(&id).map_or(0.0, |&(_, progress)| progress);
+            let remaining = subtract(&ranges, &coverage(&target));
+            let left: usize = remaining.iter().map(|[first, last]| last - first).sum();
+            if left == 0 || overlap(&remaining, &missing) as f64 >= STALE_SHARE * left as f64 {
+                let progress = active.get(&id).copied().unwrap_or(0.0);
                 states.insert(request.path.clone(), AnalysisState::Running { progress });
                 continue;
             }
-            jobs.cancel(&id);
             books(|books| books.running.remove(&key));
+            jobs.cancel(&id);
         }
         if books(|books| books.failed.contains(&key)) {
             states.insert(request.path.clone(), AnalysisState::Failed);
