@@ -113,6 +113,7 @@ export const useAppInitialization = ({
     expandedFolders,
     activeAlbumId,
     expandedAlbumGroups,
+    libraryActivePath,
     setSortCriteria,
     setFilterCriteria,
     setLibrary,
@@ -124,6 +125,7 @@ export const useAppInitialization = ({
       expandedFolders: state.expandedFolders,
       activeAlbumId: state.activeAlbumId,
       expandedAlbumGroups: state.expandedAlbumGroups,
+      libraryActivePath: state.libraryActivePath,
       setSortCriteria: state.setSortCriteria,
       setFilterCriteria: state.setFilterCriteria,
       setLibrary: state.setLibrary,
@@ -413,6 +415,7 @@ export const useAppInitialization = ({
       handleSettingsChange({
         ...appSettings,
         lastFolderState: {
+          ...prevFolderState,
           currentFolderPath,
           expandedFolders: currentExpanded,
           activeAlbumId,
@@ -421,6 +424,24 @@ export const useAppInitialization = ({
       });
     }
   }, [currentFolderPath, expandedFolders, activeAlbumId, expandedAlbumGroups, appSettings, handleSettingsChange]);
+
+  // The last image worked on, so Continue Session can go back to it. Moving through images
+  // with the arrow keys changes it quickly, so it is only saved once it settles.
+  useEffect(() => {
+    if (isInitialMount.current || !appSettings || !libraryActivePath) return;
+    if (appSettings.lastFolderState?.activeImagePath === libraryActivePath) return;
+
+    const timeoutId = setTimeout(() => {
+      const latest = useSettingsStore.getState().appSettings;
+      if (!latest) return;
+      handleSettingsChange({
+        ...latest,
+        lastFolderState: { ...latest.lastFolderState, activeImagePath: libraryActivePath },
+      });
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
+  }, [libraryActivePath, appSettings, handleSettingsChange]);
 
   useEffect(() => {
     if (!appSettings) return;
