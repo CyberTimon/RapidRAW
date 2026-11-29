@@ -39,7 +39,7 @@ const REFRESH: f32 = 0.85;
 const MIN_VISIBLE: f32 = 0.5;
 const COAST_DAMPING: f32 = 0.8;
 const RESET_AFTER: u32 = 3;
-pub const LEAVING: f32 = 0.5;
+const LEAVING: f32 = 0.5;
 const FLAT: f32 = 1e-8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
