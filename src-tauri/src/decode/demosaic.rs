@@ -113,8 +113,13 @@ impl Pattern {
 
 type Hexagons = [[[[i32; 2]; 8]; 3]; 3];
 
+enum Samples<'a> {
+    Integer(&'a [u16]),
+    GainCorrected(&'a [f32]),
+}
+
 pub struct Mosaic<'a> {
-    data: &'a [u16],
+    data: Samples<'a>,
     stride: usize,
     domain: Rect,
     pattern: Pattern,
@@ -290,16 +295,20 @@ pub fn warm(device: &Arc<wgpu::Device>) -> Result<()> {
 }
 
 impl<'a> Mosaic<'a> {
-    pub fn new(raw_image: &'a RawImage, wb: [f32; 3]) -> Option<Self> {
+    pub fn new(raw_image: &'a RawImage, wb: [f32; 3], gain_corrected: bool) -> Option<Self> {
         let RawPhotometricInterpretation::Cfa(config) = &raw_image.photometric else {
             return None;
         };
-        let RawImageData::Integer(data) = &raw_image.data else {
-            return None;
+        let (data, len) = match &raw_image.data {
+            RawImageData::Integer(data) => (Samples::Integer(data), data.len()),
+            RawImageData::Float(data) if gain_corrected => {
+                (Samples::GainCorrected(data), data.len())
+            }
+            _ => return None,
         };
         if raw_image.cpp != 1
             || raw_image.fuji_rotation_width.is_some()
-            || data.len() < raw_image.width * raw_image.height
+            || len < raw_image.width * raw_image.height
             || wb.iter().any(|c| !c.is_finite() || *c <= 0.0)
         {
             return None;
@@ -339,6 +348,14 @@ impl<'a> Mosaic<'a> {
         })
     }
 
+    fn sample(&self, x: usize, y: usize) -> f32 {
+        let offset = y * self.stride + x;
+        match self.data {
+            Samples::Integer(data) => f32::from(data[offset]),
+            Samples::GainCorrected(data) => data[offset],
+        }
+    }
+
     pub fn domain(&self) -> Rect {
         self.domain
     }
@@ -352,7 +369,7 @@ impl<'a> Mosaic<'a> {
         }
         let green = |y: usize, x: usize| self.colors[y % 6][x % 6] == 1;
         let value = |y: usize, x: usize| {
-            (self.data[y * self.stride + x] as f32 - self.black[(y & 1) * 2 + (x & 1)]) * self.scale
+            (self.sample(x, y) - self.black[(y & 1) * 2 + (x & 1)]) * self.scale
         };
         let unreliable = |(by, bx): (usize, usize), (py, px): (usize, usize), bright: f32| {
             let mut lone = true;
@@ -436,11 +453,10 @@ impl<'a> Mosaic<'a> {
                     let left = x0 + bx * size;
                     let mut sum = [0.0f32; 3];
                     for y in top..top + size {
-                        let line = &self.data[y * self.stride..];
                         let lut = &gain[y % 6];
                         for x in left..left + size {
                             let (c, black, mul) = lut[x % 6];
-                            sum[c] += (line[x] as f32 - black).max(0.0) * mul;
+                            sum[c] += (self.sample(x, y) - black).max(0.0) * mul;
                         }
                     }
                     *px = std::array::from_fn(|c| sum[c] * norm[c]);
@@ -514,7 +530,7 @@ impl<'a> Mosaic<'a> {
                 self.pattern.period() as i32,
                 self.solitary[1] as i32,
                 self.solitary[0] as i32,
-                0,
+                i32::from(matches!(self.data, Samples::GainCorrected(_))),
             ],
             black: self.black,
             wb: [self.wb[0], self.wb[1], self.wb[2], self.scale],
@@ -573,9 +589,11 @@ impl<'a> Mosaic<'a> {
         );
 
         let first_row = self.domain.p.y;
-        let raw_rows =
-            &self.data[first_row * self.stride..(first_row + self.domain.d.h) * self.stride];
-        let raw_data: &[u8] = bytemuck::cast_slice(raw_rows);
+        let raw_rows = first_row * self.stride..(first_row + self.domain.d.h) * self.stride;
+        let (raw_data, sample_bytes): (&[u8], usize) = match self.data {
+            Samples::Integer(data) => (bytemuck::cast_slice(&data[raw_rows]), 2),
+            Samples::GainCorrected(data) => (bytemuck::cast_slice(&data[raw_rows]), 4),
+        };
         let raw_bytes = raw_data.len().div_ceil(4) * 4;
         let raw = storage(
             device,
@@ -593,9 +611,9 @@ impl<'a> Mosaic<'a> {
             let row_hi = ((top + (rows + 2 * margin) as i32) as usize + RAW_ROW_SLACK)
                 .min(first_row + self.domain.d.h)
                 - first_row;
-            let start = row_lo * self.stride * 2 / alignment * alignment;
-            let end = ((row_hi * self.stride * 2).div_ceil(4) * 4).min(raw_bytes);
-            let raw_base = first_row * self.stride + start / 2;
+            let start = row_lo * self.stride * sample_bytes / alignment * alignment;
+            let end = ((row_hi * self.stride * sample_bytes).div_ceil(4) * 4).min(raw_bytes);
+            let raw_base = first_row * self.stride + start / sample_bytes;
             if end > uploaded {
                 upload(
                     queue,
