@@ -124,6 +124,12 @@ impl FilterChain {
     fn accepts(&self, frame: *const AVFrame) -> bool {
         self.input == unsafe { ((*frame).width, (*frame).height, (*frame).format) }
     }
+
+    fn on_device(&self) -> bool {
+        DEVICE_SCALERS
+            .iter()
+            .any(|(_, format, _)| *format == self.input.2)
+    }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -690,6 +696,15 @@ impl VideoPipe {
                     return Ok(false);
                 }
                 if pulled != AGAIN {
+                    if chain.on_device() {
+                        log::warn!(
+                            "Scaling video on the CPU instead of the GPU: {}",
+                            libav.error(pulled)
+                        );
+                        self.device_chain = None;
+                        self.restart(true)?;
+                        continue;
+                    }
                     return Err(libav.error(pulled));
                 }
             }
@@ -831,12 +846,16 @@ impl VideoPipe {
     }
 
     fn decode_in_software(&mut self, error: c_int) -> Result<(), String> {
-        let libav = self.libav;
         log::warn!(
             "Hardware video decoding failed, continuing in software: {}",
-            libav.error(error)
+            self.libav.error(error)
         );
         evict_device(&self.decoder);
+        self.restart(false)
+    }
+
+    fn restart(&mut self, hardware: bool) -> Result<(), String> {
+        let libav = self.libav;
         self.decoded.unref();
         self.held.unref();
         self.holding = false;
@@ -845,7 +864,7 @@ impl VideoPipe {
             self.input.stream(self.stream_index),
             self.codec,
             self.options,
-            false,
+            hardware,
         )?;
         let target = self.passed.input.unwrap_or(self.start);
         let sought = unsafe {
