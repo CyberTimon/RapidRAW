@@ -2,28 +2,35 @@ import { memo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { Merge, Pencil, Scissors, Trash2 } from 'lucide-react';
-import { OPTION_SEPARATOR } from '../../../types/ui';
 import { Caption, Captions, FrameRate, Ticks } from '../../../types/video';
 import { useContextMenu } from '../../../context/ContextMenuContext';
-import { getVideo, setVideo, useVideoStore } from '../../../store/useVideoStore';
-import { editCaptionItems, editCaptionText, selectCaption } from '../../../store/videoCaptions';
-import { captionLimits, mergeWithNext, splitCaption } from '../../../utils/video/captions';
+import { getVideo, useVideoStore } from '../../../store/useVideoStore';
+import { editCaptionItems, editCaptionText, pickCaption, selectedCaptionIds } from '../../../store/videoCaptions';
+import {
+  captionLimits,
+  captionShiftRange,
+  shiftCaptions,
+  withCaptionDuration,
+  withCaptionStart,
+} from '../../../utils/video/captions';
 import { minItemDuration } from '../../../utils/video/edit';
 import { snapTicks } from '../../../utils/video/time';
 import { alignHaptic } from '../../../utils/haptics';
 import { spanBox } from './layout';
 import { dragStarted, usePointerDrag } from './gestures';
 import { nearest, snapTargets, snapTolerance } from './snapping';
+import { captionOptions } from '../captionMenus';
 
 type Mode = 'move' | 'start' | 'end';
 
 interface Drag {
   id: string;
+  ids: Array<string>;
   mode: Mode;
   startX: number;
   grab: Ticks;
   moved: boolean;
+  additive: boolean;
   items: Array<Caption> | null;
 }
 
@@ -57,34 +64,34 @@ export default memo(function CaptionLane({
     const caption = source.find((item) => item.id === current.id);
     const { project } = getVideo();
     if (!caption || !project) return { items: source, snap: null };
-    const { earliest, latest } = captionLimits(source, current.id);
-    const targets = snapTargets(project, current.id);
+    const targets = snapTargets(project, current.ids);
     const snap = (time: Ticks) => nearest(snapTicks(Math.max(0, time), fps), targets, snapTolerance(pps));
     const end = caption.start + caption.duration;
-    let next: Caption;
+    let next: Array<Caption>;
+    let edges: Array<Ticks>;
     if (current.mode === 'move') {
+      const { earliest, latest } = captionShiftRange(source, current.ids);
       const raw = snap(timeAt(clientX) - current.grab);
       const byEnd = snap(raw + caption.duration) - caption.duration;
-      const start = Math.min(latest - caption.duration, Math.max(earliest, raw !== byEnd ? byEnd : raw));
-      next = { ...caption, start: Math.max(earliest, start) };
-    } else if (current.mode === 'start') {
-      const start = Math.min(end - minimum, Math.max(earliest, snap(timeAt(clientX))));
-      next = { ...caption, start, duration: end - start };
+      const wanted = (raw !== byEnd ? byEnd : raw) - caption.start;
+      const delta = Math.min(latest, Math.max(earliest, wanted));
+      next = shiftCaptions(source, current.ids, delta);
+      edges = [caption.start + delta, end + delta];
     } else {
-      const finish = Math.max(caption.start + minimum, Math.min(latest, snap(timeAt(clientX))));
-      next = { ...caption, duration: finish - caption.start };
+      const { earliest, latest } = captionLimits(source, current.id);
+      const edited =
+        current.mode === 'start'
+          ? withCaptionStart(caption, Math.min(end - minimum, Math.max(earliest, snap(timeAt(clientX)))))
+          : withCaptionDuration(
+              caption,
+              Math.max(caption.start + minimum, Math.min(latest, snap(timeAt(clientX)))) - caption.start,
+            );
+      next = source.map((item) => (item.id === current.id ? edited : item));
+      edges = [current.mode === 'start' ? edited.start : edited.start + edited.duration];
     }
-    const edges = {
-      move: [next.start, next.start + next.duration],
-      start: [next.start],
-      end: [next.start + next.duration],
-    }[current.mode];
     const aligned = (time: Ticks) => targets.includes(time) && time;
-    alignHaptic(current, aligned(next.start), aligned(next.start + next.duration));
-    return {
-      items: source.map((item) => (item.id === current.id ? next : item)),
-      snap: edges.find((time) => targets.includes(time)) ?? null,
-    };
+    alignHaptic(current, ...edges.map(aligned));
+    return { items: next, snap: edges.find((time) => targets.includes(time)) ?? null };
   };
 
   const finish = () => {
@@ -112,7 +119,7 @@ export default memo(function CaptionLane({
         return;
       }
       const caption = captions?.items.find((item) => item.id === current.id);
-      if (!current.moved && caption) selectCaption(caption);
+      if (caption) pickCaption(caption, current.additive ? 'toggle' : 'replace');
     },
     cancel: finish,
   });
@@ -120,12 +127,16 @@ export default memo(function CaptionLane({
   const begin = (event: ReactPointerEvent, caption: Caption, mode: Mode) => {
     event.stopPropagation();
     if (event.button !== 0) return;
+    const selected = selectedCaptionIds();
+    const additive = event.shiftKey || event.ctrlKey || event.metaKey;
     drag.current = {
       id: caption.id,
+      ids: mode === 'move' && selected.includes(caption.id) ? selected : [caption.id],
       mode,
       startX: event.clientX,
       grab: timeAt(event.clientX) - caption.start,
       moved: false,
+      additive,
       items: null,
     };
     startDrag(event);
@@ -134,32 +145,7 @@ export default memo(function CaptionLane({
   const openMenu = (event: React.MouseEvent, caption: Caption) => {
     event.preventDefault();
     event.stopPropagation();
-    setVideo({ selection: [caption.id] });
-    const playhead = useVideoStore.getState().playhead;
-    const canSplit = playhead - caption.start >= minimum && caption.start + caption.duration - playhead >= minimum;
-    showContextMenu(event.clientX, event.clientY, [
-      { icon: Pencil, label: t('video.captions.editText'), onClick: () => editCaptionText(caption) },
-      {
-        icon: Scissors,
-        label: t('video.timeline.split'),
-        disabled: !canSplit,
-        onClick: () => editCaptionItems((list) => splitCaption(list, caption.id, playhead, minimum)),
-      },
-      {
-        icon: Merge,
-        label: t('video.captions.mergeWithNext'),
-        disabled: captionLimits(items, caption.id).latest === Number.POSITIVE_INFINITY,
-        onClick: () => editCaptionItems((list) => mergeWithNext(list, caption.id)),
-      },
-      { type: OPTION_SEPARATOR },
-      {
-        icon: Trash2,
-        label: t('video.captions.delete'),
-        isDestructive: true,
-        onClick: () => editCaptionItems((list) => list.filter((item) => item.id !== caption.id)),
-        shortcut: 'video_delete',
-      },
-    ]);
+    showContextMenu(event.clientX, event.clientY, captionOptions(t, caption));
   };
 
   return (

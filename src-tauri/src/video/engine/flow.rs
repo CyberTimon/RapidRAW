@@ -333,6 +333,22 @@ pub fn carry(
     );
 }
 
+pub fn chain(enc: &mut ComputeEncoder, near: &Slot, far: &Slot, backward: bool) -> Tex {
+    let size = near.size;
+    let chained = enc.texture("Flow Chain", size, wgpu::TextureFormat::Rgba32Float);
+    run(
+        enc,
+        "fl_chain",
+        Params {
+            modes: [backward as u32, 0, 0, 0],
+            ..Params::new(size)
+        },
+        &[&near.view, &far.view],
+        Out::F32(&chained.view),
+    );
+    chained
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum Interpolation {
     Blend,

@@ -90,7 +90,7 @@ export default function TimelapseModal() {
       aria-modal="true"
       role="dialog"
       className={clsx(
-        'fixed inset-0 flex items-center justify-center z-[9999] bg-black/30 backdrop-blur-xs transition-opacity duration-300',
+        'fixed inset-0 flex items-center justify-center z-50 bg-black/30 backdrop-blur-xs transition-opacity duration-300',
         show ? 'opacity-100' : 'opacity-0 pointer-events-none',
       )}
       onClick={closeTimelapseDialog}

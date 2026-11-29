@@ -1,8 +1,9 @@
 use rawler::RawImageData;
+use rawler::cfa::CFALayout;
 use rawler::rawimage::{RawImage, RawPhotometricInterpretation};
 use rayon::prelude::*;
 
-use crate::decode::demosaic::{active_domain, white_level};
+use crate::decode::demosaic::{active_domain, black_levels, white_level};
 
 const REACH: isize = 2;
 const MARGIN: usize = 2 * REACH as usize;
@@ -122,14 +123,16 @@ pub fn repair_hot_pixels(raw_image: &mut RawImage) {
     let RawPhotometricInterpretation::Cfa(config) = &raw_image.photometric else {
         return;
     };
-    if raw_image.cpp != 1 || raw_image.fuji_rotation_width.is_some() {
+    if raw_image.cpp != 1 || config.layout != CFALayout::Rectangular {
         return;
     }
     let Some(domain) = active_domain(raw_image, 2 * MARGIN + 1) else {
         return;
     };
     let (width, height) = (raw_image.width, raw_image.height);
-    let black = raw_image.blacklevel.as_bayer_array();
+    let Some(black) = black_levels(raw_image) else {
+        return;
+    };
     let black_at = |x: usize, y: usize| black[(y & 1) * 2 + (x & 1)];
     let white = white_level(raw_image);
     let period = [config.cfa.width, config.cfa.height]

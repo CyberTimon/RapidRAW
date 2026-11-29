@@ -8,7 +8,7 @@ interface ProjectThumbnailsProps {
 
 export default function ProjectThumbnails({ onRequestThumbnails }: ProjectThumbnailsProps) {
   const media = useVideoStore(openProjectMedia);
-  const known = useVideoStore((state) => state.media);
+  const offline = useVideoStore((state) => state.offline);
   const visualPaths = useMemo(
     () => (media ?? []).filter((entry) => entry.kind === 'video' || entry.kind === 'image').map((entry) => entry.path),
     [media],
@@ -16,9 +16,9 @@ export default function ProjectThumbnails({ onRequestThumbnails }: ProjectThumbn
   const unthumbed = useProcessStore((state) => visualPaths.filter((path) => !state.thumbnails[path]).join('\n'));
 
   useEffect(() => {
-    const wanted = unthumbed ? unthumbed.split('\n').filter((path) => known[path]) : [];
+    const wanted = unthumbed ? unthumbed.split('\n').filter((path) => !offline[path]) : [];
     if (wanted.length > 0) onRequestThumbnails(wanted);
-  }, [unthumbed, known, onRequestThumbnails]);
+  }, [unthumbed, offline, onRequestThumbnails]);
 
   return null;
 }

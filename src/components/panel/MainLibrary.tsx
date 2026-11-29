@@ -458,7 +458,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                             }`}
                             onClick={() => {
                               if (isUpdateAvailable) {
-                                open('https://github.com/CyberTimon/RapidRAW/releases/latest');
+                                open('https://www.getrapidraw.com/download');
                               }
                             }}
                             data-tooltip={

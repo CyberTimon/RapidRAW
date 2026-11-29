@@ -793,16 +793,6 @@ export default function SettingsPanel({
     [t],
   );
 
-  const linearRawOptions = useMemo<OptionItem<string>[]>(
-    () => [
-      { value: 'auto', label: t('settings.processing.preprocessing.linearOptions.auto') },
-      { value: 'gamma', label: t('settings.processing.preprocessing.linearOptions.gamma') },
-      { value: 'skip_calib', label: t('settings.processing.preprocessing.linearOptions.skip_calib') },
-      { value: 'gamma_skip_calib', label: t('settings.processing.preprocessing.linearOptions.gamma_skip_calib') },
-    ],
-    [t],
-  );
-
   const tonemapperOptions = useMemo<OptionItem<string>[]>(
     () => [
       { value: 'agx', label: t('settings.processing.preprocessing.tonemapperOptions.agx') },
@@ -1634,6 +1624,7 @@ export default function SettingsPanel({
                                   description={t('settings.tagging.maxAiTagsDesc')}
                                 >
                                   <Slider
+                                    fillOrigin="min"
                                     label={t('settings.tagging.amount')}
                                     min={1}
                                     max={20}
@@ -2398,18 +2389,6 @@ export default function SettingsPanel({
                           />
                         </SettingItem>
                       )}
-
-                      <SettingItem
-                        label={t('settings.processing.preprocessing.linearRaw')}
-                        description={t('settings.processing.preprocessing.linearRawDesc')}
-                      >
-                        <Dropdown
-                          onChange={(value: any) => onSettingsChange({ ...appSettings, linearRawMode: value })}
-                          options={linearRawOptions}
-                          value={appSettings?.linearRawMode || 'auto'}
-                          triggerClassName="bg-bg-primary"
-                        />
-                      </SettingItem>
 
                       <div className="space-y-5">
                         <SettingItem

@@ -4,7 +4,7 @@ import { Invokes } from '../types/invokes';
 import { Panel, PanelRegion } from '../types/ui';
 import { Caption, CaptionStyle, ClipItem, Ticks, TitleItem, VideoProject, VisualItem } from '../types/video';
 import { getDevicePixelRatio } from '../utils/displayScale';
-import { captionAsTitle } from '../utils/video/captions';
+import { DEFAULT_HIGHLIGHT_COLOR, captionAsTitle, spokenWordTitle } from '../utils/video/captions';
 import { updateItem, visualItemsAt } from '../utils/video/edit';
 import { allTimelines, hasLook, hashString, itemEnd, mainTrack, mediaOf } from '../utils/video/model';
 import { TitleRaster, hasTextMotion, rasterizeTitle } from '../utils/video/titles';
@@ -144,7 +144,7 @@ export const leaveClipTools = () => {
 };
 
 const titleKeys = new WeakMap<TitleItem, { height: number; key: string }>();
-const captionTitles = new WeakMap<Caption, { style: CaptionStyle; aspect: number; title: TitleItem }>();
+const captionTitles = new WeakMap<Caption, { style: CaptionStyle; aspect: number; titles: Array<TitleItem> }>();
 
 const computeTitleKey = (title: TitleItem, height: number) =>
   `t${hashString(
@@ -157,6 +157,9 @@ const computeTitleKey = (title: TitleItem, height: number) =>
       title.italic,
       title.align,
       title.backdrop,
+      title.backdropOpacity,
+      title.textCase,
+      title.embolden,
       height,
       title.outline,
       title.outlineColor,
@@ -176,12 +179,15 @@ const titleKey = (title: TitleItem, height: number) => {
   return key;
 };
 
-const captionTitle = (caption: Caption, style: CaptionStyle, aspect: number) => {
+const captionTitlesOf = (caption: Caption, style: CaptionStyle, aspect: number) => {
   const known = captionTitles.get(caption);
-  if (known?.style === style && known.aspect === aspect) return known.title;
+  if (known?.style === style && known.aspect === aspect) return known.titles;
   const title = captionAsTitle(caption, style, aspect);
-  captionTitles.set(caption, { style, aspect, title });
-  return title;
+  const titles = style.highlight
+    ? [title, spokenWordTitle(title, style.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR, style.highlightBold)]
+    : [title];
+  captionTitles.set(caption, { style, aspect, titles });
+  return titles;
 };
 
 const uploadBody = ({ pixels, units }: TitleRaster) => {
@@ -242,7 +248,7 @@ const isTitle = (item: VisualItem): item is TitleItem => item.type === 'title' &
 const titlesOf = (project: VideoProject, canvasHeight: number) => {
   const { width, height } = project.settings;
   const captions = project.captions?.enabled
-    ? project.captions.items.map((caption) => captionTitle(caption, project.captions!.style, width / height))
+    ? project.captions.items.flatMap((caption) => captionTitlesOf(caption, project.captions!.style, width / height))
     : [];
   const [own, ...sequences] = allTimelines(project).map((timeline) =>
     timeline.videoTracks.flatMap((track) => track.items),
@@ -340,7 +346,7 @@ export const viewRequest = async (project: VideoProject, compare = true, fill = 
       if (hasLook(item)) lookOverrides[item.id] = null;
     });
   } else if (editorItemId) {
-    lookOverrides[editorItemId] = liveLook(project, editorItemId, editor.adjustments);
+    lookOverrides[editorItemId] = liveLook(project, editorItemId, editor.previewOverride ?? editor.adjustments);
   }
   return {
     targetResolution: viewerResolution(project),
@@ -391,7 +397,7 @@ const withoutHiddenLayer = reuseLast((project: VideoProject, hidden: string | nu
 
 const programInputs = () => {
   const { project, playhead, editorItemId, useProxies, playbackQuality, session } = getVideo();
-  const { adjustments, showOriginal, displaySize, selectedImage, isWaveformVisible, displayRevision } =
+  const { adjustments, previewOverride, showOriginal, displaySize, selectedImage, isWaveformVisible, displayRevision } =
     useEditorStore.getState();
   const settings = useSettingsStore.getState().appSettings;
   return [
@@ -404,6 +410,7 @@ const programInputs = () => {
     playbackQuality,
     session,
     adjustments,
+    previewOverride,
     showOriginal,
     displaySize,
     selectedImage?.path,

@@ -279,6 +279,10 @@ pub fn calculate_thumbnail_source_hash(path: &str, adjustments: &serde_json::Val
     let mut hasher = DefaultHasher::new();
     calculate_patch_hash(adjustments).hash(&mut hasher);
     (!is_geometry_identity(&get_geometry_params_from_json(path, adjustments))).hash(&mut hasher);
+    adjustments["video"]["thumbnail"]
+        .as_f64()
+        .map(f64::to_bits)
+        .hash(&mut hasher);
     hasher.finish()
 }
 
@@ -493,9 +497,8 @@ pub struct DecodeFingerprint {
     settings_hash: u64,
 }
 
-type DecodeSettings<'a> = (
+type DecodeSettings = (
     Option<u32>,
-    &'a str,
     Option<u32>,
     Option<u32>,
     Option<bool>,
@@ -503,10 +506,9 @@ type DecodeSettings<'a> = (
     Option<bool>,
 );
 
-fn decode_settings(settings: &AppSettings) -> DecodeSettings<'_> {
+fn decode_settings(settings: &AppSettings) -> DecodeSettings {
     (
         settings.raw_highlight_compression.map(f32::to_bits),
-        &settings.linear_raw_mode,
         settings.raw_preprocessing_color_nr.map(f32::to_bits),
         settings.capture_sharpening.map(f32::to_bits),
         settings.apply_preprocessing_to_non_raws,

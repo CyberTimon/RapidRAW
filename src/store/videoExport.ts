@@ -683,20 +683,24 @@ const FRAME_FILTERS: Array<DialogFilter> = [
   { name: 'TIFF', extensions: ['tif', 'tiff'] },
 ];
 
+export const renderFrame = async (project: VideoProject, playhead: Ticks, output: string) => {
+  const request = playbackProject(project);
+  const view = await viewRequest(request, false);
+  await withRevision(request, (revision) =>
+    invoke(Invokes.VideoExportFrame, {
+      request: {
+        revision,
+        time: ticksToSeconds(playhead),
+        view: { ...view, targetResolution: null, useProxies: false, scopePath: null },
+      },
+      path: output,
+    }),
+  );
+};
+
 const saveFrame = async (project: VideoProject, playhead: Ticks, output: string) => {
   try {
-    const request = playbackProject(project);
-    const view = await viewRequest(request, false);
-    await withRevision(request, (revision) =>
-      invoke(Invokes.VideoExportFrame, {
-        request: {
-          revision,
-          time: ticksToSeconds(playhead),
-          view: { ...view, targetResolution: null, useProxies: false, scopePath: null },
-        },
-        path: output,
-      }),
-    );
+    await renderFrame(project, playhead, output);
     toast.success(i18n.t('video.frame.saved', { file: fileName(output) }));
   } catch (error) {
     showError('video.frame.failed', error, { retry: () => void saveFrame(project, playhead, output) });

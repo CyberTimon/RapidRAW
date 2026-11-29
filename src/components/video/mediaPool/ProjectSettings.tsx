@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import ColorField from '../../ui/ColorField';
-import { Gauge } from 'lucide-react';
+import { GalleryThumbnails, Gauge, ImageUp, RotateCcw } from 'lucide-react';
 import Dropdown from '../../ui/Dropdown';
 import AspectRatioPicker from '../../ui/AspectRatioPicker';
 import Text from '../../ui/Text';
@@ -10,7 +10,7 @@ import { editProject, useVideoStore } from '../../../store/useVideoStore';
 import { benefitsFromProxy, createProxies } from '../../../store/videoJobs';
 import { isCreatingProxy, useProxyStateMap } from '../../../store/videoProxies';
 import { withFrameRate } from '../../../utils/video/edit';
-import { canvasSize, mainTrack, mediaPathOf, sameRatio, sequenceDuration } from '../../../utils/video/model';
+import { canvasSize, fileName, mainTrack, mediaPathOf, sameRatio, sequenceDuration } from '../../../utils/video/model';
 import { FRAME_RATES, formatDuration, fpsLabel, sameRate } from '../../../utils/video/time';
 import { ActionButton, FieldRow, InspectorSection } from '../inspector/InspectorControls';
 import { InterpolationField } from '../inspector/FrameInterpolation';
@@ -18,6 +18,12 @@ import { ReframeClips } from '../inspector/ReframeControl';
 import { withCanvasSize } from '../../../store/videoReframe';
 import { ORIGINAL_RATIO } from '../../../utils/cropUtils';
 import { useShallow } from 'zustand/react/shallow';
+import {
+  chooseProjectThumbnail,
+  resetProjectThumbnail,
+  thumbnailFromFrame,
+  useProjectThumbnail,
+} from '../../../store/videoThumbnail';
 
 const FALLBACK_ORIGINAL = { width: 1920, height: 1080 };
 
@@ -152,12 +158,51 @@ function ProxySection({ project }: { project: VideoProject }) {
   );
 }
 
+function ThumbnailSection() {
+  const { t } = useTranslation();
+  const thumbnail = useProjectThumbnail();
+  const source = !thumbnail
+    ? t('video.thumbnail.firstClip')
+    : thumbnail.frame
+      ? t('video.thumbnail.frame')
+      : fileName(thumbnail.path);
+
+  return (
+    <InspectorSection id="thumbnail" title={t('video.thumbnail.title')}>
+      <FieldRow label={t('video.thumbnail.source')}>
+        <Text variant={TextVariants.label} className="truncate" data-tooltip={thumbnail?.path}>
+          {source}
+        </Text>
+      </FieldRow>
+      <div className="space-y-2">
+        <ActionButton
+          icon={GalleryThumbnails}
+          label={t('video.thumbnail.fromFrame')}
+          onClick={() => void thumbnailFromFrame()}
+        />
+        <ActionButton
+          icon={ImageUp}
+          label={t('video.thumbnail.chooseImage')}
+          onClick={() => void chooseProjectThumbnail()}
+        />
+        <ActionButton
+          icon={RotateCcw}
+          label={t('video.thumbnail.reset')}
+          disabled={!thumbnail}
+          onClick={resetProjectThumbnail}
+        />
+      </div>
+    </InspectorSection>
+  );
+}
+
 export default function ProjectSettings() {
   const project = useVideoStore((state) => state.project);
   if (!project) return null;
   return (
     <div className="grow min-h-0 overflow-y-auto custom-scrollbar px-3 pb-3 flex flex-col gap-2">
       <CanvasSection project={project} />
+      <ThumbnailSection />
       <ProxySection project={project} />
     </div>
   );

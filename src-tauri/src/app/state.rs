@@ -236,6 +236,7 @@ pub struct GpuImageEntry {
     pub airlight_view: TextureView,
     pub is_raw: u32,
     pub footage: bool,
+    pub needs: crate::render::gpu::processor::GuidedNeeds,
     pub width: u32,
     pub height: u32,
     pub transform_key: u64,

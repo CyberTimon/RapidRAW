@@ -327,6 +327,7 @@ const ColorGradingPanel = ({ adjustments, setAdjustments, onDragStateChange }: C
 
       <div>
         <Slider
+          fillOrigin="min"
           defaultValue={50}
           label={t('adjustments.color.grading.blending')}
           max={100}

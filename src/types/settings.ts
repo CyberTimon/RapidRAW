@@ -47,6 +47,8 @@ export interface WorkspaceState {
   filmstripShowFileInfo: boolean;
   timelineHeight?: number;
   timelineCollapsed?: boolean;
+  viewerWidth?: number | null;
+  portraitSplit?: number;
 }
 
 export interface CustomAspectRatio {
@@ -142,7 +144,6 @@ export interface AppSettings {
   adjustmentLayout?: AdjustmentLayout;
   enableFolderImageCounts?: boolean;
   displayEditIcon?: boolean;
-  linearRawMode?: string;
   removeHotPixels?: boolean;
   enableXmpSync?: boolean;
   createXmpIfMissing?: boolean;
@@ -190,6 +191,8 @@ export interface AppSettings {
   alwaysDecodeRawThumbnails?: boolean;
   workspace?: WorkspaceState;
   videoWorkspace?: WorkspaceState;
+  videoPortraitWorkspace?: WorkspaceState;
+  videoLayout?: 'landscape' | 'portrait';
   videoExport?: VideoExportSettings;
   videoMediaPool?: Partial<MediaPoolView>;
   immich?: ImmichSettings;

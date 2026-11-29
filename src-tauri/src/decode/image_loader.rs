@@ -87,7 +87,8 @@ pub fn load_and_composite(
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
 ) -> Result<(DynamicImage, f32)> {
     let base_image = if is_video_file(path) {
-        crate::video::poster_frame(Path::new(path)).map_err(|e| anyhow!(e))?
+        crate::video::poster_frame(Path::new(path), adjustments["video"]["thumbnail"].as_f64())
+            .map_err(|e| anyhow!(e))?
     } else {
         load_base_image_from_bytes(bytes, path, use_fast_raw_dev, settings, cancel_token)?
     };
@@ -173,7 +174,6 @@ fn decode_base_image(
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
 ) -> Result<(DynamicImage, Option<Capture>)> {
     let highlight_compression = settings.raw_highlight_compression.unwrap_or(2.5);
-    let linear_mode = settings.linear_raw_mode.clone();
     let color_nr_amount = settings
         .raw_preprocessing_color_nr
         .unwrap_or(0.5)
@@ -182,7 +182,7 @@ fn decode_base_image(
     let remove_hot_pixels = settings.remove_hot_pixels.unwrap_or(true);
 
     if is_video_file(path_for_ext_check) {
-        return crate::video::poster_frame(Path::new(path_for_ext_check))
+        return crate::video::poster_frame(Path::new(path_for_ext_check), None)
             .map(|image| (image, None))
             .map_err(|e| anyhow!(e));
     }
@@ -228,7 +228,6 @@ fn decode_base_image(
                 bytes,
                 use_fast_raw_dev,
                 highlight_compression,
-                linear_mode,
                 color_nr_amount,
                 remove_hot_pixels,
                 cancel_token,
@@ -390,16 +389,12 @@ fn largest_tiff_jpeg_preview(buf: &[u8]) -> Option<DynamicImage> {
 pub fn tiff_embedded_preview(bytes: &[u8]) -> Option<DynamicImage> {
     let img = largest_tiff_jpeg_preview(bytes)?;
 
-    let orientation = exif_processing::read_exif(bytes).and_then(|exif| {
-        exif.get_field(Tag::Orientation, exif::In::PRIMARY)?
-            .value
-            .get_uint(0)
-    });
-
-    Some(match orientation {
-        Some(o) if o > 1 => apply_orientation(img, Orientation::from_u16(o as u16)),
-        _ => img,
-    })
+    Some(
+        match exif_orientation(exif_processing::read_exif(bytes).as_ref()) {
+            Some(orientation) => apply_orientation(img, orientation),
+            None => img,
+        },
+    )
 }
 
 fn embedded_preview_fallback(bytes: &[u8]) -> Option<DynamicImage> {
@@ -557,7 +552,37 @@ fn exif_orientation(exif: Option<&exif::Exif>) -> Option<Orientation> {
             .value
             .get_uint(0)
     })
-    .map(|orientation| Orientation::from_u16(orientation as u16))
+    .and_then(|orientation| Orientation::from_u16(orientation as u16))
+}
+
+pub fn still_dimensions(source_path: &Path, settings: &AppSettings) -> Option<(u32, u32)> {
+    if crate::library::file_ops::is_cloud_placeholder(source_path) {
+        return None;
+    }
+    let bytes = read_file_mapped(source_path).ok()?;
+    if is_raw_file(source_path) {
+        if settings.use_apple_raw9.unwrap_or(false) {
+            return None;
+        }
+        return panic::catch_unwind(|| crate::decode::raw_processing::developed_dimensions(&bytes))
+            .ok()
+            .flatten();
+    }
+    if crate::decode::avif::is_avif(&bytes) || crate::decode::heic::is_heif(&bytes) {
+        return None;
+    }
+    let mut reader = ImageReader::new(Cursor::new(&bytes[..]))
+        .with_guessed_format()
+        .ok()?;
+    reader.no_limits();
+    let (width, height) = reader.into_dimensions().ok()?;
+    let exif = ExifReader::new()
+        .read_from_container(&mut Cursor::new(&bytes[..]))
+        .ok();
+    Some(match exif_orientation(exif.as_ref()) {
+        Some(orientation) if crate::decode::develop::swaps_axes(orientation) => (height, width),
+        _ => (width, height),
+    })
 }
 
 fn source_profile(icc: Option<Vec<u8>>, exif: Option<&exif::Exif>) -> Option<ColorProfile> {
@@ -913,7 +938,8 @@ pub fn gain_layer_for(
 
 pub fn load_display_image(bytes: &[u8], path: &str) -> Result<DynamicImage> {
     if is_video_file(path) {
-        let mut image = crate::video::poster_frame(Path::new(path)).map_err(|e| anyhow!(e))?;
+        let mut image =
+            crate::video::poster_frame(Path::new(path), None).map_err(|e| anyhow!(e))?;
         apply_working_display_to_srgb(&mut image, false);
         return Ok(image);
     }

@@ -403,6 +403,7 @@
       "denoise_one": "Denoise",
       "denoise_other": "Denoise",
       "duplicateImage": "Duplicate Image",
+      "duplicateProject": "Duplicate Project",
       "enable": "Enable",
       "exportImage_one": "Export Image",
       "exportImage_other": "Export {{count}} Images",
@@ -2450,14 +2451,6 @@
         "highlightRecoveryDesc": "Controls how much detail is recovered from clipped highlights in RAW files. Higher values recover more detail but can introduce purple artefacts.",
         "hotPixels": "Hot Pixel Removal",
         "hotPixelsDesc": "Repairs hot, stuck and dead sensor pixels in RAW files. Only isolated pixels are replaced, so stars are kept.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Apply Gamma",
-          "gamma_skip_calib": "Apply Gamma & Skip Calibrate",
-          "skip_calib": "Skip Calibrate"
-        },
-        "linearRaw": "Linear RAW Processing",
-        "linearRawDesc": "Fixes color casts or a pink tint in some DNG files.",
         "title": "Image Preprocessing",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2680,6 +2673,7 @@
       "importFailed": "Failed to import LUTs",
       "intensity": "Intensity",
       "label": "LUT",
+      "cameraLut": "Converts log footage. Choose it under Camera Log.",
       "removeLut": "Remove LUT",
       "select": "Select",
       "selectLutFile": "Select a LUT file",
@@ -2734,11 +2728,9 @@
   "video": {
     "captions": {
       "add": "Add",
-      "backdrop": "Backdrop",
       "bold": "Bold",
       "color": "Color",
       "delete": "Delete Caption",
-      "downloading": "Downloading model… {{percent}}%",
       "editText": "Edit Text",
       "empty": "No captions yet.",
       "exportSrt": "Export SRT",
@@ -2766,7 +2758,31 @@
       "replaceMessage_other": "The {{count}} existing captions will be replaced.",
       "replace": "Replace",
       "append": "Append",
-      "files": "Subtitle Files"
+      "splitAtPlayhead": "Split at Playhead",
+      "mergeSelected": "Merge Selected",
+      "deleteSelected": "Delete Selected",
+      "selectAll": "Select All Captions",
+      "copyText": "Copy Text",
+      "textCopied": "Caption text copied.",
+      "copyFailed": "Could not copy the caption text.",
+      "deleteAll": "Delete All Captions",
+      "deleteAllConfirm": "Delete All",
+      "deleteAllMessage": "All captions will be deleted.",
+      "speech": "Speech to Text",
+      "lengthLabel": "Length",
+      "length": {
+        "lines": "Two Lines",
+        "line": "One Line",
+        "short": "Short"
+      },
+      "removeFillers": "Remove Filler Words",
+      "removeFillersHint": "Leaves out hesitations like “um”, “uh” or “äh”.",
+      "highlight": "Highlight Spoken Word",
+      "highlightColor": "Highlight Color",
+      "highlightBold": "Bold Highlight",
+      "transcript": "Transcript",
+      "followClips": "Follow Clips",
+      "stopFollowing": "Stop Following Clips"
     },
     "clip": {
       "mute": "Mute",
@@ -3054,6 +3070,8 @@
       "matteNoSource": "Nothing on the track above.",
       "frameInterpolation": "Frame Interpolation",
       "cameraLogDetected": "{{name}} (Detected)",
+      "mixed": "Mixed",
+      "detachMuted": "Unmute the clip to detach its audio.",
       "cornerPin": "Corner Pin",
       "views": {
         "video": "Video",
@@ -3066,7 +3084,13 @@
       "cornerRadius": "Corner Radius",
       "captionCount_one": "{{count}} caption selected",
       "captionCount_other": "{{count}} captions selected",
-      "codec": "Codec"
+      "codec": "Codec",
+      "textCase": {
+        "none": "Original Case",
+        "upper": "Uppercase",
+        "lower": "Lowercase"
+      },
+      "backdropOpacity": "Backdrop Opacity"
     },
     "jobs": {
       "cancel": "Cancel",
@@ -3134,7 +3158,6 @@
       "aiFollowing": "Follows every frame.",
       "lost": "Lost the object. Try an area with more detail.",
       "noShape": "Draw a shape or brush mask first.",
-      "title": "Track Mask",
       "aiFollowPartial": "Follows part of the clip.",
       "mask": "Mask",
       "custom": "Custom",
@@ -3324,7 +3347,8 @@
       "dragIn": "Drag to move the In point",
       "dragOut": "Drag to move the Out point",
       "collapse": "Collapse Timeline",
-      "expand": "Expand Timeline"
+      "expand": "Expand Timeline",
+      "portraitLayout": "Portrait Layout"
     },
     "titles": {
       "presets": {
@@ -3385,7 +3409,10 @@
         "fillTip": "Covers the surface and crops what overflows",
         "fitTip": "Shows the whole layer inside the surface",
         "stretchTip": "Stretches the layer to the surface corners"
-      }
+      },
+      "area": "Area",
+      "motion": "Motion",
+      "direction": "Direction"
     },
     "transitions": {
       "blur": "Blur",
@@ -3574,6 +3601,17 @@
       "settings": "Project Settings",
       "tracks": "Edit Tracks",
       "project": "Edit Project"
+    },
+    "thumbnail": {
+      "title": "Thumbnail",
+      "source": "Source",
+      "firstClip": "First Clip",
+      "frame": "Captured Frame",
+      "fromFrame": "Use Frame as Thumbnail",
+      "chooseImage": "Choose Image…",
+      "reset": "Reset Thumbnail",
+      "failed": "Could not set the thumbnail.",
+      "imageFiles": "Images"
     }
   }
 }

@@ -12,6 +12,7 @@
   --color-accent: var(--app-accent);
   --color-border-color: var(--app-border-color);
   --color-hover-color: var(--app-hover-color);
+  --color-menu-hover: var(--app-menu-hover);
 
   --font-sans: var(--font-family);
 

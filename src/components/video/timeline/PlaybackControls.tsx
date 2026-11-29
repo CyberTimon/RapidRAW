@@ -11,7 +11,7 @@ const QUALITIES: Array<PlaybackQuality> = ['auto', 'full', 'half', 'quarter'];
 
 export const preventFocus = (event: React.MouseEvent) => event.preventDefault();
 
-export const playbackOptions = (t: TFunction): Array<Option> => {
+export const playbackOptions = (t: TFunction, proxies = true): Array<Option> => {
   const { playbackQuality, useProxies } = getVideo();
   return [
     ...QUALITIES.map((option) => ({
@@ -22,25 +22,29 @@ export const playbackOptions = (t: TFunction): Array<Option> => {
         void requestProgramFrame();
       },
     })),
-    { type: OPTION_SEPARATOR },
-    {
-      icon: useProxies ? Check : undefined,
-      label: t('video.timeline.useProxies'),
-      onClick: () => {
-        setVideo({ useProxies: !useProxies });
-        void requestProgramFrame();
-      },
-    },
+    ...(proxies
+      ? [
+          { type: OPTION_SEPARATOR },
+          {
+            icon: useProxies ? Check : undefined,
+            label: t('video.timeline.useProxies'),
+            onClick: () => {
+              setVideo({ useProxies: !useProxies });
+              void requestProgramFrame();
+            },
+          },
+        ]
+      : []),
   ];
 };
 
-export const PlaybackMenuButton = memo(function PlaybackMenuButton() {
+export const PlaybackMenuButton = memo(function PlaybackMenuButton({ proxies = true }: { proxies?: boolean }) {
   const { t } = useTranslation();
   const { showMenuAt } = useContextMenu();
   const quality = useVideoStore((s) => s.playbackQuality);
   const open = (event: React.MouseEvent) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    showMenuAt(rect, playbackOptions(t));
+    showMenuAt(rect, playbackOptions(t, proxies));
   };
   return (
     <button

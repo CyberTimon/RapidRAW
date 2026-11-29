@@ -9,8 +9,7 @@ import { sequenceProject, withRevision } from '../../../utils/video/revisions';
 const MEDIA_TILES = 64;
 const SEQUENCE_TILES = 24;
 const SPRITE_HEIGHT = 96;
-const WAVEFORM_WIDTH = 2048;
-const WAVEFORM_HEIGHT = 96;
+const PEAK_POOL = 4;
 const MAX_IDLE_IMAGES = 12;
 const TRIM_DELAY_MS = 1000;
 const LINGERING_LOADS = 2;
@@ -20,9 +19,15 @@ export interface Filmstrip {
   aspect: number;
 }
 
+export interface WavePeaks {
+  rate: number;
+  pool: number;
+  levels: Array<Uint8Array>;
+}
+
 interface MediaImages {
   sprite: Filmstrip;
-  waveform: string;
+  waveform: WavePeaks;
 }
 
 type MediaImageKind = keyof MediaImages;
@@ -41,6 +46,20 @@ type Caches = { [K in MediaImageKind]: Map<string, CachedImage<K>> };
 const caches: Caches = { sprite: new Map(), waveform: new Map() };
 
 let tickets = 0;
+
+const wavePeaks = (buffer: ArrayBuffer): WavePeaks => {
+  const rate = new DataView(buffer).getUint32(0, true);
+  const levels = [new Uint8Array(buffer, 4)];
+  for (let level = levels[0]; level.length > 1; level = levels[levels.length - 1]) {
+    const pooled = new Uint8Array(Math.ceil(level.length / PEAK_POOL));
+    for (let index = 0; index < level.length; index++) {
+      const target = Math.floor(index / PEAK_POOL);
+      if (level[index] > pooled[target]) pooled[target] = level[index];
+    }
+    levels.push(pooled);
+  }
+  return { rate, pool: PEAK_POOL, levels };
+};
 
 const sequenceStrip = async (path: string): Promise<ArrayBuffer> => {
   const { project, useProxies } = getVideo();
@@ -98,22 +117,12 @@ const loaders: {
           }),
           MEDIA_TILES,
         ),
-  waveform: async (path, ticket) =>
-    URL.createObjectURL(
-      new Blob([
-        await invoke<ArrayBuffer>(Invokes.VideoWaveform, {
-          path,
-          width: WAVEFORM_WIDTH,
-          height: WAVEFORM_HEIGHT,
-          ticket,
-        }),
-      ]),
-    ),
+  waveform: async (path, ticket) => wavePeaks(await invoke<ArrayBuffer>(Invokes.VideoWaveform, { path, ticket })),
 };
 
 const disposers: { [K in MediaImageKind]: (value: MediaImages[K]) => void } = {
   sprite: (strip) => strip.tiles.forEach((tile) => tile.close()),
-  waveform: (url) => URL.revokeObjectURL(url),
+  waveform: () => undefined,
 };
 
 const fill = <K extends MediaImageKind>(entry: CachedImage<K>, kind: K, path: string) => {

@@ -723,7 +723,14 @@ export const JobsMenu = memo(function JobsMenu({ compact = false, onNavigateToFo
   );
 
   return (
-    <div ref={anchorRef} className="relative shrink-0">
+    <div
+      ref={anchorRef}
+      className={clsx(
+        'relative shrink-0',
+        compact && 'transition-[width,margin] duration-200',
+        compact && (idle ? 'w-0 -ml-2 overflow-hidden' : 'w-9'),
+      )}
+    >
       {compact ? (
         <button
           className={clsx(

@@ -165,7 +165,9 @@ fn encode(source: &Path, info: &MediaInfo, output: &Path, job: &JobContext) -> R
                 size,
                 format,
                 finish: Some(&filter),
+                gpu_resizes: false,
             }),
+        gpu_orients: false,
     })?;
     let mut buffer = Vec::new();
     let Some(first) = pipe.read(&mut buffer)? else {

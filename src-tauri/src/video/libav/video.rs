@@ -3,7 +3,7 @@ use std::path::Path;
 use std::ptr;
 use std::sync::Mutex;
 
-use super::probe::rotation;
+use super::probe::{Orientation, rotation};
 use super::sys::types::*;
 use super::{
     AGAIN, BufferRef, Codec, END, Frame, Graph, Input, Libav, NO_PTS, Packet, cstring, q2d, require,
@@ -30,6 +30,7 @@ pub struct DeviceScale<'a> {
     pub size: (u32, u32),
     pub format: &'a str,
     pub finish: Option<&'a str>,
+    pub gpu_resizes: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -50,6 +51,7 @@ pub struct VideoSpec<'a> {
     pub keyframes_only: bool,
     pub low_delay: bool,
     pub device_scale: Option<DeviceScale<'a>>,
+    pub gpu_orients: bool,
 }
 
 #[cfg(windows)]
@@ -80,6 +82,8 @@ const DEVICE_SCALERS: [(&str, AVPixelFormat, Scaler); 4] = [
         )
     }),
 ];
+const HOST_MAPPED: [AVPixelFormat; 1] = [AV_PIX_FMT_VIDEOTOOLBOX];
+const HARDWARE_DECODERS: [(AVCodecID, &str); 1] = [(AV_CODEC_ID_AV1, "av1")];
 const SLICE_THREADS: c_int = 2;
 const EXTRA_HARDWARE_FRAMES: c_int = 4;
 const PASSTHROUGH: &str = "null";
@@ -93,6 +97,7 @@ struct DeviceChain {
     size: (u32, u32),
     format: String,
     tail: String,
+    gpu_resizes: bool,
 }
 
 impl DeviceChain {
@@ -123,6 +128,12 @@ struct FilterChain {
 impl FilterChain {
     fn accepts(&self, frame: *const AVFrame) -> bool {
         self.input == unsafe { ((*frame).width, (*frame).height, (*frame).format) }
+    }
+
+    fn on_device(&self) -> bool {
+        DEVICE_SCALERS
+            .iter()
+            .any(|(_, format, _)| *format == self.input.2)
     }
 }
 
@@ -185,6 +196,7 @@ pub struct VideoPipe {
     keyframe_before: bool,
     tolerance: i64,
     codec: *const AVCodec,
+    hardware_codec: *const AVCodec,
     options: DecoderOptions,
     decoder: Codec,
     passed: Position,
@@ -215,44 +227,6 @@ pub struct VideoPipe {
 }
 
 unsafe impl Send for VideoPipe {}
-
-fn rotation_filters(matrix: Option<[i32; 9]>, libav: &Libav) -> Vec<&'static str> {
-    let Some(matrix) = matrix else {
-        return Vec::new();
-    };
-    let degrees = unsafe { libav.util.av_display_rotation_get(matrix.as_ptr()) };
-    if degrees.is_nan() {
-        return Vec::new();
-    }
-    let mut theta = -degrees.round();
-    theta -= 360.0 * (theta / 360.0 + 0.9 / 360.0).floor();
-    if (theta - 90.0).abs() < 1.0 {
-        vec![if matrix[3] > 0 {
-            "transpose=cclock_flip"
-        } else {
-            "transpose=clock"
-        }]
-    } else if (theta - 180.0).abs() < 1.0 {
-        let mut filters = Vec::new();
-        if matrix[0] < 0 {
-            filters.push("hflip");
-        }
-        if matrix[4] < 0 {
-            filters.push("vflip");
-        }
-        filters
-    } else if (theta - 270.0).abs() < 1.0 {
-        vec![if matrix[3] < 0 {
-            "transpose=clock_flip"
-        } else {
-            "transpose=cclock"
-        }]
-    } else if theta.abs() < 1.0 && matrix[4] < 0 {
-        vec!["vflip"]
-    } else {
-        Vec::new()
-    }
-}
 
 fn shared_device(libav: &Libav, device_type: AVHWDeviceType) -> Option<*mut AVBufferRef> {
     let mut devices = DEVICES.lock().unwrap_or_else(|e| e.into_inner());
@@ -317,21 +291,15 @@ fn timestamp_of(frame: *const AVFrame) -> i64 {
     }
 }
 
-fn attach_hardware(
-    libav: &Libav,
-    codec: *const AVCodec,
-    decoder: *mut AVCodecContext,
-    order: &[&str],
-) {
-    for name in order {
-        let Ok(name_c) = cstring(name) else {
-            return;
-        };
-        let device_type = unsafe { libav.util.av_hwdevice_find_type_by_name(name_c.as_ptr()) };
-        if device_type == AV_HWDEVICE_TYPE_NONE {
-            continue;
-        }
-        let supported = (0..)
+fn device_type(libav: &Libav, name: &str) -> AVHWDeviceType {
+    cstring(name).map_or(AV_HWDEVICE_TYPE_NONE, |name| unsafe {
+        libav.util.av_hwdevice_find_type_by_name(name.as_ptr())
+    })
+}
+
+fn supports_device(libav: &Libav, codec: *const AVCodec, device_type: AVHWDeviceType) -> bool {
+    device_type != AV_HWDEVICE_TYPE_NONE
+        && (0..)
             .map_while(|index| {
                 let config = unsafe { libav.codec.avcodec_get_hw_config(codec, index) };
                 (!config.is_null()).then_some(config)
@@ -339,8 +307,57 @@ fn attach_hardware(
             .any(|config| unsafe {
                 (*config).methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX as c_int != 0
                     && (*config).device_type == device_type
-            });
-        if !supported {
+            })
+}
+
+fn supports_hardware(libav: &Libav, codec: *const AVCodec) -> bool {
+    HARDWARE
+        .iter()
+        .any(|name| supports_device(libav, codec, device_type(libav, name)))
+}
+
+#[cfg(target_os = "macos")]
+fn platform_decodes(id: AVCodecID) -> bool {
+    #[link(name = "VideoToolbox", kind = "framework")]
+    unsafe extern "C" {
+        fn VTIsHardwareDecodeSupported(codec_type: u32) -> u8;
+    }
+    static AV1: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    match id {
+        AV_CODEC_ID_AV1 => *AV1.get_or_init(|| unsafe {
+            VTIsHardwareDecodeSupported(u32::from_be_bytes(*b"av01")) != 0
+        }),
+        _ => false,
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn platform_decodes(_: AVCodecID) -> bool {
+    false
+}
+
+fn hardware_decoder(libav: &Libav, codec: *const AVCodec) -> Option<*const AVCodec> {
+    let id = unsafe { (*codec).id };
+    if supports_hardware(libav, codec) || !platform_decodes(id) {
+        return None;
+    }
+    let name = HARDWARE_DECODERS
+        .iter()
+        .find(|(codec_id, _)| *codec_id == id)
+        .and_then(|(_, name)| cstring(name).ok())?;
+    let native = unsafe { libav.codec.avcodec_find_decoder_by_name(name.as_ptr()) };
+    (!native.is_null() && supports_hardware(libav, native)).then_some(native)
+}
+
+fn attach_hardware(
+    libav: &Libav,
+    codec: *const AVCodec,
+    decoder: *mut AVCodecContext,
+    order: &[&str],
+) {
+    for name in order {
+        let device_type = device_type(libav, name);
+        if !supports_device(libav, codec, device_type) {
             continue;
         }
         if let Some(device) = shared_device(libav, device_type) {
@@ -429,8 +446,20 @@ impl VideoPipe {
             low_delay: spec.low_delay,
             scales_on_device: spec.device_scale.is_some(),
         };
-        let decoder =
-            open_decoder(libav, stream, codec, options, spec.hwaccel).or_else(|error| {
+        let preferred = spec
+            .hwaccel
+            .then(|| hardware_decoder(libav, codec))
+            .flatten()
+            .unwrap_or(codec);
+        let decoder = open_decoder(libav, stream, preferred, options, spec.hwaccel)
+            .and_then(|decoder| {
+                if preferred != codec && unsafe { (*decoder.0).hw_device_ctx.is_null() } {
+                    Err("The hardware decoder has no device".to_string())
+                } else {
+                    Ok(decoder)
+                }
+            })
+            .or_else(|error| {
                 if spec.hwaccel {
                     open_decoder(libav, stream, codec, options, false)
                 } else {
@@ -438,7 +467,12 @@ impl VideoPipe {
                 }
             })?;
 
-        let rotations = rotation_filters(rotation(libav, parameters), libav);
+        let orientation = Orientation::from_matrix(libav, rotation(libav, parameters));
+        let rotations = if spec.gpu_orients {
+            Vec::new()
+        } else {
+            orientation.filters()
+        };
         let output = format!("format=pix_fmts={}", spec.pixel_format);
         let filters: Vec<&str> = rotations
             .iter()
@@ -447,14 +481,7 @@ impl VideoPipe {
             .chain([output.as_str()])
             .collect();
         let device_chain = spec.device_scale.as_ref().map(|scale| {
-            let size = if rotations
-                .iter()
-                .any(|filter| filter.starts_with("transpose"))
-            {
-                (scale.size.1, scale.size.0)
-            } else {
-                scale.size
-            };
+            let size = orientation.coded(scale.size);
             let output = format!(
                 "format=pix_fmts={}",
                 if scale.finish.is_some() {
@@ -473,6 +500,7 @@ impl VideoPipe {
                     .chain([output.as_str()])
                     .collect::<Vec<_>>()
                     .join(","),
+                gpu_resizes: scale.gpu_resizes && rotations.is_empty() && scale.finish.is_none(),
             }
         });
 
@@ -518,6 +546,7 @@ impl VideoPipe {
             keyframe_before,
             tolerance: frame_ticks / 2,
             codec,
+            hardware_codec: preferred,
             options,
             decoder,
             passed: Position::default(),
@@ -624,7 +653,15 @@ impl VideoPipe {
         libav.check(bytes, "Unsupported frame layout")?;
         Ok(Some(FrameShape {
             size: (width as u32, height as u32),
-            interleaved: matches!(format, AV_PIX_FMT_NV12 | AV_PIX_FMT_P010LE),
+            interleaved: matches!(
+                format,
+                AV_PIX_FMT_NV12
+                    | AV_PIX_FMT_P010LE
+                    | AV_PIX_FMT_NV16
+                    | AV_PIX_FMT_P210LE
+                    | AV_PIX_FMT_NV24
+                    | AV_PIX_FMT_P410LE
+            ),
             bytes: bytes as usize,
         }))
     }
@@ -690,6 +727,15 @@ impl VideoPipe {
                     return Ok(false);
                 }
                 if pulled != AGAIN {
+                    if chain.on_device() {
+                        log::warn!(
+                            "Scaling video on the CPU instead of the GPU: {}",
+                            libav.error(pulled)
+                        );
+                        self.device_chain = None;
+                        self.restart(true)?;
+                        continue;
+                    }
                     return Err(libav.error(pulled));
                 }
             }
@@ -831,21 +877,29 @@ impl VideoPipe {
     }
 
     fn decode_in_software(&mut self, error: c_int) -> Result<(), String> {
-        let libav = self.libav;
         log::warn!(
             "Hardware video decoding failed, continuing in software: {}",
-            libav.error(error)
+            self.libav.error(error)
         );
         evict_device(&self.decoder);
+        self.restart(false)
+    }
+
+    fn restart(&mut self, hardware: bool) -> Result<(), String> {
+        let libav = self.libav;
         self.decoded.unref();
         self.held.unref();
         self.holding = false;
         self.decoder = open_decoder(
             libav,
             self.input.stream(self.stream_index),
-            self.codec,
+            if hardware {
+                self.hardware_codec
+            } else {
+                self.codec
+            },
             self.options,
-            false,
+            hardware,
         )?;
         let target = self.passed.input.unwrap_or(self.start);
         let sought = unsafe {
@@ -904,8 +958,11 @@ impl VideoPipe {
     }
 
     fn device_scaler(&self, frame: *const AVFrame) -> Option<Scaler> {
-        self.device_chain.as_ref()?;
+        let chain = self.device_chain.as_ref()?;
         let format = unsafe { (*frame).format };
+        if chain.gpu_resizes && HOST_MAPPED.contains(&format) {
+            return None;
+        }
         DEVICE_SCALERS
             .iter()
             .find(|(_, hardware, _)| *hardware == format)
@@ -917,14 +974,23 @@ impl VideoPipe {
         if unsafe { (*frame).hw_frames_ctx.is_null() } {
             return Ok(frame);
         }
-        let transferred = unsafe {
-            libav
-                .util
-                .av_hwframe_transfer_data(self.transferred.0, frame, 0)
+        let transferred = if HOST_MAPPED.contains(unsafe { &(*frame).format }) {
+            unsafe {
+                libav
+                    .util
+                    .av_hwframe_map(self.transferred.0, frame, AV_HWFRAME_MAP_READ as c_int)
+            }
+        } else {
+            let transferred = unsafe {
+                libav
+                    .util
+                    .av_hwframe_transfer_data(self.transferred.0, frame, 0)
+            };
+            if transferred >= 0 {
+                unsafe { libav.util.av_frame_copy_props(self.transferred.0, frame) };
+            }
+            transferred
         };
-        if transferred >= 0 {
-            unsafe { libav.util.av_frame_copy_props(self.transferred.0, frame) };
-        }
         unsafe { libav.util.av_frame_unref(frame) };
         if transferred < 0 {
             return Err(transferred);
