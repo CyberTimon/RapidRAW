@@ -4,6 +4,7 @@ pub mod look;
 pub mod motion;
 pub mod range_masks;
 pub mod shutter;
+pub mod temporal;
 pub mod titles;
 pub mod transparency;
 
@@ -56,6 +57,7 @@ use flow::{FlowCache, Interpolation};
 use look::{FrameView, Look, LookTarget, MaskCache, has_cutout, has_grain, render_look};
 use motion::{MotionSpan, MotionState};
 use shutter::{ShutterInput, Steady};
+use temporal::{Denoise, TemporalInput};
 use titles::TitleStore;
 use transparency::transparent_still;
 
@@ -2014,6 +2016,7 @@ impl Engine {
         let fps = project.fps();
         let mut correction = None;
         let mut shutter_input = None;
+        let mut temporal_input = None;
         let mut retime = None;
         let mut transparent = false;
         let shutter_at = |time: f64| {
@@ -2103,11 +2106,34 @@ impl Engine {
                     advance: advance.abs(),
                     shutter,
                     steady: None,
+                    keep: Vec::new(),
                 };
                 let footage_look = look
                     .as_deref()
                     .is_some_and(|look| motion_blur::footage_shutter(&look.json));
-                let margin = if footage_look { SOURCE_REACH } else { 0 };
+                let denoise_look = !clip.freeze
+                    && look
+                        .as_deref()
+                        .is_some_and(|look| Denoise::requested(&look.json));
+                let denoise = look
+                    .as_deref()
+                    .filter(|_| denoise_look)
+                    .and_then(|look| look::denoise_at(look, Some(shown)));
+                let temporal_of = |decoders: &Decoders, request: &StreamRequest, index: u64| {
+                    denoise.and_then(|denoise| {
+                        TemporalInput::new(
+                            key.clone(),
+                            decoders.window(&key, request, index, temporal::REACH)?,
+                            denoise,
+                            full,
+                        )
+                    })
+                };
+                let margin = if footage_look || denoise_look {
+                    SOURCE_REACH
+                } else {
+                    0
+                };
                 let plan = self.frame_plan(project, clip, &clock, margin);
                 let (picture, time, decoded) = match clock.sample {
                     Sample::Speed => {
@@ -2121,7 +2147,11 @@ impl Engine {
                             hwaccel: frame.hwaccel,
                             preview: frame.preview,
                             reach: footage
-                                .map_or(0, |_| StreamRequest::reach_for(&info, speed, fps)),
+                                .map(|_| 1)
+                                .max(denoise_look.then_some(temporal::REACH as u64))
+                                .map_or(0, |frames| {
+                                    StreamRequest::reach_for(&info, speed, fps, frames)
+                                }),
                             plan: None,
                         };
                         let picture = self.decoders.frame(&key, &request, index)?;
@@ -2131,6 +2161,7 @@ impl Engine {
                                 shutter,
                             ))
                         });
+                        temporal_input = temporal_of(&self.decoders, &request, index);
                         (picture, request.source_time, None)
                     }
                     Sample::Nearest => {
@@ -2150,6 +2181,7 @@ impl Engine {
                                 shutter,
                             ))
                         });
+                        temporal_input = temporal_of(&self.decoders, &request, source_index);
                         (picture, request.source_time, None)
                     }
                     Sample::Between(mode) => {
@@ -2199,6 +2231,9 @@ impl Engine {
                                         shutter,
                                     ))
                                 });
+                                temporal_input =
+                                    temporal_of(&self.decoders, &request, source_index)
+                                        .filter(|input| input.window.key == before.key);
                                 Some(Picture {
                                     slot: before.slot,
                                     source: None,
@@ -2219,6 +2254,9 @@ impl Engine {
                 correction = clock.correction(decoded);
                 if let Some(input) = shutter_input.as_mut() {
                     input.steady = clock.steady(decoded, &input.around, full);
+                    input.keep = temporal_input
+                        .as_ref()
+                        .map_or_else(Vec::new, TemporalInput::keys);
                 }
                 live.insert(key);
                 (
@@ -2270,6 +2308,10 @@ impl Engine {
             )),
             None => layer_key,
         };
+        let layer_key = match &temporal_input {
+            Some(input) => hash_of((layer_key, input.sides())),
+            None => layer_key,
+        };
         let cache_key = (kind != MediaKind::Sequence)
             .then(|| CacheKey::Layer(format!("{}{}", scope, clip.id), layer_key));
         let cached = cache_key
@@ -2312,6 +2354,15 @@ impl Engine {
                         retime.mode,
                         retime.frames.each_ref().map(Neighbour::frame),
                         retime.time(),
+                    )?,
+                    None => source_slot,
+                };
+                let source_slot = match &temporal_input {
+                    Some(input) => temporal::render(
+                        &self.context,
+                        self.flows.entry(input.key.clone()).or_default(),
+                        &source_slot,
+                        input,
                     )?,
                     None => source_slot,
                 };
@@ -2364,6 +2415,7 @@ impl Engine {
                         footage: kind != MediaKind::Image || reference.is_some(),
                         view,
                         grain_frame: timeline_frame,
+                        noise_scale: temporal_input.as_ref().map_or(1.0, TemporalInput::spatial),
                     },
                     look.as_deref().unwrap_or(&neutral_look),
                     options,
@@ -2919,6 +2971,7 @@ impl Engine {
                                     footage: true,
                                     view: FrameView::default(),
                                     grain_frame: project.frame_of(ticks),
+                                    noise_scale: 1.0,
                                 },
                                 look,
                                 options,

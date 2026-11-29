@@ -96,11 +96,13 @@ pub struct StreamRequest<'a> {
 }
 
 impl<'a> StreamRequest<'a> {
-    pub fn reach_for(info: &MediaInfo, speed: f64, fps: f64) -> u64 {
+    pub fn reach_for(info: &MediaInfo, speed: f64, fps: f64, frames: u64) -> u64 {
         if info.fps > 0.0 {
-            ((fps / (speed * info.fps)).ceil() as u64).clamp(1, MAX_REACH)
+            ((fps / (speed * info.fps)).ceil() as u64)
+                .saturating_mul(frames)
+                .clamp(1, MAX_REACH)
         } else {
-            1
+            frames.clamp(1, MAX_REACH)
         }
     }
 
@@ -168,6 +170,24 @@ pub struct Neighbours {
     pub next: Option<Neighbour>,
 }
 
+pub struct Window {
+    pub stream: u64,
+    pub key: u64,
+    pub previous: Vec<Neighbour>,
+    pub next: Vec<Neighbour>,
+}
+
+impl Window {
+    fn nearest(self) -> Neighbours {
+        Neighbours {
+            stream: self.stream,
+            key: self.key,
+            previous: self.previous.into_iter().next(),
+            next: self.next.into_iter().next(),
+        }
+    }
+}
+
 pub struct Bracket {
     pub stream: u64,
     pub before: Neighbour,
@@ -188,6 +208,13 @@ struct Decoded {
 impl Decoded {
     fn key(&self) -> u64 {
         self.source.map_or(self.index, f64::to_bits)
+    }
+
+    fn distinct(&self, other: &Decoded) -> bool {
+        match (self.source, other.source) {
+            (Some(theirs), Some(ours)) => theirs != ours,
+            _ => true,
+        }
     }
 }
 
@@ -489,12 +516,8 @@ impl FrameStream {
             }))
     }
 
-    fn neighbours(&self, frame: u64, step: f64) -> Option<Neighbours> {
+    fn window(&self, frame: u64, step: f64, reach: usize) -> Option<Window> {
         let current = self.history.iter().find(|decoded| decoded.index == frame)?;
-        let distinct = |decoded: &&Decoded| match (decoded.source, current.source) {
-            (Some(theirs), Some(ours)) => theirs != ours,
-            _ => true,
-        };
         let neighbour = |decoded: &Decoded| Neighbour {
             slot: decoded.slot.clone(),
             key: decoded.key(),
@@ -503,22 +526,33 @@ impl FrameStream {
                 _ => decoded.index.abs_diff(frame) as f64 * step,
             },
         };
-        Some(Neighbours {
+        let side = |candidates: &mut dyn Iterator<Item = &Decoded>| {
+            let mut found: Vec<&Decoded> = Vec::new();
+            for decoded in candidates {
+                if found.len() == reach {
+                    break;
+                }
+                if [current]
+                    .iter()
+                    .chain(&found)
+                    .all(|kept| decoded.distinct(kept))
+                {
+                    found.push(decoded);
+                }
+            }
+            found.into_iter().map(neighbour).collect()
+        };
+        Some(Window {
             stream: self.id,
             key: current.key(),
-            previous: self
-                .history
-                .iter()
-                .rev()
-                .filter(|decoded| decoded.index < frame)
-                .find(distinct)
-                .map(neighbour),
-            next: self
-                .history
-                .iter()
-                .filter(|decoded| decoded.index > frame)
-                .find(distinct)
-                .map(neighbour),
+            previous: side(
+                &mut self
+                    .history
+                    .iter()
+                    .rev()
+                    .filter(|decoded| decoded.index < frame),
+            ),
+            next: side(&mut self.history.iter().filter(|decoded| decoded.index > frame)),
         })
     }
 
@@ -638,8 +672,22 @@ impl Decoders {
     }
 
     pub fn neighbours(&self, key: &str, request: &StreamRequest, frame: u64) -> Option<Neighbours> {
+        self.window(key, request, frame, 1).map(Window::nearest)
+    }
+
+    pub fn window(
+        &self,
+        key: &str,
+        request: &StreamRequest,
+        frame: u64,
+        reach: usize,
+    ) -> Option<Window> {
         let stream = self.streams.get(key)?.first()?;
-        stream.neighbours(frame.checked_add_signed(stream.offset)?, request.step())
+        stream.window(
+            frame.checked_add_signed(stream.offset)?,
+            request.step(),
+            reach,
+        )
     }
 
     pub fn bracket(&self, key: &str, request: &StreamRequest, time: f64) -> Option<Bracket> {

@@ -193,6 +193,8 @@ impl Group {
                     "fl_synth",
                     "fl_link",
                     "fl_carry",
+                    "fl_chain",
+                    "fl_temporal",
                 ],
             ),
             Group::RangeMask => (

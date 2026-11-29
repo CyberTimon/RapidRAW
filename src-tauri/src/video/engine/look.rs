@@ -24,6 +24,7 @@ use crate::render::uniforms::get_all_adjustments_from_json;
 use crate::retouch::stamps::{StampCache, StampSpace};
 use crate::video::compose::ColorKey;
 use crate::video::engine::range_masks::{self, MaskSpace, RangeMasks};
+use crate::video::engine::temporal::Denoise;
 use crate::video::geometry::{cell_crop, scaling, shift, similarity};
 use crate::video::hash_of;
 use crate::video::model::{Animated, Keyframe, ticks};
@@ -165,6 +166,7 @@ pub struct LookTarget<'a> {
     pub footage: bool,
     pub view: FrameView,
     pub grain_frame: u64,
+    pub noise_scale: f32,
 }
 
 const GRAIN_SPAN: u64 = 4096;
@@ -407,6 +409,11 @@ pub(crate) fn animate_look(json: &Value, time: f64) -> Option<Value> {
 pub fn shutter_at(look: &Look, time: Option<f64>) -> Option<Shutter> {
     let animated = time.and_then(|time| animate_look(&look.json, time));
     shutter(animated.as_ref().unwrap_or(&look.json))
+}
+
+pub fn denoise_at(look: &Look, time: Option<f64>) -> Option<Denoise> {
+    let animated = time.and_then(|time| animate_look(&look.json, time));
+    Denoise::of(animated.as_ref().unwrap_or(&look.json))
 }
 
 fn sub_masks(mask: &Value) -> impl Iterator<Item = &Value> {
@@ -683,6 +690,8 @@ pub fn render_look(
     }
     let mut adjustments = get_all_adjustments_from_json(json, target.is_raw, shot, options);
     adjustments.global.show_clipping = 0;
+    adjustments.global.luma_noise_reduction *= target.noise_scale;
+    adjustments.global.color_noise_reduction *= target.noise_scale;
     if let Some(view) = target.view.uniform((width, height)) {
         adjustments.global.frame_view = view;
     }
