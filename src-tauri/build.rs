@@ -339,11 +339,35 @@ fn ensure_ffmpeg(target_os: &str, target_arch: &str, dest_dir: &Path) {
     );
 }
 
+fn build_craw_decoder(manifest_dir: &Path, target_os: &str) {
+    let source = manifest_dir.join("vendor/craw");
+    println!("cargo:rerun-if-changed={}", source.display());
+    let mut build = cc::Build::new();
+    build
+        .cpp(true)
+        .std("c++20")
+        .include(source.join("include"))
+        .files(
+            ["Bridge.cpp", "Clip.cpp", "Decoder.cpp", "Reader.cpp"].map(|file| source.join(file)),
+        );
+    if target_os == "android" {
+        build
+            .cpp_link_stdlib("c++_static")
+            .cpp_link_stdlib_static(true);
+    }
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        build.flag("/EHsc");
+    }
+    build.compile("rapidraw_craw");
+}
+
 fn main() {
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
     let target_arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+
+    build_craw_decoder(&manifest_dir, &target_os);
 
     let dest_dir = if target_os == "android" {
         manifest_dir.join("libs").join("arm64-v8a")

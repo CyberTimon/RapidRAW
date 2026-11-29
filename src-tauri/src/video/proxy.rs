@@ -135,6 +135,9 @@ pub fn decode_path(app: &AppHandle, source: &Path, use_proxies: bool) -> PathBuf
 }
 
 fn wants_proxy(info: &MediaInfo) -> bool {
+    if info.codec.as_deref() == Some("craw") {
+        return false;
+    }
     let long_gop = info
         .codec
         .as_deref()

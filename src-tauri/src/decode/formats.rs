@@ -85,6 +85,7 @@ pub const OS_DECODED_EXTENSIONS: &[&str] = &[];
 
 pub const VIDEO_EXTENSIONS: &[&str] = &[
     "mp4", "mov", "m4v", "mkv", "webm", "avi", "mts", "m2ts", "mxf", "3gp", "wmv", "mpg", "mpeg",
+    "craw",
 ];
 
 pub const AUDIO_EXTENSIONS: &[&str] = &["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus"];

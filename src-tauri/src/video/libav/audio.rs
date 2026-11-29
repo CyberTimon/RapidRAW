@@ -30,6 +30,7 @@ struct Source {
     input_done: bool,
     decoder_flushed: bool,
     closed: bool,
+    _craw_audio: Option<crate::video::craw::AudioFile>,
 }
 
 pub struct AudioMix {
@@ -44,7 +45,11 @@ pub struct AudioMix {
 unsafe impl Send for AudioMix {}
 
 fn open_source(libav: &'static Libav, input: &AudioInput) -> Result<(Source, String), String> {
-    let opened = Input::open(libav, input.path)?;
+    let craw_audio = crate::video::craw::is_craw(input.path)
+        .then(|| crate::video::craw::audio_file(input.path))
+        .transpose()?;
+    let path = craw_audio.as_ref().map_or(input.path, |wav| wav.path());
+    let opened = Input::open(libav, path)?;
     let stream_index = opened.best_stream(AVMEDIA_TYPE_AUDIO);
     libav.check(
         stream_index,
@@ -127,6 +132,7 @@ fn open_source(libav: &'static Libav, input: &AudioInput) -> Result<(Source, Str
             input_done: false,
             decoder_flushed: false,
             closed: false,
+            _craw_audio: craw_audio,
         },
         args,
     ))

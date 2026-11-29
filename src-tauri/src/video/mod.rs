@@ -7,6 +7,7 @@ pub mod camera_log;
 pub mod captions;
 pub mod commands;
 pub mod compose;
+pub(crate) mod craw;
 pub mod encoders;
 pub mod engine;
 pub mod export;
@@ -116,35 +117,35 @@ fn poster_time(info: &ffmpeg::MediaInfo) -> f64 {
     (info.duration * 0.1).min(POSTER_MAX_SECONDS)
 }
 
+fn poster_image(
+    path: &Path,
+    info: &ffmpeg::MediaInfo,
+    size: Option<(u32, u32)>,
+) -> Result<DynamicImage, String> {
+    let mut image =
+        Arc::unwrap_or_clone(frames::decode_poster(path, info, poster_time(info), size)?);
+    if craw::is_craw(path) {
+        craw::encode_display(&mut image);
+    }
+    Ok(image)
+}
+
 pub fn poster_frame(path: &Path) -> Result<DynamicImage, String> {
     let info = ffmpeg::probe(path)?;
-    frames::decode_poster(path, &info, poster_time(&info), None).map(Arc::unwrap_or_clone)
+    poster_image(path, &info, None)
 }
 
 pub fn thumbnail_frame(path: &Path, longest: u32) -> Result<DynamicImage, String> {
     let info = ffmpeg::probe(path)?;
     let size = media::even_fit((info.width, info.height), longest, 2);
-    let mut image = Arc::unwrap_or_clone(frames::decode_poster(
-        path,
-        &info,
-        poster_time(&info),
-        Some(size),
-    )?);
+    let mut image = poster_image(path, &info, Some(size))?;
     crate::render::image_processing::apply_working_display_to_srgb(&mut image, false);
     Ok(image)
 }
 
 pub fn decode_pristine(path: &Path) -> Result<(DynamicImage, HashMap<String, String>), String> {
     let info = ffmpeg::probe(path)?;
-    Ok((
-        Arc::unwrap_or_clone(frames::decode_poster(
-            path,
-            &info,
-            poster_time(&info),
-            None,
-        )?),
-        info.as_exif(),
-    ))
+    Ok((poster_image(path, &info, None)?, info.as_exif()))
 }
 
 #[derive(Default)]
@@ -349,7 +350,7 @@ pub fn frame_source(
     let source = reference
         .clone()
         .unwrap_or_else(|| source_path.to_string_lossy().into_owned());
-    let is_raw = crate::decode::formats::is_raw_file(&source);
+    let is_raw = crate::decode::formats::is_raw_file(&source) || craw::is_craw(&source_path);
     let as_shot = crate::decode::as_shot::as_shot(&source);
     LoadedImage {
         path: path.to_string(),

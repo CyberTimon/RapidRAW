@@ -323,16 +323,23 @@ impl FrameStream {
                         (true, true) => continue,
                         (true, false) => Produced::Skipped(index),
                     }
-                } else if deferred {
-                    reader.next_pending().map_or(Produced::End, |pending| {
-                        Produced::Frame(index, Delivered::Pending(pending))
-                    })
                 } else {
-                    reader.next_slot().map_or(Produced::End, |slot| {
-                        Produced::Frame(index, Delivered::Converted(slot, reader.source_time()))
-                    })
+                    let frame = if deferred {
+                        reader
+                            .next_pending()
+                            .map(|pending| pending.map(Delivered::Pending))
+                    } else {
+                        reader.next_slot().map(|slot| {
+                            slot.map(|slot| Delivered::Converted(slot, reader.source_time()))
+                        })
+                    };
+                    match frame {
+                        Ok(Some(frame)) => Produced::Frame(index, frame),
+                        Ok(None) => Produced::End,
+                        Err(error) => Produced::Failed(error),
+                    }
                 };
-                let done = matches!(produced, Produced::End);
+                let done = matches!(produced, Produced::End | Produced::Failed(_));
                 if sender.send(produced).is_err() || done {
                     break;
                 }

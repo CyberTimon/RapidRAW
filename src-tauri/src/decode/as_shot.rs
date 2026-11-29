@@ -36,13 +36,21 @@ fn as_shot_cache() -> &'static Mutex<HashMap<String, (Fingerprint, AsShot)>> {
 
 pub fn as_shot(path: &str) -> AsShot {
     cached_or_read(path, |source_path| {
+        if crate::video::craw::is_craw(Path::new(source_path)) {
+            return crate::video::craw::as_shot(Path::new(source_path));
+        }
         let mmap = read_file_mapped(Path::new(source_path)).ok()?;
         read_from_bytes(source_path, &mmap)
     })
 }
 
 pub fn as_shot_from_bytes(path: &str, file_bytes: &[u8]) -> AsShot {
-    cached_or_read(path, |source_path| read_from_bytes(source_path, file_bytes))
+    cached_or_read(path, |source_path| {
+        if crate::video::craw::is_craw(Path::new(source_path)) {
+            return crate::video::craw::as_shot(Path::new(source_path));
+        }
+        read_from_bytes(source_path, file_bytes)
+    })
 }
 
 fn read_from_bytes(source_path: &str, file_bytes: &[u8]) -> Option<AsShot> {

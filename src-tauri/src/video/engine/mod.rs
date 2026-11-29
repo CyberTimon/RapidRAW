@@ -2280,10 +2280,10 @@ impl Engine {
             Some(slot) => slot,
             None => {
                 self.decoders.check()?;
-                let is_raw = (kind == MediaKind::Image || reference.is_some())
-                    && is_raw_file(Path::new(
-                        &*parse_virtual_path(look_path).0.to_string_lossy(),
-                    ));
+                let source_path = parse_virtual_path(look_path).0;
+                let is_raw = ((kind == MediaKind::Image || reference.is_some())
+                    && is_raw_file(&source_path))
+                    || (kind == MediaKind::Video && crate::video::craw::is_craw(&source_path));
                 let options = self.options(frame, is_raw);
                 let neutral_look = Look {
                     json: Value::Null,

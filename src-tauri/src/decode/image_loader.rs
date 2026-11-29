@@ -233,6 +233,7 @@ fn decode_base_image(
                 color_nr_amount,
                 remove_hot_pixels,
                 apply_dng_gain_maps,
+                true,
                 cancel_token,
             )
         }) {

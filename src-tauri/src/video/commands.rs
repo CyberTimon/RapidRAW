@@ -97,7 +97,9 @@ pub async fn video_seek(
     let image = blocking(move || {
         let source = source_path(&seek_path);
         let info = shown_info(&source, log, deflicker)?;
-        crate::decode::as_shot::record_source_peak(&seek_path, info.source_peak());
+        if !super::craw::is_craw(&source) {
+            crate::decode::as_shot::record_source_peak(&seek_path, info.source_peak());
+        }
         let blurred = match &shutter {
             Some(shutter) => {
                 crate::video::engine::shutter::still(&app, &source, &info, time, shutter)?
@@ -292,6 +294,9 @@ fn filmstrip(
     cancel: &AtomicBool,
 ) -> Result<Vec<u8>, String> {
     let info = ffmpeg::probe(path)?;
+    if super::craw::is_craw(path) {
+        return craw_filmstrip(path, &info, count, height, cancel);
+    }
     let mut pipe = VideoPipe::open(&VideoSpec {
         path,
         start: 0.0,
@@ -327,6 +332,41 @@ fn filmstrip(
     }
     let sprite =
         sprite.ok_or_else(|| format!("Could not read frames from '{}'", path.display()))?;
+    encode_filmstrip(&sprite)
+}
+
+fn craw_filmstrip(
+    path: &Path,
+    info: &MediaInfo,
+    count: u32,
+    height: u32,
+    cancel: &AtomicBool,
+) -> Result<Vec<u8>, String> {
+    use crate::video::frames::FrameRange;
+
+    let width = ((height as f64 * info.width as f64 / info.height as f64).round() as u32).max(1);
+    let mut sprite = image::RgbImage::new(width * count, height);
+    let mut reader = super::craw::Reader::open(
+        path,
+        &FrameRange {
+            fps: Some(count as f64 / info.duration),
+            frames: Some(count as u64),
+            size: Some((width, height)),
+            ..FrameRange::single(0.0)
+        },
+        0.0,
+    )?;
+    for index in 0..count {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(CANCELLED.to_string());
+        }
+        let mut frame = reader.read()?.ok_or("Missing CRAW filmstrip frame")?;
+        super::craw::encode_display(&mut frame);
+        let tile = crate::render::image_processing::working_display_image_to_srgb8(&frame);
+        sprite
+            .copy_from(&tile, index * width, 0)
+            .map_err(|e| e.to_string())?;
+    }
     encode_filmstrip(&sprite)
 }
 

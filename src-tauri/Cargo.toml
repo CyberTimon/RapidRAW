@@ -169,6 +169,7 @@ wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 zbus = { version = "5", default-features = false, features = ["blocking-api", "tokio"] }
 
 [build-dependencies]
+cc = "1"
 tauri-build = { version = "2.6", features = [] }
 sha2 = "0.11"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"] }

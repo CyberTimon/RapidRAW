@@ -122,7 +122,102 @@ fn convert_frame(
     .ok()
 }
 
-pub struct FrameReader {
+enum Reader {
+    Video(Box<VideoReader>),
+    Craw(super::craw::Reader),
+}
+
+pub struct FrameReader(Reader);
+
+impl FrameReader {
+    pub fn open(path: &Path, info: &MediaInfo, range: &FrameRange) -> Result<Self, String> {
+        Self::open_at(path, info, range, range.start)
+    }
+
+    pub fn open_at(
+        path: &Path,
+        info: &MediaInfo,
+        range: &FrameRange,
+        origin: f64,
+    ) -> Result<Self, String> {
+        let reader = if super::craw::is_craw(path) {
+            Reader::Craw(super::craw::Reader::open(path, range, origin)?)
+        } else {
+            Reader::Video(Box::new(VideoReader::open_at(path, info, range, origin)?))
+        };
+        Ok(Self(reader))
+    }
+
+    pub fn skip_frame(&mut self) -> bool {
+        match &mut self.0 {
+            Reader::Video(reader) => reader.skip_frame(),
+            Reader::Craw(reader) => reader.skip(),
+        }
+    }
+
+    pub fn demand(&mut self, demand: Demand) {
+        if let Reader::Video(reader) = &mut self.0 {
+            reader.demand(demand);
+        }
+    }
+
+    fn keyframe_before(&self) -> bool {
+        matches!(&self.0, Reader::Video(reader) if reader.keyframe_before())
+    }
+
+    pub fn source_tick(&self) -> f64 {
+        match &self.0 {
+            Reader::Video(reader) => reader.source_tick(),
+            Reader::Craw(reader) => reader.source_tick(),
+        }
+    }
+
+    pub fn source_time(&self) -> Option<f64> {
+        match &self.0 {
+            Reader::Video(reader) => reader.source_time(),
+            Reader::Craw(reader) => reader.source_time(),
+        }
+    }
+
+    pub fn next_frame(&mut self) -> Option<Arc<DynamicImage>> {
+        self.try_next_frame()
+            .inspect_err(|error| log::warn!("Video decoding stopped: {error}"))
+            .ok()
+            .flatten()
+    }
+
+    fn try_next_frame(&mut self) -> Result<Option<Arc<DynamicImage>>, String> {
+        match &mut self.0 {
+            Reader::Video(reader) => Ok(reader.next_frame()),
+            Reader::Craw(reader) => Ok(reader.read()?.map(Arc::new)),
+        }
+    }
+
+    pub fn next_slot(&mut self) -> Result<Option<Slot>, String> {
+        match &mut self.0 {
+            Reader::Video(reader) => Ok(reader.next_slot()),
+            Reader::Craw(reader) => {
+                let Some(image) = reader.read()? else {
+                    return Ok(None);
+                };
+                let context = shared_gpu_context()?;
+                Ok(Some(upload_image(&context, &image)))
+            }
+        }
+    }
+
+    pub fn next_pending(&mut self) -> Result<Option<PendingFrame>, String> {
+        match &mut self.0 {
+            Reader::Video(reader) => Ok(reader.next_pending()),
+            Reader::Craw(reader) => Ok(reader.read()?.map(|image| PendingFrame {
+                pending: Pending::Image(image),
+                source_time: reader.source_time(),
+            })),
+        }
+    }
+}
+
+struct VideoReader {
     source: RawVideo,
     frame_bytes: usize,
     size: (u32, u32),
@@ -133,12 +228,8 @@ pub struct FrameReader {
     deflicker: Option<Deflicker>,
 }
 
-impl FrameReader {
-    pub fn open(path: &Path, info: &MediaInfo, range: &FrameRange) -> Result<Self, String> {
-        Self::open_at(path, info, range, range.start)
-    }
-
-    pub fn open_at(
+impl VideoReader {
+    fn open_at(
         path: &Path,
         info: &MediaInfo,
         range: &FrameRange,
@@ -398,7 +489,7 @@ fn decode_range(
     range: &FrameRange,
 ) -> Result<Arc<DynamicImage>, String> {
     FrameReader::open(path, info, range)?
-        .next_frame()
+        .try_next_frame()?
         .ok_or_else(|| format!("Could not decode a frame of '{}'", path.display()))
 }
 

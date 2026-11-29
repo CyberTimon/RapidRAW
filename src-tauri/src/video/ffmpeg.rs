@@ -249,7 +249,9 @@ impl MediaInfo {
 
     pub fn with_log(&self, log: Option<CameraLog>) -> Self {
         let mut info = self.clone();
-        info.color.log = log;
+        if !info.is_raw {
+            info.color.log = log;
+        }
         info
     }
 
@@ -286,11 +288,14 @@ pub fn probe(path: &Path) -> Result<Arc<MediaInfo>, String> {
     {
         return Ok(Arc::clone(info));
     }
-    let parsed = parse_probe(&libav::probe::probe(libav::require()?, path)?)?;
-    let info = Arc::new(MediaInfo {
-        detected_log: parsed.has_video.then(|| camera_log::detect(path)).flatten(),
-        ..parsed
-    });
+    let parsed = if super::craw::is_craw(path) {
+        super::craw::probe(path)?
+    } else {
+        let mut parsed = parse_probe(&libav::probe::probe(libav::require()?, path)?)?;
+        parsed.detected_log = parsed.has_video.then(|| camera_log::detect(path)).flatten();
+        parsed
+    };
+    let info = Arc::new(parsed);
     PROBE_CACHE
         .lock()
         .unwrap_or_else(|e| e.into_inner())

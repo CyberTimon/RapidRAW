@@ -253,6 +253,7 @@ pub fn develop_raw_image(
     denoise: f32,
     remove_hot_pixels: bool,
     apply_dng_gain_maps: bool,
+    measure_capture_blur: bool,
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
 ) -> Result<(DynamicImage, Capture)> {
     let check_cancel = || -> Result<()> {
@@ -328,11 +329,9 @@ pub fn develop_raw_image(
         check_cancel()?;
         let camera = camera_to_working.camera(wb, clamp_limit);
         let capture = Capture {
-            radius: if fast_demosaic {
-                None
-            } else {
-                mosaic.blur_radius()
-            },
+            radius: (!fast_demosaic && measure_capture_blur)
+                .then(|| mosaic.blur_radius())
+                .flatten(),
             camera: Some(camera.matrix),
         };
         let finish = finish(Some(camera));

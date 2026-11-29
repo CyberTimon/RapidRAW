@@ -70,8 +70,13 @@ impl RawVideo {
     }
 }
 
+enum GraySource {
+    Video(RawVideo),
+    Craw(super::craw::Reader),
+}
+
 pub struct GrayVideo {
-    frames: RawVideo,
+    frames: GraySource,
     size: (u32, u32),
     overscan: usize,
     limited: bool,
@@ -107,6 +112,25 @@ impl GrayVideo {
                 format,
                 finish: None,
             });
+        if super::craw::is_craw(path) {
+            let frames = super::craw::Reader::open(
+                path,
+                &super::frames::FrameRange {
+                    size: Some(size),
+                    frames,
+                    ..super::frames::FrameRange::single(start)
+                },
+                start,
+            )?;
+            return Ok(Self {
+                frames: GraySource::Craw(frames),
+                size,
+                overscan: 1,
+                limited: false,
+                buffer: Vec::new(),
+                raw: Vec::new(),
+            });
+        }
         let frames = RawVideo::open(
             &VideoSpec {
                 path,
@@ -123,7 +147,7 @@ impl GrayVideo {
             None,
         )?;
         Ok(Self {
-            frames,
+            frames: GraySource::Video(frames),
             size,
             overscan: overscan as usize,
             limited: !info.color.full_range,
@@ -137,8 +161,20 @@ impl GrayVideo {
     }
 
     pub fn read(&mut self, luma: &mut Vec<u8>) -> bool {
-        if !self.frames.read(&mut self.raw) {
-            return false;
+        match &mut self.frames {
+            GraySource::Video(frames) => {
+                if !frames.read(&mut self.raw) {
+                    return false;
+                }
+            }
+            GraySource::Craw(frames) => {
+                let Ok(Some(mut frame)) = frames.read() else {
+                    return false;
+                };
+                super::craw::encode_display(&mut frame);
+                *luma = frame.into_luma8().into_raw();
+                return true;
+            }
         }
         let (width, height) = (self.size.0 as usize, self.size.1 as usize);
         if self.raw.len() == width * height {
