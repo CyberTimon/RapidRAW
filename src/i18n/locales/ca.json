@@ -2513,14 +2513,6 @@
         "highlightRecoveryDesc": "Controla la quantitat de detalls que es recuperen de les llums altes retallades als fitxers RAW. Valors més alts recuperen més detalls però poden introduir artefactes de color porpra.",
         "hotPixels": "Eliminació de píxels calents",
         "hotPixelsDesc": "Corregeix els píxels calents, encallats i morts del sensor als fitxers RAW. Només es substitueixen píxels aïllats, de manera que les estrelles es conserven.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Aplicar Gamma",
-          "gamma_skip_calib": "Aplicar Gamma i Ometre calibratge",
-          "skip_calib": "Ometre calibratge"
-        },
-        "linearRaw": "Processament RAW lineal",
-        "linearRawDesc": "Corregeix desviacions de color o un tint rosa en alguns fitxers DNG.",
         "title": "Preprocessament d'imatges",
         "tonemapperOptions": {
           "agx": "AgX",

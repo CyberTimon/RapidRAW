@@ -2513,14 +2513,6 @@
         "highlightRecoveryDesc": "Controlla quanti dettagli vengono recuperati dalle luci bruciate nei file RAW. Valori più alti recuperano più dettagli ma possono introdurre artefatti viola.",
         "hotPixels": "Rimozione pixel caldi",
         "hotPixelsDesc": "Corregge i pixel caldi, bloccati e morti del sensore nei file RAW. Vengono sostituiti solo i pixel isolati, quindi le stelle restano.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Applica Gamma",
-          "gamma_skip_calib": "Applica Gamma e Salta Calibrazione",
-          "skip_calib": "Salta Calibrazione"
-        },
-        "linearRaw": "Elaborazione RAW Lineare",
-        "linearRawDesc": "Risolve dominanti di colore o una tinta rosa in alcuni file DNG.",
         "title": "Pre-elaborazione Immagine",
         "tonemapperOptions": {
           "agx": "AgX",

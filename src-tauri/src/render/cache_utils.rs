@@ -497,9 +497,8 @@ pub struct DecodeFingerprint {
     settings_hash: u64,
 }
 
-type DecodeSettings<'a> = (
+type DecodeSettings = (
     Option<u32>,
-    &'a str,
     Option<u32>,
     Option<u32>,
     Option<bool>,
@@ -507,10 +506,9 @@ type DecodeSettings<'a> = (
     Option<bool>,
 );
 
-fn decode_settings(settings: &AppSettings) -> DecodeSettings<'_> {
+fn decode_settings(settings: &AppSettings) -> DecodeSettings {
     (
         settings.raw_highlight_compression.map(f32::to_bits),
-        &settings.linear_raw_mode,
         settings.raw_preprocessing_color_nr.map(f32::to_bits),
         settings.capture_sharpening.map(f32::to_bits),
         settings.apply_preprocessing_to_non_raws,

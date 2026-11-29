@@ -2442,14 +2442,6 @@
         "highlightRecoveryDesc": "Controls how much detail is recovered from clipped highlights in RAW files. Higher values recover more detail but can introduce purple artefacts.",
         "hotPixels": "Hot Pixel Removal",
         "hotPixelsDesc": "Repairs hot, stuck and dead sensor pixels in RAW files. Only isolated pixels are replaced, so stars are kept.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Apply Gamma",
-          "gamma_skip_calib": "Apply Gamma & Skip Calibrate",
-          "skip_calib": "Skip Calibrate"
-        },
-        "linearRaw": "Linear RAW Processing",
-        "linearRawDesc": "Fixes color casts or a pink tint in some DNG files.",
         "title": "Image Preprocessing",
         "tonemapperOptions": {
           "agx": "AgX",

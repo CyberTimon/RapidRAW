@@ -2442,14 +2442,6 @@
         "highlightRecoveryDesc": "RAW 파일에서 클리핑된 하이라이트로부터 얼마나 많은 디테일을 복구할지 제어합니다. 값이 높을수록 더 많은 디테일을 복구하지만 보라색 아티팩트가 생길 수 있습니다.",
         "hotPixels": "핫 픽셀 제거",
         "hotPixelsDesc": "RAW 파일에서 센서의 핫 픽셀, 고정 픽셀, 데드 픽셀을 복구합니다. 고립된 픽셀만 교체하므로 별은 유지됩니다.",
-        "linearOptions": {
-          "auto": "자동",
-          "gamma": "감마 적용",
-          "gamma_skip_calib": "감마 적용 및 보정 건너뛰기",
-          "skip_calib": "보정 건너뛰기"
-        },
-        "linearRaw": "선형 RAW 처리",
-        "linearRawDesc": "일부 DNG 파일의 색상 변조나 분홍빛을 수정합니다.",
         "title": "이미지 전처리",
         "tonemapperOptions": {
           "agx": "AgX",

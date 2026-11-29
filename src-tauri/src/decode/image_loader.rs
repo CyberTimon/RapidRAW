@@ -174,7 +174,6 @@ fn decode_base_image(
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
 ) -> Result<(DynamicImage, Option<Capture>)> {
     let highlight_compression = settings.raw_highlight_compression.unwrap_or(2.5);
-    let linear_mode = settings.linear_raw_mode.clone();
     let color_nr_amount = settings
         .raw_preprocessing_color_nr
         .unwrap_or(0.5)
@@ -229,7 +228,6 @@ fn decode_base_image(
                 bytes,
                 use_fast_raw_dev,
                 highlight_compression,
-                linear_mode,
                 color_nr_amount,
                 remove_hot_pixels,
                 cancel_token,
@@ -391,16 +389,12 @@ fn largest_tiff_jpeg_preview(buf: &[u8]) -> Option<DynamicImage> {
 pub fn tiff_embedded_preview(bytes: &[u8]) -> Option<DynamicImage> {
     let img = largest_tiff_jpeg_preview(bytes)?;
 
-    let orientation = exif_processing::read_exif(bytes).and_then(|exif| {
-        exif.get_field(Tag::Orientation, exif::In::PRIMARY)?
-            .value
-            .get_uint(0)
-    });
-
-    Some(match orientation {
-        Some(o) if o > 1 => apply_orientation(img, Orientation::from_u16(o as u16)),
-        _ => img,
-    })
+    Some(
+        match exif_orientation(exif_processing::read_exif(bytes).as_ref()) {
+            Some(orientation) => apply_orientation(img, orientation),
+            None => img,
+        },
+    )
 }
 
 fn embedded_preview_fallback(bytes: &[u8]) -> Option<DynamicImage> {
@@ -558,7 +552,7 @@ fn exif_orientation(exif: Option<&exif::Exif>) -> Option<Orientation> {
             .value
             .get_uint(0)
     })
-    .map(|orientation| Orientation::from_u16(orientation as u16))
+    .and_then(|orientation| Orientation::from_u16(orientation as u16))
 }
 
 fn source_profile(icc: Option<Vec<u8>>, exif: Option<&exif::Exif>) -> Option<ColorProfile> {

@@ -2442,14 +2442,6 @@
         "highlightRecoveryDesc": "控制从 RAW 文件的裁剪高光中恢复细节的程度。较高的值可恢复更多细节，但可能引入紫色伪影。",
         "hotPixels": "热像素去除",
         "hotPixelsDesc": "修复 RAW 文件中传感器的热像素、卡滞像素和坏点。仅替换孤立的像素，因此星星会被保留。",
-        "linearOptions": {
-          "auto": "自动",
-          "gamma": "应用 Gamma",
-          "gamma_skip_calib": "应用 Gamma 并跳过校准",
-          "skip_calib": "跳过校准"
-        },
-        "linearRaw": "线性 RAW 处理",
-        "linearRawDesc": "修复某些 DNG 文件中的色偏或粉色色调。",
         "title": "图像预处理",
         "tonemapperOptions": {
           "agx": "AgX",

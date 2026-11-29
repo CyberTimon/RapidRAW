@@ -2584,14 +2584,6 @@
         "highlightRecoveryDesc": "Valdo, kiek detalių atkuriama iš persišvietusių RAW sričių. Didesnės reikšmės atkuria daugiau, bet gali sukelti violetinius artefaktus.",
         "hotPixels": "Karštų pikselių šalinimas",
         "hotPixelsDesc": "Pataiso karštus, užstrigusius ir negyvus jutiklio pikselius RAW failuose. Keičiami tik pavieniai pikseliai, todėl žvaigždės išlieka.",
-        "linearOptions": {
-          "auto": "Automatinis",
-          "gamma": "Taikyti Gamą",
-          "gamma_skip_calib": "Taikyti Gamą ir praleisti kalibravimą",
-          "skip_calib": "Praleisti kalibravimą"
-        },
-        "linearRaw": "Tiesinis RAW apdorojimas (Linear RAW)",
-        "linearRawDesc": "Ištaiso spalvinius nukrypimus ar rausvą atspalvį kai kuriuose DNG failuose.",
         "title": "Nuotraukos pirminis apdorojimas",
         "tonemapperOptions": {
           "agx": "AgX",

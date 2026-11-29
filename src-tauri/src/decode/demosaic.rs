@@ -6,6 +6,7 @@ use std::time::Instant;
 use anyhow::{Result, anyhow};
 use image::Rgb32FImage;
 use rawler::RawImageData;
+use rawler::cfa::CFALayout;
 use rawler::imgop::{Dim2, Point, Rect};
 use rawler::rawimage::{RawImage, RawPhotometricInterpretation};
 use rayon::prelude::*;
@@ -114,7 +115,7 @@ impl Pattern {
 type Hexagons = [[[[i32; 2]; 8]; 3]; 3];
 
 pub struct Mosaic<'a> {
-    data: &'a [u16],
+    data: &'a RawImageData,
     stride: usize,
     domain: Rect,
     pattern: Pattern,
@@ -272,6 +273,21 @@ pub(crate) fn active_domain(raw_image: &RawImage, min_size: usize) -> Option<Rec
         .then_some(domain)
 }
 
+pub(crate) fn black_levels(raw_image: &RawImage) -> Option<[f32; 4]> {
+    let black = &raw_image.blacklevel;
+    if black.cpp != 1 || black.delta_h.iter().chain(&black.delta_v).any(|d| d.n != 0) {
+        return None;
+    }
+    let area = Rect::new(Point::zero(), raw_image.dim());
+    let levels: [f32; 4] = std::array::from_fn(|i| black.level(i / 2, i % 2, 0, area));
+    (0..2 * black.height)
+        .all(|row| {
+            (0..2 * black.width)
+                .all(|col| black.level(row, col, 0, area) == levels[(row & 1) * 2 + (col & 1)])
+        })
+        .then_some(levels)
+}
+
 pub(crate) fn white_level(raw_image: &RawImage) -> f32 {
     raw_image
         .whitelevel
@@ -294,12 +310,13 @@ impl<'a> Mosaic<'a> {
         let RawPhotometricInterpretation::Cfa(config) = &raw_image.photometric else {
             return None;
         };
-        let RawImageData::Integer(data) = &raw_image.data else {
-            return None;
+        let len = match &raw_image.data {
+            RawImageData::Integer(data) => data.len(),
+            RawImageData::Float(data) => data.len(),
         };
         if raw_image.cpp != 1
-            || raw_image.fuji_rotation_width.is_some()
-            || data.len() < raw_image.width * raw_image.height
+            || config.layout != CFALayout::Rectangular
+            || len < raw_image.width * raw_image.height
             || wb.iter().any(|c| !c.is_finite() || *c <= 0.0)
         {
             return None;
@@ -322,11 +339,11 @@ impl<'a> Mosaic<'a> {
         };
 
         let domain = active_domain(raw_image, 64)?;
-        let black = raw_image.blacklevel.as_bayer_array();
+        let black = black_levels(raw_image)?;
         let white = white_level(raw_image);
 
         Some(Self {
-            data,
+            data: &raw_image.data,
             stride: raw_image.width,
             domain,
             pattern,
@@ -337,6 +354,21 @@ impl<'a> Mosaic<'a> {
             scale: 1.0 / (white - black[0]).max(1.0),
             wb,
         })
+    }
+
+    #[inline]
+    pub(super) fn sample(&self, i: usize) -> f32 {
+        match self.data {
+            RawImageData::Integer(data) => data[i] as f32,
+            RawImageData::Float(data) => data[i],
+        }
+    }
+
+    fn sample_bytes(&self) -> usize {
+        match self.data {
+            RawImageData::Integer(_) => 2,
+            RawImageData::Float(_) => 4,
+        }
     }
 
     pub fn domain(&self) -> Rect {
@@ -352,7 +384,7 @@ impl<'a> Mosaic<'a> {
         }
         let green = |y: usize, x: usize| self.colors[y % 6][x % 6] == 1;
         let value = |y: usize, x: usize| {
-            (self.data[y * self.stride + x] as f32 - self.black[(y & 1) * 2 + (x & 1)]) * self.scale
+            (self.sample(y * self.stride + x) - self.black[(y & 1) * 2 + (x & 1)]) * self.scale
         };
         let unreliable = |(by, bx): (usize, usize), (py, px): (usize, usize), bright: f32| {
             let mut lone = true;
@@ -436,11 +468,11 @@ impl<'a> Mosaic<'a> {
                     let left = x0 + bx * size;
                     let mut sum = [0.0f32; 3];
                     for y in top..top + size {
-                        let line = &self.data[y * self.stride..];
+                        let line = y * self.stride;
                         let lut = &gain[y % 6];
                         for x in left..left + size {
                             let (c, black, mul) = lut[x % 6];
-                            sum[c] += (line[x] as f32 - black).max(0.0) * mul;
+                            sum[c] += (self.sample(line + x) - black).max(0.0) * mul;
                         }
                     }
                     *px = std::array::from_fn(|c| sum[c] * norm[c]);
@@ -514,7 +546,7 @@ impl<'a> Mosaic<'a> {
                 self.pattern.period() as i32,
                 self.solitary[1] as i32,
                 self.solitary[0] as i32,
-                0,
+                (self.sample_bytes() == 4) as i32,
             ],
             black: self.black,
             wb: [self.wb[0], self.wb[1], self.wb[2], self.scale],
@@ -573,9 +605,12 @@ impl<'a> Mosaic<'a> {
         );
 
         let first_row = self.domain.p.y;
-        let raw_rows =
-            &self.data[first_row * self.stride..(first_row + self.domain.d.h) * self.stride];
-        let raw_data: &[u8] = bytemuck::cast_slice(raw_rows);
+        let rows = first_row * self.stride..(first_row + self.domain.d.h) * self.stride;
+        let raw_data: &[u8] = match self.data {
+            RawImageData::Integer(data) => bytemuck::cast_slice(&data[rows]),
+            RawImageData::Float(data) => bytemuck::cast_slice(&data[rows]),
+        };
+        let bytes = self.sample_bytes();
         let raw_bytes = raw_data.len().div_ceil(4) * 4;
         let raw = storage(
             device,
@@ -593,9 +628,9 @@ impl<'a> Mosaic<'a> {
             let row_hi = ((top + (rows + 2 * margin) as i32) as usize + RAW_ROW_SLACK)
                 .min(first_row + self.domain.d.h)
                 - first_row;
-            let start = row_lo * self.stride * 2 / alignment * alignment;
-            let end = ((row_hi * self.stride * 2).div_ceil(4) * 4).min(raw_bytes);
-            let raw_base = first_row * self.stride + start / 2;
+            let start = row_lo * self.stride * bytes / alignment * alignment;
+            let end = ((row_hi * self.stride * bytes).div_ceil(4) * 4).min(raw_bytes);
+            let raw_base = first_row * self.stride + start / bytes;
             if end > uploaded {
                 upload(
                     queue,

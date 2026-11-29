@@ -204,14 +204,15 @@ impl Tile {
             .collect();
         for y in 0..h {
             let ay = fold(origin[1] + y as isize, domain.p.y, domain.d.h, period);
-            let line = &mosaic.data[ay * mosaic.stride..];
+            let line = ay * mosaic.stride;
             let colors = &mosaic.colors[(self.phase[1] + y) % 6];
             for (x, &ax) in columns.iter().enumerate() {
                 let color = colors[(self.phase[0] + x) % 6];
                 let black = mosaic.black[(ay & 1) * 2 + (ax & 1)];
                 self.tint[y * w + x] = color;
-                self.cfa[y * w + x] =
-                    (line[ax] as f32 - black).max(0.0) * mosaic.scale * mosaic.wb[color as usize];
+                self.cfa[y * w + x] = (mosaic.sample(line + ax) - black).max(0.0)
+                    * mosaic.scale
+                    * mosaic.wb[color as usize];
             }
         }
     }

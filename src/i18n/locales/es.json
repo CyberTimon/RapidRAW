@@ -2513,14 +2513,6 @@
         "highlightRecoveryDesc": "Controla cuánto detalle se recupera de las luces recortadas en los archivos RAW. Valores más altos recuperan más detalle pero pueden introducir artefactos morados.",
         "hotPixels": "Eliminación de píxeles calientes",
         "hotPixelsDesc": "Corrige los píxeles calientes, atascados y muertos del sensor en archivos RAW. Solo se sustituyen píxeles aislados, por lo que las estrellas se conservan.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Aplicar Gamma",
-          "gamma_skip_calib": "Aplicar Gamma y Omitir calibración",
-          "skip_calib": "Omitir calibración"
-        },
-        "linearRaw": "Procesamiento Linear RAW",
-        "linearRawDesc": "Corrige dominantes de color o un tinte rosa en algunos archivos DNG.",
         "title": "Preprocesamiento de imágenes",
         "tonemapperOptions": {
           "agx": "AgX",

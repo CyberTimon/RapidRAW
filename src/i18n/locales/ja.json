@@ -2442,14 +2442,6 @@
         "highlightRecoveryDesc": "RAWファイルで白とびしたハイライトから再現する情報のレベルを設定します。値を高くするとディテールが戻りますが、紫色のアーティファクトが発生する場合があります。",
         "hotPixels": "ホットピクセル除去",
         "hotPixelsDesc": "RAWファイルのセンサーのホットピクセル・輝点・黒点を修復します。孤立したピクセルのみを置き換えるため、星は保持されます。",
-        "linearOptions": {
-          "auto": "自動",
-          "gamma": "ガンマを適用",
-          "gamma_skip_calib": "ガンマ適用 & キャリブレーションをスキップ",
-          "skip_calib": "キャリブレーションをスキップ"
-        },
-        "linearRaw": "Linear RAW 処理",
-        "linearRawDesc": "一部のDNGファイルで発生する色かぶりやピンク色の色味を修正します。",
         "title": "画像の事前処理",
         "tonemapperOptions": {
           "agx": "AgX",

@@ -2584,14 +2584,6 @@
         "highlightRecoveryDesc": "Decyduje o tym, ile detali zostanie odzyskanych z obciętych świateł w plikach RAW. Wyższe wartości odzyskują więcej, ale mogą wprowadzać fioletowe artefakty.",
         "hotPixels": "Usuwanie gorących pikseli",
         "hotPixelsDesc": "Naprawia gorące, zablokowane i martwe piksele matrycy w plikach RAW. Zastępowane są tylko odizolowane piksele, więc gwiazdy pozostają.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Zastosuj gammę",
-          "gamma_skip_calib": "Zastosuj gammę i pomiń kalibrację",
-          "skip_calib": "Pomiń kalibrację"
-        },
-        "linearRaw": "Liniowe przetwarzanie RAW",
-        "linearRawDesc": "Koryguje zabarwienia koloru lub różowy tint w niektórych plikach DNG.",
         "title": "Wstępne przetwarzanie obrazu",
         "tonemapperOptions": {
           "agx": "AgX",
