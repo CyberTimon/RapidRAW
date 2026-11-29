@@ -2702,6 +2702,7 @@
     },
     "errors": {
       "retry": "Opnieuw proberen",
+      "xmpWrite": "Kon het XMP-sidecarbestand niet schrijven. Controleer het logboek voor details.",
       "causes": {
         "gpuMemory": "Onvoldoende GPU-geheugen.",
         "permission": "Toegang geweigerd.",

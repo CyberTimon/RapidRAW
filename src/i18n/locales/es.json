@@ -2774,6 +2774,7 @@
     },
     "errors": {
       "retry": "Reintentar",
+      "xmpWrite": "No se pudo escribir el archivo XMP. Consulta el registro para ver los detalles.",
       "causes": {
         "gpuMemory": "Memoria de GPU insuficiente.",
         "permission": "Permiso denegado.",

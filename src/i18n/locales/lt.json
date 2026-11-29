@@ -2846,6 +2846,7 @@
     },
     "errors": {
       "retry": "Bandyti dar kartą",
+      "xmpWrite": "Nepavyko įrašyti XMP failo. Išsamią informaciją rasite žurnale.",
       "causes": {
         "gpuMemory": "Trūksta GPU atminties.",
         "permission": "Prieiga uždrausta.",

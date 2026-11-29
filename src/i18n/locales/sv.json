@@ -2702,6 +2702,7 @@
     },
     "errors": {
       "retry": "Försök igen",
+      "xmpWrite": "Kunde inte skriva XMP-filen. Se loggen för detaljer.",
       "causes": {
         "gpuMemory": "Slut på GPU-minne.",
         "permission": "Åtkomst nekad.",

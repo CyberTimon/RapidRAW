@@ -15,6 +15,7 @@ import { getVideo } from '../store/useVideoStore';
 import { photoEditorImage, shownContent } from '../store/videoIntegration';
 import { adjustmentsFromMetadata, fetchImageDefaults } from '../utils/developDefaults';
 import { globalImageCache } from '../utils/ImageLRUCache';
+import { showError } from '../utils/errors';
 
 const THUMBNAIL_REFRESH_LIMIT = 500;
 
@@ -374,6 +375,9 @@ export function useTauriListeners({
           errorMessage: typeof event.payload === 'string' ? event.payload : 'Unknown error',
         });
         refreshAfterExport();
+      }),
+      listen<string>('xmp-write-error', (event) => {
+        if (isEffectActive) showError('ui.errors.xmpWrite', event.payload);
       }),
       listen('export-cancelling', () => {
         if (isEffectActive) useProcessStore.getState().setExportState({ status: Status.Cancelling });

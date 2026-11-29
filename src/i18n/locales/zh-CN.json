@@ -2702,6 +2702,7 @@
     },
     "errors": {
       "retry": "重试",
+      "xmpWrite": "无法写入 XMP 附属文件。详情请查看日志。",
       "causes": {
         "gpuMemory": "显存不足。",
         "permission": "权限被拒绝。",

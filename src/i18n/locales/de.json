@@ -2702,6 +2702,7 @@
     },
     "errors": {
       "retry": "Erneut versuchen",
+      "xmpWrite": "XMP-Sidecar konnte nicht geschrieben werden. Details stehen im Protokoll.",
       "causes": {
         "gpuMemory": "GPU-Speicher erschöpft.",
         "permission": "Zugriff verweigert.",

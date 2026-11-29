@@ -2702,6 +2702,7 @@
     },
     "errors": {
       "retry": "Retry",
+      "xmpWrite": "Could not write the XMP sidecar. Check the log for details.",
       "causes": {
         "gpuMemory": "Out of GPU memory.",
         "permission": "Permission denied.",

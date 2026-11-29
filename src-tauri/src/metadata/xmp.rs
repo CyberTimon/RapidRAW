@@ -438,16 +438,16 @@ pub fn read_xmp_into(
 
 static XMP_LOCK: Mutex<()> = Mutex::new(());
 
-pub fn sync_metadata_to_xmp(
+pub fn write_xmp_sidecar(
     source_path: &Path,
     sidecar_path: &Path,
     metadata: &ImageMetadata,
     create_if_missing: bool,
-) {
+) -> Result<(), String> {
     if sidecar_path != crate::metadata::sidecar::get_primary_sidecar_path(source_path)
         || has_raw_partner(source_path)
     {
-        return;
+        return Ok(());
     }
 
     let _xmp = XMP_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
@@ -456,7 +456,7 @@ pub fn sync_metadata_to_xmp(
 
     if actual_xmp.is_none() {
         if !create_if_missing {
-            return;
+            return Ok(());
         }
         let skeleton = r#"<?xml version="1.0" encoding="UTF-8"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="RapidRAW">
@@ -467,21 +467,30 @@ pub fn sync_metadata_to_xmp(
   </rdf:Description>
  </rdf:RDF>
 </x:xmpmeta>"#;
-        if let Err(e) = write_file_atomic(&xmp_path, skeleton.as_bytes()) {
-            log::error!("Failed to create skeleton XMP: {}", e);
-            return;
-        }
+        write_file_atomic(&xmp_path, skeleton.as_bytes())
+            .map_err(|e| format!("{}: {}", xmp_path.display(), e))?;
         actual_xmp = Some(xmp_path);
     }
 
-    if let Some(xmp_file) = actual_xmp
-        && let Ok(content) = fs::read_to_string(&xmp_file)
-    {
-        match update_xmp(&content, metadata) {
-            Ok(updated) => {
-                let _ = write_file_atomic(&xmp_file, updated.as_bytes());
-            }
-            Err(e) => log::warn!("Not writing {}: {}", xmp_file.display(), e),
+    if let Some(xmp_file) = actual_xmp {
+        let err = |e: &dyn std::fmt::Display| format!("{}: {}", xmp_file.display(), e);
+        let content = fs::read_to_string(&xmp_file).map_err(|e| err(&e))?;
+        let updated = update_xmp(&content, metadata).map_err(|e| err(&e))?;
+        write_file_atomic(&xmp_file, updated.as_bytes()).map_err(|e| err(&e))?;
+    }
+    Ok(())
+}
+
+pub fn sync_metadata_to_xmp(
+    source_path: &Path,
+    sidecar_path: &Path,
+    metadata: &ImageMetadata,
+    create_if_missing: bool,
+) {
+    if let Err(e) = write_xmp_sidecar(source_path, sidecar_path, metadata, create_if_missing) {
+        log::error!("XMP write failed: {}", e);
+        if let Some(app_handle) = crate::render::gpu::context::app_handle() {
+            let _ = tauri::Emitter::emit(app_handle, "xmp-write-error", e);
         }
     }
 }
