@@ -136,6 +136,7 @@ export enum Invokes {
   VideoLoadProject = 'video_load_project',
   VideoMissingTitles = 'video_missing_titles',
   VideoNewProjectPath = 'video_new_project_path',
+  VideoProjectThumbnailPath = 'video_project_thumbnail_path',
   VideoPlay = 'video_play',
   VideoPrepare = 'video_prepare',
   VideoProbe = 'video_probe',

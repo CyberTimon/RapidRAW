@@ -346,7 +346,7 @@ export const viewRequest = async (project: VideoProject, compare = true, fill = 
       if (hasLook(item)) lookOverrides[item.id] = null;
     });
   } else if (editorItemId) {
-    lookOverrides[editorItemId] = liveLook(project, editorItemId, editor.adjustments);
+    lookOverrides[editorItemId] = liveLook(project, editorItemId, editor.previewOverride ?? editor.adjustments);
   }
   return {
     targetResolution: viewerResolution(project),
@@ -397,7 +397,7 @@ const withoutHiddenLayer = reuseLast((project: VideoProject, hidden: string | nu
 
 const programInputs = () => {
   const { project, playhead, editorItemId, useProxies, playbackQuality, session } = getVideo();
-  const { adjustments, showOriginal, displaySize, selectedImage, isWaveformVisible, displayRevision } =
+  const { adjustments, previewOverride, showOriginal, displaySize, selectedImage, isWaveformVisible, displayRevision } =
     useEditorStore.getState();
   const settings = useSettingsStore.getState().appSettings;
   return [
@@ -410,6 +410,7 @@ const programInputs = () => {
     playbackQuality,
     session,
     adjustments,
+    previewOverride,
     showOriginal,
     displaySize,
     selectedImage?.path,

@@ -584,10 +584,6 @@ impl Default for WorkspaceState {
     }
 }
 
-pub fn default_linear_raw_mode() -> String {
-    "auto".to_string()
-}
-
 pub fn default_enable_baseline_exposure() -> bool {
     true
 }
@@ -716,8 +712,6 @@ pub struct AppSettings {
     pub enable_folder_image_counts: Option<bool>,
     #[serde(default)]
     pub display_edit_icon: Option<bool>,
-    #[serde(default = "default_linear_raw_mode")]
-    pub linear_raw_mode: String,
     #[serde(default)]
     pub enable_xmp_sync: Option<bool>,
     #[serde(default)]
@@ -964,7 +958,6 @@ impl Default for AppSettings {
             high_res_zoom_multiplier: Some(1.0),
             enable_folder_image_counts: Some(false),
             display_edit_icon: Some(true),
-            linear_raw_mode: default_linear_raw_mode(),
             enable_xmp_sync: Some(true),
             create_xmp_if_missing: Some(false),
             is_waveform_visible: Some(false),

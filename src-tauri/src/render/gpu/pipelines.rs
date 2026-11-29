@@ -1,6 +1,6 @@
 use crate::render::agx::agx;
 use crate::render::color_space::with_shader_prelude;
-use crate::render::gpu::processor::RenderOutputPrecision;
+use crate::render::gpu::processor::{GuidedNeeds, RenderOutputPrecision};
 use crate::render::uniforms::{AllAdjustments, HslColor, MAX_MASKS, MaskAdjustments};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -62,6 +62,14 @@ const F_FRAME_VIEW: u32 = 4096;
 
 const F_GRAIN_SHIFT: u32 = 8192;
 
+pub fn guided_needs(adjustments: &AllAdjustments) -> GuidedNeeds {
+    let features = shader_features(adjustments);
+    GuidedNeeds {
+        sharpen: features & F_SHARPEN != 0,
+        dehaze: features & F_DEHAZE != 0,
+    }
+}
+
 pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
     let g = &adjustments.global;
     let masks = &adjustments.mask_adjustments[..(adjustments.mask_count as usize).min(MAX_MASKS)];
@@ -121,10 +129,11 @@ pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
 
 pub fn output_shader_source(precision: RenderOutputPrecision) -> String {
     let source = with_shader_prelude(&format!(
-        "{}{}{}",
+        "{}{}{}\n{}",
         agx().shader_constants(),
         crate::render::hdr::shader_constants(),
-        include_str!("../../shaders/shader.wgsl")
+        include_str!("../../shaders/shader.wgsl"),
+        include_str!("../../shaders/lut.wgsl")
     ));
     match precision {
         RenderOutputPrecision::EightBit => source,
@@ -184,7 +193,7 @@ pub struct GpuPipelines {
     pub hsl_probe_pipeline: std::sync::OnceLock<wgpu::ComputePipeline>,
     pub dummy_blur_view: wgpu::TextureView,
     pub dummy_lut_view: wgpu::TextureView,
-    pub dummy_lut_sampler: wgpu::Sampler,
+    pub lut_sampler: wgpu::Sampler,
     pub dummy_mask_view: wgpu::TextureView,
 }
 
@@ -548,7 +557,7 @@ impl GpuPipelines {
             ..dummy_texture_desc
         });
         let dummy_lut_view = dummy_lut_texture.create_view(&Default::default());
-        let dummy_lut_sampler = device.create_sampler(&wgpu::SamplerDescriptor::default());
+        let lut_sampler = device.create_sampler(&wgpu::SamplerDescriptor::default());
         let dummy_mask_view = device
             .create_texture(&wgpu::TextureDescriptor {
                 label: Some("Dummy Mask Texture Array"),
@@ -608,7 +617,7 @@ impl GpuPipelines {
             hsl_probe_pipeline: std::sync::OnceLock::new(),
             dummy_blur_view,
             dummy_lut_view,
-            dummy_lut_sampler,
+            lut_sampler,
             dummy_mask_view,
         }
     }

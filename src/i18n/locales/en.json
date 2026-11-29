@@ -403,6 +403,7 @@
       "denoise_one": "Denoise",
       "denoise_other": "Denoise",
       "duplicateImage": "Duplicate Image",
+      "duplicateProject": "Duplicate Project",
       "enable": "Enable",
       "exportImage_one": "Export Image",
       "exportImage_other": "Export {{count}} Images",
@@ -2443,15 +2444,7 @@
         "hotPixels": "Hot Pixel Removal",
         "hotPixelsDesc": "Repairs hot, stuck and dead sensor pixels in RAW files. Only isolated pixels are replaced, so stars are kept.",
         "dngGainMaps": "Embedded DNG gain maps",
-        "dngGainMapsDesc": "Correct lens shading using gain maps embedded in Bayer DNGs developed by RapidRAW.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Apply Gamma",
-          "gamma_skip_calib": "Apply Gamma & Skip Calibrate",
-          "skip_calib": "Skip Calibrate"
-        },
-        "linearRaw": "Linear RAW Processing",
-        "linearRawDesc": "Fixes color casts or a pink tint in some DNG files.",
+        "dngGainMapsDesc": "Correct lens shading using gain maps embedded in DNGs developed by RapidRAW.",
         "title": "Image Preprocessing",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2674,6 +2667,7 @@
       "importFailed": "Failed to import LUTs",
       "intensity": "Intensity",
       "label": "LUT",
+      "cameraLut": "Converts log footage. Choose it under Camera Log.",
       "removeLut": "Remove LUT",
       "select": "Select",
       "selectLutFile": "Select a LUT file",
@@ -3070,6 +3064,8 @@
       "matteNoSource": "Nothing on the track above.",
       "frameInterpolation": "Frame Interpolation",
       "cameraLogDetected": "{{name}} (Detected)",
+      "mixed": "Mixed",
+      "detachMuted": "Unmute the clip to detach its audio.",
       "cornerPin": "Corner Pin",
       "views": {
         "video": "Video",
@@ -3345,7 +3341,8 @@
       "dragIn": "Drag to move the In point",
       "dragOut": "Drag to move the Out point",
       "collapse": "Collapse Timeline",
-      "expand": "Expand Timeline"
+      "expand": "Expand Timeline",
+      "portraitLayout": "Portrait Layout"
     },
     "titles": {
       "presets": {
@@ -3598,6 +3595,17 @@
       "settings": "Project Settings",
       "tracks": "Edit Tracks",
       "project": "Edit Project"
+    },
+    "thumbnail": {
+      "title": "Thumbnail",
+      "source": "Source",
+      "firstClip": "First Clip",
+      "frame": "Captured Frame",
+      "fromFrame": "Use Frame as Thumbnail",
+      "chooseImage": "Choose Image…",
+      "reset": "Reset Thumbnail",
+      "failed": "Could not set the thumbnail.",
+      "imageFiles": "Images"
     }
   }
 }

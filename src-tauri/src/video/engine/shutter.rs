@@ -236,6 +236,7 @@ pub struct ShutterInput {
     pub advance: f64,
     pub shutter: Shutter,
     pub steady: Option<Steady>,
+    pub keep: Vec<u64>,
 }
 
 impl ShutterInput {
@@ -256,6 +257,7 @@ pub fn render(
         .flatten()
         .map(|neighbour| neighbour.key)
         .chain([around.key])
+        .chain(frame.keep.iter().copied())
         .collect();
     cache.follow(around.stream, &keys);
     let pipelines = context
@@ -355,6 +357,7 @@ pub fn still(
         advance: request.advance,
         shutter,
         steady: None,
+        keep: Vec::new(),
     };
     let slot = render(
         &engine.context,

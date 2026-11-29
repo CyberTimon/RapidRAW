@@ -894,3 +894,139 @@ fn fl_carry(@builtin(global_invocation_id) id: vec3<u32>) {
     textureStore(out_r32, id.xy, value);
     textureStore(out_f16, id.xy, vec4<f32>(a.weight, other, 0.0, 1.0));
 }
+
+@compute @workgroup_size(8, 8, 1)
+fn fl_chain(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (outside(id)) { return; }
+    let width = params.grid.dst.x / 2u;
+    let upper = id.x >= width;
+    let p = vec2<f32>(f32(id.x - select(0u, width, upper)), f32(id.y));
+    var v = vec2<f32>(0.0);
+    if (upper == (params.modes.x != 0u)) {
+        let near = textureLoad(t0, id.xy, 0).xy;
+        v = near + half_bilinear(t1, p + near, upper).xy;
+    } else {
+        let far = textureLoad(t1, id.xy, 0).xy;
+        v = far + half_bilinear(t0, p + far, upper).xy;
+    }
+    textureStore(out_f32, id.xy, vec4<f32>(v, 0.0, 1.0));
+}
+
+const TEMPORAL_TILE: i32 = 10;
+
+var<workgroup> first_rest: array<vec2<u32>, 100>;
+var<workgroup> first_moved: array<vec2<u32>, 100>;
+var<workgroup> second_rest: array<vec2<u32>, 100>;
+var<workgroup> second_moved: array<vec2<u32>, 100>;
+
+fn difference(d: vec3<f32>) -> vec2<u32> {
+    let dy = plain_luma(d);
+    let dc = d - dy;
+    return vec2<u32>(pack2x16float(vec2<f32>(dy * dy, dc.x)), pack2x16float(dc.yz));
+}
+
+fn unpacked(e: vec2<u32>) -> vec4<f32> {
+    return vec4<f32>(unpack2x16float(e.x), unpack2x16float(e.y));
+}
+
+fn mismatch(sum: vec4<f32>) -> f32 {
+    return sum.x + params.values[0].w * dot(sum.yzw, sum.yzw) / 9.0;
+}
+
+fn likeness(distance: f32) -> f32 {
+    return exp(-max(distance * params.values[0].z - 1.0, 0.0));
+}
+
+fn sided(side: u32) -> vec2<bool> {
+    return vec2<bool>((side & 1u) != 0u, (side & 2u) != 0u);
+}
+
+fn moved_to(pair: texture_2d<f32>, upper: bool, x: vec2<f32>) -> vec2<f32> {
+    let ratio = params.values[0].xy;
+    return x + half_bilinear(pair, (x + 0.5) / ratio - 0.5, upper).xy * ratio;
+}
+
+struct Pulled {
+    color: vec3<f32>,
+    weight: f32,
+}
+
+fn pulled(other: texture_2d<f32>, pair: texture_2d<f32>, upper: bool, p: vec2<i32>, distances: vec2<f32>) -> Pulled {
+    let rest = Pulled(textureLoad(other, p, 0).rgb, likeness(distances.x));
+    let x = vec2<f32>(p);
+    let ratio = params.values[0].xy;
+    let at = (x + 0.5) / ratio - 0.5;
+    let flow = half_bilinear(pair, at, upper).xy;
+    let q = x + flow * ratio;
+    if (!within(q, vec2<f32>(params.grid.dst))) {
+        return rest;
+    }
+    let weight = side_weight(flow, half_bilinear(pair, at + flow, !upper).xy) * likeness(distances.y);
+    if (weight <= rest.weight) {
+        return rest;
+    }
+    return Pulled(cubic(other, q).rgb, weight);
+}
+
+@compute @workgroup_size(8, 8, 1)
+fn fl_temporal(
+    @builtin(global_invocation_id) id: vec3<u32>,
+    @builtin(local_invocation_id) lid: vec3<u32>,
+    @builtin(local_invocation_index) local: u32,
+    @builtin(workgroup_id) group: vec3<u32>,
+) {
+    let a = sided(params.modes.x);
+    let b = sided(params.modes.y);
+    let origin = vec2<i32>(group.xy) * 8 - vec2<i32>(1);
+    let last = vec2<i32>(params.grid.dst) - vec2<i32>(1);
+    for (var t = i32(local); t < TEMPORAL_TILE * TEMPORAL_TILE; t += 64) {
+        let q = clamp(origin + vec2<i32>(t % TEMPORAL_TILE, t / TEMPORAL_TILE), vec2<i32>(0), last);
+        let x = vec2<f32>(q);
+        let own = textureLoad(t0, q, 0).rgb;
+        if (a.x) {
+            first_rest[t] = difference(textureLoad(t1, q, 0).rgb - own);
+            first_moved[t] = difference(bilinear(t1, moved_to(t2, a.y, x)).rgb - own);
+        }
+        if (b.x) {
+            second_rest[t] = difference(textureLoad(t3, q, 0).rgb - own);
+            second_moved[t] = difference(bilinear(t3, moved_to(t4, b.y, x)).rgb - own);
+        }
+    }
+    workgroupBarrier();
+    if (outside(id)) { return; }
+    let p = vec2<i32>(id.xy);
+    let centre = (i32(lid.y) + 1) * TEMPORAL_TILE + i32(lid.x) + 1;
+    var a_rest = vec4<f32>(0.0);
+    var a_moved = vec4<f32>(0.0);
+    var b_rest = vec4<f32>(0.0);
+    var b_moved = vec4<f32>(0.0);
+    for (var k = 0; k < 9; k++) {
+        let n = centre + (k / 3 - 1) * TEMPORAL_TILE + k % 3 - 1;
+        a_rest += unpacked(first_rest[n]);
+        a_moved += unpacked(first_moved[n]);
+        b_rest += unpacked(second_rest[n]);
+        b_moved += unpacked(second_moved[n]);
+    }
+    let own = textureLoad(t0, p, 0);
+    var sum = vec4<f32>(own.rgb, 1.0);
+    if (params.modes.z != 0u) {
+        let carried = textureLoad(t5, p, 0);
+        sum = vec4<f32>(carried.rgb * carried.w, carried.w);
+    }
+    if (a.x) {
+        let pull = pulled(t1, t2, a.y, p, vec2<f32>(mismatch(a_rest), mismatch(a_moved)));
+        sum += vec4<f32>(pull.color * pull.weight, pull.weight);
+    }
+    if (b.x) {
+        let pull = pulled(t3, t4, b.y, p, vec2<f32>(mismatch(b_rest), mismatch(b_moved)));
+        sum += vec4<f32>(pull.color * pull.weight, pull.weight);
+    }
+    let mean = sum.rgb / sum.w;
+    if (params.modes.w == 0u) {
+        textureStore(out_f16, p, vec4<f32>(mean, sum.w));
+        return;
+    }
+    let shift = mean - own.rgb;
+    let luma = plain_luma(shift);
+    textureStore(out_f16, p, vec4<f32>(own.rgb + luma * params.values[1].x + (shift - luma) * params.values[1].y, own.a));
+}

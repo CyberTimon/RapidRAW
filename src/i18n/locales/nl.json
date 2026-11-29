@@ -403,6 +403,7 @@
       "denoise_one": "Ruis verwijderen",
       "denoise_other": "Ruis verwijderen",
       "duplicateImage": "Afbeelding dupliceren",
+      "duplicateProject": "Project dupliceren",
       "enable": "Inschakelen",
       "exportImage_one": "Afbeelding exporteren",
       "exportImage_other": "{{count}} afbeeldingen exporteren",
@@ -2442,14 +2443,6 @@
         "highlightRecoveryDesc": "Bepaalt hoeveel detail wordt hersteld van uitgeknipte hooglichten in RAW-bestanden. Hogere waarden herstellen meer detail maar kunnen paarse artefacten introduceren.",
         "hotPixels": "Hete pixels verwijderen",
         "hotPixelsDesc": "Herstelt hete, vastzittende en dode sensorpixels in RAW-bestanden. Alleen geïsoleerde pixels worden vervangen, zodat sterren behouden blijven.",
-        "linearOptions": {
-          "auto": "Automatisch",
-          "gamma": "Gamma toepassen",
-          "gamma_skip_calib": "Gamma toepassen & kalibratie overslaan",
-          "skip_calib": "Kalibratie overslaan"
-        },
-        "linearRaw": "Lineaire RAW-verwerking",
-        "linearRawDesc": "Verhelpt kleurzwemen of een roze tint in sommige DNG-bestanden.",
         "title": "Afbeeldingsvoorverwerking",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2672,6 +2665,7 @@
       "importFailed": "LUT's importeren mislukt",
       "intensity": "Intensiteit",
       "label": "LUT",
+      "cameraLut": "Zet log-beelden om. Kies hem onder ‘Camera-log’.",
       "removeLut": "LUT verwijderen",
       "select": "Selecteren",
       "selectLutFile": "Selecteer een LUT-bestand",
@@ -3068,6 +3062,8 @@
       "matteNoSource": "Niets op de track erboven.",
       "frameInterpolation": "Frame-interpolatie",
       "cameraLogDetected": "{{name}} (gedetecteerd)",
+      "mixed": "Gemengd",
+      "detachMuted": "Hef het dempen van de clip op om de audio los te koppelen.",
       "cornerPin": "Hoekpunten",
       "views": {
         "video": "Video",
@@ -3343,7 +3339,8 @@
       "dragIn": "Sleep om het in-punt te verplaatsen",
       "dragOut": "Sleep om het uit-punt te verplaatsen",
       "collapse": "Tijdlijn inklappen",
-      "expand": "Tijdlijn uitklappen"
+      "expand": "Tijdlijn uitklappen",
+      "portraitLayout": "Staande indeling"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3593,17 @@
       "settings": "Projectinstellingen",
       "tracks": "Tracks bewerken",
       "project": "Project bewerken"
+    },
+    "thumbnail": {
+      "title": "Miniatuur",
+      "source": "Bron",
+      "firstClip": "Eerste clip",
+      "frame": "Vastgelegd frame",
+      "fromFrame": "Frame als miniatuur gebruiken",
+      "chooseImage": "Afbeelding kiezen…",
+      "reset": "Miniatuur herstellen",
+      "failed": "Kan de miniatuur niet instellen.",
+      "imageFiles": "Afbeeldingen"
     }
   }
 }

@@ -117,35 +117,39 @@ fn poster_time(info: &ffmpeg::MediaInfo) -> f64 {
     (info.duration * 0.1).min(POSTER_MAX_SECONDS)
 }
 
-fn poster_image(
-    path: &Path,
-    info: &ffmpeg::MediaInfo,
-    size: Option<(u32, u32)>,
-) -> Result<DynamicImage, String> {
-    let mut image =
-        Arc::unwrap_or_clone(frames::decode_poster(path, info, poster_time(info), size)?);
+pub fn poster_frame(path: &Path, chosen: Option<f64>) -> Result<DynamicImage, String> {
+    let info = ffmpeg::probe(path)?;
+    let mut image = Arc::unwrap_or_clone(
+        match chosen.filter(|time| time.is_finite() && *time >= 0.0 && *time < info.duration) {
+            Some(time) => frames::decode_frame(path, &info, time, None),
+            None => frames::decode_poster(path, &info, poster_time(&info), None),
+        }?,
+    );
     if craw::is_craw(path) {
         craw::encode_display(&mut image);
     }
     Ok(image)
 }
 
-pub fn poster_frame(path: &Path) -> Result<DynamicImage, String> {
-    let info = ffmpeg::probe(path)?;
-    poster_image(path, &info, None)
-}
-
 pub fn thumbnail_frame(path: &Path, longest: u32) -> Result<DynamicImage, String> {
     let info = ffmpeg::probe(path)?;
     let size = media::even_fit((info.width, info.height), longest, 2);
-    let mut image = poster_image(path, &info, Some(size))?;
+    let mut image = Arc::unwrap_or_clone(frames::decode_poster(
+        path,
+        &info,
+        poster_time(&info),
+        Some(size),
+    )?);
+    if craw::is_craw(path) {
+        craw::encode_display(&mut image);
+    }
     crate::render::image_processing::apply_working_display_to_srgb(&mut image, false);
     Ok(image)
 }
 
 pub fn decode_pristine(path: &Path) -> Result<(DynamicImage, HashMap<String, String>), String> {
     let info = ffmpeg::probe(path)?;
-    Ok((poster_image(path, &info, None)?, info.as_exif()))
+    Ok((poster_frame(path, None)?, info.as_exif()))
 }
 
 #[derive(Default)]

@@ -33,7 +33,7 @@ pollster = "1.0"
 bytemuck = { version = "1.25", features = ["derive"] }
 anyhow = "1.0.104"
 kamadak-exif = "0.6.1"
-rawler = { git = "https://github.com/CyberTimon/RapidRAW-DngLab.git" }
+rawler = { git = "https://github.com/dnglab/dnglab.git", rev = "e3f7cded75f550efe4432ec99080464952d5bb16" }
 tokio = { version = "1", features = ["full"] }
 uuid = { version = "1.25", features = ["v4", "serde"] }
 walkdir = "2.5.0"

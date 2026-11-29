@@ -11,10 +11,10 @@ export type TrimEdge = 'in' | 'out';
 const toSeconds = (ticks: Ticks) => Math.round(ticksToSeconds(ticks) * 1e6) / 1e6;
 
 const isDefault = (settings: ClipSettings) =>
-  settings.in === 0 && settings.out === null && !settings.muted;
+  settings.in === 0 && settings.out === null && !settings.muted && (settings.thumbnail ?? null) === null;
 
 const sameSettings = (a: ClipSettings, b: ClipSettings) =>
-  a.in === b.in && a.out === b.out && a.muted === b.muted;
+  a.in === b.in && a.out === b.out && a.muted === b.muted && (a.thumbnail ?? null) === (b.thumbnail ?? null);
 
 const clipContext = () => {
   const { session, project } = getVideo();
@@ -82,4 +82,11 @@ export const toggleClipMute = () => {
     (current) => ({ ...current, muted }),
     i18n.t(muted ? 'video.clipBar.mute' : 'video.clipBar.unmute'),
   );
+};
+
+export const setClipThumbnail = () => {
+  if (!clipContext()) return;
+  pause();
+  const time = toSeconds(getVideo().playhead);
+  updateClipSettings((current) => ({ ...current, thumbnail: time }), i18n.t('video.thumbnail.title'));
 };

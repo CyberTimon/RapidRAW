@@ -347,7 +347,6 @@ impl Reader {
             dng.bytes(),
             false,
             2.5,
-            "default".to_owned(),
             0.0,
             self.remove_hot_pixels,
             self.apply_gain_maps,

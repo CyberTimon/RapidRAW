@@ -403,6 +403,7 @@
       "denoise_one": "ノイズ低減",
       "denoise_other": "ノイズ低減",
       "duplicateImage": "画像を複製",
+      "duplicateProject": "プロジェクトを複製",
       "enable": "有効にする",
       "exportImage_one": "画像を書き出し",
       "exportImage_other": "{{count}} 枚の画像を書き出し",
@@ -2442,14 +2443,6 @@
         "highlightRecoveryDesc": "RAWファイルで白とびしたハイライトから再現する情報のレベルを設定します。値を高くするとディテールが戻りますが、紫色のアーティファクトが発生する場合があります。",
         "hotPixels": "ホットピクセル除去",
         "hotPixelsDesc": "RAWファイルのセンサーのホットピクセル・輝点・黒点を修復します。孤立したピクセルのみを置き換えるため、星は保持されます。",
-        "linearOptions": {
-          "auto": "自動",
-          "gamma": "ガンマを適用",
-          "gamma_skip_calib": "ガンマ適用 & キャリブレーションをスキップ",
-          "skip_calib": "キャリブレーションをスキップ"
-        },
-        "linearRaw": "Linear RAW 処理",
-        "linearRawDesc": "一部のDNGファイルで発生する色かぶりやピンク色の色味を修正します。",
         "title": "画像の事前処理",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2672,6 +2665,7 @@
       "importFailed": "LUTのインポートに失敗しました",
       "intensity": "適用度",
       "label": "LUT",
+      "cameraLut": "Log 素材を変換します。「カメラ Log」で選択してください。",
       "removeLut": "LUTを削除",
       "select": "選択",
       "selectLutFile": "LUTファイルを選択",
@@ -3068,6 +3062,8 @@
       "matteNoSource": "上のトラックに何もありません。",
       "frameInterpolation": "フレーム補間",
       "cameraLogDetected": "{{name}} (検出)",
+      "mixed": "混在",
+      "detachMuted": "オーディオを分離するには、クリップのミュートを解除してください。",
       "cornerPin": "コーナーピン",
       "views": {
         "video": "ビデオ",
@@ -3343,7 +3339,8 @@
       "dragIn": "ドラッグしてイン点を移動",
       "dragOut": "ドラッグしてアウト点を移動",
       "collapse": "タイムラインを折りたたむ",
-      "expand": "タイムラインを展開"
+      "expand": "タイムラインを展開",
+      "portraitLayout": "縦向きレイアウト"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3593,17 @@
       "settings": "プロジェクト設定",
       "tracks": "トラックを編集",
       "project": "プロジェクトを編集"
+    },
+    "thumbnail": {
+      "title": "サムネイル",
+      "source": "ソース",
+      "firstClip": "最初のクリップ",
+      "frame": "キャプチャしたフレーム",
+      "fromFrame": "フレームをサムネイルに使用",
+      "chooseImage": "画像を選択…",
+      "reset": "サムネイルをリセット",
+      "failed": "サムネイルを設定できませんでした。",
+      "imageFiles": "画像"
     }
   }
 }

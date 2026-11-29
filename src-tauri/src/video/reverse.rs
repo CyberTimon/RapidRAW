@@ -100,6 +100,7 @@ fn read_segment(
         keyframes_only: false,
         low_delay: false,
         device_scale: None,
+        gpu_orients: false,
     })?;
     let mut segment = Segment::default();
     let mut buffer = Vec::new();

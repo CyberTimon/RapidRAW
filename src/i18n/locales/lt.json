@@ -425,6 +425,7 @@
       "denoise_many": "Triukšmo slopinimas",
       "denoise_other": "Triukšmo slopinimas",
       "duplicateImage": "Dubliuoti nuotrauką",
+      "duplicateProject": "Dubliuoti projektą",
       "enable": "Įjungti",
       "exportImage_one": "Eksportuoti {{count}} nuotrauką",
       "exportImage_few": "Eksportuoti {{count}} nuotraukas",
@@ -2584,14 +2585,6 @@
         "highlightRecoveryDesc": "Valdo, kiek detalių atkuriama iš persišvietusių RAW sričių. Didesnės reikšmės atkuria daugiau, bet gali sukelti violetinius artefaktus.",
         "hotPixels": "Karštų pikselių šalinimas",
         "hotPixelsDesc": "Pataiso karštus, užstrigusius ir negyvus jutiklio pikselius RAW failuose. Keičiami tik pavieniai pikseliai, todėl žvaigždės išlieka.",
-        "linearOptions": {
-          "auto": "Automatinis",
-          "gamma": "Taikyti Gamą",
-          "gamma_skip_calib": "Taikyti Gamą ir praleisti kalibravimą",
-          "skip_calib": "Praleisti kalibravimą"
-        },
-        "linearRaw": "Tiesinis RAW apdorojimas (Linear RAW)",
-        "linearRawDesc": "Ištaiso spalvinius nukrypimus ar rausvą atspalvį kai kuriuose DNG failuose.",
         "title": "Nuotraukos pirminis apdorojimas",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2816,6 +2809,7 @@
       "importFailed": "Nepavyko importuoti LUT",
       "intensity": "Intensyvumas",
       "label": "LUT",
+      "cameraLut": "Konvertuoja log medžiagą. Pasirinkite ją skiltyje „Kameros Log“.",
       "removeLut": "Pašalinti LUT",
       "select": "Pasirinkti",
       "selectLutFile": "Pasirinkite LUT failą",
@@ -3228,6 +3222,8 @@
       "matteNoSource": "Takelyje virš jo nieko nėra.",
       "frameInterpolation": "Kadrų interpoliacija",
       "cameraLogDetected": "{{name}} (aptikta)",
+      "mixed": "Įvairūs",
+      "detachMuted": "Įjunkite klipo garsą, kad galėtumėte atskirti garsą.",
       "cornerPin": "Kampų prisegimas",
       "views": {
         "video": "Vaizdas",
@@ -3509,7 +3505,8 @@
       "dragIn": "Vilkite, kad perkeltumėte įėjimo tašką",
       "dragOut": "Vilkite, kad perkeltumėte išėjimo tašką",
       "collapse": "Suskleisti laiko juostą",
-      "expand": "Išskleisti laiko juostą"
+      "expand": "Išskleisti laiko juostą",
+      "portraitLayout": "Vertikalus išdėstymas"
     },
     "titles": {
       "presets": {
@@ -3784,6 +3781,17 @@
       "settings": "Projekto nustatymai",
       "tracks": "Redaguoti takelius",
       "project": "Redaguoti projektą"
+    },
+    "thumbnail": {
+      "title": "Miniatiūra",
+      "source": "Šaltinis",
+      "firstClip": "Pirmasis klipas",
+      "frame": "Užfiksuotas kadras",
+      "fromFrame": "Naudoti kadrą kaip miniatiūrą",
+      "chooseImage": "Pasirinkti vaizdą…",
+      "reset": "Atkurti miniatiūrą",
+      "failed": "Nepavyko nustatyti miniatiūros.",
+      "imageFiles": "Vaizdai"
     }
   }
 }

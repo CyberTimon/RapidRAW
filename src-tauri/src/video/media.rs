@@ -111,6 +111,7 @@ impl GrayVideo {
                 size: (size.0 * overscan, size.1 * overscan),
                 format,
                 finish: None,
+                gpu_resizes: false,
             });
         if super::craw::is_craw(path) {
             let frames = super::craw::Reader::open(
@@ -143,6 +144,7 @@ impl GrayVideo {
                 keyframes_only: false,
                 low_delay: false,
                 device_scale,
+                gpu_orients: false,
             },
             None,
         )?;

@@ -828,6 +828,7 @@ pub fn run() {
             video::project_files::video_recent_projects,
             video::project_files::video_remove_recent_project,
             video::project_files::video_new_project_path,
+            video::project_files::video_project_thumbnail_path,
             video::project_files::video_rename_project,
             video::revisions::video_set_project,
             video::playback::video_play,

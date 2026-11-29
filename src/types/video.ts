@@ -46,6 +46,7 @@ export interface MediaRef {
   path: string;
   kind: MediaKind;
   log?: CameraLog | null;
+  lut?: string | null;
   name?: string;
   timelapse?: TimelapseSource;
   range?: TimeRange;
@@ -392,6 +393,7 @@ export interface VideoProject {
   modified: number;
   sequences?: Record<string, Sequence>;
   open?: Array<string>;
+  thumbnail?: ProjectThumbnail | null;
 }
 
 export interface Sequence {
@@ -433,6 +435,12 @@ export interface ClipSettings {
   in: number;
   out: number | null;
   muted: boolean;
+  thumbnail?: number | null;
+}
+
+export interface ProjectThumbnail {
+  path: string;
+  frame: boolean;
 }
 
 export type VideoCodec = 'h264' | 'hevc' | 'av1' | 'proRes' | 'vp9';

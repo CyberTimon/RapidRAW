@@ -414,6 +414,7 @@
       "denoise_many": "Débruiter",
       "denoise_other": "Débruiter",
       "duplicateImage": "Dupliquer l'image",
+      "duplicateProject": "Dupliquer le projet",
       "enable": "Activer",
       "exportImage_one": "Exporter l'image",
       "exportImage_many": "Exporter {{count}} images",
@@ -2513,14 +2514,6 @@
         "highlightRecoveryDesc": "Contrôle la quantité de détails récupérés des hautes lumières écrêtées dans les fichiers RAW. Des valeurs plus élevées récupèrent plus de détails mais peuvent introduire des artefacts violets.",
         "hotPixels": "Suppression des pixels chauds",
         "hotPixelsDesc": "Corrige les pixels chauds, bloqués et morts du capteur dans les fichiers RAW. Seuls les pixels isolés sont remplacés, les étoiles sont donc préservées.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Appliquer un Gamma",
-          "gamma_skip_calib": "Appliquer un Gamma & Ignorer le calibrage",
-          "skip_calib": "Ignorer le calibrage"
-        },
-        "linearRaw": "Traitement RAW linéaire",
-        "linearRawDesc": "Corrige les dominantes de couleur ou une teinte rose dans certains fichiers DNG.",
         "title": "Prétraitement de l'image",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2744,6 +2737,7 @@
       "importFailed": "Échec de l'importation des LUT",
       "intensity": "Intensité",
       "label": "LUT",
+      "cameraLut": "Convertit les images log. À choisir dans « Log caméra ».",
       "removeLut": "Supprimer la LUT",
       "select": "Sélectionner",
       "selectLutFile": "Sélectionner un fichier LUT",
@@ -3148,6 +3142,8 @@
       "matteNoSource": "Rien sur la piste au-dessus.",
       "frameInterpolation": "Interpolation d'images",
       "cameraLogDetected": "{{name}} (détecté)",
+      "mixed": "Mixte",
+      "detachMuted": "Rétablissez le son du clip pour détacher son audio.",
       "cornerPin": "Épinglage des coins",
       "views": {
         "video": "Vidéo",
@@ -3426,7 +3422,8 @@
       "dragIn": "Faites glisser pour déplacer le point d'entrée",
       "dragOut": "Faites glisser pour déplacer le point de sortie",
       "collapse": "Réduire la timeline",
-      "expand": "Développer la timeline"
+      "expand": "Développer la timeline",
+      "portraitLayout": "Disposition portrait"
     },
     "titles": {
       "presets": {
@@ -3690,6 +3687,17 @@
       "settings": "Paramètres du projet",
       "tracks": "Modifier les pistes",
       "project": "Modifier le projet"
+    },
+    "thumbnail": {
+      "title": "Miniature",
+      "source": "Source",
+      "firstClip": "Premier clip",
+      "frame": "Image capturée",
+      "fromFrame": "Utiliser l’image comme miniature",
+      "chooseImage": "Choisir une image…",
+      "reset": "Réinitialiser la miniature",
+      "failed": "Impossible de définir la miniature.",
+      "imageFiles": "Images"
     }
   }
 }

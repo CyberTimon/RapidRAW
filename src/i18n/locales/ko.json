@@ -403,6 +403,7 @@
       "denoise_one": "노이즈 제거",
       "denoise_other": "노이즈 제거",
       "duplicateImage": "이미지 복제",
+      "duplicateProject": "프로젝트 복제",
       "enable": "사용",
       "exportImage_one": "이미지 내보내기",
       "exportImage_other": "이미지 {{count}}개 내보내기",
@@ -2442,14 +2443,6 @@
         "highlightRecoveryDesc": "RAW 파일에서 클리핑된 하이라이트로부터 얼마나 많은 디테일을 복구할지 제어합니다. 값이 높을수록 더 많은 디테일을 복구하지만 보라색 아티팩트가 생길 수 있습니다.",
         "hotPixels": "핫 픽셀 제거",
         "hotPixelsDesc": "RAW 파일에서 센서의 핫 픽셀, 고정 픽셀, 데드 픽셀을 복구합니다. 고립된 픽셀만 교체하므로 별은 유지됩니다.",
-        "linearOptions": {
-          "auto": "자동",
-          "gamma": "감마 적용",
-          "gamma_skip_calib": "감마 적용 및 보정 건너뛰기",
-          "skip_calib": "보정 건너뛰기"
-        },
-        "linearRaw": "선형 RAW 처리",
-        "linearRawDesc": "일부 DNG 파일의 색상 변조나 분홍빛을 수정합니다.",
         "title": "이미지 전처리",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2672,6 +2665,7 @@
       "importFailed": "LUT 가져오기 실패",
       "intensity": "강도",
       "label": "LUT",
+      "cameraLut": "Log 영상을 변환합니다. \"카메라 Log\"에서 선택하세요.",
       "removeLut": "LUT 제거",
       "select": "선택",
       "selectLutFile": "LUT 파일 선택",
@@ -3068,6 +3062,8 @@
       "matteNoSource": "위 트랙에 아무것도 없습니다.",
       "frameInterpolation": "프레임 보간",
       "cameraLogDetected": "{{name}} (감지됨)",
+      "mixed": "혼합",
+      "detachMuted": "오디오를 분리하려면 클립의 음소거를 해제하세요.",
       "cornerPin": "코너 핀",
       "views": {
         "video": "비디오",
@@ -3343,7 +3339,8 @@
       "dragIn": "드래그하여 시작 지점 이동",
       "dragOut": "드래그하여 끝 지점 이동",
       "collapse": "타임라인 접기",
-      "expand": "타임라인 펼치기"
+      "expand": "타임라인 펼치기",
+      "portraitLayout": "세로 레이아웃"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3593,17 @@
       "settings": "프로젝트 설정",
       "tracks": "트랙 편집",
       "project": "프로젝트 편집"
+    },
+    "thumbnail": {
+      "title": "썸네일",
+      "source": "소스",
+      "firstClip": "첫 번째 클립",
+      "frame": "캡처한 프레임",
+      "fromFrame": "프레임을 썸네일로 사용",
+      "chooseImage": "이미지 선택…",
+      "reset": "썸네일 재설정",
+      "failed": "썸네일을 설정할 수 없습니다.",
+      "imageFiles": "이미지"
     }
   }
 }

@@ -252,6 +252,13 @@ fn is_sync_unsupported(e: &std::io::Error) -> bool {
     matches!(e.raw_os_error(), Some(code) if code == libc::ENOTSUP || code == libc::EOPNOTSUPP)
 }
 
+fn copy_entry(app_handle: &AppHandle, source: &Path, dest: &Path) -> Result<(), String> {
+    if is_video_project_file(source) {
+        return crate::video::project_files::copy_project(app_handle, source, dest);
+    }
+    fs::copy(source, dest).map(drop).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn duplicate_file(
     path: String,
@@ -290,7 +297,7 @@ pub fn duplicate_file(
         counter += 1;
     }
 
-    fs::copy(&source_path, &dest_path).map_err(|e| e.to_string())?;
+    copy_entry(&app_handle, &source_path, &dest_path)?;
 
     if source_sidecar_path.exists()
         && !is_video_project_file(&source_path)
@@ -450,7 +457,7 @@ pub async fn copy_files(
     }
 
     for (source, dest) in operations_to_perform {
-        fs::copy(&source, &dest)
+        copy_entry(&app_handle, &source, &dest)
             .map_err(|e| format!("Copy failed for {}: {}", source.display(), e))?;
     }
 
