@@ -414,6 +414,7 @@
       "denoise_many": "Riduci Rumore",
       "denoise_other": "Riduci Rumore",
       "duplicateImage": "Duplica Immagine",
+      "duplicateProject": "Duplica Progetto",
       "enable": "Attiva",
       "exportImage_one": "Esporta Immagine",
       "exportImage_many": "Esporta {{count}} Immagini",

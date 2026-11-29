@@ -403,6 +403,7 @@
       "denoise_one": "Entrauschen",
       "denoise_other": "Entrauschen",
       "duplicateImage": "Bild duplizieren",
+      "duplicateProject": "Projekt duplizieren",
       "enable": "Aktivieren",
       "exportImage_one": "Bild exportieren",
       "exportImage_other": "{{count}} Bilder exportieren",

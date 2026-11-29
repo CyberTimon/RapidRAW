@@ -403,6 +403,7 @@
       "denoise_one": "Ruis verwijderen",
       "denoise_other": "Ruis verwijderen",
       "duplicateImage": "Afbeelding dupliceren",
+      "duplicateProject": "Project dupliceren",
       "enable": "Inschakelen",
       "exportImage_one": "Afbeelding exporteren",
       "exportImage_other": "{{count}} afbeeldingen exporteren",

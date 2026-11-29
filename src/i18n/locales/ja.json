@@ -403,6 +403,7 @@
       "denoise_one": "ノイズ低減",
       "denoise_other": "ノイズ低減",
       "duplicateImage": "画像を複製",
+      "duplicateProject": "プロジェクトを複製",
       "enable": "有効にする",
       "exportImage_one": "画像を書き出し",
       "exportImage_other": "{{count}} 枚の画像を書き出し",

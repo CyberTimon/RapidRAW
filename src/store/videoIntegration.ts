@@ -68,6 +68,7 @@ export {
   createEmptyVideoProject,
   editorFramePending,
   folderOf,
+  followProjectCopy,
   followProjectDelete,
   followProjectMove,
   followProjectRename,

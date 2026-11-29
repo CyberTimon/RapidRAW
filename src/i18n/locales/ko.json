@@ -403,6 +403,7 @@
       "denoise_one": "노이즈 제거",
       "denoise_other": "노이즈 제거",
       "duplicateImage": "이미지 복제",
+      "duplicateProject": "프로젝트 복제",
       "enable": "사용",
       "exportImage_one": "이미지 내보내기",
       "exportImage_other": "이미지 {{count}}개 내보내기",

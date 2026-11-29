@@ -414,6 +414,7 @@
       "denoise_many": "Débruiter",
       "denoise_other": "Débruiter",
       "duplicateImage": "Dupliquer l'image",
+      "duplicateProject": "Dupliquer le projet",
       "enable": "Activer",
       "exportImage_one": "Exporter l'image",
       "exportImage_many": "Exporter {{count}} images",

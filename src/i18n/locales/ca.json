@@ -414,6 +414,7 @@
       "denoise_many": "Reduir soroll",
       "denoise_other": "Reduir soroll",
       "duplicateImage": "Duplicar imatge",
+      "duplicateProject": "Duplicar projecte",
       "enable": "Activar",
       "exportImage_one": "Exportar imatge",
       "exportImage_many": "Exportar {{count}} imatges",

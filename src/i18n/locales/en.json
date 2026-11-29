@@ -403,6 +403,7 @@
       "denoise_one": "Denoise",
       "denoise_other": "Denoise",
       "duplicateImage": "Duplicate Image",
+      "duplicateProject": "Duplicate Project",
       "enable": "Enable",
       "exportImage_one": "Export Image",
       "exportImage_other": "Export {{count}} Images",

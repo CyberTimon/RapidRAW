@@ -32,6 +32,7 @@ import type { WhiteBalance } from '../utils/whiteBalance';
 import { adjustmentsFromMetadata } from '../utils/developDefaults';
 import {
   allItems,
+  allTimelines,
   clipSettingsOf,
   createAudioItem,
   createClipItem,
@@ -46,6 +47,7 @@ import {
   mediaDurationTicks,
   mediaKindOf,
   mediaOf,
+  mediaPathOf,
   normalizeProject,
   sequenceDuration,
   settingsFor,
@@ -1114,7 +1116,11 @@ const startProject = async (session: ProjectSession, opened: VideoProject, curre
   const originals = await linkImmich(opened.media, true);
   const project = withOriginals(opened, originals);
   const downloading = new Set([...originals.values()].filter((original) => original.missing).map(({ path }) => path));
-  await ensureMedia(project.media.map((media) => media.path).filter((path) => !downloading.has(path)));
+  const placed = new Set(
+    allTimelines(project).flatMap((timeline) => allItems(timeline).map((item) => mediaPathOf(project, item))),
+  );
+  const paths = project.media.map((media) => media.path).filter((path) => !downloading.has(path));
+  await ensureMedia(paths.filter((path) => placed.has(path)));
   if (!current()) return;
   resetSessionState(session, tidy({ ...project, name: fileStem(session.path) }));
   handOffEditor();
@@ -1272,9 +1278,18 @@ export const followProjectRename = (paths: Array<string>, rename: () => Promise<
 export const followProjectMove = (paths: Array<string>, move: () => Promise<Record<string, string>>) =>
   followProjectPath(paths, move, (moved, index) => moved[paths[index]]);
 
-export const followProjectDelete = async (paths: Array<string>, remove: () => Promise<unknown>) => {
+const isOpenWithin = (paths: Array<string>) => {
   const { session } = getVideo();
-  if (session?.kind === 'project' && paths.some((path) => isWithin(session.path, path))) {
+  return session?.kind === 'project' && paths.some((path) => isWithin(session.path, path));
+};
+
+export const followProjectCopy = async <T>(paths: Array<string>, copy: () => Promise<T>) => {
+  if (isOpenWithin(paths)) await saveProject.flush();
+  return copy();
+};
+
+export const followProjectDelete = async (paths: Array<string>, remove: () => Promise<unknown>) => {
+  if (isOpenWithin(paths)) {
     await saveProject.flush();
     saveProject.cancel();
     closeVideoSession();

@@ -425,6 +425,7 @@
       "denoise_many": "Triukšmo slopinimas",
       "denoise_other": "Triukšmo slopinimas",
       "duplicateImage": "Dubliuoti nuotrauką",
+      "duplicateProject": "Dubliuoti projektą",
       "enable": "Įjungti",
       "exportImage_one": "Eksportuoti {{count}} nuotrauką",
       "exportImage_few": "Eksportuoti {{count}} nuotraukas",

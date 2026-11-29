@@ -1,6 +1,6 @@
 use crate::adjustments::capture_sharpening::Capture;
 use crate::decode::as_shot::AsShot;
-use crate::decode::demosaic::{Mosaic, black_levels};
+use crate::decode::demosaic::{Mosaic, black_levels, mosaic_domain};
 use crate::decode::develop::{self, Camera, Finish};
 use crate::decode::hot_pixels::repair_hot_pixels;
 use crate::decode::white_balance::WhiteBalance;
@@ -281,18 +281,15 @@ pub fn develop_raw_image(
             camera: Some(camera.matrix),
         };
         let finish = finish(Some(camera));
-        let crop = |dim| {
-            default_crop(
+        let image = if fast_demosaic {
+            let (data, dim) = mosaic.bin();
+            check_cancel()?;
+            let crop = default_crop(
                 raw_image.crop_area,
                 raw_image.active_area,
                 raw_image.dim(),
                 dim,
-            )
-        };
-        let image = if fast_demosaic {
-            let (data, dim) = mosaic.bin();
-            check_cancel()?;
-            let crop = crop(dim);
+            );
             develop::finish_rgb(
                 &crop_rows(&data, dim.w, crop),
                 crop.d.w as u32,
@@ -300,13 +297,11 @@ pub fn develop_raw_image(
                 &finish,
             )
         } else {
-            let domain = mosaic.domain();
-            let crop = crop(domain.d);
-            let crop = Rect::new(
-                Point::new(domain.p.x + crop.p.x, domain.p.y + crop.p.y),
-                crop.d,
-            );
-            mosaic.develop(crop, &finish, check_cancel)?
+            mosaic.develop(
+                mosaic_crop(&raw_image, mosaic.domain()),
+                &finish,
+                check_cancel,
+            )?
         };
         return Ok((DynamicImage::ImageRgb32F(image), capture));
     }
@@ -451,6 +446,39 @@ fn crop_rows(data: &[[f32; 3]], stride: usize, crop: Rect) -> Cow<'_, [[f32; 3]]
         rows.par_chunks_exact(stride)
             .flat_map_iter(|row| row[crop.p.x..crop.p.x + crop.d.w].iter().copied())
             .collect(),
+    )
+}
+
+fn mosaic_crop(raw_image: &RawImage, domain: Rect) -> Rect {
+    let crop = default_crop(
+        raw_image.crop_area,
+        raw_image.active_area,
+        raw_image.dim(),
+        domain.d,
+    );
+    Rect::new(
+        Point::new(domain.p.x + crop.p.x, domain.p.y + crop.p.y),
+        crop.d,
+    )
+}
+
+pub fn developed_dimensions(file_bytes: &[u8]) -> Option<(u32, u32)> {
+    let source = RawSource::new_from_slice(file_bytes);
+    let decoder = rawler::get_decoder(&source).ok()?;
+    let raw_image = decoder
+        .raw_image(&source, &RawDecodeParams::default(), true)
+        .ok()?;
+    let crop = match raw_image.photometric {
+        RawPhotometricInterpretation::Cfa(_) => mosaic_crop(&raw_image, mosaic_domain(&raw_image)?),
+        _ => linear_crop(&raw_image),
+    };
+    let (width, height) = (crop.d.w as u32, crop.d.h as u32);
+    Some(
+        if develop::swaps_axes(metadata_orientation(decoder.as_ref(), &source).ok()?) {
+            (height, width)
+        } else {
+            (width, height)
+        },
     )
 }
 

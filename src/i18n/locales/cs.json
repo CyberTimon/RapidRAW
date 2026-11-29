@@ -425,6 +425,7 @@
       "denoise_many": "Odšumit",
       "denoise_other": "Odšumit",
       "duplicateImage": "Duplikovat snímek",
+      "duplicateProject": "Duplikovat projekt",
       "enable": "Zapnout",
       "exportImage_one": "Exportovat snímek",
       "exportImage_few": "Exportovat {{count}} snímky",

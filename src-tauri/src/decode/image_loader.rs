@@ -555,6 +555,36 @@ fn exif_orientation(exif: Option<&exif::Exif>) -> Option<Orientation> {
     .and_then(|orientation| Orientation::from_u16(orientation as u16))
 }
 
+pub fn still_dimensions(source_path: &Path, settings: &AppSettings) -> Option<(u32, u32)> {
+    if crate::library::file_ops::is_cloud_placeholder(source_path) {
+        return None;
+    }
+    let bytes = read_file_mapped(source_path).ok()?;
+    if is_raw_file(source_path) {
+        if settings.use_apple_raw9.unwrap_or(false) {
+            return None;
+        }
+        return panic::catch_unwind(|| crate::decode::raw_processing::developed_dimensions(&bytes))
+            .ok()
+            .flatten();
+    }
+    if crate::decode::avif::is_avif(&bytes) || crate::decode::heic::is_heif(&bytes) {
+        return None;
+    }
+    let mut reader = ImageReader::new(Cursor::new(&bytes[..]))
+        .with_guessed_format()
+        .ok()?;
+    reader.no_limits();
+    let (width, height) = reader.into_dimensions().ok()?;
+    let exif = ExifReader::new()
+        .read_from_container(&mut Cursor::new(&bytes[..]))
+        .ok();
+    Some(match exif_orientation(exif.as_ref()) {
+        Some(orientation) if crate::decode::develop::swaps_axes(orientation) => (height, width),
+        _ => (width, height),
+    })
+}
+
 fn source_profile(icc: Option<Vec<u8>>, exif: Option<&exif::Exif>) -> Option<ColorProfile> {
     match icc {
         Some(icc) => ColorProfile::new_from_slice(&icc).ok(),

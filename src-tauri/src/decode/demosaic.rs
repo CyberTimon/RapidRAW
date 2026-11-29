@@ -262,6 +262,10 @@ fn with_kernels<T>(device: &Arc<wgpu::Device>, f: impl FnOnce(&Kernels) -> Resul
     f(kernels.as_ref().map_err(|e| anyhow!("{}", e))?)
 }
 
+pub(crate) fn mosaic_domain(raw_image: &RawImage) -> Option<Rect> {
+    active_domain(raw_image, 64)
+}
+
 pub(crate) fn active_domain(raw_image: &RawImage, min_size: usize) -> Option<Rect> {
     let domain = raw_image
         .active_area
@@ -338,7 +342,7 @@ impl<'a> Mosaic<'a> {
             Pattern::XTrans => return None,
         };
 
-        let domain = active_domain(raw_image, 64)?;
+        let domain = mosaic_domain(raw_image)?;
         let black = black_levels(raw_image)?;
         let white = white_level(raw_image);
 

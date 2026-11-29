@@ -425,6 +425,7 @@
       "denoise_many": "Odszumianie",
       "denoise_other": "Odszumianie",
       "duplicateImage": "Duplikuj obraz",
+      "duplicateProject": "Duplikuj projekt",
       "enable": "Włącz",
       "exportImage_one": "Eksportuj obraz",
       "exportImage_few": "Eksportuj {{count}} obrazy",

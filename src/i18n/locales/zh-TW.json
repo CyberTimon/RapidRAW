@@ -403,6 +403,7 @@
       "denoise_one": "降噪",
       "denoise_other": "降噪",
       "duplicateImage": "複製影像",
+      "duplicateProject": "複製專案",
       "enable": "啟用",
       "exportImage_one": "匯出影像",
       "exportImage_other": "匯出 {{count}} 張影像",

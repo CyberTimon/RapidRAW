@@ -403,6 +403,7 @@
       "denoise_one": "Reducera brus",
       "denoise_other": "Reducera brus",
       "duplicateImage": "Duplicera bild",
+      "duplicateProject": "Duplicera projekt",
       "enable": "Aktivera",
       "exportImage_one": "Exportera bild",
       "exportImage_other": "Exportera {{count}} bilder",

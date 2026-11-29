@@ -425,6 +425,7 @@
       "denoise_many": "Шумоподавление",
       "denoise_other": "Шумоподавление",
       "duplicateImage": "Дублировать изображение",
+      "duplicateProject": "Дублировать проект",
       "enable": "Включить",
       "exportImage_one": "Экспортировать {{count}} изображение",
       "exportImage_few": "Экспортировать {{count}} изображений",

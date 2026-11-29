@@ -193,7 +193,7 @@ fn orientation_code(orientation: Orientation) -> u32 {
     }
 }
 
-fn swaps_axes(orientation: Orientation) -> bool {
+pub(crate) fn swaps_axes(orientation: Orientation) -> bool {
     matches!(
         orientation,
         Orientation::Transpose
