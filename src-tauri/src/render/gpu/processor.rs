@@ -1134,14 +1134,17 @@ impl GpuProcessor {
             return Ok(None);
         }
 
-        let key = request.mask_cache_key.map(|mask_key| {
-            crate::effects::motion_blur::cache_key(
-                input.id,
-                mask_key,
-                motion.depth.as_deref(),
-                &motion.blurs,
-            )
-        });
+        let key = request
+            .mask_cache_key
+            .filter(|_| !input.footage)
+            .map(|mask_key| {
+                crate::effects::motion_blur::cache_key(
+                    input.id,
+                    mask_key,
+                    motion.depth.as_deref(),
+                    &motion.blurs,
+                )
+            });
         if let Some((_, blurred)) = key.and_then(|key| cache.iter().find(|(k, _)| *k == key)) {
             return Ok(Some(Arc::clone(blurred)));
         }
@@ -1244,6 +1247,7 @@ impl GpuProcessor {
         };
         let key = request
             .mask_cache_key
+            .filter(|_| !input.footage)
             .map(|mask_key| pixelation.cache_key(input.id, mask_key));
         let mut cache = self
             .pixelate_cache
