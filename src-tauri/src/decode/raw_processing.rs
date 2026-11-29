@@ -252,6 +252,7 @@ pub fn develop_raw_image(
     linear_mode: String,
     denoise: f32,
     remove_hot_pixels: bool,
+    apply_dng_gain_maps: bool,
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
 ) -> Result<(DynamicImage, Capture)> {
     let check_cancel = || -> Result<()> {
@@ -279,6 +280,10 @@ pub fn develop_raw_image(
 
     let is_linear_format = is_linear_raw_format(&raw_image);
     let is_floating_point = matches!(raw_image.data, RawImageData::Float(_));
+
+    check_cancel()?;
+    let gain_corrected = apply_dng_gain_maps
+        && crate::decode::gain_map::apply(decoder.as_ref(), &mut raw_image).is_some();
 
     let (apply_ungamma, apply_calibration) = match linear_mode.as_str() {
         "gamma" => (true, true),
@@ -318,7 +323,7 @@ pub fn develop_raw_image(
     };
 
     if let (Some(wb), Some(camera_to_working)) = (cfa_balance, &camera_to_working)
-        && let Some(mosaic) = Mosaic::new(&raw_image, wb)
+        && let Some(mosaic) = Mosaic::new(&raw_image, wb, gain_corrected)
     {
         check_cancel()?;
         let camera = camera_to_working.camera(wb, clamp_limit);

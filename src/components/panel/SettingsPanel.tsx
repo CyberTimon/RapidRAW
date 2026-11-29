@@ -732,6 +732,7 @@ export default function SettingsPanel({
     captureSharpening: appSettings?.captureSharpening ?? 100,
     applyPreprocessingToNonRaws: appSettings?.applyPreprocessingToNonRaws ?? false,
     useAppleRaw9: appSettings?.useAppleRaw9 ?? false,
+    applyDngGainMaps: appSettings?.applyDngGainMaps ?? true,
     removeHotPixels: appSettings?.removeHotPixels ?? true,
   });
   const [restartRequired, setRestartRequired] = useState(false);
@@ -876,6 +877,7 @@ export default function SettingsPanel({
       captureSharpening: appSettings?.captureSharpening ?? 100,
       applyPreprocessingToNonRaws: appSettings?.applyPreprocessingToNonRaws ?? false,
       useAppleRaw9: appSettings?.useAppleRaw9 ?? false,
+      applyDngGainMaps: appSettings?.applyDngGainMaps ?? true,
       removeHotPixels: appSettings?.removeHotPixels ?? true,
     });
     setRestartRequired(false);
@@ -903,7 +905,8 @@ export default function SettingsPanel({
         key === 'captureSharpening' ||
         key === 'applyPreprocessingToNonRaws' ||
         key === 'useAppleRaw9' ||
-        key === 'removeHotPixels'
+        key === 'removeHotPixels' ||
+        key === 'applyDngGainMaps'
       ) {
         await invoke('clear_image_caches');
       }
@@ -2306,6 +2309,18 @@ export default function SettingsPanel({
                           checked={processingSettings.removeHotPixels}
                           id="hot-pixels-toggle"
                           onChange={(checked) => handleProcessingSettingChange('removeHotPixels', checked)}
+                        />
+                      </SettingItem>
+
+                      <SettingItem
+                        inline
+                        label={t('settings.processing.preprocessing.dngGainMaps')}
+                        description={t('settings.processing.preprocessing.dngGainMapsDesc')}
+                      >
+                        <Switch
+                          checked={processingSettings.applyDngGainMaps}
+                          id="dng-gain-maps-toggle"
+                          onChange={(checked) => handleProcessingSettingChange('applyDngGainMaps', checked)}
                         />
                       </SettingItem>
 

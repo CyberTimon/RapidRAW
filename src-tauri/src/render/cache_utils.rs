@@ -501,6 +501,7 @@ type DecodeSettings<'a> = (
     Option<bool>,
     Option<bool>,
     Option<bool>,
+    bool,
 );
 
 fn decode_settings(settings: &AppSettings) -> DecodeSettings<'_> {
@@ -512,6 +513,7 @@ fn decode_settings(settings: &AppSettings) -> DecodeSettings<'_> {
         settings.apply_preprocessing_to_non_raws,
         settings.use_apple_raw9,
         settings.remove_hot_pixels,
+        settings.apply_dng_gain_maps.unwrap_or(true),
     )
 }
 

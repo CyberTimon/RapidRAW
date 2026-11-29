@@ -142,6 +142,7 @@ export interface AppSettings {
   displayEditIcon?: boolean;
   linearRawMode?: string;
   removeHotPixels?: boolean;
+  applyDngGainMaps?: boolean;
   enableXmpSync?: boolean;
   createXmpIfMissing?: boolean;
   isWaveformVisible?: boolean;

@@ -180,6 +180,7 @@ fn decode_base_image(
         .clamp(0.0, 1.0);
     let apply_to_non_raws = settings.apply_preprocessing_to_non_raws.unwrap_or(false);
     let remove_hot_pixels = settings.remove_hot_pixels.unwrap_or(true);
+    let apply_dng_gain_maps = settings.apply_dng_gain_maps.unwrap_or(true);
 
     if is_video_file(path_for_ext_check) {
         return crate::video::poster_frame(Path::new(path_for_ext_check))
@@ -231,6 +232,7 @@ fn decode_base_image(
                 linear_mode,
                 color_nr_amount,
                 remove_hot_pixels,
+                apply_dng_gain_maps,
                 cancel_token,
             )
         }) {

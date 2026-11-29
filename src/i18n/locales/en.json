@@ -2442,6 +2442,8 @@
         "highlightRecoveryDesc": "Controls how much detail is recovered from clipped highlights in RAW files. Higher values recover more detail but can introduce purple artefacts.",
         "hotPixels": "Hot Pixel Removal",
         "hotPixelsDesc": "Repairs hot, stuck and dead sensor pixels in RAW files. Only isolated pixels are replaced, so stars are kept.",
+        "dngGainMaps": "Embedded DNG gain maps",
+        "dngGainMapsDesc": "Correct lens shading using gain maps embedded in Bayer DNGs developed by RapidRAW.",
         "linearOptions": {
           "auto": "Auto",
           "gamma": "Apply Gamma",
