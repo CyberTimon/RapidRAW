@@ -691,13 +691,12 @@ impl BaseCache {
     pub fn clear_for_source(&self, source: &str) -> Result<(), String> {
         self.state().entries.retain(|e| e.source != source);
         for path in self.files() {
-            if let Ok(file) = File::open(&path) {
-                if let Some(header) = self.read_header(&mut BufReader::new(file)) {
-                    if header.source == source {
-                        fs::remove_file(&path)
-                            .map_err(|e| format!("Failed to remove {}: {}", path.display(), e))?;
-                    }
-                }
+            if let Ok(file) = File::open(&path)
+                && let Some(header) = self.read_header(&mut BufReader::new(file))
+                && header.source == source
+            {
+                fs::remove_file(&path)
+                    .map_err(|e| format!("Failed to remove {}: {}", path.display(), e))?;
             }
         }
         self.state().epoch += 1;
