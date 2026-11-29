@@ -2314,6 +2314,8 @@
             "nind": "NIND (default)",
             "rawrefinery": "RawRefinery"
           },
+          "clearDenoiseCacheOnDisable": "Clear Denoise Cache on Disable",
+          "clearDenoiseCacheOnDisableDesc": "When you disable AI Denoise for an image, automatically remove the cached denoise result for that file.",
           "gpuAcceleration": "GPU Acceleration",
           "gpuAccelerationDesc": "Runs denoise, masks, depth maps and tagging on the graphics card. Turn it off if AI features crash or look wrong.",
           "title": "Built-in AI"

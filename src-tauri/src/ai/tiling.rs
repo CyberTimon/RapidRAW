@@ -228,19 +228,20 @@ pub fn run_ai_upscale(
 }
 
 const RAWREFINERY_CS: usize = 256;
-const RAWREFINERY_MARGIN: usize = 4;
-const RAWREFINERY_COND: f32 = 15.0;
+const RAWREFINERY_MARGIN: usize = 20;
+const RAWREFINERY_OVERLAP: usize = 28;
 
 const RAWREFINERY_TILE: TileParams = TileParams {
     cs: RAWREFINERY_CS,
     margin: RAWREFINERY_MARGIN,
-    overlap: 3,
+    overlap: RAWREFINERY_OVERLAP,
     output: "",
 };
 
 pub fn run_ai_denoise_rr(
     rgb_img: &Rgb32FImage,
     session: &Mutex<Session>,
+    cond_value: f32,
     on_progress: &dyn Fn(f32),
 ) -> Result<DynamicImage> {
     let (width, height) = (rgb_img.width() as usize, rgb_img.height() as usize);
@@ -261,7 +262,7 @@ pub fn run_ai_denoise_rr(
         let (sender, receiver) = std::sync::mpsc::sync_channel::<Result<Array4<f32>>>(1);
         let origins_ref = &origins;
         scope.spawn(move || {
-            let cond: Array2<f32> = Array2::from_elem((1, 1), RAWREFINERY_COND);
+            let cond: Array2<f32> = Array2::from_elem((1, 1), cond_value);
             for &(y0, x0) in origins_ref {
                 let tile = (|| -> Result<Array4<f32>> {
                     let crop = extract_tile_mirror(rgb_img, x0, y0, RAWREFINERY_CS);

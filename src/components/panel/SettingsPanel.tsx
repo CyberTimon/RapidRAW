@@ -1365,6 +1365,19 @@ export default function SettingsPanel({
                                     triggerClassName="bg-bg-primary"
                                   />
                                 </SettingItem>
+                                <SettingItem
+                                  inline
+                                  label={t('settings.processing.ai.cpu.clearDenoiseCacheOnDisable')}
+                                  description={t('settings.processing.ai.cpu.clearDenoiseCacheOnDisableDesc')}
+                                >
+                                  <Switch
+                                    checked={appSettings?.clearDenoiseCacheOnDisable ?? false}
+                                    id="clear-denoise-cache-on-disable-toggle"
+                                    onChange={(checked) =>
+                                      onSettingsChange({ ...appSettings, clearDenoiseCacheOnDisable: checked })
+                                    }
+                                  />
+                                </SettingItem>
                               </div>
                             )}
                           </motion.div>

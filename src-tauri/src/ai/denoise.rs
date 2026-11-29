@@ -6,14 +6,15 @@ use half::f16;
 use half::slice::HalfFloatSliceExt;
 use image::{DynamicImage, GenericImageView, Rgb32FImage, imageops};
 use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 const MODEL_TAG: &str = "nind-v7";
 const BM3D_TAG: &str = "bm3d-v4";
-const RAWREFINERY_TAG: &str = "rawrefinery-v1";
+const RAWREFINERY_TAG: &str = "rawrefinery-v2";
 const BM3D_INTENSITY: f32 = 0.15;
 
 static CACHE: BaseCache = BaseCache::new(
@@ -395,17 +396,152 @@ fn restore_low_frequencies(denoised: &mut Rgb32FImage, source: &Rgb32FImage) {
         });
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(crate = "serde")]
+struct ConditioningParams {
+    min_cond: f32,
+    max_cond: f32,
+    min_iso: f32,
+    max_iso: f32,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(crate = "serde")]
+struct DenoiseConfig {
+    conditioning_parameters: ConditioningParams,
+}
+
+fn get_conditioning_params() -> ConditioningParams {
+    load_or_default()
+}
+
+fn load_or_default() -> ConditioningParams {
+    let config_path = get_config_path();
+
+    // Try to read existing config
+    if config_path.exists() {
+        match std::fs::read_to_string(&config_path) {
+            Ok(content) => match serde_json::from_str::<DenoiseConfig>(&content) {
+                Ok(config) => return config.conditioning_parameters,
+                Err(e) => {
+                    log::warn!(
+                        "Failed to parse denoise config from {:?}: {}. Using defaults.",
+                        config_path,
+                        e
+                    );
+                }
+            },
+            Err(e) => {
+                log::warn!(
+                    "Failed to read denoise config from {:?}: {}. Using defaults.",
+                    config_path,
+                    e
+                );
+            }
+        }
+    }
+
+    // Use defaults
+    let params = default_params();
+
+    // Try to write defaults to file
+    write_default_config(&config_path, &params);
+
+    params
+}
+
+fn write_default_config(config_path: &PathBuf, params: &ConditioningParams) {
+    // Create parent directory if it doesn't exist
+    if let Some(parent) = config_path.parent()
+        && !parent.exists()
+        && let Err(_e) = std::fs::create_dir_all(parent)
+    {
+        return;
+    }
+
+    // Write default config to file
+    let config = DenoiseConfig {
+        conditioning_parameters: params.clone(),
+    };
+
+    match serde_json::to_string_pretty(&config) {
+        Ok(json_content) => {
+            if let Err(e) = std::fs::write(config_path, json_content) {
+                log::debug!(
+                    "Could not write default denoise config to {:?}: {}. Continuing without file.",
+                    config_path,
+                    e
+                );
+            } else {
+                log::debug!(
+                    "Created default denoise config at {:?}",
+                    config_path
+                );
+            }
+        }
+        Err(e) => {
+            log::debug!(
+                "Failed to serialize default denoise config: {}. Continuing without file.",
+                e
+            );
+        }
+    }
+}
+
+fn default_params() -> ConditioningParams {
+    ConditioningParams {
+        min_cond: 5.0,
+        max_cond: 15.0,
+        min_iso: 1600.0,
+        max_iso: 12800.0,
+    }
+}
+
+fn get_config_path() -> PathBuf {
+    if let Ok(exe_path) = std::env::current_exe()
+        && let Some(parent) = exe_path.parent()
+    {
+        return parent.join("resources/ai_denoise_config.json");
+    }
+
+    // Fallback: relative to current working directory
+    PathBuf::from("resources/ai_denoise_config.json")
+}
+
+fn rr_cond_value(path: &str) -> f32 {
+    let params = get_conditioning_params();
+
+    let iso = crate::library::file_ops::read_file_mapped(std::path::Path::new(path))
+        .ok()
+        .and_then(|bytes| {
+            crate::metadata::exif_processing::read_exposure_settings(path, &bytes)
+                .iso
+        })
+        .unwrap_or(0) as f32;
+
+    if iso <= params.min_iso {
+        params.min_cond
+    } else if iso >= params.max_iso {
+        params.max_cond
+    } else {
+        params.min_cond
+            + (params.max_cond - params.min_cond) * (iso - params.min_iso)
+                / (params.max_iso - params.min_iso)
+    }
+}
+
 fn run_denoiser(
     base: &DynamicImage,
     session: Option<&Session>,
     method: DenoiseMethod,
+    cond_value: f32,
     on_progress: &(dyn Fn(f32) + Sync),
 ) -> Result<Rgb32FImage, String> {
     let source = base.to_rgb32f();
     let mut output = match method {
         DenoiseMethod::RawRefinery => {
             let session = session.expect("RawRefinery always loads a session");
-            crate::ai::tiling::run_ai_denoise_rr(&source, session, on_progress)
+            crate::ai::tiling::run_ai_denoise_rr(&source, session, cond_value, on_progress)
                 .map_err(|e| e.to_string())?
                 .into_rgb32f()
         }
@@ -476,13 +612,14 @@ pub fn ensure_generated(
         return;
     };
     let session = load_session(app_handle.clone(), method);
+    let cond_value = rr_cond_value(&loaded_image.path);
     CACHE.spawn(
         app_handle,
         loaded_image,
         job,
         true,
         session,
-        move |session, base, progress| run_denoiser(base, session.as_ref(), method, progress),
+        move |session, base, progress| run_denoiser(base, session.as_ref(), method, cond_value, progress),
     );
 }
 
@@ -505,19 +642,26 @@ pub fn generate_for_base(
     method: DenoiseMethod,
 ) -> Result<bool, String> {
     let key = entry_key(&source_string(path), method.tag());
+    let cond_value = rr_cond_value(path);
     CACHE.generate_blocking(
         app_handle,
         path,
         base,
         key,
         load_session(app_handle.clone(), method),
-        move |session, base, progress| run_denoiser(base, session.as_ref(), method, progress),
+        move |session, base, progress| run_denoiser(base, session.as_ref(), method, cond_value, progress),
     )
 }
 
 #[tauri::command]
 pub fn clear_ai_denoise_cache() -> Result<(), String> {
     CACHE.clear()
+}
+
+#[tauri::command]
+pub fn clear_ai_denoise_cache_for_path(path: String) -> Result<(), String> {
+    let source = source_string(&path);
+    CACHE.clear_for_source(&source)
 }
 
 struct BilinearTap {
