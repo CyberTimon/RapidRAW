@@ -448,10 +448,8 @@ const ThumbnailComponent = ({
         <div className="flex items-end justify-between shrink-0">
           <Text
             variant={TextVariants.small}
-            className={clsx(
-              'truncate pr-2 transition-colors duration-300',
-              isAlways ? 'text-white' : isHover ? 'text-white group-hover:text-white' : 'text-white',
-            )}
+            color={isAlways ? TextColors.primary : TextColors.white}
+            className={clsx('truncate pr-2 transition-colors duration-300', isHover && 'group-hover:text-text-primary')}
           >
             {baseName}
           </Text>

@@ -93,8 +93,8 @@ export function ToolbarMenuItem({
         isSelected
           ? 'bg-accent'
           : isDimmed
-            ? 'opacity-50 hover:bg-bg-primary hover:opacity-100'
-            : 'hover:bg-bg-primary',
+            ? 'opacity-50 hover:bg-menu-hover hover:opacity-100'
+            : 'hover:bg-menu-hover',
       )}
       onClick={onClick}
       onKeyDown={onKeyDown}

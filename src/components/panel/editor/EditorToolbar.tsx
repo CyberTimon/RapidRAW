@@ -468,7 +468,7 @@ const EditorToolbar = memo(
 
             <div
               className={clsx(
-                'mt-2 w-full grow grid border-t border-text-secondary/10 pt-2 transition-opacity duration-200',
+                'mt-2 w-full grow grid border-t border-text-secondary/10 transition-opacity duration-200',
                 isExpanded ? 'opacity-100 delay-75' : 'opacity-0 hidden',
                 captureDate && 'cursor-pointer',
               )}

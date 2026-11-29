@@ -1394,7 +1394,7 @@ export const startNewProjectFrom = async (paths: Array<string>, project: VideoPr
 };
 
 export const projectMedia = (paths: Array<string>) => {
-  const usable = paths.filter(isMediaCandidate);
+  const usable = [...new Set(paths.map((path) => path.split('?vc=')[0]))].filter(isMediaCandidate);
   return usable.some((path) => !isAudioPath(path)) ? usable : [];
 };
 
