@@ -2798,7 +2798,6 @@
   "video": {
     "captions": {
       "add": "Añadir",
-      "backdrop": "Recuadro",
       "bold": "Negrita",
       "color": "Color",
       "delete": "Eliminar subtítulo",
@@ -2831,7 +2830,31 @@
       "replaceMessage_other": "Se reemplazarán los {{count}} subtítulos existentes.",
       "replace": "Reemplazar",
       "append": "Añadir",
-      "files": "Archivos de subtítulos"
+      "splitAtPlayhead": "Dividir en el cabezal",
+      "mergeSelected": "Combinar selección",
+      "deleteSelected": "Eliminar selección",
+      "selectAll": "Seleccionar todos los subtítulos",
+      "copyText": "Copiar texto",
+      "textCopied": "Texto de los subtítulos copiado.",
+      "copyFailed": "No se pudo copiar el texto de los subtítulos.",
+      "deleteAll": "Eliminar todos los subtítulos",
+      "deleteAllConfirm": "Eliminar todo",
+      "deleteAllMessage": "Se eliminarán todos los subtítulos.",
+      "speech": "Voz a texto",
+      "lengthLabel": "Longitud",
+      "length": {
+        "lines": "Dos líneas",
+        "line": "Una línea",
+        "short": "Corto"
+      },
+      "removeFillers": "Quitar muletillas",
+      "removeFillersHint": "Omite vacilaciones como «em», «ehm» o «mmm».",
+      "highlight": "Resaltar la palabra hablada",
+      "highlightColor": "Color de resaltado",
+      "highlightBold": "Resaltado en negrita",
+      "transcript": "Transcripción",
+      "followClips": "Seguir los clips",
+      "stopFollowing": "Dejar de seguir los clips"
     },
     "clip": {
       "mute": "Silenciar",
@@ -3139,7 +3162,13 @@
       "captionCount_one": "{{count}} subtítulo seleccionado",
       "captionCount_many": "{{count}} subtítulos seleccionados",
       "captionCount_other": "{{count}} subtítulos seleccionados",
-      "codec": "Códec"
+      "codec": "Códec",
+      "textCase": {
+        "none": "Original",
+        "upper": "Mayúsculas",
+        "lower": "Minúsculas"
+      },
+      "backdropOpacity": "Opacidad del recuadro"
     },
     "jobs": {
       "cancel": "Cancelar",
@@ -3207,7 +3236,6 @@
       "aiFollowing": "Sigue cada fotograma.",
       "lost": "Se perdió el objeto. Prueba con una zona con más detalle.",
       "noShape": "Dibuja primero una máscara de forma o de pincel.",
-      "title": "Seguimiento de máscara",
       "aiFollowPartial": "Sigue parte del clip.",
       "mask": "Máscara",
       "custom": "Personalizado",
@@ -3461,7 +3489,10 @@
         "fillTip": "Cubre la superficie y recorta lo que sobra",
         "fitTip": "Muestra la capa entera dentro de la superficie",
         "stretchTip": "Estira la capa hasta las esquinas de la superficie"
-      }
+      },
+      "area": "Área",
+      "motion": "Movimiento",
+      "direction": "Dirección"
     },
     "transitions": {
       "blur": "Desenfoque",

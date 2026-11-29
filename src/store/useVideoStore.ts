@@ -73,6 +73,7 @@ import {
 } from '../utils/video/edit';
 import { moveMediaToBin } from '../utils/video/bins';
 import { removeCaptions } from '../utils/video/captions';
+import { followFootage } from '../utils/video/captionFollow';
 import { sequenceProject, withRevision } from '../utils/video/revisions';
 import { DEFAULT_FPS, frameTicks, secondsToTicks, snapTicks, ticksToSeconds } from '../utils/video/time';
 import { canvasToolState, debouncedSave, useEditorStore } from './useEditorStore';
@@ -374,7 +375,7 @@ export const editProject = (update: (project: VideoProject) => VideoProject, mer
   flushEditorLook();
   const { project, isPlaying } = getVideo();
   if (!project) return;
-  const next = update(project);
+  const next = followFootage(project, update(project));
   if (next === project) return;
   if (isPlaying && next.looks !== project.looks) showEditorLook(next);
   recordProject(next, mergeKey);

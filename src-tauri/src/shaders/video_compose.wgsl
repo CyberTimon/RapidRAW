@@ -310,6 +310,14 @@ fn vc_text_reveal(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
+fn vc_text_highlight(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (outside(id)) { return; }
+    let word = u32(round(textureLoad(t2, id.xy, 0).b * 255.0));
+    let lit = word == params.modes[0].x;
+    textureStore(out_f16, id.xy, select(textureLoad(t0, id.xy, 0), textureLoad(t1, id.xy, 0), lit));
+}
+
+@compute @workgroup_size(8, 8, 1)
 fn vc_cutout(@builtin(global_invocation_id) id: vec3<u32>) {
     if (outside(id)) { return; }
     let scale = vec2<f32>(textureDimensions(t1)) / vec2<f32>(params.grid.dst);

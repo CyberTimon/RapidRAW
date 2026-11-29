@@ -14,7 +14,8 @@ import { mediaRangeWithin } from '../../../utils/video/edit';
 import { getVideo, useVideoStore } from '../../../store/useVideoStore';
 import { sequenceIdOf, sequenceRevision } from '../../../utils/video/nesting';
 import { secondsToTicks } from '../../../utils/video/time';
-import { useMediaImage } from '../timeline/media';
+import { useMediaImage, type WavePeaks } from '../timeline/media';
+import { paintPeaks, peaksDuration } from '../timeline/peaks';
 import { endSkim, skimTo, useProjectMedia } from './media';
 
 const OUTSIDE_DWELL_MS = 200;
@@ -31,6 +32,30 @@ interface SkimFramesProps {
   painter: Painter;
   revision?: string;
   graded?: boolean;
+}
+
+function SkimWaveform({ peaks }: { peaks: WavePeaks }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const paint = () => {
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+      const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+      const seconds = peaksDuration(peaks);
+      paintPeaks(canvas, peaks, width, height, (column) => (column / width) * seconds);
+    };
+    paint();
+    const observer = new ResizeObserver(paint);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [peaks]);
+  return (
+    <div className="absolute inset-0 bg-surface">
+      <canvas ref={ref} className="absolute inset-x-0 inset-y-2 w-full h-[calc(100%-1rem)] text-text-secondary" />
+    </div>
+  );
 }
 
 function SkimFrames({ path, kind, fit, fraction, painter, revision, graded }: SkimFramesProps) {
@@ -78,21 +103,7 @@ function SkimFrames({ path, kind, fit, fraction, painter, revision, graded }: Sk
     };
   }, [strip, fit, fraction, painter]);
 
-  if (kind === 'audio') {
-    return waveform ? (
-      <div className="absolute inset-0 bg-surface">
-        <div
-          className="absolute inset-x-0 inset-y-2 bg-text-secondary"
-          style={{
-            maskImage: `url(${waveform})`,
-            WebkitMaskImage: `url(${waveform})`,
-            maskSize: '100% 100%',
-            WebkitMaskSize: '100% 100%',
-          }}
-        />
-      </div>
-    ) : null;
-  }
+  if (kind === 'audio') return waveform ? <SkimWaveform peaks={waveform} /> : null;
   return (
     <canvas
       ref={canvasRef}

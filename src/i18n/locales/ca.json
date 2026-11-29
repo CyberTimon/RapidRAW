@@ -2798,7 +2798,6 @@
   "video": {
     "captions": {
       "add": "Afegir",
-      "backdrop": "Requadre",
       "bold": "Negreta",
       "color": "Color",
       "delete": "Eliminar subtítol",
@@ -2831,7 +2830,31 @@
       "replaceMessage_other": "Se substituiran els {{count}} subtítols existents.",
       "replace": "Substituir",
       "append": "Afegir",
-      "files": "Fitxers de subtítols"
+      "splitAtPlayhead": "Dividir al capçal",
+      "mergeSelected": "Combinar la selecció",
+      "deleteSelected": "Eliminar la selecció",
+      "selectAll": "Seleccionar tots els subtítols",
+      "copyText": "Copiar el text",
+      "textCopied": "S’ha copiat el text dels subtítols.",
+      "copyFailed": "No s’ha pogut copiar el text dels subtítols.",
+      "deleteAll": "Eliminar tots els subtítols",
+      "deleteAllConfirm": "Eliminar-ho tot",
+      "deleteAllMessage": "S’eliminaran tots els subtítols.",
+      "speech": "Veu a text",
+      "lengthLabel": "Longitud",
+      "length": {
+        "lines": "Dues línies",
+        "line": "Una línia",
+        "short": "Curt"
+      },
+      "removeFillers": "Treure les vacil·lacions",
+      "removeFillersHint": "Omet vacil·lacions com «ehm» o «mmm».",
+      "highlight": "Ressaltar la paraula parlada",
+      "highlightColor": "Color de ressaltat",
+      "highlightBold": "Ressaltat en negreta",
+      "transcript": "Transcripció",
+      "followClips": "Seguir els clips",
+      "stopFollowing": "Deixar de seguir els clips"
     },
     "clip": {
       "mute": "Silenciar",
@@ -3139,7 +3162,13 @@
       "captionCount_one": "{{count}} subtítol seleccionat",
       "captionCount_many": "{{count}} subtítols seleccionats",
       "captionCount_other": "{{count}} subtítols seleccionats",
-      "codec": "Còdec"
+      "codec": "Còdec",
+      "textCase": {
+        "none": "Original",
+        "upper": "Majúscules",
+        "lower": "Minúscules"
+      },
+      "backdropOpacity": "Opacitat del requadre"
     },
     "jobs": {
       "cancel": "Cancel·lar",
@@ -3207,7 +3236,6 @@
       "aiFollowing": "Segueix cada fotograma.",
       "lost": "S'ha perdut l'objecte. Prova una zona amb més detall.",
       "noShape": "Primer dibuixa una màscara de forma o de pinzell.",
-      "title": "Seguiment de màscara",
       "aiFollowPartial": "Segueix una part del clip.",
       "mask": "Màscara",
       "custom": "Personalitzat",
@@ -3461,7 +3489,10 @@
         "fillTip": "Cobreix la superfície i retalla el que sobra",
         "fitTip": "Mostra la capa sencera dins la superfície",
         "stretchTip": "Estira la capa fins a les cantonades de la superfície"
-      }
+      },
+      "area": "Àrea",
+      "motion": "Moviment",
+      "direction": "Direcció"
     },
     "transitions": {
       "blur": "Desenfocament",

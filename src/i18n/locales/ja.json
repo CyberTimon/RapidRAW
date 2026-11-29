@@ -2726,7 +2726,6 @@
   "video": {
     "captions": {
       "add": "追加",
-      "backdrop": "背景ボックス",
       "bold": "太字",
       "color": "色",
       "delete": "キャプションを削除",
@@ -2758,7 +2757,31 @@
       "replaceMessage_other": "既存のキャプション {{count}} 件が置き換えられます。",
       "replace": "置き換え",
       "append": "追加",
-      "files": "字幕ファイル"
+      "splitAtPlayhead": "再生ヘッドで分割",
+      "mergeSelected": "選択を結合",
+      "deleteSelected": "選択を削除",
+      "selectAll": "すべてのキャプションを選択",
+      "copyText": "テキストをコピー",
+      "textCopied": "キャプションのテキストをコピーしました。",
+      "copyFailed": "キャプションのテキストをコピーできませんでした。",
+      "deleteAll": "すべてのキャプションを削除",
+      "deleteAllConfirm": "すべて削除",
+      "deleteAllMessage": "すべてのキャプションが削除されます。",
+      "speech": "音声からテキスト",
+      "lengthLabel": "長さ",
+      "length": {
+        "lines": "2行",
+        "line": "1行",
+        "short": "短く"
+      },
+      "removeFillers": "フィラーを削除",
+      "removeFillersHint": "「um」「uh」「äh」などの言いよどみを省きます。",
+      "highlight": "話している単語を強調",
+      "highlightColor": "強調色",
+      "highlightBold": "強調を太字にする",
+      "transcript": "トランスクリプト",
+      "followClips": "クリップに追従",
+      "stopFollowing": "クリップへの追従を解除"
     },
     "clip": {
       "mute": "ミュート",
@@ -3058,7 +3081,13 @@
       "cornerRadius": "角の丸み",
       "captionCount_one": "{{count}} 件のキャプションを選択中",
       "captionCount_other": "{{count}} 件のキャプションを選択中",
-      "codec": "コーデック"
+      "codec": "コーデック",
+      "textCase": {
+        "none": "元の大文字小文字",
+        "upper": "大文字",
+        "lower": "小文字"
+      },
+      "backdropOpacity": "背景ボックスの不透明度"
     },
     "jobs": {
       "cancel": "キャンセル",
@@ -3126,7 +3155,6 @@
       "aiFollowing": "全フレームに追従します。",
       "lost": "対象を見失いました。ディテールの多い領域を試してください。",
       "noShape": "先にシェイプまたはブラシのマスクを描いてください。",
-      "title": "マスクをトラッキング",
       "aiFollowPartial": "クリップの一部に追従します。",
       "mask": "マスク",
       "custom": "カスタム",
@@ -3377,7 +3405,10 @@
         "fillTip": "平面を覆い、はみ出した部分を切り取ります",
         "fitTip": "レイヤー全体を平面内に表示します",
         "stretchTip": "レイヤーを平面の四隅に合わせて引き伸ばします"
-      }
+      },
+      "area": "範囲",
+      "motion": "動き",
+      "direction": "方向"
     },
     "transitions": {
       "blur": "ブラー",

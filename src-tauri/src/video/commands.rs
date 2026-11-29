@@ -37,6 +37,7 @@ const CANCELLED_TICKETS: usize = 64;
 const STRIPS_DIR: &str = "strips";
 const FILMSTRIP_QUALITY: u8 = 82;
 const WAVEFORM_RATE: u32 = 8000;
+const WAVEFORM_PEAKS_PER_SECOND: u32 = 1000;
 
 #[derive(Serialize)]
 pub struct FrameSize {
@@ -552,51 +553,34 @@ fn grade_filmstrip(
     encode_filmstrip(&sprite)
 }
 
-fn waveform(path: &Path, width: u32, height: u32) -> Result<Vec<u8>, String> {
+fn waveform(path: &Path) -> Result<Vec<u8>, String> {
     let samples = crate::video::audio::decode_mono(path, WAVEFORM_RATE)?;
-    let mut picture = image::RgbaImage::new(width, height);
-    if !samples.is_empty() {
-        for x in 0..width {
-            let from = samples.len() * x as usize / width as usize;
-            let to = (samples.len() * (x as usize + 1) / width as usize).max(from + 1);
-            let peak = samples[from..to.min(samples.len())]
-                .iter()
-                .map(|sample| sample.abs())
-                .fold(0.0f32, f32::max);
-            let extent = (peak.sqrt() * height as f32 * 0.5).round() as i64;
-            let center = height as i64 / 2;
-            for y in (center - extent).max(0)..(center + extent).min(height as i64) {
-                picture.put_pixel(x, y as u32, image::Rgba([255, 255, 255, 255]));
-            }
-        }
-    }
-    let mut bytes = Vec::new();
-    picture
-        .write_to(
-            &mut std::io::Cursor::new(&mut bytes),
-            image::ImageFormat::Png,
-        )
-        .map_err(|e| e.to_string())?;
+    let bucket = (WAVEFORM_RATE / WAVEFORM_PEAKS_PER_SECOND) as usize;
+    let mut bytes = Vec::with_capacity(4 + samples.len().div_ceil(bucket));
+    bytes.extend_from_slice(&WAVEFORM_PEAKS_PER_SECOND.to_le_bytes());
+    bytes.extend(samples.chunks(bucket).map(|chunk| {
+        let peak = chunk
+            .iter()
+            .fold(0.0f32, |peak, sample| peak.max(sample.abs()));
+        (peak.min(1.0).sqrt() * 255.0).round() as u8
+    }));
     Ok(bytes)
 }
 
 #[tauri::command]
 pub async fn video_waveform(
     path: String,
-    width: u32,
-    height: u32,
     ticket: Option<u64>,
     app_handle: AppHandle,
 ) -> Result<Response, String> {
-    let (width, height) = (width.clamp(64, 8192), height.clamp(16, 512));
     cached_strip(
         app_handle,
         &WAVEFORMS,
         ticket,
         source_path(&path),
-        format!("waveform-{}x{}", width, height),
-        "png",
-        move |source, _| waveform(source, width, height),
+        "waveform-peaks".to_string(),
+        "bin",
+        move |source, _| waveform(source),
     )
     .await
 }

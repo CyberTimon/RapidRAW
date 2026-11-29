@@ -4,7 +4,8 @@ import { Invokes } from '../../types/invokes';
 import { useTranslation } from 'react-i18next';
 import ColorField from '../ui/ColorField';
 import type { ParseKeys } from 'i18next';
-import { Crosshair, Pipette, X } from 'lucide-react';
+import { Pipette, X } from 'lucide-react';
+import CollapsibleSection from '../ui/CollapsibleSection';
 import Slider from '../ui/Slider';
 import Switch from '../ui/Switch';
 import SegmentedControl from '../ui/SegmentedControl';
@@ -37,6 +38,7 @@ import { useEditorLookItem, useLookKeyframes } from './inspector/LookKeyframes';
 import { ActionButton, IconToggle } from './inspector/InspectorControls';
 import {
   AttachControl,
+  ChoiceRow,
   JobProgress,
   KeyframesRow,
   TrackJob,
@@ -253,6 +255,7 @@ export default function MaskTrackingControls<T extends Trackable>({
 }) {
   const { t } = useTranslation();
   const isVideo = useVideoStore((s) => s.session !== null);
+  const [isOpen, setIsOpen] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const jobKey = useVideoStore(() => maskTrackKey(container?.id ?? ''));
   const project = useVideoStore((s) => s.project);
@@ -335,80 +338,83 @@ export default function MaskTrackingControls<T extends Trackable>({
   };
 
   return (
-    <div className="rounded-md bg-surface p-2.5 space-y-2">
-      <div className="flex items-center gap-2">
-        <Crosshair size={14} className="text-text-secondary shrink-0" />
-        <Text as="span" variant={TextVariants.small} className="flex-1 font-medium text-text-primary">
-          {t(kind === 'mask' ? 'video.maskTracking.title' : 'video.stampTracking.title')}
-        </Text>
-      </div>
-      {trackable && (
-        <div className="grid grid-cols-2 gap-2">
-          <SegmentedControl
-            options={[
-              { id: 'mask' as const, label: t(AREA_LABELS[kind].label), tooltip: t(AREA_LABELS[kind].tooltip) },
-              {
-                id: 'custom' as const,
-                label: t('video.maskTracking.custom'),
-                tooltip: t('video.maskTracking.customArea'),
-              },
-            ]}
-            value={container.trackArea ? 'custom' : 'mask'}
-            disabled={tracking}
-            onChange={setArea}
-          />
-          <TrackKindControl disabled={tracking} />
-        </div>
-      )}
-      {trackable && (
-        <AttachControl options={attach.options} value={attach.value} disabled={tracking} onChange={attach.choose} />
-      )}
-      {children}
-      <Tracker
-        jobs={[
-          {
-            key: jobKey,
-            label: jobs.length > 0 ? t('video.stampTracking.trackSpot') : undefined,
-            done: done
-              ? t(kind === 'stamp' ? 'video.stampTracking.spotDone' : 'video.tracking.done', {
-                  duration: formatDuration(span ? span[1] - span[0] : 0),
-                })
-              : null,
-            disabled: !trackable,
-            onTrack: track,
-            onRemove: tracked ? () => updateContainer(container.id, { track: null } as Partial<T>) : undefined,
-          },
-          ...jobs,
-        ]}
-      />
-      {kind === 'mask' && <ShapeKeyframes containerId={container.id} />}
-      {aiSubMasks.length > 0 &&
-        (followProgress !== null ? (
-          <JobProgress
-            label={t('video.tracking.progress', { percent: Math.round(followProgress * 100) })}
-            progress={followProgress}
-            onCancel={cancelJob}
-          />
-        ) : (
-          <div className="space-y-2 pt-1">
-            {followsFrames && (
-              <Text variant={TextVariants.small} color={TextColors.secondary} className="block leading-snug">
-                {t(followsAll ? 'video.maskTracking.aiFollowing' : 'video.maskTracking.aiFollowPartial')}
-              </Text>
-            )}
-            <ActionButton
-              icon={followsAll ? X : undefined}
-              label={followsAll ? t('video.tracking.remove') : t('video.maskTracking.aiFollow')}
+    <CollapsibleSection
+      title={t('video.stampTracking.title')}
+      isOpen={isOpen}
+      onToggle={() => setIsOpen((open) => !open)}
+      canToggleVisibility={false}
+      isContentVisible
+    >
+      <div className="space-y-3 pt-2">
+        {trackable && (
+          <div className="grid grid-cols-2 gap-2">
+            <ChoiceRow
+              label={t('video.tracking.area')}
+              options={[
+                { id: 'mask' as const, label: t(AREA_LABELS[kind].label), tooltip: t(AREA_LABELS[kind].tooltip) },
+                {
+                  id: 'custom' as const,
+                  label: t('video.maskTracking.custom'),
+                  tooltip: t('video.maskTracking.customArea'),
+                },
+              ]}
+              value={container.trackArea ? 'custom' : 'mask'}
               disabled={tracking}
-              onClick={() => (followsAll ? unfollow() : void follow())}
+              onChange={setArea}
             />
+            <TrackKindControl disabled={tracking} />
           </div>
-        ))}
-      {error && (
-        <Text variant={TextVariants.small} className="block text-red-400 leading-snug">
-          {error}
-        </Text>
-      )}
-    </div>
+        )}
+        {trackable && (
+          <AttachControl options={attach.options} value={attach.value} disabled={tracking} onChange={attach.choose} />
+        )}
+        {children}
+        <Tracker
+          jobs={[
+            {
+              key: jobKey,
+              label: jobs.length > 0 ? t('video.stampTracking.trackSpot') : undefined,
+              done: done
+                ? t(kind === 'stamp' ? 'video.stampTracking.spotDone' : 'video.tracking.done', {
+                    duration: formatDuration(span ? span[1] - span[0] : 0),
+                  })
+                : null,
+              disabled: !trackable,
+              onTrack: track,
+              onRemove: tracked ? () => updateContainer(container.id, { track: null } as Partial<T>) : undefined,
+            },
+            ...jobs,
+          ]}
+        />
+        {kind === 'mask' && <ShapeKeyframes containerId={container.id} />}
+        {aiSubMasks.length > 0 &&
+          (followProgress !== null ? (
+            <JobProgress
+              label={t('video.tracking.progress', { percent: Math.round(followProgress * 100) })}
+              progress={followProgress}
+              onCancel={cancelJob}
+            />
+          ) : (
+            <div className="space-y-2 pt-1">
+              {followsFrames && (
+                <Text variant={TextVariants.small} color={TextColors.secondary} className="block leading-snug">
+                  {t(followsAll ? 'video.maskTracking.aiFollowing' : 'video.maskTracking.aiFollowPartial')}
+                </Text>
+              )}
+              <ActionButton
+                icon={followsAll ? X : undefined}
+                label={followsAll ? t('video.tracking.remove') : t('video.maskTracking.aiFollow')}
+                disabled={tracking}
+                onClick={() => (followsAll ? unfollow() : void follow())}
+              />
+            </div>
+          ))}
+        {error && (
+          <Text variant={TextVariants.small} className="block text-red-400 leading-snug">
+            {error}
+          </Text>
+        )}
+      </div>
+    </CollapsibleSection>
   );
 }

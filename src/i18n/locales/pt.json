@@ -2798,7 +2798,6 @@
   "video": {
     "captions": {
       "add": "Adicionar",
-      "backdrop": "Tarja",
       "bold": "Negrito",
       "color": "Cor",
       "delete": "Excluir legenda",
@@ -2831,7 +2830,31 @@
       "replaceMessage_other": "As {{count}} legendas existentes serão substituídas.",
       "replace": "Substituir",
       "append": "Adicionar",
-      "files": "Arquivos de legenda"
+      "splitAtPlayhead": "Dividir no cursor de reprodução",
+      "mergeSelected": "Mesclar seleção",
+      "deleteSelected": "Excluir seleção",
+      "selectAll": "Selecionar todas as legendas",
+      "copyText": "Copiar texto",
+      "textCopied": "Texto das legendas copiado.",
+      "copyFailed": "Não foi possível copiar o texto das legendas.",
+      "deleteAll": "Excluir todas as legendas",
+      "deleteAllConfirm": "Excluir tudo",
+      "deleteAllMessage": "Todas as legendas serão excluídas.",
+      "speech": "Fala para texto",
+      "lengthLabel": "Comprimento",
+      "length": {
+        "lines": "Duas linhas",
+        "line": "Uma linha",
+        "short": "Curta"
+      },
+      "removeFillers": "Remover hesitações",
+      "removeFillersHint": "Omite hesitações como “hã”, “ahn” ou “hum”.",
+      "highlight": "Destacar a palavra falada",
+      "highlightColor": "Cor do destaque",
+      "highlightBold": "Destaque em negrito",
+      "transcript": "Transcrição",
+      "followClips": "Seguir os clipes",
+      "stopFollowing": "Parar de seguir os clipes"
     },
     "clip": {
       "mute": "Silenciar",
@@ -3139,7 +3162,13 @@
       "captionCount_one": "{{count}} legenda selecionada",
       "captionCount_many": "{{count}} legendas selecionadas",
       "captionCount_other": "{{count}} legendas selecionadas",
-      "codec": "Codec"
+      "codec": "Codec",
+      "textCase": {
+        "none": "Original",
+        "upper": "Maiúsculas",
+        "lower": "Minúsculas"
+      },
+      "backdropOpacity": "Opacidade da tarja"
     },
     "jobs": {
       "cancel": "Cancelar",
@@ -3207,7 +3236,6 @@
       "aiFollowing": "Segue cada quadro.",
       "lost": "O objeto foi perdido. Tente uma área com mais detalhes.",
       "noShape": "Desenhe primeiro uma máscara de forma ou de pincel.",
-      "title": "Rastrear máscara",
       "aiFollowPartial": "Segue parte do clipe.",
       "mask": "Máscara",
       "custom": "Personalizada",
@@ -3461,7 +3489,10 @@
         "fillTip": "Cobre a superfície e corta o que sobra",
         "fitTip": "Mostra a camada inteira dentro da superfície",
         "stretchTip": "Estica a camada até os cantos da superfície"
-      }
+      },
+      "area": "Área",
+      "motion": "Movimento",
+      "direction": "Direção"
     },
     "transitions": {
       "blur": "Desfoque",

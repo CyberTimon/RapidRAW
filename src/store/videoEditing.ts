@@ -39,7 +39,8 @@ import {
   updateItem,
 } from '../utils/video/edit';
 import { animated } from '../utils/video/animation';
-import { removeCaptions } from '../utils/video/captions';
+import { removeCaptions, shiftSelectedCaptions } from '../utils/video/captions';
+import { captionsFollowing } from '../utils/video/captionFollow';
 import { contentSize } from '../utils/video/layouts';
 import { animateLook, recordLookEdit } from '../utils/video/lookAnimation';
 import type { TrackedContainer } from '../utils/video/maskTracking';
@@ -188,14 +189,32 @@ export const joinSelection = () => {
 export const nudgeSelection = (frames: number, ids = getVideo().selection) => {
   if (!getVideo().project || ids.length === 0) return;
   editProject(
-    (current) => nudgeItems(current, ids, frames * frameTicks(current.settings.fps)),
+    (current) => {
+      const delta = frames * frameTicks(current.settings.fps);
+      const nudged = nudgeItems(current, ids, delta);
+      const shifts = ids.flatMap((id) => {
+        const before = locateItem(current, id)?.item;
+        const after = locateItem(nudged, id)?.item;
+        return before && after ? [after.start - before.start] : [];
+      });
+      const applied = shifts.length === 0 ? delta : (shifts.find((shift) => shift !== 0) ?? 0);
+      const following = captionsFollowing(current, nudged);
+      return shiftSelectedCaptions(
+        nudged,
+        ids.filter((id) => !following.has(id)),
+        applied,
+      );
+    },
     `nudge:${ids.join(',')}`,
   );
 };
 
 export const selectAllItems = () => {
   const { project } = getVideo();
-  if (project) setVideo({ selection: allItems(project).map((item) => item.id) });
+  if (project)
+    setVideo({
+      selection: [...allItems(project), ...(project.captions?.items ?? [])].map((item) => item.id),
+    });
 };
 
 export const splitAllAtPlayhead = () => {

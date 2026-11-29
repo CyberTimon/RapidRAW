@@ -2726,7 +2726,6 @@
   "video": {
     "captions": {
       "add": "Hinzufügen",
-      "backdrop": "Texthintergrund",
       "bold": "Fett",
       "color": "Farbe",
       "delete": "Untertitel löschen",
@@ -2758,7 +2757,31 @@
       "replaceMessage_other": "Die {{count}} vorhandenen Untertitel werden ersetzt.",
       "replace": "Ersetzen",
       "append": "Anhängen",
-      "files": "Untertiteldateien"
+      "splitAtPlayhead": "Am Abspielkopf teilen",
+      "mergeSelected": "Auswahl zusammenführen",
+      "deleteSelected": "Auswahl löschen",
+      "selectAll": "Alle Untertitel auswählen",
+      "copyText": "Text kopieren",
+      "textCopied": "Untertiteltext kopiert.",
+      "copyFailed": "Der Untertiteltext konnte nicht kopiert werden.",
+      "deleteAll": "Alle Untertitel löschen",
+      "deleteAllConfirm": "Alle löschen",
+      "deleteAllMessage": "Alle Untertitel werden gelöscht.",
+      "speech": "Sprache zu Text",
+      "lengthLabel": "Länge",
+      "length": {
+        "lines": "Zwei Zeilen",
+        "line": "Eine Zeile",
+        "short": "Kurz"
+      },
+      "removeFillers": "Füllwörter entfernen",
+      "removeFillersHint": "Lässt Verzögerungslaute wie „äh“ oder „ähm“ weg.",
+      "highlight": "Gesprochenes Wort hervorheben",
+      "highlightColor": "Hervorhebungsfarbe",
+      "highlightBold": "Hervorhebung fett",
+      "transcript": "Transkript",
+      "followClips": "Clips folgen",
+      "stopFollowing": "Clips nicht mehr folgen"
     },
     "clip": {
       "mute": "Stummschalten",
@@ -3058,7 +3081,13 @@
       "cornerRadius": "Eckenradius",
       "captionCount_one": "{{count}} Untertitel ausgewählt",
       "captionCount_other": "{{count}} Untertitel ausgewählt",
-      "codec": "Codec"
+      "codec": "Codec",
+      "textCase": {
+        "none": "Originalschreibung",
+        "upper": "Großbuchstaben",
+        "lower": "Kleinbuchstaben"
+      },
+      "backdropOpacity": "Deckkraft des Texthintergrunds"
     },
     "jobs": {
       "cancel": "Abbrechen",
@@ -3126,7 +3155,6 @@
       "aiFollowing": "Folgt jedem Frame.",
       "lost": "Objekt verloren. Versuche einen Bereich mit mehr Details.",
       "noShape": "Zeichne zuerst eine Form- oder Pinselmaske.",
-      "title": "Maske tracken",
       "aiFollowPartial": "Folgt einem Teil des Clips.",
       "mask": "Maske",
       "custom": "Benutzerdefiniert",
@@ -3377,7 +3405,10 @@
         "fillTip": "Bedeckt die Fläche und schneidet Überstehendes ab",
         "fitTip": "Zeigt die ganze Ebene innerhalb der Fläche",
         "stretchTip": "Streckt die Ebene auf die Ecken der Fläche"
-      }
+      },
+      "area": "Bereich",
+      "motion": "Bewegung",
+      "direction": "Richtung"
     },
     "transitions": {
       "blur": "Unschärfe",

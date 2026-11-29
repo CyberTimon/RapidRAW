@@ -2726,7 +2726,6 @@
   "video": {
     "captions": {
       "add": "추가",
-      "backdrop": "배경 상자",
       "bold": "굵게",
       "color": "색상",
       "delete": "캡션 삭제",
@@ -2758,7 +2757,31 @@
       "replaceMessage_other": "기존 캡션 {{count}}개가 바뀝니다.",
       "replace": "바꾸기",
       "append": "추가",
-      "files": "자막 파일"
+      "splitAtPlayhead": "재생 헤드에서 분할",
+      "mergeSelected": "선택 항목 병합",
+      "deleteSelected": "선택 항목 삭제",
+      "selectAll": "모든 캡션 선택",
+      "copyText": "텍스트 복사",
+      "textCopied": "캡션 텍스트를 복사했습니다.",
+      "copyFailed": "캡션 텍스트를 복사할 수 없습니다.",
+      "deleteAll": "모든 캡션 삭제",
+      "deleteAllConfirm": "모두 삭제",
+      "deleteAllMessage": "모든 캡션이 삭제됩니다.",
+      "speech": "음성을 텍스트로",
+      "lengthLabel": "길이",
+      "length": {
+        "lines": "두 줄",
+        "line": "한 줄",
+        "short": "짧게"
+      },
+      "removeFillers": "필러 단어 제거",
+      "removeFillersHint": "“um”, “uh”, “äh” 같은 머뭇거림을 생략합니다.",
+      "highlight": "말하는 단어 강조",
+      "highlightColor": "강조 색상",
+      "highlightBold": "굵게 강조",
+      "transcript": "녹취록",
+      "followClips": "클립 따라가기",
+      "stopFollowing": "클립 따라가기 해제"
     },
     "clip": {
       "mute": "음소거",
@@ -3058,7 +3081,13 @@
       "cornerRadius": "모서리 둥글기",
       "captionCount_one": "캡션 {{count}}개 선택됨",
       "captionCount_other": "캡션 {{count}}개 선택됨",
-      "codec": "코덱"
+      "codec": "코덱",
+      "textCase": {
+        "none": "원래 대소문자",
+        "upper": "대문자",
+        "lower": "소문자"
+      },
+      "backdropOpacity": "배경 상자 불투명도"
     },
     "jobs": {
       "cancel": "취소",
@@ -3126,7 +3155,6 @@
       "aiFollowing": "모든 프레임을 추적합니다.",
       "lost": "대상을 놓쳤습니다. 디테일이 더 많은 영역을 시도해 보세요.",
       "noShape": "먼저 도형 또는 브러시 마스크를 그리세요.",
-      "title": "마스크 추적",
       "aiFollowPartial": "클립의 일부를 추적합니다.",
       "mask": "마스크",
       "custom": "사용자 지정",
@@ -3377,7 +3405,10 @@
         "fillTip": "평면을 덮고 넘치는 부분을 자릅니다",
         "fitTip": "레이어 전체를 평면 안에 표시합니다",
         "stretchTip": "레이어를 평면 모서리에 맞게 늘입니다"
-      }
+      },
+      "area": "영역",
+      "motion": "움직임",
+      "direction": "방향"
     },
     "transitions": {
       "blur": "흐림",

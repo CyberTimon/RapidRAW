@@ -165,6 +165,7 @@ impl Group {
                     "vc_reveal",
                     "vc_round",
                     "vc_text_reveal",
+                    "vc_text_highlight",
                     "vc_cutout",
                     "vc_matte",
                     "vc_window",

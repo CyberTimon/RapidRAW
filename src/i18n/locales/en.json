@@ -2726,7 +2726,6 @@
   "video": {
     "captions": {
       "add": "Add",
-      "backdrop": "Backdrop",
       "bold": "Bold",
       "color": "Color",
       "delete": "Delete Caption",
@@ -2758,7 +2757,31 @@
       "replaceMessage_other": "The {{count}} existing captions will be replaced.",
       "replace": "Replace",
       "append": "Append",
-      "files": "Subtitle Files"
+      "splitAtPlayhead": "Split at Playhead",
+      "mergeSelected": "Merge Selected",
+      "deleteSelected": "Delete Selected",
+      "selectAll": "Select All Captions",
+      "copyText": "Copy Text",
+      "textCopied": "Caption text copied.",
+      "copyFailed": "Could not copy the caption text.",
+      "deleteAll": "Delete All Captions",
+      "deleteAllConfirm": "Delete All",
+      "deleteAllMessage": "All captions will be deleted.",
+      "speech": "Speech to Text",
+      "lengthLabel": "Length",
+      "length": {
+        "lines": "Two Lines",
+        "line": "One Line",
+        "short": "Short"
+      },
+      "removeFillers": "Remove Filler Words",
+      "removeFillersHint": "Leaves out hesitations like “um”, “uh” or “äh”.",
+      "highlight": "Highlight Spoken Word",
+      "highlightColor": "Highlight Color",
+      "highlightBold": "Bold Highlight",
+      "transcript": "Transcript",
+      "followClips": "Follow Clips",
+      "stopFollowing": "Stop Following Clips"
     },
     "clip": {
       "mute": "Mute",
@@ -3058,7 +3081,13 @@
       "cornerRadius": "Corner Radius",
       "captionCount_one": "{{count}} caption selected",
       "captionCount_other": "{{count}} captions selected",
-      "codec": "Codec"
+      "codec": "Codec",
+      "textCase": {
+        "none": "Original Case",
+        "upper": "Uppercase",
+        "lower": "Lowercase"
+      },
+      "backdropOpacity": "Backdrop Opacity"
     },
     "jobs": {
       "cancel": "Cancel",
@@ -3126,7 +3155,6 @@
       "aiFollowing": "Follows every frame.",
       "lost": "Lost the object. Try an area with more detail.",
       "noShape": "Draw a shape or brush mask first.",
-      "title": "Track Mask",
       "aiFollowPartial": "Follows part of the clip.",
       "mask": "Mask",
       "custom": "Custom",
@@ -3377,7 +3405,10 @@
         "fillTip": "Covers the surface and crops what overflows",
         "fitTip": "Shows the whole layer inside the surface",
         "stretchTip": "Stretches the layer to the surface corners"
-      }
+      },
+      "area": "Area",
+      "motion": "Motion",
+      "direction": "Direction"
     },
     "transitions": {
       "blur": "Blur",

@@ -2870,7 +2870,6 @@
   "video": {
     "captions": {
       "add": "Pridėti",
-      "backdrop": "Pagrindas",
       "bold": "Paryškintas",
       "color": "Spalva",
       "delete": "Ištrinti subtitrą",
@@ -2904,7 +2903,31 @@
       "replaceMessage_other": "Bus pakeista {{count}} esamų subtitrų.",
       "replace": "Pakeisti",
       "append": "Pridėti",
-      "files": "Subtitrų failai"
+      "splitAtPlayhead": "Padalyti ties atkūrimo žymekliu",
+      "mergeSelected": "Sujungti pažymėtus",
+      "deleteSelected": "Ištrinti pažymėtus",
+      "selectAll": "Pažymėti visus subtitrus",
+      "copyText": "Kopijuoti tekstą",
+      "textCopied": "Subtitrų tekstas nukopijuotas.",
+      "copyFailed": "Nepavyko nukopijuoti subtitrų teksto.",
+      "deleteAll": "Ištrinti visus subtitrus",
+      "deleteAllConfirm": "Ištrinti viską",
+      "deleteAllMessage": "Visi subtitrai bus ištrinti.",
+      "speech": "Kalba į tekstą",
+      "lengthLabel": "Ilgis",
+      "length": {
+        "lines": "Dvi eilutės",
+        "line": "Viena eilutė",
+        "short": "Trumpi"
+      },
+      "removeFillers": "Šalinti dvejojimo garsus",
+      "removeFillersHint": "Praleidžia dvejojimo garsus, pvz., „eee“ ar „mmm“.",
+      "highlight": "Paryškinti tariamą žodį",
+      "highlightColor": "Paryškinimo spalva",
+      "highlightBold": "Pusjuodis paryškinimas",
+      "transcript": "Nuorašas",
+      "followClips": "Sekti klipus",
+      "stopFollowing": "Nebesekti klipų"
     },
     "clip": {
       "mute": "Nutildyti",
@@ -3220,7 +3243,13 @@
       "captionCount_few": "Pasirinkti {{count}} subtitrai",
       "captionCount_many": "Pasirinkta {{count}} subtitro",
       "captionCount_other": "Pasirinkta {{count}} subtitrų",
-      "codec": "Kodekas"
+      "codec": "Kodekas",
+      "textCase": {
+        "none": "Originalios raidės",
+        "upper": "Didžiosios raidės",
+        "lower": "Mažosios raidės"
+      },
+      "backdropOpacity": "Pagrindo nepermatomumas"
     },
     "jobs": {
       "cancel": "Atšaukti",
@@ -3288,7 +3317,6 @@
       "aiFollowing": "Seka kiekvieną kadrą.",
       "lost": "Objektas prarastas. Pabandykite sritį su daugiau detalių.",
       "noShape": "Pirmiausia nupieškite formos arba teptuko kaukę.",
-      "title": "Sekti kaukę",
       "aiFollowPartial": "Seka dalį klipo.",
       "mask": "Kaukė",
       "custom": "Pasirinktinė",
@@ -3545,7 +3573,10 @@
         "fillTip": "Uždengia paviršių ir apkerpa perteklių",
         "fitTip": "Rodo visą sluoksnį paviršiaus viduje",
         "stretchTip": "Ištempia sluoksnį iki paviršiaus kampų"
-      }
+      },
+      "area": "Sritis",
+      "motion": "Judesys",
+      "direction": "Kryptis"
     },
     "transitions": {
       "blur": "Suliejimas",

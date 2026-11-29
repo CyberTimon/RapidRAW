@@ -2798,7 +2798,6 @@
   "video": {
     "captions": {
       "add": "Aggiungi",
-      "backdrop": "Riquadro",
       "bold": "Grassetto",
       "color": "Colore",
       "delete": "Elimina sottotitolo",
@@ -2831,7 +2830,31 @@
       "replaceMessage_other": "I {{count}} sottotitoli esistenti verranno sostituiti.",
       "replace": "Sostituisci",
       "append": "Aggiungi",
-      "files": "File di sottotitoli"
+      "splitAtPlayhead": "Dividi all’indicatore di riproduzione",
+      "mergeSelected": "Unisci selezionati",
+      "deleteSelected": "Elimina selezionati",
+      "selectAll": "Seleziona tutti i sottotitoli",
+      "copyText": "Copia testo",
+      "textCopied": "Testo dei sottotitoli copiato.",
+      "copyFailed": "Impossibile copiare il testo dei sottotitoli.",
+      "deleteAll": "Elimina tutti i sottotitoli",
+      "deleteAllConfirm": "Elimina tutto",
+      "deleteAllMessage": "Tutti i sottotitoli verranno eliminati.",
+      "speech": "Da voce a testo",
+      "lengthLabel": "Lunghezza",
+      "length": {
+        "lines": "Due righe",
+        "line": "Una riga",
+        "short": "Breve"
+      },
+      "removeFillers": "Rimuovi intercalari",
+      "removeFillersHint": "Omette esitazioni come «ehm» o «mmm».",
+      "highlight": "Evidenzia la parola pronunciata",
+      "highlightColor": "Colore evidenziazione",
+      "highlightBold": "Evidenziazione in grassetto",
+      "transcript": "Trascrizione",
+      "followClips": "Segui le clip",
+      "stopFollowing": "Non seguire più le clip"
     },
     "clip": {
       "mute": "Disattiva audio",
@@ -3139,7 +3162,13 @@
       "captionCount_one": "{{count}} sottotitolo selezionato",
       "captionCount_many": "{{count}} sottotitoli selezionati",
       "captionCount_other": "{{count}} sottotitoli selezionati",
-      "codec": "Codec"
+      "codec": "Codec",
+      "textCase": {
+        "none": "Originale",
+        "upper": "Maiuscolo",
+        "lower": "Minuscolo"
+      },
+      "backdropOpacity": "Opacità riquadro"
     },
     "jobs": {
       "cancel": "Annulla",
@@ -3207,7 +3236,6 @@
       "aiFollowing": "Segue ogni fotogramma.",
       "lost": "Oggetto perso. Prova un'area con più dettagli.",
       "noShape": "Disegna prima una maschera a forma o a pennello.",
-      "title": "Traccia maschera",
       "aiFollowPartial": "Segue una parte della clip.",
       "mask": "Maschera",
       "custom": "Personalizzata",
@@ -3461,7 +3489,10 @@
         "fillTip": "Copre la superficie e ritaglia ciò che avanza",
         "fitTip": "Mostra l'intero livello dentro la superficie",
         "stretchTip": "Allunga il livello fino agli angoli della superficie"
-      }
+      },
+      "area": "Area",
+      "motion": "Movimento",
+      "direction": "Direzione"
     },
     "transitions": {
       "blur": "Sfocatura",

@@ -2870,7 +2870,6 @@
   "video": {
     "captions": {
       "add": "Dodaj",
-      "backdrop": "Podkład",
       "bold": "Pogrubienie",
       "color": "Kolor",
       "delete": "Usuń napis",
@@ -2904,7 +2903,31 @@
       "replaceMessage_other": "{{count}} istniejącego napisu zostanie zastąpione.",
       "replace": "Zastąp",
       "append": "Dołącz",
-      "files": "Pliki napisów"
+      "splitAtPlayhead": "Podziel w miejscu głowicy",
+      "mergeSelected": "Scal zaznaczone",
+      "deleteSelected": "Usuń zaznaczone",
+      "selectAll": "Zaznacz wszystkie napisy",
+      "copyText": "Kopiuj tekst",
+      "textCopied": "Skopiowano tekst napisów.",
+      "copyFailed": "Nie udało się skopiować tekstu napisów.",
+      "deleteAll": "Usuń wszystkie napisy",
+      "deleteAllConfirm": "Usuń wszystko",
+      "deleteAllMessage": "Wszystkie napisy zostaną usunięte.",
+      "speech": "Mowa na tekst",
+      "lengthLabel": "Długość",
+      "length": {
+        "lines": "Dwa wiersze",
+        "line": "Jeden wiersz",
+        "short": "Krótkie"
+      },
+      "removeFillers": "Usuń przerywniki",
+      "removeFillersHint": "Pomija wahania takie jak „yyy” czy „eee”.",
+      "highlight": "Wyróżnij wypowiadane słowo",
+      "highlightColor": "Kolor wyróżnienia",
+      "highlightBold": "Pogrubione wyróżnienie",
+      "transcript": "Transkrypcja",
+      "followClips": "Podążaj za klipami",
+      "stopFollowing": "Przestań podążać za klipami"
     },
     "clip": {
       "mute": "Wycisz",
@@ -3220,7 +3243,13 @@
       "captionCount_few": "Zaznaczono {{count}} napisy",
       "captionCount_many": "Zaznaczono {{count}} napisów",
       "captionCount_other": "Zaznaczono {{count}} napisu",
-      "codec": "Kodek"
+      "codec": "Kodek",
+      "textCase": {
+        "none": "Oryginalna",
+        "upper": "Wielkie litery",
+        "lower": "Małe litery"
+      },
+      "backdropOpacity": "Krycie podkładu"
     },
     "jobs": {
       "cancel": "Anuluj",
@@ -3288,7 +3317,6 @@
       "aiFollowing": "Śledzi każdą klatkę.",
       "lost": "Zgubiono obiekt. Spróbuj obszaru z większą ilością szczegółów.",
       "noShape": "Najpierw narysuj maskę kształtu lub pędzla.",
-      "title": "Śledź maskę",
       "aiFollowPartial": "Śledzi część klipu.",
       "mask": "Maska",
       "custom": "Własny",
@@ -3545,7 +3573,10 @@
         "fillTip": "Pokrywa powierzchnię i przycina nadmiar",
         "fitTip": "Pokazuje całą warstwę wewnątrz powierzchni",
         "stretchTip": "Rozciąga warstwę do narożników powierzchni"
-      }
+      },
+      "area": "Obszar",
+      "motion": "Ruch",
+      "direction": "Kierunek"
     },
     "transitions": {
       "blur": "Rozmycie",

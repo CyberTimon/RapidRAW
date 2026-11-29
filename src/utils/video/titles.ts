@@ -7,8 +7,9 @@ export const MAX_TITLE_SIZE = 0.25;
 export const DEFAULT_LINE_HEIGHT = 1.2;
 export const DEFAULT_OUTLINE_COLOR = '#000000';
 
-const BACKDROP_COLOR = 'rgba(0, 0, 0, 0.55)';
+export const DEFAULT_BACKDROP_OPACITY = 0.55;
 const SHADOW_ALPHA = 0.45;
+const EMBOLDEN_WIDTH = 0.045;
 const MAX_CHARACTER_CODE = 65535;
 const MAX_WORD_CODE = 255;
 
@@ -26,7 +27,14 @@ export interface TitleLayout {
   height: number;
 }
 
-export const titleShadow = (title: TitleItem) => title.shadow ?? (title.backdrop ? 0 : 1);
+export const titleShadow = (title: Pick<TitleItem, 'shadow' | 'backdrop'>) => title.shadow ?? (title.backdrop ? 0 : 1);
+
+const casedText = (title: Pick<TitleItem, 'text' | 'textCase'>) =>
+  title.textCase === 'upper'
+    ? title.text.toLocaleUpperCase()
+    : title.textCase === 'lower'
+      ? title.text.toLocaleLowerCase()
+      : title.text;
 
 export const hasTextMotion = (title: TitleItem) =>
   [title.animIn, title.animOut].some((motion) => !!motion && TEXT_MOTIONS.includes(motion.kind));
@@ -112,10 +120,12 @@ export const layoutTitle = (title: TitleItem, canvasHeight: number, ctx = measur
   const padX = (title.backdrop ? fontSize * 0.45 : fontSize * 0.1) + outline;
   const padY = (title.backdrop ? fontSize * 0.25 : fontSize * 0.05) + outline;
   const measure = (text: string) => ctx.measureText(text).width - trailing;
-  const maxWidth = title.wrapWidth ? title.wrapWidth * canvasHeight - padX * 2 : null;
-  const lines = title.text
-    .split('\n')
-    .flatMap((line) => (maxWidth !== null ? wrapLine(line, Math.max(fontSize, maxWidth), measure) : [line]));
+  const maxWidth = title.wrapWidth ? Math.max(fontSize, title.wrapWidth * canvasHeight - padX * 2) : null;
+  const paragraphs = casedText(title).split('\n');
+  const overflows = maxWidth !== null && paragraphs.length > 1 && paragraphs.some((line) => measure(line) > maxWidth);
+  const lines = (overflows ? [paragraphs.join(' ')] : paragraphs).flatMap((line) =>
+    maxWidth !== null ? wrapLine(line, maxWidth, measure) : [line],
+  );
   const lineHeight = fontSize * (title.lineHeight ?? DEFAULT_LINE_HEIGHT);
   const textWidth = Math.max(0, ...lines.map(measure));
   return {
@@ -145,7 +155,7 @@ const lineY = (layout: TitleLayout, y: number, index: number) => y + layout.padY
 const drawTitleBox = (ctx: CanvasRenderingContext2D, title: TitleItem, layout: TitleLayout, x: number, y: number) => {
   ctx.save();
   if (title.backdrop) {
-    ctx.fillStyle = BACKDROP_COLOR;
+    ctx.fillStyle = `rgba(0, 0, 0, ${title.backdropOpacity ?? DEFAULT_BACKDROP_OPACITY})`;
     ctx.beginPath();
     ctx.roundRect(x, y, layout.width, layout.height, layout.fontSize * 0.2);
     ctx.fill();
@@ -169,6 +179,13 @@ const drawTitleBox = (ctx: CanvasRenderingContext2D, title: TitleItem, layout: T
   }
   ctx.fillStyle = title.color;
   layout.lines.forEach((line, index) => ctx.fillText(line, textX, lineY(layout, y, index)));
+  if (title.embolden) {
+    ctx.shadowColor = 'transparent';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = layout.fontSize * EMBOLDEN_WIDTH;
+    ctx.strokeStyle = title.color;
+    layout.lines.forEach((line, index) => ctx.strokeText(line, textX, lineY(layout, y, index)));
+  }
   ctx.restore();
 };
 
@@ -196,10 +213,20 @@ const drawUnits = (ctx: CanvasRenderingContext2D, title: TitleItem, layout: Titl
       if (!blank && spaced) words += 1;
       spaced = blank;
       characters += 1;
+      const left = edges[index];
       const right = edges[index + 1] ?? ctx.canvas.width;
       const code = Math.min(characters, MAX_CHARACTER_CODE);
-      ctx.fillStyle = `rgb(${code & 255}, ${code >> 8}, ${Math.min(Math.max(words, 1), MAX_WORD_CODE)})`;
-      ctx.fillRect(edges[index], top, Math.max(0, right - edges[index]), bottom - top);
+      const fill = (word: number, from: number, to: number) => {
+        ctx.fillStyle = `rgb(${code & 255}, ${code >> 8}, ${Math.min(Math.max(word, 1), MAX_WORD_CODE)})`;
+        ctx.fillRect(from, top, Math.max(0, to - from), bottom - top);
+      };
+      if (!blank || words === 0) {
+        fill(words, left, right);
+      } else {
+        const middle = Math.round((left + right) / 2);
+        fill(words, left, middle);
+        fill(words + 1, middle, right);
+      }
     });
   });
   return { characters, words: Math.max(words, 1) };
@@ -235,7 +262,7 @@ const titleUnits = (title: TitleItem, layout: TitleLayout, width: number, height
 
 export const rasterizeTitle = async (title: TitleItem, canvasHeight: number): Promise<TitleRaster | null> => {
   if (!title.text.trim()) return null;
-  await document.fonts.load(layoutTitle(title, canvasHeight).font, title.text);
+  await document.fonts.load(layoutTitle(title, canvasHeight).font, casedText(title));
   const layout = layoutTitle(title, canvasHeight);
   const ctx = createContext(Math.max(1, layout.width), Math.max(1, layout.height));
   if (!ctx) return null;

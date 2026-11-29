@@ -2726,7 +2726,6 @@
   "video": {
     "captions": {
       "add": "Toevoegen",
-      "backdrop": "Tekstachtergrond",
       "bold": "Vet",
       "color": "Kleur",
       "delete": "Ondertitel verwijderen",
@@ -2758,7 +2757,31 @@
       "replaceMessage_other": "De {{count}} bestaande ondertitels worden vervangen.",
       "replace": "Vervangen",
       "append": "Toevoegen",
-      "files": "Ondertitelbestanden"
+      "splitAtPlayhead": "Splitsen bij afspeelkop",
+      "mergeSelected": "Selectie samenvoegen",
+      "deleteSelected": "Selectie verwijderen",
+      "selectAll": "Alle ondertitels selecteren",
+      "copyText": "Tekst kopiëren",
+      "textCopied": "Ondertiteltekst gekopieerd.",
+      "copyFailed": "Kan de ondertiteltekst niet kopiëren.",
+      "deleteAll": "Alle ondertitels verwijderen",
+      "deleteAllConfirm": "Alles verwijderen",
+      "deleteAllMessage": "Alle ondertitels worden verwijderd.",
+      "speech": "Spraak naar tekst",
+      "lengthLabel": "Lengte",
+      "length": {
+        "lines": "Twee regels",
+        "line": "Eén regel",
+        "short": "Kort"
+      },
+      "removeFillers": "Stopwoordjes verwijderen",
+      "removeFillersHint": "Laat aarzelingen zoals ‘eh’ of ‘ehm’ weg.",
+      "highlight": "Gesproken woord markeren",
+      "highlightColor": "Markeerkleur",
+      "highlightBold": "Vette markering",
+      "transcript": "Transcript",
+      "followClips": "Clips volgen",
+      "stopFollowing": "Clips niet meer volgen"
     },
     "clip": {
       "mute": "Dempen",
@@ -3058,7 +3081,13 @@
       "cornerRadius": "Hoekradius",
       "captionCount_one": "{{count}} ondertitel geselecteerd",
       "captionCount_other": "{{count}} ondertitels geselecteerd",
-      "codec": "Codec"
+      "codec": "Codec",
+      "textCase": {
+        "none": "Origineel",
+        "upper": "Hoofdletters",
+        "lower": "Kleine letters"
+      },
+      "backdropOpacity": "Dekking tekstachtergrond"
     },
     "jobs": {
       "cancel": "Annuleren",
@@ -3126,7 +3155,6 @@
       "aiFollowing": "Volgt elk frame.",
       "lost": "Object kwijt. Probeer een gebied met meer detail.",
       "noShape": "Teken eerst een vorm- of penseelmasker.",
-      "title": "Masker volgen",
       "aiFollowPartial": "Volgt een deel van de clip.",
       "mask": "Masker",
       "custom": "Aangepast",
@@ -3377,7 +3405,10 @@
         "fillTip": "Bedekt het vlak en snijdt af wat uitsteekt",
         "fitTip": "Toont de hele laag binnen het vlak",
         "stretchTip": "Rekt de laag uit naar de hoeken van het vlak"
-      }
+      },
+      "area": "Gebied",
+      "motion": "Beweging",
+      "direction": "Richting"
     },
     "transitions": {
       "blur": "Vervagen",

@@ -39,7 +39,7 @@ import { proxyLabel } from '../mediaPool/proxyStatus';
 import { PanelNotice } from '../LookPanelFrame';
 import { ItemChip } from '../ItemChip';
 import { itemIcon, lookItemName } from '../../../utils/video/items';
-import CaptionInspector from '../CaptionInspector';
+import CaptionInspector, { CaptionSelectionInspector } from '../CaptionInspector';
 
 type ClipView = 'video' | 'audio';
 
@@ -234,7 +234,7 @@ export default function InspectorPanel() {
                 chip: (
                   <ItemChip icon={Captions} label={t('video.inspector.captionCount', { count: captions.length })} />
                 ),
-                body: null,
+                body: <CaptionSelectionInspector ids={captions.map(({ id }) => id)} />,
               }
             : null;
 

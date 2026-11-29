@@ -2870,7 +2870,6 @@
   "video": {
     "captions": {
       "add": "Přidat",
-      "backdrop": "Podklad",
       "bold": "Tučné",
       "color": "Barva",
       "delete": "Smazat titulek",
@@ -2904,7 +2903,31 @@
       "replaceMessage_other": "{{count}} stávajících titulků bude nahrazeno.",
       "replace": "Nahradit",
       "append": "Připojit",
-      "files": "Soubory titulků"
+      "splitAtPlayhead": "Rozdělit na pozici přehrávání",
+      "mergeSelected": "Sloučit vybrané",
+      "deleteSelected": "Smazat vybrané",
+      "selectAll": "Vybrat všechny titulky",
+      "copyText": "Kopírovat text",
+      "textCopied": "Text titulků zkopírován.",
+      "copyFailed": "Text titulků se nepodařilo zkopírovat.",
+      "deleteAll": "Smazat všechny titulky",
+      "deleteAllConfirm": "Smazat vše",
+      "deleteAllMessage": "Všechny titulky budou smazány.",
+      "speech": "Řeč na text",
+      "lengthLabel": "Délka",
+      "length": {
+        "lines": "Dva řádky",
+        "line": "Jeden řádek",
+        "short": "Krátké"
+      },
+      "removeFillers": "Odstranit vycpávková slova",
+      "removeFillersHint": "Vynechá zaváhání jako „ehm“ nebo „eee“.",
+      "highlight": "Zvýraznit vyslovené slovo",
+      "highlightColor": "Barva zvýraznění",
+      "highlightBold": "Tučné zvýraznění",
+      "transcript": "Přepis",
+      "followClips": "Sledovat klipy",
+      "stopFollowing": "Přestat sledovat klipy"
     },
     "clip": {
       "mute": "Ztlumit",
@@ -3220,7 +3243,13 @@
       "captionCount_few": "Vybrány {{count}} titulky",
       "captionCount_many": "Vybráno {{count}} titulku",
       "captionCount_other": "Vybráno {{count}} titulků",
-      "codec": "Kodek"
+      "codec": "Kodek",
+      "textCase": {
+        "none": "Původní",
+        "upper": "Velká písmena",
+        "lower": "Malá písmena"
+      },
+      "backdropOpacity": "Neprůhlednost podkladu"
     },
     "jobs": {
       "cancel": "Zrušit",
@@ -3288,7 +3317,6 @@
       "aiFollowing": "Sleduje každý snímek.",
       "lost": "Objekt ztracen. Zkuste oblast s více detaily.",
       "noShape": "Nejprve nakreslete tvarovou masku nebo masku štětcem.",
-      "title": "Sledovat masku",
       "aiFollowPartial": "Sleduje část klipu.",
       "mask": "Maska",
       "custom": "Vlastní",
@@ -3545,7 +3573,10 @@
         "fillTip": "Pokryje plochu a ořízne přesah",
         "fitTip": "Zobrazí celou vrstvu uvnitř plochy",
         "stretchTip": "Roztáhne vrstvu do rohů plochy"
-      }
+      },
+      "area": "Oblast",
+      "motion": "Pohyb",
+      "direction": "Směr"
     },
     "transitions": {
       "blur": "Rozmazání",

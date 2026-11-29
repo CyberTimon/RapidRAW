@@ -669,6 +669,21 @@ pub fn text_reveal(
     )
 }
 
+pub fn text_highlight(
+    enc: &mut ComputeEncoder,
+    glyphs: &Slot,
+    highlight: &Slot,
+    units: &Slot,
+    word: u32,
+) -> Tex {
+    pass(
+        enc,
+        "vc_text_highlight",
+        &[&glyphs.view, &highlight.view, &units.view],
+        Params::new(glyphs.size).modes(0, [word + 1, 0, 0, 0]),
+    )
+}
+
 fn crossfade(
     enc: &mut ComputeEncoder,
     from: &Slot,

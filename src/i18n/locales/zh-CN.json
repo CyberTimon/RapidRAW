@@ -2726,7 +2726,6 @@
   "video": {
     "captions": {
       "add": "添加",
-      "backdrop": "背景框",
       "bold": "粗体",
       "color": "颜色",
       "delete": "删除字幕",
@@ -2758,7 +2757,31 @@
       "replaceMessage_other": "现有的 {{count}} 条字幕将被替换。",
       "replace": "替换",
       "append": "追加",
-      "files": "字幕文件"
+      "splitAtPlayhead": "在播放头处分割",
+      "mergeSelected": "合并所选",
+      "deleteSelected": "删除所选",
+      "selectAll": "选择全部字幕",
+      "copyText": "复制文本",
+      "textCopied": "已复制字幕文本。",
+      "copyFailed": "无法复制字幕文本。",
+      "deleteAll": "删除全部字幕",
+      "deleteAllConfirm": "全部删除",
+      "deleteAllMessage": "将删除所有字幕。",
+      "speech": "语音转文字",
+      "lengthLabel": "长度",
+      "length": {
+        "lines": "两行",
+        "line": "一行",
+        "short": "简短"
+      },
+      "removeFillers": "移除语气词",
+      "removeFillersHint": "省略“um”“uh”“äh”等犹豫词。",
+      "highlight": "高亮正在说的词",
+      "highlightColor": "高亮颜色",
+      "highlightBold": "加粗高亮",
+      "transcript": "文稿",
+      "followClips": "跟随片段",
+      "stopFollowing": "停止跟随片段"
     },
     "clip": {
       "mute": "静音",
@@ -3058,7 +3081,13 @@
       "cornerRadius": "圆角",
       "captionCount_one": "已选择 {{count}} 条字幕",
       "captionCount_other": "已选择 {{count}} 条字幕",
-      "codec": "编解码器"
+      "codec": "编解码器",
+      "textCase": {
+        "none": "原始大小写",
+        "upper": "大写",
+        "lower": "小写"
+      },
+      "backdropOpacity": "背景框不透明度"
     },
     "jobs": {
       "cancel": "取消",
@@ -3126,7 +3155,6 @@
       "aiFollowing": "跟随每一帧。",
       "lost": "目标丢失。请尝试细节更丰富的区域。",
       "noShape": "请先绘制形状或画笔蒙版。",
-      "title": "跟踪蒙版",
       "aiFollowPartial": "跟随片段的一部分。",
       "mask": "蒙版",
       "custom": "自定义",
@@ -3377,7 +3405,10 @@
         "fillTip": "覆盖平面并裁掉超出部分",
         "fitTip": "在平面内显示整个图层",
         "stretchTip": "将图层拉伸到平面的四个角"
-      }
+      },
+      "area": "区域",
+      "motion": "运动",
+      "direction": "方向"
     },
     "transitions": {
       "blur": "模糊",

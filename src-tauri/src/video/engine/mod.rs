@@ -67,6 +67,7 @@ const LAYERS_PER_ITEM: usize = 2;
 const ANALYSIS_RETRY: Duration = Duration::from_secs(1);
 const MAX_NESTING: usize = 8;
 const RATE_TOLERANCE: f64 = 0.01;
+const CAPTION_WORD_SUFFIX: &str = ":word";
 
 #[derive(Clone, Copy)]
 struct SourceTiming {
@@ -796,10 +797,18 @@ struct TextSource {
     edges: [TextEdge; 2],
 }
 
+struct HighlightSource {
+    glyphs: Slot,
+    highlight: Slot,
+    units: Slot,
+    word: u32,
+}
+
 enum Source {
     Texture(Slot),
     Overlay(Slot),
     Text(Box<TextSource>),
+    Highlight(Box<HighlightSource>),
     Fill([f32; 4]),
 }
 
@@ -2668,6 +2677,14 @@ impl Engine {
                 else {
                     continue;
                 };
+                let spoken = titles
+                    .get(
+                        &self.context,
+                        &frame.title_keys,
+                        &format!("{}{}", caption.id, CAPTION_WORD_SUFFIX),
+                    )?
+                    .and_then(|raster| raster.units.map(|units| (raster.glyphs, units)))
+                    .filter(|(highlight, _)| highlight.size == slot.size);
                 let transform = Transform {
                     y: Animated {
                         value: captions.style.y,
@@ -2675,17 +2692,27 @@ impl Engine {
                     },
                     ..Transform::default()
                 };
+                let content = (slot.size.0 as f32, slot.size.1 as f32);
+                let source = match spoken {
+                    Some((highlight, units)) => Source::Highlight(Box::new(HighlightSource {
+                        word: caption.word_at(ticks - caption.start, units.words),
+                        glyphs: slot,
+                        highlight,
+                        units: units.map,
+                    })),
+                    None => Source::Overlay(slot),
+                };
                 ops.push(Op::Layer(Box::new(Layer {
                     placed: Placed {
                         canvas_size: frame.canvas,
-                        content: (slot.size.0 as f32, slot.size.1 as f32),
+                        content,
                         base_scale: render_scale,
                         transform,
                         span: MotionSpan::STILL,
                         correction: None,
                         follows: Vec::new(),
                     },
-                    source: Source::Overlay(slot),
+                    source,
                     blend: BlendMode::Normal,
                     passes: Vec::new(),
                     radius: 0.0,
@@ -2937,6 +2964,17 @@ impl Painter<'_> {
                 let revealed =
                     compose::text_reveal(enc, &text.glyphs, &text.units, text.edges).detach();
                 overlay(enc, &revealed)
+            }
+            Source::Highlight(text) => {
+                let lit = compose::text_highlight(
+                    enc,
+                    &text.glyphs,
+                    &text.highlight,
+                    &text.units,
+                    text.word,
+                )
+                .detach();
+                overlay(enc, &lit)
             }
             Source::Fill(rgba) => {
                 let (width, height) = layer.placed.content;

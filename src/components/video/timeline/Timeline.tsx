@@ -142,6 +142,8 @@ import {
   updateItem,
   updateTrack,
 } from '../../../utils/video/edit';
+import { shiftSelectedCaptions } from '../../../utils/video/captions';
+import { captionsFollowing, followFootage } from '../../../utils/video/captionFollow';
 import {
   allItems,
   hasLook,
@@ -529,7 +531,7 @@ function PlayheadLine({
       />
       <div
         ref={lineRef}
-        className="absolute top-0 bottom-0 left-0 z-30 w-px -ml-[0.5px] bg-text-primary pointer-events-none will-change-transform"
+        className="absolute top-0 bottom-0 left-0 z-30 w-px -ml-[0.5px] bg-text-primary pointer-events-none will-change-transform shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-bg-primary)_65%,transparent),0_0_4px_color-mix(in_srgb,var(--color-bg-primary)_50%,transparent)]"
       />
     </>
   );
@@ -670,7 +672,15 @@ const selectTransition = (id: string) => {
 
 const rowKey = (row: Row) => (row.isNew ? `new-${row.kind}-${row.trackIndex}` : `${row.kind}-${row.track.id}`);
 
-const CaptionHeader = memo(function CaptionHeader({ enabled, height }: { enabled: boolean; height: number }) {
+const CaptionHeader = memo(function CaptionHeader({
+  enabled,
+  follow,
+  height,
+}: {
+  enabled: boolean;
+  follow: boolean;
+  height: number;
+}) {
   const { t } = useTranslation();
   return (
     <div
@@ -689,7 +699,15 @@ const CaptionHeader = memo(function CaptionHeader({ enabled, height }: { enabled
       >
         {enabled ? <Eye size={12} /> : <EyeOff size={12} />}
       </TrackToggle>
-      <span className={HEADER_TOGGLE} />
+      <TrackToggle
+        tone="off"
+        active={!follow}
+        className={HEADER_TOGGLE}
+        onClick={() => editCaptions((captions) => ({ ...captions, follow: !follow ? undefined : false }))}
+        label={follow ? t('video.captions.stopFollowing') : t('video.captions.followClips')}
+      >
+        {follow ? <Link2 size={12} /> : <Link2Off size={12} />}
+      </TrackToggle>
       <span className={HEADER_TOGGLE} />
     </div>
   );
@@ -955,7 +973,10 @@ export default function Timeline() {
   });
 
   const draft = drag?.project ?? plan?.project ?? null;
-  const shown = draft ?? project;
+  const shown = useMemo(
+    () => (draft && project ? followFootage(project, draft, false) : (draft ?? project)),
+    [draft, project],
+  );
   const reflows = useLinger(!!plan || (!!drag && interactionRef.current?.kind === 'move'), REFLOW_MS);
   const layout = useMemo(
     () => (project ? computeLayout(project, spare, resize?.heights) : null),
@@ -1283,7 +1304,14 @@ export default function Timeline() {
           .filter((item) => item.start < to && itemEnd(item) > from)
           .map((item) => item.id),
       );
-    const touched = interaction.single ? hits : linkedIds(project, hits);
+    const lane = layout.captions;
+    const captionHits =
+      lane && lane.top < box.top + box.height && lane.top + lane.height > box.top
+        ? (project.captions?.items ?? [])
+            .filter((caption) => caption.start < to && caption.start + caption.duration > from)
+            .map((caption) => caption.id)
+        : [];
+    const touched = [...(interaction.single ? hits : linkedIds(project, hits)), ...captionHits];
     const next = [...interaction.base, ...touched.filter((id) => !interaction.base.includes(id))];
     const current = useVideoStore.getState().selection;
     if (next.length !== current.length || next.some((id, index) => id !== current[index])) {
@@ -1418,11 +1446,21 @@ export default function Timeline() {
           : row.kind === 'video' && row.trackIndex === 0 && item.type !== 'clip'
             ? null
             : { kind, trackIndex: row.trackIndex, start };
-    const chosen = target ?? (ids.length > 1 ? own : null);
+    const chosen = target ?? (ids.filter((member) => locateItem(base, member)).length > 1 ? own : null);
     const moved = chosen && moveItems(base, ids, id, chosen, pointerTime(clientX));
     if (!moved) return null;
     const placed = locateItem(moved, id)?.item;
-    return { project: moved, snap: placed && (placed.start === snap || itemEnd(placed) === snap) ? snap : null };
+    const following = placed ? captionsFollowing(base, moved) : new Set<string>();
+    return {
+      project: placed
+        ? shiftSelectedCaptions(
+            moved,
+            ids.filter((member) => !following.has(member)),
+            placed.start - item.start,
+          )
+        : moved,
+      snap: placed && (placed.start === snap || itemEnd(placed) === snap) ? snap : null,
+    };
   };
 
   const trimmedProject = (
@@ -2079,7 +2117,11 @@ export default function Timeline() {
               <div className="sticky left-0 z-40 shrink-0 bg-bg-secondary" style={{ width: HEADER_WIDTH }}>
                 {view.captions && (
                   <div className="absolute left-0" style={{ top: view.captions.top }}>
-                    <CaptionHeader enabled={shown.captions?.enabled ?? false} height={view.captions.height} />
+                    <CaptionHeader
+                      enabled={shown.captions?.enabled ?? false}
+                      follow={shown.captions?.follow !== false}
+                      height={view.captions.height}
+                    />
                   </div>
                 )}
                 {view.rows.map((row) => (
@@ -2160,8 +2202,8 @@ export default function Timeline() {
                           analysis={ref && item.type === 'audio' ? beatAnalyses[ref.path] : undefined}
                           left={left}
                           width={width}
-                          stripFrom={item.type === 'clip' ? Math.min(width, Math.max(0, stripStart - left)) : 0}
-                          stripTo={item.type === 'clip' ? Math.min(width, Math.max(0, stripEnd - left)) : 0}
+                          stripFrom={'media' in item ? Math.min(width, Math.max(0, stripStart - left)) : 0}
+                          stripTo={'media' in item ? Math.min(width, Math.max(0, stripEnd - left)) : 0}
                           height={row.height}
                           pps={pps}
                           isSelected={isSelected}

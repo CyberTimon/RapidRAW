@@ -1,4 +1,12 @@
-import { memo, useMemo, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import {
+  memo,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import {
@@ -46,7 +54,8 @@ import TimelapseProgress from '../TimelapseProgress';
 import KeyframeMarks from './KeyframeMarks';
 import Timecode from './Timecode';
 import { useMediaImage } from './media';
-import StripCanvas, { filmTiles } from './StripCanvas';
+import StripCanvas, { filmTiles, pixelRatio, watchPixelRatio } from './StripCanvas';
+import { paintPeaks } from './peaks';
 import { timeToX } from './layout';
 
 export interface ItemHandlers {
@@ -103,6 +112,7 @@ const EDGE_ICON_WIDTH = 22;
 const EDGE_LABEL_WIDTH = 64;
 const HEADER_PADDING = 6;
 const MIN_WAVE_BAND = 14;
+const AUDIO_WAVE_TOP = 16;
 
 const waveBand = (height: number) => Math.max(MIN_WAVE_BAND, Math.floor(height / 4));
 
@@ -294,6 +304,8 @@ function Waveform({
   item,
   info,
   width,
+  from,
+  to,
   fps,
   className,
   height,
@@ -303,52 +315,56 @@ function Waveform({
   item: TimelineItem;
   info?: MediaInfo;
   width: number;
+  from: number;
+  to: number;
   fps: FrameRate;
   className: string;
-  height?: number;
+  height: number;
   color: string;
 }) {
   const duration = info?.duration ?? 0;
-  const waveform = useMediaImage('waveform', path, duration > 0 && !!info?.hasAudio);
+  const peaks = useMediaImage('waveform', path, duration > 0 && !!info?.hasAudio);
+  const ratio = useSyncExternalStore(watchPixelRatio, pixelRatio);
+  const ref = useRef<HTMLCanvasElement>(null);
   const segments = useMemo(() => {
     if (!('sourceIn' in item)) return [];
     const count = isRamped(item) ? Math.min(MAX_RAMP_SEGMENTS, Math.max(1, Math.ceil(width / RAMP_SEGMENT_PX))) : 1;
     const locals = Array.from({ length: count + 1 }, (_, index) => Math.round((item.duration * index) / count));
     const edges = sourceOffsets(item, locals, fps).map((offset, index) => ({
       left: (width * index) / count,
-      source: item.sourceIn + offset,
+      source: ticksToSeconds(item.sourceIn + offset),
     }));
     return edges.slice(1).map((edge, index) => ({ from: edges[index], to: edge }));
   }, [item, width, fps]);
-  if (!waveform || duration <= 0) return null;
+  const left = Math.max(0, from);
+  const span = Math.max(0, Math.min(width, to) - left);
+
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || !peaks || segments.length === 0) return;
+    let segment = 0;
+    paintPeaks(
+      canvas,
+      peaks,
+      Math.max(1, Math.round(span * ratio)),
+      Math.max(1, Math.round(height * ratio)),
+      (column) => {
+        const x = left + column / ratio;
+        while (segment + 1 < segments.length && x >= segments[segment].to.left) segment += 1;
+        const { from: start, to: end } = segments[segment];
+        const along = end.left > start.left ? Math.min(1, Math.max(0, (x - start.left) / (end.left - start.left))) : 0;
+        return start.source + (end.source - start.source) * along;
+      },
+    );
+  }, [peaks, segments, left, span, height, ratio]);
+
+  if (!peaks || duration <= 0 || span <= 0) return null;
   return (
-    <div className={className} style={{ height }}>
-      {segments.map(({ from, to }) => {
-        const segmentWidth = to.left - from.left;
-        const length = ticksToSeconds(Math.abs(to.source - from.source));
-        const fullWidth = (segmentWidth * duration) / Math.max(length, 1e-3);
-        const offset = (-ticksToSeconds(Math.min(from.source, to.source)) / duration) * fullWidth;
-        return (
-          <div
-            key={from.left}
-            className={clsx('absolute inset-y-0', color)}
-            style={{
-              left: from.left,
-              width: segmentWidth,
-              ...(to.source < from.source ? { transform: 'scaleX(-1)' } : {}),
-              maskImage: `url(${waveform})`,
-              WebkitMaskImage: `url(${waveform})`,
-              maskSize: `${fullWidth}px 100%`,
-              WebkitMaskSize: `${fullWidth}px 100%`,
-              maskPosition: `${offset}px 0`,
-              WebkitMaskPosition: `${offset}px 0`,
-              maskRepeat: 'no-repeat',
-              WebkitMaskRepeat: 'no-repeat',
-            }}
-          />
-        );
-      })}
-    </div>
+    <canvas
+      ref={ref}
+      className={clsx('absolute pointer-events-none', className, color)}
+      style={{ left, width: span, height }}
+    />
   );
 }
 
@@ -560,10 +576,12 @@ function ItemView({
               item={item}
               info={info}
               width={width}
+              from={stripFrom}
+              to={stripTo}
               fps={fps}
-              className="absolute inset-x-0 bottom-0"
+              className="bottom-0 [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.75))_drop-shadow(0_1px_2px_rgb(0_0_0/0.45))]"
               height={waveBand(height)}
-              color="bg-white/75"
+              color="text-white/75"
             />
           )}
         </>
@@ -580,9 +598,12 @@ function ItemView({
               item={item}
               info={info}
               width={width}
+              from={stripFrom}
+              to={stripTo}
               fps={fps}
-              className="absolute inset-0 top-4"
-              color="bg-accent"
+              className="top-4"
+              height={Math.max(0, height - AUDIO_WAVE_TOP)}
+              color="text-accent"
             />
           )}
           <DuckCurve item={item} width={width} />
