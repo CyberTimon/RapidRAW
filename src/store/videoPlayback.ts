@@ -158,7 +158,9 @@ const finish = () => {
   if (!getVideo().loop) return;
   const [start] = playbackRange();
   setVideo({ playhead: start });
-  void startPlayback();
+  void startPlayback().then(() => {
+    if (!getVideo().isPlaying) void focusPlayhead();
+  });
 };
 
 const syncClock = (time: number) => {
@@ -290,6 +292,7 @@ const startPlayback = async () => {
     if (run !== generation) return;
     setVideo({ isPlaying: false });
     timelineAudio.stop();
+    void focusPlayhead();
     showError('video.toasts.playbackFailed', err, { retry: () => void startPlayback() });
   }
 };

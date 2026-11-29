@@ -45,8 +45,7 @@ pub struct FrameSize {
     height: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     is_raw: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    as_shot_white_balance: Option<WhiteBalance>,
+    as_shot_white_balance: WhiteBalance,
 }
 
 fn source_path(path: &str) -> std::path::PathBuf {
@@ -157,7 +156,7 @@ pub async fn install_image(
         width,
         height,
         is_raw: source.is_raw.then_some(true),
-        as_shot_white_balance: source.is_raw.then_some(source.as_shot.white_balance),
+        as_shot_white_balance: source.as_shot.white_balance,
     };
     let (installed, done) = tokio::sync::oneshot::channel();
     worker

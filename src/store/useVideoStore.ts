@@ -88,7 +88,14 @@ import { useLutStore } from './useLutStore';
 import { continueAfterSeek, isResumingAfterSeek, pause, prepareAtPlayhead } from './videoPlayback';
 import { prepareTimelapses } from './videoTimelapse';
 import { cancelTranscription } from './videoCaptions';
-import { ensureTitleRasters, isProgramView, requestProgramFrame, showsPresets } from './videoView';
+import {
+  ensureTitleRasters,
+  isProgramView,
+  isTargetAway,
+  lookActivity,
+  requestProgramFrame,
+  showsPresets,
+} from './videoView';
 import { releasePreviewUrl } from '../utils/ImageLRUCache';
 
 const MAX_UNDO = 100;
@@ -127,7 +134,7 @@ interface VideoState {
   recordKeyframes: boolean;
   recordFrom: Ticks | null;
   loop: boolean;
-  installedFrame: number;
+  installedFrame: string | null;
   recentProjects: Array<RecentProject>;
   setVideo: (updater: Partial<VideoState> | ((state: VideoState) => Partial<VideoState>)) => void;
 }
@@ -150,7 +157,7 @@ export const useVideoStore = create<VideoState>((set) => ({
   recordKeyframes: false,
   recordFrom: null,
   loop: true,
-  installedFrame: 0,
+  installedFrame: null,
   recentProjects: [],
   setVideo: (updater) => set((state) => (typeof updater === 'function' ? updater(state) : updater)),
 }));
@@ -336,7 +343,10 @@ const saveProject = debounce(() => {
   );
 }, SAVE_DELAY_MS);
 
-let lastEdit = { key: '', time: 0 };
+const NO_EDIT: { key: string; time: number; drag: number | null } = { key: '', time: 0, drag: null };
+
+let lastEdit = NO_EDIT;
+let dragCount = 0;
 
 export const clampPlayhead = (project: VideoProject, time: Ticks) => {
   const last = Math.max(0, sequenceDuration(project) - frameTicks(project.settings.fps));
@@ -350,8 +360,10 @@ const stepTo = (before: VideoProject, after: VideoProject): ProjectStep => ({
 
 const recordedPast = (past: Array<ProjectStep>, project: VideoProject, next: VideoProject, mergeKey?: string) => {
   const now = performance.now();
-  const merged = !!mergeKey && lastEdit.key === mergeKey && now - lastEdit.time < MERGE_WINDOW_MS ? past.at(-1) : null;
-  lastEdit = { key: mergeKey ?? '', time: now };
+  const drag = useEditorStore.getState().isSliderDragging ? dragCount : null;
+  const open = drag === null ? now - lastEdit.time < MERGE_WINDOW_MS : lastEdit.drag === drag;
+  const merged = !!mergeKey && lastEdit.key === mergeKey && open ? past.at(-1) : null;
+  lastEdit = { key: mergeKey ?? '', time: now, drag };
   return merged
     ? [...past.slice(0, -1), stepTo(merged.project, next)]
     : [...past.slice(-MAX_UNDO + 1), stepTo(project, next)];
@@ -410,17 +422,38 @@ const lookItem = (project: VideoProject, itemId: string | null) => {
   return item && hasLook(item) ? item : null;
 };
 
-export const lookTargetOf = (project: VideoProject, selection: Array<string>): ClipItem | AdjustmentItem | null => {
-  for (const id of selection) {
+const firstLookItem = (
+  project: VideoProject,
+  ids: Array<string>,
+  accept: (item: ClipItem | AdjustmentItem) => boolean = () => true,
+) => {
+  for (const id of ids) {
     const item = lookItem(project, id);
-    if (item) return item;
+    if (item && accept(item)) return item;
   }
   return null;
 };
 
+export const lookTargetOf = (
+  project: VideoProject,
+  {
+    selection,
+    playhead,
+    editorItemId,
+    isPlaying,
+  }: Pick<VideoState, 'selection' | 'playhead' | 'editorItemId' | 'isPlaying'>,
+  playing = isPlaying,
+): ClipItem | AdjustmentItem | null => {
+  const edited = editorItemId && selection.includes(editorItemId) ? lookItem(project, editorItemId) : null;
+  if (playing) return edited ?? firstLookItem(project, selection);
+  const shown = (item: ClipItem | AdjustmentItem) => editorTimeOf(project, item, playhead) === playhead;
+  if (edited && shown(edited)) return edited;
+  return firstLookItem(project, selection, shown) ?? edited ?? firstLookItem(project, selection);
+};
+
 export const useLookTargetType = () =>
-  useVideoStore(({ session, project, selection }) =>
-    session?.kind === 'project' && project ? (lookTargetOf(project, selection)?.type ?? null) : null,
+  useVideoStore((state) =>
+    state.session?.kind === 'project' && state.project ? (lookTargetOf(state.project, state)?.type ?? null) : null,
   );
 
 export const editorTimeOf = (project: VideoProject, item: TimelineItem, time: Ticks) =>
@@ -464,7 +497,7 @@ const restoreHistory = (indexOf: (current: number) => number) => {
   if (!project || index === past.length || index < 0 || index > steps.length) return;
   const states = [...past.map((step) => step.project), project, ...[...future].reverse().map((step) => step.project)];
   const restored = withTrackHeights(openedAt(states[index], project.open), trackHeights(project));
-  lastEdit = { key: '', time: 0 };
+  lastEdit = NO_EDIT;
   setVideo({
     project: restored,
     selection: selection.filter((id) => locateItem(restored, id)),
@@ -504,9 +537,11 @@ interface InstalledFrame {
 const historyKey = (path: string, itemId: string | null) => (itemId ? `${path}#${itemId}` : path);
 
 let editorStale = false;
-let installedTarget: string | null = null;
 
 export const editorFramePending = () => editorStale && isProjectSession();
+
+const redrawEditor = () =>
+  useEditorStore.getState().setEditor((state) => ({ displayRevision: state.displayRevision + 1 }));
 
 const showInEditor = (
   path: string,
@@ -516,8 +551,8 @@ const showInEditor = (
   loaded?: InstalledFrame,
 ) => {
   const editor = useEditorStore.getState();
-  if (loaded) editor.setEditor((state) => ({ displayRevision: state.displayRevision + 1 }));
-  if (!editorStale && editor.selectedImage?.path === path && getVideo().editorItemId === itemId) return;
+  const sameItem = editor.selectedImage?.path === path && getVideo().editorItemId === itemId;
+  if (!editorStale && sameItem) return;
   editorStale = false;
   flushEditorLook();
   shownLook = null;
@@ -543,60 +578,86 @@ const showInEditor = (
     },
     originalSize: { width, height },
     adjustments: look,
-    previewOverride: null,
     activeMaskId: null,
     activeMaskContainerId: null,
     activeAiPatchContainerId: null,
     activeAiSubMaskId: null,
     interactivePatch: null,
     uncroppedAdjustedPreviewUrl: null,
-    ...canvasToolState(),
+    ...(sameItem ? {} : { previewOverride: null, ...canvasToolState() }),
   });
   releasePreviewUrl(uncropped);
   editor.resetHistory(look, historyKey(path, itemId));
 };
 
-let installedStill: string | null = null;
+let installed: { key: string; path: string; target: string; frame: InstalledFrame } | null = null;
 let installedShutter = JSON.stringify(null);
+let drawnFrame: string | null = null;
+
+const forgetInstalledFrame = () => {
+  installed = null;
+  installedShutter = JSON.stringify(null);
+  drawnFrame = null;
+};
+
+export const reloadMediaFrame = (path: string) => {
+  if (installed?.path !== path) return;
+  forgetInstalledFrame();
+  void focusPlayhead();
+};
+
+const installedFrameOf = (path: string) => (installed?.path === path ? installed.frame : undefined);
+
+const publishInstalledFrame = () => {
+  if (installed && getVideo().installedFrame !== installed.key) setVideo({ installedFrame: installed.key });
+};
 
 const installFrame = async (
   media: MediaRef,
   info: MediaInfo,
   sourceTime: Ticks,
   shutter: StillShutter | null,
-): Promise<InstalledFrame | undefined> => {
+  target: string,
+) => {
   const { path } = media;
   const { project } = getVideo();
+  const time = ticksToSeconds(sourceTime);
+  const request = {
+    path,
+    time,
+    log: media.log ?? null,
+    lut: media.lut ?? null,
+    deflicker: media.timelapse?.deflicker ?? false,
+    shutter,
+  };
+  const key = info.isStill ? path : JSON.stringify(request);
   installedShutter = JSON.stringify(shutter?.look ?? null);
+  if (media.kind !== 'sequence' && installed?.key === key) {
+    installed = { ...installed, target };
+    return;
+  }
+  installed = null;
   if (media.kind === 'sequence' && project) {
-    installedStill = null;
     const nested = sequenceProject(project, media.id);
     const titleKeys = await ensureTitleRasters(nested, nested.settings.height);
-    return withRevision(nested, (revision) =>
-      invoke<InstalledFrame>(Invokes.VideoInstallFrame, {
+    installed = await withRevision(nested, async (revision) => ({
+      key: `${path}#${revision}@${time}`,
+      path,
+      target,
+      frame: await invoke<InstalledFrame>(Invokes.VideoInstallFrame, {
         request: {
           revision,
-          time: ticksToSeconds(sourceTime),
+          time,
           view: { targetResolution: null, contentPath: path, titleKeys, useProxies: false, lookOverrides: {} },
         },
       }),
-    );
+    }));
+  } else {
+    const frame = info.isStill
+      ? await loadImage<InstalledFrame>(path)
+      : await invoke<InstalledFrame>(Invokes.VideoSeek, request);
+    installed = { key, path, target, frame };
   }
-  if (!info.isStill) {
-    installedStill = null;
-    return invoke<InstalledFrame>(Invokes.VideoSeek, {
-      path,
-      time: ticksToSeconds(sourceTime),
-      log: media.log ?? null,
-      lut: media.lut ?? null,
-      deflicker: media.timelapse?.deflicker ?? false,
-      shutter,
-    });
-  }
-  if (installedStill === path) return undefined;
-  const loaded = await loadImage<InstalledFrame>(path);
-  installedStill = path;
-  return loaded;
 };
 
 export const readSidecarLook = async (path: string) => {
@@ -675,13 +736,16 @@ const editorLoaded = (path: string) =>
     });
   });
 
-const showsPreviews = () => showsPresets(useUIStore.getState()) || useLutStore.getState().browsing;
+const wantsTargetFrame = () => showsPresets(useUIStore.getState()) || useLutStore.getState().browsing || isTargetAway();
+
+let seekRunning = false;
+let seekQueued = false;
 
 const syncEditorToPlayhead = async () => {
   const { project, playhead, isPlaying, selection, session } = getVideo();
   if (!project || !session || (isPlaying && !isProgramView())) return;
   prepareAtPlayhead();
-  const target = session.kind === 'project' ? lookTargetOf(project, selection) : null;
+  const target = session.kind === 'project' ? lookTargetOf(project, getVideo()) : null;
   if (target?.type === 'adjustment') {
     showAdjustmentLayer(project, target);
     void requestProgramFrame();
@@ -697,13 +761,14 @@ const syncEditorToPlayhead = async () => {
   }
   const stale = () => {
     const current = getVideo();
-    return (
+    const changed =
       current.session !== session ||
       current.project !== project ||
       (!isPlaying && current.playhead !== playhead) ||
       current.selection !== selection ||
-      current.isPlaying !== isPlaying
-    );
+      current.isPlaying !== isPlaying;
+    if (changed && !current.isPlaying) seekQueued = true;
+    return changed;
   };
   const infos = await ensureMedia([media.path]);
   if (stale()) return;
@@ -718,8 +783,9 @@ const syncEditorToPlayhead = async () => {
   const itemId = target?.id ?? null;
   const frameKey = `${media.path}#${itemId}@${sourceTime}|${media.log ?? ''}|${media.lut ?? ''}`;
   const programView = isProgramView();
-  if (programView && (isPlaying || installedTarget === frameKey || !showsPreviews())) {
-    showInEditor(media.path, info, lookAt(project, clip, time), itemId);
+  if (programView && (isPlaying || installed?.target === frameKey || !wantsTargetFrame())) {
+    showInEditor(media.path, info, lookAt(project, clip, time), itemId, installedFrameOf(media.path));
+    publishInstalledFrame();
     syncEditorLook();
     void requestProgramFrame();
     return;
@@ -735,17 +801,16 @@ const syncEditorToPlayhead = async () => {
   const current = useEditorStore.getState();
   const shown =
     current.selectedImage?.path === media.path && getVideo().editorItemId === itemId ? current.adjustments : look;
-  const loaded = await installFrame(media, info, sourceTime, stillShutter(shown, clip, time, project.settings.fps));
+  await installFrame(media, info, sourceTime, stillShutter(shown, clip, time, project.settings.fps), frameKey);
   if (stale()) return;
-  installedTarget = frameKey;
-  showInEditor(media.path, info, look, itemId, loaded);
-  if (loaded) setVideo((state) => ({ installedFrame: state.installedFrame + 1 }));
+  const drawn = installed?.key ?? null;
+  if (drawn !== drawnFrame || editorStale) redrawEditor();
+  drawnFrame = drawn;
+  showInEditor(media.path, info, look, itemId, installedFrameOf(media.path));
+  publishInstalledFrame();
   syncEditorLook();
   if (programView) void requestProgramFrame();
 };
-
-let seekRunning = false;
-let seekQueued = false;
 
 export const focusPlayhead = async () => {
   if (seekRunning) {
@@ -779,8 +844,9 @@ export const stepFrames = (frames: number) => {
 };
 
 export const goToLookTarget = () => {
-  const { project, playhead, selection } = getVideo();
-  const target = project ? lookTargetOf(project, selection) : null;
+  const video = getVideo();
+  const { project, playhead } = video;
+  const target = project ? lookTargetOf(project, video) : null;
   if (project && target) setPlayhead(editorTimeOf(project, target, playhead));
 };
 
@@ -1052,9 +1118,7 @@ const resetSessionState = (session: VideoSession | null, project: VideoProject |
       .then(() => (epoch === releaseEpoch && !getVideo().session ? invoke(Invokes.VideoRelease) : undefined))
       .catch(console.error);
   }
-  installedStill = null;
-  installedTarget = null;
-  installedShutter = JSON.stringify(null);
+  forgetInstalledFrame();
   editorStale = false;
   shownLook = null;
   setVideo({
@@ -1353,6 +1417,7 @@ const confirmLeave = () => {
 };
 
 const handOffEditor = () => {
+  forgetInstalledFrame();
   if (useUIStore.getState().activeView === 'editor' && useEditorStore.getState().selectedImage) {
     editorStale = true;
     return;
@@ -1558,8 +1623,9 @@ const endClipSession = () => {
 };
 
 export const presentItem = (itemId: string) => {
-  const { project, media, selection, playhead } = getVideo();
-  const item = project && !lookTargetOf(project, selection) ? locateItem(project, itemId)?.item : null;
+  const video = getVideo();
+  const { project, media, playhead } = video;
+  const item = project && !lookTargetOf(project, video) ? locateItem(project, itemId)?.item : null;
   if (!project || !item || item.type !== 'clip') return;
   const ref = mediaOf(project, item.media);
   const info = ref && media[ref.path];
@@ -1632,8 +1698,9 @@ useEditorStore.subscribe((state, prev) => {
 });
 
 const syncPanelTargets = () => {
-  const { project, selection, session, editorItemId } = getVideo();
-  const target = session?.kind === 'project' && project ? lookTargetOf(project, selection) : null;
+  const video = getVideo();
+  const { project, session, editorItemId } = video;
+  const target = session?.kind === 'project' && project ? lookTargetOf(project, video) : null;
   if (session?.kind === 'project' && (target?.id ?? null) !== editorItemId) void focusPlayhead();
 };
 
@@ -1641,6 +1708,10 @@ useVideoStore.subscribe((state, prev) => {
   if (state.selection !== prev.selection || state.session !== prev.session || state.project !== prev.project) {
     syncPanelTargets();
   }
+});
+
+useVideoStore.subscribe((state, prev) => {
+  if (state.isPlaying && !prev.isPlaying) drawnFrame = null;
 });
 
 useVideoStore.subscribe((state, prev) => {
@@ -1667,6 +1738,12 @@ useEditorStore.subscribe((state, prev) => {
   if (state.adjustments !== prev.adjustments) refreshShutter();
 });
 
+useEditorStore.subscribe((state, prev) => {
+  if (state.isSliderDragging === prev.isSliderDragging) return;
+  if (state.isSliderDragging) dragCount += 1;
+  else if (lastEdit.drag !== null) lastEdit = { ...lastEdit, time: performance.now(), drag: null };
+});
+
 useVideoStore.subscribe((state, prev) => {
   if (state.project !== prev.project) refreshShutter();
 });
@@ -1678,23 +1755,24 @@ const syncViewMode = () => {
   if (programView === lastProgramView) return;
   lastProgramView = programView;
   if (!isProjectSession()) return;
-  installedStill = null;
-  installedTarget = null;
   editorStale = true;
   void focusPlayhead();
 };
 
 useUIStore.subscribe(syncViewMode);
 useVideoStore.subscribe(syncViewMode);
+useEditorStore.subscribe((state, prev) => {
+  if (lookActivity(state) !== lookActivity(prev)) syncViewMode();
+});
 
-let previewsShown = false;
+let targetFrameWanted = false;
 
-const followPreviews = () => {
-  const shown = showsPreviews();
-  if (shown === previewsShown) return;
-  previewsShown = shown;
-  if (shown && isProjectSession()) void focusPlayhead();
+const followTargetFrame = () => {
+  const wanted = wantsTargetFrame();
+  if (wanted === targetFrameWanted) return;
+  targetFrameWanted = wanted;
+  if (wanted && isProjectSession()) void focusPlayhead();
 };
 
-useUIStore.subscribe(followPreviews);
-useLutStore.subscribe(followPreviews);
+useUIStore.subscribe(followTargetFrame);
+useLutStore.subscribe(followTargetFrame);

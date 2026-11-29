@@ -339,14 +339,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 }));
 
+export const canvasToolActive = (state: EditorState) =>
+  state.isWbPickerActive ||
+  state.isRelightPickerActive ||
+  state.activeCenterMarker !== null ||
+  state.mixerPickerProperty !== null ||
+  state.isStraightenActive;
+
 export const cancelCanvasTool = (): boolean => {
   const state = useEditorStore.getState();
-  const isActive =
-    state.isWbPickerActive ||
-    state.isRelightPickerActive ||
-    state.activeCenterMarker !== null ||
-    state.mixerPickerProperty !== null ||
-    state.isStraightenActive;
+  const isActive = canvasToolActive(state);
   if (isActive) state.setEditor({ ...canvasToolState(), isStraightenActive: false });
   return isActive;
 };
