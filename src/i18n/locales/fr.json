@@ -3426,7 +3426,8 @@
       "dragIn": "Faites glisser pour déplacer le point d'entrée",
       "dragOut": "Faites glisser pour déplacer le point de sortie",
       "collapse": "Réduire la timeline",
-      "expand": "Développer la timeline"
+      "expand": "Développer la timeline",
+      "portraitLayout": "Disposition portrait"
     },
     "titles": {
       "presets": {
@@ -3690,6 +3691,17 @@
       "settings": "Paramètres du projet",
       "tracks": "Modifier les pistes",
       "project": "Modifier le projet"
+    },
+    "thumbnail": {
+      "title": "Miniature",
+      "source": "Source",
+      "firstClip": "Premier clip",
+      "frame": "Image capturée",
+      "fromFrame": "Utiliser l’image comme miniature",
+      "chooseImage": "Choisir une image…",
+      "reset": "Réinitialiser la miniature",
+      "failed": "Impossible de définir la miniature.",
+      "imageFiles": "Images"
     }
   }
 }

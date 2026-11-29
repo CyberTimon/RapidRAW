@@ -3343,7 +3343,8 @@
       "dragIn": "ドラッグしてイン点を移動",
       "dragOut": "ドラッグしてアウト点を移動",
       "collapse": "タイムラインを折りたたむ",
-      "expand": "タイムラインを展開"
+      "expand": "タイムラインを展開",
+      "portraitLayout": "縦向きレイアウト"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3597,17 @@
       "settings": "プロジェクト設定",
       "tracks": "トラックを編集",
       "project": "プロジェクトを編集"
+    },
+    "thumbnail": {
+      "title": "サムネイル",
+      "source": "ソース",
+      "firstClip": "最初のクリップ",
+      "frame": "キャプチャしたフレーム",
+      "fromFrame": "フレームをサムネイルに使用",
+      "chooseImage": "画像を選択…",
+      "reset": "サムネイルをリセット",
+      "failed": "サムネイルを設定できませんでした。",
+      "imageFiles": "画像"
     }
   }
 }

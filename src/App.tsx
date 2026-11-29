@@ -58,6 +58,7 @@ import {
   ProjectThumbnails,
   dropOnProject,
   projectCloseGuard,
+  useVideoKind,
 } from './store/videoIntegration';
 
 import EditorView from './components/views/EditorView';
@@ -68,6 +69,8 @@ import { useSettingsStore } from './store/useSettingsStore';
 import {
   DEFAULT_BOTTOM_PANEL_HEIGHT,
   DEFAULT_PANEL_WIDTH,
+  isPortraitLayout,
+  MAX_PANEL_WIDTH,
   MAX_TIMELINE_SHARE,
   defaultTimelineHeight,
   getReopenedPanelWidth,
@@ -389,6 +392,8 @@ function App() {
 
   const useCompactPanels = layoutMode === 'compact';
   const useWidePanels = layoutMode === 'wide';
+  const portraitLayout = useUIStore(isPortraitLayout);
+  const videoKind = useVideoKind();
   const compactEditorPanelMinHeight = 220;
   const compactEditorPanelMaxHeight =
     viewportSize.height > 0
@@ -677,7 +682,7 @@ function App() {
         if (w < 200) {
           setUI((state) => ({ uiVisibility: { ...state.uiVisibility, leftPanel: false } }));
         } else {
-          w = Math.min(w, 600);
+          w = Math.min(w, MAX_PANEL_WIDTH);
           setUI((state) => ({
             leftPanelWidth: Math.round(w),
             uiVisibility: { ...state.uiVisibility, leftPanel: true },
@@ -688,7 +693,7 @@ function App() {
         if (w < 200) {
           setUI((state) => ({ uiVisibility: { ...state.uiVisibility, rightPanel: false } }));
         } else {
-          w = Math.min(w, 600);
+          w = Math.min(w, MAX_PANEL_WIDTH);
           setUI((state) => ({
             rightPanelWidth: Math.round(w),
             uiVisibility: { ...state.uiVisibility, rightPanel: true },
@@ -1110,6 +1115,44 @@ function App() {
   const collapsedRightWidth = shouldHideCollapsedPanels ? 0 : useWidePanels ? 58 : 48;
   const effectiveLeftWidth = uiVisibility.leftPanel ? leftPanelWidth : collapsedLeftWidth;
   const effectiveRightWidth = uiVisibility.rightPanel ? rightPanelWidth : collapsedRightWidth;
+  const hasLeftPanels = !shouldHideFolderTree && hasMainContent;
+  const panelsBesideViewer =
+    portraitLayout &&
+    videoKind === 'project' &&
+    activeView === 'editor' &&
+    !!selectedImage &&
+    (uiVisibility.rightPanel || (hasLeftPanels && uiVisibility.leftPanel)) &&
+    !useCompactPanels &&
+    !isFullScreen &&
+    hasMainContent;
+  const rightPanels = (fill: boolean) => (
+    <SidePanelArea
+      side="right"
+      width={effectiveRightWidth}
+      topRegion="rightTop"
+      bottomRegion="rightBottom"
+      renderPanel={renderAppPanel}
+      onWidthChange={createResizeHandler('right', effectiveRightWidth)}
+      onWidthReset={createResizeResetHandler('right')}
+      isResizing={isResizing}
+      showAdditionalTabs={useWidePanels}
+      fill={fill}
+    />
+  );
+  const leftPanels = (fill: boolean) => (
+    <SidePanelArea
+      side="left"
+      width={effectiveLeftWidth}
+      topRegion="leftTop"
+      bottomRegion="leftBottom"
+      renderPanel={renderAppPanel}
+      onWidthChange={createResizeHandler('left', effectiveLeftWidth)}
+      onWidthReset={createResizeResetHandler('left')}
+      isResizing={isResizing}
+      fill={fill}
+    />
+  );
+  const leftBesideViewer = panelsBesideViewer && hasLeftPanels;
 
   return (
     <>
@@ -1159,18 +1202,7 @@ function App() {
             measuring={DND_MEASURING}
           >
             <div className="flex flex-row grow h-full min-h-0">
-              {!shouldHideFolderTree && hasMainContent && (
-                <SidePanelArea
-                  side="left"
-                  width={effectiveLeftWidth}
-                  topRegion="leftTop"
-                  bottomRegion="leftBottom"
-                  renderPanel={renderAppPanel}
-                  onWidthChange={createResizeHandler('left', effectiveLeftWidth)}
-                  onWidthReset={createResizeResetHandler('left')}
-                  isResizing={isResizing}
-                />
-              )}
+              {hasLeftPanels && !panelsBesideViewer && leftPanels(false)}
               <div className="relative flex-1 flex flex-col min-w-0">
                 {selectedImage && externalEditSession && (
                   <ExternalEditBar
@@ -1213,6 +1245,10 @@ function App() {
                       handlePanelSelect={handlePanelSelect}
                       requestThumbnails={requestThumbnails}
                       renderAppPanel={renderAppPanel}
+                      sidePanels={panelsBesideViewer ? rightPanels(uiVisibility.rightPanel) : null}
+                      rightPanelOpen={uiVisibility.rightPanel}
+                      leftPanels={leftBesideViewer ? leftPanels(uiVisibility.leftPanel) : null}
+                      leftPanelOpen={uiVisibility.leftPanel}
                     />
                   )}
                 </div>
@@ -1265,19 +1301,7 @@ function App() {
                   </div>
                 )}
               </div>
-              {!useCompactPanels && hasMainContent && (
-                <SidePanelArea
-                  side="right"
-                  width={effectiveRightWidth}
-                  topRegion="rightTop"
-                  bottomRegion="rightBottom"
-                  renderPanel={renderAppPanel}
-                  onWidthChange={createResizeHandler('right', effectiveRightWidth)}
-                  onWidthReset={createResizeResetHandler('right')}
-                  isResizing={isResizing}
-                  showAdditionalTabs={useWidePanels}
-                />
-              )}
+              {!useCompactPanels && hasMainContent && !panelsBesideViewer && rightPanels(false)}
             </div>
             <DragOverlay dropAnimation={null}>
               {activeLayoutDragItem && ActiveOverlayIcon ? (

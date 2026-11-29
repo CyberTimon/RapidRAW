@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -13,6 +13,7 @@ use crate::video::revisions::Revision;
 use crate::video::{VideoState, blocking};
 
 const RECENT_FILE: &str = "recent.json";
+const THUMBNAILS_DIR: &str = "thumbnails";
 const MAX_RECENT: usize = 20;
 const EXIT_WAIT: Duration = Duration::from_secs(10);
 const SAVE_WAIT: Duration = Duration::from_secs(30);
@@ -218,6 +219,12 @@ fn read_project(path: &Path) -> Result<Value, String> {
 }
 
 pub fn cover_media(project: &Value) -> Option<String> {
+    if let Some(thumbnail) = project["thumbnail"]["path"]
+        .as_str()
+        .filter(|path| Path::new(path).is_file())
+    {
+        return Some(thumbnail.to_string());
+    }
     let media = project["media"].as_array()?;
     let visual = |entry: &&Value| entry["kind"] != "audio" && entry["kind"] != "sequence";
     project["videoTracks"][0]["items"]
@@ -450,6 +457,36 @@ fn free_project_path(dir: &Path, name: &str, own: Option<&Path>) -> Result<PathB
         })
         .find(|path| !path.exists() || own.is_some_and(|own| is_same_file(path, own)))
         .ok_or_else(|| "No free project file name".to_string())
+}
+
+#[tauri::command]
+pub fn video_project_thumbnail_path(
+    project_id: String,
+    keep: Option<String>,
+    app_handle: AppHandle,
+) -> Result<String, String> {
+    let dir = projects_dir(&app_handle)?.join(THUMBNAILS_DIR);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let id: String = project_id
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+        .collect();
+    let prefix = format!("{}-", id);
+    let keep = keep.map(PathBuf::from);
+    for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+        if entry.file_name().to_string_lossy().starts_with(&prefix)
+            && keep.as_deref() != Some(entry.path().as_path())
+        {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_millis());
+    Ok(dir
+        .join(format!("{}{}.jpg", prefix, stamp))
+        .to_string_lossy()
+        .into_owned())
 }
 
 #[tauri::command]

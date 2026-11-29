@@ -3343,7 +3343,8 @@
       "dragIn": "Dra för att flytta inpunkten",
       "dragOut": "Dra för att flytta utpunkten",
       "collapse": "Fäll ihop tidslinjen",
-      "expand": "Fäll ut tidslinjen"
+      "expand": "Fäll ut tidslinjen",
+      "portraitLayout": "Stående layout"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3597,17 @@
       "settings": "Projektinställningar",
       "tracks": "Redigera spår",
       "project": "Redigera projekt"
+    },
+    "thumbnail": {
+      "title": "Miniatyr",
+      "source": "Källa",
+      "firstClip": "Första klippet",
+      "frame": "Fångad bildruta",
+      "fromFrame": "Använd bildruta som miniatyr",
+      "chooseImage": "Välj bild…",
+      "reset": "Återställ miniatyr",
+      "failed": "Det gick inte att ange miniatyren.",
+      "imageFiles": "Bilder"
     }
   }
 }

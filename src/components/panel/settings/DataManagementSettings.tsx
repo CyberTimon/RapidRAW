@@ -8,7 +8,7 @@ import { settingTitle, TooltipLabel } from './SettingItem';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { AppSettings } from '../../../types/settings';
 import { Invokes } from '../../../types/invokes';
-import { useUIStore, workspaceSettingsKey } from '../../../store/useUIStore';
+import { layoutSlot, useUIStore, workspaceSettingsKey } from '../../../store/useUIStore';
 import { formatBytes } from '../../../utils/formatBytes';
 import { DEFAULT_IMMICH_SETTINGS } from '../../../utils/immichApi';
 import { useImmichStore } from '../../../store/useImmichStore';
@@ -474,9 +474,10 @@ export default function DataManagementSettings({
       title: t('settings.data.modals.confirmResetLayoutTitle'),
       onConfirm: () =>
         run('layout', async () => {
-          const { resetWorkspaceLayout, workspaceMode } = useUIStore.getState();
+          const { resetWorkspaceLayout, workspaceMode, videoLayout } = useUIStore.getState();
           const workspace = resetWorkspaceLayout(false);
-          await onSettingsChange({ ...appSettings, [workspaceSettingsKey(workspaceMode)]: workspace } as AppSettings);
+          const key = workspaceSettingsKey(layoutSlot(workspaceMode, videoLayout));
+          await onSettingsChange({ ...appSettings, [key]: workspace } as AppSettings);
           return t('settings.data.statuses.layoutResetSuccess');
         }),
     });

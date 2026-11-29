@@ -1140,6 +1140,7 @@ export const SPEED_EDIT_ADJUSTMENTS = [
   { id: BasicAdjustment.Shadows, label: 'adjustments.basic.shadows' },
   { id: BasicAdjustment.Whites, label: 'adjustments.basic.whites' },
   { id: BasicAdjustment.Blacks, label: 'adjustments.basic.blacks' },
+  { id: BasicAdjustment.Brightness, label: 'adjustments.basic.brightness' },
   { id: ColorAdjustment.Temperature, label: 'adjustments.color.temperature' },
   { id: ColorAdjustment.Tint, label: 'adjustments.color.tint' },
   { id: ColorAdjustment.Vibrance, label: 'adjustments.color.vibrance' },

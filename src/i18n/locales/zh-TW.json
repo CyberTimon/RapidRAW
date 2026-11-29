@@ -3343,7 +3343,8 @@
       "dragIn": "拖曳以移動入點",
       "dragOut": "拖曳以移動出點",
       "collapse": "收合時間軸",
-      "expand": "展開時間軸"
+      "expand": "展開時間軸",
+      "portraitLayout": "直式版面"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3597,17 @@
       "settings": "專案設定",
       "tracks": "編輯軌道",
       "project": "編輯專案"
+    },
+    "thumbnail": {
+      "title": "縮圖",
+      "source": "來源",
+      "firstClip": "第一個片段",
+      "frame": "擷取的影格",
+      "fromFrame": "將影格設為縮圖",
+      "chooseImage": "選擇影像…",
+      "reset": "重設縮圖",
+      "failed": "無法設定縮圖。",
+      "imageFiles": "影像"
     }
   }
 }

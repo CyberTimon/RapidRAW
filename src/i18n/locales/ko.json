@@ -3343,7 +3343,8 @@
       "dragIn": "드래그하여 시작 지점 이동",
       "dragOut": "드래그하여 끝 지점 이동",
       "collapse": "타임라인 접기",
-      "expand": "타임라인 펼치기"
+      "expand": "타임라인 펼치기",
+      "portraitLayout": "세로 레이아웃"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3597,17 @@
       "settings": "프로젝트 설정",
       "tracks": "트랙 편집",
       "project": "프로젝트 편집"
+    },
+    "thumbnail": {
+      "title": "썸네일",
+      "source": "소스",
+      "firstClip": "첫 번째 클립",
+      "frame": "캡처한 프레임",
+      "fromFrame": "프레임을 썸네일로 사용",
+      "chooseImage": "이미지 선택…",
+      "reset": "썸네일 재설정",
+      "failed": "썸네일을 설정할 수 없습니다.",
+      "imageFiles": "이미지"
     }
   }
 }

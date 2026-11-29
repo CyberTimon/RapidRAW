@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import {
   Aperture,
   Check,
+  GalleryThumbnails,
   Eraser,
   ClipboardPaste,
   Copy,
@@ -85,6 +86,7 @@ import {
   videoKind,
 } from '../store/videoIntegration';
 import { exportVideoFrame } from '../store/videoExport';
+import { thumbnailFromFrame } from '../store/videoThumbnail';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { getOpenImageDefaults, hasCustomDefaults, openImageHasCustomDefaults } from '../utils/developDefaults';
 import { Invokes } from '../types/invokes';
@@ -396,6 +398,15 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
           onClick: () => void exportVideoFrame(),
           shortcut: 'video_export_frame',
         },
+        ...(videoKind() === 'clip'
+          ? [
+              {
+                label: t('video.thumbnail.fromFrame'),
+                icon: GalleryThumbnails,
+                onClick: () => void thumbnailFromFrame(),
+              },
+            ]
+          : []),
         ...buildEditInOptions(selectedImage.path),
         ...(osPlatform !== 'android'
           ? [
@@ -440,7 +451,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
         },
         {
           needsLook: true,
-          videoOnly: true,
+          projectOnly: true,
           label: t('contextMenus.editor.copyPasteSettings'),
           icon: Settings,
           onClick: () => setUI({ isCopyPasteSettingsModalOpen: true }),
@@ -885,7 +896,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
         icon: Clapperboard,
         label: t('contextMenus.library.newVideoProject'),
         disabled: !canCreateFrom(finalSelection),
-        shortcut: keysActOnSelection && inLibrary ? 'new_video_project' : undefined,
+        shortcut: keysActOnSelection && (inLibrary || videoKind() !== 'project') ? 'new_video_project' : undefined,
         onClick: () => newVideoProjectFrom(finalSelection),
       };
       const addToProjects = projectsToAddTo().map((recent) => ({

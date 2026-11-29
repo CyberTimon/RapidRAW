@@ -3426,7 +3426,8 @@
       "dragIn": "Arraste para mover o ponto de entrada",
       "dragOut": "Arraste para mover o ponto de saída",
       "collapse": "Recolher linha do tempo",
-      "expand": "Expandir linha do tempo"
+      "expand": "Expandir linha do tempo",
+      "portraitLayout": "Layout vertical"
     },
     "titles": {
       "presets": {
@@ -3690,6 +3691,17 @@
       "settings": "Configurações do projeto",
       "tracks": "Editar faixas",
       "project": "Editar projeto"
+    },
+    "thumbnail": {
+      "title": "Miniatura",
+      "source": "Origem",
+      "firstClip": "Primeiro clipe",
+      "frame": "Quadro capturado",
+      "fromFrame": "Usar quadro como miniatura",
+      "chooseImage": "Escolher imagem…",
+      "reset": "Redefinir miniatura",
+      "failed": "Não foi possível definir a miniatura.",
+      "imageFiles": "Imagens"
     }
   }
 }

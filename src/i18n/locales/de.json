@@ -3343,7 +3343,8 @@
       "dragIn": "Ziehen, um den In-Punkt zu verschieben",
       "dragOut": "Ziehen, um den Out-Punkt zu verschieben",
       "collapse": "Zeitleiste einklappen",
-      "expand": "Zeitleiste ausklappen"
+      "expand": "Zeitleiste ausklappen",
+      "portraitLayout": "Hochformat-Layout"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3597,17 @@
       "settings": "Projekteinstellungen",
       "tracks": "Spuren bearbeiten",
       "project": "Projekt bearbeiten"
+    },
+    "thumbnail": {
+      "title": "Vorschaubild",
+      "source": "Quelle",
+      "firstClip": "Erster Clip",
+      "frame": "Aufgenommener Frame",
+      "fromFrame": "Frame als Vorschaubild verwenden",
+      "chooseImage": "Bild auswählen…",
+      "reset": "Vorschaubild zurücksetzen",
+      "failed": "Vorschaubild konnte nicht festgelegt werden.",
+      "imageFiles": "Bilder"
     }
   }
 }

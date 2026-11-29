@@ -116,9 +116,13 @@ fn poster_time(info: &ffmpeg::MediaInfo) -> f64 {
     (info.duration * 0.1).min(POSTER_MAX_SECONDS)
 }
 
-pub fn poster_frame(path: &Path) -> Result<DynamicImage, String> {
+pub fn poster_frame(path: &Path, chosen: Option<f64>) -> Result<DynamicImage, String> {
     let info = ffmpeg::probe(path)?;
-    frames::decode_poster(path, &info, poster_time(&info), None).map(Arc::unwrap_or_clone)
+    match chosen.filter(|time| time.is_finite() && *time >= 0.0 && *time < info.duration) {
+        Some(time) => frames::decode_frame(path, &info, time, None),
+        None => frames::decode_poster(path, &info, poster_time(&info), None),
+    }
+    .map(Arc::unwrap_or_clone)
 }
 
 pub fn thumbnail_frame(path: &Path, longest: u32) -> Result<DynamicImage, String> {

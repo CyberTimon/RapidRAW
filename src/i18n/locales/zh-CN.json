@@ -3343,7 +3343,8 @@
       "dragIn": "拖动以移动入点",
       "dragOut": "拖动以移动出点",
       "collapse": "折叠时间线",
-      "expand": "展开时间线"
+      "expand": "展开时间线",
+      "portraitLayout": "竖屏布局"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3597,17 @@
       "settings": "项目设置",
       "tracks": "编辑轨道",
       "project": "编辑项目"
+    },
+    "thumbnail": {
+      "title": "缩略图",
+      "source": "来源",
+      "firstClip": "第一个片段",
+      "frame": "捕获的帧",
+      "fromFrame": "将帧用作缩略图",
+      "chooseImage": "选择图像…",
+      "reset": "重置缩略图",
+      "failed": "无法设置缩略图。",
+      "imageFiles": "图像"
     }
   }
 }

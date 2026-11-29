@@ -10,7 +10,6 @@ import {
   AudioWaveform,
   Blend,
   Bookmark,
-  Camera,
   Captions,
   Check,
   ChevronLeft,
@@ -40,6 +39,7 @@ import {
   PanelLeft,
   PanelRight,
   Play,
+  RectangleVertical,
   Repeat,
   Rewind,
   Scissors,
@@ -64,7 +64,7 @@ import { OPTION_SEPARATOR, Option, Panel } from '../../../types/ui';
 import { ClipItem, TICKS_PER_SECOND, Ticks, TimelineItem, TrackKind, VideoProject } from '../../../types/video';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import TransitionMarker, { transitionCover } from './TransitionMarker';
-import { toggleSidePanel, toggleTimeline, useUIStore } from '../../../store/useUIStore';
+import { isLastOpenPanel, toggleSidePanel, toggleTimeline, useUIStore } from '../../../store/useUIStore';
 import {
   DEFAULT_PIXELS_PER_SECOND,
   editProject,
@@ -79,7 +79,7 @@ import {
   useVideoStore,
 } from '../../../store/useVideoStore';
 import { editAudio, holdSeekResume, playInToOut, toggleLoop } from '../../../store/videoPlayback';
-import { exportFrame, nextFrame, previousFrame, toStart } from '../../../store/videoShortcuts';
+import { nextFrame, previousFrame, toStart } from '../../../store/videoShortcuts';
 import { beatPathOf, loadBeats, useVideoBeats } from '../../../store/videoBeats';
 import { useDuckCurveSync } from '../../../store/videoDucking';
 import { editCaptions } from '../../../store/videoCaptions';
@@ -293,7 +293,6 @@ type ToolbarButtonProps = ComponentProps<typeof ToolbarButton>;
 
 const PRIORITY = {
   zoomSlider: 1,
-  exportFrame: 2,
   loop: 3,
   marker: 4,
   title: 5,
@@ -303,7 +302,6 @@ const PRIORITY = {
   record: 9,
   snapping: 10,
   quality: 11,
-  leftPanel: 12,
   panels: 13,
   fit: 14,
   delete: 15,
@@ -320,25 +318,20 @@ function OverflowButton({ priority, ...props }: ToolbarButtonProps & { priority:
   );
 }
 
-function PanelToggles({ edge }: { edge: 'start' | 'end' }) {
+function PanelToggles() {
   const { t } = useTranslation();
   const { leftPanel, rightPanel } = useUIStore(useShallow((state) => state.uiVisibility));
   const collapsed = useUIStore((state) => state.timelineCollapsed);
-  const divider = <div className="h-5 w-px bg-surface mx-1" />;
-  if (edge === 'start') {
-    const left: ToolbarButtonProps = {
-      icon: PanelLeft,
-      tooltip: leftPanel ? t('ui.bottomBar.tooltips.collapseLeft') : t('ui.bottomBar.tooltips.expandLeft'),
-      onClick: () => toggleSidePanel('left'),
-      shortcut: 'toggle_left_panel',
-    };
-    return (
-      <OverflowItem priority={PRIORITY.leftPanel} className="gap-1" menu={() => [buttonOption(left)]}>
-        <ToolbarButton {...left} />
-        {divider}
-      </OverflowItem>
-    );
-  }
+  const portrait = useUIStore((state) => state.videoLayout === 'portrait');
+  const leftLocked = useUIStore((state) => isLastOpenPanel(state, 'left'));
+  const rightLocked = useUIStore((state) => isLastOpenPanel(state, 'right'));
+  const left: ToolbarButtonProps = {
+    icon: PanelLeft,
+    tooltip: leftPanel ? t('ui.bottomBar.tooltips.collapseLeft') : t('ui.bottomBar.tooltips.expandLeft'),
+    onClick: () => toggleSidePanel('left'),
+    shortcut: 'toggle_left_panel',
+    disabled: leftLocked,
+  };
   const bottom: ToolbarButtonProps = {
     icon: PanelBottom,
     tooltip: collapsed ? t('video.timeline.expand') : t('video.timeline.collapse'),
@@ -350,10 +343,23 @@ function PanelToggles({ edge }: { edge: 'start' | 'end' }) {
     tooltip: rightPanel ? t('ui.bottomBar.tooltips.collapseRight') : t('ui.bottomBar.tooltips.expandRight'),
     onClick: () => toggleSidePanel('right'),
     shortcut: 'toggle_right_panel',
+    disabled: rightLocked,
+  };
+  const layout: ToolbarButtonProps = {
+    icon: RectangleVertical,
+    tooltip: t('video.timeline.portraitLayout'),
+    onClick: () => useUIStore.getState().setVideoLayout(portrait ? 'landscape' : 'portrait'),
+    isActive: portrait,
   };
   return (
-    <OverflowItem priority={PRIORITY.panels} className="gap-1" menu={() => [buttonOption(bottom), buttonOption(right)]}>
-      {divider}
+    <OverflowItem
+      priority={PRIORITY.panels}
+      className="gap-1"
+      menu={() => [buttonOption(layout), buttonOption(left), buttonOption(bottom), buttonOption(right)]}
+    >
+      <div className="h-5 w-px bg-surface mx-1" />
+      <ToolbarButton {...layout} />
+      <ToolbarButton {...left} />
       <ToolbarButton {...bottom} />
       <ToolbarButton {...right} />
     </OverflowItem>
@@ -403,13 +409,6 @@ const Transport = memo(function Transport({ duration }: { duration: Ticks }) {
         onClick={toggleLoop}
         isActive={loop}
         shortcut="video_loop"
-      />
-      <OverflowButton
-        priority={PRIORITY.exportFrame}
-        icon={Camera}
-        tooltip={t('video.frame.export')}
-        onClick={exportFrame}
-        shortcut="video_export_frame"
       />
       <Text as="span" variant={TextVariants.small} className="ml-2 flex items-center gap-1 whitespace-nowrap">
         <PlayheadTimecode fps={fps} className="text-text-primary" />
@@ -1996,7 +1995,6 @@ export default function Timeline() {
         )}
       >
         <div {...regionProps} className="flex-1 flex items-center gap-1 h-8">
-          <PanelToggles edge="start" />
           <SequencePath project={shown} />
           <SplitButton project={shown} />
           <OverflowButton
@@ -2076,7 +2074,7 @@ export default function Timeline() {
             onClick={zoomToFit}
             shortcut="video_zoom_fit"
           />
-          <PanelToggles edge="end" />
+          <PanelToggles />
           <OverflowMore className="w-8 h-8" />
         </div>
       </OverflowBar>

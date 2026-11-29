@@ -3509,7 +3509,8 @@
       "dragIn": "Vilkite, kad perkeltumėte įėjimo tašką",
       "dragOut": "Vilkite, kad perkeltumėte išėjimo tašką",
       "collapse": "Suskleisti laiko juostą",
-      "expand": "Išskleisti laiko juostą"
+      "expand": "Išskleisti laiko juostą",
+      "portraitLayout": "Vertikalus išdėstymas"
     },
     "titles": {
       "presets": {
@@ -3784,6 +3785,17 @@
       "settings": "Projekto nustatymai",
       "tracks": "Redaguoti takelius",
       "project": "Redaguoti projektą"
+    },
+    "thumbnail": {
+      "title": "Miniatiūra",
+      "source": "Šaltinis",
+      "firstClip": "Pirmasis klipas",
+      "frame": "Užfiksuotas kadras",
+      "fromFrame": "Naudoti kadrą kaip miniatiūrą",
+      "chooseImage": "Pasirinkti vaizdą…",
+      "reset": "Atkurti miniatiūrą",
+      "failed": "Nepavyko nustatyti miniatiūros.",
+      "imageFiles": "Vaizdai"
     }
   }
 }

@@ -279,6 +279,10 @@ pub fn calculate_thumbnail_source_hash(path: &str, adjustments: &serde_json::Val
     let mut hasher = DefaultHasher::new();
     calculate_patch_hash(adjustments).hash(&mut hasher);
     (!is_geometry_identity(&get_geometry_params_from_json(path, adjustments))).hash(&mut hasher);
+    adjustments["video"]["thumbnail"]
+        .as_f64()
+        .map(f64::to_bits)
+        .hash(&mut hasher);
     hasher.finish()
 }
 

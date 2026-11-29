@@ -1474,8 +1474,12 @@ export const closeVideoSession = () => {
   releaseEditor();
   useUIStore.getState().enterWorkspace('photo');
   if (session.draft) return;
+  refreshProjectThumbnail(session.path);
+};
+
+export const refreshProjectThumbnail = (path: string) => {
   window.setTimeout(() => {
-    invoke('update_thumbnail_queue', { paths: [session.path] }).catch(console.error);
+    invoke('update_thumbnail_queue', { paths: [path] }).catch(console.error);
   }, SAVE_DELAY_MS * 2);
 };
 

@@ -3426,7 +3426,8 @@
       "dragIn": "Arrossega per moure el punt d'entrada",
       "dragOut": "Arrossega per moure el punt de sortida",
       "collapse": "Plegar la línia de temps",
-      "expand": "Desplegar la línia de temps"
+      "expand": "Desplegar la línia de temps",
+      "portraitLayout": "Disseny vertical"
     },
     "titles": {
       "presets": {
@@ -3690,6 +3691,17 @@
       "settings": "Configuració del projecte",
       "tracks": "Editar les pistes",
       "project": "Editar el projecte"
+    },
+    "thumbnail": {
+      "title": "Miniatura",
+      "source": "Origen",
+      "firstClip": "Primer clip",
+      "frame": "Fotograma capturat",
+      "fromFrame": "Usa el fotograma com a miniatura",
+      "chooseImage": "Tria una imatge…",
+      "reset": "Restableix la miniatura",
+      "failed": "No s’ha pogut establir la miniatura.",
+      "imageFiles": "Imatges"
     }
   }
 }

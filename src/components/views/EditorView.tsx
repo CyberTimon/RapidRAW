@@ -1,4 +1,4 @@
-import { type RefObject, type PointerEvent as ReactPointerEvent } from 'react';
+import { type RefObject, type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -12,7 +12,15 @@ import { MobilePanelSwitcher } from '../panel/PanelSwitcher';
 import ClipBar from '../video/ClipBar';
 
 import { useEditorStore } from '../../store/useEditorStore';
-import { isFilmstripDocked, usableActivePanel, useUIStore } from '../../store/useUIStore';
+import {
+  DEFAULT_PORTRAIT_SPLIT,
+  MAX_VIEWER_SHARE,
+  MIN_VIEWER_WIDTH,
+  clampPortraitSplit,
+  isFilmstripDocked,
+  usableActivePanel,
+  useUIStore,
+} from '../../store/useUIStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
 import { useProcessStore } from '../../store/useProcessStore';
 import { useLookEditable, useVideoKind } from '../../store/videoIntegration';
@@ -48,7 +56,35 @@ interface EditorViewProps {
   handlePanelSelect: (panelId: any) => void;
   requestThumbnails: any;
   renderAppPanel: (panelId: any) => React.ReactNode;
+  sidePanels?: React.ReactNode;
+  leftPanels?: React.ReactNode;
+  leftPanelOpen?: boolean;
+  rightPanelOpen?: boolean;
 }
+
+const PORTRAIT_ASPECT = 9 / 16;
+
+const columnDrag = (onMove: (x: number) => void) => (event: ReactPointerEvent<HTMLDivElement>) => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  event.preventDefault();
+  const handle = event.currentTarget;
+  const root = document.documentElement.style;
+  const previous = { cursor: root.cursor, userSelect: root.userSelect };
+  handle.setPointerCapture(event.pointerId);
+  root.cursor = 'col-resize';
+  root.userSelect = 'none';
+  const move = (moveEvent: PointerEvent) => onMove(moveEvent.clientX);
+  const end = () => {
+    root.cursor = previous.cursor;
+    root.userSelect = previous.userSelect;
+    handle.removeEventListener('pointermove', move);
+    handle.removeEventListener('pointerup', end);
+    handle.removeEventListener('pointercancel', end);
+  };
+  handle.addEventListener('pointermove', move);
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
+};
 
 function FilmstripDropzone({ height }: { height: number }) {
   const { t } = useTranslation();
@@ -102,6 +138,10 @@ export default function EditorView({
   handlePanelSelect,
   requestThumbnails,
   renderAppPanel,
+  sidePanels,
+  leftPanels,
+  leftPanelOpen = false,
+  rightPanelOpen = true,
 }: EditorViewProps) {
   const { selectedImage } = useEditorStore(
     useShallow((state) => ({
@@ -119,6 +159,8 @@ export default function EditorView({
     activePanel,
     isFilmstripInSidePanel,
     isDraggingFilmstrip,
+    viewerWidth,
+    portraitSplit,
     setUI,
   } = useUIStore(
     useShallow((state) => ({
@@ -131,6 +173,8 @@ export default function EditorView({
       activePanel: usableActivePanel(state),
       isFilmstripInSidePanel: layoutMode === 'full' && isFilmstripDocked(state),
       isDraggingFilmstrip: state.activeLayoutDragItem === Panel.Filmstrip,
+      viewerWidth: state.viewerWidth,
+      portraitSplit: state.portraitSplit,
       setUI: state.setUI,
     })),
   );
@@ -149,6 +193,41 @@ export default function EditorView({
   const hasClipBar = videoKind === 'clip';
   const isLookEditable = useLookEditable();
   const bottomHeight = hasVideoTimeline ? Math.min(timelineHeight, timelineMaxHeight) : bottomPanelHeight;
+  const besideViewer = !!sidePanels && layoutMode !== 'compact';
+  const gridRef = useRef<HTMLDivElement>(null);
+  const leftRef = useRef<HTMLDivElement>(null);
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const [gridHeight, setGridHeight] = useState(() => window.innerHeight);
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!besideViewer || !grid) return;
+    const observer = new ResizeObserver(([entry]) => setGridHeight(entry.contentRect.height));
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [besideViewer]);
+
+  const viewerColumn = `clamp(${MIN_VIEWER_WIDTH}px, ${viewerWidth ?? Math.round(gridHeight * PORTRAIT_ASPECT)}px, ${MAX_VIEWER_SHARE * 100}%)`;
+  const leftOpen = !!leftPanels && leftPanelOpen;
+  const panelColumns =
+    leftOpen && rightPanelOpen
+      ? `minmax(0, ${portraitSplit}fr) 0.5rem minmax(0, ${1 - portraitSplit}fr)`
+      : leftOpen
+        ? 'minmax(0, 1fr) 0px auto'
+        : `${leftPanels ? 'auto' : '0px'} 0px minmax(0, 1fr)`;
+
+  const dragSplit = columnDrag((x) => {
+    const left = leftRef.current?.getBoundingClientRect();
+    const panels = panelsRef.current?.getBoundingClientRect();
+    if (!left || !panels || panels.right <= left.left) return;
+    setUI({ portraitSplit: clampPortraitSplit((x - left.left) / (panels.right - left.left)) });
+  });
+  const dragViewer = columnDrag((x) => {
+    const grid = gridRef.current?.getBoundingClientRect();
+    if (!grid) return;
+    const width = Math.min(Math.max(grid.right - x, MIN_VIEWER_WIDTH), grid.width * MAX_VIEWER_SHARE);
+    setUI({ viewerWidth: Math.round(width) });
+  });
 
   const { isCopied, isPasted } = useProcessStore(
     useShallow((state) => ({
@@ -211,6 +290,7 @@ export default function EditorView({
       style={{
         maxHeight: isFullScreen ? '0px' : hasVideoTimeline ? `${bottomHeight + 100}px` : '500px',
         opacity: isFullScreen ? 0 : 1,
+        gridArea: besideViewer ? 'timeline' : undefined,
       }}
     >
       {layoutMode !== 'compact' &&
@@ -282,14 +362,61 @@ export default function EditorView({
     ) : null;
 
   return (
-    <div className={clsx('flex grow h-full min-h-0', layoutMode === 'compact' ? 'flex-col gap-2' : 'flex-col')}>
-      <div className={clsx('relative flex-1 flex flex-col min-w-0', layoutMode === 'compact' && 'min-h-0')}>
+    <div
+      ref={gridRef}
+      className={clsx(
+        'grow h-full min-h-0',
+        besideViewer ? 'grid' : ['flex', layoutMode === 'compact' ? 'flex-col gap-2' : 'flex-col'],
+      )}
+      style={
+        besideViewer
+          ? {
+              gridTemplateColumns: `${panelColumns} 0.5rem ${viewerColumn}`,
+              gridTemplateRows: 'minmax(0, 1fr) auto',
+              gridTemplateAreas: '"left split panels handle viewer" "timeline timeline timeline handle viewer"',
+            }
+          : undefined
+      }
+    >
+      <div
+        className={clsx(
+          'relative flex-1 flex flex-col min-w-0',
+          (layoutMode === 'compact' || besideViewer) && 'min-h-0',
+        )}
+        style={besideViewer ? { gridArea: 'viewer' } : undefined}
+      >
         {editorNode}
         <AnimatePresence>
           {isFilmstripInSidePanel && isDraggingFilmstrip && <FilmstripDropzone height={bottomPanelHeight} />}
         </AnimatePresence>
       </div>
       {clipBarNode}
+      {besideViewer && (
+        <div ref={leftRef} className="flex min-w-0 min-h-0" style={{ gridArea: 'left' }}>
+          {leftPanels}
+        </div>
+      )}
+      {besideViewer && (
+        <div
+          className="cursor-col-resize"
+          style={{ gridArea: 'split' }}
+          onPointerDown={dragSplit}
+          onDoubleClick={() => setUI({ portraitSplit: DEFAULT_PORTRAIT_SPLIT })}
+        />
+      )}
+      {besideViewer && (
+        <div ref={panelsRef} className="flex min-w-0 min-h-0" style={{ gridArea: 'panels' }}>
+          {sidePanels}
+        </div>
+      )}
+      {besideViewer && (
+        <div
+          className="cursor-col-resize"
+          style={{ gridArea: 'handle' }}
+          onPointerDown={dragViewer}
+          onDoubleClick={() => setUI({ viewerWidth: null })}
+        />
+      )}
       {layoutMode === 'compact' ? editorMobilePanelNode : editorBottomBarNode}
     </div>
   );

@@ -3509,7 +3509,8 @@
       "dragIn": "Przeciągnij, aby przesunąć punkt wejścia",
       "dragOut": "Przeciągnij, aby przesunąć punkt wyjścia",
       "collapse": "Zwiń oś czasu",
-      "expand": "Rozwiń oś czasu"
+      "expand": "Rozwiń oś czasu",
+      "portraitLayout": "Układ pionowy"
     },
     "titles": {
       "presets": {
@@ -3784,6 +3785,17 @@
       "settings": "Ustawienia projektu",
       "tracks": "Edytuj ścieżki",
       "project": "Edytuj projekt"
+    },
+    "thumbnail": {
+      "title": "Miniatura",
+      "source": "Źródło",
+      "firstClip": "Pierwszy klip",
+      "frame": "Przechwycona klatka",
+      "fromFrame": "Użyj klatki jako miniatury",
+      "chooseImage": "Wybierz obraz…",
+      "reset": "Resetuj miniaturę",
+      "failed": "Nie udało się ustawić miniatury.",
+      "imageFiles": "Obrazy"
     }
   }
 }

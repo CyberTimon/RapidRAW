@@ -3343,7 +3343,8 @@
       "dragIn": "Sleep om het in-punt te verplaatsen",
       "dragOut": "Sleep om het uit-punt te verplaatsen",
       "collapse": "Tijdlijn inklappen",
-      "expand": "Tijdlijn uitklappen"
+      "expand": "Tijdlijn uitklappen",
+      "portraitLayout": "Staande indeling"
     },
     "titles": {
       "presets": {
@@ -3596,6 +3597,17 @@
       "settings": "Projectinstellingen",
       "tracks": "Tracks bewerken",
       "project": "Project bewerken"
+    },
+    "thumbnail": {
+      "title": "Miniatuur",
+      "source": "Bron",
+      "firstClip": "Eerste clip",
+      "frame": "Vastgelegd frame",
+      "fromFrame": "Frame als miniatuur gebruiken",
+      "chooseImage": "Afbeelding kiezen…",
+      "reset": "Miniatuur herstellen",
+      "failed": "Kan de miniatuur niet instellen.",
+      "imageFiles": "Afbeeldingen"
     }
   }
 }
