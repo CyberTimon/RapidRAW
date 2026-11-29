@@ -1,3 +1,4 @@
+use crate::decode::formats::is_raw_file;
 use crate::library::tagging::{COLOR_TAG_PREFIX, USER_TAG_PREFIX};
 
 use crate::library::file_ops::write_file_atomic;
@@ -7,6 +8,7 @@ use quick_xml::events::attributes::Attribute;
 use quick_xml::events::{BytesStart, BytesText, Event};
 use quick_xml::{Reader, Writer, XmlVersion};
 use std::borrow::Cow;
+use std::collections::HashSet;
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -326,7 +328,45 @@ pub fn resolve_xmp_path(image_path: &Path) -> Option<PathBuf> {
     }
 }
 
+pub fn raw_stems<'a>(paths: impl Iterator<Item = &'a Path>) -> HashSet<PathBuf> {
+    paths
+        .filter(|p| is_raw_file(p))
+        .map(|p| p.with_extension(""))
+        .collect()
+}
+
+pub fn has_raw_partner_in(path: &Path, raw_stems: &HashSet<PathBuf>) -> bool {
+    !is_raw_file(path) && raw_stems.contains(&path.with_extension(""))
+}
+
+pub fn folder_raw_stems<'a>(dirs: impl Iterator<Item = &'a Path>) -> HashSet<PathBuf> {
+    let dirs: HashSet<&Path> = dirs.collect();
+    let files: Vec<PathBuf> = dirs
+        .into_iter()
+        .filter_map(|dir| fs::read_dir(dir).ok())
+        .flatten()
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .collect();
+    raw_stems(files.iter().map(PathBuf::as_path))
+}
+
+pub fn has_raw_partner(path: &Path) -> bool {
+    !is_raw_file(path)
+        && path
+            .parent()
+            .is_some_and(|dir| has_raw_partner_in(path, &folder_raw_stems(std::iter::once(dir))))
+}
+
 pub fn sync_metadata_from_xmp(
+    source_path: &Path,
+    sidecar_path: &Path,
+    metadata: &mut ImageMetadata,
+) -> bool {
+    !has_raw_partner(source_path) && read_xmp_into(source_path, sidecar_path, metadata)
+}
+
+pub fn read_xmp_into(
     source_path: &Path,
     sidecar_path: &Path,
     metadata: &mut ImageMetadata,
@@ -404,7 +444,9 @@ pub fn sync_metadata_to_xmp(
     metadata: &ImageMetadata,
     create_if_missing: bool,
 ) {
-    if sidecar_path != crate::metadata::sidecar::get_primary_sidecar_path(source_path) {
+    if sidecar_path != crate::metadata::sidecar::get_primary_sidecar_path(source_path)
+        || has_raw_partner(source_path)
+    {
         return;
     }
 

@@ -2,6 +2,7 @@ use crate::app::settings::load_settings;
 use crate::library::file_ops::{is_cloud_placeholder, write_file_atomic};
 use crate::library::listing::{ImageFile, assign_group_ids, build_image_file, modified_secs};
 use crate::library::sidecars::parse_virtual_path;
+use crate::metadata::xmp::{folder_raw_stems, has_raw_partner_in};
 use anyhow::Result;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -236,6 +237,13 @@ pub async fn get_album_images(
 ) -> Result<Vec<ImageFile>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let settings = load_settings(app_handle.clone()).unwrap_or_default();
+        let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
+        let raw_stems = if enable_xmp_sync {
+            let sources: Vec<PathBuf> = paths.iter().map(|p| parse_virtual_path(p).0).collect();
+            folder_raw_stems(sources.iter().filter_map(|p| p.parent()))
+        } else {
+            HashSet::new()
+        };
 
         let mut result_list: Vec<ImageFile> = paths
             .into_par_iter()
@@ -254,6 +262,7 @@ pub async fn get_album_images(
                     true,
                     modified,
                     is_cloud_placeholder,
+                    enable_xmp_sync && !has_raw_partner_in(&source_path, &raw_stems),
                 ))
             })
             .collect();

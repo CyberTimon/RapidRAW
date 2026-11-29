@@ -4,7 +4,9 @@ use crate::decode::formats::{is_supported_media_file, is_video_file, is_video_pr
 use crate::library::file_ops::{is_cloud_placeholder, read_file_mapped};
 use crate::library::sidecars::{parse_sidecar_name, parse_virtual_path};
 use crate::metadata::sidecar::{ImageFlag, ImageMetadata, is_image_edited};
-use crate::metadata::xmp::{resolve_xmp_path, sync_metadata_from_xmp};
+use crate::metadata::xmp::{
+    has_raw_partner, has_raw_partner_in, raw_stems, read_xmp_into, resolve_xmp_path,
+};
 use crate::render::options::resolve_tonemapper_override;
 use anyhow::Result;
 use rayon::prelude::*;
@@ -51,9 +53,9 @@ fn resolve_image_metadata(
         ImageMetadata::default()
     };
 
-    if enable_xmp_sync && sync_metadata_from_xmp(image_path, sidecar_path, &mut metadata) {
+    if enable_xmp_sync && read_xmp_into(image_path, sidecar_path, &mut metadata) {
         let _ = crate::metadata::sidecar::update_sidecar(sidecar_path, image_path, |current| {
-            sync_metadata_from_xmp(image_path, sidecar_path, current);
+            read_xmp_into(image_path, sidecar_path, current);
         });
     }
 
@@ -138,7 +140,7 @@ pub fn start_metadata_workers(app_handle: tauri::AppHandle) {
                     &item.image_path,
                     &item.sidecar_path,
                     true,
-                    enable_xmp_sync,
+                    enable_xmp_sync && !has_raw_partner(&item.image_path),
                     &settings,
                 );
 
@@ -465,6 +467,7 @@ pub fn build_image_file(
     sidecar_exists: bool,
     modified: u64,
     is_cloud_placeholder: bool,
+    enable_xmp_sync: bool,
 ) -> ImageFile {
     if is_video_project_file(source_path) {
         return ImageFile {
@@ -473,7 +476,6 @@ pub fn build_image_file(
         };
     }
 
-    let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
     let is_virtual_copy = virtual_path.contains("?vc=");
 
     let xmp_is_placeholder = enable_xmp_sync
@@ -532,6 +534,8 @@ fn collect_image_files<E: Send>(
     let settings = load_settings(app_handle.clone()).unwrap_or_default();
 
     let listed: Vec<ListedImage> = entries.into_par_iter().map(describe).collect();
+    let raw_stems = raw_stems(listed.iter().map(|image| image.path.as_path()));
+    let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
     let tasks: Vec<_> = listed
         .into_iter()
         .map(|image| {
@@ -548,6 +552,7 @@ fn collect_image_files<E: Send>(
             let path_str = image.path.to_string_lossy().into_owned();
             let is_cloud_placeholder = is_cloud_placeholder(&image.path);
             let sidecar_exists = sidecars.is_some();
+            let xmp_sync = enable_xmp_sync && !has_raw_partner_in(&image.path, &raw_stems);
 
             sidecars
                 .unwrap_or_else(|| vec![None])
@@ -571,6 +576,7 @@ fn collect_image_files<E: Send>(
                         sidecar_exists,
                         image.modified,
                         is_cloud_placeholder,
+                        xmp_sync,
                     )
                 })
                 .collect::<Vec<_>>()
