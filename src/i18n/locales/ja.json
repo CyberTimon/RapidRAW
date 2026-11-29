@@ -3188,6 +3188,7 @@
       "search": "検索",
       "insertAtPlayhead": "再生ヘッドの位置に挿入",
       "overwriteAtPlayhead": "再生ヘッドの位置に上書き",
+      "revealInTimeline": "タイムラインで表示",
       "all": "すべて",
       "unused": "未使用",
       "used": "タイムラインで使用中",
@@ -3273,6 +3274,7 @@
       "name_other": "ネスト {{count}}"
     },
     "timeline": {
+      "revealInMedia": "プロジェクトメディアで表示",
       "addTitle": "タイトルを追加",
       "adjustmentLayer": "調整レイヤー",
       "clearRange": "イン点とアウト点をクリア",

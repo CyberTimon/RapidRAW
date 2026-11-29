@@ -114,8 +114,8 @@ const sortMedia = (source: PoolSource, media: Array<MediaRef>) => {
   return keyed.map(({ entry }) => entry);
 };
 
-const groupOf = (source: PoolSource, media: MediaRef) => {
-  if (source.view.group === 'type') return { key: `type:${media.kind}`, kind: media.kind };
+export const groupOf = (view: MediaPoolView, media: MediaRef) => {
+  if (view.group === 'type') return { key: `type:${media.kind}`, kind: media.kind };
   if (media.kind === 'sequence') return { key: 'folder:', kind: media.kind };
   const folder = folderOf(media.path);
   return { key: `folder:${folder}`, folder };
@@ -126,7 +126,7 @@ export const folderLabel = (folder: string) => folder.split(/[\\/]/).filter(Bool
 const groupBlocks = (source: PoolSource, media: Array<MediaRef>): Array<PoolBlock> => {
   const groups = new Map<string, { header: Omit<PoolHeader, 'count' | 'collapsed'>; media: Array<MediaRef> }>();
   for (const entry of media) {
-    const group = groupOf(source, entry);
+    const group = groupOf(source.view, entry);
     const existing = groups.get(group.key);
     if (existing) existing.media.push(entry);
     else groups.set(group.key, { header: group, media: [entry] });

@@ -3350,6 +3350,7 @@
       "search": "Ieškoti",
       "insertAtPlayhead": "Įterpti ties atkūrimo galvute",
       "overwriteAtPlayhead": "Perrašyti ties atkūrimo galvute",
+      "revealInTimeline": "Rodyti laiko juostoje",
       "all": "Visi",
       "unused": "Nenaudojami",
       "used": "Naudojama laiko juostoje",
@@ -3439,6 +3440,7 @@
       "name_other": "Įdėtinė seka {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Rodyti projekto medijoje",
       "addTitle": "Pridėti titrą",
       "adjustmentLayer": "Koregavimo sluoksnis",
       "clearRange": "Išvalyti įėjimo ir išėjimo taškus",

@@ -819,3 +819,8 @@ export const useModalGate = (isOpen: boolean) =>
     countModal(1);
     return () => countModal(-1);
   }, [isOpen]);
+
+export const showPanel = (panel: Panel) => {
+  const ui = useUIStore.getState();
+  if (isPanelAvailable(ui, panel)) ui.setPanel(panel);
+};

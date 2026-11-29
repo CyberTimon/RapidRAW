@@ -3188,6 +3188,7 @@
       "search": "搜索",
       "insertAtPlayhead": "在播放头处插入",
       "overwriteAtPlayhead": "在播放头处覆盖",
+      "revealInTimeline": "在时间线中显示",
       "all": "全部",
       "unused": "未使用",
       "used": "已在时间线中使用",
@@ -3273,6 +3274,7 @@
       "name_other": "嵌套 {{count}}"
     },
     "timeline": {
+      "revealInMedia": "在项目媒体中显示",
       "addTitle": "添加标题",
       "adjustmentLayer": "调整图层",
       "clearRange": "清除入点和出点",

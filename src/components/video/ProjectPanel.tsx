@@ -1,4 +1,4 @@
-import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Import, LogOut, Save } from 'lucide-react';
 import SearchField from '../ui/SearchField';
@@ -19,7 +19,7 @@ import {
 import ProjectMedia from './mediaPool/ProjectMedia';
 import ProjectSettings from './mediaPool/ProjectSettings';
 import PoolViewMenu from './mediaPool/PoolViewMenu';
-import { currentPoolBin } from './mediaPool/poolView';
+import { currentPoolBin, usePoolView } from './mediaPool/poolView';
 
 type ProjectView = 'media' | 'settings';
 
@@ -99,6 +99,13 @@ function ProjectPanel() {
     rememberedView = next;
     setView(next);
   }, []);
+
+  const reveal = usePoolView((state) => state.reveal);
+  useEffect(() => {
+    if (!reveal) return;
+    changeView('media');
+    setQuery('');
+  }, [reveal, changeView]);
 
   const handleImport = useCallback(async () => {
     const before = getVideo().project?.media.length ?? 0;

@@ -3188,6 +3188,7 @@
       "search": "Search",
       "insertAtPlayhead": "Insert at Playhead",
       "overwriteAtPlayhead": "Overwrite at Playhead",
+      "revealInTimeline": "Reveal in Timeline",
       "all": "All",
       "unused": "Unused",
       "used": "Used in Timeline",
@@ -3273,6 +3274,7 @@
       "name_other": "Nested {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Reveal in Project Media",
       "addTitle": "Add Title",
       "adjustmentLayer": "Adjustment Layer",
       "clearRange": "Clear In and Out",

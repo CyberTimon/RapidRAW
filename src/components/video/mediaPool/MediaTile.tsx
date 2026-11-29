@@ -7,10 +7,9 @@ import {
   Clapperboard,
   Gauge,
   Image as ImageIcon,
-  Layers,
   Plus,
-  Star,
   TriangleAlert,
+  Video,
   type LucideIcon,
 } from 'lucide-react';
 import Text from '../../ui/Text';
@@ -20,11 +19,11 @@ import { MediaKind, TimeRange } from '../../../types/video';
 import { useProcessStore } from '../../../store/useProcessStore';
 import { useVideoStore } from '../../../store/useVideoStore';
 import { ProxyState } from '../../../store/videoProxies';
-import { COLOR_LABELS } from '../../../utils/adjustments';
-import { FLAG_ICONS } from '../../../utils/imageFlags';
 import { mediaRangeWithin } from '../../../utils/video/edit';
 import { fileName } from '../../../utils/video/model';
 import { formatDuration, secondsToTicks } from '../../../utils/video/time';
+import { ThumbnailBadges, ThumbnailRing } from '../../panel/library/ThumbnailParts';
+import { VideoBadge } from '../../panel/library/VideoOverlays';
 import MediaSkim from './MediaSkim';
 import { proxyLabel } from './proxyStatus';
 
@@ -32,10 +31,10 @@ const RING_RADIUS = 8;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 export const KIND_ICONS: Record<MediaKind, LucideIcon> = {
-  video: Clapperboard,
+  video: Video,
   image: ImageIcon,
   audio: AudioLines,
-  sequence: Layers,
+  sequence: Clapperboard,
 };
 
 export interface MediaTileProps {
@@ -46,6 +45,7 @@ export interface MediaTileProps {
   dragId: string;
   dragPaths?: Array<string>;
   tooltip?: string;
+  isActive?: boolean;
   isSelected?: boolean;
   isMissing?: boolean;
   isUsed?: boolean;
@@ -66,7 +66,7 @@ function Badge({ className, tooltip, children }: { className: string; tooltip?: 
     <div
       className={clsx(
         'h-5 w-5 rounded-full flex items-center justify-center shadow-md shrink-0',
-        !tooltip && 'pointer-events-none',
+        tooltip ? 'pointer-events-auto' : 'pointer-events-none',
         className,
       )}
       data-tooltip={tooltip}
@@ -105,25 +105,6 @@ function ProxyBadge({ proxy }: { proxy: ProxyState }) {
   );
 }
 
-function MetadataBadge({ rating, flag, color }: { rating: number; flag: ImageFlag | null; color?: string }) {
-  const label = COLOR_LABELS.find((entry) => entry.name === color);
-  const shownRating = flag === ImageFlag.Reject ? 0 : rating;
-  if (!label && shownRating <= 0 && !flag) return null;
-  const FlagIcon = flag ? FLAG_ICONS[flag] : null;
-  return (
-    <div className="h-5 px-1.5 rounded-full flex items-center gap-1 bg-black/30 shadow-md pointer-events-none">
-      {label && <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: label.color }} />}
-      {shownRating > 0 && (
-        <div className="flex items-center gap-0.5">
-          <span className="text-[10px] leading-none tabular-nums text-white">{shownRating}</span>
-          <Star size={10} className="text-white fill-white" />
-        </div>
-      )}
-      {FlagIcon && <FlagIcon size={11} className={clsx('text-white', flag === ImageFlag.Pick && 'fill-white')} />}
-    </div>
-  );
-}
-
 function MediaTile({
   id,
   path,
@@ -132,6 +113,7 @@ function MediaTile({
   dragId,
   dragPaths,
   tooltip,
+  isActive = false,
   isSelected = false,
   isMissing = false,
   isUsed = false,
@@ -175,13 +157,7 @@ function MediaTile({
       data-tooltip={tooltip ?? name}
       data-media-id={id}
     >
-      <div
-        className={clsx(
-          'relative aspect-video rounded-md overflow-hidden bg-surface transition-shadow',
-          'group-focus:outline group-focus:outline-offset-2 group-focus:outline-text-secondary/60',
-          isSelected ? 'ring-2 ring-accent' : 'ring-1 ring-transparent group-hover:ring-border-color',
-        )}
-      >
+      <div className="relative aspect-video rounded-md overflow-hidden bg-surface">
         {thumbnail ? (
           <img
             src={thumbnail}
@@ -190,7 +166,7 @@ function MediaTile({
             decoding="async"
             draggable={false}
             className={clsx(
-              'w-full h-full object-cover transition-[transform,opacity] duration-300 group-hover:scale-[1.03]',
+              'w-full h-full object-cover transition-[transform,opacity] duration-300 group-hover:scale-[1.02]',
               isMissing && 'opacity-40 grayscale',
               isRejected && !isMissing && 'opacity-40 group-hover:opacity-100',
             )}
@@ -207,11 +183,18 @@ function MediaTile({
           </div>
         )}
         {kind !== 'image' && !isMissing && <MediaSkim path={path} kind={kind} thumbnail={thumbnail} />}
-        <Badge className="absolute top-1 left-1 bg-black/40">
-          <KindIcon size={11} className="text-white" />
-        </Badge>
-        <div className="absolute top-1 right-1 flex items-center gap-1">
-          <MetadataBadge rating={rating} flag={flag} color={color} />
+        <div className="absolute top-1.5 left-1.5 z-10 flex items-center gap-1 pointer-events-none">
+          <VideoBadge
+            icon={KindIcon}
+            duration={
+              duration > 0
+                ? formatDuration(shownRange ? shownRange.end - shownRange.start : secondsToTicks(duration))
+                : ''
+            }
+            accent={!!shownRange}
+          />
+        </div>
+        <ThumbnailBadges rating={rating} flag={flag} color={color}>
           {isMissing ? (
             <Badge className="bg-red-500" tooltip={t('video.mediaPool.missing')}>
               <TriangleAlert size={11} className="text-white" />
@@ -219,21 +202,11 @@ function MediaTile({
           ) : (
             proxy && proxy.state !== 'none' && <ProxyBadge proxy={proxy} />
           )}
-        </div>
-        {duration > 0 && (
-          <span
-            className={clsx(
-              'absolute bottom-1 left-1 px-1.5 rounded-full text-[10px] leading-4 tabular-nums pointer-events-none',
-              shownRange ? 'bg-accent text-button-text' : 'bg-black/50 text-white',
-            )}
-          >
-            {formatDuration(shownRange ? shownRange.end - shownRange.start : secondsToTicks(duration))}
-          </span>
-        )}
+        </ThumbnailBadges>
         {!isMissing && (
           <button
             type="button"
-            className="absolute bottom-1 right-1 h-6 w-6 rounded-full flex items-center justify-center bg-accent text-button-text shadow-md opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 focus-visible:opacity-100 transition-all"
+            className="absolute bottom-1.5 right-1.5 z-20 h-6 w-6 rounded-full flex items-center justify-center bg-accent text-button-text shadow-md opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 focus-visible:opacity-100 transition-all"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation();
@@ -246,6 +219,7 @@ function MediaTile({
             <Plus size={14} />
           </button>
         )}
+        <ThumbnailRing isActive={isActive} isSelected={isSelected} />
       </div>
       <div className="flex items-center gap-1 h-4 px-0.5 min-w-0">
         <Text

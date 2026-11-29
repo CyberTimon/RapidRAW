@@ -3188,6 +3188,7 @@
       "search": "검색",
       "insertAtPlayhead": "재생 헤드 위치에 삽입",
       "overwriteAtPlayhead": "재생 헤드 위치에 덮어쓰기",
+      "revealInTimeline": "타임라인에서 표시",
       "all": "전체",
       "unused": "미사용",
       "used": "타임라인에서 사용 중",
@@ -3273,6 +3274,7 @@
       "name_other": "중첩 {{count}}"
     },
     "timeline": {
+      "revealInMedia": "프로젝트 미디어에서 표시",
       "addTitle": "타이틀 추가",
       "adjustmentLayer": "조정 레이어",
       "clearRange": "시작 및 끝 지점 지우기",

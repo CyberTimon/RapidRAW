@@ -3188,6 +3188,7 @@
       "search": "Sök",
       "insertAtPlayhead": "Infoga vid spelhuvudet",
       "overwriteAtPlayhead": "Skriv över vid spelhuvudet",
+      "revealInTimeline": "Visa i tidslinjen",
       "all": "Alla",
       "unused": "Oanvända",
       "used": "Används i tidslinjen",
@@ -3273,6 +3274,7 @@
       "name_other": "Kapslad {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Visa i projektmedia",
       "addTitle": "Lägg till titel",
       "adjustmentLayer": "Justeringslager",
       "clearRange": "Rensa in- och utpunkt",

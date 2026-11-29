@@ -3188,6 +3188,7 @@
       "search": "Zoeken",
       "insertAtPlayhead": "Invoegen bij afspeelkop",
       "overwriteAtPlayhead": "Overschrijven bij afspeelkop",
+      "revealInTimeline": "Weergeven in tijdlijn",
       "all": "Alle",
       "unused": "Ongebruikt",
       "used": "Gebruikt in tijdlijn",
@@ -3273,6 +3274,7 @@
       "name_other": "Genest {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Weergeven in projectmedia",
       "addTitle": "Titel toevoegen",
       "adjustmentLayer": "Aanpassingslaag",
       "clearRange": "In- en uit-punt wissen",

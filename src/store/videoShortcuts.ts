@@ -17,7 +17,7 @@ import {
   stepFrames,
   undoProject,
 } from './useVideoStore';
-import { isPanelAvailable, useUIStore } from './useUIStore';
+import { showPanel } from './useUIStore';
 import { setTrimPoint } from './videoClip';
 import {
   clearRange,
@@ -54,7 +54,13 @@ import { exportVideoFrame } from './videoExport';
 import { nestSelection, unnestSelection } from './videoNesting';
 import { pause, play, playInToOut, toggleLoop, togglePlay } from './videoPlayback';
 import { fitTimeline, zoomTimeline } from '../components/video/timeline/layout';
-import { clearSkimmedRange, markSkimmedMedia } from '../components/video/mediaPool/media';
+import { clearSkimmedRange, markSkimmedMedia, removeUnusedMedia } from '../components/video/mediaPool/media';
+import {
+  focusedPoolMedia,
+  isPoolFocused,
+  selectAllPoolMedia,
+  selectedPoolMedia,
+} from '../components/video/mediaPool/poolView';
 
 const REPLAY_SECONDS = 3;
 const ZOOM_STEP = 1.5;
@@ -81,21 +87,19 @@ export const nextFrame = () => stepFrames(1);
 export const exportFrame = () => void exportVideoFrame();
 const backSecond = anySession(() => stepFrames(-secondInFrames()));
 const forwardSecond = anySession(() => stepFrames(secondInFrames()));
-const focusedMedia = () => {
-  const tile =
-    document.activeElement instanceof HTMLElement
-      ? document.activeElement.closest<HTMLElement>('[data-media-id]')
-      : null;
-  const id = tile?.dataset.mediaId;
-  return id && getVideo().project?.media.some((media) => media.id === id) ? id : null;
-};
+const byFocus = (pool: () => void, timeline: VideoShortcut): VideoShortcut => ({
+  projectOnly: timeline.projectOnly,
+  run: () => (isPoolFocused() ? pool() : timeline.run()),
+  enabled: () => isPoolFocused() || !timeline.enabled || timeline.enabled(),
+});
+const onTimeline = (shortcut: VideoShortcut) => byFocus(() => {}, shortcut);
 const mediaEdit = (mode: MediaEdit) =>
   projectOnly(
     () => {
-      const id = focusedMedia();
+      const id = focusedPoolMedia();
       if (id) void editMediaAtPlayhead(id, mode);
     },
-    () => focusedMedia() !== null,
+    () => focusedPoolMedia() !== null,
   );
 const markRange = (edge: keyof TimeRange) =>
   anySession(() => {
@@ -104,8 +108,8 @@ const markRange = (edge: keyof TimeRange) =>
     else setTrimPoint(edge === 'start' ? 'in' : 'out');
   });
 const redo = projectOnly(redoProject);
-const remove = projectOnly(deleteSelected, hasTarget);
-const rippleRemove = projectOnly(rippleDeleteSelection, hasTarget);
+const remove = byFocus(() => removeUnusedMedia(selectedPoolMedia()), projectOnly(deleteSelected, hasTarget));
+const rippleRemove = onTimeline(projectOnly(rippleDeleteSelection, hasTarget));
 
 const covers = (item: TimelineItem, time: Ticks) => time >= item.start && time < itemEnd(item);
 
@@ -143,9 +147,11 @@ const nudgeTargets = () =>
   });
 
 const nudge = (frames: number) =>
-  projectOnly(
-    () => (hasKeyframeSelection() ? nudgeSelectedKeyframes(frames) : nudgeSelection(frames, nudgeTargets())),
-    () => hasKeyframeSelection() || nudgeTargets().length > 0,
+  onTimeline(
+    projectOnly(
+      () => (hasKeyframeSelection() ? nudgeSelectedKeyframes(frames) : nudgeSelection(frames, nudgeTargets())),
+      () => hasKeyframeSelection() || nudgeTargets().length > 0,
+    ),
   );
 
 const selectClipAtPlayhead = () => {
@@ -193,10 +199,7 @@ const replay = () => {
   void play();
 };
 
-const showPanel = (panel: Panel) => () => {
-  const ui = useUIStore.getState();
-  if (isPanelAvailable(ui, panel)) ui.setPanel(panel);
-};
+const panel = (target: Panel) => projectOnly(() => showPanel(target));
 
 const VIDEO_SHORTCUTS: Record<string, VideoShortcut> = {
   video_play_pause: anySession(togglePlay),
@@ -231,18 +234,18 @@ const VIDEO_SHORTCUTS: Record<string, VideoShortcut> = {
   video_delete_alt: remove,
   video_ripple_delete: rippleRemove,
   video_ripple_delete_alt: rippleRemove,
-  video_copy: projectOnly(copySelection, canCopySelection),
+  video_copy: onTimeline(projectOnly(copySelection, canCopySelection)),
   video_paste: projectOnly(pasteAtPlayhead, hasClipboard),
   video_copy_adjustments: projectOnly(
     () => copyLook(getVideo().editorItemId),
     () => getVideo().editorItemId !== null,
   ),
   video_paste_adjustments: projectOnly(pasteCopiedLook, hasCopiedLook),
-  video_duplicate: projectOnly(duplicateSelection, hasSelection),
+  video_duplicate: onTimeline(projectOnly(duplicateSelection, hasSelection)),
   video_freeze_frame: projectOnly(() => freezeFrame()),
   video_insert: mediaEdit('insert'),
   video_overwrite: mediaEdit('overwrite'),
-  video_select_all: projectOnly(selectAllItems),
+  video_select_all: byFocus(selectAllPoolMedia, projectOnly(selectAllItems)),
   video_select_at_playhead: projectOnly(selectClipAtPlayhead),
   video_add_title: projectOnly(addTitle),
   video_toggle_keyframe: projectOnly(toggleKeyframes, () => keyframeTargets().length > 0),
@@ -253,8 +256,8 @@ const VIDEO_SHORTCUTS: Record<string, VideoShortcut> = {
   video_nudge_right: nudge(1),
   video_nudge_left_more: nudge(-NUDGE_FRAMES),
   video_nudge_right_more: nudge(NUDGE_FRAMES),
-  video_nest: projectOnly(nestSelection, hasSelection),
-  video_unnest: projectOnly(unnestSelection, hasSelection),
+  video_nest: onTimeline(projectOnly(nestSelection, hasSelection)),
+  video_unnest: onTimeline(projectOnly(unnestSelection, hasSelection)),
   video_export_frame: anySession(exportFrame),
   video_set_in: markRange('start'),
   video_set_out: markRange('end'),
@@ -264,11 +267,11 @@ const VIDEO_SHORTCUTS: Record<string, VideoShortcut> = {
   video_zoom_in: projectOnly(() => zoomTimeline(ZOOM_STEP)),
   video_zoom_out: projectOnly(() => zoomTimeline(1 / ZOOM_STEP)),
   video_zoom_fit: projectOnly(fitTimeline),
-  video_panel_project: projectOnly(showPanel(Panel.MediaPool)),
-  video_panel_inspector: projectOnly(showPanel(Panel.Inspector)),
-  video_panel_effects: projectOnly(showPanel(Panel.Effects)),
-  video_panel_captions: projectOnly(showPanel(Panel.Captions)),
-  video_panel_mixer: projectOnly(showPanel(Panel.Mixer)),
+  video_panel_project: panel(Panel.MediaPool),
+  video_panel_inspector: panel(Panel.Inspector),
+  video_panel_effects: panel(Panel.Effects),
+  video_panel_captions: panel(Panel.Captions),
+  video_panel_mixer: panel(Panel.Mixer),
 };
 
 export const isVideoShortcut = (action: string) => action in VIDEO_SHORTCUTS;

@@ -3269,6 +3269,7 @@
       "search": "Pesquisar",
       "insertAtPlayhead": "Inserir no indicador de reprodução",
       "overwriteAtPlayhead": "Sobrescrever no indicador de reprodução",
+      "revealInTimeline": "Mostrar na linha do tempo",
       "all": "Todos",
       "unused": "Não usados",
       "used": "Usado na linha do tempo",
@@ -3356,6 +3357,7 @@
       "name_other": "Sequência aninhada {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Mostrar na mídia do projeto",
       "addTitle": "Adicionar título",
       "adjustmentLayer": "Camada de ajuste",
       "clearRange": "Limpar entrada e saída",

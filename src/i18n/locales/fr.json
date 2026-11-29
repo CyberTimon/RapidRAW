@@ -3269,6 +3269,7 @@
       "search": "Rechercher",
       "insertAtPlayhead": "Insérer à la tête de lecture",
       "overwriteAtPlayhead": "Écraser à la tête de lecture",
+      "revealInTimeline": "Afficher dans la timeline",
       "all": "Tous",
       "unused": "Non utilisés",
       "used": "Utilisé dans la timeline",
@@ -3356,6 +3357,7 @@
       "name_other": "Séquence imbriquée {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Afficher dans les médias du projet",
       "addTitle": "Ajouter un titre",
       "adjustmentLayer": "Calque de réglage",
       "clearRange": "Effacer les points d'entrée et de sortie",

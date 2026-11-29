@@ -3350,6 +3350,7 @@
       "search": "Szukaj",
       "insertAtPlayhead": "Wstaw w miejscu głowicy",
       "overwriteAtPlayhead": "Nadpisz w miejscu głowicy",
+      "revealInTimeline": "Pokaż na osi czasu",
       "all": "Wszystkie",
       "unused": "Nieużywane",
       "used": "Użyte na osi czasu",
@@ -3439,6 +3440,7 @@
       "name_other": "Sekwencja zagnieżdżona {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Pokaż w multimediach projektu",
       "addTitle": "Dodaj tytuł",
       "adjustmentLayer": "Warstwa korekcyjna",
       "clearRange": "Wyczyść punkty wejścia i wyjścia",

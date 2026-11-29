@@ -3269,6 +3269,7 @@
       "search": "Buscar",
       "insertAtPlayhead": "Insertar en el cabezal de reproducción",
       "overwriteAtPlayhead": "Sobrescribir en el cabezal de reproducción",
+      "revealInTimeline": "Mostrar en la línea de tiempo",
       "all": "Todos",
       "unused": "Sin usar",
       "used": "Usado en la línea de tiempo",
@@ -3356,6 +3357,7 @@
       "name_other": "Secuencia anidada {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Mostrar en los medios del proyecto",
       "addTitle": "Añadir título",
       "adjustmentLayer": "Capa de ajuste",
       "clearRange": "Borrar entrada y salida",

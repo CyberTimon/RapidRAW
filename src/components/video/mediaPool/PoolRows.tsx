@@ -31,6 +31,7 @@ export type PoolRow =
 export interface PoolRowContext {
   columns: number;
   selected: ReadonlySet<string>;
+  active: string | null;
   dragPaths: Array<string> | undefined;
   used: ReadonlySet<string>;
   files: Record<string, PoolMeta>;
@@ -132,6 +133,7 @@ function renderTile(tile: PoolTile, context: PoolRowContext) {
         dragId={`${PROJECT_DRAG_PREFIX}${media.id}`}
         dragPaths={isSelected ? context.dragPaths : undefined}
         tooltip={context.tooltips?.get(media.id)}
+        isActive={isSelected && context.active === media.id}
         isSelected={isSelected}
         isMissing={context.isMissing(media.path)}
         isUsed={context.used.has(media.id)}

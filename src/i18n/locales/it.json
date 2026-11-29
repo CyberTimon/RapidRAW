@@ -3269,6 +3269,7 @@
       "search": "Cerca",
       "insertAtPlayhead": "Inserisci all'indicatore di riproduzione",
       "overwriteAtPlayhead": "Sovrascrivi all'indicatore di riproduzione",
+      "revealInTimeline": "Mostra nella timeline",
       "all": "Tutti",
       "unused": "Non utilizzati",
       "used": "Usato nella timeline",
@@ -3356,6 +3357,7 @@
       "name_other": "Sequenza nidificata {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Mostra nei media del progetto",
       "addTitle": "Aggiungi titolo",
       "adjustmentLayer": "Livello di regolazione",
       "clearRange": "Cancella attacco e stacco",

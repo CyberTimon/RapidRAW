@@ -7,7 +7,7 @@ import { ListPlus } from 'lucide-react';
 import type { Active } from '@dnd-kit/core';
 import { draggedPaths } from '../components/video/timeline/drop';
 import { flagMedia, rateMedia, toggleMediaFlag } from '../components/video/mediaPool/poolMetadata';
-import { selectedMediaPaths } from '../components/video/mediaPool/poolView';
+import { escapePoolSelection, selectedMediaPaths } from '../components/video/mediaPool/poolView';
 import { ImageFlag } from '../types/library';
 import { SelectedImage } from '../types/editor';
 import { Invokes } from '../types/invokes';
@@ -333,6 +333,7 @@ export const shortcutReach = (
 export const videoEscape = () => {
   const { selection, project } = getVideo();
   if (videoKind() !== 'project') return false;
+  if (escapePoolSelection()) return true;
   if (!inProjectEditor()) returnToProject();
   else if (selection.length > 0) setVideo({ selection: [] });
   else if (project?.open?.length) leaveNested();

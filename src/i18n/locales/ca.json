@@ -3269,6 +3269,7 @@
       "search": "Cercar",
       "insertAtPlayhead": "Inserir al capçal de reproducció",
       "overwriteAtPlayhead": "Sobreescriure al capçal de reproducció",
+      "revealInTimeline": "Mostrar a la línia de temps",
       "all": "Tots",
       "unused": "Sense utilitzar",
       "used": "Utilitzat a la línia de temps",
@@ -3356,6 +3357,7 @@
       "name_other": "Seqüència niuada {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Mostrar als mitjans del projecte",
       "addTitle": "Afegir títol",
       "adjustmentLayer": "Capa d'ajust",
       "clearRange": "Esborrar entrada i sortida",

@@ -3188,6 +3188,7 @@
       "search": "Suchen",
       "insertAtPlayhead": "An Abspielposition einfügen",
       "overwriteAtPlayhead": "An Abspielposition überschreiben",
+      "revealInTimeline": "In der Zeitleiste anzeigen",
       "all": "Alle",
       "unused": "Nicht verwendet",
       "used": "In der Zeitleiste verwendet",
@@ -3273,6 +3274,7 @@
       "name_other": "Verschachtelt {{count}}"
     },
     "timeline": {
+      "revealInMedia": "In Projektmedien anzeigen",
       "addTitle": "Titel hinzufügen",
       "adjustmentLayer": "Einstellungsebene",
       "clearRange": "In und Out löschen",

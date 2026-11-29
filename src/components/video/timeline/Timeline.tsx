@@ -29,6 +29,7 @@ import {
   Layers,
   Link2,
   Link2Off,
+  LocateFixed,
   Lock,
   LockOpen,
   Magnet,
@@ -176,6 +177,7 @@ import { OverflowBar, OverflowItem, OverflowMore, actionOption, flexProps, regio
 import PlayButton from '../PlayButton';
 import TrackToggle from '../TrackToggle';
 import { RECORDING_CLASS } from '../RecordingBadge';
+import { revealMedia } from '../mediaPool/poolView';
 import {
   DRAG_THRESHOLD,
   HEADER_WIDTH,
@@ -1863,6 +1865,10 @@ export default function Timeline() {
         : []),
     ];
 
+    const locate: Array<Option> = ref
+      ? [{ icon: LocateFixed, label: t('video.timeline.revealInMedia'), onClick: () => revealMedia(ref.id) }]
+      : [];
+
     const remove: Array<Option> = [
       {
         icon: Trash2,
@@ -1887,7 +1893,7 @@ export default function Timeline() {
     showContextMenu(
       event.clientX,
       event.clientY,
-      [structure, clipboard, adjustments, time, audio, montageMenu(t), remove]
+      [structure, clipboard, adjustments, time, audio, montageMenu(t), locate, remove]
         .filter((group) => group.length > 0)
         .flatMap((group, index) => (index === 0 ? group : [{ type: OPTION_SEPARATOR }, ...group])),
     );

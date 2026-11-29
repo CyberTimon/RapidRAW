@@ -3350,6 +3350,7 @@
       "search": "Hledat",
       "insertAtPlayhead": "Vložit u přehrávací hlavy",
       "overwriteAtPlayhead": "Přepsat u přehrávací hlavy",
+      "revealInTimeline": "Zobrazit na časové ose",
       "all": "Vše",
       "unused": "Nepoužité",
       "used": "Použito na časové ose",
@@ -3439,6 +3440,7 @@
       "name_other": "Vnořená sekvence {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Zobrazit v médiích projektu",
       "addTitle": "Přidat text",
       "adjustmentLayer": "Vrstva úprav",
       "clearRange": "Vymazat vstupní a výstupní bod",
