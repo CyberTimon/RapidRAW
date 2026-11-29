@@ -1,8 +1,8 @@
-use crate::library::tagging::COLOR_TAG_PREFIX;
+use crate::library::tagging::{COLOR_TAG_PREFIX, USER_TAG_PREFIX};
 
 use crate::library::file_ops::write_file_atomic;
 use crate::metadata::sidecar::{ImageFlag, ImageMetadata};
-use quick_xml::escape::{escape, resolve_predefined_entity};
+use quick_xml::escape::{escape, resolve_predefined_entity, unescape};
 use quick_xml::events::attributes::Attribute;
 use quick_xml::events::{BytesStart, BytesText, Event};
 use quick_xml::{Reader, Writer, XmlVersion};
@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
 const XMP_REJECTED_RATING: i8 = -1;
+const KNOWN_LABELS: [&str; 5] = ["red", "yellow", "green", "blue", "purple"];
 
 pub fn xmp_rating(metadata: &ImageMetadata) -> String {
     if metadata.flag == Some(ImageFlag::Reject) {
@@ -187,20 +188,30 @@ fn description_start(e: &BytesStart) -> Result<BytesStart<'static>, Box<dyn Erro
     Ok(start)
 }
 
-fn replacement_properties(metadata: &ImageMetadata) -> String {
-    let tags = metadata.tags.clone().unwrap_or_default();
+fn xmp_keywords(tags: &[String]) -> Vec<&str> {
+    let mut keywords = Vec::new();
+    for tag in tags.iter().filter(|t| !t.starts_with(COLOR_TAG_PREFIX)) {
+        let name = tag.strip_prefix(USER_TAG_PREFIX).unwrap_or(tag);
+        if !keywords.contains(&name) {
+            keywords.push(name);
+        }
+    }
+    keywords
+}
+
+fn replacement_properties(
+    metadata: &ImageMetadata,
+    label: Option<String>,
+    keywords: &[&str],
+) -> String {
     let mut xml = format!("\n<xmp:Rating>{}</xmp:Rating>", xmp_rating(metadata));
-    if let Some(label) = xmp_label(&tags) {
+    if let Some(label) = label {
         xml.push_str(&format!(
             "\n<xmp:Label>{}</xmp:Label>",
             escape(label.as_str())
         ));
     }
-    let normal: Vec<Cow<str>> = tags
-        .iter()
-        .filter(|t| !t.starts_with(COLOR_TAG_PREFIX))
-        .map(|t| escape(t.as_str()))
-        .collect();
+    let normal: Vec<Cow<str>> = keywords.iter().map(|k| escape(*k)).collect();
     if !normal.is_empty() {
         xml.push('\n');
         xml.push_str(&xmp_subject_bag(&normal));
@@ -213,9 +224,18 @@ pub fn update_xmp(content: &str, metadata: &ImageMetadata) -> Result<String, Box
     let body = content.trim_end_matches('\0');
     let mut reader = Reader::from_str(body);
     let mut writer = Writer::new(Vec::new());
-    let properties = replacement_properties(metadata);
+    let tags = metadata.tags.clone().unwrap_or_default();
+    let keywords = xmp_keywords(&tags);
+    let old = parse_xmp(body)?;
+    let label = xmp_label(&tags).or_else(|| {
+        old.label
+            .filter(|l| !KNOWN_LABELS.contains(&l.to_lowercase().as_str()))
+    });
+    let old_keywords = xmp_keywords(&old.tags);
+    let properties = replacement_properties(metadata, label, &keywords);
     let mut depth = 0;
     let mut done = false;
+    let mut in_hierarchy = false;
     let mut ws_start = None;
 
     loop {
@@ -250,10 +270,34 @@ pub fn update_xmp(content: &str, metadata: &ImageMetadata) -> Result<String, Box
                 depth = 0;
                 done = true;
             }
+            Event::Start(e) if in_hierarchy && e.name().as_ref() == b"rdf:li" => {
+                let raw = reader.read_text(e.name())?.decode()?.into_owned();
+                let path = unescape(&raw)?;
+                if path
+                    .rsplit('|')
+                    .next()
+                    .is_some_and(|node| keywords.contains(&node) || !old_keywords.contains(&node))
+                {
+                    writer.write_event(Event::Start(e.borrow()))?;
+                    writer.write_event(Event::Text(BytesText::from_escaped(raw.as_str())))?;
+                    writer.write_event(Event::End(e.to_end()))?;
+                } else {
+                    writer.get_mut().truncate(ws);
+                }
+            }
             event => {
                 match &event {
-                    Event::Start(_) if depth > 0 => depth += 1,
-                    Event::End(_) if depth > 1 => depth -= 1,
+                    Event::Start(e) if depth > 0 => {
+                        in_hierarchy |=
+                            depth == 1 && e.name().as_ref() == b"lr:hierarchicalSubject";
+                        depth += 1;
+                    }
+                    Event::End(_) if depth > 1 => {
+                        depth -= 1;
+                        if depth == 1 {
+                            in_hierarchy = false;
+                        }
+                    }
                     _ => {}
                 }
                 writer.write_event(event)?;
@@ -298,45 +342,54 @@ pub fn sync_metadata_from_xmp(
     if let Some(xmp_file) = actual_xmp
         && let Ok(content) = fs::read_to_string(&xmp_file)
     {
+        let fields = match parse_xmp(&content) {
+            Ok(fields) => fields,
+            Err(e) => {
+                log::warn!("Not importing {}: {}", xmp_file.display(), e);
+                return false;
+            }
+        };
         let XmpFields {
             rating: xmp_rating,
             label: xmp_label,
             tags: xmp_tags,
-        } = read_xmp(&content);
+        } = fields;
 
         if xmp_rating == Some(XMP_REJECTED_RATING) && metadata.flag.is_none() {
             metadata.flag = Some(ImageFlag::Reject);
             changed = true;
         }
 
-        if metadata.rating == 0
-            && let Some(rating) = xmp_rating.and_then(|r| u8::try_from(r).ok())
-            && rating != 0
+        if let Some(rating) = xmp_rating.and_then(|r| u8::try_from(r).ok())
+            && metadata.rating != rating
         {
             metadata.rating = rating;
             changed = true;
         }
 
-        let mut current_tags = metadata.tags.clone().unwrap_or_default();
-        let original_len = current_tags.len();
-        let had_no_tags = metadata.tags.is_none();
-
-        for tag in xmp_tags {
-            if !current_tags.contains(&tag) {
-                current_tags.push(tag);
-            }
+        let current = metadata.tags.clone().unwrap_or_default();
+        let mut tags = Vec::new();
+        for keyword in xmp_tags {
+            let name = keyword.strip_prefix(USER_TAG_PREFIX).unwrap_or(&keyword);
+            tags.push(if current.iter().any(|t| t == name) {
+                name.to_string()
+            } else {
+                format!("{}{}", USER_TAG_PREFIX, name)
+            });
         }
-
-        if let Some(label) = xmp_label {
-            let label_tag = format!("{}{}", COLOR_TAG_PREFIX, label.to_lowercase());
-            if !current_tags.contains(&label_tag) {
-                current_tags.retain(|t| !t.starts_with(COLOR_TAG_PREFIX));
-                current_tags.push(label_tag);
-            }
+        if let Some(label) = xmp_label.map(|l| l.to_lowercase())
+            && KNOWN_LABELS.contains(&label.as_str())
+        {
+            tags.push(format!("{}{}", COLOR_TAG_PREFIX, label));
         }
+        tags.sort_unstable();
+        tags.dedup();
 
-        if current_tags.len() != original_len || (had_no_tags && !current_tags.is_empty()) {
-            metadata.tags = Some(current_tags);
+        let mut old = current;
+        old.sort_unstable();
+        old.dedup();
+        if tags != old {
+            metadata.tags = (!tags.is_empty()).then_some(tags);
             changed = true;
         }
     }
