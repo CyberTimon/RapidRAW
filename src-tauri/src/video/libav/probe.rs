@@ -58,6 +58,77 @@ fn bit_rate(value: i64) -> Value {
     if value > 0 { json!(value) } else { Value::Null }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Orientation {
+    pub transpose: bool,
+    pub flip_x: bool,
+    pub flip_y: bool,
+}
+
+impl Orientation {
+    pub fn from_matrix(libav: &Libav, matrix: Option<[i32; 9]>) -> Self {
+        let Some(matrix) = matrix else {
+            return Self::default();
+        };
+        let degrees = unsafe { libav.util.av_display_rotation_get(matrix.as_ptr()) };
+        if degrees.is_nan() {
+            return Self::default();
+        }
+        let mut theta = -degrees.round();
+        theta -= 360.0 * (theta / 360.0 + 0.9 / 360.0).floor();
+        let near = |angle: f64| (theta - angle).abs() < 1.0;
+        let (transpose, flip_x, flip_y) = if near(90.0) {
+            (true, false, matrix[3] <= 0)
+        } else if near(180.0) {
+            (false, matrix[0] < 0, matrix[4] < 0)
+        } else if near(270.0) {
+            (true, true, matrix[3] < 0)
+        } else if near(0.0) {
+            (false, false, matrix[4] < 0)
+        } else {
+            (false, false, false)
+        };
+        Self {
+            transpose,
+            flip_x,
+            flip_y,
+        }
+    }
+
+    pub fn from_code(code: u32) -> Self {
+        Self {
+            transpose: code & 1 != 0,
+            flip_x: code & 2 != 0,
+            flip_y: code & 4 != 0,
+        }
+    }
+
+    pub fn code(self) -> u32 {
+        self.transpose as u32 | (self.flip_x as u32) << 1 | (self.flip_y as u32) << 2
+    }
+
+    pub fn coded(self, (width, height): (u32, u32)) -> (u32, u32) {
+        if self.transpose {
+            (height, width)
+        } else {
+            (width, height)
+        }
+    }
+
+    pub fn filters(self) -> Vec<&'static str> {
+        match (self.transpose, self.flip_x, self.flip_y) {
+            (true, false, false) => vec!["transpose=cclock_flip"],
+            (true, false, true) => vec!["transpose=clock"],
+            (true, true, false) => vec!["transpose=cclock"],
+            (true, true, true) => vec!["transpose=clock_flip"],
+            (false, flip_x, flip_y) => [flip_x.then_some("hflip"), flip_y.then_some("vflip")]
+                .into_iter()
+                .flatten()
+                .collect(),
+        }
+    }
+}
+
 pub fn rotation(libav: &Libav, parameters: *const AVCodecParameters) -> Option<[i32; 9]> {
     unsafe {
         let side = libav.codec.av_packet_side_data_get(
@@ -84,7 +155,10 @@ fn stream_json(libav: &Libav, stream: *const AVStream) -> Value {
         let side_data: Vec<Value> = rotation(libav, parameters)
             .map(|matrix| {
                 let degrees = libav.util.av_display_rotation_get(matrix.as_ptr());
-                vec![json!({ "rotation": if degrees.is_nan() { 0.0 } else { degrees.round() } })]
+                vec![json!({
+                    "rotation": if degrees.is_nan() { 0.0 } else { degrees.round() },
+                    "orientation": Orientation::from_matrix(libav, Some(matrix)).code(),
+                })]
             })
             .unwrap_or_default();
         json!({

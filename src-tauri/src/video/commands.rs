@@ -303,6 +303,7 @@ fn filmstrip(
         keyframes_only: info.duration > LONG_MEDIA_SECONDS,
         low_delay: false,
         device_scale: None,
+        gpu_orients: false,
     })?;
     let mut sprite: Option<image::RgbImage> = None;
     let mut pixels = Vec::new();

@@ -17,7 +17,7 @@ use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Manager};
 
 use crate::ai::commands::{encode_png, png_data_url};
-use crate::ai::models::{effect_map_session, park_effect_map_session};
+use crate::ai::models::{effect_map_session, normals_on_gpu, park_effect_map_session};
 use crate::ai::processing::{run_depth_anything_raw, run_normal_model, run_normal_models};
 use crate::app::state::AppState;
 use crate::decode::formats::is_video_file;
@@ -771,6 +771,7 @@ impl<'a> DepthFrames<'a> {
 
 struct NormalFrames<'a> {
     session: &'a Mutex<Session>,
+    batch: usize,
     writer: SequenceWriter,
     pending: Vec<(f64, RgbaImage)>,
 }
@@ -821,7 +822,7 @@ impl Analyzer for NormalFrames<'_> {
     }
 
     fn batch(&self) -> usize {
-        NORMAL_BATCH
+        self.batch
     }
 
     fn emit(&mut self, time: f64, map: Map) -> Result<(), String> {
@@ -983,6 +984,7 @@ fn compute(app: &AppHandle, block: &Block, job: &JobContext) -> Result<(), Strin
         EffectMapKind::Normal => {
             let mut analyzer = NormalFrames {
                 session: &session,
+                batch: if normals_on_gpu(app) { NORMAL_BATCH } else { 1 },
                 writer: SequenceWriter::create(&block.target)?,
                 pending: Vec::new(),
             };

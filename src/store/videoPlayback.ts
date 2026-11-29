@@ -356,17 +356,26 @@ export function pause() {
   scheduleResume();
   if (!getVideo().isPlaying) return;
   generation += 1;
+  const run = generation;
   cancelAnimationFrame(frameRequest);
   timelineAudio.stop();
   audioStart = null;
   clock = null;
-  invoke(Invokes.VideoStop).catch(console.error);
   const { project, playhead } = getVideo();
-  setVideo({
-    isPlaying: false,
-    playhead: project ? clampPlayhead(project, Math.min(playhead, clockEnd - 1)) : playhead,
-  });
-  void focusPlayhead();
+  const paused = project ? clampPlayhead(project, Math.min(playhead, clockEnd - 1)) : playhead;
+  setVideo({ isPlaying: false, playhead: paused });
+  invoke<Ticks | null>(Invokes.VideoStop)
+    .catch((err) => {
+      console.error(err);
+      return null;
+    })
+    .then((shown) => {
+      const current = getVideo();
+      if (run !== generation || current.isPlaying || current.playhead !== paused) return;
+      if (shown !== null && current.project)
+        setVideo({ playhead: clampPlayhead(current.project, Math.min(shown, clockEnd - 1)) });
+      void focusPlayhead();
+    });
 }
 
 const restartPlayback = () => {

@@ -215,6 +215,23 @@ const HZ_PATCH_RADIUS: f32 = 12.0;
 const HZ_GF_RADIUS: f32 = 48.0;
 const HZ_GF_EPS: f32 = 1.0e-3;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct GuidedNeeds {
+    pub sharpen: bool,
+    pub dehaze: bool,
+}
+
+impl GuidedNeeds {
+    pub const ALL: Self = Self {
+        sharpen: true,
+        dehaze: true,
+    };
+
+    pub fn covers(self, other: Self) -> bool {
+        (self.sharpen || !other.sharpen) && (self.dehaze || !other.dehaze)
+    }
+}
+
 pub struct GuidedTextures {
     pub coeffs: wgpu::TextureView,
     pub tone_base: wgpu::TextureView,
@@ -253,6 +270,8 @@ pub struct GpuProcessor {
     ping_pong_view: wgpu::TextureView,
     sharpness_blur_view: wgpu::TextureView,
     blur_source: std::sync::Mutex<Option<(u64, BlurParams)>>,
+    guided_scratch:
+        std::sync::Mutex<std::collections::HashMap<(&'static str, u32, u32), wgpu::TextureView>>,
 
     pub tile_output_texture: wgpu::Texture,
     pub tile_output_texture_view: wgpu::TextureView,
@@ -565,6 +584,7 @@ impl GpuProcessor {
             ping_pong_view,
             sharpness_blur_view,
             blur_source: std::sync::Mutex::new(None),
+            guided_scratch: std::sync::Mutex::new(std::collections::HashMap::new()),
             tile_output_texture,
             tile_output_texture_view,
             full_image_size,
@@ -580,6 +600,7 @@ impl GpuProcessor {
         height: u32,
         is_raw: u32,
         footage: bool,
+        needs: GuidedNeeds,
     ) -> GuidedTextures {
         let device = &self.context.device;
         let queue = &self.context.queue;
@@ -589,8 +610,11 @@ impl GpuProcessor {
         let lw = ((width as f32 * k).round() as u32).max(1);
         let lh = ((height as f32 * k).round() as u32).max(1);
         let low_short = lw.min(lh) as f32;
-        let hw = lw.div_ceil(HZ_DIV).max(1);
-        let hh = lh.div_ceil(HZ_DIV).max(1);
+        let tonal = needs.sharpen || needs.dehaze;
+        let (hw, hh) = match needs.dehaze {
+            true => (lw.div_ceil(HZ_DIV).max(1), lh.div_ceil(HZ_DIV).max(1)),
+            false => (1, 1),
+        };
         let hcw = hw.div_ceil(GF_COARSE_DIV).max(1);
         let hch = hh.div_ceil(GF_COARSE_DIV).max(1);
 
@@ -628,23 +652,45 @@ impl GpuProcessor {
             })
         };
 
+        let mut scratch = self
+            .guided_scratch
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if !scratch.contains_key(&("GF Ping Pong", lw, lh)) {
+            scratch.clear();
+        }
+        let mut reuse = |label: &'static str, w: u32, h: u32| {
+            scratch
+                .entry((label, w, h))
+                .or_insert_with(|| make_view(label, w, h))
+                .clone()
+        };
+
         let moments = make_view("GF Moments", lw, lh);
-        let tmp = make_view("GF Ping Pong", lw, lh);
-        let blurred = make_view("GF Blurred", lw, lh);
-        let ab = make_view("GF Coeffs", lw, lh);
+        let tmp = reuse("GF Ping Pong", lw, lh);
+        let blurred = match (tonal, needs.sharpen) {
+            (false, _) => make_view("GF Blurred", 1, 1),
+            (true, false) => make_view("GF Blurred", lw, lh),
+            (true, true) => reuse("GF Blurred", lw, lh),
+        };
+        let ab = match needs.sharpen {
+            true => make_view("GF Coeffs", lw, lh),
+            false => reuse("GF Coeffs", lw, lh),
+        };
         let tw = lw.div_ceil(TB_FINE_DIV).max(1);
         let th = lh.div_ceil(TB_FINE_DIV).max(1);
         let bw = lw.div_ceil(TB_BROAD_DIV).max(1);
         let bh = lh.div_ceil(TB_BROAD_DIV).max(1);
-        let tb_luma = make_view("Tone Base Luma", tw, th);
-        let mut tb_ping = make_view("Tone Base Ping", tw, th);
-        let mut tb_pong = make_view("Tone Base Pong", tw, th);
-        let tb_coarse = make_view("Tone Base Coarse", bw, bh);
-        let tb_wide = make_view("Tone Base Wide", bw, bh);
-        let tb_fit = make_view("Tone Base Fit", bw, bh);
-        let hz_a = make_view("Haze Ping", hw, hh);
-        let hz_b = make_view("Haze Pong", hw, hh);
-        let hz_coarse = make_view("Haze Coarse", hcw, hch);
+        let tb_luma = reuse("Tone Base Luma", tw, th);
+        let mut tb_ping = reuse("Tone Base Ping", tw, th);
+        let mut tb_pong = reuse("Tone Base Pong", tw, th);
+        let tb_coarse = reuse("Tone Base Coarse", bw, bh);
+        let tb_wide = reuse("Tone Base Wide", bw, bh);
+        let tb_fit = reuse("Tone Base Fit", bw, bh);
+        let hz_a = reuse("Haze Ping", hw, hh);
+        let hz_b = reuse("Haze Pong", hw, hh);
+        let hz_coarse = reuse("Haze Coarse", hcw, hch);
+        drop(scratch);
         let haze = make_view("Haze Coeffs", hw, hh);
         let airlight = make_view("Haze Airlight", 3, 1);
 
@@ -701,143 +747,147 @@ impl GpuProcessor {
             &params_tonal,
             fine,
         );
-        pass(
-            &self.pipelines.gf_blur_h_pipeline,
-            &moments,
-            &moments,
-            &tmp,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.gf_blur_v_pipeline,
-            &tmp,
-            &tmp,
-            &blurred,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.gf_coeffs_pipeline,
-            &blurred,
-            &blurred,
-            &ab,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.gf_blur_h_pipeline,
-            &ab,
-            &ab,
-            &tmp,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.gf_blur_v_pipeline,
-            &tmp,
-            &tmp,
-            &blurred,
-            &params_tonal,
-            fine,
-        );
+        if tonal {
+            pass(
+                &self.pipelines.gf_blur_h_pipeline,
+                &moments,
+                &moments,
+                &tmp,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.gf_blur_v_pipeline,
+                &tmp,
+                &tmp,
+                &blurred,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.gf_coeffs_pipeline,
+                &blurred,
+                &blurred,
+                &ab,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.gf_blur_h_pipeline,
+                &ab,
+                &ab,
+                &tmp,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.gf_blur_v_pipeline,
+                &tmp,
+                &tmp,
+                &blurred,
+                &params_tonal,
+                fine,
+            );
+        }
 
-        pass(
-            &self.pipelines.hz_downsample_pipeline,
-            input_view,
-            input_view,
-            &hz_a,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_box_down_pipeline,
-            &hz_a,
-            &hz_a,
-            &hz_coarse,
-            &params_hz_patch,
-            (hcw, hch),
-        );
-        pass(
-            &self.pipelines.hz_airlight_pipeline,
-            &hz_coarse,
-            &hz_coarse,
-            &airlight,
-            &params_hz_patch,
-            (1, 1),
-        );
-        pass(
-            &self.pipelines.hz_min_h_pipeline,
-            &hz_a,
-            &airlight,
-            &hz_b,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.hz_min_v_pipeline,
-            &hz_b,
-            &hz_b,
-            &hz_a,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.hz_max_h_pipeline,
-            &hz_a,
-            &hz_a,
-            &hz_b,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.hz_max_v_pipeline,
-            &hz_b,
-            &hz_b,
-            &hz_a,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_blur_h_pipeline,
-            &hz_a,
-            &hz_a,
-            &hz_b,
-            &params_hz_gf,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_blur_v_pipeline,
-            &hz_b,
-            &hz_b,
-            &hz_a,
-            &params_hz_gf,
-            half,
-        );
-        pass(
-            &self.pipelines.hz_coeffs_pipeline,
-            &hz_a,
-            &hz_a,
-            &hz_b,
-            &params_hz_gf,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_blur_h_pipeline,
-            &hz_b,
-            &hz_b,
-            &hz_a,
-            &params_hz_gf,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_blur_v_pipeline,
-            &hz_a,
-            &hz_a,
-            &haze,
-            &params_hz_gf,
-            half,
-        );
+        if needs.dehaze {
+            pass(
+                &self.pipelines.hz_downsample_pipeline,
+                input_view,
+                input_view,
+                &hz_a,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_box_down_pipeline,
+                &hz_a,
+                &hz_a,
+                &hz_coarse,
+                &params_hz_patch,
+                (hcw, hch),
+            );
+            pass(
+                &self.pipelines.hz_airlight_pipeline,
+                &hz_coarse,
+                &hz_coarse,
+                &airlight,
+                &params_hz_patch,
+                (1, 1),
+            );
+            pass(
+                &self.pipelines.hz_min_h_pipeline,
+                &hz_a,
+                &airlight,
+                &hz_b,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.hz_min_v_pipeline,
+                &hz_b,
+                &hz_b,
+                &hz_a,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.hz_max_h_pipeline,
+                &hz_a,
+                &hz_a,
+                &hz_b,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.hz_max_v_pipeline,
+                &hz_b,
+                &hz_b,
+                &hz_a,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_blur_h_pipeline,
+                &hz_a,
+                &hz_a,
+                &hz_b,
+                &params_hz_gf,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_blur_v_pipeline,
+                &hz_b,
+                &hz_b,
+                &hz_a,
+                &params_hz_gf,
+                half,
+            );
+            pass(
+                &self.pipelines.hz_coeffs_pipeline,
+                &hz_a,
+                &hz_a,
+                &hz_b,
+                &params_hz_gf,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_blur_h_pipeline,
+                &hz_b,
+                &hz_b,
+                &hz_a,
+                &params_hz_gf,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_blur_v_pipeline,
+                &hz_a,
+                &hz_a,
+                &haze,
+                &params_hz_gf,
+                half,
+            );
+        }
 
         pass(
             &self.pipelines.gf_box_down_pipeline,
@@ -1002,26 +1052,28 @@ impl GpuProcessor {
             &params_tb_broad,
             fine,
         );
-        pass(
-            &self.pipelines.sh_level_pipeline,
-            input_view,
-            input_view,
-            &tmp,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.sh_band_pipeline,
-            &tmp,
-            &blurred,
-            &ab,
-            &params_tonal,
-            fine,
-        );
+        if needs.sharpen {
+            pass(
+                &self.pipelines.sh_level_pipeline,
+                input_view,
+                input_view,
+                &tmp,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.sh_band_pipeline,
+                &tmp,
+                &blurred,
+                &ab,
+                &params_tonal,
+                fine,
+            );
+        }
 
         queue.submit(Some(encoder.finish()));
         GuidedTextures {
-            coeffs: ab,
+            coeffs: if needs.sharpen { ab } else { blurred },
             tone_base: moments,
             haze,
             airlight,
@@ -1203,6 +1255,7 @@ impl GpuProcessor {
             input.height,
             input.is_raw,
             input.footage,
+            input.needs,
         );
         let blurred = Arc::new(MotionBlurred {
             entry: GpuImageEntry {
@@ -1215,6 +1268,7 @@ impl GpuProcessor {
                 airlight_view: guided.airlight,
                 is_raw: input.is_raw,
                 footage: input.footage,
+                needs: input.needs,
                 width: input.width,
                 height: input.height,
                 transform_key: input.transform_key,
@@ -1265,6 +1319,7 @@ impl GpuProcessor {
             input.height,
             input.is_raw,
             input.footage,
+            input.needs,
         );
         let entry = Arc::new(GpuImageEntry {
             id: NEXT_GPU_IMAGE_ID.fetch_add(1, Ordering::Relaxed),
@@ -1276,6 +1331,7 @@ impl GpuProcessor {
             airlight_view: guided.airlight,
             is_raw: input.is_raw,
             footage: input.footage,
+            needs: input.needs,
             width: input.width,
             height: input.height,
             transform_key: input.transform_key,

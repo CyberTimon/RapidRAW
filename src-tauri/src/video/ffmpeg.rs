@@ -11,6 +11,7 @@ use crate::render::hdr::REFERENCE_WHITE_NITS;
 use crate::video::camera_log::{self, CameraLog};
 use crate::video::libav;
 use crate::video::libav::encode::ColorTags;
+use crate::video::libav::probe::Orientation;
 use crate::video::metadata;
 use crate::video::timelapse::Deflicker;
 
@@ -37,6 +38,7 @@ pub struct VideoColor {
     pub full_range: bool,
     pub chroma_left: bool,
     pub chroma_top: bool,
+    pub orientation: Orientation,
 }
 
 impl VideoColor {
@@ -147,6 +149,21 @@ impl PixelLayout {
         }
     }
 
+    pub fn semi_planar_format(self) -> Option<&'static str> {
+        if self.rgb || self.interleaved {
+            return None;
+        }
+        Some(match (self.chroma_shift, self.bits) {
+            ((1, 1), 8) => "nv12",
+            ((1, 1), 10) => "p010le",
+            ((1, 0), 8) => "nv16",
+            ((1, 0), 10) => "p210le",
+            ((0, 0), 8) => "nv24",
+            ((0, 0), 10) => "p410le",
+            _ => return None,
+        })
+    }
+
     pub fn as_interleaved(self) -> Self {
         Self {
             interleaved: true,
@@ -221,6 +238,8 @@ pub struct MediaInfo {
     pub exif: HashMap<String, String>,
     #[serde(skip)]
     pub deflicker: Option<Deflicker>,
+    #[serde(skip)]
+    pub orientation: Orientation,
 }
 
 impl MediaInfo {
@@ -244,6 +263,7 @@ impl MediaInfo {
             color: VideoColor::default(),
             exif: HashMap::new(),
             deflicker: None,
+            orientation: Orientation::default(),
         }
     }
 
@@ -326,6 +346,15 @@ fn rotation(stream: &Value) -> i64 {
         .round() as i64
 }
 
+fn orientation(stream: &Value) -> Orientation {
+    stream["side_data_list"]
+        .as_array()
+        .and_then(|list| list.iter().find_map(|data| data["orientation"].as_u64()))
+        .map_or_else(Orientation::default, |code| {
+            Orientation::from_code(code as u32)
+        })
+}
+
 fn color(stream: &Value, height: u32) -> VideoColor {
     let text = |key: &str| stream[key].as_str().unwrap_or("");
     let matrix = match text("color_space") {
@@ -358,6 +387,7 @@ fn color(stream: &Value, height: u32) -> VideoColor {
         full_range: layout.rgb || pix_fmt.starts_with("yuvj") || text("color_range") == "pc",
         chroma_left: !matches!(location, "center" | "top" | "bottom"),
         chroma_top: matches!(location, "topleft" | "top"),
+        orientation: Orientation::default(),
     }
 }
 
@@ -441,5 +471,6 @@ fn parse_probe(json: &Value) -> Result<MediaInfo, String> {
         color,
         exif,
         deflicker: None,
+        orientation: video.map_or_else(Orientation::default, orientation),
     })
 }

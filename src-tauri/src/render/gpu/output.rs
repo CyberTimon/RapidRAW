@@ -6,10 +6,11 @@ use crate::render::analytics::{AnalyticsFrame, AnalyticsPixels};
 use crate::render::gpu::compute::Slot;
 use crate::render::gpu::context::{GpuContext, lock_or_reset};
 use crate::render::gpu::display::{DisplayLayer, DisplayOutput, align_texture_dimension};
+use crate::render::gpu::pipelines::guided_needs;
 use crate::render::gpu::processor::{
     AnalyticsReadback, GPU_IMAGE_CACHE_ENTRIES, GPU_IMAGE_CACHE_PIXELS, GPU_SOURCE_CACHE_ENTRIES,
-    GpuProcessor, NEXT_GPU_IMAGE_ID, RenderOutputPrecision, RenderRequest, RenderedPixels,
-    analytics_readback_sender, copy_to_readback,
+    GpuProcessor, GuidedNeeds, NEXT_GPU_IMAGE_ID, RenderOutputPrecision, RenderRequest,
+    RenderedPixels, analytics_readback_sender, copy_to_readback,
 };
 use crate::render::source::{RenderSource, SourcePixels};
 use half::f16;
@@ -152,6 +153,10 @@ fn process_and_get_dynamic_image_inner(
     }
 
     let is_raw = request.adjustments.global.is_raw_image;
+    let needs = match source.footage {
+        true => guided_needs(&request.adjustments),
+        false => GuidedNeeds::ALL,
+    };
     let identity = source.identity();
     let transform_key = source.key();
     let matches = |e: &GpuImageEntry| {
@@ -160,6 +165,7 @@ fn process_and_get_dynamic_image_inner(
             && e.height == height
             && e.is_raw == is_raw
             && e.source_identity == identity
+            && e.needs.covers(needs)
     };
     let cache_target = display_output.map_or(PreviewTarget::Editor, |output| output.target);
     let image_cache = image_cache.unwrap_or_else(|| state.gpu_image_cache_for(cache_target));
@@ -230,8 +236,14 @@ fn process_and_get_dynamic_image_inner(
             cache.sources.remove(0);
         }
 
-        let guided =
-            processor.build_guided_coeffs(&input.view, width, height, is_raw, source.footage);
+        let guided = processor.build_guided_coeffs(
+            &input.view,
+            width,
+            height,
+            is_raw,
+            source.footage,
+            needs,
+        );
 
         cache.entries.push(GpuImageEntry {
             id: NEXT_GPU_IMAGE_ID.fetch_add(1, Ordering::Relaxed),
@@ -243,6 +255,7 @@ fn process_and_get_dynamic_image_inner(
             airlight_view: guided.airlight,
             is_raw,
             footage: source.footage,
+            needs,
             width,
             height,
             transform_key,

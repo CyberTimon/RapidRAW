@@ -51,6 +51,16 @@ fn chroma_sample(plane: u32, position: vec2<f32>) -> f32 {
     return mix(top, bottom, f.y);
 }
 
+fn source_texel(id: vec2<u32>) -> vec2<u32> {
+    let orientation = params.mode.w;
+    let transposed = (orientation & 1u) != 0u;
+    let coded = select(params.grid.dst, params.grid.dst.yx, transposed);
+    var texel = select(id, id.yx, transposed);
+    if ((orientation & 2u) != 0u) { texel.x = coded.x - 1u - texel.x; }
+    if ((orientation & 4u) != 0u) { texel.y = coded.y - 1u - texel.y; }
+    return texel;
+}
+
 fn pq_to_relative(encoded: vec3<f32>) -> vec3<f32> {
     let power = pow(clamp(encoded, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(1.0 / PQ_M2));
     let linear = pow(max(power - PQ_C1, vec3<f32>(0.0)) / (PQ_C2 - PQ_C3 * power), vec3<f32>(1.0 / PQ_M1));
@@ -88,11 +98,12 @@ fn log_to_relative(rgb: vec3<f32>) -> vec3<f32> {
 @compute @workgroup_size(8, 8, 1)
 fn vd_to_working(@builtin(global_invocation_id) id: vec3<u32>) {
     if (outside(id)) { return; }
-    let width = params.grid.dst.x;
+    let texel = source_texel(id.xy);
+    let width = select(params.grid.dst.x, params.grid.dst.y, (params.mode.w & 1u) != 0u);
     let subsampling = vec2<f32>(f32(1u << params.chroma.z), f32(1u << params.chroma.w));
-    let chroma_position = (vec2<f32>(id.xy) + 0.5) / subsampling - 0.5 + params.siting.xy;
+    let chroma_position = (vec2<f32>(texel) + 0.5) / subsampling - 0.5 + params.siting.xy;
 
-    let y = (raw_sample(params.planes.x + id.y * width + id.x) - params.levels.x) * params.levels.y;
+    let y = (raw_sample(params.planes.x + texel.y * width + texel.x) - params.levels.x) * params.levels.y;
     let cb = (chroma_sample(params.planes.y, chroma_position) - params.levels.z) * params.levels.w;
     let cr = (chroma_sample(params.planes.z, chroma_position) - params.levels.z) * params.levels.w;
     let rgb = vec3<f32>(y + params.coeffs.x * cr, y + params.coeffs.y * cb + params.coeffs.z * cr, y + params.coeffs.w * cb);

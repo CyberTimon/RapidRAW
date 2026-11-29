@@ -1,6 +1,6 @@
 use crate::render::agx::agx;
 use crate::render::color_space::with_shader_prelude;
-use crate::render::gpu::processor::RenderOutputPrecision;
+use crate::render::gpu::processor::{GuidedNeeds, RenderOutputPrecision};
 use crate::render::uniforms::{AllAdjustments, HslColor, MAX_MASKS, MaskAdjustments};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -61,6 +61,14 @@ const F_MONOCHROME: u32 = 2048;
 const F_FRAME_VIEW: u32 = 4096;
 
 const F_GRAIN_SHIFT: u32 = 8192;
+
+pub fn guided_needs(adjustments: &AllAdjustments) -> GuidedNeeds {
+    let features = shader_features(adjustments);
+    GuidedNeeds {
+        sharpen: features & F_SHARPEN != 0,
+        dehaze: features & F_DEHAZE != 0,
+    }
+}
 
 pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
     let g = &adjustments.global;

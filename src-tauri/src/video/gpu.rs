@@ -87,7 +87,7 @@ fn frame_params(color: &VideoColor, size: (u32, u32)) -> FrameParams {
         luma_samples + chroma_w * chroma_h
     };
     FrameParams {
-        grid: Grid::new(size),
+        grid: Grid::new(color.orientation.coded(size)),
         planes: [0, luma_samples, second_chroma, layout.sample_bytes() as u32],
         chroma: [
             chroma_w,
@@ -104,7 +104,7 @@ fn frame_params(color: &VideoColor, size: (u32, u32)) -> FrameParams {
             },
             if layout.interleaved { 2 } else { 1 },
             layout.sample_shift(),
-            0,
+            color.orientation.code(),
         ],
         siting: [
             sited(layout.chroma_shift.0, color.chroma_left),
@@ -346,7 +346,7 @@ pub fn convert(
             true
         })
         .ok_or("Could not upload a video frame")?;
-    convert_planes(context, color, size, size, buffer)
+    convert_planes(context, color, color.orientation.coded(size), size, buffer)
 }
 
 pub fn convert_planes(
@@ -357,13 +357,14 @@ pub fn convert_planes(
     buffer: &wgpu::Buffer,
 ) -> Result<Slot, String> {
     let params = frame_params(color, planes);
+    let oriented = color.orientation.coded(planes);
     compute::encode(context, |enc| {
-        let decoded = enc.texture("Video Frame", planes, IMAGE_FORMAT);
+        let decoded = enc.texture("Video Frame", oriented, IMAGE_FORMAT);
         enc.run(
             Group::Video,
             "vd_to_working",
             &params,
-            planes,
+            oriented,
             &[],
             Out::F16(&decoded.view),
             Bind {
@@ -371,7 +372,7 @@ pub fn convert_planes(
                 ..Default::default()
             },
         );
-        if planes == size {
+        if oriented == size {
             return decoded.detach();
         }
         let output = enc.texture("Video Frame", size, IMAGE_FORMAT);
