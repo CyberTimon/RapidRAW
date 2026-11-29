@@ -156,9 +156,8 @@ pub fn choose_backend(setting: Option<&str>) -> Option<String> {
         );
     }
     let (failed, using) = fallback_for(&record, crashed.as_deref(), BACKEND_ORDER)?;
-    log::warn!(
-        "Using the {} backend because {} crashed on this GPU",
-        using,
+    log::info!(
+        "Leaving out the {} backend because it crashed on this GPU",
         failed
     );
     *ACTIVE_BACKEND_FALLBACK
@@ -198,6 +197,29 @@ pub fn begin_attempt(backend: &str) {
             backend: backend.to_string(),
         }),
     );
+}
+
+pub fn adapter_chosen(adapter: &wgpu::AdapterInfo) {
+    let using = backend_name(adapter.backend);
+    begin_attempt(using);
+    let mut fallback = ACTIVE_BACKEND_FALLBACK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let failed = match fallback.as_ref() {
+        Some(active) if !active.retry_pending => active.failed.clone(),
+        _ => return,
+    };
+    if adapter.backend == wgpu::Backend::Vulkan
+        && adapter.device_type == wgpu::DeviceType::DiscreteGpu
+    {
+        *fallback = None;
+    } else {
+        log::warn!(
+            "Using the {} backend because {} crashed on this GPU",
+            using,
+            failed
+        );
+    }
 }
 
 pub fn abandon_attempt() {

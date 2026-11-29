@@ -265,10 +265,12 @@ fn upload_statics(
     if statics.is_empty() {
         return None;
     }
-    let data: Vec<u8> = statics
+    let layers = statics.len().max(2);
+    let mut data: Vec<u8> = statics
         .iter()
         .flat_map(|bitmap| bitmap.iter().copied())
         .collect();
+    data.resize(width as usize * height as usize * layers, 0);
     let texture = context.device.create_texture_with_data(
         &context.queue,
         &wgpu::TextureDescriptor {
@@ -276,7 +278,7 @@ fn upload_statics(
             size: wgpu::Extent3d {
                 width,
                 height,
-                depth_or_array_layers: statics.len() as u32,
+                depth_or_array_layers: layers as u32,
             },
             mip_level_count: 1,
             sample_count: 1,
