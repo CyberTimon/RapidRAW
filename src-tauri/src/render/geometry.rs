@@ -718,12 +718,12 @@ pub fn inverse_transform_point(
 
 pub fn apply_orientation(image: DynamicImage, orientation: Orientation) -> DynamicImage {
     if let DynamicImage::ImageRgb32F(buffer) = &image
-        && !matches!(orientation, Orientation::Normal | Orientation::Unknown)
+        && orientation != Orientation::Normal
     {
         return DynamicImage::ImageRgb32F(orient_rgb32f(buffer, orientation));
     }
     match orientation {
-        Orientation::Normal | Orientation::Unknown => image,
+        Orientation::Normal => image,
         Orientation::HorizontalFlip => image.fliph(),
         Orientation::Rotate180 => image.rotate180(),
         Orientation::VerticalFlip => image.flipv(),
@@ -773,7 +773,7 @@ pub fn oriented_rgb32f(
 
     let (w, h) = (width, height);
     match orientation {
-        Orientation::Normal | Orientation::Unknown => remap(w, h, pixel),
+        Orientation::Normal => remap(w, h, pixel),
         Orientation::HorizontalFlip => remap(w, h, |x, y| pixel(w - 1 - x, y)),
         Orientation::Rotate180 => remap(w, h, |x, y| pixel(w - 1 - x, h - 1 - y)),
         Orientation::VerticalFlip => remap(w, h, |x, y| pixel(x, h - 1 - y)),

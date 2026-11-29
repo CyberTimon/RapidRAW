@@ -425,6 +425,7 @@
       "denoise_many": "Odšumit",
       "denoise_other": "Odšumit",
       "duplicateImage": "Duplikovat snímek",
+      "duplicateProject": "Duplikovat projekt",
       "enable": "Zapnout",
       "exportImage_one": "Exportovat snímek",
       "exportImage_few": "Exportovat {{count}} snímky",
@@ -2584,14 +2585,6 @@
         "highlightRecoveryDesc": "Řídí, kolik detailů se obnoví z přepálených světel v souborech RAW. Vyšší hodnoty obnoví více detailů, ale mohou způsobit fialové artefakty.",
         "hotPixels": "Odstranění horkých pixelů",
         "hotPixelsDesc": "Opraví horké, zaseknuté a mrtvé pixely snímače v souborech RAW. Nahrazují se jen osamocené pixely, takže hvězdy zůstanou.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Aplikujte gamma",
-          "gamma_skip_calib": "Použít Gamma & přeskočit kalibraci",
-          "skip_calib": "Přeskočit kalibraci"
-        },
-        "linearRaw": "Lineární zpracování RAW",
-        "linearRawDesc": "Opravuje barevné nádechy nebo růžový odstín v některých souborech DNG.",
         "title": "Předzpracování obrazu",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2816,6 +2809,7 @@
       "importFailed": "Import LUT se nezdařil",
       "intensity": "Intenzita",
       "label": "LUT",
+      "cameraLut": "Převádí záznam v logu. Vyberte ji v sekci „Log kamery“.",
       "removeLut": "Odebrat LUT",
       "select": "Vybrat",
       "selectLutFile": "Vyberte soubor LUT",
@@ -2870,11 +2864,9 @@
   "video": {
     "captions": {
       "add": "Přidat",
-      "backdrop": "Podklad",
       "bold": "Tučné",
       "color": "Barva",
       "delete": "Smazat titulek",
-      "downloading": "Stahování modelu… {{percent}} %",
       "editText": "Upravit text",
       "empty": "Zatím žádné titulky.",
       "exportSrt": "Exportovat SRT",
@@ -2904,7 +2896,31 @@
       "replaceMessage_other": "{{count}} stávajících titulků bude nahrazeno.",
       "replace": "Nahradit",
       "append": "Připojit",
-      "files": "Soubory titulků"
+      "splitAtPlayhead": "Rozdělit na pozici přehrávání",
+      "mergeSelected": "Sloučit vybrané",
+      "deleteSelected": "Smazat vybrané",
+      "selectAll": "Vybrat všechny titulky",
+      "copyText": "Kopírovat text",
+      "textCopied": "Text titulků zkopírován.",
+      "copyFailed": "Text titulků se nepodařilo zkopírovat.",
+      "deleteAll": "Smazat všechny titulky",
+      "deleteAllConfirm": "Smazat vše",
+      "deleteAllMessage": "Všechny titulky budou smazány.",
+      "speech": "Řeč na text",
+      "lengthLabel": "Délka",
+      "length": {
+        "lines": "Dva řádky",
+        "line": "Jeden řádek",
+        "short": "Krátké"
+      },
+      "removeFillers": "Odstranit vycpávková slova",
+      "removeFillersHint": "Vynechá zaváhání jako „ehm“ nebo „eee“.",
+      "highlight": "Zvýraznit vyslovené slovo",
+      "highlightColor": "Barva zvýraznění",
+      "highlightBold": "Tučné zvýraznění",
+      "transcript": "Přepis",
+      "followClips": "Sledovat klipy",
+      "stopFollowing": "Přestat sledovat klipy"
     },
     "clip": {
       "mute": "Ztlumit",
@@ -3206,6 +3222,8 @@
       "matteNoSource": "Na stopě nad ním nic není.",
       "frameInterpolation": "Interpolace snímků",
       "cameraLogDetected": "{{name}} (rozpoznáno)",
+      "mixed": "Různé",
+      "detachMuted": "Pro oddělení zvuku nejprve zrušte ztlumení klipu.",
       "cornerPin": "Připnutí rohů",
       "views": {
         "video": "Video",
@@ -3220,7 +3238,13 @@
       "captionCount_few": "Vybrány {{count}} titulky",
       "captionCount_many": "Vybráno {{count}} titulku",
       "captionCount_other": "Vybráno {{count}} titulků",
-      "codec": "Kodek"
+      "codec": "Kodek",
+      "textCase": {
+        "none": "Původní",
+        "upper": "Velká písmena",
+        "lower": "Malá písmena"
+      },
+      "backdropOpacity": "Neprůhlednost podkladu"
     },
     "jobs": {
       "cancel": "Zrušit",
@@ -3288,7 +3312,6 @@
       "aiFollowing": "Sleduje každý snímek.",
       "lost": "Objekt ztracen. Zkuste oblast s více detaily.",
       "noShape": "Nejprve nakreslete tvarovou masku nebo masku štětcem.",
-      "title": "Sledovat masku",
       "aiFollowPartial": "Sleduje část klipu.",
       "mask": "Maska",
       "custom": "Vlastní",
@@ -3482,7 +3505,8 @@
       "dragIn": "Tažením posunete vstupní bod",
       "dragOut": "Tažením posunete výstupní bod",
       "collapse": "Sbalit časovou osu",
-      "expand": "Rozbalit časovou osu"
+      "expand": "Rozbalit časovou osu",
+      "portraitLayout": "Rozvržení na výšku"
     },
     "titles": {
       "presets": {
@@ -3545,7 +3569,10 @@
         "fillTip": "Pokryje plochu a ořízne přesah",
         "fitTip": "Zobrazí celou vrstvu uvnitř plochy",
         "stretchTip": "Roztáhne vrstvu do rohů plochy"
-      }
+      },
+      "area": "Oblast",
+      "motion": "Pohyb",
+      "direction": "Směr"
     },
     "transitions": {
       "blur": "Rozmazání",
@@ -3754,6 +3781,17 @@
       "settings": "Nastavení projektu",
       "tracks": "Upravit stopy",
       "project": "Upravit projekt"
+    },
+    "thumbnail": {
+      "title": "Miniatura",
+      "source": "Zdroj",
+      "firstClip": "První klip",
+      "frame": "Zachycený snímek",
+      "fromFrame": "Použít snímek jako miniaturu",
+      "chooseImage": "Vybrat obrázek…",
+      "reset": "Obnovit miniaturu",
+      "failed": "Miniaturu se nepodařilo nastavit.",
+      "imageFiles": "Obrázky"
     }
   }
 }

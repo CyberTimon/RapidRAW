@@ -403,6 +403,7 @@
       "denoise_one": "降噪",
       "denoise_other": "降噪",
       "duplicateImage": "複製影像",
+      "duplicateProject": "複製專案",
       "enable": "啟用",
       "exportImage_one": "匯出影像",
       "exportImage_other": "匯出 {{count}} 張影像",
@@ -2442,14 +2443,6 @@
         "highlightRecoveryDesc": "控制從 RAW 檔案的裁剪亮部中恢復細節的程度。較高的值可恢復更多細節，但可能引入紫色偽影。",
         "hotPixels": "熱像素移除",
         "hotPixelsDesc": "修復 RAW 檔案中感光元件的熱像素、卡住像素與壞點。僅替換孤立的像素，因此星星會被保留。",
-        "linearOptions": {
-          "auto": "自動",
-          "gamma": "應用 Gamma",
-          "gamma_skip_calib": "應用 Gamma 並跳過校準",
-          "skip_calib": "跳過校準"
-        },
-        "linearRaw": "線性 RAW 處理",
-        "linearRawDesc": "修復某些 DNG 檔案中的色偏或粉紅色調。",
         "title": "影像預處理",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2672,6 +2665,7 @@
       "importFailed": "匯入 LUT 失敗",
       "intensity": "強度",
       "label": "LUT",
+      "cameraLut": "用於轉換 Log 素材。請在「相機 Log」中選擇。",
       "removeLut": "移除 LUT",
       "select": "選擇",
       "selectLutFile": "選擇 LUT 檔案",
@@ -2726,11 +2720,9 @@
   "video": {
     "captions": {
       "add": "新增",
-      "backdrop": "背景框",
       "bold": "粗體",
       "color": "顏色",
       "delete": "刪除字幕",
-      "downloading": "正在下載模型… {{percent}}%",
       "editText": "編輯文字",
       "empty": "尚無字幕。",
       "exportSrt": "匯出 SRT",
@@ -2758,7 +2750,31 @@
       "replaceMessage_other": "現有的 {{count}} 則字幕將被取代。",
       "replace": "取代",
       "append": "附加",
-      "files": "字幕檔案"
+      "splitAtPlayhead": "在播放頭處分割",
+      "mergeSelected": "合併所選",
+      "deleteSelected": "刪除所選",
+      "selectAll": "選取全部字幕",
+      "copyText": "複製文字",
+      "textCopied": "已複製字幕文字。",
+      "copyFailed": "無法複製字幕文字。",
+      "deleteAll": "刪除全部字幕",
+      "deleteAllConfirm": "全部刪除",
+      "deleteAllMessage": "將刪除所有字幕。",
+      "speech": "語音轉文字",
+      "lengthLabel": "長度",
+      "length": {
+        "lines": "兩行",
+        "line": "一行",
+        "short": "簡短"
+      },
+      "removeFillers": "移除語助詞",
+      "removeFillersHint": "省略「um」「uh」「äh」等遲疑詞。",
+      "highlight": "醒目標示說出的字詞",
+      "highlightColor": "醒目標示顏色",
+      "highlightBold": "粗體醒目標示",
+      "transcript": "逐字稿",
+      "followClips": "跟隨片段",
+      "stopFollowing": "停止跟隨片段"
     },
     "clip": {
       "mute": "靜音",
@@ -3046,6 +3062,8 @@
       "matteNoSource": "上方軌道沒有任何內容。",
       "frameInterpolation": "影格插補",
       "cameraLogDetected": "{{name}}（已偵測）",
+      "mixed": "混合",
+      "detachMuted": "取消剪輯靜音後才能分離音訊。",
       "cornerPin": "邊角固定",
       "views": {
         "video": "影片",
@@ -3058,7 +3076,13 @@
       "cornerRadius": "圓角",
       "captionCount_one": "已選取 {{count}} 則字幕",
       "captionCount_other": "已選取 {{count}} 則字幕",
-      "codec": "編解碼器"
+      "codec": "編解碼器",
+      "textCase": {
+        "none": "原始大小寫",
+        "upper": "大寫",
+        "lower": "小寫"
+      },
+      "backdropOpacity": "背景框不透明度"
     },
     "jobs": {
       "cancel": "取消",
@@ -3126,7 +3150,6 @@
       "aiFollowing": "跟隨每個影格。",
       "lost": "目標遺失。請嘗試細節較多的區域。",
       "noShape": "請先繪製形狀或筆刷遮色片。",
-      "title": "追蹤遮色片",
       "aiFollowPartial": "跟隨片段的一部分。",
       "mask": "遮色片",
       "custom": "自訂",
@@ -3316,7 +3339,8 @@
       "dragIn": "拖曳以移動入點",
       "dragOut": "拖曳以移動出點",
       "collapse": "收合時間軸",
-      "expand": "展開時間軸"
+      "expand": "展開時間軸",
+      "portraitLayout": "直式版面"
     },
     "titles": {
       "presets": {
@@ -3377,7 +3401,10 @@
         "fillTip": "覆蓋平面並裁掉超出部分",
         "fitTip": "在平面內顯示整個圖層",
         "stretchTip": "將圖層延展至平面的四個角"
-      }
+      },
+      "area": "區域",
+      "motion": "運動",
+      "direction": "方向"
     },
     "transitions": {
       "blur": "模糊",
@@ -3566,6 +3593,17 @@
       "settings": "專案設定",
       "tracks": "編輯軌道",
       "project": "編輯專案"
+    },
+    "thumbnail": {
+      "title": "縮圖",
+      "source": "來源",
+      "firstClip": "第一個片段",
+      "frame": "擷取的影格",
+      "fromFrame": "將影格設為縮圖",
+      "chooseImage": "選擇影像…",
+      "reset": "重設縮圖",
+      "failed": "無法設定縮圖。",
+      "imageFiles": "影像"
     }
   }
 }

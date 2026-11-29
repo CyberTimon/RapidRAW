@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager};
 use crate::app::settings::load_settings;
 use crate::app::state::{AppState, PreviewTask};
 use crate::decode::formats::{is_audio_file, is_raw_file, is_video_file};
-use crate::decode::image_loader::get_or_decode_pristine;
+use crate::decode::image_loader::{get_or_decode_pristine, still_dimensions};
 use crate::decode::white_balance::WhiteBalance;
 use crate::library::sidecars::parse_virtual_path;
 use crate::render::color_space::OutputColorSpace;
@@ -19,7 +19,7 @@ use crate::render::gpu::context::get_or_init_gpu_context;
 use crate::render::gpu::processor::RenderOutputPrecision;
 use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::video::blocking;
-use crate::video::camera_log::CameraLog;
+use crate::video::camera_log::{CameraLog, camera_input};
 use crate::video::compose::{Packing, pack, upload_rgba8};
 use crate::video::engine::look::{FrameView, Look, LookTarget, MaskCache, render_look};
 use crate::video::engine::shutter::StillShutter;
@@ -37,6 +37,7 @@ const CANCELLED_TICKETS: usize = 64;
 const STRIPS_DIR: &str = "strips";
 const FILMSTRIP_QUALITY: u8 = 82;
 const WAVEFORM_RATE: u32 = 8000;
+const WAVEFORM_PEAKS_PER_SECOND: u32 = 1000;
 
 #[derive(Serialize)]
 pub struct FrameSize {
@@ -62,6 +63,9 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
             return crate::video::timelapse::probe(&source);
         }
         let settings = load_settings(app_handle.clone()).unwrap_or_default();
+        if let Some((width, height)) = still_dimensions(&source, &settings) {
+            return Ok(MediaInfo::still(width, height, is_raw_file(&source)));
+        }
         let state = app_handle.state::<AppState>();
         let (image, _) = get_or_decode_pristine(&state, &source, &settings, None)?;
         let (width, height) = image.dimensions();
@@ -71,13 +75,15 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
 }
 
 pub fn shown_info(
+    app: &AppHandle,
     source: &Path,
     log: Option<CameraLog>,
+    lut: Option<&str>,
     deflicker: Option<bool>,
 ) -> Result<MediaInfo, String> {
     Ok(MediaInfo {
         deflicker: crate::video::timelapse::deflicker(source, deflicker.unwrap_or_default(), false),
-        ..ffmpeg::probe(source)?.with_log(log)
+        ..ffmpeg::probe(source)?.with_camera(camera_input(app, log, lut))
     })
 }
 
@@ -86,6 +92,7 @@ pub async fn video_seek(
     path: String,
     time: f64,
     log: Option<CameraLog>,
+    lut: Option<String>,
     deflicker: Option<bool>,
     shutter: Option<StillShutter>,
     app_handle: AppHandle,
@@ -95,7 +102,7 @@ pub async fn video_seek(
     let app = app_handle.clone();
     let image = blocking(move || {
         let source = source_path(&seek_path);
-        let info = shown_info(&source, log, deflicker)?;
+        let info = shown_info(&app, &source, log, lut.as_deref(), deflicker)?;
         crate::decode::as_shot::record_source_peak(&seek_path, info.source_peak());
         let blurred = match &shutter {
             Some(shutter) => {
@@ -302,6 +309,7 @@ fn filmstrip(
         keyframes_only: info.duration > LONG_MEDIA_SECONDS,
         low_delay: false,
         device_scale: None,
+        gpu_orients: false,
     })?;
     let mut sprite: Option<image::RgbImage> = None;
     let mut pixels = Vec::new();
@@ -519,6 +527,7 @@ fn grade_filmstrip(
                 footage: true,
                 view: FrameView::default(),
                 grain_frame: index as u64,
+                noise_scale: 1.0,
             },
             look,
             options,
@@ -552,51 +561,34 @@ fn grade_filmstrip(
     encode_filmstrip(&sprite)
 }
 
-fn waveform(path: &Path, width: u32, height: u32) -> Result<Vec<u8>, String> {
+fn waveform(path: &Path) -> Result<Vec<u8>, String> {
     let samples = crate::video::audio::decode_mono(path, WAVEFORM_RATE)?;
-    let mut picture = image::RgbaImage::new(width, height);
-    if !samples.is_empty() {
-        for x in 0..width {
-            let from = samples.len() * x as usize / width as usize;
-            let to = (samples.len() * (x as usize + 1) / width as usize).max(from + 1);
-            let peak = samples[from..to.min(samples.len())]
-                .iter()
-                .map(|sample| sample.abs())
-                .fold(0.0f32, f32::max);
-            let extent = (peak.sqrt() * height as f32 * 0.5).round() as i64;
-            let center = height as i64 / 2;
-            for y in (center - extent).max(0)..(center + extent).min(height as i64) {
-                picture.put_pixel(x, y as u32, image::Rgba([255, 255, 255, 255]));
-            }
-        }
-    }
-    let mut bytes = Vec::new();
-    picture
-        .write_to(
-            &mut std::io::Cursor::new(&mut bytes),
-            image::ImageFormat::Png,
-        )
-        .map_err(|e| e.to_string())?;
+    let bucket = (WAVEFORM_RATE / WAVEFORM_PEAKS_PER_SECOND) as usize;
+    let mut bytes = Vec::with_capacity(4 + samples.len().div_ceil(bucket));
+    bytes.extend_from_slice(&WAVEFORM_PEAKS_PER_SECOND.to_le_bytes());
+    bytes.extend(samples.chunks(bucket).map(|chunk| {
+        let peak = chunk
+            .iter()
+            .fold(0.0f32, |peak, sample| peak.max(sample.abs()));
+        (peak.min(1.0).sqrt() * 255.0).round() as u8
+    }));
     Ok(bytes)
 }
 
 #[tauri::command]
 pub async fn video_waveform(
     path: String,
-    width: u32,
-    height: u32,
     ticket: Option<u64>,
     app_handle: AppHandle,
 ) -> Result<Response, String> {
-    let (width, height) = (width.clamp(64, 8192), height.clamp(16, 512));
     cached_strip(
         app_handle,
         &WAVEFORMS,
         ticket,
         source_path(&path),
-        format!("waveform-{}x{}", width, height),
-        "png",
-        move |source, _| waveform(source, width, height),
+        "waveform-peaks".to_string(),
+        "bin",
+        move |source, _| waveform(source),
     )
     .await
 }

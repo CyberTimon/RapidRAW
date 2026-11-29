@@ -205,8 +205,8 @@ const Dropdown = <T extends React.Key>({
                         'w-full text-left px-3 py-2 rounded-md flex items-center justify-between',
                         'transition-colors duration-150',
                         {
-                          'bg-bg-primary': isSelected,
-                          'hover:bg-bg-primary': !option.disabled,
+                          'bg-menu-hover': isSelected,
+                          'hover:bg-menu-hover': !option.disabled,
                           'opacity-40 cursor-not-allowed': option.disabled,
                         },
                       )}

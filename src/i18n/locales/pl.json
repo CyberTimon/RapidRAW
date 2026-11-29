@@ -425,6 +425,7 @@
       "denoise_many": "Odszumianie",
       "denoise_other": "Odszumianie",
       "duplicateImage": "Duplikuj obraz",
+      "duplicateProject": "Duplikuj projekt",
       "enable": "Włącz",
       "exportImage_one": "Eksportuj obraz",
       "exportImage_few": "Eksportuj {{count}} obrazy",
@@ -2584,14 +2585,6 @@
         "highlightRecoveryDesc": "Decyduje o tym, ile detali zostanie odzyskanych z obciętych świateł w plikach RAW. Wyższe wartości odzyskują więcej, ale mogą wprowadzać fioletowe artefakty.",
         "hotPixels": "Usuwanie gorących pikseli",
         "hotPixelsDesc": "Naprawia gorące, zablokowane i martwe piksele matrycy w plikach RAW. Zastępowane są tylko odizolowane piksele, więc gwiazdy pozostają.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Zastosuj gammę",
-          "gamma_skip_calib": "Zastosuj gammę i pomiń kalibrację",
-          "skip_calib": "Pomiń kalibrację"
-        },
-        "linearRaw": "Liniowe przetwarzanie RAW",
-        "linearRawDesc": "Koryguje zabarwienia koloru lub różowy tint w niektórych plikach DNG.",
         "title": "Wstępne przetwarzanie obrazu",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2816,6 +2809,7 @@
       "importFailed": "Nie udało się zaimportować LUT",
       "intensity": "Intensywność",
       "label": "LUT",
+      "cameraLut": "Konwertuje materiał log. Wybierz ją w sekcji „Log kamery”.",
       "removeLut": "Usuń LUT",
       "select": "Wybierz",
       "selectLutFile": "Wybierz plik LUT",
@@ -2870,11 +2864,9 @@
   "video": {
     "captions": {
       "add": "Dodaj",
-      "backdrop": "Podkład",
       "bold": "Pogrubienie",
       "color": "Kolor",
       "delete": "Usuń napis",
-      "downloading": "Pobieranie modelu… {{percent}}%",
       "editText": "Edytuj tekst",
       "empty": "Brak napisów.",
       "exportSrt": "Eksportuj SRT",
@@ -2904,7 +2896,31 @@
       "replaceMessage_other": "{{count}} istniejącego napisu zostanie zastąpione.",
       "replace": "Zastąp",
       "append": "Dołącz",
-      "files": "Pliki napisów"
+      "splitAtPlayhead": "Podziel w miejscu głowicy",
+      "mergeSelected": "Scal zaznaczone",
+      "deleteSelected": "Usuń zaznaczone",
+      "selectAll": "Zaznacz wszystkie napisy",
+      "copyText": "Kopiuj tekst",
+      "textCopied": "Skopiowano tekst napisów.",
+      "copyFailed": "Nie udało się skopiować tekstu napisów.",
+      "deleteAll": "Usuń wszystkie napisy",
+      "deleteAllConfirm": "Usuń wszystko",
+      "deleteAllMessage": "Wszystkie napisy zostaną usunięte.",
+      "speech": "Mowa na tekst",
+      "lengthLabel": "Długość",
+      "length": {
+        "lines": "Dwa wiersze",
+        "line": "Jeden wiersz",
+        "short": "Krótkie"
+      },
+      "removeFillers": "Usuń przerywniki",
+      "removeFillersHint": "Pomija wahania takie jak „yyy” czy „eee”.",
+      "highlight": "Wyróżnij wypowiadane słowo",
+      "highlightColor": "Kolor wyróżnienia",
+      "highlightBold": "Pogrubione wyróżnienie",
+      "transcript": "Transkrypcja",
+      "followClips": "Podążaj za klipami",
+      "stopFollowing": "Przestań podążać za klipami"
     },
     "clip": {
       "mute": "Wycisz",
@@ -3206,6 +3222,8 @@
       "matteNoSource": "Na ścieżce powyżej nic nie ma.",
       "frameInterpolation": "Interpolacja klatek",
       "cameraLogDetected": "{{name}} (wykryto)",
+      "mixed": "Różne",
+      "detachMuted": "Wyłącz wyciszenie klipu, aby odłączyć dźwięk.",
       "cornerPin": "Przypięcie narożników",
       "views": {
         "video": "Wideo",
@@ -3220,7 +3238,13 @@
       "captionCount_few": "Zaznaczono {{count}} napisy",
       "captionCount_many": "Zaznaczono {{count}} napisów",
       "captionCount_other": "Zaznaczono {{count}} napisu",
-      "codec": "Kodek"
+      "codec": "Kodek",
+      "textCase": {
+        "none": "Oryginalna",
+        "upper": "Wielkie litery",
+        "lower": "Małe litery"
+      },
+      "backdropOpacity": "Krycie podkładu"
     },
     "jobs": {
       "cancel": "Anuluj",
@@ -3288,7 +3312,6 @@
       "aiFollowing": "Śledzi każdą klatkę.",
       "lost": "Zgubiono obiekt. Spróbuj obszaru z większą ilością szczegółów.",
       "noShape": "Najpierw narysuj maskę kształtu lub pędzla.",
-      "title": "Śledź maskę",
       "aiFollowPartial": "Śledzi część klipu.",
       "mask": "Maska",
       "custom": "Własny",
@@ -3482,7 +3505,8 @@
       "dragIn": "Przeciągnij, aby przesunąć punkt wejścia",
       "dragOut": "Przeciągnij, aby przesunąć punkt wyjścia",
       "collapse": "Zwiń oś czasu",
-      "expand": "Rozwiń oś czasu"
+      "expand": "Rozwiń oś czasu",
+      "portraitLayout": "Układ pionowy"
     },
     "titles": {
       "presets": {
@@ -3545,7 +3569,10 @@
         "fillTip": "Pokrywa powierzchnię i przycina nadmiar",
         "fitTip": "Pokazuje całą warstwę wewnątrz powierzchni",
         "stretchTip": "Rozciąga warstwę do narożników powierzchni"
-      }
+      },
+      "area": "Obszar",
+      "motion": "Ruch",
+      "direction": "Kierunek"
     },
     "transitions": {
       "blur": "Rozmycie",
@@ -3754,6 +3781,17 @@
       "settings": "Ustawienia projektu",
       "tracks": "Edytuj ścieżki",
       "project": "Edytuj projekt"
+    },
+    "thumbnail": {
+      "title": "Miniatura",
+      "source": "Źródło",
+      "firstClip": "Pierwszy klip",
+      "frame": "Przechwycona klatka",
+      "fromFrame": "Użyj klatki jako miniatury",
+      "chooseImage": "Wybierz obraz…",
+      "reset": "Resetuj miniaturę",
+      "failed": "Nie udało się ustawić miniatury.",
+      "imageFiles": "Obrazy"
     }
   }
 }

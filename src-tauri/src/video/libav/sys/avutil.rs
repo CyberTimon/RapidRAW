@@ -70,6 +70,11 @@ pub struct AvUtil {
         src: *const AVFrame,
         flags: ::std::os::raw::c_int,
     ) -> ::std::os::raw::c_int,
+    pub av_hwframe_map: unsafe extern "C" fn(
+        dst: *mut AVFrame,
+        src: *const AVFrame,
+        flags: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int,
     pub av_pix_fmt_desc_get:
         unsafe extern "C" fn(pix_fmt: AVPixelFormat) -> *const AVPixFmtDescriptor,
     pub av_color_range_name:
@@ -185,6 +190,7 @@ impl AvUtil {
         let av_hwframe_transfer_data = __library
             .get(b"av_hwframe_transfer_data\0")
             .map(|sym| *sym)?;
+        let av_hwframe_map = __library.get(b"av_hwframe_map\0").map(|sym| *sym)?;
         let av_pix_fmt_desc_get = __library.get(b"av_pix_fmt_desc_get\0").map(|sym| *sym)?;
         let av_color_range_name = __library.get(b"av_color_range_name\0").map(|sym| *sym)?;
         let av_color_range_from_name = __library
@@ -250,6 +256,7 @@ impl AvUtil {
             av_hwdevice_find_type_by_name,
             av_hwdevice_ctx_create,
             av_hwframe_transfer_data,
+            av_hwframe_map,
             av_pix_fmt_desc_get,
             av_color_range_name,
             av_color_range_from_name,
@@ -412,6 +419,14 @@ impl AvUtil {
         flags: ::std::os::raw::c_int,
     ) -> ::std::os::raw::c_int {
         (self.av_hwframe_transfer_data)(dst, src, flags)
+    }
+    pub unsafe fn av_hwframe_map(
+        &self,
+        dst: *mut AVFrame,
+        src: *const AVFrame,
+        flags: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int {
+        (self.av_hwframe_map)(dst, src, flags)
     }
     pub unsafe fn av_pix_fmt_desc_get(&self, pix_fmt: AVPixelFormat) -> *const AVPixFmtDescriptor {
         (self.av_pix_fmt_desc_get)(pix_fmt)

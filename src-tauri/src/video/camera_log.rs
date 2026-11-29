@@ -1,12 +1,16 @@
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
+use std::sync::Arc;
 
 use glam::{DVec2, Mat3, Vec3};
 use quick_xml::Reader;
 use quick_xml::events::Event;
 use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Manager};
 
+use crate::adjustments::lut_processing::{Lut, get_or_load_lut};
+use crate::app::state::AppState;
 use crate::render::color_space::{REC2020, RgbSpace, SRGB, WHITE_D65, WORKING};
 
 const MAX_SOURCE_PEAK: f64 = 16.0;
@@ -36,6 +40,41 @@ pub enum CameraLog {
     SLog2,
     DLog,
     DLogM,
+}
+
+#[derive(Clone)]
+pub enum CameraInput {
+    Log(CameraLog),
+    Lut(Arc<Lut>),
+}
+
+impl PartialEq for CameraInput {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Log(a), Self::Log(b)) => a == b,
+            (Self::Lut(a), Self::Lut(b)) => Arc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
+}
+
+impl std::fmt::Debug for CameraInput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Log(log) => write!(f, "Log({:?})", log),
+            Self::Lut(lut) => write!(f, "Lut({})", lut.size),
+        }
+    }
+}
+
+pub fn camera_input(
+    app: &AppHandle,
+    log: Option<CameraLog>,
+    lut: Option<&str>,
+) -> Option<CameraInput> {
+    lut.and_then(|path| get_or_load_lut(&app.state::<AppState>(), path).ok())
+        .map(CameraInput::Lut)
+        .or(log.map(CameraInput::Log))
 }
 
 #[derive(Clone, Copy)]

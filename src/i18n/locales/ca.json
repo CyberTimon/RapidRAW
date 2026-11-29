@@ -414,6 +414,7 @@
       "denoise_many": "Reduir soroll",
       "denoise_other": "Reduir soroll",
       "duplicateImage": "Duplicar imatge",
+      "duplicateProject": "Duplicar projecte",
       "enable": "Activar",
       "exportImage_one": "Exportar imatge",
       "exportImage_many": "Exportar {{count}} imatges",
@@ -2513,14 +2514,6 @@
         "highlightRecoveryDesc": "Controla la quantitat de detalls que es recuperen de les llums altes retallades als fitxers RAW. Valors més alts recuperen més detalls però poden introduir artefactes de color porpra.",
         "hotPixels": "Eliminació de píxels calents",
         "hotPixelsDesc": "Corregeix els píxels calents, encallats i morts del sensor als fitxers RAW. Només es substitueixen píxels aïllats, de manera que les estrelles es conserven.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Aplicar Gamma",
-          "gamma_skip_calib": "Aplicar Gamma i Ometre calibratge",
-          "skip_calib": "Ometre calibratge"
-        },
-        "linearRaw": "Processament RAW lineal",
-        "linearRawDesc": "Corregeix desviacions de color o un tint rosa en alguns fitxers DNG.",
         "title": "Preprocessament d'imatges",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2744,6 +2737,7 @@
       "importFailed": "Error en importar LUTs",
       "intensity": "Intensitat",
       "label": "LUT",
+      "cameraLut": "Converteix imatges log. Tria-la a «Log de càmera».",
       "removeLut": "Eliminar LUT",
       "select": "Seleccionar",
       "selectLutFile": "Seleccionar un fitxer LUT",
@@ -2798,11 +2792,9 @@
   "video": {
     "captions": {
       "add": "Afegir",
-      "backdrop": "Requadre",
       "bold": "Negreta",
       "color": "Color",
       "delete": "Eliminar subtítol",
-      "downloading": "S'està baixant el model… {{percent}}%",
       "editText": "Editar el text",
       "empty": "Encara no hi ha subtítols.",
       "exportSrt": "Exportar SRT",
@@ -2831,7 +2823,31 @@
       "replaceMessage_other": "Se substituiran els {{count}} subtítols existents.",
       "replace": "Substituir",
       "append": "Afegir",
-      "files": "Fitxers de subtítols"
+      "splitAtPlayhead": "Dividir al capçal",
+      "mergeSelected": "Combinar la selecció",
+      "deleteSelected": "Eliminar la selecció",
+      "selectAll": "Seleccionar tots els subtítols",
+      "copyText": "Copiar el text",
+      "textCopied": "S’ha copiat el text dels subtítols.",
+      "copyFailed": "No s’ha pogut copiar el text dels subtítols.",
+      "deleteAll": "Eliminar tots els subtítols",
+      "deleteAllConfirm": "Eliminar-ho tot",
+      "deleteAllMessage": "S’eliminaran tots els subtítols.",
+      "speech": "Veu a text",
+      "lengthLabel": "Longitud",
+      "length": {
+        "lines": "Dues línies",
+        "line": "Una línia",
+        "short": "Curt"
+      },
+      "removeFillers": "Treure les vacil·lacions",
+      "removeFillersHint": "Omet vacil·lacions com «ehm» o «mmm».",
+      "highlight": "Ressaltar la paraula parlada",
+      "highlightColor": "Color de ressaltat",
+      "highlightBold": "Ressaltat en negreta",
+      "transcript": "Transcripció",
+      "followClips": "Seguir els clips",
+      "stopFollowing": "Deixar de seguir els clips"
     },
     "clip": {
       "mute": "Silenciar",
@@ -3126,6 +3142,8 @@
       "matteNoSource": "No hi ha res a la pista superior.",
       "frameInterpolation": "Interpolació de fotogrames",
       "cameraLogDetected": "{{name}} (detectat)",
+      "mixed": "Mixt",
+      "detachMuted": "Activa el so del clip per separar-ne l'àudio.",
       "cornerPin": "Fixar cantonades",
       "views": {
         "video": "Vídeo",
@@ -3139,7 +3157,13 @@
       "captionCount_one": "{{count}} subtítol seleccionat",
       "captionCount_many": "{{count}} subtítols seleccionats",
       "captionCount_other": "{{count}} subtítols seleccionats",
-      "codec": "Còdec"
+      "codec": "Còdec",
+      "textCase": {
+        "none": "Original",
+        "upper": "Majúscules",
+        "lower": "Minúscules"
+      },
+      "backdropOpacity": "Opacitat del requadre"
     },
     "jobs": {
       "cancel": "Cancel·lar",
@@ -3207,7 +3231,6 @@
       "aiFollowing": "Segueix cada fotograma.",
       "lost": "S'ha perdut l'objecte. Prova una zona amb més detall.",
       "noShape": "Primer dibuixa una màscara de forma o de pinzell.",
-      "title": "Seguiment de màscara",
       "aiFollowPartial": "Segueix una part del clip.",
       "mask": "Màscara",
       "custom": "Personalitzat",
@@ -3399,7 +3422,8 @@
       "dragIn": "Arrossega per moure el punt d'entrada",
       "dragOut": "Arrossega per moure el punt de sortida",
       "collapse": "Plegar la línia de temps",
-      "expand": "Desplegar la línia de temps"
+      "expand": "Desplegar la línia de temps",
+      "portraitLayout": "Disseny vertical"
     },
     "titles": {
       "presets": {
@@ -3461,7 +3485,10 @@
         "fillTip": "Cobreix la superfície i retalla el que sobra",
         "fitTip": "Mostra la capa sencera dins la superfície",
         "stretchTip": "Estira la capa fins a les cantonades de la superfície"
-      }
+      },
+      "area": "Àrea",
+      "motion": "Moviment",
+      "direction": "Direcció"
     },
     "transitions": {
       "blur": "Desenfocament",
@@ -3660,6 +3687,17 @@
       "settings": "Configuració del projecte",
       "tracks": "Editar les pistes",
       "project": "Editar el projecte"
+    },
+    "thumbnail": {
+      "title": "Miniatura",
+      "source": "Origen",
+      "firstClip": "Primer clip",
+      "frame": "Fotograma capturat",
+      "fromFrame": "Usa el fotograma com a miniatura",
+      "chooseImage": "Tria una imatge…",
+      "reset": "Restableix la miniatura",
+      "failed": "No s’ha pogut establir la miniatura.",
+      "imageFiles": "Imatges"
     }
   }
 }

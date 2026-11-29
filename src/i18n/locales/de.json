@@ -403,6 +403,7 @@
       "denoise_one": "Entrauschen",
       "denoise_other": "Entrauschen",
       "duplicateImage": "Bild duplizieren",
+      "duplicateProject": "Projekt duplizieren",
       "enable": "Aktivieren",
       "exportImage_one": "Bild exportieren",
       "exportImage_other": "{{count}} Bilder exportieren",
@@ -2442,14 +2443,6 @@
         "highlightRecoveryDesc": "Steuert, wie viele Details aus beschnittenen Lichtern wiederhergestellt werden. Höhere Werte stellen mehr her, können aber rosa Artefakte einführen.",
         "hotPixels": "Hotpixel-Entfernung",
         "hotPixelsDesc": "Repariert heiße, hängende und tote Sensorpixel in RAW-Dateien. Nur isolierte Pixel werden ersetzt, Sterne bleiben erhalten.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Gamma anwenden",
-          "gamma_skip_calib": "Gamma anwenden & Kalibrierung überspringen",
-          "skip_calib": "Kalibrierung überspringen"
-        },
-        "linearRaw": "Lineare RAW-Verarbeitung",
-        "linearRawDesc": "Behebt Farbstiche oder einen Rosastich in einigen DNG-Dateien.",
         "title": "Bildvorverarbeitung",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2672,6 +2665,7 @@
       "importFailed": "LUTs konnten nicht importiert werden",
       "intensity": "Intensität",
       "label": "LUT",
+      "cameraLut": "Wandelt Log-Material um. Unter „Kamera-Log“ auswählen.",
       "removeLut": "LUT entfernen",
       "select": "Auswählen",
       "selectLutFile": "Eine LUT-Datei auswählen",
@@ -2726,11 +2720,9 @@
   "video": {
     "captions": {
       "add": "Hinzufügen",
-      "backdrop": "Texthintergrund",
       "bold": "Fett",
       "color": "Farbe",
       "delete": "Untertitel löschen",
-      "downloading": "Modell wird heruntergeladen… {{percent}}%",
       "editText": "Text bearbeiten",
       "empty": "Noch keine Untertitel.",
       "exportSrt": "SRT exportieren",
@@ -2758,7 +2750,31 @@
       "replaceMessage_other": "Die {{count}} vorhandenen Untertitel werden ersetzt.",
       "replace": "Ersetzen",
       "append": "Anhängen",
-      "files": "Untertiteldateien"
+      "splitAtPlayhead": "Am Abspielkopf teilen",
+      "mergeSelected": "Auswahl zusammenführen",
+      "deleteSelected": "Auswahl löschen",
+      "selectAll": "Alle Untertitel auswählen",
+      "copyText": "Text kopieren",
+      "textCopied": "Untertiteltext kopiert.",
+      "copyFailed": "Der Untertiteltext konnte nicht kopiert werden.",
+      "deleteAll": "Alle Untertitel löschen",
+      "deleteAllConfirm": "Alle löschen",
+      "deleteAllMessage": "Alle Untertitel werden gelöscht.",
+      "speech": "Sprache zu Text",
+      "lengthLabel": "Länge",
+      "length": {
+        "lines": "Zwei Zeilen",
+        "line": "Eine Zeile",
+        "short": "Kurz"
+      },
+      "removeFillers": "Füllwörter entfernen",
+      "removeFillersHint": "Lässt Verzögerungslaute wie „äh“ oder „ähm“ weg.",
+      "highlight": "Gesprochenes Wort hervorheben",
+      "highlightColor": "Hervorhebungsfarbe",
+      "highlightBold": "Hervorhebung fett",
+      "transcript": "Transkript",
+      "followClips": "Clips folgen",
+      "stopFollowing": "Clips nicht mehr folgen"
     },
     "clip": {
       "mute": "Stummschalten",
@@ -3046,6 +3062,8 @@
       "matteNoSource": "Nichts auf der Spur darüber.",
       "frameInterpolation": "Frame-Interpolation",
       "cameraLogDetected": "{{name}} (erkannt)",
+      "mixed": "Gemischt",
+      "detachMuted": "Schalte den Ton des Clips ein, um das Audio zu trennen.",
       "cornerPin": "Eckpunkte",
       "views": {
         "video": "Video",
@@ -3058,7 +3076,13 @@
       "cornerRadius": "Eckenradius",
       "captionCount_one": "{{count}} Untertitel ausgewählt",
       "captionCount_other": "{{count}} Untertitel ausgewählt",
-      "codec": "Codec"
+      "codec": "Codec",
+      "textCase": {
+        "none": "Originalschreibung",
+        "upper": "Großbuchstaben",
+        "lower": "Kleinbuchstaben"
+      },
+      "backdropOpacity": "Deckkraft des Texthintergrunds"
     },
     "jobs": {
       "cancel": "Abbrechen",
@@ -3126,7 +3150,6 @@
       "aiFollowing": "Folgt jedem Frame.",
       "lost": "Objekt verloren. Versuche einen Bereich mit mehr Details.",
       "noShape": "Zeichne zuerst eine Form- oder Pinselmaske.",
-      "title": "Maske tracken",
       "aiFollowPartial": "Folgt einem Teil des Clips.",
       "mask": "Maske",
       "custom": "Benutzerdefiniert",
@@ -3316,7 +3339,8 @@
       "dragIn": "Ziehen, um den In-Punkt zu verschieben",
       "dragOut": "Ziehen, um den Out-Punkt zu verschieben",
       "collapse": "Zeitleiste einklappen",
-      "expand": "Zeitleiste ausklappen"
+      "expand": "Zeitleiste ausklappen",
+      "portraitLayout": "Hochformat-Layout"
     },
     "titles": {
       "presets": {
@@ -3377,7 +3401,10 @@
         "fillTip": "Bedeckt die Fläche und schneidet Überstehendes ab",
         "fitTip": "Zeigt die ganze Ebene innerhalb der Fläche",
         "stretchTip": "Streckt die Ebene auf die Ecken der Fläche"
-      }
+      },
+      "area": "Bereich",
+      "motion": "Bewegung",
+      "direction": "Richtung"
     },
     "transitions": {
       "blur": "Unschärfe",
@@ -3566,6 +3593,17 @@
       "settings": "Projekteinstellungen",
       "tracks": "Spuren bearbeiten",
       "project": "Projekt bearbeiten"
+    },
+    "thumbnail": {
+      "title": "Vorschaubild",
+      "source": "Quelle",
+      "firstClip": "Erster Clip",
+      "frame": "Aufgenommener Frame",
+      "fromFrame": "Frame als Vorschaubild verwenden",
+      "chooseImage": "Bild auswählen…",
+      "reset": "Vorschaubild zurücksetzen",
+      "failed": "Vorschaubild konnte nicht festgelegt werden.",
+      "imageFiles": "Bilder"
     }
   }
 }

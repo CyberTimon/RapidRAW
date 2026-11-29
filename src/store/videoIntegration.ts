@@ -29,6 +29,7 @@ import {
   cancelPendingOpen,
   closeVideoSession,
   currentProjectPath,
+  editProject,
   leaveProjectForLibrary,
   fileStem,
   getVideo,
@@ -68,6 +69,7 @@ export {
   createEmptyVideoProject,
   editorFramePending,
   folderOf,
+  followProjectCopy,
   followProjectDelete,
   followProjectMove,
   followProjectRename,
@@ -192,6 +194,8 @@ export const isVideoPlaying = () => getVideo().isPlaying;
 
 export const useVideoPlaying = () => useVideoStore((state) => state.isPlaying);
 
+export const useInstalledFrame = () => useVideoStore((state) => (state.session ? state.installedFrame : null));
+
 interface HistoryFlags {
   canUndo: boolean;
   canRedo: boolean;
@@ -278,6 +282,14 @@ export const projectMediaRating = () => {
     toggleFlag: (flag: ImageFlag) => toggleMediaFlag(paths, flag),
     setFlag: (flag: ImageFlag | null) => flagMedia(paths, flag),
   };
+};
+
+export const forgetCameraLut = (path: string) => {
+  if (!getVideo().project?.media.some((media) => media.lut === path)) return;
+  editProject((project) => ({
+    ...project,
+    media: project.media.map((media) => (media.lut === path ? { ...media, lut: null } : media)),
+  }));
 };
 
 export const blocksPhotoAction = (action: string) => inProjectEditor() && PROJECT_BLOCKED_ACTIONS.has(action);

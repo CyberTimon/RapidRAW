@@ -35,6 +35,7 @@ import {
 import { Arrangement, arrangementOf, canArrange } from '../../../utils/video/layouts';
 import { BEAT_STEPS, KenBurnsMove } from '../../../utils/video/montage';
 import { ActionButton, InspectorSection } from './InspectorControls';
+import { CameraLogSection } from './ItemSections';
 
 const KEN_BURNS_ICONS: Array<{ id: KenBurnsMove; icon: LucideIcon }> = [
   { id: 'none', icon: Ban },
@@ -139,6 +140,7 @@ export function SelectionInspector({ project, selection }: { project: VideoProje
 
   return (
     <>
+      <CameraLogSection project={project} selection={selection} />
       {arrange && <ArrangeSection project={project} selection={selection} />}
       {sources.length > 0 && <BeatCutSection loading={loading} />}
       {stills && <KenBurnsSection />}

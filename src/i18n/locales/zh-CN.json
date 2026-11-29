@@ -403,6 +403,7 @@
       "denoise_one": "降噪",
       "denoise_other": "降噪",
       "duplicateImage": "复制图像",
+      "duplicateProject": "复制项目",
       "enable": "启用",
       "exportImage_one": "导出图像",
       "exportImage_other": "导出 {{count}} 张图像",
@@ -2442,14 +2443,6 @@
         "highlightRecoveryDesc": "控制从 RAW 文件的裁剪高光中恢复细节的程度。较高的值可恢复更多细节，但可能引入紫色伪影。",
         "hotPixels": "热像素去除",
         "hotPixelsDesc": "修复 RAW 文件中传感器的热像素、卡滞像素和坏点。仅替换孤立的像素，因此星星会被保留。",
-        "linearOptions": {
-          "auto": "自动",
-          "gamma": "应用 Gamma",
-          "gamma_skip_calib": "应用 Gamma 并跳过校准",
-          "skip_calib": "跳过校准"
-        },
-        "linearRaw": "线性 RAW 处理",
-        "linearRawDesc": "修复某些 DNG 文件中的色偏或粉色色调。",
         "title": "图像预处理",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2672,6 +2665,7 @@
       "importFailed": "导入 LUT 失败",
       "intensity": "强度",
       "label": "LUT",
+      "cameraLut": "用于转换 Log 素材。请在“相机 Log”中选择。",
       "removeLut": "移除 LUT",
       "select": "选择",
       "selectLutFile": "选择 LUT 文件",
@@ -2726,11 +2720,9 @@
   "video": {
     "captions": {
       "add": "添加",
-      "backdrop": "背景框",
       "bold": "粗体",
       "color": "颜色",
       "delete": "删除字幕",
-      "downloading": "正在下载模型… {{percent}}%",
       "editText": "编辑文本",
       "empty": "尚无字幕。",
       "exportSrt": "导出 SRT",
@@ -2758,7 +2750,31 @@
       "replaceMessage_other": "现有的 {{count}} 条字幕将被替换。",
       "replace": "替换",
       "append": "追加",
-      "files": "字幕文件"
+      "splitAtPlayhead": "在播放头处分割",
+      "mergeSelected": "合并所选",
+      "deleteSelected": "删除所选",
+      "selectAll": "选择全部字幕",
+      "copyText": "复制文本",
+      "textCopied": "已复制字幕文本。",
+      "copyFailed": "无法复制字幕文本。",
+      "deleteAll": "删除全部字幕",
+      "deleteAllConfirm": "全部删除",
+      "deleteAllMessage": "将删除所有字幕。",
+      "speech": "语音转文字",
+      "lengthLabel": "长度",
+      "length": {
+        "lines": "两行",
+        "line": "一行",
+        "short": "简短"
+      },
+      "removeFillers": "移除语气词",
+      "removeFillersHint": "省略“um”“uh”“äh”等犹豫词。",
+      "highlight": "高亮正在说的词",
+      "highlightColor": "高亮颜色",
+      "highlightBold": "加粗高亮",
+      "transcript": "文稿",
+      "followClips": "跟随片段",
+      "stopFollowing": "停止跟随片段"
     },
     "clip": {
       "mute": "静音",
@@ -3046,6 +3062,8 @@
       "matteNoSource": "上方轨道上没有内容。",
       "frameInterpolation": "帧插值",
       "cameraLogDetected": "{{name}}（已检测）",
+      "mixed": "混合",
+      "detachMuted": "取消剪辑静音后才能分离音频。",
       "cornerPin": "边角定位",
       "views": {
         "video": "视频",
@@ -3058,7 +3076,13 @@
       "cornerRadius": "圆角",
       "captionCount_one": "已选择 {{count}} 条字幕",
       "captionCount_other": "已选择 {{count}} 条字幕",
-      "codec": "编解码器"
+      "codec": "编解码器",
+      "textCase": {
+        "none": "原始大小写",
+        "upper": "大写",
+        "lower": "小写"
+      },
+      "backdropOpacity": "背景框不透明度"
     },
     "jobs": {
       "cancel": "取消",
@@ -3126,7 +3150,6 @@
       "aiFollowing": "跟随每一帧。",
       "lost": "目标丢失。请尝试细节更丰富的区域。",
       "noShape": "请先绘制形状或画笔蒙版。",
-      "title": "跟踪蒙版",
       "aiFollowPartial": "跟随片段的一部分。",
       "mask": "蒙版",
       "custom": "自定义",
@@ -3316,7 +3339,8 @@
       "dragIn": "拖动以移动入点",
       "dragOut": "拖动以移动出点",
       "collapse": "折叠时间线",
-      "expand": "展开时间线"
+      "expand": "展开时间线",
+      "portraitLayout": "竖屏布局"
     },
     "titles": {
       "presets": {
@@ -3377,7 +3401,10 @@
         "fillTip": "覆盖平面并裁掉超出部分",
         "fitTip": "在平面内显示整个图层",
         "stretchTip": "将图层拉伸到平面的四个角"
-      }
+      },
+      "area": "区域",
+      "motion": "运动",
+      "direction": "方向"
     },
     "transitions": {
       "blur": "模糊",
@@ -3566,6 +3593,17 @@
       "settings": "项目设置",
       "tracks": "编辑轨道",
       "project": "编辑项目"
+    },
+    "thumbnail": {
+      "title": "缩略图",
+      "source": "来源",
+      "firstClip": "第一个片段",
+      "frame": "捕获的帧",
+      "fromFrame": "将帧用作缩略图",
+      "chooseImage": "选择图像…",
+      "reset": "重置缩略图",
+      "failed": "无法设置缩略图。",
+      "imageFiles": "图像"
     }
   }
 }

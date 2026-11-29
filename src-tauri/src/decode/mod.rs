@@ -5,7 +5,6 @@ pub mod baseline_exposure;
 pub mod demosaic;
 pub mod develop;
 pub mod formats;
-mod gain_map;
 pub mod gpu_fallback;
 pub mod hdr_source;
 pub mod heic;

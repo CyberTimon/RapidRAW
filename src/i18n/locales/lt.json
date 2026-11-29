@@ -425,6 +425,7 @@
       "denoise_many": "Triukšmo slopinimas",
       "denoise_other": "Triukšmo slopinimas",
       "duplicateImage": "Dubliuoti nuotrauką",
+      "duplicateProject": "Dubliuoti projektą",
       "enable": "Įjungti",
       "exportImage_one": "Eksportuoti {{count}} nuotrauką",
       "exportImage_few": "Eksportuoti {{count}} nuotraukas",
@@ -2584,14 +2585,6 @@
         "highlightRecoveryDesc": "Valdo, kiek detalių atkuriama iš persišvietusių RAW sričių. Didesnės reikšmės atkuria daugiau, bet gali sukelti violetinius artefaktus.",
         "hotPixels": "Karštų pikselių šalinimas",
         "hotPixelsDesc": "Pataiso karštus, užstrigusius ir negyvus jutiklio pikselius RAW failuose. Keičiami tik pavieniai pikseliai, todėl žvaigždės išlieka.",
-        "linearOptions": {
-          "auto": "Automatinis",
-          "gamma": "Taikyti Gamą",
-          "gamma_skip_calib": "Taikyti Gamą ir praleisti kalibravimą",
-          "skip_calib": "Praleisti kalibravimą"
-        },
-        "linearRaw": "Tiesinis RAW apdorojimas (Linear RAW)",
-        "linearRawDesc": "Ištaiso spalvinius nukrypimus ar rausvą atspalvį kai kuriuose DNG failuose.",
         "title": "Nuotraukos pirminis apdorojimas",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2816,6 +2809,7 @@
       "importFailed": "Nepavyko importuoti LUT",
       "intensity": "Intensyvumas",
       "label": "LUT",
+      "cameraLut": "Konvertuoja log medžiagą. Pasirinkite ją skiltyje „Kameros Log“.",
       "removeLut": "Pašalinti LUT",
       "select": "Pasirinkti",
       "selectLutFile": "Pasirinkite LUT failą",
@@ -2870,11 +2864,9 @@
   "video": {
     "captions": {
       "add": "Pridėti",
-      "backdrop": "Pagrindas",
       "bold": "Paryškintas",
       "color": "Spalva",
       "delete": "Ištrinti subtitrą",
-      "downloading": "Atsisiunčiamas modelis… {{percent}}%",
       "editText": "Redaguoti tekstą",
       "empty": "Subtitrų dar nėra.",
       "exportSrt": "Eksportuoti SRT",
@@ -2904,7 +2896,31 @@
       "replaceMessage_other": "Bus pakeista {{count}} esamų subtitrų.",
       "replace": "Pakeisti",
       "append": "Pridėti",
-      "files": "Subtitrų failai"
+      "splitAtPlayhead": "Padalyti ties atkūrimo žymekliu",
+      "mergeSelected": "Sujungti pažymėtus",
+      "deleteSelected": "Ištrinti pažymėtus",
+      "selectAll": "Pažymėti visus subtitrus",
+      "copyText": "Kopijuoti tekstą",
+      "textCopied": "Subtitrų tekstas nukopijuotas.",
+      "copyFailed": "Nepavyko nukopijuoti subtitrų teksto.",
+      "deleteAll": "Ištrinti visus subtitrus",
+      "deleteAllConfirm": "Ištrinti viską",
+      "deleteAllMessage": "Visi subtitrai bus ištrinti.",
+      "speech": "Kalba į tekstą",
+      "lengthLabel": "Ilgis",
+      "length": {
+        "lines": "Dvi eilutės",
+        "line": "Viena eilutė",
+        "short": "Trumpi"
+      },
+      "removeFillers": "Šalinti dvejojimo garsus",
+      "removeFillersHint": "Praleidžia dvejojimo garsus, pvz., „eee“ ar „mmm“.",
+      "highlight": "Paryškinti tariamą žodį",
+      "highlightColor": "Paryškinimo spalva",
+      "highlightBold": "Pusjuodis paryškinimas",
+      "transcript": "Nuorašas",
+      "followClips": "Sekti klipus",
+      "stopFollowing": "Nebesekti klipų"
     },
     "clip": {
       "mute": "Nutildyti",
@@ -3206,6 +3222,8 @@
       "matteNoSource": "Takelyje virš jo nieko nėra.",
       "frameInterpolation": "Kadrų interpoliacija",
       "cameraLogDetected": "{{name}} (aptikta)",
+      "mixed": "Įvairūs",
+      "detachMuted": "Įjunkite klipo garsą, kad galėtumėte atskirti garsą.",
       "cornerPin": "Kampų prisegimas",
       "views": {
         "video": "Vaizdas",
@@ -3220,7 +3238,13 @@
       "captionCount_few": "Pasirinkti {{count}} subtitrai",
       "captionCount_many": "Pasirinkta {{count}} subtitro",
       "captionCount_other": "Pasirinkta {{count}} subtitrų",
-      "codec": "Kodekas"
+      "codec": "Kodekas",
+      "textCase": {
+        "none": "Originalios raidės",
+        "upper": "Didžiosios raidės",
+        "lower": "Mažosios raidės"
+      },
+      "backdropOpacity": "Pagrindo nepermatomumas"
     },
     "jobs": {
       "cancel": "Atšaukti",
@@ -3288,7 +3312,6 @@
       "aiFollowing": "Seka kiekvieną kadrą.",
       "lost": "Objektas prarastas. Pabandykite sritį su daugiau detalių.",
       "noShape": "Pirmiausia nupieškite formos arba teptuko kaukę.",
-      "title": "Sekti kaukę",
       "aiFollowPartial": "Seka dalį klipo.",
       "mask": "Kaukė",
       "custom": "Pasirinktinė",
@@ -3482,7 +3505,8 @@
       "dragIn": "Vilkite, kad perkeltumėte įėjimo tašką",
       "dragOut": "Vilkite, kad perkeltumėte išėjimo tašką",
       "collapse": "Suskleisti laiko juostą",
-      "expand": "Išskleisti laiko juostą"
+      "expand": "Išskleisti laiko juostą",
+      "portraitLayout": "Vertikalus išdėstymas"
     },
     "titles": {
       "presets": {
@@ -3545,7 +3569,10 @@
         "fillTip": "Uždengia paviršių ir apkerpa perteklių",
         "fitTip": "Rodo visą sluoksnį paviršiaus viduje",
         "stretchTip": "Ištempia sluoksnį iki paviršiaus kampų"
-      }
+      },
+      "area": "Sritis",
+      "motion": "Judesys",
+      "direction": "Kryptis"
     },
     "transitions": {
       "blur": "Suliejimas",
@@ -3754,6 +3781,17 @@
       "settings": "Projekto nustatymai",
       "tracks": "Redaguoti takelius",
       "project": "Redaguoti projektą"
+    },
+    "thumbnail": {
+      "title": "Miniatiūra",
+      "source": "Šaltinis",
+      "firstClip": "Pirmasis klipas",
+      "frame": "Užfiksuotas kadras",
+      "fromFrame": "Naudoti kadrą kaip miniatiūrą",
+      "chooseImage": "Pasirinkti vaizdą…",
+      "reset": "Atkurti miniatiūrą",
+      "failed": "Nepavyko nustatyti miniatiūros.",
+      "imageFiles": "Vaizdai"
     }
   }
 }

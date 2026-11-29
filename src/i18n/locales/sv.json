@@ -403,6 +403,7 @@
       "denoise_one": "Reducera brus",
       "denoise_other": "Reducera brus",
       "duplicateImage": "Duplicera bild",
+      "duplicateProject": "Duplicera projekt",
       "enable": "Aktivera",
       "exportImage_one": "Exportera bild",
       "exportImage_other": "Exportera {{count}} bilder",
@@ -2442,14 +2443,6 @@
         "highlightRecoveryDesc": "Styr hur mycket detaljer som återställs från klippta högdagrar i RAW-filer. Högre värden återställer fler detaljer men kan ge lila artefakter.",
         "hotPixels": "Borttagning av heta pixlar",
         "hotPixelsDesc": "Reparerar heta, fastnade och döda sensorpixlar i RAW-filer. Endast isolerade pixlar ersätts, så stjärnor behålls.",
-        "linearOptions": {
-          "auto": "Automatisk",
-          "gamma": "Tillämpa gamma",
-          "gamma_skip_calib": "Tillämpa gamma och hoppa över kalibrering",
-          "skip_calib": "Hoppa över kalibrering"
-        },
-        "linearRaw": "Bearbetning av linjär RAW",
-        "linearRawDesc": "Åtgärdar färgstick eller en rosa ton i vissa DNG-filer.",
         "title": "Bildförbehandling",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2672,6 +2665,7 @@
       "importFailed": "Det gick inte att importera LUT:ar",
       "intensity": "Intensitet",
       "label": "LUT",
+      "cameraLut": "Konverterar loggmaterial. Välj den under ”Kamera-Log”.",
       "removeLut": "Ta bort LUT",
       "select": "Välj",
       "selectLutFile": "Välj en LUT-fil",
@@ -2726,11 +2720,9 @@
   "video": {
     "captions": {
       "add": "Lägg till",
-      "backdrop": "Textbakgrund",
       "bold": "Fet",
       "color": "Färg",
       "delete": "Radera undertext",
-      "downloading": "Hämtar modell… {{percent}} %",
       "editText": "Redigera text",
       "empty": "Inga undertexter ännu.",
       "exportSrt": "Exportera SRT",
@@ -2758,7 +2750,31 @@
       "replaceMessage_other": "De {{count}} befintliga undertexterna ersätts.",
       "replace": "Ersätt",
       "append": "Lägg till",
-      "files": "Undertextfiler"
+      "splitAtPlayhead": "Dela vid uppspelningshuvudet",
+      "mergeSelected": "Sammanfoga markerade",
+      "deleteSelected": "Radera markerade",
+      "selectAll": "Markera alla undertexter",
+      "copyText": "Kopiera text",
+      "textCopied": "Undertexten kopierades.",
+      "copyFailed": "Det gick inte att kopiera undertexten.",
+      "deleteAll": "Radera alla undertexter",
+      "deleteAllConfirm": "Radera alla",
+      "deleteAllMessage": "Alla undertexter raderas.",
+      "speech": "Tal till text",
+      "lengthLabel": "Längd",
+      "length": {
+        "lines": "Två rader",
+        "line": "En rad",
+        "short": "Kort"
+      },
+      "removeFillers": "Ta bort utfyllnadsord",
+      "removeFillersHint": "Utelämnar tvekljud som ”eh” eller ”öh”.",
+      "highlight": "Markera talat ord",
+      "highlightColor": "Markeringsfärg",
+      "highlightBold": "Fet markering",
+      "transcript": "Transkription",
+      "followClips": "Följ klipp",
+      "stopFollowing": "Sluta följa klipp"
     },
     "clip": {
       "mute": "Ljud av",
@@ -3046,6 +3062,8 @@
       "matteNoSource": "Inget på spåret ovanför.",
       "frameInterpolation": "Bildruteinterpolering",
       "cameraLogDetected": "{{name}} (identifierad)",
+      "mixed": "Blandat",
+      "detachMuted": "Slå på ljudet i klippet för att koppla loss ljudet.",
       "cornerPin": "Hörnfästning",
       "views": {
         "video": "Video",
@@ -3058,7 +3076,13 @@
       "cornerRadius": "Hörnradie",
       "captionCount_one": "{{count}} undertext markerad",
       "captionCount_other": "{{count}} undertexter markerade",
-      "codec": "Kodek"
+      "codec": "Kodek",
+      "textCase": {
+        "none": "Original",
+        "upper": "Versaler",
+        "lower": "Gemener"
+      },
+      "backdropOpacity": "Opacitet för textbakgrund"
     },
     "jobs": {
       "cancel": "Avbryt",
@@ -3126,7 +3150,6 @@
       "aiFollowing": "Följer varje bildruta.",
       "lost": "Objektet tappades. Prova ett område med mer detaljer.",
       "noShape": "Rita en form- eller penselmask först.",
-      "title": "Spåra mask",
       "aiFollowPartial": "Följer en del av klippet.",
       "mask": "Mask",
       "custom": "Anpassad",
@@ -3316,7 +3339,8 @@
       "dragIn": "Dra för att flytta inpunkten",
       "dragOut": "Dra för att flytta utpunkten",
       "collapse": "Fäll ihop tidslinjen",
-      "expand": "Fäll ut tidslinjen"
+      "expand": "Fäll ut tidslinjen",
+      "portraitLayout": "Stående layout"
     },
     "titles": {
       "presets": {
@@ -3377,7 +3401,10 @@
         "fillTip": "Täcker ytan och beskär det som sticker ut",
         "fitTip": "Visar hela lagret inom ytan",
         "stretchTip": "Sträcker lagret till ytans hörn"
-      }
+      },
+      "area": "Område",
+      "motion": "Rörelse",
+      "direction": "Riktning"
     },
     "transitions": {
       "blur": "Oskärpa",
@@ -3566,6 +3593,17 @@
       "settings": "Projektinställningar",
       "tracks": "Redigera spår",
       "project": "Redigera projekt"
+    },
+    "thumbnail": {
+      "title": "Miniatyr",
+      "source": "Källa",
+      "firstClip": "Första klippet",
+      "frame": "Fångad bildruta",
+      "fromFrame": "Använd bildruta som miniatyr",
+      "chooseImage": "Välj bild…",
+      "reset": "Återställ miniatyr",
+      "failed": "Det gick inte att ange miniatyren.",
+      "imageFiles": "Bilder"
     }
   }
 }

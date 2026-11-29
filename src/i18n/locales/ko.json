@@ -403,6 +403,7 @@
       "denoise_one": "노이즈 제거",
       "denoise_other": "노이즈 제거",
       "duplicateImage": "이미지 복제",
+      "duplicateProject": "프로젝트 복제",
       "enable": "사용",
       "exportImage_one": "이미지 내보내기",
       "exportImage_other": "이미지 {{count}}개 내보내기",
@@ -2442,14 +2443,6 @@
         "highlightRecoveryDesc": "RAW 파일에서 클리핑된 하이라이트로부터 얼마나 많은 디테일을 복구할지 제어합니다. 값이 높을수록 더 많은 디테일을 복구하지만 보라색 아티팩트가 생길 수 있습니다.",
         "hotPixels": "핫 픽셀 제거",
         "hotPixelsDesc": "RAW 파일에서 센서의 핫 픽셀, 고정 픽셀, 데드 픽셀을 복구합니다. 고립된 픽셀만 교체하므로 별은 유지됩니다.",
-        "linearOptions": {
-          "auto": "자동",
-          "gamma": "감마 적용",
-          "gamma_skip_calib": "감마 적용 및 보정 건너뛰기",
-          "skip_calib": "보정 건너뛰기"
-        },
-        "linearRaw": "선형 RAW 처리",
-        "linearRawDesc": "일부 DNG 파일의 색상 변조나 분홍빛을 수정합니다.",
         "title": "이미지 전처리",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2672,6 +2665,7 @@
       "importFailed": "LUT 가져오기 실패",
       "intensity": "강도",
       "label": "LUT",
+      "cameraLut": "Log 영상을 변환합니다. \"카메라 Log\"에서 선택하세요.",
       "removeLut": "LUT 제거",
       "select": "선택",
       "selectLutFile": "LUT 파일 선택",
@@ -2726,11 +2720,9 @@
   "video": {
     "captions": {
       "add": "추가",
-      "backdrop": "배경 상자",
       "bold": "굵게",
       "color": "색상",
       "delete": "캡션 삭제",
-      "downloading": "모델 다운로드 중… {{percent}}%",
       "editText": "텍스트 편집",
       "empty": "아직 캡션이 없습니다.",
       "exportSrt": "SRT 내보내기",
@@ -2758,7 +2750,31 @@
       "replaceMessage_other": "기존 캡션 {{count}}개가 바뀝니다.",
       "replace": "바꾸기",
       "append": "추가",
-      "files": "자막 파일"
+      "splitAtPlayhead": "재생 헤드에서 분할",
+      "mergeSelected": "선택 항목 병합",
+      "deleteSelected": "선택 항목 삭제",
+      "selectAll": "모든 캡션 선택",
+      "copyText": "텍스트 복사",
+      "textCopied": "캡션 텍스트를 복사했습니다.",
+      "copyFailed": "캡션 텍스트를 복사할 수 없습니다.",
+      "deleteAll": "모든 캡션 삭제",
+      "deleteAllConfirm": "모두 삭제",
+      "deleteAllMessage": "모든 캡션이 삭제됩니다.",
+      "speech": "음성을 텍스트로",
+      "lengthLabel": "길이",
+      "length": {
+        "lines": "두 줄",
+        "line": "한 줄",
+        "short": "짧게"
+      },
+      "removeFillers": "필러 단어 제거",
+      "removeFillersHint": "“um”, “uh”, “äh” 같은 머뭇거림을 생략합니다.",
+      "highlight": "말하는 단어 강조",
+      "highlightColor": "강조 색상",
+      "highlightBold": "굵게 강조",
+      "transcript": "녹취록",
+      "followClips": "클립 따라가기",
+      "stopFollowing": "클립 따라가기 해제"
     },
     "clip": {
       "mute": "음소거",
@@ -3046,6 +3062,8 @@
       "matteNoSource": "위 트랙에 아무것도 없습니다.",
       "frameInterpolation": "프레임 보간",
       "cameraLogDetected": "{{name}} (감지됨)",
+      "mixed": "혼합",
+      "detachMuted": "오디오를 분리하려면 클립의 음소거를 해제하세요.",
       "cornerPin": "코너 핀",
       "views": {
         "video": "비디오",
@@ -3058,7 +3076,13 @@
       "cornerRadius": "모서리 둥글기",
       "captionCount_one": "캡션 {{count}}개 선택됨",
       "captionCount_other": "캡션 {{count}}개 선택됨",
-      "codec": "코덱"
+      "codec": "코덱",
+      "textCase": {
+        "none": "원래 대소문자",
+        "upper": "대문자",
+        "lower": "소문자"
+      },
+      "backdropOpacity": "배경 상자 불투명도"
     },
     "jobs": {
       "cancel": "취소",
@@ -3126,7 +3150,6 @@
       "aiFollowing": "모든 프레임을 추적합니다.",
       "lost": "대상을 놓쳤습니다. 디테일이 더 많은 영역을 시도해 보세요.",
       "noShape": "먼저 도형 또는 브러시 마스크를 그리세요.",
-      "title": "마스크 추적",
       "aiFollowPartial": "클립의 일부를 추적합니다.",
       "mask": "마스크",
       "custom": "사용자 지정",
@@ -3316,7 +3339,8 @@
       "dragIn": "드래그하여 시작 지점 이동",
       "dragOut": "드래그하여 끝 지점 이동",
       "collapse": "타임라인 접기",
-      "expand": "타임라인 펼치기"
+      "expand": "타임라인 펼치기",
+      "portraitLayout": "세로 레이아웃"
     },
     "titles": {
       "presets": {
@@ -3377,7 +3401,10 @@
         "fillTip": "평면을 덮고 넘치는 부분을 자릅니다",
         "fitTip": "레이어 전체를 평면 안에 표시합니다",
         "stretchTip": "레이어를 평면 모서리에 맞게 늘입니다"
-      }
+      },
+      "area": "영역",
+      "motion": "움직임",
+      "direction": "방향"
     },
     "transitions": {
       "blur": "흐림",
@@ -3566,6 +3593,17 @@
       "settings": "프로젝트 설정",
       "tracks": "트랙 편집",
       "project": "프로젝트 편집"
+    },
+    "thumbnail": {
+      "title": "썸네일",
+      "source": "소스",
+      "firstClip": "첫 번째 클립",
+      "frame": "캡처한 프레임",
+      "fromFrame": "프레임을 썸네일로 사용",
+      "chooseImage": "이미지 선택…",
+      "reset": "썸네일 재설정",
+      "failed": "썸네일을 설정할 수 없습니다.",
+      "imageFiles": "이미지"
     }
   }
 }

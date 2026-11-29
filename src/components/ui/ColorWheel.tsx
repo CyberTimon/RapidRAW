@@ -289,6 +289,7 @@ const ColorWheel = ({
 
             <div className="w-full" style={satWrapperStyle}>
               <Slider
+                fillOrigin="min"
                 defaultValue={defaultValue.saturation}
                 label={t('ui.colorWheel.saturation')}
                 max={100}

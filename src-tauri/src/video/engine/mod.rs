@@ -4,6 +4,7 @@ pub mod look;
 pub mod motion;
 pub mod range_masks;
 pub mod shutter;
+pub mod temporal;
 pub mod titles;
 pub mod transparency;
 
@@ -33,6 +34,7 @@ use crate::render::hdr::Headroom;
 use crate::render::image_processing::downscale_f32_image;
 use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::render::source::{Frame, SourceTransform};
+use crate::video::camera_log::camera_input;
 use crate::video::compose::{self, BlendMode, Coverage, LayerPass, Placement, TextEdge};
 use crate::video::geometry::{
     ClipGeometry, ClipSpace, FollowView, FrameGeometry, Framing, IDENTITY, affine, cell_crop,
@@ -56,6 +58,7 @@ use flow::{FlowCache, Interpolation};
 use look::{FrameView, Look, LookTarget, MaskCache, has_cutout, has_grain, render_look};
 use motion::{MotionSpan, MotionState};
 use shutter::{ShutterInput, Steady};
+use temporal::{Denoise, TemporalInput};
 use titles::TitleStore;
 use transparency::transparent_still;
 
@@ -67,6 +70,7 @@ const LAYERS_PER_ITEM: usize = 2;
 const ANALYSIS_RETRY: Duration = Duration::from_secs(1);
 const MAX_NESTING: usize = 8;
 const RATE_TOLERANCE: f64 = 0.01;
+const CAPTION_WORD_SUFFIX: &str = ":word";
 
 #[derive(Clone, Copy)]
 struct SourceTiming {
@@ -796,10 +800,18 @@ struct TextSource {
     edges: [TextEdge; 2],
 }
 
+struct HighlightSource {
+    glyphs: Slot,
+    highlight: Slot,
+    units: Slot,
+    word: u32,
+}
+
 enum Source {
     Texture(Slot),
     Overlay(Slot),
     Text(Box<TextSource>),
+    Highlight(Box<HighlightSource>),
     Fill([f32; 4]),
 }
 
@@ -1535,7 +1547,11 @@ impl Engine {
         let decode_path = reversed
             .clone()
             .unwrap_or_else(|| proxy::decode_path(&self.app, &source, frame.use_proxies));
-        let info = ffmpeg::probe(&decode_path)?.with_log(media.log);
+        let info = ffmpeg::probe(&decode_path)?.with_camera(camera_input(
+            &self.app,
+            media.log,
+            media.lut.as_deref(),
+        ));
         let timing = self.source_timing(project, clip, basis.local, basis.local_frame);
         let start = if clip.freeze {
             seconds(clip.source_in)
@@ -2005,6 +2021,7 @@ impl Engine {
         let fps = project.fps();
         let mut correction = None;
         let mut shutter_input = None;
+        let mut temporal_input = None;
         let mut retime = None;
         let mut transparent = false;
         let shutter_at = |time: f64| {
@@ -2094,11 +2111,34 @@ impl Engine {
                     advance: advance.abs(),
                     shutter,
                     steady: None,
+                    keep: Vec::new(),
                 };
                 let footage_look = look
                     .as_deref()
                     .is_some_and(|look| motion_blur::footage_shutter(&look.json));
-                let margin = if footage_look { SOURCE_REACH } else { 0 };
+                let denoise_look = !clip.freeze
+                    && look
+                        .as_deref()
+                        .is_some_and(|look| Denoise::requested(&look.json));
+                let denoise = look
+                    .as_deref()
+                    .filter(|_| denoise_look)
+                    .and_then(|look| look::denoise_at(look, Some(shown)));
+                let temporal_of = |decoders: &Decoders, request: &StreamRequest, index: u64| {
+                    denoise.and_then(|denoise| {
+                        TemporalInput::new(
+                            key.clone(),
+                            decoders.window(&key, request, index, temporal::REACH)?,
+                            denoise,
+                            full,
+                        )
+                    })
+                };
+                let margin = if footage_look || denoise_look {
+                    SOURCE_REACH
+                } else {
+                    0
+                };
                 let plan = self.frame_plan(project, clip, &clock, margin);
                 let (picture, time, decoded) = match clock.sample {
                     Sample::Speed => {
@@ -2112,7 +2152,11 @@ impl Engine {
                             hwaccel: frame.hwaccel,
                             preview: frame.preview,
                             reach: footage
-                                .map_or(0, |_| StreamRequest::reach_for(&info, speed, fps)),
+                                .map(|_| 1)
+                                .max(denoise_look.then_some(temporal::REACH as u64))
+                                .map_or(0, |frames| {
+                                    StreamRequest::reach_for(&info, speed, fps, frames)
+                                }),
                             plan: None,
                         };
                         let picture = self.decoders.frame(&key, &request, index)?;
@@ -2122,6 +2166,7 @@ impl Engine {
                                 shutter,
                             ))
                         });
+                        temporal_input = temporal_of(&self.decoders, &request, index);
                         (picture, request.source_time, None)
                     }
                     Sample::Nearest => {
@@ -2141,6 +2186,7 @@ impl Engine {
                                 shutter,
                             ))
                         });
+                        temporal_input = temporal_of(&self.decoders, &request, source_index);
                         (picture, request.source_time, None)
                     }
                     Sample::Between(mode) => {
@@ -2190,6 +2236,9 @@ impl Engine {
                                         shutter,
                                     ))
                                 });
+                                temporal_input =
+                                    temporal_of(&self.decoders, &request, source_index)
+                                        .filter(|input| input.window.key == before.key);
                                 Some(Picture {
                                     slot: before.slot,
                                     source: None,
@@ -2210,6 +2259,9 @@ impl Engine {
                 correction = clock.correction(decoded);
                 if let Some(input) = shutter_input.as_mut() {
                     input.steady = clock.steady(decoded, &input.around, full);
+                    input.keep = temporal_input
+                        .as_ref()
+                        .map_or_else(Vec::new, TemporalInput::keys);
                 }
                 live.insert(key);
                 (
@@ -2241,6 +2293,7 @@ impl Engine {
             &clip.id,
             source_key,
             media.log,
+            &media.lut,
             look.as_ref().map(|look| look.hash),
             look.as_ref()
                 .filter(|look| look::is_animated(&look.json) || has_grain(&look.json))
@@ -2259,6 +2312,10 @@ impl Engine {
                 input.advance.to_bits(),
                 input.steady.as_ref().map(Steady::key),
             )),
+            None => layer_key,
+        };
+        let layer_key = match &temporal_input {
+            Some(input) => hash_of((layer_key, input.sides())),
             None => layer_key,
         };
         let cache_key = (kind != MediaKind::Sequence)
@@ -2303,6 +2360,15 @@ impl Engine {
                         retime.mode,
                         retime.frames.each_ref().map(Neighbour::frame),
                         retime.time(),
+                    )?,
+                    None => source_slot,
+                };
+                let source_slot = match &temporal_input {
+                    Some(input) => temporal::render(
+                        &self.context,
+                        self.flows.entry(input.key.clone()).or_default(),
+                        &source_slot,
+                        input,
                     )?,
                     None => source_slot,
                 };
@@ -2355,6 +2421,7 @@ impl Engine {
                         footage: kind != MediaKind::Image || reference.is_some(),
                         view,
                         grain_frame: timeline_frame,
+                        noise_scale: temporal_input.as_ref().map_or(1.0, TemporalInput::spatial),
                     },
                     look.as_deref().unwrap_or(&neutral_look),
                     options,
@@ -2668,6 +2735,14 @@ impl Engine {
                 else {
                     continue;
                 };
+                let spoken = titles
+                    .get(
+                        &self.context,
+                        &frame.title_keys,
+                        &format!("{}{}", caption.id, CAPTION_WORD_SUFFIX),
+                    )?
+                    .and_then(|raster| raster.units.map(|units| (raster.glyphs, units)))
+                    .filter(|(highlight, _)| highlight.size == slot.size);
                 let transform = Transform {
                     y: Animated {
                         value: captions.style.y,
@@ -2675,17 +2750,27 @@ impl Engine {
                     },
                     ..Transform::default()
                 };
+                let content = (slot.size.0 as f32, slot.size.1 as f32);
+                let source = match spoken {
+                    Some((highlight, units)) => Source::Highlight(Box::new(HighlightSource {
+                        word: caption.word_at(ticks - caption.start, units.words),
+                        glyphs: slot,
+                        highlight,
+                        units: units.map,
+                    })),
+                    None => Source::Overlay(slot),
+                };
                 ops.push(Op::Layer(Box::new(Layer {
                     placed: Placed {
                         canvas_size: frame.canvas,
-                        content: (slot.size.0 as f32, slot.size.1 as f32),
+                        content,
                         base_scale: render_scale,
                         transform,
                         span: MotionSpan::STILL,
                         correction: None,
                         follows: Vec::new(),
                     },
-                    source: Source::Overlay(slot),
+                    source,
                     blend: BlendMode::Normal,
                     passes: Vec::new(),
                     radius: 0.0,
@@ -2892,6 +2977,7 @@ impl Engine {
                                     footage: true,
                                     view: FrameView::default(),
                                     grain_frame: project.frame_of(ticks),
+                                    noise_scale: 1.0,
                                 },
                                 look,
                                 options,
@@ -2937,6 +3023,17 @@ impl Painter<'_> {
                 let revealed =
                     compose::text_reveal(enc, &text.glyphs, &text.units, text.edges).detach();
                 overlay(enc, &revealed)
+            }
+            Source::Highlight(text) => {
+                let lit = compose::text_highlight(
+                    enc,
+                    &text.glyphs,
+                    &text.highlight,
+                    &text.units,
+                    text.word,
+                )
+                .detach();
+                overlay(enc, &lit)
             }
             Source::Fill(rgba) => {
                 let (width, height) = layer.placed.content;

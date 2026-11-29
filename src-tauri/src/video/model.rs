@@ -72,6 +72,8 @@ pub struct MediaRef {
     #[serde(default)]
     pub log: Option<CameraLog>,
     #[serde(default)]
+    pub lut: Option<String>,
+    #[serde(default)]
     pub timelapse: Option<crate::video::timelapse::TimelapseSource>,
 }
 
@@ -682,6 +684,23 @@ pub struct Caption {
     pub id: String,
     pub start: i64,
     pub duration: i64,
+    #[serde(default)]
+    pub words: Vec<i64>,
+}
+
+impl Caption {
+    pub fn word_at(&self, local: i64, count: u32) -> u32 {
+        let count = count.max(1);
+        if self.words.len() == count as usize {
+            return self
+                .words
+                .iter()
+                .rposition(|&start| start <= local)
+                .unwrap_or(0) as u32;
+        }
+        let progress = local.max(0) as f64 / self.duration.max(1) as f64;
+        ((progress * count as f64) as u32).min(count - 1)
+    }
 }
 
 fn caption_y() -> f64 {

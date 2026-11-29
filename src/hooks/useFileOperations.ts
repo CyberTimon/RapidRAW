@@ -8,6 +8,7 @@ import { useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
 import {
   canOpenInEditor,
+  followProjectCopy,
   followProjectDelete,
   followProjectMove,
   followProjectRename,
@@ -24,7 +25,7 @@ export const transferFiles = (kind: JobKind.Copy | JobKind.Move, sourcePaths: st
     .getState()
     .runJob(kind, { progress: { total: sourcePaths.length }, detail: destinationFolder }, () =>
       kind === JobKind.Copy
-        ? invoke(Invokes.CopyFiles, { sourcePaths, destinationFolder })
+        ? followProjectCopy(sourcePaths, () => invoke(Invokes.CopyFiles, { sourcePaths, destinationFolder }))
         : followProjectMove(sourcePaths, () =>
             invoke<Record<string, string>>(Invokes.MoveFiles, { sourcePaths, destinationFolder }),
           ),

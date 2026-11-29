@@ -404,12 +404,10 @@ const EditorToolbar = memo(
       <div
         className={clsx(
           'relative shrink-0 px-3 h-12 gap-3 z-40',
-          inProject
-            ? '@container grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center'
-            : 'flex items-center justify-between',
+          inProject ? '@container flex items-center' : 'flex items-center justify-between',
         )}
       >
-        <div className="flex items-center gap-2 shrink-0 z-40">
+        <div className={clsx('flex items-center gap-2 shrink-0 z-40', inProject && 'flex-1 basis-0 min-w-max')}>
           <button
             className="bg-surface text-text-primary p-2 rounded-full hover:bg-card-active transition-colors shrink-0"
             onClick={onBackToLibrary}
@@ -470,7 +468,7 @@ const EditorToolbar = memo(
 
             <div
               className={clsx(
-                'mt-2 w-full grow grid border-t border-text-secondary/10 pt-2 transition-opacity duration-200',
+                'mt-2 w-full grow grid border-t border-text-secondary/10 transition-opacity duration-200',
                 isExpanded ? 'opacity-100 delay-75' : 'opacity-0 hidden',
                 captureDate && 'cursor-pointer',
               )}
@@ -525,7 +523,9 @@ const EditorToolbar = memo(
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 shrink-0 z-40">
+        <div
+          className={clsx('flex items-center justify-end gap-2 shrink-0 z-40', inProject && 'flex-1 basis-0 min-w-max')}
+        >
           {inVideo && <JobsMenu compact />}
           {inProject && !isAndroid && (
             <div className="h-9 px-3 rounded-full bg-surface flex items-center">

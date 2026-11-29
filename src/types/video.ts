@@ -46,6 +46,7 @@ export interface MediaRef {
   path: string;
   kind: MediaKind;
   log?: CameraLog | null;
+  lut?: string | null;
   name?: string;
   timelapse?: TimelapseSource;
   range?: TimeRange;
@@ -184,6 +185,8 @@ export interface Transition {
 
 export type TitleAlign = 'left' | 'center' | 'right';
 
+export type TextCase = 'none' | 'upper' | 'lower';
+
 interface ItemBase {
   id: string;
   start: Ticks;
@@ -239,6 +242,9 @@ export interface TitleItem extends ItemBase, Animations, Layering, LayerMotionBl
   italic: boolean;
   align: TitleAlign;
   backdrop: boolean;
+  backdropOpacity?: number;
+  textCase?: TextCase;
+  embolden?: boolean;
   outline?: number;
   outlineColor?: string;
   shadow?: number;
@@ -331,7 +337,15 @@ export interface CaptionStyle {
   font?: string | null;
   color: string;
   bold: boolean;
+  textCase?: TextCase;
+  outline?: number;
+  outlineColor?: string;
+  shadow?: number;
   backdrop: boolean;
+  backdropOpacity?: number;
+  highlight?: boolean;
+  highlightColor?: string;
+  highlightBold?: boolean;
   y: number;
 }
 
@@ -340,12 +354,25 @@ export interface Caption {
   start: Ticks;
   duration: Ticks;
   text: string;
+  words?: Array<Ticks>;
 }
+
+export interface TranscriptWord {
+  start: Ticks;
+  end: Ticks;
+  text: string;
+}
+
+export type CaptionLength = 'lines' | 'line' | 'short';
 
 export interface Captions {
   enabled: boolean;
   style: CaptionStyle;
   items: Array<Caption>;
+  transcript?: Array<TranscriptWord>;
+  length?: CaptionLength;
+  keepFillers?: boolean;
+  follow?: boolean;
 }
 
 export interface VideoProject {
@@ -366,6 +393,7 @@ export interface VideoProject {
   modified: number;
   sequences?: Record<string, Sequence>;
   open?: Array<string>;
+  thumbnail?: ProjectThumbnail | null;
 }
 
 export interface Sequence {
@@ -407,6 +435,12 @@ export interface ClipSettings {
   in: number;
   out: number | null;
   muted: boolean;
+  thumbnail?: number | null;
+}
+
+export interface ProjectThumbnail {
+  path: string;
+  frame: boolean;
 }
 
 export type VideoCodec = 'h264' | 'hevc' | 'av1' | 'proRes' | 'vp9';

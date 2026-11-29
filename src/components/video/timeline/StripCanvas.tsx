@@ -4,9 +4,9 @@ import type { Filmstrip } from './media';
 
 const MIN_TILE_WIDTH = 16;
 
-const pixelRatio = () => window.devicePixelRatio || 1;
+export const pixelRatio = () => window.devicePixelRatio || 1;
 
-const watchPixelRatio = (notify: () => void) => {
+export const watchPixelRatio = (notify: () => void) => {
   let query = window.matchMedia(`(resolution: ${pixelRatio()}dppx)`);
   const changed = () => {
     query.removeEventListener('change', changed);

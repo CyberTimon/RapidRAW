@@ -7,6 +7,7 @@ export interface SectionMenu {
   paste?(): void;
   canPaste?(): boolean;
   reset?(): void;
+  options?(): Array<Option>;
 }
 
 export const sectionMenuOptions = (t: TFunction, section: string, menu: SectionMenu): Array<Option> => {
@@ -37,7 +38,7 @@ export const sectionMenuOptions = (t: TFunction, section: string, menu: SectionM
         },
       ]
     : [];
-  return clipboard.length > 0 && reset.length > 0
-    ? [...clipboard, { type: OPTION_SEPARATOR }, ...reset]
-    : [...clipboard, ...reset];
+  return [clipboard, reset, menu.options?.() ?? []]
+    .filter((group) => group.length > 0)
+    .flatMap((group, index) => (index === 0 ? group : [{ type: OPTION_SEPARATOR }, ...group]));
 };

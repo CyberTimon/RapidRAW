@@ -403,6 +403,7 @@
       "denoise_one": "Ruis verwijderen",
       "denoise_other": "Ruis verwijderen",
       "duplicateImage": "Afbeelding dupliceren",
+      "duplicateProject": "Project dupliceren",
       "enable": "Inschakelen",
       "exportImage_one": "Afbeelding exporteren",
       "exportImage_other": "{{count}} afbeeldingen exporteren",
@@ -2442,14 +2443,6 @@
         "highlightRecoveryDesc": "Bepaalt hoeveel detail wordt hersteld van uitgeknipte hooglichten in RAW-bestanden. Hogere waarden herstellen meer detail maar kunnen paarse artefacten introduceren.",
         "hotPixels": "Hete pixels verwijderen",
         "hotPixelsDesc": "Herstelt hete, vastzittende en dode sensorpixels in RAW-bestanden. Alleen geïsoleerde pixels worden vervangen, zodat sterren behouden blijven.",
-        "linearOptions": {
-          "auto": "Automatisch",
-          "gamma": "Gamma toepassen",
-          "gamma_skip_calib": "Gamma toepassen & kalibratie overslaan",
-          "skip_calib": "Kalibratie overslaan"
-        },
-        "linearRaw": "Lineaire RAW-verwerking",
-        "linearRawDesc": "Verhelpt kleurzwemen of een roze tint in sommige DNG-bestanden.",
         "title": "Afbeeldingsvoorverwerking",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2672,6 +2665,7 @@
       "importFailed": "LUT's importeren mislukt",
       "intensity": "Intensiteit",
       "label": "LUT",
+      "cameraLut": "Zet log-beelden om. Kies hem onder ‘Camera-log’.",
       "removeLut": "LUT verwijderen",
       "select": "Selecteren",
       "selectLutFile": "Selecteer een LUT-bestand",
@@ -2726,11 +2720,9 @@
   "video": {
     "captions": {
       "add": "Toevoegen",
-      "backdrop": "Tekstachtergrond",
       "bold": "Vet",
       "color": "Kleur",
       "delete": "Ondertitel verwijderen",
-      "downloading": "Model downloaden… {{percent}}%",
       "editText": "Tekst bewerken",
       "empty": "Nog geen ondertitels.",
       "exportSrt": "SRT exporteren",
@@ -2758,7 +2750,31 @@
       "replaceMessage_other": "De {{count}} bestaande ondertitels worden vervangen.",
       "replace": "Vervangen",
       "append": "Toevoegen",
-      "files": "Ondertitelbestanden"
+      "splitAtPlayhead": "Splitsen bij afspeelkop",
+      "mergeSelected": "Selectie samenvoegen",
+      "deleteSelected": "Selectie verwijderen",
+      "selectAll": "Alle ondertitels selecteren",
+      "copyText": "Tekst kopiëren",
+      "textCopied": "Ondertiteltekst gekopieerd.",
+      "copyFailed": "Kan de ondertiteltekst niet kopiëren.",
+      "deleteAll": "Alle ondertitels verwijderen",
+      "deleteAllConfirm": "Alles verwijderen",
+      "deleteAllMessage": "Alle ondertitels worden verwijderd.",
+      "speech": "Spraak naar tekst",
+      "lengthLabel": "Lengte",
+      "length": {
+        "lines": "Twee regels",
+        "line": "Eén regel",
+        "short": "Kort"
+      },
+      "removeFillers": "Stopwoordjes verwijderen",
+      "removeFillersHint": "Laat aarzelingen zoals ‘eh’ of ‘ehm’ weg.",
+      "highlight": "Gesproken woord markeren",
+      "highlightColor": "Markeerkleur",
+      "highlightBold": "Vette markering",
+      "transcript": "Transcript",
+      "followClips": "Clips volgen",
+      "stopFollowing": "Clips niet meer volgen"
     },
     "clip": {
       "mute": "Dempen",
@@ -3046,6 +3062,8 @@
       "matteNoSource": "Niets op de track erboven.",
       "frameInterpolation": "Frame-interpolatie",
       "cameraLogDetected": "{{name}} (gedetecteerd)",
+      "mixed": "Gemengd",
+      "detachMuted": "Hef het dempen van de clip op om de audio los te koppelen.",
       "cornerPin": "Hoekpunten",
       "views": {
         "video": "Video",
@@ -3058,7 +3076,13 @@
       "cornerRadius": "Hoekradius",
       "captionCount_one": "{{count}} ondertitel geselecteerd",
       "captionCount_other": "{{count}} ondertitels geselecteerd",
-      "codec": "Codec"
+      "codec": "Codec",
+      "textCase": {
+        "none": "Origineel",
+        "upper": "Hoofdletters",
+        "lower": "Kleine letters"
+      },
+      "backdropOpacity": "Dekking tekstachtergrond"
     },
     "jobs": {
       "cancel": "Annuleren",
@@ -3126,7 +3150,6 @@
       "aiFollowing": "Volgt elk frame.",
       "lost": "Object kwijt. Probeer een gebied met meer detail.",
       "noShape": "Teken eerst een vorm- of penseelmasker.",
-      "title": "Masker volgen",
       "aiFollowPartial": "Volgt een deel van de clip.",
       "mask": "Masker",
       "custom": "Aangepast",
@@ -3316,7 +3339,8 @@
       "dragIn": "Sleep om het in-punt te verplaatsen",
       "dragOut": "Sleep om het uit-punt te verplaatsen",
       "collapse": "Tijdlijn inklappen",
-      "expand": "Tijdlijn uitklappen"
+      "expand": "Tijdlijn uitklappen",
+      "portraitLayout": "Staande indeling"
     },
     "titles": {
       "presets": {
@@ -3377,7 +3401,10 @@
         "fillTip": "Bedekt het vlak en snijdt af wat uitsteekt",
         "fitTip": "Toont de hele laag binnen het vlak",
         "stretchTip": "Rekt de laag uit naar de hoeken van het vlak"
-      }
+      },
+      "area": "Gebied",
+      "motion": "Beweging",
+      "direction": "Richting"
     },
     "transitions": {
       "blur": "Vervagen",
@@ -3566,6 +3593,17 @@
       "settings": "Projectinstellingen",
       "tracks": "Tracks bewerken",
       "project": "Project bewerken"
+    },
+    "thumbnail": {
+      "title": "Miniatuur",
+      "source": "Bron",
+      "firstClip": "Eerste clip",
+      "frame": "Vastgelegd frame",
+      "fromFrame": "Frame als miniatuur gebruiken",
+      "chooseImage": "Afbeelding kiezen…",
+      "reset": "Miniatuur herstellen",
+      "failed": "Kan de miniatuur niet instellen.",
+      "imageFiles": "Afbeeldingen"
     }
   }
 }
