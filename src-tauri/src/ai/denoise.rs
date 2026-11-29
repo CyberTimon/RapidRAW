@@ -473,10 +473,7 @@ fn write_default_config(config_path: &PathBuf, params: &ConditioningParams) {
                     e
                 );
             } else {
-                log::debug!(
-                    "Created default denoise config at {:?}",
-                    config_path
-                );
+                log::debug!("Created default denoise config at {:?}", config_path);
             }
         }
         Err(e) => {
@@ -514,8 +511,7 @@ fn rr_cond_value(path: &str) -> f32 {
     let iso = crate::library::file_ops::read_file_mapped(std::path::Path::new(path))
         .ok()
         .and_then(|bytes| {
-            crate::metadata::exif_processing::read_exposure_settings(path, &bytes)
-                .iso
+            crate::metadata::exif_processing::read_exposure_settings(path, &bytes).iso
         })
         .unwrap_or(0) as f32;
 
@@ -619,7 +615,9 @@ pub fn ensure_generated(
         job,
         true,
         session,
-        move |session, base, progress| run_denoiser(base, session.as_ref(), method, cond_value, progress),
+        move |session, base, progress| {
+            run_denoiser(base, session.as_ref(), method, cond_value, progress)
+        },
     );
 }
 
@@ -649,7 +647,9 @@ pub fn generate_for_base(
         base,
         key,
         load_session(app_handle.clone(), method),
-        move |session, base, progress| run_denoiser(base, session.as_ref(), method, cond_value, progress),
+        move |session, base, progress| {
+            run_denoiser(base, session.as_ref(), method, cond_value, progress)
+        },
     )
 }
 
