@@ -101,6 +101,9 @@ done
 {
   echo "FFmpeg $FFMPEG_TAG, lean LGPL build for ${os^} ${name##*-}."
   echo "Built with the FFmpeg-Builds image $IMAGE_DIGEST."
+  if [ "$os" = windows ]; then
+    echo "libavfilter/vf_scale_d3d11.c carries scale_d3d11.patch from src-tauri/scripts/ffmpeg in the RapidRAW repository."
+  fi
   echo "External libraries:$libraries."
   echo
   echo "===== FFmpeg ====="

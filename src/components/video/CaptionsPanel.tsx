@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
+import ColorField from '../ui/ColorField';
 import clsx from 'clsx';
 import { AudioLines, Download, Ellipsis, FileUp, Plus, Trash2 } from 'lucide-react';
 import FontPicker from '../ui/FontPicker';
@@ -39,7 +40,7 @@ import {
 import { minItemDuration } from '../../utils/video/edit';
 import { formatTimecode, secondsToTicks, snapTicks } from '../../utils/video/time';
 import { showError } from '../../utils/errors';
-import { ActionButton, AutoTextArea, ColorRow, FieldRow, InspectorSection } from './inspector/InspectorControls';
+import { ActionButton, AutoTextArea, FieldRow, InspectorSection, clipboardMenu } from './inspector/InspectorControls';
 import { JobProgress } from './TrackControls';
 import { useCaptionText } from './CaptionInspector';
 
@@ -117,7 +118,16 @@ function CaptionStyleSection() {
   const setStyle = (patch: Partial<CaptionStyle>, key: string) =>
     editCaptions((current) => ({ ...current, style: { ...current.style, ...patch } }), `captionStyle:${key}`);
   return (
-    <InspectorSection id="captions-style" title={t('video.captions.style')}>
+    <InspectorSection
+      id="captions-style"
+      title={t('video.captions.style')}
+      menu={clipboardMenu(
+        'captionStyle',
+        () => style,
+        (next) => editCaptions((current) => ({ ...current, style: next })),
+        () => editCaptions((current) => ({ ...current, style: DEFAULT_CAPTION_STYLE })),
+      )}
+    >
       <FieldRow label={t('video.inspector.font')}>
         <FontPicker value={style.font ?? null} onChange={(font) => setStyle({ font }, 'font')} />
       </FieldRow>
@@ -141,7 +151,8 @@ function CaptionStyleSection() {
         suffix="%"
         onChange={(event) => setStyle({ y: Number(event.target.value) / 100 }, 'y')}
       />
-      <ColorRow
+      <ColorField
+        className="mb-3"
         label={t('video.captions.color')}
         value={style.color}
         onChange={(color) => setStyle({ color }, 'color')}

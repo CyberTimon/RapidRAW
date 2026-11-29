@@ -20,10 +20,9 @@ import {
   trackLayer,
   useVideoMotion,
   useTrackDone,
-  watchAnalysis,
 } from '../../../store/videoMotion';
 import { useVideoStore } from '../../../store/useVideoStore';
-import { keyAt, removeKeyAt, toggleKeyAt } from '../../../utils/video/animation';
+import { toggleKeysAt } from '../../../utils/video/animation';
 import { layerTrackCoverage, layerTrackSpan } from '../../../utils/video/edit';
 import { LAYER_ATTACH, isPlanar } from '../../../utils/video/maskTracking';
 import { formatDuration } from '../../../utils/video/time';
@@ -36,7 +35,7 @@ import {
   Tracker,
   useAttachChoice,
 } from '../TrackControls';
-import { ActionButton, InspectorSection, editItem, useAnimatedKeys } from './InspectorControls';
+import { ActionButton, InspectorSection, clipboardMenu, editItem, useAnimatedKeys } from './InspectorControls';
 
 type Trackable = ClipItem | TitleItem | SolidItem;
 
@@ -46,12 +45,17 @@ export function StabilizeSection({ item, path }: { item: ClipItem; path: string 
   const analysis = useVideoMotion((state) => state.analysis[path]);
   const enabled = level !== 'off';
 
-  useEffect(() => {
-    if (enabled) watchAnalysis(path);
-  }, [enabled, path]);
-
   return (
-    <InspectorSection id="stabilize" title={t('video.motion.stabilize')}>
+    <InspectorSection
+      id="stabilize"
+      title={t('video.motion.stabilize')}
+      menu={clipboardMenu(
+        'stabilize',
+        () => level,
+        (next) => setStabilizeLevel(item.id, path, next),
+        () => setStabilizeLevel(item.id, path, 'off'),
+      )}
+    >
       <div className="space-y-2">
         <SegmentedControl
           options={STABILIZE_LEVELS.map((id) => ({ id, label: t(`video.motion.levels.${id}`) }))}
@@ -84,12 +88,13 @@ function TransformKeyframes({ item }: { item: Trackable }) {
   const toggle = () => {
     const time = keys.now();
     editItem<Trackable>(item.id, null, (current) => {
-      const onKey = TRACKED_CHANNELS.some((channel) => keyAt(current.transform[channel], time, keys.tolerance));
       const transform: Transform = { ...current.transform };
-      TRACKED_CHANNELS.forEach((channel) => {
-        transform[channel] = onKey
-          ? removeKeyAt(transform[channel], time, keys.tolerance)
-          : toggleKeyAt(transform[channel], time, keys.tolerance);
+      toggleKeysAt(
+        TRACKED_CHANNELS.map((channel) => transform[channel]),
+        time,
+        keys.tolerance,
+      ).forEach((value, index) => {
+        transform[TRACKED_CHANNELS[index]] = value;
       });
       return { ...current, transform };
     });

@@ -13,9 +13,18 @@ import {
   VideoProject,
   VisualItem,
 } from '../types/video';
-import { gapOf, minItemDuration, placeItem, setAnimation, tidy, withTransitionKind } from '../utils/video/edit';
+import {
+  gapOf,
+  minItemDuration,
+  placeItem,
+  setAnimation,
+  setItemFade,
+  tidy,
+  withTransitionKind,
+} from '../utils/video/edit';
 import { MOTIONS, TEXT_MOTIONS, TRANSITIONS, isDirectional } from '../utils/video/effectRegistry';
 import {
+  DEFAULT_SOLID_COLOR,
   TitlePreset,
   createAdjustmentItem,
   createSolidItem,
@@ -147,7 +156,19 @@ export type AnimatedItem = ClipItem | TitleItem | SolidItem;
 
 export const isAnimatedItem = (item: TimelineItem): item is AnimatedItem => ANIMATED_TYPES.includes(item.type);
 
-export const animationMenu = (item: AnimatedItem, edge: 'in' | 'out'): Array<Option> => {
+export const animationMenu = (item: TimelineItem, edge: 'in' | 'out'): Array<Option> => {
+  const remove: Option = {
+    icon: Trash2,
+    label: i18n.t('video.timeline.removeTransition'),
+    isDestructive: true,
+    onClick: () =>
+      editProject((project) =>
+        isAnimatedItem(item)
+          ? setAnimation(project, item.id, edge, null)
+          : setItemFade(project, item.id, edge === 'in' ? 'fadeIn' : 'fadeOut', 0),
+      ),
+  };
+  if (!isAnimatedItem(item)) return [remove];
   const motion = item[edge === 'in' ? 'animIn' : 'animOut'];
   const current = item[edge === 'in' ? 'fadeIn' : 'fadeOut'] > 0 ? (motion?.kind ?? 'fade') : null;
   const kinds = item.type === 'title' ? [...MOTIONS, ...TEXT_MOTIONS] : MOTIONS;
@@ -163,12 +184,7 @@ export const animationMenu = (item: AnimatedItem, edge: 'in' | 'out'): Array<Opt
         }),
     })),
     { type: OPTION_SEPARATOR },
-    {
-      icon: Trash2,
-      label: i18n.t('video.timeline.removeTransition'),
-      isDestructive: true,
-      onClick: () => apply(null),
-    },
+    remove,
   ];
 };
 
@@ -197,7 +213,7 @@ export const generatorItem = (project: VideoProject, generator: Generator, time:
     return createAdjustmentItem(start, duration);
   }
   const { start, duration } = span(project, time, 3);
-  if (generator === 'solid') return createSolidItem(start, duration, '#000000');
+  if (generator === 'solid') return createSolidItem(start, duration, DEFAULT_SOLID_COLOR);
   const preset = generator.slice('title:'.length) as TitlePreset;
   return createTitleItem(preset, i18n.t(`video.titles.presets.${preset}`), start, duration, 0);
 };

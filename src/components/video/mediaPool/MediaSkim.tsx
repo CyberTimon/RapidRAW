@@ -1,4 +1,13 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+  type ReactNode,
+} from 'react';
 import clsx from 'clsx';
 import { MediaKind, Ticks } from '../../../types/video';
 import { mediaRangeWithin } from '../../../utils/video/edit';
@@ -20,16 +29,22 @@ interface SkimFramesProps {
   fit: SkimFit;
   fraction: MutableRefObject<number>;
   painter: Painter;
+  revision?: string;
+  graded?: boolean;
 }
 
-function SkimFrames({ path, kind, fit, fraction, painter }: SkimFramesProps) {
-  const revision = useMemo(() => {
+function SkimFrames({ path, kind, fit, fraction, painter, revision, graded }: SkimFramesProps) {
+  const sequence = useMemo(() => {
     const id = sequenceIdOf(path);
     const project = getVideo().project;
     return id && project ? sequenceRevision(project, id) : '';
   }, [path]);
-  const strip = useMediaImage('sprite', path, kind !== 'audio', revision);
-  const waveform = useMediaImage('waveform', path, kind === 'audio');
+  const strip = useMediaImage('sprite', path, kind !== 'audio', {
+    revision: revision ?? sequence,
+    linger: true,
+    graded,
+  });
+  const waveform = useMediaImage('waveform', path, kind === 'audio', { linger: true });
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useLayoutEffect(() => {
@@ -88,15 +103,36 @@ function SkimFrames({ path, kind, fit, fraction, painter }: SkimFramesProps) {
 
 type Phase = 'idle' | 'skim' | 'load';
 
-function MediaSkim({ path, kind, fit = 'cover' }: { path: string; kind: MediaKind; fit?: SkimFit }) {
-  const media = useProjectMedia(path);
-  const total = useVideoStore((state) => secondsToTicks(state.media[path]?.duration ?? 0));
+interface SkimPreviewProps {
+  path: string;
+  kind: MediaKind;
+  fit?: SkimFit;
+  dwell?: number;
+  revision?: string;
+  graded?: boolean;
+  className?: string;
+  onSkim?(path: string, fraction: number): void;
+  onEnd?(path: string): void;
+  overlay?(active: boolean): ReactNode;
+}
+
+export const SkimPreview = memo(function SkimPreview({
+  path,
+  kind,
+  fit = 'cover',
+  dwell = OUTSIDE_DWELL_MS,
+  revision,
+  graded,
+  className,
+  onSkim,
+  onEnd,
+  overlay,
+}: SkimPreviewProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
   const fraction = useRef(0);
   const painter: Painter = useRef(null);
   const [phase, setPhase] = useState<Phase>('idle');
-  const dwell = media ? 0 : OUTSIDE_DWELL_MS;
 
   useEffect(() => {
     const host = rootRef.current?.parentElement;
@@ -108,7 +144,7 @@ function MediaSkim({ path, kind, fit = 'cover' }: { path: string; kind: MediaKin
       const rect = host.getBoundingClientRect();
       const value = rect.width > 0 ? Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) : 0;
       fraction.current = value;
-      skimTo(path, value);
+      onSkim?.(path, value);
       if (lineRef.current) lineRef.current.style.left = `${value * 100}%`;
       painter.current?.(value);
       if (active) return;
@@ -123,7 +159,7 @@ function MediaSkim({ path, kind, fit = 'cover' }: { path: string; kind: MediaKin
     const leave = () => {
       window.clearTimeout(timer);
       active = false;
-      endSkim(path);
+      onEnd?.(path);
       setPhase('idle');
     };
     host.addEventListener('pointermove', move);
@@ -133,26 +169,22 @@ function MediaSkim({ path, kind, fit = 'cover' }: { path: string; kind: MediaKin
       host.removeEventListener('pointerleave', leave);
       leave();
     };
-  }, [path, dwell]);
-
-  const range = mediaRangeWithin(media?.range, total);
-  const percent = (time: Ticks) => `${Math.min(100, Math.max(0, (time / total) * 100))}%`;
+  }, [path, dwell, onSkim, onEnd]);
 
   return (
-    <div ref={rootRef} className="absolute inset-0 pointer-events-none">
-      {phase === 'load' && <SkimFrames path={path} kind={kind} fit={fit} fraction={fraction} painter={painter} />}
-      {range && phase !== 'idle' && (
-        <>
-          <div className="absolute inset-y-0 left-0 bg-black/50" style={{ width: percent(range.start) }} />
-          <div className="absolute inset-y-0 right-0 bg-black/50" style={{ left: percent(range.end) }} />
-        </>
-      )}
-      {range && (
-        <div
-          className="absolute bottom-0 h-[3px] bg-accent"
-          style={{ left: percent(range.start), width: percent(range.end - range.start) }}
+    <div ref={rootRef} className={clsx('absolute inset-0 pointer-events-none', className)}>
+      {phase === 'load' && (
+        <SkimFrames
+          path={path}
+          kind={kind}
+          fit={fit}
+          fraction={fraction}
+          painter={painter}
+          revision={revision}
+          graded={graded}
         />
       )}
+      {overlay?.(phase !== 'idle')}
       <div
         ref={lineRef}
         className={clsx(
@@ -161,6 +193,52 @@ function MediaSkim({ path, kind, fit = 'cover' }: { path: string; kind: MediaKin
         )}
       />
     </div>
+  );
+});
+
+function MediaSkim({
+  path,
+  kind,
+  fit = 'cover',
+  thumbnail,
+}: {
+  path: string;
+  kind: MediaKind;
+  fit?: SkimFit;
+  thumbnail?: string;
+}) {
+  const media = useProjectMedia(path);
+  const total = useVideoStore((state) => secondsToTicks(state.media[path]?.duration ?? 0));
+  const range = mediaRangeWithin(media?.range, total);
+  const percent = (time: Ticks) => `${Math.min(100, Math.max(0, (time / total) * 100))}%`;
+
+  return (
+    <SkimPreview
+      path={path}
+      kind={kind}
+      fit={fit}
+      dwell={media ? 0 : OUTSIDE_DWELL_MS}
+      revision={kind === 'video' ? thumbnail : undefined}
+      graded={kind === 'video'}
+      onSkim={skimTo}
+      onEnd={endSkim}
+      overlay={(active) =>
+        range && (
+          <>
+            {active && (
+              <>
+                <div className="absolute inset-y-0 left-0 bg-black/50" style={{ width: percent(range.start) }} />
+                <div className="absolute inset-y-0 right-0 bg-black/50" style={{ left: percent(range.end) }} />
+              </>
+            )}
+            <div
+              className="absolute bottom-0 h-[3px] bg-accent"
+              style={{ left: percent(range.start), width: percent(range.end - range.start) }}
+            />
+          </>
+        )
+      }
+    />
   );
 }
 

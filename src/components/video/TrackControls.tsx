@@ -9,7 +9,7 @@ import { MotionTrack, PinFit, TrackAttach } from '../../types/video';
 import { cancelJob, setPendingAttach, setTrackDirection, setTrackKind, useVideoMotion } from '../../store/videoMotion';
 import { AttachChoices, SURFACE_ATTACH, attachOf, chosenAttach, isPlanar } from '../../utils/video/maskTracking';
 import { TrackDirection, TrackKind } from '../../utils/video/tracking';
-import { IconToggle, KeyframeControls, ProgressBar } from './inspector/InspectorControls';
+import { IconToggle, KeyEase, KeyframeControls, ProgressBar } from './inspector/InspectorControls';
 import { RecordToggle } from './RecordingBadge';
 
 const TRACK_DIRECTIONS: Array<TrackDirection> = ['backward', 'both', 'forward'];
@@ -246,6 +246,7 @@ export function KeyframesRow({
   onPrevious,
   onNext,
   onToggle,
+  ease,
 }: {
   label: string;
   animated: boolean;
@@ -253,6 +254,7 @@ export function KeyframesRow({
   onPrevious: (() => void) | null;
   onNext: (() => void) | null;
   onToggle(): void;
+  ease?: KeyEase;
 }) {
   return (
     <div className="flex items-center gap-1 pt-1">
@@ -266,6 +268,7 @@ export function KeyframesRow({
         onPrevious={onPrevious}
         onNext={onNext}
         onToggle={onToggle}
+        ease={ease}
         revealOnHover={false}
       />
     </div>

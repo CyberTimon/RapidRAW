@@ -144,8 +144,8 @@ pub struct GlobalAdjustments {
     pub wb_lms_to_rgb_matrix: GpuMat3,
 
     pub source_peak: f32,
-    _pad_cg2: f32,
-    _pad_cg3: f32,
+    pub grain_shift_x: f32,
+    pub grain_shift_y: f32,
     _pad_cg4: f32,
     pub color_grading_shadows: ColorGradeSettings,
     pub color_grading_midtones: ColorGradeSettings,
@@ -178,6 +178,7 @@ pub struct GlobalAdjustments {
     pub sharpness_threshold: f32,
 
     pub monochrome: MonochromeSettings,
+    pub frame_view: [[f32; 4]; 2],
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Pod, Zeroable, Default)]
@@ -793,8 +794,8 @@ fn get_global_adjustments_from_json(
         wb_lms_to_rgb_matrix: mat3_to_gpu_mat3(rgb_to_lms.inverse()),
 
         source_peak,
-        _pad_cg2: 0.0,
-        _pad_cg3: 0.0,
+        grain_shift_x: 0.0,
+        grain_shift_y: 0.0,
         _pad_cg4: 0.0,
         color_grading_shadows: if color_grading_visible {
             parse_color_grade_settings(&cg_obj["shadows"])
@@ -868,6 +869,7 @@ fn get_global_adjustments_from_json(
         } else {
             MonochromeSettings::default()
         },
+        frame_view: [[0.0; 4]; 2],
     }
 }
 

@@ -22,7 +22,7 @@ import {
 import Dropdown from '../ui/Dropdown';
 import SegmentedControl from '../ui/SegmentedControl';
 import LUTControl from './LUTControl';
-import ColorField, { normalizeHexColor, useParsedTextField } from '../ui/ColorField';
+import ColorField from '../ui/ColorField';
 import { ColorSwatch } from './Color';
 import { AppSettings } from '../../types/settings';
 import Text from '../ui/Text';
@@ -446,12 +446,6 @@ function EffectsPanel({
 
   const positionKeyframe = activeLight && sliderKeyframes?.render([lightPath('x'), lightPath('y')]);
 
-  const lightColorField = useParsedTextField(
-    activeLight?.color ?? '#ffffff',
-    (color) => handleLightChange('color', color),
-    normalizeHexColor,
-  );
-
   const handleRemoveLight = (id: string) => {
     setAdjustments((prev: Partial<Adjustments>) => ({
       ...prev,
@@ -728,6 +722,26 @@ function EffectsPanel({
         </AdjustmentSubSection>
       )}
 
+      {!hiddenTools.includes('pixelate') && (
+        <AdjustmentSubSection
+          id="pixelate"
+          order={toolOrder.indexOf('pixelate')}
+          title={t('adjustments.effects.pixelate')}
+        >
+          <Slider
+            resetKey="pixelateAmount"
+            label={t('adjustments.effects.amount')}
+            max={100}
+            min={0}
+            onChange={(e: SliderChangeEvent) => handleAdjustmentChange(Effect.PixelateAmount, e.target.value)}
+            step={1}
+            value={adjustments.pixelateAmount}
+            onDragStateChange={onDragStateChange}
+            fillOrigin="min"
+          />
+        </AdjustmentSubSection>
+      )}
+
       {!isForMask && (
         <>
           {!isAiFree && !hiddenTools.includes('spatial') && (
@@ -962,11 +976,9 @@ function EffectsPanel({
                               </div>
 
                               <ColorField
-                                color={activeLight.color || '#ffffff'}
-                                disabled={false}
-                                field={lightColorField}
                                 label={t('adjustments.effects.relightColor')}
-                                onColorChange={(color) => handleLightChange('color', color)}
+                                value={activeLight.color || '#ffffff'}
+                                onChange={(color) => handleLightChange('color', color)}
                               />
 
                               {positionKeyframe && (
@@ -1318,26 +1330,6 @@ function EffectsPanel({
                   fillOrigin="min"
                 />
               </div>
-            </AdjustmentSubSection>
-          )}
-
-          {!hiddenTools.includes('pixelate') && (
-            <AdjustmentSubSection
-              id="pixelate"
-              order={toolOrder.indexOf('pixelate')}
-              title={t('adjustments.effects.pixelate')}
-            >
-              <Slider
-                resetKey="pixelateAmount"
-                label={t('adjustments.effects.amount')}
-                max={100}
-                min={0}
-                onChange={(e: SliderChangeEvent) => handleAdjustmentChange(Effect.PixelateAmount, e.target.value)}
-                step={1}
-                value={adjustments.pixelateAmount}
-                onDragStateChange={onDragStateChange}
-                fillOrigin="min"
-              />
             </AdjustmentSubSection>
           )}
 

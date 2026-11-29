@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ClipItem, FrameRate, Ticks, TimeRange, TimelineItem, VideoProject } from '../types/video';
+import { AdjustmentItem, ClipItem, FrameRate, Ticks, TimeRange, TimelineItem, VideoProject } from '../types/video';
 import { Adjustments, INITIAL_ADJUSTMENTS, MaskContainer, copyableAdjustments, pastePatch } from '../utils/adjustments';
 import { stripAiMaskResults } from '../utils/maskUtils';
 import {
@@ -36,7 +36,9 @@ import {
   toggleMarker,
   trimItem,
   unlinkItems,
+  updateItem,
 } from '../utils/video/edit';
+import { animated } from '../utils/video/animation';
 import { removeCaptions } from '../utils/video/captions';
 import { contentSize } from '../utils/video/layouts';
 import { animateLook, recordLookEdit } from '../utils/video/lookAnimation';
@@ -511,6 +513,17 @@ const pasteCopied = (ids: Array<string>) => {
 export const pasteCopiedLook = () => pasteCopied(getVideo().selection);
 
 export const pasteCopiedLookToEditor = () => pasteCopied(editorTargets());
+
+export const pasteCopiedLookToItem = (id: string) => pasteCopied([id]);
+
+export const resetLook = (id: string) =>
+  editProject((project) => {
+    const item = locateItem(project, id)?.item;
+    if (!item || !hasLook(item)) return project;
+    const opaque =
+      item.type === 'adjustment' ? updateItem<AdjustmentItem>(project, id, { opacity: animated(1) }) : project;
+    return item.look ? assignLook(opaque, id, structuredClone(INITIAL_ADJUSTMENTS))[0] : opaque;
+  });
 
 export const setRangeAtPlayhead = (edge: keyof TimeRange) => {
   const { project, playhead } = getVideo();

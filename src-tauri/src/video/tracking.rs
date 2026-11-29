@@ -1,4 +1,5 @@
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Deserializer, Serialize};
@@ -658,6 +659,7 @@ pub fn track_region(
             },
             from as f64 / info.fps,
             Some(count as u64),
+            matches!(target, Target::Region(_)),
         )
     };
     let mut run = Run {
@@ -674,36 +676,59 @@ pub fn track_region(
         reported: Instant::now(),
         progress,
     };
-    if backward {
-        let mut chunk_end = last;
-        while chunk_end >= first && !run.lost() {
-            let chunk_start = (chunk_end - BACKWARD_CHUNK_FRAMES + 1).max(first);
-            let mut source_frames = open(chunk_start, chunk_end - chunk_start + 1)?;
-            let mut frames = Vec::new();
-            while frames.len() as i64 <= chunk_end - chunk_start
-                && let Some(frame) = source_frames.next_frame()
-            {
-                frames.push(frame);
-            }
-            for (offset, frame) in frames.iter().enumerate().rev() {
-                if run.lost() {
-                    break;
+    std::thread::scope(|scope| {
+        let (sender, frames) =
+            mpsc::sync_channel::<(i64, (u32, u32), Vec<u8>)>(BACKWARD_CHUNK_FRAMES as usize);
+        let decoder = scope.spawn(move || -> Result<(), String> {
+            let chunks: Vec<(i64, i64)> = if backward {
+                let mut chunks = Vec::new();
+                let mut chunk_end = last;
+                while chunk_end >= first {
+                    let chunk_start = (chunk_end - BACKWARD_CHUNK_FRAMES + 1).max(first);
+                    chunks.push((chunk_start, chunk_end));
+                    chunk_end = chunk_start - 1;
                 }
-                run.visit(chunk_start + offset as i64, frame)?;
+                chunks
+            } else {
+                vec![(first, last)]
+            };
+            for (start, end) in chunks {
+                let mut video = open(start, end - start + 1)?;
+                let size = video.size();
+                let mut decoded = Vec::new();
+                let mut luma = Vec::new();
+                let mut count = 0;
+                while count <= end - start && video.read(&mut luma) {
+                    let index = start + count;
+                    count += 1;
+                    if backward {
+                        decoded.push(std::mem::take(&mut luma));
+                    } else if sender
+                        .send((index, size, std::mem::take(&mut luma)))
+                        .is_err()
+                    {
+                        return Ok(());
+                    }
+                }
+                for (offset, luma) in decoded.into_iter().enumerate().rev() {
+                    if sender.send((start + offset as i64, size, luma)).is_err() {
+                        return Ok(());
+                    }
+                }
             }
-            chunk_end = chunk_start - 1;
+            Ok(())
+        });
+        for (index, (width, height), luma) in frames.iter() {
+            if run.lost() {
+                break;
+            }
+            run.visit(index, &GrayFrame::from_luma8(width, height, &luma))?;
         }
-    } else {
-        let mut source_frames = open(first, last - first + 1)?;
-        let mut index = first;
-        while index <= last
-            && !run.lost()
-            && let Some(frame) = source_frames.next_frame()
-        {
-            run.visit(index, &frame)?;
-            index += 1;
-        }
-    }
+        drop(frames);
+        decoder
+            .join()
+            .unwrap_or_else(|_| Err("The tracking decoder crashed".to_string()))
+    })?;
     let exited = run.missing > 0 && run.tracker.as_ref().is_some_and(Follower::leaving);
     Ok(TrackRun {
         samples: run.samples,
@@ -747,8 +772,14 @@ pub async fn video_track_corners(path: String, time: f64) -> Result<Vec<[f32; 2]
             return Err("Only video clips can be tracked".to_string());
         }
         let index = shown_frame(time, 1.0 / info.fps, info.fps);
-        let mut video =
-            GrayVideo::open(&source, &info, PLANE_SIDE, index as f64 / info.fps, Some(1))?;
+        let mut video = GrayVideo::open(
+            &source,
+            &info,
+            PLANE_SIDE,
+            index as f64 / info.fps,
+            Some(1),
+            false,
+        )?;
         let frame = video
             .next_frame()
             .ok_or_else(|| "Could not read the frame".to_string())?;

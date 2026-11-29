@@ -24,10 +24,11 @@ use crate::render::uniforms::get_all_adjustments_from_json;
 use crate::retouch::stamps::{StampCache, StampSpace};
 use crate::video::compose::ColorKey;
 use crate::video::engine::range_masks::{self, MaskSpace, RangeMasks};
+use crate::video::geometry::{cell_crop, scaling, shift, similarity};
 use crate::video::hash_of;
-use crate::video::model::{Animated, Keyframe, TICKS_PER_SECOND};
+use crate::video::model::{Animated, Keyframe, ticks};
 use crate::video::tracking::{Follow, MotionTrack, TrackWarp};
-use crate::video::vision::Homography;
+use crate::video::vision::{Homography, Similarity};
 
 pub struct Look {
     pub json: Value,
@@ -162,6 +163,78 @@ pub struct LookTarget<'a> {
     pub follows: &'a [(String, Follow)],
     pub stamps: bool,
     pub footage: bool,
+    pub view: FrameView,
+    pub grain_frame: u64,
+}
+
+const GRAIN_SPAN: u64 = 4096;
+
+pub fn has_grain(json: &Value) -> bool {
+    json["grainAmount"]
+        .as_f64()
+        .is_some_and(|amount| amount > 0.0)
+}
+
+fn grain_shift(frame: u64) -> [f32; 2] {
+    let mut z = frame.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    [(z % GRAIN_SPAN) as f32, ((z >> 32) % GRAIN_SPAN) as f32]
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct FrameView {
+    pub correction: Option<Similarity>,
+    pub cell_aspect: Option<f64>,
+}
+
+impl FrameView {
+    pub fn key(&self) -> (Option<[u32; 4]>, Option<u64>) {
+        (
+            self.correction.map(|correction| {
+                [
+                    correction.dx,
+                    correction.dy,
+                    correction.angle,
+                    correction.scale,
+                ]
+                .map(f32::to_bits)
+            }),
+            self.cell_aspect.map(f64::to_bits),
+        )
+    }
+
+    fn uniform(&self, size: (u32, u32)) -> Option<[[f32; 4]; 2]> {
+        let cell = cell_crop(size, self.cell_aspect);
+        if self.correction.is_none() && cell.is_none() {
+            return None;
+        }
+        let ((left, top), content) = cell.unwrap_or(((0, 0), size));
+        let (width, height) = (content.0.max(1) as f64, content.1.max(1) as f64);
+        let (scale, angle, dx, dy) = self.correction.map_or((1.0, 0.0, 0.0, 0.0), |c| {
+            (c.scale as f64, c.angle as f64, c.dx as f64, c.dy as f64)
+        });
+        let m = scaling(size.0 as f64, size.1 as f64)
+            .then(&shift(-(left as f64), -(top as f64)))
+            .then(&similarity(
+                scale,
+                angle,
+                [width * 0.5, height * 0.5],
+                [dx * width, dy * height],
+            ))
+            .then(&scaling(1.0 / width, 1.0 / height))
+            .0;
+        Some([
+            [m[0] as f32, m[1] as f32, m[2] as f32, 1.0],
+            [
+                m[3] as f32,
+                m[4] as f32,
+                m[5] as f32,
+                (height / width) as f32,
+            ],
+        ])
+    }
 }
 
 enum MaskWarp {
@@ -318,14 +391,14 @@ pub(crate) fn animate_look(json: &Value, time: f64) -> Option<Value> {
     if !is_animated(json) {
         return None;
     }
-    let ticks = (time * TICKS_PER_SECOND as f64).round() as i64;
+    let local = ticks(time);
     let mut look = json.clone();
     for (path, keys) in json["animation"].as_object()? {
         let Ok(keys) = serde_json::from_value::<Vec<Keyframe>>(keys.clone()) else {
             continue;
         };
         if let Some(slot) = path_mut(&mut look, path).filter(|slot| slot.is_number()) {
-            *slot = Animated { value: 0.0, keys }.at(ticks).into();
+            *slot = Animated { value: 0.0, keys }.at(local).into();
         }
     }
     Some(look)
@@ -610,6 +683,13 @@ pub fn render_look(
     }
     let mut adjustments = get_all_adjustments_from_json(json, target.is_raw, shot, options);
     adjustments.global.show_clipping = 0;
+    if let Some(view) = target.view.uniform((width, height)) {
+        adjustments.global.frame_view = view;
+    }
+    [
+        adjustments.global.grain_shift_x,
+        adjustments.global.grain_shift_y,
+    ] = grain_shift(target.grain_frame);
     let bitmaps = Arc::clone(&masks.bitmaps);
     let ranges = masks.ranges.as_ref().map(|ranges| {
         move |input: &wgpu::TextureView, mask_view: &wgpu::TextureView| {

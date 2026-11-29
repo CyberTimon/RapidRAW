@@ -10,7 +10,7 @@ import ExportButton from '../../ui/ExportButton';
 import Dropdown from '../../ui/Dropdown';
 import Slider from '../../ui/Slider';
 import PanelSection from '../../ui/PanelSection';
-import ColorField, { normalizeHexColor, useParsedTextField } from '../../ui/ColorField';
+import ColorField, { useParsedTextField } from '../../ui/ColorField';
 import ValidatedNumberInput from '../../ui/ValidatedNumberInput';
 import {
   BorderBasis,
@@ -241,7 +241,6 @@ export default function ExportPanel({
 
   const padRatioWidthField = useParsedTextField(padRatioWidth, setPadRatioWidth, parseRatio);
   const padRatioHeightField = useParsedTextField(padRatioHeight, setPadRatioHeight, parseRatio);
-  const padColorField = useParsedTextField(padColor, setPadColor, normalizeHexColor);
 
   const padRatioWidthValue = padRatioWidthField.parsed;
   const padRatioHeightValue = padRatioHeightField.parsed;
@@ -255,7 +254,6 @@ export default function ExportPanel({
 
   const borderHorizontalField = useParsedTextField(borderHorizontalPercent, setBorderHorizontalPercent, parsePercent);
   const borderVerticalField = useParsedTextField(borderVerticalPercent, setBorderVerticalPercent, parsePercent);
-  const borderColorField = useParsedTextField(borderColor, setBorderColor, normalizeHexColor);
 
   const borderHorizontalValue = borderHorizontalField.parsed;
   const borderVerticalValue = borderVerticalField.parsed;
@@ -823,11 +821,10 @@ export default function ExportPanel({
                         </Text>
                       )}
                       <ColorField
-                        color={borderColor}
-                        disabled={isExporting}
-                        field={borderColorField}
                         label={t('export.border.color')}
-                        onColorChange={setBorderColor}
+                        value={borderColor}
+                        onChange={setBorderColor}
+                        disabled={isExporting}
                       />
                     </div>
                   )}
@@ -862,11 +859,10 @@ export default function ExportPanel({
                         </Text>
                       )}
                       <ColorField
-                        color={padColor}
-                        disabled={isExporting}
-                        field={padColorField}
                         label={t('export.pad.backgroundColor')}
-                        onColorChange={setPadColor}
+                        value={padColor}
+                        onChange={setPadColor}
+                        disabled={isExporting}
                       />
                     </div>
                   )}

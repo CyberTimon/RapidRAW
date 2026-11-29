@@ -1,4 +1,13 @@
-import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect, useImperativeHandle } from 'react';
+import {
+  type RefObject,
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  useLayoutEffect,
+  useImperativeHandle,
+} from 'react';
 import { Crop, PercentCrop } from 'react-image-crop';
 import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
@@ -188,9 +197,16 @@ interface EditorProps {
   onContextMenu(event: any): void;
   onImageSelect?(path: string, event?: any): void;
   transformWrapperRef: any;
+  wgpuBackgroundRef: RefObject<HTMLDivElement | null>;
 }
 
-export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, transformWrapperRef }: EditorProps) {
+export default function Editor({
+  onBackToLibrary,
+  onContextMenu,
+  onImageSelect,
+  transformWrapperRef,
+  wgpuBackgroundRef,
+}: EditorProps) {
   const appSettings = useSettingsStore((s) => s.appSettings);
   const osPlatform = useSettingsStore((s) => s.osPlatform);
   const isFullScreen = useUIStore((s) => s.isFullScreen);
@@ -1823,6 +1839,14 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
         currentRect.height < 10 ||
         state.useWgpuRenderer === false ||
         state.wgpuPhase === 'hidden';
+      const background = wgpuBackgroundRef.current;
+      if (!shouldHide && background) {
+        const { left, top, right, bottom } = viewportRect;
+        const viewportClip = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${left}px ${top}px, ${right}px ${top}px, ${right}px ${bottom}px, ${left}px ${bottom}px, ${left}px ${top}px)`;
+        if (background.style.getPropertyValue('--editor-viewport-clip') !== viewportClip) {
+          background.style.setProperty('--editor-viewport-clip', viewportClip);
+        }
+      }
       const isLayoutPending = !state.isReady || irs.width === 0 || irs.height === 0;
 
       if (shouldHide || isLayoutPending) {
@@ -1988,7 +2012,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
       resizeObserver.disconnect();
       window.removeEventListener('resize', scheduleSync);
     };
-  }, [getVisibleImageRect]);
+  }, [getVisibleImageRect, wgpuBackgroundRef]);
 
   const overlayTriggerHash = useMemo(() => {
     let activeMaskDef = null;

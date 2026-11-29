@@ -1,4 +1,4 @@
-import { ReactNode, Ref, TextareaHTMLAttributes, useEffect, useRef, useState } from 'react';
+import { MouseEvent, ReactNode, Ref, TextareaHTMLAttributes, useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import clsx from 'clsx';
@@ -7,7 +7,6 @@ import { ChevronLeft, ChevronRight, Diamond, type LucideIcon } from 'lucide-reac
 import CollapsibleSection from '../../ui/CollapsibleSection';
 import Slider, { type SliderScale } from '../../ui/Slider';
 import Text from '../../ui/Text';
-import { normalizeHexColor, useParsedTextField } from '../../ui/ColorField';
 import { TextVariants } from '../../../types/typography';
 import { Animated, FrameRate, Ticks, TimelineItem } from '../../../types/video';
 import { editProject, getVideo, setPlayhead, useVideoStore } from '../../../store/useVideoStore';
@@ -31,6 +30,7 @@ import { easeOptions, subscribeShownFrame } from './CurveEditor';
 import { formatTimecode, frameTicks, parseTimecode } from '../../../utils/video/time';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import type { ShortcutAction } from '../../../utils/keyboardUtils';
+import { SectionMenu, sectionMenuOptions } from '../../../utils/sectionMenu';
 
 export const LOG_SCALE: SliderScale = {
   fromPosition: (position) => 2 ** position,
@@ -82,17 +82,71 @@ export const revealInspectorSection = (section: string) =>
 
 export const useInspectorReveal = () => useSectionState((state) => state.reveal);
 
+const useSectionClipboard = create<{ copied: { kind: string; value: unknown } | null }>(() => ({ copied: null }));
+
+export const clipboardMenu = <V,>(
+  kind: string,
+  read: () => V,
+  write: (value: V) => void,
+  reset?: () => void,
+): SectionMenu => ({
+  copy: () => useSectionClipboard.setState({ copied: { kind, value: structuredClone(read()) } }),
+  canPaste: () => useSectionClipboard.getState().copied?.kind === kind,
+  paste: () => {
+    const { copied } = useSectionClipboard.getState();
+    if (copied?.kind === kind) write(structuredClone(copied.value) as V);
+  },
+  reset,
+});
+
+export const itemMenu = <T extends TimelineItem, V>(
+  kind: string,
+  item: T,
+  read: (item: T) => V,
+  write: (item: T, value: V) => T,
+  defaults: (item: T) => V,
+  edit: typeof editProject = editProject,
+): SectionMenu =>
+  clipboardMenu(
+    kind,
+    () => read(item),
+    (value) => editItem<T>(item.id, null, (current) => write(current, value), edit),
+    () => editItem<T>(item.id, null, (current) => write(current, defaults(current)), edit),
+  );
+
+export const fieldMenu = <T extends TimelineItem, K extends keyof T>(
+  kind: string,
+  item: T,
+  defaults: Pick<T, K>,
+  edit: typeof editProject = editProject,
+): SectionMenu => {
+  const keys = Object.keys(defaults) as Array<K>;
+  const pick = (source: Partial<Pick<T, K>>) => Object.fromEntries(keys.map((key) => [key, source[key]])) as Pick<T, K>;
+  return itemMenu(
+    kind,
+    item,
+    pick,
+    (current, value) => ({ ...current, ...pick(value) }),
+    () => defaults,
+    edit,
+  );
+};
+
 export function InspectorSection({
   id,
   title,
   actions,
+  menu,
   children,
 }: {
   id: string;
   title: string;
   actions?: ReactNode;
+  menu?: SectionMenu;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
+  const { showContextMenu } = useContextMenu();
   const ref = useRef<HTMLDivElement>(null);
   const isOpen = useSectionState((state) => !state.collapsed[id]);
   const toggle = useSectionState((state) => state.toggle);
@@ -102,6 +156,12 @@ export function InspectorSection({
     useSectionState.setState({ reveal: null });
     requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   }, [revealToken]);
+  const handleContextMenu = (event: MouseEvent) => {
+    if (!menu) return;
+    event.preventDefault();
+    event.stopPropagation();
+    showContextMenu(event.clientX, event.clientY, sectionMenuOptions(t, title, menu));
+  };
   return (
     <div className="shrink-0" ref={ref}>
       <CollapsibleSection
@@ -109,6 +169,7 @@ export function InspectorSection({
         canToggleVisibility={false}
         isContentVisible
         isOpen={isOpen}
+        onContextMenu={menu ? handleContextMenu : undefined}
         onToggle={() => toggle(id)}
         title={title}
       >
@@ -218,43 +279,6 @@ export function ActionButton({
 const FIELD_INPUT_CLASS =
   'bg-bg-primary text-center text-sm text-text-primary rounded-md px-1 py-1 border border-surface focus:border-accent focus:outline-hidden';
 
-export function ColorRow({
-  label,
-  value,
-  onChange,
-  action,
-}: {
-  label: string;
-  value: string;
-  onChange(color: string): void;
-  action?: ReactNode;
-}) {
-  const field = useParsedTextField(value, onChange, normalizeHexColor);
-  return (
-    <FieldRow label={label}>
-      <div className="flex items-center gap-2">
-        <input
-          className={clsx('w-20', FIELD_INPUT_CLASS)}
-          aria-label={label}
-          onBlur={field.resetText}
-          onChange={(e) => field.handleChange(e.target.value)}
-          spellCheck={false}
-          type="text"
-          value={field.text}
-        />
-        <input
-          className="w-7 h-7 p-0 border-none rounded-sm cursor-pointer bg-transparent"
-          aria-label={label}
-          onChange={(e) => onChange(e.target.value)}
-          type="color"
-          value={value}
-        />
-        {action}
-      </div>
-    </FieldRow>
-  );
-}
-
 export function TimecodeRow({
   label,
   value,
@@ -351,7 +375,7 @@ export function TextBox({
     element.scrollIntoView({ block: 'nearest' });
   }, [focusToken]);
   return (
-    <div className="pt-0.5 mb-3">
+    <div className="mb-3">
       <AutoTextArea
         className={clsx(
           'w-full rounded-md border px-3 py-2 text-sm',
@@ -395,14 +419,23 @@ export const useAnimatedKeys = (values: Array<Animated>, start: Ticks, duration:
     tolerance,
     onKey,
     now: () => localAt(getVideo().playhead),
-    anchor: () => {
-      const { recordKeyframes, recordFrom } = getVideo();
-      return recordKeyframes && recordFrom !== null ? localAt(recordFrom) : null;
+    setTo: (target: number) => {
+      const { playhead, recordKeyframes, recordFrom } = getVideo();
+      const time = localAt(playhead);
+      const anchor = recordKeyframes && recordFrom !== null ? localAt(recordFrom) : null;
+      return (value: Animated) => setValueAt(value, time, target, tolerance, recordKeyframes, anchor);
     },
     onPrevious: previous === undefined ? null : () => setPlayhead(start + previous),
     onNext: next === undefined ? null : () => setPlayhead(start + next),
   };
 };
+
+export const useShownTime = (start: Ticks, duration: Ticks, active: boolean) =>
+  useVideoStore((state) => {
+    if (!active || !state.project) return 0;
+    const frame = frameTicks(state.project.settings.fps);
+    return localTime(Math.floor(state.playhead / frame) * frame, start, duration, frame);
+  });
 
 export function KeyframeButton({
   icon: Icon,
@@ -583,11 +616,7 @@ export function AnimatedSlider({
         scale={scale}
         onChange={(event) => {
           const target = unit.fromDisplay(Number(event.target.value));
-          if (!Number.isFinite(target)) return;
-          const time = keys.now();
-          const record = getVideo().recordKeyframes;
-          const anchor = keys.anchor();
-          onEdit((currentValue) => setValueAt(currentValue, time, target, keys.tolerance, record, anchor), true);
+          if (Number.isFinite(target)) onEdit(keys.setTo(target), true);
         }}
       />
     </SliderKeyframeContext.Provider>

@@ -284,14 +284,17 @@ impl ComputePipelines {
             immediate_size: 0,
         });
 
-        let dummy = |format, usage, layers| {
+        let dummy = |format, usage, layers: wgpu::TextureViewDimension| {
             device
                 .create_texture(&wgpu::TextureDescriptor {
                     label: Some("Compute Dummy"),
                     size: wgpu::Extent3d {
                         width: 1,
                         height: 1,
-                        depth_or_array_layers: 1,
+                        depth_or_array_layers: match layers {
+                            wgpu::TextureViewDimension::D2Array => 2,
+                            _ => 1,
+                        },
                     },
                     mip_level_count: 1,
                     sample_count: 1,
@@ -826,7 +829,7 @@ impl<'a> ComputeEncoder<'a> {
     }
 
     pub fn layered(&self, label: &'static str, size: (u32, u32), layers: u32) -> Tex {
-        self.allocate(label, size, layers, wgpu::TextureFormat::Rgba32Float)
+        self.allocate(label, size, layers.max(2), wgpu::TextureFormat::Rgba32Float)
     }
 
     fn allocate(

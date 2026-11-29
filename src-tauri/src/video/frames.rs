@@ -213,7 +213,11 @@ impl FrameReader {
 
         let device_scale = device_format
             .filter(|_| matches!(conversion, Conversion::Gpu))
-            .map(|format| DeviceScale { size, format });
+            .map(|format| DeviceScale {
+                size,
+                format,
+                finish: None,
+            });
         let source = RawVideo::open(
             &VideoSpec {
                 path,

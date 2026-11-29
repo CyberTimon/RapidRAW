@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { CompareMode, GroupingMode } from '../../../types/settings';
 import { SelectedImage } from '../../../types/editor';
 import { ToolbarMenu, ToolbarMenuItem, useMenuDismiss } from './ToolbarMenu';
-import { IconAperture, IconCalendar, IconClock, IconFocalLength, IconIso, IconShutter } from './ExifIcons';
+import { IconCalendar, IconClock, exifItems, videoFactItems } from './ExifIcons';
 import Text from '../../ui/Text';
 import ViewerZoom from '../ViewerZoom';
 import { JobsMenu } from '../library/JobsMenu';
@@ -28,7 +28,7 @@ import { useCompareAvailable, useHistoryList, useVideoKind, useViewerHeader } fr
 import { useDisplayStatus } from '../../../hooks/useDisplayStatus';
 import { useShortcut, useShortcuts } from '../../../hooks/useShortcuts';
 import { findGroupVariants, getVariantLabel } from '../../../utils/imageGrouping';
-import { formatFocalLength } from '../../../utils/exif';
+import { captureMoment } from '../../../utils/exif';
 
 const COMPARE_MODES = [
   { mode: 'toggle', icon: Eye, label: 'editor.compare.toggle' },
@@ -196,54 +196,31 @@ const EditorToolbar = memo(
       return variants.map((v) => ({ path: v.path, label: getVariantLabel(v.path) }));
     }, [groupingMode, selectedImage.path, imageList, onImageSelect]);
 
-    const { baseName, isVirtualCopy, vcId, exifData, hasExif } = useMemo(() => {
-      const path = selectedImage.path;
-      const parts = path.split('?vc=');
-      const fullFileName = parts[0].split(/[\\/]/).pop() || '';
-
-      const exif = selectedImage.exif || {};
-
-      let fNum = exif.FNumber;
-      if (fNum) {
-        const fStr = String(fNum);
-        fNum = fStr.toLowerCase().startsWith('f') ? fStr : `f/${fStr}`;
-      }
-
-      let captureDate = null;
-      let captureTime = null;
-
-      if (exif.DateTimeOriginal) {
-        const dateTimeParts = exif.DateTimeOriginal.split(' ');
-        captureDate = dateTimeParts[0]?.replace(/:/g, '-') || null;
-        if (dateTimeParts[1]) {
-          const timeParts = dateTimeParts[1].split(':');
-          captureTime = `${timeParts[0]}:${timeParts[1]}`;
-        }
-      }
-
-      const data = {
-        iso: exif.PhotographicSensitivity || exif.ISO,
-        fNumber: fNum,
-        shutter: exif.ExposureTime,
-        focal: exif.FocalLengthIn35mmFilm,
-        captureDate: captureDate,
-        captureTime: captureTime,
-      };
-
-      const hasData = !!(data.iso || data.fNumber || data.shutter || data.focal || data.captureDate);
-
+    const { baseName, isVirtualCopy, vcId } = useMemo(() => {
+      const parts = selectedImage.path.split('?vc=');
       return {
-        baseName: fullFileName,
+        baseName: parts[0].split(/[\\/]/).pop() || '',
         isVirtualCopy: parts.length > 1,
         vcId: parts.length > 1 ? parts[1] : null,
-        exifData: data,
-        hasExif: hasData,
       };
-    }, [selectedImage.path, selectedImage.exif]);
+    }, [selectedImage.path]);
 
-    const { title, details, inProject, unsaved } = useViewerHeader(baseName, selectedImage);
-    const resolution = details.join(' · ');
-    const showResolution = !isAndroid && details.length > 0;
+    const { title, resolution, inProject, unsaved, projectFacts, fpsMismatch } = useViewerHeader(
+      baseName,
+      selectedImage,
+    );
+
+    const { items, captureDate, captureTime } = useMemo(() => {
+      const shown = exifItems(selectedImage.exif, t, 'resolution').filter((item) => item.value);
+      const { date, time } = captureMoment(selectedImage.exif);
+      return {
+        items: shown.length > 0 || !projectFacts ? shown : videoFactItems(projectFacts, t).filter((item) => item.value),
+        captureDate: date,
+        captureTime: time,
+      };
+    }, [selectedImage.exif, projectFacts, t]);
+    const hasExif = items.length > 0 || !!captureDate;
+    const showResolution = !isAndroid && !!resolution;
 
     useEffect(() => {
       if (showResolution) {
@@ -376,36 +353,34 @@ const EditorToolbar = memo(
           </div>
         )}
 
-        {inProject ? (
-          showResolution &&
-          details.map((detail, index) => (
-            <Text
-              key={index}
-              as="span"
-              variant={TextVariants.small}
-              className={clsx('shrink-0 whitespace-nowrap leading-5', index === 0 ? 'ml-2' : 'ml-1')}
-            >
-              · {detail}
-            </Text>
-          ))
-        ) : (
-          <div
+        <div
+          className={clsx(
+            'transition-all duration-300 ease-out overflow-hidden whitespace-nowrap shrink-0',
+            showResolution ? 'max-w-40 opacity-100 ml-2' : 'max-w-0 opacity-0 ml-0',
+          )}
+        >
+          <Text
+            as="span"
+            variant={TextVariants.small}
             className={clsx(
-              'transition-all duration-300 ease-out overflow-hidden whitespace-nowrap shrink-0',
-              showResolution ? 'max-w-40 opacity-100 ml-2' : 'max-w-0 opacity-0 ml-0',
+              'block transition-transform duration-200 delay-100',
+              showResolution ? 'scale-100' : 'scale-95',
             )}
           >
-            <Text
-              as="span"
-              variant={TextVariants.small}
-              className={clsx(
-                'block transition-transform duration-200 delay-100',
-                showResolution ? 'scale-100' : 'scale-95',
-              )}
-            >
-              {displayedResolution}
-            </Text>
-          </div>
+            {displayedResolution}
+          </Text>
+        </div>
+
+        {fpsMismatch && (
+          <Text
+            as="span"
+            variant={TextVariants.small}
+            color={TextColors.accent}
+            className="ml-2 shrink-0 whitespace-nowrap leading-5"
+            data-tooltip={t('video.project.fpsMismatch', fpsMismatch)}
+          >
+            {t('video.export.fps', { fps: fpsMismatch.clip })}
+          </Text>
         )}
 
         <div
@@ -470,19 +445,17 @@ const EditorToolbar = memo(
 
         <div className={clsx('min-w-0 relative h-full', !inProject && 'flex-1 flex justify-center')}>
           {inProject && (
-            <div className="invisible h-0 px-4 overflow-hidden" aria-hidden="true">
+            <div className="invisible h-0 px-8 overflow-hidden" aria-hidden="true">
               {titleRow}
             </div>
           )}
           <div
             className={clsx(
               'bg-surface flex flex-col items-center overflow-hidden transition-all duration-200 ease-out pt-2',
+              inProject ? 'w-max' : 'w-auto',
               isExpanded
                 ? 'h-18 px-8 rounded-2xl absolute min-w-85 whitespace-nowrap shadow-2xl shadow-black/50'
-                : clsx(
-                    'h-9 px-4 rounded-[18px] absolute min-w-0 max-w-full shadow-none',
-                    inProject ? 'w-max' : 'w-auto',
-                  ),
+                : 'h-9 px-4 rounded-[18px] absolute min-w-0 max-w-full shadow-none',
             )}
             onMouseEnter={() => setIsInfoHovered(true)}
             onMouseLeave={() => setIsInfoHovered(false)}
@@ -497,83 +470,53 @@ const EditorToolbar = memo(
 
             <div
               className={clsx(
-                'relative mt-2 w-full grow justify-center border-t border-text-secondary/10 pt-2 transition-opacity duration-200',
+                'mt-2 w-full grow grid border-t border-text-secondary/10 pt-2 transition-opacity duration-200',
                 isExpanded ? 'opacity-100 delay-75' : 'opacity-0 hidden',
-                hasExif && 'cursor-pointer',
+                captureDate && 'cursor-pointer',
               )}
-              onClick={() => hasExif && onToggleDateView()}
+              onClick={() => captureDate && onToggleDateView()}
             >
               <div
                 className={clsx(
-                  'absolute inset-0 flex items-center justify-center gap-6 transition-opacity duration-200',
+                  '[grid-area:1/1] flex items-center justify-center gap-6 transition-opacity duration-200',
                   showDateView ? 'opacity-0 pointer-events-none' : 'opacity-100',
                 )}
               >
-                {exifData.shutter && (
-                  <div className="flex items-center gap-1.5" data-tooltip={t('editor.toolbar.tooltips.shutterSpeed')}>
+                {items.map(({ key, icon: Icon, value, tooltip }) => (
+                  <div key={key} className="flex items-center gap-1.5" data-tooltip={tooltip}>
                     <Text as="span">
-                      <IconShutter />
+                      <Icon className="w-4 h-4" />
                     </Text>
                     <Text as="span" variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.medium}>
-                      {exifData.shutter}
+                      {value}
                     </Text>
                   </div>
-                )}
-                {exifData.fNumber && (
-                  <div className="flex items-center gap-1.5" data-tooltip={t('editor.toolbar.tooltips.aperture')}>
-                    <Text as="span">
-                      <IconAperture />
-                    </Text>
-                    <Text as="span" variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.medium}>
-                      {exifData.fNumber}
-                    </Text>
-                  </div>
-                )}
-                {exifData.iso && (
-                  <div className="flex items-center gap-1.5" data-tooltip={t('editor.toolbar.tooltips.iso')}>
-                    <Text as="span">
-                      <IconIso />
-                    </Text>
-                    <Text as="span" variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.medium}>
-                      {exifData.iso}
-                    </Text>
-                  </div>
-                )}
-                {exifData.focal && (
-                  <div className="flex items-center gap-1.5" data-tooltip={t('editor.toolbar.tooltips.focalLength')}>
-                    <Text as="span">
-                      <IconFocalLength />
-                    </Text>
-                    <Text as="span" variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.medium}>
-                      {formatFocalLength(exifData.focal)}
-                    </Text>
-                  </div>
-                )}
+                ))}
               </div>
 
               <div
                 className={clsx(
-                  'absolute inset-0 flex items-center justify-center gap-6 transition-opacity duration-200',
+                  '[grid-area:1/1] flex items-center justify-center gap-6 transition-opacity duration-200',
                   showDateView ? 'opacity-100' : 'opacity-0 pointer-events-none',
                 )}
               >
-                {exifData.captureDate && (
+                {captureDate && (
                   <div className="flex items-center gap-2">
                     <Text as="span">
                       <IconCalendar />
                     </Text>
                     <Text as="span" variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.medium}>
-                      {exifData.captureDate}
+                      {captureDate}
                     </Text>
                   </div>
                 )}
-                {exifData.captureTime && (
+                {captureTime && (
                   <div className="flex items-center gap-2">
                     <Text as="span">
                       <IconClock />
                     </Text>
                     <Text as="span" variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.medium}>
-                      {exifData.captureTime}
+                      {captureTime}
                     </Text>
                   </div>
                 )}

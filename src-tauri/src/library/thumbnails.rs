@@ -268,7 +268,10 @@ pub fn generate_thumbnail_data(
     )
 }
 
-fn read_thumbnail_metadata(path_str: &str, app_handle: &AppHandle) -> Option<ImageMetadata> {
+pub(crate) fn read_thumbnail_metadata(
+    path_str: &str,
+    app_handle: &AppHandle,
+) -> Option<ImageMetadata> {
     let (source_path, sidecar_path) = parse_virtual_path(path_str);
     if is_cloud_placeholder(&sidecar_path) {
         enqueue_metadata(

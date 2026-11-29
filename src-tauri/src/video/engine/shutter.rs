@@ -19,6 +19,7 @@ use super::flow::{self, FlowCache, Frame, Params, base_size, fitted};
 const SELECT_LONGEST: f32 = 2048.0;
 const FAR_CANDIDATE: u32 = 4;
 const FRONT_REACH: f32 = 0.06;
+const RESPONSE_REFERENCE: f32 = 1.0 / 480.0;
 const FULL_TURN: f32 = 360.0;
 const TRUST_NOISE: f32 = 1.0e-3;
 const FILL_GAIN: f32 = 4.0;
@@ -98,6 +99,8 @@ fn field(
     let base = base_size(current.size);
     let ratio = current.size.0 as f32 / base.0 as f32;
     let scale = exposure * ratio;
+    let longest = base.0.max(base.1) as f32;
+    let response = RESPONSE_REFERENCE * longest;
     let reach = |rate: f32| if rate > 0.0 { ratio / rate } else { 0.0 };
     let steady = steady.map(|steady| {
         steady.velocity(
@@ -135,10 +138,7 @@ fn field(
         enc,
         "fl_front",
         Params {
-            values: [
-                [scale, FRONT_REACH * base.0.max(base.1) as f32, 0.0, 0.0],
-                [0.0; 4],
-            ],
+            values: [[scale, FRONT_REACH * longest, 0.0, response], [0.0; 4]],
             modes,
             steady,
             ..Params::new(base)
@@ -153,7 +153,7 @@ fn field(
             ..Grid::new(size)
         },
         values: [
-            [scale, reach(ahead_rate), reach(back_rate), 0.0],
+            [scale, reach(ahead_rate), reach(back_rate), response],
             [current.size.0 as f32 / size.0 as f32, 0.0, 0.0, 0.0],
         ],
         modes,

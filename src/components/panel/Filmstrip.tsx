@@ -7,6 +7,7 @@ import { ImageFile, ImageFlag } from '../../types/library';
 import { SelectedImage } from '../../types/editor';
 import { ThumbnailAspectRatio, GroupingMode } from '../../types/settings';
 import FlagBadges from './library/FlagBadges';
+import { VideoBadge, VideoSkim, useVideoDuration } from './library/VideoOverlays';
 import { Color, COLOR_LABELS } from '../../utils/adjustments';
 import Text from '../ui/Text';
 import { TextColors, TextVariants, TextWeights } from '../../types/typography';
@@ -85,7 +86,8 @@ const FilmstripThumbnail = memo(
 
     const isInitialLoad = useRef(true);
 
-    const { path, tags, is_edited: isEdited, flag } = imageFile;
+    const { path, tags, is_edited: isEdited, flag, is_video: isVideo, is_video_project: isVideoProject } = imageFile;
+    const duration = useVideoDuration(path, isVideo);
 
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
       id: `filmstrip-image-${path}`,
@@ -239,6 +241,18 @@ const FilmstripThumbnail = memo(
           <div className="w-full h-full flex items-center justify-center bg-surface">
             <ImageIcon size={24} className="text-text-secondary animate-pulse" />
           </div>
+        )}
+
+        {isVideo && !imageFile.is_cloud_placeholder && layers.length > 0 && (
+          <VideoSkim path={path} fit={thumbnailAspectRatio === ThumbnailAspectRatio.Cover ? 'cover' : 'contain'} />
+        )}
+
+        {(isVideo || isVideoProject) && layers.length > 0 && (
+          <VideoBadge
+            project={isVideoProject}
+            duration={duration}
+            className="absolute top-1 left-1 z-10 pointer-events-none"
+          />
         )}
 
         <div
