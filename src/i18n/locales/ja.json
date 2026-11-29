@@ -2729,7 +2729,6 @@
       "bold": "太字",
       "color": "色",
       "delete": "キャプションを削除",
-      "downloading": "モデルをダウンロード中… {{percent}}%",
       "editText": "テキストを編集",
       "empty": "キャプションはまだありません。",
       "exportSrt": "SRT を書き出し",

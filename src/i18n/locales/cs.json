@@ -2873,7 +2873,6 @@
       "bold": "Tučné",
       "color": "Barva",
       "delete": "Smazat titulek",
-      "downloading": "Stahování modelu… {{percent}} %",
       "editText": "Upravit text",
       "empty": "Zatím žádné titulky.",
       "exportSrt": "Exportovat SRT",

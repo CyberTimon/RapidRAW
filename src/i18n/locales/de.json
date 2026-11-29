@@ -2729,7 +2729,6 @@
       "bold": "Fett",
       "color": "Farbe",
       "delete": "Untertitel löschen",
-      "downloading": "Modell wird heruntergeladen… {{percent}}%",
       "editText": "Text bearbeiten",
       "empty": "Noch keine Untertitel.",
       "exportSrt": "SRT exportieren",

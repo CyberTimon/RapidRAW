@@ -2801,7 +2801,6 @@
       "bold": "Grassetto",
       "color": "Colore",
       "delete": "Elimina sottotitolo",
-      "downloading": "Download del modello… {{percent}}%",
       "editText": "Modifica testo",
       "empty": "Ancora nessun sottotitolo.",
       "exportSrt": "Esporta SRT",

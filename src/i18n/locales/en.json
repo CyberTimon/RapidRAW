@@ -2729,7 +2729,6 @@
       "bold": "Bold",
       "color": "Color",
       "delete": "Delete Caption",
-      "downloading": "Downloading model… {{percent}}%",
       "editText": "Edit Text",
       "empty": "No captions yet.",
       "exportSrt": "Export SRT",

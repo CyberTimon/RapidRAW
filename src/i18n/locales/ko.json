@@ -2729,7 +2729,6 @@
       "bold": "굵게",
       "color": "색상",
       "delete": "캡션 삭제",
-      "downloading": "모델 다운로드 중… {{percent}}%",
       "editText": "텍스트 편집",
       "empty": "아직 캡션이 없습니다.",
       "exportSrt": "SRT 내보내기",

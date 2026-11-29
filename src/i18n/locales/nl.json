@@ -2729,7 +2729,6 @@
       "bold": "Vet",
       "color": "Kleur",
       "delete": "Ondertitel verwijderen",
-      "downloading": "Model downloaden… {{percent}}%",
       "editText": "Tekst bewerken",
       "empty": "Nog geen ondertitels.",
       "exportSrt": "SRT exporteren",

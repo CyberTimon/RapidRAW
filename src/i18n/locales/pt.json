@@ -2801,7 +2801,6 @@
       "bold": "Negrito",
       "color": "Cor",
       "delete": "Excluir legenda",
-      "downloading": "Baixando modelo… {{percent}}%",
       "editText": "Editar texto",
       "empty": "Nenhuma legenda ainda.",
       "exportSrt": "Exportar SRT",

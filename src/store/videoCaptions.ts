@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { Channel, invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
 import { useShallow } from 'zustand/react/shallow';
 import i18n from 'i18next';
 import { toast } from 'react-toastify';
@@ -29,9 +28,6 @@ import { openedAt } from '../utils/video/nesting';
 import { useUIStore } from './useUIStore';
 import { editProject, getVideo, setPlayhead, setVideo } from './useVideoStore';
 import { VideoTaskHandle, startVideoTask } from './videoJobs';
-
-const SPEECH_MODEL = 'Speech Recognition';
-const MIN_REPORTED_DOWNLOAD = 100_000_000;
 
 interface CaptionJob {
   running: boolean;
@@ -241,13 +237,6 @@ const transcribeProject = async () => {
     task.update({ progress: stage === 'download' ? null : progress });
   };
   setCaptionJob({ running: true, stage: 'transcribe', progress: 0 });
-  const unlisten = await listen<{ name: string; current: number; total: number }>(
-    'ai-model-download-progress',
-    ({ payload }) => {
-      if (payload.name === SPEECH_MODEL && payload.total >= MIN_REPORTED_DOWNLOAD)
-        report({ stage: 'download', progress: payload.current / payload.total });
-    },
-  );
   const onProgress = new Channel<number>();
   onProgress.onmessage = (progress) => report({ stage: 'transcribe', progress });
   try {
@@ -278,7 +267,6 @@ const transcribeProject = async () => {
     task.finish('failed', String(err));
     showError('video.captions.failed', err, { retry: generateCaptions });
   } finally {
-    unlisten();
     if (isCurrent()) {
       activeTask = null;
       setCaptionJob({ running: false, stage: 'transcribe', progress: 0 });

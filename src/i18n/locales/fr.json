@@ -2801,7 +2801,6 @@
       "bold": "Gras",
       "color": "Couleur",
       "delete": "Supprimer le sous-titre",
-      "downloading": "Téléchargement du modèle… {{percent}} %",
       "editText": "Modifier le texte",
       "empty": "Aucun sous-titre pour le moment.",
       "exportSrt": "Exporter en SRT",

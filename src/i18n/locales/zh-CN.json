@@ -2729,7 +2729,6 @@
       "bold": "粗体",
       "color": "颜色",
       "delete": "删除字幕",
-      "downloading": "正在下载模型… {{percent}}%",
       "editText": "编辑文本",
       "empty": "尚无字幕。",
       "exportSrt": "导出 SRT",

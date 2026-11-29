@@ -18,6 +18,11 @@ import { Caption, CaptionLength, CaptionStyle } from '../../types/video';
 import { useContextMenu } from '../../context/ContextMenuContext';
 import { getVideo, setPlayhead, useProjectFps, useVideoStore } from '../../store/useVideoStore';
 import {
+  selectAiModelDownloadProgress,
+  selectAiModelDownloadStatus,
+  useProcessStore,
+} from '../../store/useProcessStore';
+import {
   CaptionPick,
   cancelTranscription,
   captionOptionsOf,
@@ -258,6 +263,8 @@ function SpeechSection() {
     };
   }, [job.running]);
   const percent = Math.round(job.progress * 100);
+  const downloadStatus = useProcessStore(selectAiModelDownloadStatus);
+  const downloadProgress = useProcessStore(selectAiModelDownloadProgress);
   const lengthOptions: Array<SegmentedOption<CaptionLength>> = LENGTHS.map((id) => ({
     id,
     label: t(`video.captions.length.${id}`),
@@ -276,10 +283,10 @@ function SpeechSection() {
             <JobProgress
               label={
                 job.stage === 'download'
-                  ? t('video.captions.downloading', { percent })
+                  ? `${t('editor.masks.settings.aiModelDownloading')}${downloadStatus ?? ''}`
                   : t('video.captions.transcribing', { percent })
               }
-              progress={job.progress}
+              progress={job.stage === 'download' ? downloadProgress : job.progress}
               onCancel={cancelTranscription}
             />
           </div>

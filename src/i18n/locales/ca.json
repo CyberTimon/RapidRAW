@@ -2801,7 +2801,6 @@
       "bold": "Negreta",
       "color": "Color",
       "delete": "Eliminar subtítol",
-      "downloading": "S'està baixant el model… {{percent}}%",
       "editText": "Editar el text",
       "empty": "Encara no hi ha subtítols.",
       "exportSrt": "Exportar SRT",

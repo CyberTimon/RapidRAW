@@ -2729,7 +2729,6 @@
       "bold": "Fet",
       "color": "Färg",
       "delete": "Radera undertext",
-      "downloading": "Hämtar modell… {{percent}} %",
       "editText": "Redigera text",
       "empty": "Inga undertexter ännu.",
       "exportSrt": "Exportera SRT",

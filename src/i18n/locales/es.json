@@ -2801,7 +2801,6 @@
       "bold": "Negrita",
       "color": "Color",
       "delete": "Eliminar subtítulo",
-      "downloading": "Descargando modelo… {{percent}}%",
       "editText": "Editar texto",
       "empty": "Aún no hay subtítulos.",
       "exportSrt": "Exportar SRT",

@@ -2873,7 +2873,6 @@
       "bold": "Pogrubienie",
       "color": "Kolor",
       "delete": "Usuń napis",
-      "downloading": "Pobieranie modelu… {{percent}}%",
       "editText": "Edytuj tekst",
       "empty": "Brak napisów.",
       "exportSrt": "Eksportuj SRT",
