@@ -2665,6 +2665,7 @@
       "importFailed": "Det gick inte att importera LUT:ar",
       "intensity": "Intensitet",
       "label": "LUT",
+      "cameraLut": "Konverterar loggmaterial. Välj den under ”Kamera-Log”.",
       "removeLut": "Ta bort LUT",
       "select": "Välj",
       "selectLutFile": "Välj en LUT-fil",
@@ -3061,6 +3062,8 @@
       "matteNoSource": "Inget på spåret ovanför.",
       "frameInterpolation": "Bildruteinterpolering",
       "cameraLogDetected": "{{name}} (identifierad)",
+      "mixed": "Blandat",
+      "detachMuted": "Slå på ljudet i klippet för att koppla loss ljudet.",
       "cornerPin": "Hörnfästning",
       "views": {
         "video": "Video",

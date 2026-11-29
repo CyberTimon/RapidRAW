@@ -2809,6 +2809,7 @@
       "importFailed": "Import LUT se nezdařil",
       "intensity": "Intenzita",
       "label": "LUT",
+      "cameraLut": "Převádí záznam v logu. Vyberte ji v sekci „Log kamery“.",
       "removeLut": "Odebrat LUT",
       "select": "Vybrat",
       "selectLutFile": "Vyberte soubor LUT",
@@ -3221,6 +3222,8 @@
       "matteNoSource": "Na stopě nad ním nic není.",
       "frameInterpolation": "Interpolace snímků",
       "cameraLogDetected": "{{name}} (rozpoznáno)",
+      "mixed": "Různé",
+      "detachMuted": "Pro oddělení zvuku nejprve zrušte ztlumení klipu.",
       "cornerPin": "Připnutí rohů",
       "views": {
         "video": "Video",

@@ -34,6 +34,7 @@ use crate::render::hdr::Headroom;
 use crate::render::image_processing::downscale_f32_image;
 use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::render::source::{Frame, SourceTransform};
+use crate::video::camera_log::camera_input;
 use crate::video::compose::{self, BlendMode, Coverage, LayerPass, Placement, TextEdge};
 use crate::video::geometry::{
     ClipGeometry, ClipSpace, FollowView, FrameGeometry, Framing, IDENTITY, affine, cell_crop,
@@ -1546,7 +1547,11 @@ impl Engine {
         let decode_path = reversed
             .clone()
             .unwrap_or_else(|| proxy::decode_path(&self.app, &source, frame.use_proxies));
-        let info = ffmpeg::probe(&decode_path)?.with_log(media.log);
+        let info = ffmpeg::probe(&decode_path)?.with_camera(camera_input(
+            &self.app,
+            media.log,
+            media.lut.as_deref(),
+        ));
         let timing = self.source_timing(project, clip, basis.local, basis.local_frame);
         let start = if clip.freeze {
             seconds(clip.source_in)
@@ -2288,6 +2293,7 @@ impl Engine {
             &clip.id,
             source_key,
             media.log,
+            &media.lut,
             look.as_ref().map(|look| look.hash),
             look.as_ref()
                 .filter(|look| look::is_animated(&look.json) || has_grain(&look.json))

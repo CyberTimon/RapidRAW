@@ -2665,6 +2665,7 @@
       "importFailed": "导入 LUT 失败",
       "intensity": "强度",
       "label": "LUT",
+      "cameraLut": "用于转换 Log 素材。请在“相机 Log”中选择。",
       "removeLut": "移除 LUT",
       "select": "选择",
       "selectLutFile": "选择 LUT 文件",
@@ -3061,6 +3062,8 @@
       "matteNoSource": "上方轨道上没有内容。",
       "frameInterpolation": "帧插值",
       "cameraLogDetected": "{{name}}（已检测）",
+      "mixed": "混合",
+      "detachMuted": "取消剪辑静音后才能分离音频。",
       "cornerPin": "边角定位",
       "views": {
         "video": "视频",

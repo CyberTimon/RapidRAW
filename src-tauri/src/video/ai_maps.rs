@@ -582,6 +582,7 @@ pub async fn video_depth_preview(
     path: String,
     time: f64,
     log: Option<CameraLog>,
+    lut: Option<String>,
     deflicker: Option<bool>,
     js_adjustments: Value,
     map_key: Option<String>,
@@ -606,7 +607,7 @@ pub async fn video_depth_preview(
             Some(frame) => frame.image,
             None => {
                 let source = parse_virtual_path(&path).0;
-                let info = shown_info(&source, log, deflicker)?;
+                let info = shown_info(&app_handle, &source, log, lut.as_deref(), deflicker)?;
                 let size = even_fit((info.width, info.height), SCOPE_LONGEST, 2);
                 frames::decode_frame(&source, &info, time, Some(size))?
             }

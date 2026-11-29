@@ -46,6 +46,7 @@ export interface MediaRef {
   path: string;
   kind: MediaKind;
   log?: CameraLog | null;
+  lut?: string | null;
   name?: string;
   timelapse?: TimelapseSource;
   range?: TimeRange;

@@ -114,12 +114,18 @@ function VolumeSection({ item, canDetach }: { item: Audible; canDetach: boolean 
         </>
       )}
       {canDetach && (
-        <ActionButton
-          icon={Unlink}
-          label={t('video.inspector.detachAudio')}
-          disabled={item.muted}
-          onClick={() => editProject((project) => detachAudio(project, item.id))}
-        />
+        <div
+          className={item.muted ? 'cursor-not-allowed' : undefined}
+          data-tooltip={item.muted ? t('video.inspector.detachMuted') : undefined}
+        >
+          <ActionButton
+            icon={Unlink}
+            label={t('video.inspector.detachAudio')}
+            disabled={item.muted}
+            className="disabled:pointer-events-none"
+            onClick={() => editProject((project) => detachAudio(project, item.id))}
+          />
+        </div>
       )}
     </InspectorSection>
   );

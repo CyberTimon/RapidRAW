@@ -2665,6 +2665,7 @@
       "importFailed": "LUTs konnten nicht importiert werden",
       "intensity": "Intensität",
       "label": "LUT",
+      "cameraLut": "Wandelt Log-Material um. Unter „Kamera-Log“ auswählen.",
       "removeLut": "LUT entfernen",
       "select": "Auswählen",
       "selectLutFile": "Eine LUT-Datei auswählen",
@@ -3061,6 +3062,8 @@
       "matteNoSource": "Nichts auf der Spur darüber.",
       "frameInterpolation": "Frame-Interpolation",
       "cameraLogDetected": "{{name}} (erkannt)",
+      "mixed": "Gemischt",
+      "detachMuted": "Schalte den Ton des Clips ein, um das Audio zu trennen.",
       "cornerPin": "Eckpunkte",
       "views": {
         "video": "Video",

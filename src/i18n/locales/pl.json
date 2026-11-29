@@ -2809,6 +2809,7 @@
       "importFailed": "Nie udało się zaimportować LUT",
       "intensity": "Intensywność",
       "label": "LUT",
+      "cameraLut": "Konwertuje materiał log. Wybierz ją w sekcji „Log kamery”.",
       "removeLut": "Usuń LUT",
       "select": "Wybierz",
       "selectLutFile": "Wybierz plik LUT",
@@ -3221,6 +3222,8 @@
       "matteNoSource": "Na ścieżce powyżej nic nie ma.",
       "frameInterpolation": "Interpolacja klatek",
       "cameraLogDetected": "{{name}} (wykryto)",
+      "mixed": "Różne",
+      "detachMuted": "Wyłącz wyciszenie klipu, aby odłączyć dźwięk.",
       "cornerPin": "Przypięcie narożników",
       "views": {
         "video": "Wideo",

@@ -2737,6 +2737,7 @@
       "importFailed": "Impossibile importare le LUT",
       "intensity": "Intensità",
       "label": "LUT",
+      "cameraLut": "Converte il girato log. Selezionalo in «Log della fotocamera».",
       "removeLut": "Rimuovi LUT",
       "select": "Seleziona",
       "selectLutFile": "Seleziona un file LUT",
@@ -3141,6 +3142,8 @@
       "matteNoSource": "Niente sulla traccia superiore.",
       "frameInterpolation": "Interpolazione fotogrammi",
       "cameraLogDetected": "{{name}} (rilevato)",
+      "mixed": "Misto",
+      "detachMuted": "Riattiva l'audio della clip per separarlo.",
       "cornerPin": "Ancoraggio angoli",
       "views": {
         "video": "Video",

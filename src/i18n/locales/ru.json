@@ -2809,6 +2809,7 @@
       "importFailed": "Не удалось импортировать LUT",
       "intensity": "Интенсивность",
       "label": "LUT",
+      "cameraLut": "Преобразует log-материал. Выберите её в разделе «Log камеры».",
       "removeLut": "Удалить LUT",
       "select": "Выбрать",
       "selectLutFile": "Выберите файл таблицы цветов LUT",
@@ -3221,6 +3222,8 @@
       "matteNoSource": "На дорожке выше ничего нет.",
       "frameInterpolation": "Интерполяция кадров",
       "cameraLogDetected": "{{name}} (определено)",
+      "mixed": "Разные",
+      "detachMuted": "Включите звук клипа, чтобы отделить аудио.",
       "cornerPin": "Закрепление углов",
       "views": {
         "video": "Видео",

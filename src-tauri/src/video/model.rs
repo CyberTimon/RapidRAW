@@ -72,6 +72,8 @@ pub struct MediaRef {
     #[serde(default)]
     pub log: Option<CameraLog>,
     #[serde(default)]
+    pub lut: Option<String>,
+    #[serde(default)]
     pub timelapse: Option<crate::video::timelapse::TimelapseSource>,
 }
 

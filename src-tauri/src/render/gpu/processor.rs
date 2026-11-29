@@ -266,7 +266,6 @@ pub struct GpuProcessor {
     motion_cache: std::sync::Mutex<Vec<(u64, Arc<MotionBlurred>)>>,
     pixelate_cache: std::sync::Mutex<Vec<(u64, Arc<GpuImageEntry>)>>,
     motion_grain: std::sync::Mutex<Vec<(u64, f32)>>,
-    lut_cache: std::sync::Mutex<Option<LutCache>>,
     ping_pong_view: wgpu::TextureView,
     sharpness_blur_view: wgpu::TextureView,
     blur_source: std::sync::Mutex<Option<(u64, BlurParams)>>,
@@ -469,12 +468,6 @@ struct MaskCache {
     view: wgpu::TextureView,
 }
 
-struct LutCache {
-    lut: Arc<Lut>,
-    view: wgpu::TextureView,
-    sampler: wgpu::Sampler,
-}
-
 pub struct MotionBlurred {
     pub entry: GpuImageEntry,
     pub mask_view: Option<wgpu::TextureView>,
@@ -580,7 +573,6 @@ impl GpuProcessor {
             motion_cache: std::sync::Mutex::new(Vec::new()),
             pixelate_cache: std::sync::Mutex::new(Vec::new()),
             motion_grain: std::sync::Mutex::new(Vec::new()),
-            lut_cache: std::sync::Mutex::new(None),
             ping_pong_view,
             sharpness_blur_view,
             blur_source: std::sync::Mutex::new(None),
@@ -1346,60 +1338,6 @@ impl GpuProcessor {
         Ok(Some(entry))
     }
 
-    fn lut_view(&self, lut: &Arc<Lut>) -> (wgpu::TextureView, wgpu::Sampler) {
-        let mut cache = self.lut_cache.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(c) = cache.as_ref()
-            && Arc::ptr_eq(&c.lut, lut)
-        {
-            return (c.view.clone(), c.sampler.clone());
-        }
-
-        let device = &self.context.device;
-        let queue = &self.context.queue;
-        let size = lut.size;
-        let mut rgba_lut_data_f16 = Vec::with_capacity(lut.data.len() / 3 * 4);
-        for chunk in lut.data.as_chunks::<3>().0 {
-            rgba_lut_data_f16.push(f16::from_f32(chunk[0]));
-            rgba_lut_data_f16.push(f16::from_f32(chunk[1]));
-            rgba_lut_data_f16.push(f16::from_f32(chunk[2]));
-            rgba_lut_data_f16.push(f16::ONE);
-        }
-        let lut_texture = device.create_texture_with_data(
-            queue,
-            &wgpu::TextureDescriptor {
-                label: Some("LUT 3D Texture"),
-                size: wgpu::Extent3d {
-                    width: size,
-                    height: size,
-                    depth_or_array_layers: size,
-                },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D3,
-                format: wgpu::TextureFormat::Rgba16Float,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-                view_formats: &[],
-            },
-            TextureDataOrder::MipMajor,
-            bytemuck::cast_slice(&rgba_lut_data_f16),
-        );
-        let view = lut_texture.create_view(&Default::default());
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            address_mode_u: wgpu::AddressMode::ClampToEdge,
-            address_mode_v: wgpu::AddressMode::ClampToEdge,
-            address_mode_w: wgpu::AddressMode::ClampToEdge,
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
-            ..Default::default()
-        });
-        *cache = Some(LutCache {
-            lut: Arc::clone(lut),
-            view: view.clone(),
-            sampler: sampler.clone(),
-        });
-        (view, sampler)
-    }
-
     fn main_pipeline_for(
         &self,
         precision: RenderOutputPrecision,
@@ -1717,12 +1655,9 @@ impl GpuProcessor {
         });
         let out_width = bounds.width;
         let out_height = bounds.height;
-        let (lut_texture_view, lut_sampler) = match &request.lut {
-            Some(lut) => self.lut_view(lut),
-            None => (
-                self.pipelines.dummy_lut_view.clone(),
-                self.pipelines.dummy_lut_sampler.clone(),
-            ),
+        let lut_texture_view = match &request.lut {
+            Some(lut) => crate::render::gpu::compute::lut_view(&self.context, lut),
+            None => self.pipelines.dummy_lut_view.clone(),
         };
 
         let adjustments = request.adjustments;
@@ -1930,7 +1865,7 @@ impl GpuProcessor {
                 });
                 bind_group_entries.push(wgpu::BindGroupEntry {
                     binding: 4 + MAX_MASK_BINDINGS,
-                    resource: wgpu::BindingResource::Sampler(&lut_sampler),
+                    resource: wgpu::BindingResource::Sampler(&self.pipelines.lut_sampler),
                 });
 
                 bind_group_entries.push(wgpu::BindGroupEntry {

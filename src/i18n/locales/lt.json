@@ -2809,6 +2809,7 @@
       "importFailed": "Nepavyko importuoti LUT",
       "intensity": "Intensyvumas",
       "label": "LUT",
+      "cameraLut": "Konvertuoja log medžiagą. Pasirinkite ją skiltyje „Kameros Log“.",
       "removeLut": "Pašalinti LUT",
       "select": "Pasirinkti",
       "selectLutFile": "Pasirinkite LUT failą",
@@ -3221,6 +3222,8 @@
       "matteNoSource": "Takelyje virš jo nieko nėra.",
       "frameInterpolation": "Kadrų interpoliacija",
       "cameraLogDetected": "{{name}} (aptikta)",
+      "mixed": "Įvairūs",
+      "detachMuted": "Įjunkite klipo garsą, kad galėtumėte atskirti garsą.",
       "cornerPin": "Kampų prisegimas",
       "views": {
         "video": "Vaizdas",

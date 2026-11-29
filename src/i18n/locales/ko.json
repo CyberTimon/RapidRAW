@@ -2665,6 +2665,7 @@
       "importFailed": "LUT 가져오기 실패",
       "intensity": "강도",
       "label": "LUT",
+      "cameraLut": "Log 영상을 변환합니다. \"카메라 Log\"에서 선택하세요.",
       "removeLut": "LUT 제거",
       "select": "선택",
       "selectLutFile": "LUT 파일 선택",
@@ -3061,6 +3062,8 @@
       "matteNoSource": "위 트랙에 아무것도 없습니다.",
       "frameInterpolation": "프레임 보간",
       "cameraLogDetected": "{{name}} (감지됨)",
+      "mixed": "혼합",
+      "detachMuted": "오디오를 분리하려면 클립의 음소거를 해제하세요.",
       "cornerPin": "코너 핀",
       "views": {
         "video": "비디오",

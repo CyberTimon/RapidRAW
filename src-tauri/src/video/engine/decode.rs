@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use crate::render::gpu::compute::Slot;
 use crate::render::gpu::context::shared_gpu_context;
-use crate::video::camera_log::CameraLog;
+use crate::video::camera_log::CameraInput;
 use crate::video::ffmpeg::MediaInfo;
 use crate::video::frames::{FrameRange, FrameReader, PendingFrame};
 use crate::video::gpu::PlaneUploads;
@@ -248,7 +248,7 @@ pub struct FrameStream {
     size: (u32, u32),
     speed_bits: u64,
     fps_bits: u64,
-    log: Option<CameraLog>,
+    camera: Option<CameraInput>,
     deflicker: Option<Deflicker>,
     preview: bool,
     origin: f64,
@@ -371,7 +371,7 @@ impl FrameStream {
             size: request.size,
             speed_bits: request.speed.to_bits(),
             fps_bits: request.fps.to_bits(),
-            log: request.info.color.log,
+            camera: request.info.color.camera.clone(),
             deflicker: request.info.deflicker.clone(),
             preview: request.preview,
             origin: anchor,
@@ -427,7 +427,7 @@ impl FrameStream {
             && self.size == request.size
             && self.speed_bits == request.speed.to_bits()
             && self.fps_bits == request.fps.to_bits()
-            && self.log == request.info.color.log
+            && self.camera == request.info.color.camera
             && self.deflicker == request.info.deflicker
             && self.preview == request.preview
             && FramePlan::same(self.plan.as_ref(), request.plan.as_ref());

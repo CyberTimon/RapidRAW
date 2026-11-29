@@ -2737,6 +2737,7 @@
       "importFailed": "Error en importar LUTs",
       "intensity": "Intensitat",
       "label": "LUT",
+      "cameraLut": "Converteix imatges log. Tria-la a «Log de càmera».",
       "removeLut": "Eliminar LUT",
       "select": "Seleccionar",
       "selectLutFile": "Seleccionar un fitxer LUT",
@@ -3141,6 +3142,8 @@
       "matteNoSource": "No hi ha res a la pista superior.",
       "frameInterpolation": "Interpolació de fotogrames",
       "cameraLogDetected": "{{name}} (detectat)",
+      "mixed": "Mixt",
+      "detachMuted": "Activa el so del clip per separar-ne l'àudio.",
       "cornerPin": "Fixar cantonades",
       "views": {
         "video": "Vídeo",

@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use crate::decode::hdr_source::{HLG_PEAK_NITS, HdrTransfer};
 use crate::render::hdr::REFERENCE_WHITE_NITS;
-use crate::video::camera_log::{self, CameraLog};
+use crate::video::camera_log::{self, CameraInput, CameraLog};
 use crate::video::libav;
 use crate::video::libav::encode::ColorTags;
 use crate::video::libav::probe::Orientation;
@@ -28,12 +28,12 @@ pub fn atempo_filters(speed: f64) -> Vec<String> {
     filters
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct VideoColor {
     pub matrix: Option<&'static str>,
     pub primaries: Option<zenavif::ColorPrimaries>,
     pub transfer: Option<HdrTransfer>,
-    pub log: Option<CameraLog>,
+    pub camera: Option<CameraInput>,
     pub layout: PixelLayout,
     pub full_range: bool,
     pub chroma_left: bool,
@@ -267,15 +267,16 @@ impl MediaInfo {
         }
     }
 
-    pub fn with_log(&self, log: Option<CameraLog>) -> Self {
+    pub fn with_camera(&self, camera: Option<CameraInput>) -> Self {
         let mut info = self.clone();
-        info.color.log = log;
+        info.color.camera = camera;
         info
     }
 
     pub fn source_peak(&self) -> f32 {
-        match self.color.log {
-            Some(log) => log.source_peak(),
+        match &self.color.camera {
+            Some(CameraInput::Log(log)) => log.source_peak(),
+            Some(CameraInput::Lut(_)) => 1.0,
             None if self.hdr => HLG_PEAK_NITS / REFERENCE_WHITE_NITS,
             None => 1.0,
         }
@@ -382,7 +383,7 @@ fn color(stream: &Value, height: u32) -> VideoColor {
         matrix: if layout.rgb { Some("bt709") } else { matrix },
         primaries,
         transfer,
-        log: None,
+        camera: None,
         layout,
         full_range: layout.rgb || pix_fmt.starts_with("yuvj") || text("color_range") == "pc",
         chroma_left: !matches!(location, "center" | "top" | "bottom"),

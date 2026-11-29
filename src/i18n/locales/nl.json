@@ -2665,6 +2665,7 @@
       "importFailed": "LUT's importeren mislukt",
       "intensity": "Intensiteit",
       "label": "LUT",
+      "cameraLut": "Zet log-beelden om. Kies hem onder ‘Camera-log’.",
       "removeLut": "LUT verwijderen",
       "select": "Selecteren",
       "selectLutFile": "Selecteer een LUT-bestand",
@@ -3061,6 +3062,8 @@
       "matteNoSource": "Niets op de track erboven.",
       "frameInterpolation": "Frame-interpolatie",
       "cameraLogDetected": "{{name}} (gedetecteerd)",
+      "mixed": "Gemengd",
+      "detachMuted": "Hef het dempen van de clip op om de audio los te koppelen.",
       "cornerPin": "Hoekpunten",
       "views": {
         "video": "Video",

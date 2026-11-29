@@ -19,7 +19,7 @@ use crate::render::gpu::context::get_or_init_gpu_context;
 use crate::render::gpu::processor::RenderOutputPrecision;
 use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::video::blocking;
-use crate::video::camera_log::CameraLog;
+use crate::video::camera_log::{CameraLog, camera_input};
 use crate::video::compose::{Packing, pack, upload_rgba8};
 use crate::video::engine::look::{FrameView, Look, LookTarget, MaskCache, render_look};
 use crate::video::engine::shutter::StillShutter;
@@ -75,13 +75,15 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
 }
 
 pub fn shown_info(
+    app: &AppHandle,
     source: &Path,
     log: Option<CameraLog>,
+    lut: Option<&str>,
     deflicker: Option<bool>,
 ) -> Result<MediaInfo, String> {
     Ok(MediaInfo {
         deflicker: crate::video::timelapse::deflicker(source, deflicker.unwrap_or_default(), false),
-        ..ffmpeg::probe(source)?.with_log(log)
+        ..ffmpeg::probe(source)?.with_camera(camera_input(app, log, lut))
     })
 }
 
@@ -90,6 +92,7 @@ pub async fn video_seek(
     path: String,
     time: f64,
     log: Option<CameraLog>,
+    lut: Option<String>,
     deflicker: Option<bool>,
     shutter: Option<StillShutter>,
     app_handle: AppHandle,
@@ -99,7 +102,7 @@ pub async fn video_seek(
     let app = app_handle.clone();
     let image = blocking(move || {
         let source = source_path(&seek_path);
-        let info = shown_info(&source, log, deflicker)?;
+        let info = shown_info(&app, &source, log, lut.as_deref(), deflicker)?;
         crate::decode::as_shot::record_source_peak(&seek_path, info.source_peak());
         let blurred = match &shutter {
             Some(shutter) => {

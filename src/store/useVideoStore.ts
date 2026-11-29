@@ -84,6 +84,7 @@ import { computeSortedLibrary } from '../hooks/useSortedLibrary';
 import { useProcessStore } from './useProcessStore';
 import { useSettingsStore } from './useSettingsStore';
 import { useUIStore } from './useUIStore';
+import { useLutStore } from './useLutStore';
 import { continueAfterSeek, isResumingAfterSeek, pause, prepareAtPlayhead } from './videoPlayback';
 import { prepareTimelapses } from './videoTimelapse';
 import { cancelTranscription } from './videoCaptions';
@@ -126,6 +127,7 @@ interface VideoState {
   recordKeyframes: boolean;
   recordFrom: Ticks | null;
   loop: boolean;
+  installedFrame: number;
   recentProjects: Array<RecentProject>;
   setVideo: (updater: Partial<VideoState> | ((state: VideoState) => Partial<VideoState>)) => void;
 }
@@ -148,6 +150,7 @@ export const useVideoStore = create<VideoState>((set) => ({
   recordKeyframes: false,
   recordFrom: null,
   loop: true,
+  installedFrame: 0,
   recentProjects: [],
   setVideo: (updater) => set((state) => (typeof updater === 'function' ? updater(state) : updater)),
 }));
@@ -585,6 +588,7 @@ const installFrame = async (
       path,
       time: ticksToSeconds(sourceTime),
       log: media.log ?? null,
+      lut: media.lut ?? null,
       deflicker: media.timelapse?.deflicker ?? false,
       shutter,
     });
@@ -671,6 +675,8 @@ const editorLoaded = (path: string) =>
     });
   });
 
+const showsPreviews = () => showsPresets(useUIStore.getState()) || useLutStore.getState().browsing;
+
 const syncEditorToPlayhead = async () => {
   const { project, playhead, isPlaying, selection, session } = getVideo();
   if (!project || !session || (isPlaying && !isProgramView())) return;
@@ -708,10 +714,11 @@ const syncEditorToPlayhead = async () => {
   }
   const editor = useEditorStore.getState();
   const time = editorTimeOf(project, clip, playhead);
+  const sourceTime = frameSourceTime(clip, time, project.settings.fps, info.fps);
   const itemId = target?.id ?? null;
-  const frameKey = `${media.path}#${itemId}`;
+  const frameKey = `${media.path}#${itemId}@${sourceTime}|${media.log ?? ''}|${media.lut ?? ''}`;
   const programView = isProgramView();
-  if (programView && (installedTarget === frameKey || !showsPresets(useUIStore.getState()))) {
+  if (programView && (isPlaying || installedTarget === frameKey || !showsPreviews())) {
     showInEditor(media.path, info, lookAt(project, clip, time), itemId);
     syncEditorLook();
     void requestProgramFrame();
@@ -728,15 +735,11 @@ const syncEditorToPlayhead = async () => {
   const current = useEditorStore.getState();
   const shown =
     current.selectedImage?.path === media.path && getVideo().editorItemId === itemId ? current.adjustments : look;
-  const loaded = await installFrame(
-    media,
-    info,
-    frameSourceTime(clip, time, project.settings.fps, info.fps),
-    stillShutter(shown, clip, time, project.settings.fps),
-  );
+  const loaded = await installFrame(media, info, sourceTime, stillShutter(shown, clip, time, project.settings.fps));
   if (stale()) return;
   installedTarget = frameKey;
   showInEditor(media.path, info, look, itemId, loaded);
+  if (loaded) setVideo((state) => ({ installedFrame: state.installedFrame + 1 }));
   syncEditorLook();
   if (programView) void requestProgramFrame();
 };
@@ -1684,11 +1687,14 @@ const syncViewMode = () => {
 useUIStore.subscribe(syncViewMode);
 useVideoStore.subscribe(syncViewMode);
 
-let presetsShown = false;
+let previewsShown = false;
 
-useUIStore.subscribe((state) => {
-  const shown = showsPresets(state);
-  if (shown === presetsShown) return;
-  presetsShown = shown;
+const followPreviews = () => {
+  const shown = showsPreviews();
+  if (shown === previewsShown) return;
+  previewsShown = shown;
   if (shown && isProjectSession()) void focusPlayhead();
-});
+};
+
+useUIStore.subscribe(followPreviews);
+useLutStore.subscribe(followPreviews);

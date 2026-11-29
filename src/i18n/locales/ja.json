@@ -2665,6 +2665,7 @@
       "importFailed": "LUTのインポートに失敗しました",
       "intensity": "適用度",
       "label": "LUT",
+      "cameraLut": "Log 素材を変換します。「カメラ Log」で選択してください。",
       "removeLut": "LUTを削除",
       "select": "選択",
       "selectLutFile": "LUTファイルを選択",
@@ -3061,6 +3062,8 @@
       "matteNoSource": "上のトラックに何もありません。",
       "frameInterpolation": "フレーム補間",
       "cameraLogDetected": "{{name}} (検出)",
+      "mixed": "混在",
+      "detachMuted": "オーディオを分離するには、クリップのミュートを解除してください。",
       "cornerPin": "コーナーピン",
       "views": {
         "video": "ビデオ",

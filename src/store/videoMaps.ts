@@ -207,6 +207,7 @@ export interface VideoFrame {
   path: string;
   time: number | null;
   log: CameraLog | null;
+  lut: string | null;
   deflicker: boolean;
 }
 
@@ -219,6 +220,7 @@ export const useVideoFrame = () =>
           path: target.path,
           time: state.isPlaying ? null : shownSeconds(state, target),
           log: target.media?.log ?? null,
+          lut: target.media?.lut ?? null,
           deflicker: !!target.media?.timelapse?.deflicker,
         }
       );

@@ -2665,6 +2665,7 @@
       "importFailed": "Failed to import LUTs",
       "intensity": "Intensity",
       "label": "LUT",
+      "cameraLut": "Converts log footage. Choose it under Camera Log.",
       "removeLut": "Remove LUT",
       "select": "Select",
       "selectLutFile": "Select a LUT file",
@@ -3061,6 +3062,8 @@
       "matteNoSource": "Nothing on the track above.",
       "frameInterpolation": "Frame Interpolation",
       "cameraLogDetected": "{{name}} (Detected)",
+      "mixed": "Mixed",
+      "detachMuted": "Unmute the clip to detach its audio.",
       "cornerPin": "Corner Pin",
       "views": {
         "video": "Video",

@@ -2809,6 +2809,7 @@
       "importFailed": "Не вдалося імпортувати LUT",
       "intensity": "Інтенсивність",
       "label": "LUT",
+      "cameraLut": "Перетворює log-матеріал. Виберіть її в розділі «Log камери».",
       "removeLut": "Видалити LUT",
       "select": "Вибрати",
       "selectLutFile": "Виберіть файл LUT",
@@ -3221,6 +3222,8 @@
       "matteNoSource": "На доріжці вище нічого немає.",
       "frameInterpolation": "Інтерполяція кадрів",
       "cameraLogDetected": "{{name}} (визначено)",
+      "mixed": "Різні",
+      "detachMuted": "Увімкніть звук кліпу, щоб від'єднати аудіо.",
       "cornerPin": "Закріплення кутів",
       "views": {
         "video": "Відео",

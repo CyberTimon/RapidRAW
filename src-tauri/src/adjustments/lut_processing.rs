@@ -48,7 +48,7 @@ impl Lut {
         [self.data[i], self.data[i + 1], self.data[i + 2]]
     }
 
-    fn sample_tetrahedral(&self, rgb: [f32; 3]) -> [f32; 3] {
+    pub fn sample_tetrahedral(&self, rgb: [f32; 3]) -> [f32; 3] {
         let max = (self.size - 1) as f32;
         let mut base = [0usize; 3];
         let mut next = [0usize; 3];
@@ -187,6 +187,12 @@ impl LutCache {
             if let Some((evicted, _)) = self.entries.remove(&oldest) {
                 self.bytes -= evicted.byte_size();
             }
+        }
+    }
+
+    fn remove(&mut self, path: &str) {
+        if let Some((lut, _)) = self.entries.remove(path) {
+            self.bytes -= lut.byte_size();
         }
     }
 
@@ -831,6 +837,13 @@ pub fn remove_lut(app_handle: AppHandle, path: String) -> Result<Vec<LutEntry>, 
         std::fs::remove_file(&target_path).map_err(|e| e.to_string())?;
     } else {
         return Err("LUT file not found".to_string());
+    }
+    let state = app_handle.state::<AppState>();
+    for cache in [&state.lut_cache, &state.swatch_lut_cache] {
+        cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&path);
     }
 
     list_luts(app_handle)

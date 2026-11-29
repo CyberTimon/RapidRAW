@@ -9,6 +9,7 @@ use crate::decode::image_loader::container_image_to_working;
 use crate::render::color_space::srgb_transfer;
 use crate::render::gpu::compute::{Slot, upload_image};
 use crate::render::gpu::context::{GpuContext, shared_gpu_context};
+use crate::video::camera_log::CameraInput;
 use crate::video::ffmpeg::{MediaInfo, VideoColor};
 use crate::video::gpu::{self, PlaneUploads};
 use crate::video::libav::probe::Orientation;
@@ -148,7 +149,7 @@ impl FrameReader {
         if !info.has_video {
             return Err(format!("'{}' has no video stream", path.display()));
         }
-        let color = info.color;
+        let color = info.color.clone();
         let device_format = color
             .layout
             .interleaved_format()
@@ -317,7 +318,7 @@ impl FrameReader {
             } else {
                 self.color.layout
             },
-            ..self.color
+            ..self.color.clone()
         }
     }
 
@@ -382,21 +383,33 @@ impl FrameReader {
     fn cpu_frame(&self, color: &VideoColor) -> Option<DynamicImage> {
         let samples = gpu::planes_to_rgb(color, self.size, &self.buffer);
         let mut rgb = Rgb32FImage::from_raw(self.size.0, self.size.1, samples)?;
-        let Some(log) = color.log else {
-            return Some(container_image_to_working(
-                rgb,
-                ContainerColor::Cicp {
-                    primaries: color.primaries.unwrap_or(zenavif::ColorPrimaries::BT709),
-                    transfer: color.transfer,
-                },
-            ));
+        let (primaries, transfer) = match &color.camera {
+            Some(CameraInput::Log(log)) => {
+                let decode = log.decoder(color.layout.bits, color.full_range);
+                let transfer = srgb_transfer();
+                rgb.as_chunks_mut::<3>().0.par_iter_mut().for_each(|pixel| {
+                    *pixel = decode(*pixel).map(|c| transfer.encode(c.max(0.0)));
+                });
+                return Some(DynamicImage::ImageRgb32F(rgb));
+            }
+            Some(CameraInput::Lut(lut)) => {
+                rgb.as_chunks_mut::<3>().0.par_iter_mut().for_each(|pixel| {
+                    *pixel = lut.sample_tetrahedral(*pixel).map(|c| c.clamp(0.0, 1.0));
+                });
+                (zenavif::ColorPrimaries::BT709, None)
+            }
+            None => (
+                color.primaries.unwrap_or(zenavif::ColorPrimaries::BT709),
+                color.transfer,
+            ),
         };
-        let decode = log.decoder(color.layout.bits, color.full_range);
-        let transfer = srgb_transfer();
-        rgb.as_chunks_mut::<3>().0.par_iter_mut().for_each(|pixel| {
-            *pixel = decode(*pixel).map(|c| transfer.encode(c.max(0.0)));
-        });
-        Some(DynamicImage::ImageRgb32F(rgb))
+        Some(container_image_to_working(
+            rgb,
+            ContainerColor::Cicp {
+                primaries,
+                transfer,
+            },
+        ))
     }
 }
 

@@ -16,10 +16,12 @@ struct Params {
 }
 
 @group(0) @binding(7) var<uniform> params: Params;
+@group(0) @binding(13) var lut_texture: texture_3d<f32>;
 
 const TRANSFER_SDR: u32 = 0u;
 const TRANSFER_PQ: u32 = 1u;
 const TRANSFER_HLG: u32 = 2u;
+const TRANSFER_LUT: u32 = 4u;
 
 const PQ_M1: f32 = 2610.0 / 16384.0;
 const PQ_M2: f32 = 2523.0 / 4096.0 * 128.0;
@@ -116,6 +118,8 @@ fn vd_to_working(@builtin(global_invocation_id) id: vec3<u32>) {
         linear = pq_to_relative(encoded);
     } else if (params.mode.x == TRANSFER_HLG) {
         linear = hlg_to_relative(encoded);
+    } else if (params.mode.x == TRANSFER_LUT) {
+        linear = srgb_to_linear(clamp(sample_lut_tetrahedral(encoded), vec3<f32>(0.0), vec3<f32>(1.0)));
     } else {
         linear = log_to_relative(rgb);
     }
