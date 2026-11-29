@@ -178,11 +178,8 @@ interface WgpuRenderState {
   showOriginal: boolean;
   compareView: CompareView;
   splitPosition: number;
-  backgrounds: {
-    bgPrimary: [number, number, number, number];
-    bgSecondary: [number, number, number, number];
-    viewerBackground: [number, number, number, number];
-  };
+  bgPrimary: [number, number, number, number];
+  bgSecondary: [number, number, number, number];
 }
 
 interface EditorProps {
@@ -1723,19 +1720,15 @@ export default function Editor({
     showOriginal,
     compareView: activeCompareView,
     splitPosition,
-    backgrounds: {
-      bgPrimary: [24 / 255, 24 / 255, 24 / 255, 1.0],
-      bgSecondary: [44 / 255, 44 / 255, 44 / 255, 1.0],
-      viewerBackground: [35 / 255, 35 / 255, 35 / 255, 1.0],
-    },
+    bgPrimary: [24 / 255, 24 / 255, 24 / 255, 1.0],
+    bgSecondary: [35 / 255, 35 / 255, 35 / 255, 1.0],
   });
   const syncWgpuRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const rootStyle = getComputedStyle(document.documentElement);
-    const primaryBackground = rootStyle.getPropertyValue('--app-bg-primary') || 'rgb(24, 24, 24)';
-    const secondaryBackground = rootStyle.getPropertyValue('--app-bg-secondary') || 'rgb(35, 35, 35)';
-    const canvasBackground = rootStyle.getPropertyValue('--app-editor-bg') || secondaryBackground;
+    const bgPrimaryStr = rootStyle.getPropertyValue('--app-bg-primary') || 'rgb(24, 24, 24)';
+    const bgSecondaryStr = rootStyle.getPropertyValue('--app-bg-secondary') || 'rgb(35, 35, 35)';
     const isNeutralGrey = appSettings?.editorNeutralGreyBg ?? false;
 
     wgpuStateRef.current = {
@@ -1748,11 +1741,8 @@ export default function Editor({
       showOriginal,
       compareView: activeCompareView,
       splitPosition,
-      backgrounds: {
-        bgPrimary: parseRgb(primaryBackground),
-        bgSecondary: isNeutralGrey ? NEUTRAL_GREY_RGB : parseRgb(canvasBackground),
-        viewerBackground: isNeutralGrey ? NEUTRAL_GREY_RGB : parseRgb(secondaryBackground),
-      },
+      bgPrimary: parseRgb(bgPrimaryStr),
+      bgSecondary: isNeutralGrey ? NEUTRAL_GREY_RGB : parseRgb(bgSecondaryStr),
     };
   }, [
     appSettings?.useWgpuRenderer,
@@ -1803,7 +1793,6 @@ export default function Editor({
       if (!isEffectActive) return;
 
       const state = wgpuStateRef.current;
-      const { backgrounds } = state;
       const container = imageContainerRef.current;
 
       if (!container) {
@@ -1832,19 +1821,17 @@ export default function Editor({
       const background = wgpuBackgroundRef.current;
       if (!shouldHide && background) {
         const { left, top, right, bottom } = viewportRect;
-        // Keep the shell opaque while exposing the native surface inside the viewport.
         const viewportClip = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${left}px ${top}px, ${right}px ${top}px, ${right}px ${bottom}px, ${left}px ${bottom}px, ${left}px ${top}px)`;
         if (background.style.getPropertyValue('--editor-viewport-clip') !== viewportClip) {
           background.style.setProperty('--editor-viewport-clip', viewportClip);
         }
       }
       const isLayoutPending = !state.isReady || irs.width === 0 || irs.height === 0;
-      const backgroundKey = `${backgrounds.bgPrimary},${backgrounds.bgSecondary},${backgrounds.viewerBackground}`;
 
       if (shouldHide || isLayoutPending) {
         if (!shouldHide) return;
 
-        const hiddenTransform = `${state.path},hidden,${windowWidth},${windowHeight},-999999,-999999,1,1,${clipX},${clipY},${clipW},${clipH},${backgroundKey}`;
+        const hiddenTransform = `${state.path},hidden,${windowWidth},${windowHeight},-999999,-999999,1,1,${clipX},${clipY},${clipW},${clipH},${state.bgPrimary?.join(',')},${state.bgSecondary?.join(',')}`;
 
         if (lastWgpuTransformRef.current !== hiddenTransform && !isInvoking) {
           lastWgpuTransformRef.current = hiddenTransform;
@@ -1861,7 +1848,8 @@ export default function Editor({
               clipY,
               clipWidth: clipW,
               clipHeight: clipH,
-              ...backgrounds,
+              bgPrimary: state.bgPrimary || [0, 0, 0, 1],
+              bgSecondary: state.bgSecondary || [0, 0, 0, 1],
               pixelated: false,
               ...NO_SPLIT,
               path: state.path,
@@ -1930,7 +1918,7 @@ export default function Editor({
               : NO_SPLIT;
 
       const isArming = state.wgpuPhase === 'arming';
-      const currentTransform = `${state.path},${isArming},${windowWidth},${windowHeight},${screenX},${screenY},${screenW},${screenH},${clipX},${clipY},${clipW},${clipH},${backgroundKey},${split.splitOrigin},${split.splitNormal},${split.splitOffset}`;
+      const currentTransform = `${state.path},${isArming},${windowWidth},${windowHeight},${screenX},${screenY},${screenW},${screenH},${clipX},${clipY},${clipW},${clipH},${state.bgPrimary?.join(',')},${state.bgSecondary?.join(',')},${split.splitOrigin},${split.splitNormal},${split.splitOffset}`;
 
       if (lastWgpuTransformRef.current !== currentTransform && !isInvoking) {
         lastWgpuTransformRef.current = currentTransform;
@@ -1952,7 +1940,8 @@ export default function Editor({
             clipY,
             clipWidth: clipW,
             clipHeight: clipH,
-            ...backgrounds,
+            bgPrimary: state.bgPrimary || [0, 0, 0, 1],
+            bgSecondary: state.bgSecondary || [0, 0, 0, 1],
             pixelated: isZoomedIn,
             ...split,
             path: sentPath,
@@ -2768,7 +2757,7 @@ export default function Editor({
           'flex-1 flex relative overflow-hidden isolate',
           isFullScreen ? 'rounded-none' : 'rounded-lg',
           appSettings?.useWgpuRenderer !== false && !isFullScreen && 'ring-[9999px] ring-bg-secondary',
-          !isWgpuActive && (appSettings?.editorNeutralGreyBg ? 'bg-[#808080]' : 'bg-editor-bg'),
+          !isWgpuActive && (appSettings?.editorNeutralGreyBg ? 'bg-[#808080]' : 'bg-bg-secondary'),
         )}
       >
         {isSideBySide && (

@@ -934,7 +934,6 @@ function App() {
       >
         <div
           ref={wgpuBackgroundRef}
-          aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 bg-bg-primary"
           style={{ clipPath: isWgpuActive ? 'var(--editor-viewport-clip, none)' : undefined }}
         />
