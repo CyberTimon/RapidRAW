@@ -20,6 +20,8 @@ import {
 
 export const VIDEO_AI_MASKS: Array<Mask> = [Mask.AiSubject, Mask.AiForeground, Mask.AiSky];
 
+export const OFFERED_VIDEO_AI_MASKS: Array<Mask> = [Mask.AiDepth];
+
 export interface ColorKey {
   color: string;
   tolerance: number;

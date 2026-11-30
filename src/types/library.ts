@@ -185,31 +185,34 @@ export interface MergePreview {
   width: number;
 }
 
+export type CullingSensitivity = 'low' | 'medium' | 'high';
+
 export interface CullingSettings {
-  similarityThreshold: number;
-  blurThreshold: number;
   groupSimilar: boolean;
+  similarity: CullingSensitivity;
   filterBlurry: boolean;
+  blur: CullingSensitivity;
+  detectClosedEyes: boolean;
 }
 
-interface ImageAnalysisResult {
+export interface CullingProgress {
+  current: number;
+  total: number;
+  stage: 'preparing' | 'analyzing' | 'grouping';
+}
+
+export interface ImageAnalysisResult {
   path: string;
   qualityScore: number;
-  sharpnessMetric: number;
-  centerFocusMetric: number;
-  exposureMetric: number;
-  width: number;
-  height: number;
-}
-
-interface CullGroup {
-  representative: ImageAnalysisResult;
-  duplicates: ImageAnalysisResult[];
+  sharpness: number;
+  exposure: number;
+  eyesClosed: boolean;
 }
 
 export interface CullingSuggestions {
-  similarGroups: CullGroup[];
+  similarGroups: ImageAnalysisResult[][];
   blurryImages: ImageAnalysisResult[];
+  closedEyes: ImageAnalysisResult[];
   failedPaths: string[];
 }
 

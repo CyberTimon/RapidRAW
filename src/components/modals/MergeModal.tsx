@@ -145,7 +145,6 @@ export default function MergeModal({
   const tool = TOOL_ICONS[kind];
   const text = useToolText(kind, sourcePaths.length);
   const [isMounted, setIsMounted] = useState(false);
-  useModalGate(isOpen);
   const [show, setShow] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [savedPath, setSavedPath] = useState<string | null>(null);
@@ -216,6 +215,7 @@ export default function MergeModal({
     pendingSettings.current = null;
     onClose();
   }, [onClose, isSaving]);
+  useModalGate(isOpen, handleClose);
 
   const handleBackdropMouseDown = (e: React.MouseEvent) => {
     mouseDownTarget.current = e.target;

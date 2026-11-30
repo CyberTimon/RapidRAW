@@ -918,8 +918,36 @@ fn bound_clip<'a>(
     })
 }
 
-fn shutter_ticks(blur: MotionBlur, fps: FrameRate) -> i64 {
-    (fps.ticks_of(1) as f64 * blur.shutter.clamp(0.0, 360.0) / 360.0).round() as i64
+fn shutter_ticks(blur: MotionBlur, frame: f64) -> i64 {
+    (frame * blur.shutter.clamp(0.0, 360.0) / 360.0).round() as i64
+}
+
+#[derive(Clone, Copy)]
+struct Scope<'a> {
+    path: &'a str,
+    pace: f64,
+}
+
+impl<'a> Scope<'a> {
+    const ROOT: Scope<'static> = Scope {
+        path: "",
+        pace: 1.0,
+    };
+
+    fn key(&self, id: &str) -> String {
+        format!("{}{}", self.path, id)
+    }
+
+    fn frame(&self, fps: FrameRate) -> f64 {
+        fps.ticks_of(1) as f64 * self.pace
+    }
+
+    fn nested(&self, path: &'a str, advance: f64, fps: f64) -> Self {
+        Scope {
+            path,
+            pace: self.pace * advance.abs() * fps,
+        }
+    }
 }
 
 fn matte_of(item: &Item) -> Option<TrackMatte> {
@@ -933,7 +961,7 @@ fn matte_of(item: &Item) -> Option<TrackMatte> {
 
 fn item_layer(
     canvas_size: (u32, u32),
-    fps: FrameRate,
+    frame: f64,
     span: MotionSpan,
     visual: Visual,
     layer: LayerSource,
@@ -959,7 +987,7 @@ fn item_layer(
         backdrop: false,
         shutter: visual
             .motion_blur
-            .map_or(0, |blur| shutter_ticks(blur, fps)),
+            .map_or(0, |blur| shutter_ticks(blur, frame)),
         matte: visual.matte.map(|setting| Matte {
             setting,
             layers: Rc::default(),
@@ -1991,7 +2019,7 @@ impl Engine {
         frame: &FrameSettings,
         titles: &TitleStore,
         live: &mut HashSet<String>,
-        scope: &str,
+        scope: Scope,
     ) -> Result<Option<Layer>, String> {
         let Some(media) = project.media_ref(&clip.media) else {
             return Ok(None);
@@ -2041,7 +2069,7 @@ impl Engine {
                 let Some(sequence) = project.sequences.get(&clip.media) else {
                     return Ok(None);
                 };
-                if scope.matches('/').count() >= MAX_NESTING {
+                if scope.path.matches('/').count() >= MAX_NESTING {
                     return Ok(None);
                 }
                 let start = seconds(clip.source_in);
@@ -2051,7 +2079,8 @@ impl Engine {
                 let time = start + timing.offset;
                 shutter = shutter_at(time);
                 let nested = project.settings.fps.ticks_of((time * fps).round() as i64);
-                let nested_scope = format!("{}{}/", scope, clip.id);
+                let nested_path = format!("{}/", scope.key(&clip.id));
+                let nested_scope = scope.nested(&nested_path, timing.advance, fps);
                 let space = self.options(frame, false).output_space;
                 if self.decoders.warming() {
                     self.collect_ops(
@@ -2063,7 +2092,7 @@ impl Engine {
                         space,
                         titles,
                         live,
-                        &nested_scope,
+                        nested_scope,
                     )?;
                     return Ok(None);
                 }
@@ -2075,7 +2104,7 @@ impl Engine {
                     frame,
                     titles,
                     live,
-                    &nested_scope,
+                    nested_scope,
                 )?;
                 let working = compute::encode(&self.context, |enc| {
                     crate::video::gpu::frame_to_working(enc, &rendered, space).detach()
@@ -2103,12 +2132,13 @@ impl Engine {
                 } = clock.timing;
                 let (decode_path, exact, shown) = (&clock.decode_path, clock.exact, clock.shown);
                 shutter = shutter_at(shown);
+                let advance = advance.abs() * scope.pace;
                 let footage = shutter.filter(|shutter| shutter.footage && advance > 0.0);
-                let key = format!("{}{}", scope, clip.id);
+                let key = scope.key(&clip.id);
                 let shutter_of = |around: Neighbours, shutter| ShutterInput {
                     around,
                     key: key.clone(),
-                    advance: advance.abs(),
+                    advance,
                     shutter,
                     steady: None,
                     keep: Vec::new(),
@@ -2252,7 +2282,7 @@ impl Engine {
                 let decoded = decoded
                     .or_else(|| picture.as_ref().and_then(|picture| picture.source))
                     .unwrap_or_else(|| clock.requested());
-                if scope.is_empty() {
+                if scope.path.is_empty() {
                     self.pictures
                         .insert(clip.id.clone(), (shown.to_bits(), decoded));
                 }
@@ -2318,8 +2348,8 @@ impl Engine {
             Some(input) => hash_of((layer_key, input.sides())),
             None => layer_key,
         };
-        let cache_key = (kind != MediaKind::Sequence)
-            .then(|| CacheKey::Layer(format!("{}{}", scope, clip.id), layer_key));
+        let cache_key =
+            (kind != MediaKind::Sequence).then(|| CacheKey::Layer(scope.key(&clip.id), layer_key));
         let cached = cache_key
             .as_ref()
             .and_then(|key| self.cache.get(key))
@@ -2344,7 +2374,7 @@ impl Engine {
                             project,
                             clip,
                             &parse_virtual_path(path).0,
-                            &format!("{}{}", scope, clip.id),
+                            &scope.key(&clip.id),
                             &look.json,
                             time,
                             &mut self.missing_maps,
@@ -2388,10 +2418,7 @@ impl Engine {
                 } else {
                     source_slot
                 };
-                let masks = self
-                    .masks
-                    .entry(format!("{}{}", scope, clip.id))
-                    .or_default();
+                let masks = self.masks.entry(scope.key(&clip.id)).or_default();
                 let slot = render_look(
                     &self.app,
                     &self.context,
@@ -2462,7 +2489,7 @@ impl Engine {
         let cut_out = look.as_ref().is_some_and(|look| has_cutout(&look.json));
         let mut layer = item_layer(
             canvas,
-            project.settings.fps,
+            scope.frame(project.settings.fps),
             clip_span(clip, local),
             Visual {
                 transform: &clip.transform,
@@ -2506,7 +2533,7 @@ impl Engine {
         output_space: OutputColorSpace,
         titles: &TitleStore,
         live: &mut HashSet<String>,
-        scope: &str,
+        scope: Scope,
     ) -> Result<Vec<Op>, String> {
         let mut collected: Vec<(usize, bool, Vec<Op>)> = Vec::new();
         let render_scale = frame.canvas.1 as f32 / project.settings.height.max(1) as f32;
@@ -2616,7 +2643,7 @@ impl Engine {
                         };
                         let mut layer = item_layer(
                             frame.canvas,
-                            project.settings.fps,
+                            scope.frame(project.settings.fps),
                             span,
                             Visual {
                                 transform: &title.transform,
@@ -2649,7 +2676,7 @@ impl Engine {
                             .map_or(frame.canvas, |(_, size)| size);
                         let mut layer = item_layer(
                             frame.canvas,
-                            project.settings.fps,
+                            scope.frame(project.settings.fps),
                             MotionSpan {
                                 local: ticks - solid.start,
                                 duration: solid.duration,
@@ -2804,7 +2831,7 @@ impl Engine {
                 output_space,
                 titles,
                 &mut HashSet::new(),
-                "",
+                Scope::ROOT,
             )
             .map(|_| ())
         });
@@ -2835,7 +2862,7 @@ impl Engine {
             frame,
             titles,
             &mut live,
-            "",
+            Scope::ROOT,
         )?;
         self.decoders.retain(&live);
         self.flows.retain(|key, _| live.contains(key));
@@ -2852,7 +2879,7 @@ impl Engine {
         frame: &FrameSettings,
         titles: &TitleStore,
         live: &mut HashSet<String>,
-        scope: &str,
+        scope: Scope,
     ) -> Result<Slot, String> {
         let options = self.options(frame, false);
         let ops = self.collect_ops(
@@ -2912,8 +2939,12 @@ impl Engine {
                             };
                             let from_canvas = isolate(enc, from);
                             let to_canvas = isolate(enc, to);
+                            let blurs = context
+                                .motion_blur
+                                .get_or_init(|| MotionBlurPipelines::new(&context.device));
                             let mixed = compose::transition(
                                 enc,
+                                blurs,
                                 &from_canvas,
                                 &to_canvas,
                                 *transition,

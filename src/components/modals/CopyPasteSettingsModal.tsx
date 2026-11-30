@@ -29,7 +29,7 @@ export default function CopyPasteSettingsModal({ isOpen, onClose, onSave, settin
   const { t } = useTranslation();
   const inVideo = useVideoKind() !== 'none';
   const [isMounted, setIsMounted] = useState(false);
-  useModalGate(isOpen);
+  useModalGate(isOpen, onClose);
   const [show, setShow] = useState(false);
   const [localSettings, setLocalSettings] = useState<CopyPasteSettings>(settings || DEFAULT_SETTINGS);
   const pasteModeOptions = useMemo(
@@ -57,22 +57,6 @@ export default function CopyPasteSettingsModal({ isOpen, onClose, onSave, settin
     onSave(localSettings);
     onClose();
   }, [localSettings, onSave, onClose]);
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    },
-    [onClose],
-  );
-
-  useEffect(() => {
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, handleKeyDown]);
 
   const handleSelectAll = () => {
     setLocalSettings((prev) => ({ ...prev, includedAdjustments: [...COPYABLE_ADJUSTMENT_KEYS] }));

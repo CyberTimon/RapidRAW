@@ -88,7 +88,8 @@ import { useEditorStore } from '../../../store/useEditorStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useMaskTypes } from '../../../store/videoIntegration';
 import ToolTile, { ToolTileOverlay } from '../../ui/ToolTile';
-import { selectAiModelDownloadStatus, useProcessStore } from '../../../store/useProcessStore';
+import { useProcessStore } from '../../../store/useProcessStore';
+import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
 import { useAiMasking } from '../../../hooks/useAiMasking';
 import { useEditorActions } from '../../../hooks/useEditorActions';
 import { isPanelVisible, useUIStore } from '../../../store/useUIStore';
@@ -314,12 +315,7 @@ export default function MasksPanel() {
     })),
   );
 
-  const { aiModelDownloadStatus, activeAiTasks } = useProcessStore(
-    useShallow((state) => ({
-      aiModelDownloadStatus: selectAiModelDownloadStatus(state),
-      activeAiTasks: state.activeAiTasks,
-    })),
-  );
+  const activeAiTasks = useProcessStore((state) => state.activeAiTasks);
 
   const {
     activeMaskContainerId,
@@ -1218,7 +1214,6 @@ export default function MasksPanel() {
                       <SettingsPanel
                         container={activeContainer}
                         activeSubMask={activeSubMaskData || null}
-                        aiModelDownloadStatus={aiModelDownloadStatus}
                         brushSettings={brushSettings}
                         setBrushSettings={setBrushSettings}
                         updateContainer={updateContainer}
@@ -1902,7 +1897,6 @@ function SubMaskRow({
 function SettingsPanel({
   container,
   activeSubMask,
-  aiModelDownloadStatus,
   brushSettings,
   setBrushSettings,
   updateContainer,
@@ -2304,21 +2298,7 @@ function SettingsPanel({
 
           {isComponentMode && (
             <>
-              {isAiMask && aiModelDownloadStatus && (
-                <Text
-                  as="div"
-                  variant={TextVariants.small}
-                  color={TextColors.accent}
-                  weight={TextWeights.medium}
-                  className="p-3 bg-card-active rounded-md border border-surface flex items-center gap-3"
-                >
-                  <Loader2 size={16} className="animate-spin shrink-0" />
-                  <div className="leading-relaxed">
-                    <Text variant={TextVariants.small}>{t('editor.masks.settings.aiModelDownloading')}</Text>
-                    <span>{aiModelDownloadStatus}</span>
-                  </div>
-                </Text>
-              )}
+              {isAiMask && <AiModelDownloadNotice label={t('editor.masks.settings.aiModelDownloading')} />}
 
               {activeSubMask.type === Mask.AiDepth && activeSubMask.parameters?.maskDataBase64 && (
                 <DepthScope

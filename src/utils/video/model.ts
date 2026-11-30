@@ -25,6 +25,8 @@ import {
   Track,
   TrackKind,
   Transform,
+  Transition,
+  TransitionKind,
   VideoProject,
   VideoTrack,
   VisualItem,
@@ -423,6 +425,18 @@ const normalizeSound = (item: ClipItem | AudioItem): Sound => {
   return sound;
 };
 
+const RETIRED_TRANSITIONS: Record<string, TransitionKind> = {
+  blur: 'dissolve',
+  iris: 'dissolve',
+  dipToWhite: 'flash',
+  slide: 'push',
+  whip: 'push',
+  zoom: 'zoomBlur',
+};
+
+const normalizeTransition = (transition: Transition | null | undefined): Transition | null =>
+  transition ? { ...transition, kind: RETIRED_TRANSITIONS[transition.kind] ?? transition.kind } : null;
+
 const normalizeItem = (item: TimelineItem): TimelineItem => {
   const base = {
     ...item,
@@ -439,8 +453,8 @@ const normalizeItem = (item: TimelineItem): TimelineItem => {
         look: null,
         fit: 'fit',
         blend: 'normal',
-        transitionIn: null,
         ...base,
+        transitionIn: normalizeTransition((item as ClipItem).transitionIn),
         transform: fill(identityTransform(), (item as ClipItem).transform),
       } as ClipItem;
     case 'title':

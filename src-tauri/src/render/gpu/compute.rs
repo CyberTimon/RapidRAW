@@ -164,6 +164,7 @@ impl Group {
                     "vc_composite",
                     "vc_pin",
                     "vc_transition",
+                    "vc_glitch",
                     "vc_wash",
                     "vc_half",
                     "vc_gauss",

@@ -146,7 +146,7 @@ export type BlendMode =
 export type FitMode = 'fit' | 'fill' | 'blur';
 
 export type TransitionKind =
-  'dissolve' | 'wipe' | 'push' | 'slide' | 'zoom' | 'blur' | 'dipToBlack' | 'dipToWhite' | 'iris' | 'whip' | 'spin';
+  'dissolve' | 'dipToBlack' | 'flash' | 'wipe' | 'push' | 'zoomBlur' | 'spin' | 'shake' | 'glitch' | 'lumaFade';
 
 export type Direction = 'left' | 'right' | 'up' | 'down';
 

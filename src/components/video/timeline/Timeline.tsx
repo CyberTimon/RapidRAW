@@ -219,6 +219,9 @@ const FIT_MARGIN = 48;
 const STRIP_STEP = 512;
 const SCROLL_STEP = 256;
 const REFLOW_MS = 150;
+const fitScale = (width: number, duration: Ticks) => Math.max(1, width - FIT_MARGIN) / ticksToSeconds(duration);
+let fittedProject: string | null = null;
+
 const HEADER_BUTTON =
   'w-5 h-5 shrink-0 flex items-center justify-center rounded text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:pointer-events-none';
 const HEADER_TOGGLE = 'w-5 h-5 shrink-0';
@@ -1010,7 +1013,7 @@ export default function Timeline() {
   const mattes = useMemo(() => matteRoles(shown?.videoTracks ?? []), [shown?.videoTracks]);
   const duration = shown ? sequenceDuration(shown) : 0;
   const contentWidth = Math.max(scroll.width, timeToX(duration, pps) + TRAILING_SPACE);
-  const fitPps = duration > 0 ? Math.max(1, scroll.width - FIT_MARGIN) / ticksToSeconds(duration) : MIN_PPS;
+  const fitPps = duration > 0 ? fitScale(scroll.width, duration) : MIN_PPS;
   const minPps = Math.min(MIN_PPS, fitPps);
 
   const fitSpare = useCallback(() => {
@@ -1209,6 +1212,19 @@ export default function Timeline() {
   const zoomToFit = useCallback(() => {
     if (duration > 0) zoomTo(fitPps, 0, 0);
   }, [duration, fitPps, zoomTo]);
+
+  const filled = project ? sequenceDuration(project) : 0;
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!projectId) fittedProject = null;
+    if (!el || !projectId || filled <= 0 || fittedProject === projectId) return;
+    const width = el.clientWidth - HEADER_WIDTH;
+    if (width <= 0) return;
+    fittedProject = projectId;
+    setVideo({ pixelsPerSecond: Math.min(DEFAULT_PIXELS_PER_SECOND, fitScale(width, filled)) });
+    el.scrollLeft = 0;
+    updateScroll();
+  }, [projectId, filled, scroll.width, updateScroll]);
 
   const zoomOut = useCallback(() => zoomTo(pps / 1.5), [zoomTo, pps]);
   const zoomIn = useCallback(() => zoomTo(pps * 1.5), [zoomTo, pps]);

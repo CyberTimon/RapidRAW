@@ -27,7 +27,9 @@ use crate::ai::processing::{
 use crate::app::settings::load_settings;
 use crate::app::state::{AiTaskGuard, AppState, LoadedImage};
 use crate::effects::maps::EffectMapKind;
-use crate::masks::face::{FaceAnalysis, FacePart, analyze_faces, compose_face_mask};
+use crate::masks::face::{
+    FaceAnalysis, FacePart, FittedFace, analyze_faces, compose_face_mask, fit_faces,
+};
 use crate::render::cache_utils::GEOMETRY_KEYS;
 use crate::render::preview::get_cached_full_warped_image;
 
@@ -300,6 +302,35 @@ pub fn generate_text_mask(
     })
 }
 
+fn face_boxes(models: &AiModels, features: &Esam3Features) -> Result<Vec<(f32, [f32; 4])>, String> {
+    run_esam3_boxes(
+        &*models.esam3_decoder().map_err(|e| e.to_string())?,
+        features,
+        &*models.esam3_face_prompt().map_err(|e| e.to_string())?,
+        ESAM3_FACE_SCORE_THRESHOLD,
+    )
+    .map_err(|e| e.to_string())
+}
+
+pub fn detect_faces(models: &AiModels, image: &DynamicImage) -> Result<Vec<FittedFace>, String> {
+    let features = run_esam3_image_encoder(
+        image,
+        &*models.esam3_image_encoder().map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+    let detections = face_boxes(models, &features)?;
+    if detections.is_empty() {
+        return Ok(Vec::new());
+    }
+    fit_faces(
+        &image.to_rgb8(),
+        &detections,
+        &*models.face_landmarks().map_err(|e| e.to_string())?,
+        0.0,
+    )
+    .map_err(|e| e.to_string())
+}
+
 fn cached_face_analysis(
     ai_state: &Mutex<Option<AiState>>,
     models: &AiModels,
@@ -318,13 +349,7 @@ fn cached_face_analysis(
     }
 
     let features = cached_esam3_features(ai_state, models, cache_key, warped_image)?;
-    let detections = run_esam3_boxes(
-        &*models.esam3_decoder().map_err(|e| e.to_string())?,
-        &features,
-        &*models.esam3_face_prompt().map_err(|e| e.to_string())?,
-        ESAM3_FACE_SCORE_THRESHOLD,
-    )
-    .map_err(|e| e.to_string())?;
+    let detections = face_boxes(models, &features)?;
     let analysis = Arc::new(
         analyze_faces(
             warped_image,

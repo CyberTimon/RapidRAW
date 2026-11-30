@@ -15,7 +15,7 @@ import { Mask, MaskType } from '../types/masks';
 import { OPTION_SEPARATOR, Option, Panel } from '../types/ui';
 import { Adjustments, MaskContainer } from '../utils/adjustments';
 import { KEYBIND_DEFINITIONS, comboMapFor } from '../utils/keyboardUtils';
-import { StampContainer, Trackable, VIDEO_AI_MASKS } from '../utils/video/maskTracking';
+import { OFFERED_VIDEO_AI_MASKS, StampContainer, Trackable } from '../utils/video/maskTracking';
 import { fileName, locateItem, mediaOf, sequenceDuration } from '../utils/video/model';
 import { lookItemName } from '../utils/video/items';
 import { formatTimecode, fpsLabel, rateFromNumber, roundFps, sameRate } from '../utils/video/time';
@@ -463,7 +463,6 @@ export const dropOnProject = (active: Pick<Active, 'id' | 'data'>, path: string)
 
 const FRAME_BOUND_MASKS: Array<Mask> = [Mask.MatchBrush];
 const FRAME_PICKED_MASKS: Array<Mask> = [Mask.Color, Mask.Luminance];
-const VIDEO_MASK_AI: Array<Mask> = [...VIDEO_AI_MASKS, Mask.AiDepth];
 
 export const useMaskTypes = (ai: Array<MaskType>, basic: Array<MaskType>, range: Array<MaskType>) => {
   const kind = useVideoKind();
@@ -472,7 +471,7 @@ export const useMaskTypes = (ai: Array<MaskType>, basic: Array<MaskType>, range:
   const hidden = isAdjustmentLayer ? [...FRAME_BOUND_MASKS, ...FRAME_PICKED_MASKS] : FRAME_BOUND_MASKS;
   const shown = (types: Array<MaskType>) => types.filter((maskType) => !hidden.includes(maskType.type));
   return {
-    ai: isAdjustmentLayer ? [] : ai.filter((maskType) => VIDEO_MASK_AI.includes(maskType.type)),
+    ai: isAdjustmentLayer ? [] : ai.filter((maskType) => OFFERED_VIDEO_AI_MASKS.includes(maskType.type)),
     basic: shown(basic),
     range: shown(range),
   };

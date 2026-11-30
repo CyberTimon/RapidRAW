@@ -33,7 +33,7 @@ export default function ConfirmModal({
 }: ConfirmModalProps) {
   const { t } = useTranslation();
   const [isMounted, setIsMounted] = useState(false);
-  useModalGate(isOpen);
+  useModalGate(isOpen, onClose);
   const [show, setShow] = useState(false);
 
   const resolvedCancelText = cancelText || t('modals.confirm.cancel');
@@ -74,14 +74,9 @@ export default function ConfirmModal({
         e.stopPropagation();
         e.nativeEvent.stopImmediatePropagation();
         handleConfirm();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        e.nativeEvent.stopImmediatePropagation();
-        onClose();
       }
     },
-    [handleConfirm, onClose],
+    [handleConfirm],
   );
 
   if (!isMounted) {

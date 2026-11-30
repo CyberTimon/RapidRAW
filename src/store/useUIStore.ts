@@ -1,17 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
 import i18n from 'i18next';
 import { toast } from 'react-toastify';
 import { Invokes } from '../types/invokes';
-import {
-  ImageFile,
-  CullingSuggestions,
-  DEFAULT_MERGE_SETTINGS,
-  MergeKind,
-  MergePreview,
-  MergeSettings,
-} from '../types/library';
+import { ImageFile, DEFAULT_MERGE_SETTINGS, MergeKind, MergePreview, MergeSettings } from '../types/library';
 import { Panel, UiVisibility, PanelRegion, CollapsibleSectionsState } from '../types/ui';
 import { WorkspaceState } from '../types/settings';
 import { useEditorStore } from './useEditorStore';
@@ -66,9 +59,6 @@ export const CLOSED_MERGE_MODAL_STATE: MergeModalState = {
 
 interface CullingModalState {
   isOpen: boolean;
-  suggestions: CullingSuggestions | null;
-  progress: { current: number; total: number; stage: string } | null;
-  error: string | null;
   pathsToCull: Array<string>;
 }
 
@@ -631,7 +621,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   confirmModalState: { isOpen: false },
   mergeModalState: CLOSED_MERGE_MODAL_STATE,
-  cullingModalState: { isOpen: false, suggestions: null, progress: null, error: null, pathsToCull: [] },
+  cullingModalState: { isOpen: false, pathsToCull: [] },
   collageModalState: { isOpen: false, sourceImages: [] },
   openModals: 0,
 
@@ -811,14 +801,40 @@ export const closeMergeModal = () => {
   invoke(Invokes.DiscardMerge).catch((err) => console.error('Failed to discard the merge:', err));
 };
 
+const MODAL_FADE_MS = 300;
+
 const countModal = (change: number) => useUIStore.setState((state) => ({ openModals: state.openModals + change }));
 
-export const useModalGate = (isOpen: boolean) =>
+const modalClosers: Array<{ current: () => void }> = [];
+
+export const closeTopModal = () => {
+  const top = modalClosers.at(-1);
+  top?.current();
+  return top !== undefined;
+};
+
+const closeModalOnEscape = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape' || modalClosers.length === 0) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (!event.repeat) closeTopModal();
+};
+
+export const useModalGate = (isOpen: boolean, onClose: () => void) => {
+  const closer = useRef(onClose);
+  closer.current = onClose;
   useEffect(() => {
     if (!isOpen) return;
     countModal(1);
-    return () => countModal(-1);
+    modalClosers.push(closer);
+    if (modalClosers.length === 1) document.addEventListener('keydown', closeModalOnEscape, true);
+    return () => {
+      modalClosers.splice(modalClosers.lastIndexOf(closer), 1);
+      if (modalClosers.length === 0) document.removeEventListener('keydown', closeModalOnEscape, true);
+      setTimeout(() => countModal(-1), MODAL_FADE_MS);
+    };
   }, [isOpen]);
+};
 
 export const showPanel = (panel: Panel) => {
   const ui = useUIStore.getState();

@@ -58,9 +58,15 @@ interface SpeedEditDrag {
 }
 
 const canSpeedEdit = () => {
-  const { activeView, isSettingsOpen } = useUIStore.getState();
+  const { activeView, isSettingsOpen, openModals } = useUIStore.getState();
   const focusedTag = document.activeElement?.tagName;
-  return activeView === 'editor' && !isSettingsOpen && focusedTag !== 'INPUT' && focusedTag !== 'TEXTAREA';
+  return (
+    activeView === 'editor' &&
+    !isSettingsOpen &&
+    openModals === 0 &&
+    focusedTag !== 'INPUT' &&
+    focusedTag !== 'TEXTAREA'
+  );
 };
 
 const toLocalPoint = (element: HTMLElement | null, client: Coord | null): Coord | null => {
