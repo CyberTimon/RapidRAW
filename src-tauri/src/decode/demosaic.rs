@@ -3,17 +3,17 @@ use std::num::NonZeroU64;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use image::Rgb32FImage;
+use rawler::RawImageData;
 use rawler::cfa::CFALayout;
 use rawler::imgop::{Dim2, Point, Rect};
 use rawler::rawimage::{RawImage, RawPhotometricInterpretation};
-use rawler::RawImageData;
 use rayon::prelude::*;
 use wgpu::util::DeviceExt;
 
-use crate::decode::develop::{finish_rgb, release, storage, upload, whole, Finish};
-use crate::decode::gpu_fallback::{on_gpu, scoped, Load};
+use crate::decode::develop::{Finish, finish_rgb, release, storage, upload, whole};
+use crate::decode::gpu_fallback::{Load, on_gpu, scoped};
 use crate::render::gpu::context::DecodeGpu;
 
 mod cpu;

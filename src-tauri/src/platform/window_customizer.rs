@@ -62,7 +62,7 @@ impl<R: Runtime> Plugin<R> for PinchZoomDisablePlugin {
             #[cfg(target_os = "linux")]
             unsafe {
                 use gtk::GestureZoom;
-                use gtk::glib::ObjectExt;
+                use gtk::glib::object::ObjectExt;
                 use webkit2gtk::glib::gobject_ffi;
 
                 if let Some(data) = _webview.inner().data::<GestureZoom>("wk-view-zoom-gesture") {
