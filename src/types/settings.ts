@@ -141,6 +141,7 @@ export interface AppSettings {
   editInApps?: EditInApp[];
   adjustmentLayout?: AdjustmentLayout;
   enableFolderImageCounts?: boolean;
+  autoVirtualCopyOnAlbumAdd?: boolean;
   displayEditIcon?: boolean;
   removeHotPixels?: boolean;
   enableXmpSync?: boolean;

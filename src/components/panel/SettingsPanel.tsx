@@ -1208,6 +1208,20 @@ export default function SettingsPanel({
 
                       <SettingItem
                         inline
+                        label={t('settings.general.autoVirtualCopyOnAlbumAdd')}
+                        description={t('settings.general.autoVirtualCopyOnAlbumAddDesc')}
+                      >
+                        <Switch
+                          checked={appSettings?.autoVirtualCopyOnAlbumAdd ?? false}
+                          id="auto-virtual-copy-on-album-add-toggle"
+                          onChange={(checked) =>
+                            onSettingsChange({ ...appSettings, autoVirtualCopyOnAlbumAdd: checked })
+                          }
+                        />
+                      </SettingItem>
+
+                      <SettingItem
+                        inline
                         label={t('settings.general.neutralGreyCanvas')}
                         description={t('settings.general.neutralGreyCanvasDesc')}
                       >

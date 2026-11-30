@@ -2130,6 +2130,8 @@
       "totalUsed": "RapidRAW està fent servir {{size}} en aquest dispositiu."
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "Crea còpies virtuals automàticament en afegir imatges a un àlbum",
+      "autoVirtualCopyOnAlbumAddDesc": "En afegir una imatge a un àlbum, crea una còpia virtual editable de manera independent que conserva l'estat de revelatge de la imatge d'origen.",
       "createXmp": "Crear fitxers XMP que falten",
       "createXmpDesc": "Escriu un fitxer XMP per a les fotos que no en tenen, perquè altres aplicacions vegin les puntuacions, etiquetes de color i etiquetes.",
       "displayEditIcon": "Mostrar icona d'edició",

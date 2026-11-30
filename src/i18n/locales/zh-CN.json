@@ -2059,6 +2059,8 @@
       "totalUsed": "RapidRAW 在此设备上占用了 {{size}}。"
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "添加到相册时自动创建虚拟副本",
+      "autoVirtualCopyOnAlbumAddDesc": "将图像添加到相册时，创建可独立编辑的虚拟副本，并保留源图像的显影设置。",
       "createXmp": "创建缺失的 XMP 文件",
       "createXmpDesc": "为没有 XMP 文件的照片写入一个，让其他应用也能看到评分、颜色标签和标签。",
       "displayEditIcon": "显示编辑图标",

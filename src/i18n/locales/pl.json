@@ -2201,6 +2201,8 @@
       "totalUsed": "RapidRAW zajmuje {{size}} na tym urządzeniu."
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "Automatycznie twórz kopie wirtualne podczas dodawania do albumu",
+      "autoVirtualCopyOnAlbumAddDesc": "Podczas dodawania zdjęcia do albumu tworzona jest niezależnie edytowalna kopia wirtualna, która zachowuje ustawienia wywołania zdjęcia źródłowego.",
       "createXmp": "Twórz brakujące pliki XMP",
       "createXmpDesc": "Zapisuje plik XMP dla zdjęć, które go nie mają, aby inne aplikacje widziały oceny, etykiety kolorów i tagi.",
       "displayEditIcon": "Wyświetl ikonę edycji",

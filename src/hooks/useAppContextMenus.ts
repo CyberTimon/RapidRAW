@@ -299,11 +299,13 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
             icon: ResolvedIcon,
             onClick: () => {
               invoke(Invokes.AddToAlbum, { albumId: item.id, paths: pathsToAdd })
-                .then(() => {
+                .then(async () => {
                   console.log(`Added image(s) to ${item.name}`);
-                  invoke(Invokes.GetAlbums).then((res: any) =>
-                    useLibraryStore.getState().setLibrary({ albumTree: res }),
-                  );
+                  const albumTree = await invoke<AlbumItem[]>(Invokes.GetAlbums);
+                  useLibraryStore.getState().setLibrary({ albumTree });
+                  if (!isImmichAlbumId(item.id) && useSettingsStore.getState().appSettings?.autoVirtualCopyOnAlbumAdd) {
+                    await props.refreshImageList();
+                  }
                 })
                 .catch((err) => toast.error(t('contextMenus.toasts.failedAddToAlbum', { err })));
             },
@@ -311,7 +313,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
         }
       });
     },
-    [albumIcons, t],
+    [albumIcons, props, t],
   );
 
   const handleEditInApp = useCallback(

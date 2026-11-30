@@ -2130,6 +2130,8 @@
       "totalUsed": "RapidRAW sta usando {{size}} su questo dispositivo."
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "Crea automaticamente copie virtuali quando aggiungi immagini a un album",
+      "autoVirtualCopyOnAlbumAddDesc": "Quando aggiungi un'immagine a un album, crea una copia virtuale modificabile in modo indipendente che conserva lo stato di sviluppo dell'immagine di origine.",
       "createXmp": "Crea File XMP Mancanti",
       "createXmpDesc": "Scrive un file XMP per le foto che non ne hanno uno, così le altre app vedono valutazioni, etichette colore e tag.",
       "displayEditIcon": "Mostra Icona Modifica",

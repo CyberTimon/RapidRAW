@@ -2059,6 +2059,8 @@
       "totalUsed": "RapidRAW använder {{size}} på den här enheten."
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "Skapa virtuella kopior automatiskt när bilder läggs till i ett album",
+      "autoVirtualCopyOnAlbumAddDesc": "När en bild läggs till i ett album skapas en virtuell kopia som kan redigeras separat och behåller källbildens framkallningsinställningar.",
       "createXmp": "Skapa saknade XMP-filer",
       "createXmpDesc": "Skriver en XMP-fil för foton som saknar en, så att andra appar ser dina betyg, färgetiketter och taggar.",
       "displayEditIcon": "Visa redigeringsikon",

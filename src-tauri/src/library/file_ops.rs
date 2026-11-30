@@ -1,5 +1,5 @@
 use crate::decode::formats::{is_supported_image_file, is_video_project_file};
-use crate::library::albums::{add_to_album, sync_album_path_changes};
+use crate::library::albums::{add_duplicate_to_album, sync_album_path_changes};
 use crate::library::sidecars::{parse_sidecar_name, parse_virtual_path};
 use crate::metadata::exif_processing;
 #[cfg(target_os = "android")]
@@ -321,7 +321,11 @@ pub fn duplicate_file(
     let dest_path_str = dest_path.to_string_lossy().into_owned();
 
     if let Some(album_id) = target_album_id {
-        let _ = add_to_album(album_id, vec![dest_path_str.clone()], app_handle);
+        add_duplicate_to_album(&app_handle, &album_id, dest_path_str.clone()).map_err(|error| {
+            format!(
+                "Duplicated the file at {dest_path_str}, but failed to add it to the album: {error}"
+            )
+        })?;
     }
 
     Ok(dest_path_str)

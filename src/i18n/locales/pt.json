@@ -2130,6 +2130,8 @@
       "totalUsed": "O RapidRAW está usando {{size}} neste dispositivo."
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "Criar cópias virtuais automaticamente ao adicionar a um álbum",
+      "autoVirtualCopyOnAlbumAddDesc": "Ao adicionar uma imagem a um álbum, cria uma cópia virtual que pode ser editada de forma independente e preserva o estado de revelação da imagem de origem.",
       "createXmp": "Criar Arquivos XMP Ausentes",
       "createXmpDesc": "Grava um arquivo XMP para fotos que não têm, para que outros apps vejam suas classificações, rótulos de cor e etiquetas.",
       "displayEditIcon": "Exibir Ícone de Edição",
