@@ -246,10 +246,8 @@ async fn fetch(
         .as_deref()
         .and_then(|time| chrono::DateTime::parse_from_rfc3339(time).ok())
     {
-        let _ = filetime::set_file_mtime(
-            &partial,
-            filetime::FileTime::from_system_time(SystemTime::from(modified)),
-        );
+        let times = std::fs::FileTimes::new().set_modified(SystemTime::from(modified));
+        let _ = std::fs::set_times(&partial, times);
     }
     mark_used(path);
     std::fs::rename(&partial, path).map_err(|e| format!("Cannot write '{}': {e}", path.display()))

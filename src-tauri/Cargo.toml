@@ -76,7 +76,6 @@ zenavif = { version = "0.1.6", default-features = false }
 zenpixels = "0.2.16"
 jxl-image-rs-integration = "0.8.0"
 jxl-encoder = "0.3.4"
-filetime = "0.2"
 libc = "0.2.191"
 rgb = "0.8.53"
 imgref = "1.12.3"

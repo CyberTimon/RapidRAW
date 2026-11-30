@@ -17,23 +17,28 @@ use rayon::prelude::*;
 use std::fs;
 use std::io::Cursor;
 use std::path::Path;
+#[cfg(not(target_os = "android"))]
+use std::time::UNIX_EPOCH;
 
 pub fn set_timestamps_from_exif(src: &Path, dst: &Path) {
     let capture_dt = exif_processing::get_creation_date_from_path(src);
 
     if capture_dt.timestamp() <= 0 {
-        let now = filetime::FileTime::now();
-        if let Err(e) = filetime::set_file_times(dst, now, now) {
+        let now = std::time::SystemTime::now();
+        let times = fs::FileTimes::new().set_modified(now).set_accessed(now);
+        if let Err(e) = fs::set_times(dst, times) {
             log::warn!("Could not set timestamps on '{}': {}", dst.display(), e);
         }
         return;
     }
 
-    let ft = filetime::FileTime::from_unix_time(
-        capture_dt.timestamp(),
-        capture_dt.timestamp_subsec_nanos(),
-    );
-    if let Err(e) = filetime::set_file_times(dst, ft, ft) {
+    let ft = UNIX_EPOCH
+        + std::time::Duration::new(
+            capture_dt.timestamp() as u64,
+            capture_dt.timestamp_subsec_nanos(),
+        );
+    let times = fs::FileTimes::new().set_modified(ft).set_accessed(ft);
+    if let Err(e) = fs::set_times(dst, times) {
         log::warn!("Could not set timestamps on '{}': {}", dst.display(), e);
     }
 }
