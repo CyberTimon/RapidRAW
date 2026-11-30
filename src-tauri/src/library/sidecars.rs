@@ -431,7 +431,7 @@ async fn update_sidecars_from_images(
         let gpu_context = get_or_init_gpu_context(&state, &app_handle).ok();
 
         let process = |path: &String| {
-            let loaded_image: Option<DynamicImage> = (|| -> Result<DynamicImage, String> {
+            let loaded_image = (|| -> Result<Option<DynamicImage>, String> {
                 let (source_path, sidecar_path) = parse_virtual_path(path);
                 let source_path_str = source_path.to_string_lossy().to_string();
 
@@ -446,7 +446,7 @@ async fn update_sidecars_from_images(
                 .map_err(|e| e.to_string())?;
 
                 let record = Record::new(Kind::Auto);
-                update_sidecar_recorded(&sidecar_path, &source_path, Some(&record), |metadata| {
+                let updated_metadata = update_sidecar_recorded(&sidecar_path, &source_path, Some(&record), |metadata| {
                     if metadata.adjustments.is_null() {
                         metadata.adjustments = default_adjustments(&source_path);
                     }
@@ -458,10 +458,16 @@ async fn update_sidecars_from_images(
                     );
                 })
                 .map_err(|e| e.to_string())?;
-                Ok(image)
+                let needs_patch_scaling = fast_decode
+                    && crate::decode::formats::is_raw_file(&source_path)
+                    && updated_metadata.adjustments["aiPatches"]
+                        .as_array()
+                        .is_some_and(|patches| !patches.is_empty());
+                Ok((!needs_patch_scaling).then_some(image))
             })()
             .map_err(|e| eprintln!("Failed to apply {} to {}: {}", operation, path, e))
-            .ok();
+            .ok()
+            .flatten();
 
             let result = generate_single_thumbnail_and_cache(
                 path,
