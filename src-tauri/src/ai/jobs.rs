@@ -510,18 +510,24 @@ struct AiJobs {
     queue: Mutex<Queue>,
     wake: Condvar,
     lane: Mutex<()>,
-    interrupt_generation: AtomicU64,
+    interrupt_generation: Arc<AtomicU64>,
 }
 
 static JOBS: LazyLock<AiJobs> = LazyLock::new(|| AiJobs {
     queue: Mutex::new(Queue::default()),
     wake: Condvar::new(),
     lane: Mutex::new(()),
-    interrupt_generation: AtomicU64::new(0),
+    interrupt_generation: Arc::new(AtomicU64::new(0)),
 });
 
 fn queue() -> MutexGuard<'static, Queue> {
     JOBS.queue.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub fn current_cancel() -> crate::ai::tiling::CancelToken {
+    let generation = Arc::clone(&JOBS.interrupt_generation);
+    let value = generation.load(Ordering::SeqCst);
+    (generation, value)
 }
 
 fn emit_status(app_handle: &AppHandle, queue: &mut Queue) {

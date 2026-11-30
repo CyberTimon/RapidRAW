@@ -808,6 +808,12 @@ fn create_session(
     if use_gpu && kind == SessionKind::OneShot {
         builder = builder.with_config_entry("ep.dml.disable_memory_arena", "1")?;
     }
+    let threads = std::thread::available_parallelism().map_or(2, |n| (n.get() / 2).max(1));
+    builder = builder
+        .with_intra_threads(threads)?
+        .with_inter_threads(1)?
+        .with_intra_op_spinning(false)?
+        .with_inter_op_spinning(false)?;
     for &(name, size) in fixed_dims {
         builder = builder.with_dimension_override(name, size)?;
     }
