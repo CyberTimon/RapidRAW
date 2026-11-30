@@ -106,6 +106,7 @@ import './i18n';
 import { Invokes } from './types/invokes';
 import { ImageFile } from './types/library';
 import { LibraryViewMode, Theme, ThumbnailSize, ThumbnailAspectRatio } from './types/settings';
+import { resolveThemeId } from './utils/themes';
 import { Panel, PanelRegion } from './types/ui';
 
 import ImageProcessingManager from './components/managers/ImageProcessingManager';
@@ -613,7 +614,7 @@ function App() {
     return () => window.removeEventListener('contextmenu', handleGlobalContextMenu);
   }, []);
 
-  const isLightTheme = useMemo(() => [Theme.Light, Theme.Snow, Theme.Arctic].includes(theme as Theme), [theme]);
+  const isLightTheme = useMemo(() => [Theme.Light, Theme.Snow, Theme.Arctic].includes(resolveThemeId(theme)), [theme]);
 
   useEffect(() => {
     if (

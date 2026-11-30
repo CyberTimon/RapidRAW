@@ -2590,7 +2590,8 @@
     "themes": {
       "dark": "Dark",
       "grey": "Grey",
-      "light": "Light"
+      "light": "Light",
+      "system": "System"
     },
     "title": "Settings",
     "tooltips": {

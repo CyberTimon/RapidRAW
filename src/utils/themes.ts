@@ -65,3 +65,15 @@ export const THEMES: Array<ThemeProps> = [
 ];
 
 export const DEFAULT_THEME_ID = Theme.Dark;
+
+export const SYSTEM_THEME_ID = Theme.System;
+
+export const systemThemeQuery = () => window.matchMedia('(prefers-color-scheme: light)');
+
+export const resolveThemeId = (themeId: string | undefined | null): Theme => {
+  if (themeId && themeId !== SYSTEM_THEME_ID) return themeId as Theme;
+  const prefersLight = systemThemeQuery().matches;
+  if (themeId === SYSTEM_THEME_ID && prefersLight) return Theme.Light;
+  if (themeId === SYSTEM_THEME_ID) return Theme.Dark;
+  return (themeId as Theme) || DEFAULT_THEME_ID;
+};
