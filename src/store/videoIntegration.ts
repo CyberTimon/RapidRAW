@@ -15,14 +15,7 @@ import { Mask, MaskType } from '../types/masks';
 import { OPTION_SEPARATOR, Option, Panel } from '../types/ui';
 import { Adjustments, MaskContainer } from '../utils/adjustments';
 import { KEYBIND_DEFINITIONS, comboMapFor } from '../utils/keyboardUtils';
-import {
-  OFFERED_VIDEO_AI_MASKS,
-  STILL_AI_MASKS,
-  StampContainer,
-  Trackable,
-  meanColor,
-  withoutCutout,
-} from '../utils/video/maskTracking';
+import { StampContainer, Trackable, meanColor, withoutCutout } from '../utils/video/maskTracking';
 import { samplePreviewArea } from '../utils/backendPayload';
 import { fileName, locateItem, mediaOf, sequenceDuration } from '../utils/video/model';
 import { lookItemName } from '../utils/video/items';
@@ -482,11 +475,11 @@ const FRAME_PICKED_MASKS: Array<Mask> = [Mask.Color, Mask.Luminance];
 export const useMaskTypes = (ai: Array<MaskType>, basic: Array<MaskType>, range: Array<MaskType>) => {
   const kind = useVideoKind();
   const isAdjustmentLayer = useLookTargetType() === 'adjustment';
-  const offered = useStillTarget() ? STILL_AI_MASKS : OFFERED_VIDEO_AI_MASKS;
+  const still = useStillTarget();
   if (kind === 'none') return { ai, basic, range };
   const shown = (types: Array<MaskType>) => types.filter((maskType) => !FRAME_BOUND_MASKS.includes(maskType.type));
   return {
-    ai: isAdjustmentLayer ? [] : ai.filter((maskType) => offered.includes(maskType.type)),
+    ai: still && !isAdjustmentLayer ? ai : [],
     basic: shown(basic),
     range: shown(range),
   };
