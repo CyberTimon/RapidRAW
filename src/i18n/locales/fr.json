@@ -3470,7 +3470,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Gros et gras",
         "lowerThird": "Tiers inférieur",
+        "minimal": "Minimaliste",
         "title": "Titre"
       },
       "text": "Texte"

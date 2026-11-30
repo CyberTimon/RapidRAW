@@ -3470,7 +3470,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Grande y negrita",
         "lowerThird": "Tercio inferior",
+        "minimal": "Minimalista",
         "title": "Título"
       },
       "text": "Texto"

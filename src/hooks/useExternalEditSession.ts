@@ -7,7 +7,7 @@ import { toast } from 'react-toastify';
 import { useProcessStore } from '../store/useProcessStore';
 import { useEditorStore } from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
-import { confirmProjectLeave } from '../store/videoIntegration';
+import { confirmProjectLeave, isProjectPath } from '../store/videoIntegration';
 import { Invokes } from '../types/invokes';
 import { Album } from '../types/library';
 import { DEFAULT_HDR_HEADROOM, ExportColorSpace, ExportSettings, Status } from '../types/export';
@@ -44,7 +44,7 @@ export function useExternalEditSession(
     if (skipped > 0) toast.warning(i18n.t('library.opened.skipped', { count: skipped }));
     if (paths.length === 0) return;
     const open = async () => {
-      if (!(await confirmProjectLeave())) return;
+      if (!isProjectPath(paths[0]) && !(await confirmProjectLeave())) return;
       if (paths.length === 1) {
         handleImageSelectRef.current(paths[0]);
         await handleOpenContainingFolderRef.current(paths[0]);

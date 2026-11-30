@@ -3385,7 +3385,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Groot en vet",
         "lowerThird": "Lower third",
+        "minimal": "Minimaal",
         "title": "Titel"
       },
       "text": "Tekst"

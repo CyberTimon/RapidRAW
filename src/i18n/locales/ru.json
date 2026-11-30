@@ -3555,7 +3555,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Крупный жирный",
         "lowerThird": "Нижняя треть",
+        "minimal": "Минимализм",
         "title": "Титр"
       },
       "text": "Текст"

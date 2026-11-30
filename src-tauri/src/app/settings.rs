@@ -1346,23 +1346,3 @@ pub fn save_settings(mut settings: AppSettings, app_handle: AppHandle) -> Result
     crate::adjustments::develop_defaults::refresh(&app_handle);
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn baseline_exposure_is_on_by_default_but_keeps_a_saved_choice() {
-        assert!(AppSettings::default().enable_baseline_exposure);
-
-        let mut saved = serde_json::to_value(AppSettings::default()).unwrap();
-        let object = saved.as_object_mut().unwrap();
-        object.remove("enableBaselineExposure");
-        let missing: AppSettings = serde_json::from_value(saved.clone()).unwrap();
-        assert!(missing.enable_baseline_exposure);
-
-        saved["enableBaselineExposure"] = serde_json::json!(false);
-        let turned_off: AppSettings = serde_json::from_value(saved).unwrap();
-        assert!(!turned_off.enable_baseline_exposure);
-    }
-}

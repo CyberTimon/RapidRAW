@@ -221,6 +221,9 @@ const SCROLL_STEP = 256;
 const REFLOW_MS = 150;
 const fitScale = (width: number, duration: Ticks) => Math.max(1, width - FIT_MARGIN) / ticksToSeconds(duration);
 let fittedProject: string | null = null;
+useVideoStore.subscribe((state, previous) => {
+  if (state.project?.id !== previous.project?.id) fittedProject = null;
+});
 
 const HEADER_BUTTON =
   'w-5 h-5 shrink-0 flex items-center justify-center rounded text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:pointer-events-none';
@@ -1216,7 +1219,6 @@ export default function Timeline() {
   const filled = project ? sequenceDuration(project) : 0;
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (!projectId) fittedProject = null;
     if (!el || !projectId || filled <= 0 || fittedProject === projectId) return;
     const width = el.clientWidth - HEADER_WIDTH;
     if (width <= 0) return;

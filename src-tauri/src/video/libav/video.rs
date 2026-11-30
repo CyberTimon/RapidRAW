@@ -86,6 +86,7 @@ const HOST_MAPPED: [AVPixelFormat; 1] = [AV_PIX_FMT_VIDEOTOOLBOX];
 const HARDWARE_DECODERS: [(AVCodecID, &str); 1] = [(AV_CODEC_ID_AV1, "av1")];
 const SLICE_THREADS: c_int = 2;
 const EXTRA_HARDWARE_FRAMES: c_int = 4;
+const HARDWARE_THREADS: c_int = 1;
 const PASSTHROUGH: &str = "null";
 const RETREAT_SECONDS: f64 = 1.0;
 const INTRA_ONLY: c_int = 1;
@@ -356,7 +357,7 @@ fn attach_hardware(
     codec: *const AVCodec,
     decoder: *mut AVCodecContext,
     order: &[&str],
-) {
+) -> bool {
     for name in order {
         let device_type = device_type(libav, name);
         if !supports_device(libav, codec, device_type) {
@@ -367,9 +368,10 @@ fn attach_hardware(
                 (*decoder).hw_device_ctx = libav.util.av_buffer_ref(device);
                 (*decoder).extra_hw_frames = EXTRA_HARDWARE_FRAMES;
             }
-            return;
+            return true;
         }
     }
+    false
 }
 
 #[derive(Clone, Copy)]
@@ -410,7 +412,9 @@ fn open_decoder(
         if options.scales_on_device {
             order.sort_by_key(|name| scaler_rank(name));
         }
-        attach_hardware(libav, codec, decoder.0, &order);
+        if attach_hardware(libav, codec, decoder.0, &order) {
+            unsafe { (*decoder.0).thread_count = HARDWARE_THREADS };
+        }
     }
     let opened = unsafe { libav.codec.avcodec_open2(decoder.0, codec, ptr::null_mut()) };
     if opened < 0 {
@@ -1063,6 +1067,12 @@ impl VideoPipe {
     }
 
     fn push_decoded(&mut self) -> Result<(), String> {
+        if self.hardware() && unsafe { (*self.decoded.0).hw_frames_ctx.is_null() } {
+            log::warn!(
+                "Hardware video decoding is unavailable for this stream, decoding in software"
+            );
+            return self.restart(false);
+        }
         let timestamp = timestamp_of(self.decoded.0);
         if let Some(seek) = self.seek.take()
             && timestamp != NO_PTS

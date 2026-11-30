@@ -3555,7 +3555,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Velké tučné",
         "lowerThird": "Spodní třetina",
+        "minimal": "Minimální",
         "title": "Nadpis"
       },
       "text": "Text"

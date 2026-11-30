@@ -328,6 +328,7 @@ export const restoreVideoExportSettings = (appSettings: AppSettings | null) => {
     ...(photo && { ...videoOutputOf(photo), lastExportPath: photo.lastExportPath ?? null }),
     ...appSettings.videoExport,
   });
+  rememberSettings();
 };
 
 const rememberSettings = debounce(() => {

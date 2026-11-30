@@ -3385,7 +3385,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "大きく太字",
         "lowerThird": "ローワーサード",
+        "minimal": "ミニマル",
         "title": "タイトル"
       },
       "text": "テキスト"

@@ -3385,7 +3385,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Groß & fett",
         "lowerThird": "Bauchbinde",
+        "minimal": "Minimal",
         "title": "Titel"
       },
       "text": "Text"

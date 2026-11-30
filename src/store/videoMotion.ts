@@ -388,8 +388,9 @@ const clipSpace = async (project: VideoProject, clip: ClipItem, time: Ticks) =>
 const canvasScale = (space: ClipSpace, [x, y]: [number, number]) =>
   localScale(space.canvas, x, y) / Math.sqrt(space.source[0] * space.source[1]);
 
-const anchoredTracks = (project: VideoProject, time: Ticks): Array<[string, MotionTrack]> =>
+const anchoredTracks = (project: VideoProject, time: Ticks, only?: string): Array<[string, MotionTrack]> =>
   visualItemsAt(project, time).flatMap(({ item }): Array<[string, MotionTrack]> => {
+    if (only && item.id !== only) return [];
     if ('transform' in item && item.transform.track?.anchor) return [[item.id, item.transform.track]];
     if (item.type !== 'adjustment') return [];
     return ((lookOf(project, item)?.masks ?? []) as Array<TrackedContainer>).flatMap(
@@ -398,18 +399,18 @@ const anchoredTracks = (project: VideoProject, time: Ticks): Array<[string, Moti
     );
   });
 
-const applyFollows = (tracks: Array<[string, MotionTrack]>, follows: Record<string, ResolvedFollow>) => {
-  resolveFollows(
-    tracks.flatMap(([key, track]): Array<[MotionTrack, ResolvedFollow]> =>
-      follows[key] ? [[track, follows[key]]] : [],
-    ),
+const applyFollows = (tracks: Array<[string, MotionTrack]>, follows: Record<string, ResolvedFollow>, merge = false) => {
+  const entries = tracks.flatMap(([key, track]): Array<[MotionTrack, ResolvedFollow]> =>
+    follows[key] ? [[track, follows[key]]] : [],
   );
+  if (merge && entries.length === 0) return;
+  resolveFollows(entries, merge);
   useVideoMotion.setState(({ followEpoch }) => ({ followEpoch: followEpoch + 1 }));
 };
 
 export const showPlaybackFollows = (time: number, follows: Record<string, ResolvedFollow>) => {
-  const { project } = getVideo();
-  if (project) applyFollows(anchoredTracks(project, secondsToTicks(time)), follows);
+  const { project, editorItemId } = getVideo();
+  if (project && editorItemId) applyFollows(anchoredTracks(project, secondsToTicks(time), editorItemId), follows, true);
 };
 
 let followsBusy = false;
@@ -428,7 +429,7 @@ const refreshFollows = async () => {
       const tracks = project && !isPlaying ? anchoredTracks(project, playhead) : [];
       if (!project || tracks.length === 0) continue;
       const { follows } = await frameGeometry(project, playhead);
-      applyFollows(tracks, follows);
+      if (!getVideo().isPlaying) applyFollows(tracks, follows);
     } while (followsQueued);
   } catch (error) {
     console.error(error);

@@ -76,7 +76,7 @@ const viewerModeOf = (
   return { clipOnly: clipTool || (target.isClip && away && activity !== null), clipTool, away };
 };
 
-const viewerMode = (state = getVideo(), playing = state.isPlaying) =>
+export const viewerMode = (state = getVideo(), playing = state.isPlaying) =>
   viewerModeOf(panelFacts(useUIStore.getState()), targetFacts(state, playing), lookActivity(useEditorStore.getState()));
 
 export const useViewerMode = () => {
@@ -99,9 +99,12 @@ export const useProgramCanvas = () => {
 
 export const programCanvas = () => (viewerMode().clipOnly ? null : canvasOf(getVideo()));
 
+export const showsCutout = (state: ReturnType<typeof useEditorStore.getState>) =>
+  hasCutout((state.previewOverride ?? state.adjustments).masks);
+
 export const useCutoutView = () => {
   const { clipOnly } = useViewerMode();
-  const cutout = useEditorStore((state) => hasCutout((state.previewOverride ?? state.adjustments).masks));
+  const cutout = useEditorStore(showsCutout);
   return clipOnly && cutout;
 };
 
@@ -375,7 +378,7 @@ export const viewRequest = async (project: VideoProject, compare = true, fill = 
     useProxies,
     lookOverrides,
     scopePath: session?.path ?? null,
-    transparent: !program,
+    transparent: !program && showsCutout(editor),
   };
 };
 

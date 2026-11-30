@@ -24,7 +24,7 @@ use tauri::{AppHandle, Manager};
 use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::AppState;
 use crate::decode::formats::is_raw_file;
-use crate::effects::motion_blur::{self, MotionBlurPipelines};
+use crate::effects::motion_blur::MotionBlurPipelines;
 use crate::library::sidecars::parse_virtual_path;
 use crate::render::color_space::OutputColorSpace;
 use crate::render::gpu::compute::{self, Slot};
@@ -51,8 +51,7 @@ use crate::video::vision::Homography;
 use crate::video::vision::Similarity;
 use crate::video::{ffmpeg, hash_of, proxy, reverse, timelapse};
 use decode::{
-    Bracket, Decoders, FramePlan, Neighbour, Neighbours, PREEMPTED, Picture, SOURCE_REACH,
-    StreamRequest,
+    Bracket, Decoders, FramePlan, Neighbour, Neighbours, PREEMPTED, Picture, StreamRequest,
 };
 use flow::{FlowCache, Interpolation};
 use look::{FrameView, Look, LookTarget, MaskCache, has_cutout, has_grain, render_look};
@@ -1650,7 +1649,6 @@ impl Engine {
         project: &VideoProject,
         clip: &ClipItem,
         clock: &VideoClock,
-        margin: u64,
     ) -> Option<Arc<FramePlan>> {
         let keys = clip.ramp()?;
         if clock.sample == Sample::Speed {
@@ -1663,7 +1661,6 @@ impl Engine {
             clock.first.to_bits(),
             clock.info.fps.to_bits(),
             clock.interpolation,
-            margin,
         ));
         if let Some((cached, plan)) = self.plans.get(&clip.id)
             && *cached == key
@@ -1686,7 +1683,7 @@ impl Engine {
             };
             single.into_iter().chain(bracket.into_iter().flatten())
         });
-        let plan = Arc::new(FramePlan::new(frames, margin));
+        let plan = Arc::new(FramePlan::new(frames));
         self.plans.insert(clip.id.clone(), (key, Arc::clone(&plan)));
         Some(plan)
     }
@@ -2149,9 +2146,6 @@ impl Engine {
                     steady: None,
                     keep: Vec::new(),
                 };
-                let footage_look = look
-                    .as_deref()
-                    .is_some_and(|look| motion_blur::footage_shutter(&look.json));
                 let denoise_look = !clip.freeze
                     && look
                         .as_deref()
@@ -2170,12 +2164,10 @@ impl Engine {
                         )
                     })
                 };
-                let margin = if footage_look || denoise_look {
-                    SOURCE_REACH
-                } else {
-                    0
-                };
-                let plan = self.frame_plan(project, clip, &clock, margin);
+                let neighbours = footage
+                    .map(|_| 1)
+                    .max(denoise_look.then_some(temporal::REACH as u64));
+                let plan = self.frame_plan(project, clip, &clock);
                 let (picture, time, decoded) = match clock.sample {
                     Sample::Speed => {
                         let request = StreamRequest {
@@ -2187,12 +2179,9 @@ impl Engine {
                             size: decode,
                             hwaccel: frame.hwaccel,
                             preview: frame.preview,
-                            reach: footage
-                                .map(|_| 1)
-                                .max(denoise_look.then_some(temporal::REACH as u64))
-                                .map_or(0, |frames| {
-                                    StreamRequest::reach_for(&info, speed, fps, frames)
-                                }),
+                            reach: neighbours.map_or(0, |frames| {
+                                StreamRequest::reach_for(&info, speed, fps, frames)
+                            }),
                             plan: None,
                         };
                         let picture = self.decoders.frame(&key, &request, index)?;
@@ -2214,7 +2203,11 @@ impl Engine {
                             frame.hwaccel,
                             frame.preview,
                         );
-                        let request = request.planned(plan);
+                        let request = StreamRequest {
+                            reach: neighbours.unwrap_or(0),
+                            ..request
+                        }
+                        .planned(plan);
                         let picture = self.decoders.frame(&key, &request, source_index)?;
                         shutter_input = footage.and_then(|shutter| {
                             Some(shutter_of(
@@ -2594,7 +2587,10 @@ impl Engine {
                     (Some(from), Some(to)) => ops.push(Op::Transition {
                         from: Box::new(from),
                         to: Box::new(to),
-                        transition,
+                        transition: Transition {
+                            duration: (overlap as f64 / scope.pace.max(f64::EPSILON)) as i64,
+                            ..transition
+                        },
                         progress,
                     }),
                     (Some(layer), None) | (None, Some(layer)) => {

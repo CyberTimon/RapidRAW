@@ -2774,6 +2774,7 @@ const ImageCanvas = memo(
     const pickKeyColor = useCallback(
       (id: string, pos: Coord) => {
         const { width, height } = imageRenderSize;
+        const { adjustments } = useEditorStore.getState();
         void sampleKeyColor(adjustments, pos.x / width, pos.y / height, sampleRadius(effectiveZoomScale, width)).then(
           (color) => {
             if (!color || useEditorStore.getState().keyPickerMaskId !== id) return;
@@ -2782,7 +2783,7 @@ const ImageCanvas = memo(
           },
         );
       },
-      [adjustments, imageRenderSize, effectiveZoomScale, setAdjustments, setEditor],
+      [imageRenderSize, effectiveZoomScale, setAdjustments, setEditor],
     );
 
     const handleStart = useCallback(

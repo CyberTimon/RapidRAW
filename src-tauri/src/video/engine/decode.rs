@@ -22,11 +22,11 @@ const PREFETCH_FRAMES: usize = 3;
 const MAX_SKIP_FRAMES: u64 = 90;
 const STREAMS_PER_KEY: usize = 2;
 const MAX_REACH: u64 = 4;
-pub const SOURCE_REACH: u64 = 2;
+const SOURCE_REACH: u64 = 2;
 const ON_FRAME: f64 = 1.0e-4;
 const SAME_FRAME: f64 = 0.01;
 const CANCEL_POLL: Duration = Duration::from_millis(5);
-const LANES: usize = 4;
+const LANES: usize = 2;
 const LANE_SECONDS: f64 = 1.0;
 const LANE_SLACK: f64 = 4.0;
 const LANE_WARMUP: usize = 8;
@@ -43,16 +43,15 @@ pub struct FramePlan {
 }
 
 impl FramePlan {
-    pub fn new(frames: impl IntoIterator<Item = u64>, margin: u64) -> Self {
+    pub fn new(frames: impl IntoIterator<Item = u64>) -> Self {
         let mut frames: Vec<u64> = frames.into_iter().collect();
         frames.sort_unstable();
         frames.dedup();
         let mut runs: Vec<(u64, u64)> = Vec::new();
         for frame in frames {
-            let (start, end) = (frame.saturating_sub(margin), frame.saturating_add(margin));
             match runs.last_mut() {
-                Some(last) if start <= last.1.saturating_add(1) => last.1 = last.1.max(end),
-                _ => runs.push((start, end)),
+                Some(last) if frame <= last.1.saturating_add(1) => last.1 = last.1.max(frame),
+                _ => runs.push((frame, frame)),
             }
         }
         Self { runs }
@@ -86,6 +85,31 @@ impl FramePlan {
         after
             .checked_sub(1)
             .map(|position| self.runs[position].1.min(index))
+    }
+
+    fn ahead(&self, index: u64, reach: u64) -> Option<u64> {
+        let (mut at, mut last) = (index, self.last_through(index));
+        for _ in 0..reach {
+            let Some(next) = self.first_from(at.saturating_add(1)) else {
+                break;
+            };
+            (at, last) = (next, Some(next));
+        }
+        last
+    }
+
+    fn behind(&self, index: u64, reach: u64) -> (u64, bool) {
+        let mut first = index;
+        for _ in 0..reach {
+            match first
+                .checked_sub(1)
+                .and_then(|before| self.last_through(before))
+            {
+                Some(before) => first = before,
+                None => return (first, false),
+            }
+        }
+        (first, true)
     }
 
     fn same(theirs: Option<&Arc<Self>>, ours: Option<&Arc<Self>>) -> bool {
@@ -435,37 +459,33 @@ impl Feed {
         }
     }
 
-    fn lane(self: &Arc<Self>, mut reader: Option<(FrameReader, u64)>) -> Sender<Lane> {
+    fn time(&self, index: u64) -> f64 {
+        self.anchor + index as f64 * self.step
+    }
+
+    fn lane(self: &Arc<Self>, (mut current, mut at): (FrameReader, u64)) -> Sender<Lane> {
         let (lanes, queue) = channel::<Lane>();
         let feed = Arc::clone(self);
         std::thread::spawn(move || {
             for ((from, until), sender) in queue {
-                let taken = reader.take();
                 let ran = crash_safe(LANE_CRASHED, || {
-                    let start = feed.anchor + from as f64 * feed.step;
-                    let (mut current, from) = match taken {
-                        Some((current, at)) if at <= from && from - at < feed.gap() => {
-                            (current, at)
-                        }
-                        Some((mut current, _)) => {
-                            current.jump(
-                                start,
-                                Grid {
-                                    origin: feed.anchor,
-                                    first: from as i64,
-                                },
-                            );
-                            (current, from)
-                        }
-                        None => (feed.reader(start)?, from),
+                    let from = if at <= from && from - at < feed.gap() {
+                        at
+                    } else {
+                        current.jump(
+                            feed.time(from),
+                            Grid {
+                                origin: feed.anchor,
+                                first: from as i64,
+                            },
+                        );
+                        from
                     };
-                    Ok(feed
-                        .run(&mut current, (from, until), &sender)
-                        .then_some((current, until)))
+                    Ok(feed.run(&mut current, (from, until), &sender))
                 });
                 match ran {
-                    Ok(Some(next)) => reader = Some(next),
-                    Ok(None) => return,
+                    Ok(true) => at = until,
+                    Ok(false) => return,
                     Err(error) => {
                         let _ = sender.send(Produced::Failed(error));
                         return;
@@ -493,20 +513,39 @@ impl Feed {
             deferred: true,
             ..self
         });
-        let mut workers = vec![feed.lane(Some((reader, first)))];
+        let mut workers = vec![feed.lane((reader, first))];
         let mut running: VecDeque<Receiver<Produced>> = VecDeque::new();
         let mut dispatched = 0;
         let mut relayed = 0;
+        let mut spare: Option<(u64, JoinHandle<Result<FrameReader, String>>)> = None;
+        let mut tried = false;
         let mut dispatch = |running: &mut VecDeque<Receiver<Produced>>, relayed: usize| {
             let width = if relayed > LANE_WARMUP { LANES } else { 1 };
+            if !tried
+                && workers.len() < width
+                && let Some(&(start, _)) = lanes.as_slice().first()
+            {
+                tried = true;
+                let opener = Arc::clone(&feed);
+                spare = Some((
+                    start,
+                    std::thread::spawn(move || opener.reader(opener.time(start))),
+                ));
+            }
+            if spare
+                .as_ref()
+                .is_some_and(|(_, opening)| opening.is_finished())
+                && let Some((start, opening)) = spare.take()
+                && let Ok(Ok(reader)) = opening.join()
+            {
+                dispatched = workers.len();
+                workers.push(feed.lane((reader, start)));
+            }
             while running.len() < width
                 && let Some(lane) = lanes.next()
             {
                 let (produced, frames) = sync_channel(PREFETCH_FRAMES);
-                let worker = dispatched % width;
-                while workers.len() <= worker {
-                    workers.push(feed.lane(None));
-                }
+                let worker = dispatched % workers.len();
                 if workers[worker].send((lane, produced)).is_err() {
                     return;
                 }
@@ -536,7 +575,11 @@ impl FrameStream {
             .reach
             .min(frame)
             .min((request.source_time / step + 1e-6).floor() as u64);
-        let first = frame - back;
+        let (first, full) = match &request.plan {
+            Some(plan) => plan.behind(frame, request.reach),
+            None => (frame - back, back == request.reach.min(frame)),
+        };
+        let back = frame - first;
         let range = FrameRange {
             start: (request.source_time - back as f64 * step).max(0.0),
             speed: request.speed,
@@ -576,11 +619,7 @@ impl FrameStream {
             origin: anchor,
             offset: 0,
             next_frame: first,
-            floor: if back < request.reach.min(frame) {
-                first
-            } else {
-                0
-            },
+            floor: if full { 0 } else { first },
             wanted,
             tick,
             frames,
@@ -600,10 +639,7 @@ impl FrameStream {
             .map_or(self.next_frame, |decoded| decoded.index);
         plan.keeps(index)
             && index >= front
-            && (front <= self.floor
-                || plan
-                    .first_from(index.saturating_sub(reach))
-                    .is_none_or(|first| first >= front))
+            && (front <= self.floor || plan.behind(index, reach).0 >= front)
     }
 
     fn earliest(&self, reach: u64) -> u64 {
@@ -670,12 +706,11 @@ impl FrameStream {
         cancel: Option<&AtomicBool>,
     ) -> Result<Option<Picture>, String> {
         let kept = 2 * reach as usize + 1;
-        self.wanted
-            .fetch_max(frame - reach.min(frame), Ordering::Relaxed);
-        let last = match &self.plan {
-            Some(plan) => plan.last_through(frame + reach),
-            None => Some(frame + reach),
+        let (first, last) = match &self.plan {
+            Some(plan) => (plan.behind(frame, reach).0, plan.ahead(frame, reach)),
+            None => (frame - reach.min(frame), Some(frame + reach)),
         };
+        self.wanted.fetch_max(first, Ordering::Relaxed);
         while last.is_some_and(|last| self.next_frame <= last) {
             match self.receive(cancel)? {
                 Some(Produced::Frame(index, delivered)) => {

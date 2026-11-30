@@ -3385,7 +3385,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Stor och fet",
         "lowerThird": "Namnskylt",
+        "minimal": "Minimal",
         "title": "Titel"
       },
       "text": "Text"

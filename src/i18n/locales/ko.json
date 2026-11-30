@@ -3385,7 +3385,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "크고 굵게",
         "lowerThird": "로어 서드",
+        "minimal": "미니멀",
         "title": "타이틀"
       },
       "text": "텍스트"

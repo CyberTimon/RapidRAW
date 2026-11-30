@@ -16,6 +16,7 @@ pub enum WideGamut {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[allow(dead_code)]
 pub enum SystemColor {
     Unmanaged,
     Managed(WideGamut),

@@ -3385,7 +3385,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "大號粗體",
         "lowerThird": "下三分之一標題",
+        "minimal": "極簡",
         "title": "標題"
       },
       "text": "文字"

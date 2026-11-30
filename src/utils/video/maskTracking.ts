@@ -111,8 +111,11 @@ const followKey = (track: MotionTrack) => {
   return key;
 };
 
-export const resolveFollows = (entries: Array<[MotionTrack, ResolvedFollow]>) => {
-  resolvedFollows = new Map(entries.map(([track, follow]) => [followKey(track), follow]));
+export const resolveFollows = (entries: Array<[MotionTrack, ResolvedFollow]>, merge = false) => {
+  resolvedFollows = new Map([
+    ...(merge ? resolvedFollows : []),
+    ...entries.map(([track, follow]): [string, ResolvedFollow] => [followKey(track), follow]),
+  ]);
 };
 
 const resolvedOf = (track: MotionTrack, time: number | null) =>

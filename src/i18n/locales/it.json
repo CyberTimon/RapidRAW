@@ -3470,7 +3470,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Grande e grassetto",
         "lowerThird": "Sottopancia",
+        "minimal": "Minimale",
         "title": "Titolo"
       },
       "text": "Testo"

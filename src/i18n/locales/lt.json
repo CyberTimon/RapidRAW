@@ -3555,7 +3555,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Didelis paryškintas",
         "lowerThird": "Apatinis titras",
+        "minimal": "Minimalus",
         "title": "Titras"
       },
       "text": "Tekstas"

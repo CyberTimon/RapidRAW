@@ -3470,7 +3470,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Gran i negreta",
         "lowerThird": "Terç inferior",
+        "minimal": "Minimal",
         "title": "Títol"
       },
       "text": "Text"

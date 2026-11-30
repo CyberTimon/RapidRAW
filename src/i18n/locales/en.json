@@ -3385,7 +3385,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Big Bold",
         "lowerThird": "Lower Third",
+        "minimal": "Minimal",
         "title": "Title"
       },
       "text": "Text"

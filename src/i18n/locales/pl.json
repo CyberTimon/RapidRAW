@@ -3555,7 +3555,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Duży pogrubiony",
         "lowerThird": "Belka",
+        "minimal": "Minimalny",
         "title": "Tytuł"
       },
       "text": "Tekst"
