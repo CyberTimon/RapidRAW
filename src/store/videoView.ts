@@ -97,6 +97,9 @@ export const useProgramCanvas = () => {
   return clipOnly ? null : canvas;
 };
 
+export const useCanvasLayers = () =>
+  useUIStore((state) => !showsAny(state, LOOK_PANELS) || showsAny(state, [Panel.Inspector]));
+
 export const programCanvas = () => (viewerMode().clipOnly ? null : canvasOf(getVideo()));
 
 export const showsCutout = (state: ReturnType<typeof useEditorStore.getState>) =>

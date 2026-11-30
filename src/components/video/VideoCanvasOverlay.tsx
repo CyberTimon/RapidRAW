@@ -7,7 +7,7 @@ import { Animated, MediaInfo, Quad, Ticks, Transform, VideoProject, VisualItem }
 import { Homography, invert, project } from '../../utils/video/planar';
 import { useUIStore } from '../../store/useUIStore';
 import { editProject, getVideo, selectItems, useVideoStore } from '../../store/useVideoStore';
-import { useProgramCanvas } from '../../store/videoView';
+import { useCanvasLayers, useProgramCanvas } from '../../store/videoView';
 import { editPin, setTrackingQuad, setTrackingRegion, useVideoMotion } from '../../store/videoMotion';
 import { localTime, setValueAt, valueAt } from '../../utils/video/animation';
 import { updateItem, visualItemsAt } from '../../utils/video/edit';
@@ -288,6 +288,7 @@ export default function VideoCanvasOverlay({
   );
   const boxes = useBoxes();
   const programCanvas = useProgramCanvas();
+  const layers = useCanvasLayers();
   const { trackingRegion, trackingQuad, planar, snaps, trackingBusy } = useVideoMotion(
     useShallow((s) => ({
       trackingRegion: s.placing?.region ?? null,
@@ -315,7 +316,8 @@ export default function VideoCanvasOverlay({
     window.addEventListener('pointerdown', release, true);
     return () => window.removeEventListener('pointerdown', release, true);
   }, [picked]);
-  const active = !!programCanvas && !!settings && imageWidth > 0 && imageHeight > 0 && !isPlaying;
+  const active =
+    !!programCanvas && !!settings && imageWidth > 0 && imageHeight > 0 && !isPlaying && (layers || !!trackingRegion);
   const hover = useCanvasHover(setIsMaskHovered, active);
 
   if (!active || !settings) return null;
