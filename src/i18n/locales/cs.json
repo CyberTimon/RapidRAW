@@ -1009,6 +1009,7 @@
       "camera": {
         "aperture": "Clona",
         "focalLength": "Ohnisková vzdálenost",
+        "focusDistance": "Vzdálenost zaostření",
         "iso": "ISO",
         "lens": "Objektiv",
         "model": "Model",

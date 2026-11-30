@@ -913,6 +913,7 @@
       "camera": {
         "aperture": "光圈",
         "focalLength": "焦距",
+        "focusDistance": "對焦距離",
         "iso": "ISO",
         "lens": "鏡頭",
         "model": "型號",

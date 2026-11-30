@@ -961,6 +961,7 @@
       "camera": {
         "aperture": "Obertura",
         "focalLength": "Distància focal",
+        "focusDistance": "Distància d'enfocament",
         "iso": "ISO",
         "lens": "Objectiu",
         "model": "Model",

@@ -913,6 +913,7 @@
       "camera": {
         "aperture": "Blende",
         "focalLength": "Brennweite",
+        "focusDistance": "Fokusentfernung",
         "iso": "ISO",
         "lens": "Objektiv",
         "model": "Modell",
