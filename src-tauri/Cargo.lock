@@ -86,7 +86,6 @@ dependencies = [
  "tauri-plugin-shell",
  "tauri-plugin-single-instance",
  "tauri-plugin-store",
- "tauri-plugin-wayland-nvidia-quirk",
  "tempfile",
  "tiff",
  "tokenizers",
@@ -7234,14 +7233,6 @@ dependencies = [
  "thiserror 2.0.20",
  "tokio",
  "tracing",
-]
-
-[[package]]
-name = "tauri-plugin-wayland-nvidia-quirk"
-version = "0.1.0"
-dependencies = [
- "gtk",
- "tauri",
 ]
 
 [[package]]

@@ -143,7 +143,10 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     {
         if !is_headless {
-            builder = builder.plugin(tauri_plugin_wayland_nvidia_quirk::init());
+            builder = builder.setup(|app| {
+                platform::wayland_nvidia_quirk::setup(app.handle());
+                Ok(())
+            });
         }
     }
 
@@ -359,7 +362,7 @@ pub fn run() {
                 );
                 log::info!(
                     "Wayland Nvidia quirk status: {:?}",
-                    tauri_plugin_wayland_nvidia_quirk::status()
+                    platform::wayland_nvidia_quirk::status()
                 );
             }
 

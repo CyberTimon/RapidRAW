@@ -162,7 +162,6 @@ include_dir = "0.7.4"
 zbus-secret-service-keyring-store = { version = "1", features = ["rt-tokio-crypto-rust"] }
 gtk = "0.19"
 webkit2gtk = "=3.0.0"
-tauri-plugin-wayland-nvidia-quirk = "0.1.0"
 wayland-client = "0.31"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
