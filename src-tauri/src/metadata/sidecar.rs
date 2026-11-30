@@ -366,7 +366,7 @@ pub fn update_sidecar(
     Ok(metadata)
 }
 
-fn has_virtual_copy_sidecars(source_path: &Path) -> bool {
+pub(crate) fn has_virtual_copy_sidecars(source_path: &Path) -> bool {
     let (Some(parent), Some(file_name)) = (source_path.parent(), source_path.file_name()) else {
         return true;
     };

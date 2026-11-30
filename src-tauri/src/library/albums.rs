@@ -1,7 +1,8 @@
 use crate::app::settings::load_settings;
+use crate::decode::formats::is_supported_image_file;
 use crate::library::file_ops::{is_cloud_placeholder, write_file_atomic};
 use crate::library::listing::{ImageFile, assign_group_ids, build_image_file, modified_secs};
-use crate::library::sidecars::parse_virtual_path;
+use crate::library::sidecars::{VirtualCopy, parse_virtual_path};
 use anyhow::Result;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -97,40 +98,205 @@ pub fn add_to_album(
     paths: Vec<String>,
     app_handle: AppHandle,
 ) -> Result<(), String> {
-    if let Some(result) = crate::integrations::immich::add_to_album(&app_handle, &album_id, &paths)
-    {
-        return result;
-    }
-    let _albums = lock_albums();
-    let mut tree = get_albums(app_handle.clone())?;
+    assign_to_album(&app_handle, &album_id, paths, true)
+}
 
-    fn add_recursive(items: &mut [AlbumItem], target_id: &str, paths_to_add: &Vec<String>) -> bool {
-        for item in items.iter_mut() {
-            #[allow(clippy::collapsible_match)]
-            match item {
-                AlbumItem::Album { id, images, .. } if id == target_id => {
-                    for p in paths_to_add {
-                        if !images.contains(p) {
-                            images.push(p.clone());
-                        }
-                    }
-                    return true;
-                }
-                AlbumItem::Group { children, .. } => {
-                    if add_recursive(children, target_id, paths_to_add) {
-                        return true;
-                    }
-                }
-                _ => {}
-            }
-        }
-        false
-    }
+pub(super) fn add_duplicate_to_album(
+    app_handle: &AppHandle,
+    album_id: &str,
+    path: String,
+) -> Result<(), String> {
+    assign_to_album(app_handle, album_id, vec![path], false)
+}
 
-    if add_recursive(&mut tree, &album_id, &paths) {
-        write_albums(tree, &app_handle)?;
+fn assign_to_album(
+    app_handle: &AppHandle,
+    album_id: &str,
+    paths: Vec<String>,
+    report_legacy_errors: bool,
+) -> Result<(), String> {
+    if let Some(result) = crate::integrations::immich::add_to_album(app_handle, album_id, &paths) {
+        return if report_legacy_errors { result } else { Ok(()) };
+    }
+    let auto_copy = load_settings(app_handle.clone())?.auto_virtual_copy_on_album_add;
+    let result = add_to_local_album(app_handle, album_id, paths, auto_copy);
+    match (auto_copy, report_legacy_errors) {
+        (true, _) => result.and_then(|found| {
+            found
+                .then_some(())
+                .ok_or_else(|| format!("Album not found: {album_id}"))
+        }),
+        (false, true) => result.map(|_| ()),
+        (false, false) => Ok(()),
+    }
+}
+
+pub(super) fn add_existing_to_album(
+    app_handle: &AppHandle,
+    album_id: &str,
+    path: String,
+) -> Result<(), String> {
+    let paths = vec![path];
+    if crate::integrations::immich::add_to_album(app_handle, album_id, &paths).is_some() {
+        return Ok(());
+    }
+    if !add_to_local_album(app_handle, album_id, paths, false)? {
+        return Err(format!("Album not found: {album_id}"));
     }
     Ok(())
+}
+
+fn find_album_images<'a>(
+    items: &'a mut [AlbumItem],
+    target_id: &str,
+) -> Option<&'a mut Vec<String>> {
+    for item in items {
+        match item {
+            AlbumItem::Album { id, images, .. } if id == target_id => return Some(images),
+            AlbumItem::Group { children, .. } => {
+                if let Some(images) = find_album_images(children, target_id) {
+                    return Some(images);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn add_to_local_album(
+    app_handle: &AppHandle,
+    album_id: &str,
+    paths: Vec<String>,
+    auto_copy: bool,
+) -> Result<bool, String> {
+    let _albums = lock_albums();
+    let mut tree = get_albums(app_handle.clone())?;
+    let Some(images) = find_album_images(&mut tree, album_id) else {
+        return Ok(false);
+    };
+    let mut copies = Vec::new();
+    let result = append_album_images(images, paths, auto_copy, &mut copies)
+        .and_then(|()| write_albums(tree, app_handle));
+    if let Err(error) = result {
+        return Err(VirtualCopy::rollback(copies, error));
+    }
+    Ok(true)
+}
+
+fn append_album_images(
+    images: &mut Vec<String>,
+    paths: Vec<String>,
+    auto_copy: bool,
+    copies: &mut Vec<VirtualCopy>,
+) -> Result<(), String> {
+    let mut originals: HashSet<_> = images
+        .iter()
+        .filter(|_| auto_copy)
+        .map(|path| parse_virtual_path(path).0)
+        .collect();
+    for path in paths {
+        if auto_copy {
+            let (source, _) = parse_virtual_path(&path);
+            if is_supported_image_file(&source) && !crate::integrations::immich::is_remote(&source)
+            {
+                // Reserve one automatic copy per original in this album. Explicit copies can coexist.
+                if originals.insert(source.clone()) {
+                    if !source.is_file() {
+                        return Err(format!("Image not found: {}", source.display()));
+                    }
+                    let copy = VirtualCopy::create(&path)?;
+                    images.push(copy.path.clone());
+                    copies.push(copy);
+                }
+                continue;
+            }
+        }
+        if !images.contains(&path) {
+            images.push(path);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct_assignment_keeps_originals_and_explicit_copies() {
+        let paths = vec!["photo.jpg".into(), "photo.jpg?vc=abcdef".into()];
+        let mut images = vec!["photo.jpg".into()];
+        let mut copies = Vec::new();
+        append_album_images(&mut images, paths.clone(), false, &mut copies).unwrap();
+        assert_eq!(images, paths);
+        assert!(copies.is_empty());
+    }
+
+    #[test]
+    fn automatic_assignment_copies_the_selected_development_once_per_album() {
+        let dir = tempfile::tempdir().unwrap();
+        let originals: Vec<String> = ["first.jpg", "second.jpg"]
+            .map(|name| {
+                let path = dir.path().join(name);
+                fs::write(&path, []).unwrap();
+                path.to_string_lossy().into_owned()
+            })
+            .into();
+        let edits = br#"{"adjustments":{"exposure":1.5,"crop":{"x":12}}}"#;
+        let (_, original_sidecar) = parse_virtual_path(&originals[0]);
+        fs::write(&original_sidecar, edits).unwrap();
+
+        let mut first_album = Vec::new();
+        let mut copies = Vec::new();
+        for _ in 0..2 {
+            append_album_images(&mut first_album, originals.clone(), true, &mut copies).unwrap();
+        }
+        assert_eq!(first_album.len(), 2);
+        let (_, first_sidecar) = parse_virtual_path(&first_album[0]);
+        let (_, unedited_sidecar) = parse_virtual_path(&first_album[1]);
+        assert_eq!(fs::read(&first_sidecar).unwrap(), edits);
+        let unedited: serde_json::Value =
+            serde_json::from_slice(&fs::read(unedited_sidecar).unwrap()).unwrap();
+        assert!(unedited["adjustments"].is_null());
+
+        let new_edits = br#"{"adjustments":{"exposure":2,"crop":{"x":24}}}"#;
+        fs::write(&first_sidecar, new_edits).unwrap();
+        let mut second_album = Vec::new();
+        append_album_images(
+            &mut second_album,
+            vec![first_album[0].clone()],
+            true,
+            &mut copies,
+        )
+        .unwrap();
+        assert_ne!(first_album[0], second_album[0]);
+        let (_, second_sidecar) = parse_virtual_path(&second_album[0]);
+        assert_eq!(fs::read(&second_sidecar).unwrap(), new_edits);
+        fs::write(second_sidecar, br#"{"adjustments":null}"#).unwrap();
+        assert_eq!(fs::read(first_sidecar).unwrap(), new_edits);
+        assert_eq!(fs::read(original_sidecar).unwrap(), edits);
+    }
+
+    #[test]
+    fn failed_batch_can_remove_new_copies_and_their_default_primary_sidecars() {
+        let dir = tempfile::tempdir().unwrap();
+        let original = dir.path().join("first.jpg");
+        fs::write(&original, []).unwrap();
+        let paths = vec![
+            original.to_string_lossy().into_owned(),
+            dir.path()
+                .join("missing.jpg")
+                .to_string_lossy()
+                .into_owned(),
+        ];
+        let mut images = Vec::new();
+        let mut copies = Vec::new();
+        let error = append_album_images(&mut images, paths, true, &mut copies).unwrap_err();
+        assert_eq!(copies.len(), 1);
+        assert_eq!(VirtualCopy::rollback(copies, error.clone()), error);
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
 }
 
 pub fn sync_album_path_changes(

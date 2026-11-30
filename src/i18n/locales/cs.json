@@ -2201,6 +2201,8 @@
       "totalUsed": "RapidRAW na tomto zařízení zabírá {{size}}."
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "Při přidávání do alba automaticky vytvářet virtuální kopie",
+      "autoVirtualCopyOnAlbumAddDesc": "Při přidání snímku do alba vytvoří samostatně upravitelnou virtuální kopii, která zachová aktuální úpravy zdrojového snímku.",
       "createXmp": "Vytvořit chybějící soubory XMP",
       "createXmpDesc": "Zapíše soubor XMP k fotkám, které ho nemají, aby ostatní aplikace viděly hodnocení, barevné štítky a značky.",
       "displayEditIcon": "Zobrazit ikonu úprav",

@@ -711,6 +711,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub enable_folder_image_counts: Option<bool>,
     #[serde(default)]
+    pub auto_virtual_copy_on_album_add: bool,
+    #[serde(default)]
     pub display_edit_icon: Option<bool>,
     #[serde(default)]
     pub enable_xmp_sync: Option<bool>,
@@ -955,6 +957,7 @@ impl Default for AppSettings {
             #[cfg(not(target_os = "android"))]
             high_res_zoom_multiplier: Some(1.0),
             enable_folder_image_counts: Some(false),
+            auto_virtual_copy_on_album_add: false,
             display_edit_icon: Some(true),
             enable_xmp_sync: Some(true),
             create_xmp_if_missing: Some(false),
@@ -1339,6 +1342,22 @@ pub fn save_settings(mut settings: AppSettings, app_handle: AppHandle) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auto_virtual_copy_on_album_add_defaults_off_and_round_trips() {
+        let mut value = serde_json::to_value(AppSettings::default()).unwrap();
+        assert_eq!(value["autoVirtualCopyOnAlbumAdd"], false);
+        value
+            .as_object_mut()
+            .unwrap()
+            .remove("autoVirtualCopyOnAlbumAdd");
+        let mut settings = settings_from_disk_json(&value.to_string());
+        assert!(!settings.auto_virtual_copy_on_album_add);
+
+        settings.auto_virtual_copy_on_album_add = true;
+        let saved = settings_to_disk_json(&settings).unwrap();
+        assert!(settings_from_disk_json(&saved).auto_virtual_copy_on_album_add);
+    }
 
     #[test]
     fn baseline_exposure_is_on_by_default_but_keeps_a_saved_choice() {

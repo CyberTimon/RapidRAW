@@ -2201,6 +2201,8 @@
       "totalUsed": "RapidRAW šiame įrenginyje užima {{size}}."
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "Pridedant vaizdus į albumą automatiškai kurti virtualias kopijas",
+      "autoVirtualCopyOnAlbumAddDesc": "Pridedant vaizdą į albumą sukuriama atskirai redaguojama virtuali kopija, kurioje išsaugomi šaltinio vaizdo apdorojimo nustatymai.",
       "createXmp": "Kurti trūkstamus XMP failus",
       "createXmpDesc": "Sukuria XMP failą nuotraukoms, kurios jo neturi, kad kitos programos matytų įvertinimus, spalvų žymes ir žymas.",
       "displayEditIcon": "Rodyti redagavimo piktogramą",

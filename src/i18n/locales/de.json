@@ -2059,6 +2059,8 @@
       "totalUsed": "RapidRAW belegt {{size}} auf diesem Gerät."
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "Beim Hinzufügen zu Alben automatisch virtuelle Kopien erstellen",
+      "autoVirtualCopyOnAlbumAddDesc": "Erstellt beim Hinzufügen eines Bildes zu einem Album eine unabhängig bearbeitbare virtuelle Kopie und übernimmt den Entwicklungsstand des Quellbilds.",
       "createXmp": "Fehlende XMP-Dateien erstellen",
       "createXmpDesc": "Schreibt eine XMP-Datei für Fotos ohne eine, damit andere Apps Bewertungen, Farbmarkierungen und Tags sehen.",
       "displayEditIcon": "Bearbeitungssymbol anzeigen",

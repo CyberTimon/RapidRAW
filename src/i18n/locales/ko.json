@@ -2059,6 +2059,8 @@
       "totalUsed": "RapidRAW가 이 기기에서 {{size}}를 사용하고 있습니다."
     },
     "general": {
+      "autoVirtualCopyOnAlbumAdd": "앨범에 추가할 때 가상 복사본 자동 생성",
+      "autoVirtualCopyOnAlbumAddDesc": "이미지를 앨범에 추가할 때 원본 이미지의 현상 상태를 유지하면서 독립적으로 편집할 수 있는 가상 복사본을 만듭니다.",
       "createXmp": "누락된 XMP 파일 생성",
       "createXmpDesc": "XMP 파일이 없는 사진에 XMP 파일을 만들어 다른 앱에서도 별점, 색상 라벨, 태그를 볼 수 있게 합니다.",
       "displayEditIcon": "편집 아이콘 표시",

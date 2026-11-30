@@ -6,15 +6,18 @@ use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
 use crate::decode::baseline_exposure::BaselineOptions;
 use crate::decode::image_loader;
-use crate::library::albums::add_to_album;
-use crate::library::file_ops::{read_file_mapped, write_file_atomic};
+use crate::library::albums::add_existing_to_album;
+use crate::library::file_ops::read_file_mapped;
 use crate::library::tagging::COLOR_TAG_PREFIX;
 use crate::library::thumbnails::{
     add_to_thumbnail_queue, emit_thumbnail_cache_setup_error, emit_thumbnail_generated,
     generate_single_thumbnail_and_cache, increment_thumbnail_progress, regenerate_thumbnails,
     resolve_thumbnail_cache_dir,
 };
-use crate::metadata::sidecar::{ImageFlag, ImageMetadata};
+use crate::metadata::sidecar::{
+    ImageFlag, ImageMetadata, SIDECAR_LAYOUT_LOCK, get_primary_sidecar_path,
+    has_virtual_copy_sidecars, lock_sidecar,
+};
 use crate::metadata::xmp::{sync_metadata_from_xmp, sync_metadata_to_xmp};
 use crate::render::adjustment_utils::{default_adjustments, effective_baseline_exposure};
 use crate::render::gpu::context::get_or_init_gpu_context;
@@ -721,48 +724,129 @@ pub fn create_virtual_copy(
     target_album_id: Option<String>,
     app_handle: AppHandle,
 ) -> Result<String, String> {
-    let (source_path, source_sidecar_path) = parse_virtual_path(&source_virtual_path);
-
-    let new_copy_id = Uuid::new_v4().to_string()[..6].to_string();
-    let new_virtual_path = format!("{}?vc={}", source_path.to_string_lossy(), new_copy_id);
-    let (_, new_sidecar_path) = parse_virtual_path(&new_virtual_path);
-
-    let default_json =
-        serde_json::to_string_pretty(&ImageMetadata::default()).map_err(|e| e.to_string())?;
-
+    let copy = VirtualCopy::create(&source_virtual_path)?;
+    if let Some(album_id) = target_album_id
+        && let Err(error) = add_existing_to_album(&app_handle, &album_id, copy.path.clone())
     {
-        let _layout = crate::metadata::sidecar::SIDECAR_LAYOUT_LOCK
+        return Err(VirtualCopy::rollback(vec![copy], error));
+    }
+    Ok(copy.path)
+}
+
+pub(super) struct VirtualCopy {
+    pub path: String,
+    created_primary: bool,
+}
+
+impl VirtualCopy {
+    pub(super) fn create(source_virtual_path: &str) -> Result<Self, String> {
+        let (source_path, source_sidecar) = parse_virtual_path(source_virtual_path);
+        let primary = get_primary_sidecar_path(&source_path);
+        let defaults = serde_json::to_vec_pretty(&ImageMetadata::default())
+            .map_err(|error| error.to_string())?;
+        let _layout = SIDECAR_LAYOUT_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-        if source_sidecar_path.exists() {
-            fs::copy(&source_sidecar_path, &new_sidecar_path)
-                .map_err(|e| format!("Failed to copy sidecar file: {}", e))?;
-        } else {
-            write_file_atomic(&new_sidecar_path, default_json.as_bytes())
-                .map_err(|e| e.to_string())?;
-        }
-
-        // The library hides the original when only virtual copy sidecars exist.
-        let primary_sidecar_path = crate::metadata::sidecar::get_primary_sidecar_path(&source_path);
-        match fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&primary_sidecar_path)
-        {
-            Ok(mut file) => {
-                use std::io::Write;
-                file.write_all(default_json.as_bytes())
-                    .map_err(|e| e.to_string())?;
+        let contents = match fs::read(&source_sidecar) {
+            Ok(contents) => contents,
+            Err(error)
+                if error.kind() == std::io::ErrorKind::NotFound && source_sidecar == primary =>
+            {
+                defaults.clone()
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
-            Err(e) => return Err(e.to_string()),
+            Err(error) => {
+                return Err(format!(
+                    "Could not read {}: {error}",
+                    source_sidecar.display()
+                ));
+            }
+        };
+
+        loop {
+            let id = Uuid::new_v4().to_string();
+            let path = format!("{}?vc={}", source_path.display(), &id[..6]);
+            let (_, destination) = parse_virtual_path(&path);
+            if !write_new_sidecar(&destination, &contents).map_err(|error| error.to_string())? {
+                continue;
+            }
+
+            // The library hides the original when only virtual copy sidecars exist.
+            let created_primary = match primary.try_exists().and_then(|exists| {
+                if exists {
+                    Ok(false)
+                } else {
+                    write_new_sidecar(&primary, &defaults)
+                }
+            }) {
+                Ok(created) => created,
+                Err(error) => {
+                    let mut message = format!("Could not write {}: {error}", primary.display());
+                    if let Err(cleanup) = remove_if_present(&destination) {
+                        message.push_str(&format!(
+                            "; could not remove {}: {cleanup}",
+                            destination.display()
+                        ));
+                    }
+                    return Err(message);
+                }
+            };
+            return Ok(Self {
+                path,
+                created_primary,
+            });
         }
     }
 
-    if let Some(album_id) = target_album_id {
-        let _ = add_to_album(album_id, vec![new_virtual_path.clone()], app_handle);
+    pub(super) fn rollback(copies: Vec<Self>, mut error: String) -> String {
+        for copy in copies.into_iter().rev() {
+            if let Err(cleanup) = copy.discard() {
+                error.push_str(&format!("; could not roll back {}: {cleanup}", copy.path));
+            }
+        }
+        error
     }
 
-    Ok(new_virtual_path)
+    fn discard(&self) -> std::io::Result<()> {
+        let (source, sidecar) = parse_virtual_path(&self.path);
+        let primary = get_primary_sidecar_path(&source);
+        let _primary = lock_sidecar(&primary);
+        let _layout = SIDECAR_LAYOUT_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        remove_if_present(&sidecar)?;
+        if self.created_primary && !has_virtual_copy_sidecars(&source) {
+            let defaults = serde_json::to_vec_pretty(&ImageMetadata::default())?;
+            match fs::read(&primary) {
+                Ok(contents) if contents == defaults => remove_if_present(&primary)?,
+                Ok(_) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(())
+    }
+}
+
+fn write_new_sidecar(path: &Path, contents: &[u8]) -> std::io::Result<bool> {
+    use std::io::Write;
+
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let mut temp = tempfile::NamedTempFile::new_in(parent)?;
+    temp.write_all(contents)?;
+    temp.as_file().sync_all()?;
+    match temp.persist_noclobber(path) {
+        Ok(_) => Ok(true),
+        Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
+        Err(error) => Err(error.error),
+    }
+}
+
+fn remove_if_present(path: &Path) -> std::io::Result<()> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        result => result,
+    }
 }
