@@ -579,18 +579,61 @@ fn stop_floor(luma: f32, blend: f32) -> f32 {
 }
 
 fn deconvolve_cpu(planes: &Planes, kernel: &Kernel) -> Vec<f32> {
+    match kernel.half {
+        1 => deconvolve_tiles::<1>(planes, kernel),
+        2 => deconvolve_tiles::<2>(planes, kernel),
+        3 => deconvolve_tiles::<3>(planes, kernel),
+        4 => deconvolve_tiles::<4>(planes, kernel),
+        _ => deconvolve_tiles::<6>(planes, kernel),
+    }
+}
+
+type Band = fn(&mut Block, &Planes, &Kernel, usize, &mut [f32]);
+
+fn deconvolve_tiles<const H: usize>(planes: &Planes, kernel: &Kernel) -> Vec<f32> {
     let (w, h, inner) = (planes.width, planes.height, kernel.inner);
+    let band = band_for::<H>();
     let mut stops = vec![0f32; w * h];
     stops
         .par_chunks_mut(w * inner)
         .enumerate()
-        .for_each(|(band, rows)| {
-            let mut block = Block::default();
-            for x0 in (0..w).step_by(inner) {
-                block.deconvolve(planes, kernel, x0, band * inner, rows);
-            }
-        });
+        .for_each(|(index, rows)| band(&mut Block::default(), planes, kernel, index * inner, rows));
     stops
+}
+
+fn band_for<const H: usize>() -> Band {
+    #[cfg(target_arch = "x86_64")]
+    if std::arch::is_x86_feature_detected!("avx2") {
+        return |block, planes, kernel, y0, out| unsafe {
+            deconvolve_band_avx2::<H>(block, planes, kernel, y0, out)
+        };
+    }
+    deconvolve_band::<H>
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+fn deconvolve_band_avx2<const H: usize>(
+    block: &mut Block,
+    planes: &Planes,
+    kernel: &Kernel,
+    y0: usize,
+    out: &mut [f32],
+) {
+    deconvolve_band::<H>(block, planes, kernel, y0, out);
+}
+
+#[inline(always)]
+fn deconvolve_band<const H: usize>(
+    block: &mut Block,
+    planes: &Planes,
+    kernel: &Kernel,
+    y0: usize,
+    out: &mut [f32],
+) {
+    for x0 in (0..planes.width).step_by(kernel.inner) {
+        block.deconvolve::<H>(planes, kernel, x0, y0, out);
+    }
 }
 
 struct Block {
@@ -614,7 +657,8 @@ impl Default for Block {
 }
 
 impl Block {
-    fn deconvolve(
+    #[inline(always)]
+    fn deconvolve<const H: usize>(
         &mut self,
         planes: &Planes,
         kernel: &Kernel,
@@ -649,18 +693,39 @@ impl Block {
             }
         }
         self.est.copy_from_slice(&self.orig);
+        let taps = &kernel.taps;
         for iteration in 0..ITERATIONS {
-            row_blur(&self.est, &mut self.tmp, kernel);
-            col_blur(&self.tmp, &mut self.ratio, kernel);
-            for (r, o) in self.ratio.iter_mut().zip(&self.orig) {
-                *r = o / r.max(1e-6);
+            row_blur::<H>(&self.est, &mut self.tmp, taps);
+            for (y, (ratio, orig)) in self
+                .ratio
+                .as_chunks_mut::<TILE>()
+                .0
+                .iter_mut()
+                .zip(self.orig.as_chunks::<TILE>().0)
+                .enumerate()
+            {
+                let blurred = col_blur::<H>(&self.tmp, y, taps);
+                for x in 0..TILE {
+                    ratio[x] = orig[x] / blurred[x].max(1e-6);
+                }
             }
-            row_blur(&self.ratio, &mut self.tmp, kernel);
-            col_blur(&self.tmp, &mut self.ratio, kernel);
-            for (e, r) in self.est.iter_mut().zip(&self.ratio) {
-                *e *= r;
+            row_blur::<H>(&self.ratio, &mut self.tmp, taps);
+            let mut below = false;
+            for (y, (est, floor)) in self
+                .est
+                .as_chunks_mut::<TILE>()
+                .0
+                .iter_mut()
+                .zip(self.floor.as_chunks::<TILE>().0)
+                .enumerate()
+            {
+                let blurred = col_blur::<H>(&self.tmp, y, taps);
+                for x in 0..TILE {
+                    est[x] *= blurred[x];
+                    below |= est[x] < floor[x];
+                }
             }
-            if iteration + 1 < ITERATIONS && self.est.iter().zip(&self.floor).any(|(e, f)| e < f) {
+            if iteration + 1 < ITERATIONS && below {
                 break;
             }
         }
@@ -675,40 +740,45 @@ impl Block {
     }
 }
 
-fn row_blur(src: &[f32], dst: &mut [f32], kernel: &Kernel) {
-    let half = kernel.half;
-    let taps = &kernel.taps[..2 * half + 1];
-    let mut padded = [0f32; TILE + MAX_TAPS];
+#[inline(always)]
+fn row_blur<const H: usize>(src: &[f32], dst: &mut [f32], taps: &[f32; MAX_TAPS]) {
     for (row, out) in src
         .as_chunks::<TILE>()
         .0
         .iter()
         .zip(dst.as_chunks_mut::<TILE>().0)
     {
-        padded[..half].fill(row[0]);
-        padded[half..half + TILE].copy_from_slice(row);
-        padded[half + TILE..2 * half + TILE].fill(row[TILE - 1]);
-        out.fill(0.0);
-        for (k, &tap) in taps.iter().enumerate() {
-            for (o, &v) in out.iter_mut().zip(&padded[k..k + TILE]) {
-                *o += tap * v;
+        let mut padded = [0f32; TILE + MAX_TAPS];
+        padded[..H].fill(row[0]);
+        padded[H..H + TILE].copy_from_slice(row);
+        padded[H + TILE..2 * H + TILE].fill(row[TILE - 1]);
+        for x in 0..TILE {
+            out[x] = taps[H] * padded[x + H];
+        }
+        for (k, &tap) in taps.iter().enumerate().take(H) {
+            for x in 0..TILE {
+                out[x] += tap * (padded[x + k] + padded[x + 2 * H - k]);
             }
         }
     }
 }
 
-fn col_blur(src: &[f32], dst: &mut [f32], kernel: &Kernel) {
-    let half = kernel.half;
-    let taps = &kernel.taps[..2 * half + 1];
-    for (y, out) in dst.as_chunks_mut::<TILE>().0.iter_mut().enumerate() {
-        out.fill(0.0);
-        for (k, &tap) in taps.iter().enumerate() {
-            let sy = (y + k).saturating_sub(half).min(TILE - 1);
-            for (o, &v) in out.iter_mut().zip(&src[sy * TILE..(sy + 1) * TILE]) {
-                *o += tap * v;
-            }
+#[inline(always)]
+fn col_blur<const H: usize>(src: &[f32], y: usize, taps: &[f32; MAX_TAPS]) -> [f32; TILE] {
+    let rows = src.as_chunks::<TILE>().0;
+    let at = |k: usize| &rows[(y + k).saturating_sub(H).min(TILE - 1)];
+    let mut sum = [0f32; TILE];
+    let center = at(H);
+    for x in 0..TILE {
+        sum[x] = taps[H] * center[x];
+    }
+    for (k, &tap) in taps.iter().enumerate().take(H) {
+        let (a, b) = (at(k), at(2 * H - k));
+        for x in 0..TILE {
+            sum[x] += tap * (a[x] + b[x]);
         }
     }
+    sum
 }
 
 #[repr(C)]
