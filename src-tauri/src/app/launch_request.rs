@@ -347,6 +347,7 @@ pub fn open_paths(app_handle: &tauri::AppHandle, paths: Vec<String>) {
                 return;
             }
             if let Some(window) = app_handle.get_webview_window("main") {
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 let _ = window.unminimize();
                 let _ = window.show();
                 let _ = window.set_focus();
