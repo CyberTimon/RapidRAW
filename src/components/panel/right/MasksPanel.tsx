@@ -32,6 +32,7 @@ import {
   Plus,
   PlusSquare,
   RotateCcw,
+  Scissors,
   Send,
   Trash2,
   SwatchBook,
@@ -86,7 +87,7 @@ import Text from '../../ui/Text';
 import { TEXT_COLOR_KEYS, TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useEditorStore } from '../../../store/useEditorStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { useMaskTypes } from '../../../store/videoIntegration';
+import { useMaskCutout, useMaskTypes } from '../../../store/videoIntegration';
 import ToolTile, { ToolTileOverlay } from '../../ui/ToolTile';
 import { useProcessStore } from '../../../store/useProcessStore';
 import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
@@ -1371,6 +1372,7 @@ function ContainerRow({
   onAddComponent,
 }: any) {
   const { t } = useTranslation();
+  const canCutout = useMaskCutout();
   const { setNodeRef: setDroppableRef, isOver } = useDroppable({
     id: container.id,
     data: { type: 'Container', item: container },
@@ -1547,6 +1549,24 @@ function ContainerRow({
             </Text>
           )}
         </div>
+        {canCutout && (
+          <button
+            className={clsx(
+              'p-1 transition-opacity',
+              container.cutout
+                ? 'text-accent'
+                : 'opacity-0 group-hover:opacity-100 hover:text-text-primary text-text-secondary',
+            )}
+            data-tooltip={t('video.masks.cutoutHint')}
+            onClick={(e) => {
+              e.stopPropagation();
+              updateContainer(container.id, { cutout: !container.cutout });
+              if (!container.cutout) onSelect();
+            }}
+          >
+            <Scissors size={16} />
+          </button>
+        )}
         <div className="flex opacity-0 group-hover:opacity-100 transition-opacity">
           <button
             className="p-1 hover:text-text-primary text-text-secondary"

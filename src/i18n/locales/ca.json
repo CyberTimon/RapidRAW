@@ -1557,6 +1557,12 @@
       "remaining": "{{time}} restants",
       "cancelDownload": "Cancel·la la baixada"
     },
+    "opened": {
+      "title": "Fitxers oberts",
+      "skipped_one": "No s'ha pogut obrir {{count}} fitxer",
+      "skipped_many": "No s'han pogut obrir {{count}} fitxers",
+      "skipped_other": "No s'han pogut obrir {{count}} fitxers"
+    },
     "reject": {
       "deleteConfirm": "Eliminar les rebutjades",
       "deleteMessage_one": "Segur que voleu eliminar {{count}} imatge rebutjada? Es mourà a la paperera.",
@@ -3647,7 +3653,7 @@
         "custom": "Personalitzat"
       },
       "keyColor": "Color clau",
-      "pickColor": "Agafar de la pantalla",
+      "pickColor": "Agafar de la imatge",
       "tolerance": "Tolerància",
       "softness": "Suavitat",
       "spill": "Vessament"

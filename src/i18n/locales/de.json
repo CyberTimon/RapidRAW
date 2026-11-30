@@ -1502,6 +1502,11 @@
       "remaining": "noch {{time}}",
       "cancelDownload": "Download abbrechen"
     },
+    "opened": {
+      "title": "Geöffnete Dateien",
+      "skipped_one": "{{count}} Datei konnte nicht geöffnet werden",
+      "skipped_other": "{{count}} Dateien konnten nicht geöffnet werden"
+    },
     "reject": {
       "deleteConfirm": "Abgelehnte löschen",
       "deleteMessage_one": "Möchten Sie {{count}} abgelehntes Bild wirklich löschen? Es wird in den Papierkorb verschoben.",
@@ -3559,7 +3564,7 @@
         "custom": "Benutzerdefiniert"
       },
       "keyColor": "Key-Farbe",
-      "pickColor": "Vom Bildschirm aufnehmen",
+      "pickColor": "Aus dem Bild aufnehmen",
       "tolerance": "Toleranz",
       "softness": "Weichheit",
       "spill": "Spill"

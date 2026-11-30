@@ -1612,6 +1612,13 @@
       "remaining": "zbývá {{time}}",
       "cancelDownload": "Zrušit stahování"
     },
+    "opened": {
+      "title": "Otevřené soubory",
+      "skipped_one": "{{count}} soubor nelze otevřít",
+      "skipped_few": "{{count}} soubory nelze otevřít",
+      "skipped_many": "{{count}} souboru nelze otevřít",
+      "skipped_other": "{{count}} souborů nelze otevřít"
+    },
     "reject": {
       "deleteConfirm": "Smazat odmítnuté",
       "deleteMessage_one": "Opravdu chcete smazat {{count}} odmítnutý snímek? Bude přesunut do koše.",
@@ -3735,7 +3742,7 @@
         "custom": "Vlastní"
       },
       "keyColor": "Barva klíče",
-      "pickColor": "Vybrat z obrazovky",
+      "pickColor": "Vybrat z obrázku",
       "tolerance": "Tolerance",
       "softness": "Měkkost",
       "spill": "Přesah"

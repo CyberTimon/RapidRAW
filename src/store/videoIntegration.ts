@@ -15,7 +15,15 @@ import { Mask, MaskType } from '../types/masks';
 import { OPTION_SEPARATOR, Option, Panel } from '../types/ui';
 import { Adjustments, MaskContainer } from '../utils/adjustments';
 import { KEYBIND_DEFINITIONS, comboMapFor } from '../utils/keyboardUtils';
-import { OFFERED_VIDEO_AI_MASKS, STILL_AI_MASKS, StampContainer, Trackable } from '../utils/video/maskTracking';
+import {
+  OFFERED_VIDEO_AI_MASKS,
+  STILL_AI_MASKS,
+  StampContainer,
+  Trackable,
+  meanColor,
+  withoutCutout,
+} from '../utils/video/maskTracking';
+import { samplePreviewArea } from '../utils/backendPayload';
 import { fileName, locateItem, mediaOf, sequenceDuration } from '../utils/video/model';
 import { lookItemName } from '../utils/video/items';
 import { formatTimecode, fpsLabel, rateFromNumber, roundFps, sameRate } from '../utils/video/time';
@@ -85,7 +93,14 @@ export {
   useRecentProjects,
   useVideoAvailable,
 } from './useVideoStore';
-export { displayContent, isProgramView, programCanvas, shownContent, useProgramCanvas } from './videoView';
+export {
+  displayContent,
+  isProgramView,
+  programCanvas,
+  shownContent,
+  useCutoutView,
+  useProgramCanvas,
+} from './videoView';
 export { videoShortcutMatcher } from './videoShortcuts';
 export { clearPresetSource, usePresetSource } from './videoPresets';
 export { restoreAfterCacheClear } from './videoMotion';
@@ -485,6 +500,11 @@ export const sampleMaskReference = (adjustments: Adjustments, x: number, y: numb
         x,
         y,
       }).catch(() => null);
+
+export const sampleKeyColor = (adjustments: Adjustments, x: number, y: number, radius: number) =>
+  samplePreviewArea(withoutCutout(adjustments), x, y, radius, false)
+    .then(meanColor)
+    .catch(() => null);
 
 type FrameFollower = Pick<Trackable, 'subMasks' | 'track'> & Pick<StampContainer, 'sourceTrack'>;
 

@@ -223,6 +223,7 @@ pub struct FrameSettings {
     pub use_proxies: bool,
     pub title_keys: HashMap<String, String>,
     pub look_overrides: HashMap<String, LookJson>,
+    pub transparent: bool,
 }
 
 pub fn canvas_for(project: &VideoProject, longest: Option<u32>) -> (u32, u32) {
@@ -1882,6 +1883,7 @@ impl Engine {
             use_proxies: false,
             title_keys: HashMap::new(),
             look_overrides: HashMap::new(),
+            transparent: false,
         }
     }
 
@@ -2468,7 +2470,8 @@ impl Engine {
                 };
                 let slot = match masks.cutout() {
                     Some(cutout) => compute::encode(&self.context, |enc| {
-                        compose::cutout(enc, &slot, &cutout.masks, cutout.key).detach()
+                        compose::cutout(enc, &slot.view, slot.size, &cutout.masks, cutout.key)
+                            .detach()
                     })?,
                     None => slot,
                 };
@@ -2920,8 +2923,13 @@ impl Engine {
         let canvas_size = frame.canvas;
         let overlay_space =
             Some(options.output_space).filter(|space| *space != OutputColorSpace::Srgb);
+        let base = if frame.transparent && scope.path.is_empty() {
+            [0.0; 4]
+        } else {
+            [r, g, b, 1.0]
+        };
         let mut canvas = compute::encode(&self.context, |enc| {
-            compose::fill(enc, canvas_size, [r, g, b, 1.0]).detach()
+            compose::fill(enc, canvas_size, base).detach()
         })?;
         let mut pending: Vec<Op> = Vec::new();
         let luma = options.output_space.rgb().luma().as_vec3().to_array();

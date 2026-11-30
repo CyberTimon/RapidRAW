@@ -9,6 +9,11 @@ export interface ExternalEditSession {
   jpegQuality: number;
 }
 
+export interface OpenedFiles {
+  paths: Array<string>;
+  skipped: number;
+}
+
 export interface AiTask {
   id: string;
   type: string;
@@ -119,7 +124,7 @@ interface ProcessState {
   copiedFilePaths: Array<string>;
   isCopied: boolean;
   isPasted: boolean;
-  initialFileToOpen: string | null;
+  filesToOpen: OpenedFiles | null;
   externalEditSession: ExternalEditSession | null;
   activeAiTasks: Record<string, AiTask>;
   aiJobs: AiJobsStatus;
@@ -210,7 +215,7 @@ export const useProcessStore = create<ProcessState>((set, get) => ({
   copiedFilePaths: [],
   isCopied: false,
   isPasted: false,
-  initialFileToOpen: null,
+  filesToOpen: null,
   externalEditSession: null,
   activeAiTasks: {},
   aiJobs: { current: null, queued: 0, completed: 0, paused: false, failed: [] },

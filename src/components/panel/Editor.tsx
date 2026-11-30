@@ -53,6 +53,7 @@ import { useLibraryStore } from '../../store/useLibraryStore';
 import {
   displayContent,
   shownContent,
+  useCutoutView,
   useEditHistory,
   useMaskFrameRevision,
   useMaskFrameTime,
@@ -77,6 +78,8 @@ const parseRgb = (rgbStr: string): [number, number, number, number] => {
 const NEUTRAL_GREY_RGB: [number, number, number, number] = [128 / 255, 128 / 255, 128 / 255, 1.0];
 
 const NO_SPLIT = { splitOrigin: [0, 0], splitNormal: [0, 0], splitOffset: [0, 0] };
+
+const CHECKER_CELL = 8;
 
 const MASK_OVERLAY_MARGIN = 0.1;
 
@@ -190,6 +193,7 @@ interface WgpuRenderState {
   splitPosition: number;
   bgPrimary: [number, number, number, number];
   bgSecondary: [number, number, number, number];
+  checker: boolean;
 }
 
 interface EditorProps {
@@ -231,6 +235,7 @@ export default function Editor({
   const isWbPickerActive = useEditorStore((s) => s.isWbPickerActive);
   const isRelightPickerActive = useEditorStore((s) => s.isRelightPickerActive);
   const isMixerPickerActive = useEditorStore((s) => s.mixerPickerProperty !== null);
+  const isKeyPickerActive = useEditorStore((s) => s.keyPickerMaskId !== null);
   const liveRotation = useEditorStore((s) => s.liveRotation);
   const brushSettings = useEditorStore((s) => s.brushSettings);
   const activeMaskContainerId = useEditorStore((s) => s.activeMaskContainerId);
@@ -512,6 +517,7 @@ export default function Editor({
   );
 
   const programCanvas = useProgramCanvas();
+  const cutoutView = useCutoutView();
   const croppedDimensions = useMemo<ImageDimensions | null>(
     () => croppedImageSize(selectedImage, adjustments.orientationSteps, adjustments.crop),
     [selectedImage, adjustments.crop, adjustments.orientationSteps],
@@ -974,7 +980,8 @@ export default function Editor({
         activeSubMask?.parameters?.isInitialDraw)) ||
     isWbPickerActive ||
     isRelightPickerActive ||
-    isMixerPickerActive;
+    isMixerPickerActive ||
+    isKeyPickerActive;
 
   useEffect(() => {
     const container = imageContainerRef.current;
@@ -1743,6 +1750,7 @@ export default function Editor({
     splitPosition,
     bgPrimary: [24 / 255, 24 / 255, 24 / 255, 1.0],
     bgSecondary: [35 / 255, 35 / 255, 35 / 255, 1.0],
+    checker: cutoutView,
   });
   const syncWgpuRef = useRef<() => void>(() => {});
 
@@ -1764,6 +1772,7 @@ export default function Editor({
       splitPosition,
       bgPrimary: parseRgb(bgPrimaryStr),
       bgSecondary: isNeutralGrey ? NEUTRAL_GREY_RGB : parseRgb(bgSecondaryStr),
+      checker: cutoutView,
     };
   }, [
     appSettings?.useWgpuRenderer,
@@ -1778,6 +1787,7 @@ export default function Editor({
     splitPosition,
     appSettings?.theme,
     finalPreviewUrl,
+    cutoutView,
   ]);
 
   useEffect(() => {
@@ -1796,6 +1806,7 @@ export default function Editor({
     appSettings?.theme,
     finalPreviewUrl,
     imageRenderSize,
+    cutoutView,
   ]);
 
   useEffect(() => {
@@ -1939,7 +1950,8 @@ export default function Editor({
               : NO_SPLIT;
 
       const isArming = state.wgpuPhase === 'arming';
-      const currentTransform = `${state.path},${isArming},${windowWidth},${windowHeight},${screenX},${screenY},${screenW},${screenH},${clipX},${clipY},${clipW},${clipH},${state.bgPrimary?.join(',')},${state.bgSecondary?.join(',')},${split.splitOrigin},${split.splitNormal},${split.splitOffset}`;
+      const checker = state.checker ? CHECKER_CELL * dpr : 0;
+      const currentTransform = `${state.path},${isArming},${windowWidth},${windowHeight},${screenX},${screenY},${screenW},${screenH},${clipX},${clipY},${clipW},${clipH},${state.bgPrimary?.join(',')},${state.bgSecondary?.join(',')},${split.splitOrigin},${split.splitNormal},${split.splitOffset},${checker}`;
 
       if (lastWgpuTransformRef.current !== currentTransform && !isInvoking) {
         lastWgpuTransformRef.current = currentTransform;
@@ -1964,6 +1976,7 @@ export default function Editor({
             bgPrimary: state.bgPrimary || [0, 0, 0, 1],
             bgSecondary: state.bgSecondary || [0, 0, 0, 1],
             pixelated: isZoomedIn,
+            checker,
             ...split,
             path: sentPath,
             awaitPresent: isArming,

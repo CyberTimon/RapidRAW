@@ -282,8 +282,8 @@ export const useAppInitialization = ({
           .then((launch: any) => {
             if (launch?.editSession) {
               useProcessStore.getState().setProcess({ externalEditSession: launch.editSession });
-            } else if (launch?.openWithFile) {
-              useProcessStore.getState().setProcess({ initialFileToOpen: launch.openWithFile });
+            } else if (launch?.openWithFiles) {
+              useProcessStore.getState().setProcess({ filesToOpen: launch.openWithFiles });
             }
           })
           .catch((e) => console.error('Failed to notify backend of readiness:', e));

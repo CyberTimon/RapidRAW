@@ -1502,6 +1502,11 @@
       "remaining": "{{time}} kvar",
       "cancelDownload": "Avbryt hämtning"
     },
+    "opened": {
+      "title": "Öppnade filer",
+      "skipped_one": "{{count}} fil kunde inte öppnas",
+      "skipped_other": "{{count}} filer kunde inte öppnas"
+    },
     "reject": {
       "deleteConfirm": "Radera bortvalda",
       "deleteMessage_one": "Vill du verkligen radera {{count}} bortvald bild? Den flyttas till papperskorgen.",
@@ -3559,7 +3564,7 @@
         "custom": "Anpassad"
       },
       "keyColor": "Nyckelfärg",
-      "pickColor": "Välj från skärmen",
+      "pickColor": "Välj från bilden",
       "tolerance": "Tolerans",
       "softness": "Mjukhet",
       "spill": "Färgspill"

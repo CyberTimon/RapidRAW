@@ -1612,6 +1612,13 @@
       "remaining": "осталось {{time}}",
       "cancelDownload": "Отменить загрузку"
     },
+    "opened": {
+      "title": "Открытые файлы",
+      "skipped_one": "Не удалось открыть {{count}} файл",
+      "skipped_few": "Не удалось открыть {{count}} файла",
+      "skipped_many": "Не удалось открыть {{count}} файлов",
+      "skipped_other": "Не удалось открыть {{count}} файла"
+    },
     "reject": {
       "deleteConfirm": "Удалить отклоненные",
       "deleteMessage_one": "Удалить {{count}} отклоненный снимок? Он будет перемещен в корзину.",
@@ -3735,7 +3742,7 @@
         "custom": "Свой"
       },
       "keyColor": "Цвет ключа",
-      "pickColor": "Взять с экрана",
+      "pickColor": "Взять с изображения",
       "tolerance": "Допуск",
       "softness": "Мягкость",
       "spill": "Ореол"

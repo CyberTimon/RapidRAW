@@ -142,10 +142,13 @@ pub fn frontend_ready(
         }
     }
 
-    let open_with_file = state.initial_file_path.lock().unwrap().take();
+    let open_with_files = crate::app::launch_request::take_opened(&state);
     let edit_session = state.pending_edit_session.lock().unwrap().take();
-    if let Some(path) = &open_with_file {
-        log::info!("Frontend is ready, returning initial path: {}", path);
+    if !open_with_files.paths.is_empty() {
+        log::info!(
+            "Frontend is ready, returning {} initial paths",
+            open_with_files.paths.len()
+        );
     }
     if let Some(session) = &edit_session {
         log::info!(
@@ -154,7 +157,7 @@ pub fn frontend_ready(
         );
     }
     Ok(LaunchPayload {
-        open_with_file,
+        open_with_files,
         edit_session,
     })
 }

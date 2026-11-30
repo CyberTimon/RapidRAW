@@ -1612,6 +1612,13 @@
       "remaining": "liko {{time}}",
       "cancelDownload": "Atšaukti atsisiuntimą"
     },
+    "opened": {
+      "title": "Atidaryti failai",
+      "skipped_one": "Nepavyko atidaryti {{count}} failo",
+      "skipped_few": "Nepavyko atidaryti {{count}} failų",
+      "skipped_many": "Nepavyko atidaryti {{count}} failo",
+      "skipped_other": "Nepavyko atidaryti {{count}} failų"
+    },
     "reject": {
       "deleteConfirm": "Ištrinti atmestas",
       "deleteMessage_one": "Ar tikrai norite ištrinti {{count}} atmestą nuotrauką? Ji bus perkelta į šiukšlinę.",
@@ -3735,7 +3742,7 @@
         "custom": "Pasirinktinė"
       },
       "keyColor": "Rakto spalva",
-      "pickColor": "Paimti iš ekrano",
+      "pickColor": "Paimti iš vaizdo",
       "tolerance": "Tolerancija",
       "softness": "Minkštumas",
       "spill": "Spalvos persiliejimas"

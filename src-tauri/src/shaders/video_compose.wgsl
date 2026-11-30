@@ -382,11 +382,14 @@ fn vc_cutout(@builtin(global_invocation_id) id: vec3<u32>) {
     let key = params.values[0];
     let spill = params.values[1];
     let chroma = vec2<f32>(rgb.r - 0.5 * (rgb.g + rgb.b), SQRT3_HALF * (rgb.g - rgb.b));
-    let dominance = dot(chroma, key.xy) - abs(chroma.x * key.y - chroma.y * key.x) * INV_SQRT3;
+    let projection = dot(chroma, key.xy);
+    let skew = abs(chroma.x * key.y - chroma.y * key.x) * INV_SQRT3;
+    let dominance = projection - skew;
     let peak = max(max(rgb.r, rgb.g), max(rgb.b, 1e-4));
     let keyed = 1.0 - smooth_step(key.z, key.w, dominance / peak);
     let alpha = c.a * max(masks.r, masks.g * keyed);
-    let cleaned = max(rgb - spill.rgb * (spill.w * masks.g * max(dominance, 0.0)), vec3<f32>(0.0));
+    let excess = max(projection - params.values[2].x * skew, 0.0);
+    let cleaned = max(rgb - spill.rgb * (spill.w * masks.g * excess), vec3<f32>(0.0));
     textureStore(out_f16, id.xy, vec4<f32>(cleaned * alpha, alpha));
 }
 

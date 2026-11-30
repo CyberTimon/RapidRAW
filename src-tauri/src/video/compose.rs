@@ -1250,25 +1250,28 @@ pub fn crop(enc: &mut ComputeEncoder, layer: &Slot, origin: (u32, u32), size: (u
 
 pub fn cutout(
     enc: &mut ComputeEncoder,
-    layer: &Slot,
+    layer: &wgpu::TextureView,
+    size: (u32, u32),
     masks: &wgpu::TextureView,
     key: Option<ColorKey>,
 ) -> Tex {
-    let params = Params::new(layer.size);
+    let params = Params::new(size);
     let params = match key {
         Some(key) => {
             let (sin, cos) = key.hue.to_radians().sin_cos();
             let [r, g, b] = hue_rgb(key.hue);
             let along = (r - 0.5 * (g + b)) * cos + SQRT3_HALF * (g - b) * sin;
             let threshold = 1.0 - key.tolerance;
+            let spill = 2.0 * key.spill;
             params
                 .with(0, [cos, sin, threshold - key.softness, threshold])
-                .with(1, [r / along, g / along, b / along, key.spill])
+                .with(1, [r / along, g / along, b / along, spill.min(1.0)])
+                .with(2, [(2.0 - spill).clamp(0.0, 1.0), 0.0, 0.0, 0.0])
                 .modes(0, [1, 0, 0, 0])
         }
         None => params,
     };
-    pass(enc, "vc_cutout", &[&layer.view, masks], params)
+    pass(enc, "vc_cutout", &[layer, masks], params)
 }
 
 pub fn premultiply(

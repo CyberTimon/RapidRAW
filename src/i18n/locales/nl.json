@@ -1502,6 +1502,11 @@
       "remaining": "nog {{time}}",
       "cancelDownload": "Download annuleren"
     },
+    "opened": {
+      "title": "Geopende bestanden",
+      "skipped_one": "{{count}} bestand kon niet worden geopend",
+      "skipped_other": "{{count}} bestanden konden niet worden geopend"
+    },
     "reject": {
       "deleteConfirm": "Afgewezen verwijderen",
       "deleteMessage_one": "Weet je zeker dat je {{count}} afgewezen afbeelding wilt verwijderen? Deze wordt naar de prullenbak verplaatst.",
@@ -3559,7 +3564,7 @@
         "custom": "Aangepast"
       },
       "keyColor": "Keykleur",
-      "pickColor": "Kiezen van scherm",
+      "pickColor": "Kiezen uit afbeelding",
       "tolerance": "Tolerantie",
       "softness": "Zachtheid",
       "spill": "Spill"

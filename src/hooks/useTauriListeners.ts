@@ -7,7 +7,7 @@ import { Invokes } from '../types/invokes';
 import { Progress } from '../types/library';
 import { ImageDefaults, WaveformData } from '../types/editor';
 import { Adjustments, MaskContainer } from '../utils/adjustments';
-import { AiJobsStatus, JobKind, JobStatus, useProcessStore } from '../store/useProcessStore';
+import { AiJobsStatus, JobKind, JobStatus, OpenedFiles, useProcessStore } from '../store/useProcessStore';
 import { useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
 import { useLibraryStore } from '../store/useLibraryStore';
@@ -231,8 +231,8 @@ export function useTauriListeners({
       listen('preview-update-uncropped', (event: any) => {
         if (isEffectActive) useEditorStore.getState().setEditor({ uncroppedAdjustedPreviewUrl: event.payload });
       }),
-      listen('open-with-file', (event: any) => {
-        if (isEffectActive) useProcessStore.getState().setProcess({ initialFileToOpen: event.payload as string });
+      listen('open-with-files', (event: any) => {
+        if (isEffectActive) useProcessStore.getState().setProcess({ filesToOpen: event.payload as OpenedFiles });
       }),
       listen('external-edit-session', (event: any) => {
         if (isEffectActive) useProcessStore.getState().setProcess({ externalEditSession: event.payload });

@@ -77,7 +77,7 @@ import {
   usableActivePanel,
   useUIStore,
 } from './store/useUIStore';
-import { useLibraryStore } from './store/useLibraryStore';
+import { findAlbum, useLibraryStore } from './store/useLibraryStore';
 import { canvasToolState, useEditorStore } from './store/useEditorStore';
 import { JobKind, useProcessStore } from './store/useProcessStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -468,7 +468,7 @@ function App() {
     externalEditSession,
     isFinishing: isExternalEditFinishing,
     finishExternalEdit,
-  } = useExternalEditSession(handleImageSelect, handleOpenContainingFolder);
+  } = useExternalEditSession(handleImageSelect, handleOpenContainingFolder, handleSelectAlbum);
 
   const {
     handleRate,
@@ -496,17 +496,7 @@ function App() {
       if (currentFolderPath.startsWith('Album: ')) {
         const { activeAlbumId, albumTree } = useLibraryStore.getState();
         if (activeAlbumId) {
-          const findObj = (nodes: any[]): any => {
-            for (const n of nodes) {
-              if (n.id === activeAlbumId) return n;
-              if (n.type === 'group') {
-                const f = findObj(n.children);
-                if (f) return f;
-              }
-            }
-            return null;
-          };
-          const album = findObj(albumTree);
+          const album = findAlbum(albumTree, activeAlbumId);
           if (album) await handleSelectAlbum(album.id, album.name, album.images, true);
           else if (isImmichAlbumId(activeAlbumId))
             await handleSelectAlbum(activeAlbumId, currentFolderPath.slice('Album: '.length), [], true);

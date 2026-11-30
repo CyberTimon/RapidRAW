@@ -1502,6 +1502,11 @@
       "remaining": "{{time}} left",
       "cancelDownload": "Cancel Download"
     },
+    "opened": {
+      "title": "Opened Files",
+      "skipped_one": "{{count}} file couldn't be opened",
+      "skipped_other": "{{count}} files couldn't be opened"
+    },
     "reject": {
       "deleteConfirm": "Delete Rejected",
       "deleteMessage_one": "Are you sure you want to delete {{count}} rejected image? It will be moved to the trash.",
@@ -3559,7 +3564,7 @@
         "custom": "Custom"
       },
       "keyColor": "Key Color",
-      "pickColor": "Pick From Screen",
+      "pickColor": "Pick From Image",
       "tolerance": "Tolerance",
       "softness": "Softness",
       "spill": "Spill"

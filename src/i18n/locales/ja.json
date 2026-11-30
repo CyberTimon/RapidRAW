@@ -1502,6 +1502,11 @@
       "remaining": "残り {{time}}",
       "cancelDownload": "ダウンロードをキャンセル"
     },
+    "opened": {
+      "title": "開いたファイル",
+      "skipped_one": "{{count}} 件のファイルを開けませんでした",
+      "skipped_other": "{{count}} 件のファイルを開けませんでした"
+    },
     "reject": {
       "deleteConfirm": "除外した画像を削除",
       "deleteMessage_one": "除外した画像 {{count}} 枚を削除してもよろしいですか？ゴミ箱に移動されます。",
@@ -3559,7 +3564,7 @@
         "custom": "カスタム"
       },
       "keyColor": "キーカラー",
-      "pickColor": "画面から選択",
+      "pickColor": "画像から選択",
       "tolerance": "許容値",
       "softness": "柔らかさ",
       "spill": "スピル"

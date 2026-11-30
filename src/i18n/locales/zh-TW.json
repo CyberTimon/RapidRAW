@@ -1502,6 +1502,11 @@
       "remaining": "剩餘 {{time}}",
       "cancelDownload": "取消下載"
     },
+    "opened": {
+      "title": "已開啟的檔案",
+      "skipped_one": "{{count}} 個檔案無法開啟",
+      "skipped_other": "{{count}} 個檔案無法開啟"
+    },
     "reject": {
       "deleteConfirm": "刪除已拒絕",
       "deleteMessage_one": "確定要刪除 {{count}} 張已拒絕的影像嗎？它們將被移至資源回收筒。",
@@ -3559,7 +3564,7 @@
         "custom": "自訂"
       },
       "keyColor": "鍵控色彩",
-      "pickColor": "從螢幕挑選",
+      "pickColor": "從影像挑選",
       "tolerance": "容許度",
       "softness": "柔和度",
       "spill": "溢色"

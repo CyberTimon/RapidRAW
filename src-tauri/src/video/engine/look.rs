@@ -153,6 +153,57 @@ fn union(bitmaps: Vec<&GrayImage>) -> Option<GrayImage> {
     Some(alpha)
 }
 
+pub fn cutout_of<'a>(
+    context: &GpuContext,
+    (width, height): (u32, u32),
+    masks: impl Iterator<Item = (&'a MaskDefinition, &'a Value, Option<&'a GrayImage>)>,
+    ranges: Option<&mut RangeMasks>,
+) -> Option<Cutout> {
+    let (mut plain, mut keyed, mut whole, mut key) = (Vec::new(), Vec::new(), false, None);
+    let mut per_frame = (0u32, 0u32);
+    for (index, (definition, json, bitmap)) in masks.enumerate() {
+        if !is_cutout(json) {
+            continue;
+        }
+        let bit = ranges
+            .as_ref()
+            .and_then(|ranges| ranges.layer_of(index))
+            .map_or(0, |layer| 1 << layer);
+        match (color_key(json), bitmap) {
+            (Some(found), Some(bitmap)) => {
+                key = key.or(Some(found));
+                keyed.push(bitmap);
+                per_frame.1 |= bit;
+            }
+            (Some(found), None) if definition.visible && definition.sub_masks.is_empty() => {
+                key = key.or(Some(found));
+                whole = true;
+            }
+            (None, Some(bitmap)) => {
+                plain.push(bitmap);
+                per_frame.0 |= bit;
+            }
+            _ => {}
+        }
+    }
+    let plain = union(plain);
+    let keyed = if whole {
+        Some(GrayImage::from_pixel(width, height, Luma([255])))
+    } else {
+        union(keyed)
+    };
+    (plain.is_some() || keyed.is_some()).then(|| {
+        let base = upload_masks(context, (width, height), plain.as_ref(), keyed.as_ref());
+        Cutout {
+            masks: match ranges.filter(|_| per_frame != (0, 0)) {
+                Some(ranges) => ranges.cut_out(context, base, per_frame),
+                None => base,
+            },
+            key: keyed.as_ref().and(key),
+        }
+    })
+}
+
 pub struct LookTarget<'a> {
     pub path: &'a str,
     pub is_raw: bool,
@@ -625,54 +676,16 @@ pub fn render_look(
         let containers = source
             .and_then(Value::as_array)
             .map_or(&[][..], Vec::as_slice);
-        let (mut plain, mut keyed, mut whole, mut key) = (Vec::new(), Vec::new(), false, None);
-        let mut per_frame = (0u32, 0u32);
-        for (index, ((definition, json), bitmap)) in definitions
-            .iter()
-            .zip(containers)
-            .zip(&generated)
-            .enumerate()
-        {
-            if !is_cutout(json) {
-                continue;
-            }
-            let bit = ranges
-                .as_ref()
-                .and_then(|ranges| ranges.layer_of(index))
-                .map_or(0, |layer| 1 << layer);
-            match (color_key(json), bitmap) {
-                (Some(found), Some(bitmap)) => {
-                    key = key.or(Some(found));
-                    keyed.push(bitmap);
-                    per_frame.1 |= bit;
-                }
-                (Some(found), None) if definition.visible && definition.sub_masks.is_empty() => {
-                    key = key.or(Some(found));
-                    whole = true;
-                }
-                (None, Some(bitmap)) => {
-                    plain.push(bitmap);
-                    per_frame.0 |= bit;
-                }
-                _ => {}
-            }
-        }
-        let plain = union(plain);
-        let keyed = if whole {
-            Some(GrayImage::from_pixel(width, height, Luma([255])))
-        } else {
-            union(keyed)
-        };
-        masks.cutout = (plain.is_some() || keyed.is_some()).then(|| {
-            let base = upload_masks(context, (width, height), plain.as_ref(), keyed.as_ref());
-            Cutout {
-                masks: match ranges.as_mut().filter(|_| per_frame != (0, 0)) {
-                    Some(ranges) => ranges.cut_out(context, base, per_frame),
-                    None => base,
-                },
-                key: keyed.as_ref().and(key),
-            }
-        });
+        masks.cutout = cutout_of(
+            context,
+            (width, height),
+            definitions
+                .iter()
+                .zip(containers)
+                .zip(&generated)
+                .map(|((definition, json), bitmap)| (definition, json, bitmap.as_ref())),
+            ranges.as_mut(),
+        );
         masks.bitmaps = Arc::new(generated.into_iter().flatten().collect());
         masks.ranges = ranges;
         masks.key = mask_key;

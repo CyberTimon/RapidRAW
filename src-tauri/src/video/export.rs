@@ -355,6 +355,7 @@ fn export(
         use_proxies: false,
         title_keys: request.title_keys.clone(),
         look_overrides: HashMap::new(),
+        transparent: false,
     };
 
     let duration = total as f64 / fps;

@@ -1557,6 +1557,12 @@
       "remaining": "{{time}} rimanenti",
       "cancelDownload": "Annulla download"
     },
+    "opened": {
+      "title": "File aperti",
+      "skipped_one": "Impossibile aprire {{count}} file",
+      "skipped_many": "Impossibile aprire {{count}} file",
+      "skipped_other": "Impossibile aprire {{count}} file"
+    },
     "reject": {
       "deleteConfirm": "Elimina Rifiutate",
       "deleteMessage_one": "Vuoi davvero eliminare {{count}} immagine rifiutata? Verrà spostata nel cestino.",
@@ -3647,7 +3653,7 @@
         "custom": "Personalizzato"
       },
       "keyColor": "Colore chiave",
-      "pickColor": "Preleva dallo schermo",
+      "pickColor": "Preleva dall'immagine",
       "tolerance": "Tolleranza",
       "softness": "Morbidezza",
       "spill": "Fuoriuscita"

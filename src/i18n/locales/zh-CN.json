@@ -1502,6 +1502,11 @@
       "remaining": "剩余 {{time}}",
       "cancelDownload": "取消下载"
     },
+    "opened": {
+      "title": "已打开的文件",
+      "skipped_one": "{{count}} 个文件无法打开",
+      "skipped_other": "{{count}} 个文件无法打开"
+    },
     "reject": {
       "deleteConfirm": "删除已拒绝",
       "deleteMessage_one": "确定要删除 {{count}} 张已拒绝的图像吗？它们将被移至回收站。",
@@ -3559,7 +3564,7 @@
         "custom": "自定义"
       },
       "keyColor": "键控颜色",
-      "pickColor": "从屏幕拾取",
+      "pickColor": "从图像拾取",
       "tolerance": "容差",
       "softness": "柔和度",
       "spill": "溢色"

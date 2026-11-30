@@ -9,6 +9,7 @@ import { updateItem, visualItemsAt } from '../utils/video/edit';
 import { allTimelines, hasLook, hashString, itemEnd, mainTrack, mediaOf } from '../utils/video/model';
 import { TitleRaster, hasTextMotion, rasterizeTitle } from '../utils/video/titles';
 import { frameTicks, ticksToSeconds } from '../utils/video/time';
+import { hasCutout } from '../utils/video/maskTracking';
 import { reuseLast, withRevision } from '../utils/video/revisions';
 import { cancelCanvasTool, canvasToolActive, croppedImageSize, useEditorStore } from './useEditorStore';
 import { hasReadyProxy } from './proxyStatus';
@@ -97,6 +98,12 @@ export const useProgramCanvas = () => {
 };
 
 export const programCanvas = () => (viewerMode().clipOnly ? null : canvasOf(getVideo()));
+
+export const useCutoutView = () => {
+  const { clipOnly } = useViewerMode();
+  const cutout = useEditorStore((state) => hasCutout((state.previewOverride ?? state.adjustments).masks));
+  return clipOnly && cutout;
+};
 
 export const isProgramView = () => isProjectSession() && !viewerMode().clipOnly;
 
@@ -368,6 +375,7 @@ export const viewRequest = async (project: VideoProject, compare = true, fill = 
     useProxies,
     lookOverrides,
     scopePath: session?.path ?? null,
+    transparent: !program,
   };
 };
 

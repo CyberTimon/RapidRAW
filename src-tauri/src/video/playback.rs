@@ -134,6 +134,8 @@ pub struct ViewRequest {
     scope_path: Option<String>,
     #[serde(default)]
     adaptive: bool,
+    #[serde(default)]
+    transparent: bool,
 }
 
 #[derive(Default)]
@@ -486,6 +488,7 @@ fn frame_settings(project: &VideoProject, view: &ViewRequest) -> FrameSettings {
         use_proxies: view.use_proxies,
         title_keys: view.title_keys.clone(),
         look_overrides: view.look_overrides.clone(),
+        transparent: view.transparent,
     }
 }
 

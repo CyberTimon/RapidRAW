@@ -431,10 +431,11 @@ useUIStore.subscribe((state, prev) => {
 });
 
 useEditorStore.subscribe((state, prev) => {
-  if (state.adjustments === prev.adjustments || !getVideo().isPlaying) return;
+  const look = state.previewOverride ?? state.adjustments;
+  if (look === (prev.previewOverride ?? prev.adjustments) || !getVideo().isPlaying) return;
   const { session, editorItemId, project } = getVideo();
   if (session?.kind === 'clip' && state.adjustments.video !== prev.adjustments.video) void updatePlayback();
   const itemId = session?.kind === 'clip' ? (project ? mainTrack(project).items[0]?.id : null) : editorItemId;
   if (!itemId) return;
-  sendUpdate(nextSeq(), { looks: { [itemId]: state.adjustments } }).catch(updateFailed);
+  sendUpdate(nextSeq(), { looks: { [itemId]: look } }).catch(updateFailed);
 });
