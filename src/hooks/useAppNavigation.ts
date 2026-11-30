@@ -708,6 +708,10 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
 
       const folderState = appSettings?.lastFolderState;
       const pathToSelect = folderState?.currentFolderPath || rootFolders[0];
+      const flagView: ImageFlag | null =
+        folderState?.flagView === ImageFlag.Pick || folderState?.flagView === ImageFlag.Reject
+          ? folderState.flagView
+          : null;
 
       setLibrary({ rootPaths: rootFolders });
 
@@ -771,10 +775,17 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
 
             const album = findObj(albumTree);
             if (album) {
-              await handleSelectAlbum(album.id, album.name, album.images);
+              await handleSelectAlbum(album.id, album.name, album.images, false, false, flagView);
             } else if (
               !isImmichAlbumId(activeAlbumId) ||
-              !(await handleSelectAlbum(activeAlbumId, pathToSelect.slice('Album: '.length), []))
+              !(await handleSelectAlbum(
+                activeAlbumId,
+                pathToSelect.slice('Album: '.length),
+                [],
+                false,
+                false,
+                flagView,
+              ))
             ) {
               await handleSelectSubfolder(rootFolders[0], false, undefined, false);
             }
@@ -786,7 +797,22 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
           await handleSelectSubfolder(rootFolders[0], false, undefined, false);
         }
       } else {
-        await handleSelectSubfolder(pathToSelect, false, preloadedImages, false);
+        await handleSelectSubfolder(pathToSelect, false, preloadedImages, false, false, false, flagView);
+      }
+
+      // Back on the image last worked on: open it in the editor again when that is where the
+      // session ended, otherwise select it so the library scrolls to it.
+      const activeImagePath: string | undefined = folderState?.activeImagePath;
+      const library = useLibraryStore.getState();
+      if (activeImagePath && library.imageList.some((image) => image.path === activeImagePath)) {
+        library.setLibrary({
+          libraryActivePath: activeImagePath,
+          multiSelectedPaths: [activeImagePath],
+          selectionAnchorPath: activeImagePath,
+        });
+        if (folderState?.inEditor) {
+          await handleImageSelect(activeImagePath);
+        }
       }
     };
 

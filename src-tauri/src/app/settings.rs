@@ -74,6 +74,12 @@ pub struct LastFolderState {
     pub active_album_id: Option<String>,
     #[serde(default)]
     pub expanded_album_groups: Vec<String>,
+    #[serde(default)]
+    pub active_image_path: Option<String>,
+    #[serde(default)]
+    pub in_editor: bool,
+    #[serde(default)]
+    pub flag_view: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
