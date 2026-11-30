@@ -1,19 +1,22 @@
 use serde::{Deserialize, Serialize};
 
-use super::features::detect;
-use super::flow::track;
-use super::frame::{GrayFrame, Pyramid, from_level};
-use super::geometry::{Transform, ransac};
+use super::features::detect_among;
+use super::flow::track_forward;
+use super::frame::{GrayFrame, Pyramid, from_level, to_level};
+use super::geometry::{Model, Pair, Transform, ransac};
 
 pub const ANALYSIS_SIDE: u32 = 640;
 const LEVELS: usize = 5;
 const DETECTION_LEVEL: usize = 1;
 const FEATURES: usize = 160;
+const REFILL: usize = FEATURES * 7 / 10;
 const GRID: usize = 8;
 const SPACING: f32 = 1.0 / 60.0;
 const INLIER_DISTANCE: f32 = 1.0 / 320.0;
 const MIN_INLIERS: usize = 12;
-const MIN_INLIER_RATIO: f32 = 0.25;
+const MIN_INLIER_RATIO: f32 = 0.15;
+const SOFT_REACH: f32 = 2.5;
+const SOFT_ROUNDS: usize = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -52,54 +55,100 @@ impl Similarity {
 
 pub struct MotionFrame {
     pyramid: Pyramid,
-    points: Vec<[f32; 2]>,
 }
 
 impl MotionFrame {
     pub fn new(frame: GrayFrame) -> Self {
-        let pyramid = Pyramid::new(frame, LEVELS);
-        let base = &pyramid.0[0];
-        let longest = base.width.max(base.height) as f32;
-        let level = (pyramid.0.len() - 1).min(DETECTION_LEVEL);
-        let detection = &pyramid.0[level];
-        let points = detect(
+        Self {
+            pyramid: Pyramid::new(frame, LEVELS),
+        }
+    }
+
+    fn size(&self) -> [f32; 2] {
+        let base = &self.pyramid.0[0];
+        [base.width as f32, base.height as f32]
+    }
+
+    fn corners(&self, taken: &[[f32; 2]]) -> Vec<[f32; 2]> {
+        let [width, height] = self.size();
+        let level = (self.pyramid.0.len() - 1).min(DETECTION_LEVEL);
+        let detection = &self.pyramid.0[level];
+        let taken: Vec<[f32; 2]> = taken.iter().map(|&point| to_level(point, level)).collect();
+        detect_among(
             detection,
             [0.0, 0.0, detection.width as f32, detection.height as f32],
-            FEATURES,
-            longest * SPACING / (1u32 << level) as f32,
+            FEATURES.saturating_sub(taken.len()),
+            width.max(height) * SPACING / (1u32 << level) as f32,
             GRID,
             |_| true,
+            &taken,
         )
         .into_iter()
         .map(|point| from_level(point, level))
-        .collect();
-        Self { pyramid, points }
+        .collect()
     }
 }
 
-pub fn estimate_motion(previous: &MotionFrame, next: &MotionFrame) -> Option<Similarity> {
-    let (from, to) = (&previous.pyramid.0[0], &next.pyramid.0[0]);
-    if from.width != to.width || from.height != to.height {
-        return None;
+#[derive(Default)]
+pub struct MotionTracker {
+    points: Vec<[f32; 2]>,
+}
+
+impl MotionTracker {
+    pub fn step(&mut self, previous: &MotionFrame, next: &MotionFrame) -> Option<Similarity> {
+        let [width, height] = previous.size();
+        if next.size() != [width, height] {
+            self.points.clear();
+            return None;
+        }
+        if self.points.is_empty() {
+            self.points = previous.corners(&[]);
+        }
+        let center = [(width - 1.0) * 0.5, (height - 1.0) * 0.5];
+        let centered = |point: [f32; 2]| [point[0] - center[0], point[1] - center[1]];
+        let moved = track_forward(&previous.pyramid, &next.pyramid, &self.points);
+        let pairs: Vec<Pair> = self
+            .points
+            .iter()
+            .zip(&moved)
+            .filter_map(|(&from, to)| Some((centered(from), centered((*to)?))))
+            .collect();
+        self.points = moved.into_iter().flatten().collect();
+        if self.points.len() < REFILL {
+            let added = next.corners(&self.points);
+            self.points.extend(added);
+        }
+        estimate(&pairs, width, height)
     }
-    let (width, height) = (from.width as f32, from.height as f32);
-    let center = [(width - 1.0) * 0.5, (height - 1.0) * 0.5];
-    let centered = |point: [f32; 2]| [point[0] - center[0], point[1] - center[1]];
-    let pairs: Vec<_> = previous
-        .points
+}
+
+fn estimate(pairs: &[Pair], width: f32, height: f32) -> Option<Similarity> {
+    let threshold = width.max(height) * INLIER_DISTANCE;
+    let (found, _) = ransac::<Transform>(pairs, threshold)?;
+    let transform = soften(pairs, found, threshold * SOFT_REACH).unwrap_or(found);
+    let inliers = pairs
         .iter()
-        .zip(track(
-            &previous.pyramid,
-            &next.pyramid,
-            0,
-            &previous.points,
-            [0.0; 2],
-        ))
-        .filter_map(|(&from, to)| Some((centered(from), centered(to?))))
-        .collect();
-    let longest = width.max(height);
-    let (transform, inliers) = ransac::<Transform>(&pairs, longest * INLIER_DISTANCE)?;
+        .filter(|pair| transform.error(pair) <= threshold * threshold)
+        .count();
     let reliable =
         inliers >= MIN_INLIERS && inliers as f32 >= MIN_INLIER_RATIO * pairs.len() as f32;
     reliable.then(|| Similarity::from_transform(&transform, [width, height]))
+}
+
+fn soften(pairs: &[Pair], mut transform: Transform, reach: f32) -> Option<Transform> {
+    let limit = f64::from(reach * reach);
+    for _ in 0..SOFT_ROUNDS {
+        transform = Transform::fit_weighted(pairs.iter().map(|pair| {
+            let share = f64::from(transform.error(pair)) / limit;
+            (
+                pair,
+                if share < 1.0 {
+                    (1.0 - share).powi(2)
+                } else {
+                    0.0
+                },
+            )
+        }))?;
+    }
+    Some(transform)
 }

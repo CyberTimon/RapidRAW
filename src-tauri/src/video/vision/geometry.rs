@@ -69,14 +69,10 @@ impl Transform {
             ..linear
         }
     }
-}
 
-impl Model for Transform {
-    const SAMPLE: usize = 2;
-
-    fn fit<'a>(pairs: impl Iterator<Item = &'a Pair> + Clone) -> Option<Self> {
+    pub fn fit_weighted<'a>(pairs: impl Iterator<Item = (&'a Pair, f64)>) -> Option<Self> {
         let mut sums = [0.0f64; 8];
-        for ([px, py], [qx, qy]) in pairs {
+        for (([px, py], [qx, qy]), weight) in pairs {
             let (px, py, qx, qy) = (*px as f64, *py as f64, *qx as f64, *qy as f64);
             let terms = [
                 1.0,
@@ -89,7 +85,7 @@ impl Model for Transform {
                 px * px + py * py,
             ];
             for (sum, term) in sums.iter_mut().zip(terms) {
-                *sum += term;
+                *sum += weight * term;
             }
         }
         let [count, px, py, qx, qy, dot, cross, norm] = sums;
@@ -108,6 +104,14 @@ impl Model for Transform {
             tx: ((qx - a * px + b * py) / count) as f32,
             ty: ((qy - b * px - a * py) / count) as f32,
         })
+    }
+}
+
+impl Model for Transform {
+    const SAMPLE: usize = 2;
+
+    fn fit<'a>(pairs: impl Iterator<Item = &'a Pair> + Clone) -> Option<Self> {
+        Self::fit_weighted(pairs.map(|pair| (pair, 1.0)))
     }
 
     fn error(&self, (source, target): &Pair) -> f32 {

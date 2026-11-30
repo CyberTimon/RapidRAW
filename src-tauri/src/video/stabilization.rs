@@ -14,13 +14,13 @@ use crate::video::jobs::{Cached, CachedJob, JobContext, JobManager, JobState, pr
 use crate::video::media::GrayVideo;
 use crate::video::proxy::{cache_root, read_json_cache, write_json_cache};
 use crate::video::vision::{
-    ANALYSIS_SIDE, GrayFrame, MotionFrame, Similarity, estimate_motion, stabilize,
+    ANALYSIS_SIDE, GrayFrame, MotionFrame, MotionTracker, Similarity, stabilize,
 };
 
 pub(crate) const JOB: CachedJob = CachedJob {
     kind: "stabilize",
     dir: "motion",
-    extension: "v3.json",
+    extension: "v4.json",
 };
 const BATCH: usize = 32;
 const CHUNK_FRAMES: usize = 600;
@@ -223,6 +223,7 @@ fn segment_motions(
             }
         });
         let mut motions = Vec::new();
+        let mut tracker = MotionTracker::default();
         let mut previous: Option<MotionFrame> = None;
         loop {
             let batch: Vec<Vec<u8>> = decoded.iter().take(BATCH).collect();
@@ -240,17 +241,12 @@ fn segment_motions(
                 let _ = recycle.send(luma);
             }
             let before = motions.len();
-            motions.extend(
-                previous
-                    .as_ref()
-                    .map(|previous| estimate_motion(previous, &prepared[0])),
-            );
-            motions.par_extend(
-                prepared
-                    .par_windows(2)
-                    .map(|pair| estimate_motion(&pair[0], &pair[1])),
-            );
-            previous = prepared.into_iter().last();
+            for frame in prepared {
+                if let Some(previous) = &previous {
+                    motions.push(tracker.step(previous, &frame));
+                }
+                previous = Some(frame);
+            }
             report(motions.len() - before);
         }
         motions.resize(last - first, None);
