@@ -316,7 +316,7 @@ export default function MaskTrackingControls<T extends Trackable>({
       container?.track && updateContainer(container.id, { track: { ...container.track, attach: next } } as Partial<T>),
   );
   if (!isVideo || !container) return null;
-  const trackable = container.subMasks.some(isTrackable);
+  const trackable = !still && container.subMasks.some(isTrackable);
   const followsFrames =
     aiSubMasks.length > 0 &&
     aiSubMasks.every((subMask) => {
@@ -388,23 +388,25 @@ export default function MaskTrackingControls<T extends Trackable>({
           <AttachControl options={attach.options} value={attach.value} disabled={tracking} onChange={attach.choose} />
         )}
         {children}
-        <Tracker
-          jobs={[
-            {
-              key: jobKey,
-              label: jobs.length > 0 ? t('video.stampTracking.trackSpot') : undefined,
-              done: done
-                ? t(kind === 'stamp' ? 'video.stampTracking.spotDone' : 'video.tracking.done', {
-                    duration: formatDuration(span ? span[1] - span[0] : 0),
-                  })
-                : null,
-              disabled: !trackable,
-              onTrack: track,
-              onRemove: tracked ? () => updateContainer(container.id, { track: null } as Partial<T>) : undefined,
-            },
-            ...jobs,
-          ]}
-        />
+        {(!still || tracked) && (
+          <Tracker
+            jobs={[
+              {
+                key: jobKey,
+                label: jobs.length > 0 ? t('video.stampTracking.trackSpot') : undefined,
+                done: done
+                  ? t(kind === 'stamp' ? 'video.stampTracking.spotDone' : 'video.tracking.done', {
+                      duration: formatDuration(span ? span[1] - span[0] : 0),
+                    })
+                  : null,
+                disabled: !trackable,
+                onTrack: track,
+                onRemove: tracked ? () => updateContainer(container.id, { track: null } as Partial<T>) : undefined,
+              },
+              ...jobs,
+            ]}
+          />
+        )}
         {kind === 'mask' && <ShapeKeyframes containerId={container.id} />}
         {aiSubMasks.length > 0 &&
           !still &&
