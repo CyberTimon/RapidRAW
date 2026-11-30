@@ -350,8 +350,10 @@ impl CleanupSpot {
             (trans_w, trans_h),
         )?;
         let bounds = calculate_mask_bounds(&mask_bitmap)?;
-        let anchor = crate::retouch::clone_heal::stroke_anchor(&patch_definition.sub_masks)
-            .ok_or("No brush strokes found for this spot.")?;
+        let anchor = crate::retouch::clone_heal::stroke_anchor(
+            patch_definition.sub_masks.iter().map(|sub| &sub.parameters),
+        )
+        .ok_or("No brush strokes found for this spot.")?;
         let transformed = (trans_w as f64, trans_h as f64);
         let raw_anchor = inverse_transform_point(
             anchor.0,

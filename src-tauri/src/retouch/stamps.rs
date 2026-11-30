@@ -157,6 +157,12 @@ fn is_stamp(sub_mask_type: &str) -> bool {
     matches!(sub_mask_type, "clone" | "heal")
 }
 
+pub fn is_tracked(patch: &Value) -> bool {
+    ["track", "sourceTrack"]
+        .iter()
+        .any(|key| patch.get(*key).is_some_and(|track| !track.is_null()))
+}
+
 fn source_point(parameters: &Value) -> Option<(f64, f64)> {
     Some((
         parameters["sourceX"].as_f64()?,
@@ -229,7 +235,7 @@ fn working_bounds(
 }
 
 impl Stamp {
-    fn new(patch: &AiPatchDefinition, space: &StampSpace) -> Option<Self> {
+    fn new(patch: &AiPatchDefinition, space: &StampSpace, tracked: bool) -> Option<Self> {
         if !patch.visible || !patch.sub_masks.iter().any(|sub| is_stamp(&sub.mask_type)) {
             return None;
         }
@@ -237,7 +243,7 @@ impl Stamp {
             .sub_masks
             .iter()
             .find_map(|sub| source_point(&sub.parameters))?;
-        let anchor = stroke_anchor(&patch.sub_masks)?;
+        let anchor = stroke_anchor(patch.sub_masks.iter().map(|sub| &sub.parameters))?;
         let lines: Vec<BrushLine> = patch
             .sub_masks
             .iter()
@@ -273,9 +279,10 @@ impl Stamp {
             return None;
         }
         let (origin, size) = working_bounds(space, mask_origin, mask_size)?;
+        let snap = |value: f64| if tracked { value } else { value.round() };
         let shift = (
-            ((source.0 - anchor.0) * space.scale).round(),
-            ((source.1 - anchor.1) * space.scale).round(),
+            snap((source.0 - anchor.0) * space.scale),
+            snap((source.1 - anchor.1) * space.scale),
         );
         let turn = &space.to_working;
         let mut to_mask = inverse(turn);
@@ -451,8 +458,11 @@ impl Stamps {
     pub fn new(patches: &[Value], space: &StampSpace) -> Option<Self> {
         let list: Vec<Stamp> = patches
             .iter()
-            .filter_map(|patch| serde_json::from_value::<AiPatchDefinition>(patch.clone()).ok())
-            .filter_map(|patch| Stamp::new(&patch, space))
+            .filter_map(|patch| {
+                serde_json::from_value::<AiPatchDefinition>(patch.clone())
+                    .ok()
+                    .and_then(|definition| Stamp::new(&definition, space, is_tracked(patch)))
+            })
             .collect();
         (!list.is_empty()).then(|| Self {
             list,

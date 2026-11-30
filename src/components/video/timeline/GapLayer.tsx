@@ -8,18 +8,18 @@ import { VideoProject } from '../../../types/video';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import { editProject, setVideo, useVideoStore } from '../../../store/useVideoStore';
 import { deleteGap, selectGap, useGapSelection } from '../../../store/videoEditing';
-import { closeAllGaps, mainGaps } from '../../../utils/video/edit';
+import { TrackAt, closeAllGaps, trackGaps } from '../../../utils/video/edit';
 import { formatDuration } from '../../../utils/video/time';
 import { spanBox } from './layout';
 
 const LABEL_MIN_WIDTH = 40;
 
-export default function GapLayer({ project, pps }: { project: VideoProject; pps: number }) {
+export default function GapLayer({ project, at, pps }: { project: VideoProject; at: TrackAt; pps: number }) {
   const { t } = useTranslation();
   const { showContextMenu } = useContextMenu();
   const selected = useGapSelection((state) => state.selected);
   const itemsSelected = useVideoStore((state) => state.selection.length > 0);
-  const gaps = useMemo(() => mainGaps(project), [project]);
+  const gaps = useMemo(() => trackGaps(project, at), [project, at]);
 
   return gaps.map((gap) => {
     const isSelected = !itemsSelected && selected === gap.id;
@@ -50,7 +50,7 @@ export default function GapLayer({ project, pps }: { project: VideoProject; pps:
               label: t('video.timeline.closeAllGaps'),
               onClick: () => {
                 selectGap(null);
-                editProject(closeAllGaps);
+                editProject((current) => closeAllGaps(current, at));
               },
             },
           ]);

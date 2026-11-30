@@ -56,7 +56,7 @@ export default function StampControls({
       subMasks: container.subMasks.map((subMask) => {
         const { sourceX, sourceY } = shownStamp(subMask.type, subMask.parameters ?? {}, before);
         if (sourceX === undefined || sourceY === undefined) return subMask;
-        const stored = storedStamp(subMask.type, { sourceX, sourceY }, after);
+        const stored = storedStamp(subMask.type, { sourceX, sourceY }, after, subMask.parameters);
         return { ...subMask, parameters: { ...subMask.parameters, sourceX: stored.sourceX, sourceY: stored.sourceY } };
       }),
     });

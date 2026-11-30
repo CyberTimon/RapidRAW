@@ -21,7 +21,8 @@ use crate::render::gpu::processor::{RenderOutputPrecision, RenderRequest};
 use crate::render::options::RenderOptions;
 use crate::render::source::{RenderSource, SourceTransform};
 use crate::render::uniforms::get_all_adjustments_from_json;
-use crate::retouch::stamps::{StampCache, StampSpace};
+use crate::retouch::clone_heal::stroke_anchor;
+use crate::retouch::stamps::{StampCache, StampSpace, is_tracked};
 use crate::video::compose::ColorKey;
 use crate::video::engine::range_masks::{self, MaskSpace, RangeMasks};
 use crate::video::engine::temporal::Denoise;
@@ -332,12 +333,16 @@ impl MaskWarp {
         Some((parameters.get(x)?.as_f64()?, parameters.get(y)?.as_f64()?))
     }
 
-    fn map_fields(&self, parameters: &mut Value, x: &str, y: &str) {
+    fn move_fields(parameters: &mut Value, x: &str, y: &str, to: impl Fn(f64, f64) -> (f64, f64)) {
         if let Some((px, py)) = Self::pair(parameters, x, y) {
-            let (mx, my) = self.point(px, py);
+            let (mx, my) = to(px, py);
             parameters[x] = mx.into();
             parameters[y] = my.into();
         }
+    }
+
+    fn map_fields(&self, parameters: &mut Value, x: &str, y: &str) {
+        Self::move_fields(parameters, x, y, |px, py| self.point(px, py));
     }
 
     fn scale_field(parameters: &mut Value, name: &str, scale: f64) {
@@ -497,12 +502,7 @@ fn follow_along(track: &Value, time: f64, frame: (f64, f64)) -> Option<Follow> {
 
 pub fn patches_at(json: &Value, time: f64, size: (u32, u32)) -> Option<Value> {
     let patches = json.get("aiPatches")?.as_array()?;
-    let tracked = |patch: &Value| {
-        ["track", "sourceTrack"]
-            .iter()
-            .any(|key| patch.get(*key).is_some_and(|track| !track.is_null()))
-    };
-    if !patches.iter().any(tracked) {
+    if !patches.iter().any(is_tracked) {
         return None;
     }
     let frame = oriented_frame(json, size);
@@ -519,13 +519,27 @@ pub fn patches_at(json: &Value, time: f64, size: (u32, u32)) -> Option<Value> {
         let Some(sub_masks) = patch.get_mut("subMasks").and_then(Value::as_array_mut) else {
             continue;
         };
+        let anchor = |sub_masks: &[Value]| {
+            stroke_anchor(sub_masks.iter().map(|sub_mask| &sub_mask["parameters"]))
+        };
+        let before = anchor(sub_masks);
+        if let Some(warp) = &spot {
+            sub_masks
+                .iter_mut()
+                .for_each(|sub_mask| warp.apply(sub_mask));
+        }
+        let drift = spot.as_ref().zip(before).zip(anchor(sub_masks)).map_or(
+            (0.0, 0.0),
+            |((warp, from), to)| {
+                let (x, y) = warp.point(from.0, from.1);
+                (to.0 - x, to.1 - y)
+            },
+        );
         for sub_mask in sub_masks {
-            if let Some(warp) = source {
-                warp.map_fields(&mut sub_mask["parameters"], "sourceX", "sourceY");
-            }
-            if let Some(warp) = &spot {
-                warp.apply(sub_mask);
-            }
+            MaskWarp::move_fields(&mut sub_mask["parameters"], "sourceX", "sourceY", |x, y| {
+                let (x, y) = source.map_or((x, y), |warp| warp.point(x, y));
+                (x + drift.0, y + drift.1)
+            });
         }
     }
     Some(Value::Array(patches))
