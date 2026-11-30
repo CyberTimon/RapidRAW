@@ -51,6 +51,8 @@ use crate::adjustments::lut_processing::{
 };
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use crate::app::launch_request::emit_launch_request;
+#[cfg(target_os = "macos")]
+use crate::app::launch_request::open_paths;
 use crate::app::launch_request::{
     LaunchRequest, parse_launch_args, process_exit_code, resolve_exit_code,
     resolve_gui_launch_paths, set_process_exit_code,
@@ -248,9 +250,9 @@ pub fn run() {
                         log::info!("Initial launch with external edit session for: {}", session.source);
                         *state.pending_edit_session.lock().unwrap() = Some(session);
                     }
-                    LaunchRequest::OpenFile(path) => {
-                        log::info!("Initial open: Storing path {} for later.", path);
-                        *state.initial_file_path.lock().unwrap() = Some(path);
+                    LaunchRequest::OpenFiles(paths) => {
+                        log::info!("Initial open: Storing {} paths for later.", paths.len());
+                        state.pending_open_paths.lock().unwrap().extend(paths);
                     }
                     _ => {}
                 }
@@ -601,7 +603,8 @@ pub fn run() {
             indexing_task_handle: Mutex::new(None),
             lut_cache: Mutex::new(LutCache::new(LUT_CACHE_BUDGET_BYTES)),
             swatch_lut_cache: Mutex::new(LutCache::new(SWATCH_LUT_CACHE_BUDGET_BYTES)),
-            initial_file_path: Mutex::new(None),
+            pending_open_paths: Mutex::new(Vec::new()),
+            open_generation: AtomicUsize::new(0),
             pending_edit_session: Mutex::new(None),
             thumbnail_cancellation_token: Arc::new(AtomicBool::new(false)),
             thumbnail_progress: Mutex::new(ThumbnailProgressTracker { total: 0, completed: 0 }),
@@ -671,7 +674,7 @@ pub fn run() {
             platform::viewer_window::get_viewer_info,
             platform::viewer_window::get_viewer_frame,
             platform::viewer_window::release_viewer_video,
-            render::commands::sample_hsl_mixer_area,
+            render::commands::sample_preview_area,
             platform::android::resolve_android_content_uri_name,
             render::cache_utils::clear_session_caches,
             render::cache_utils::clear_image_caches,
@@ -775,6 +778,7 @@ pub fn run() {
             library::albums::get_albums,
             library::albums::save_albums,
             library::albums::add_to_album,
+            library::albums::set_opened_album,
             library::albums::get_album_images,
             library::tagging::start_background_indexing,
             library::tagging::clear_ai_tags,
@@ -828,6 +832,7 @@ pub fn run() {
             video::project_files::video_recent_projects,
             video::project_files::video_remove_recent_project,
             video::project_files::video_new_project_path,
+            video::project_files::video_project_thumbnail_path,
             video::project_files::video_rename_project,
             video::revisions::video_set_project,
             video::playback::video_play,
@@ -849,7 +854,6 @@ pub fn run() {
             video::proxy::video_create_proxies,
             video::proxy::video_clear_cache,
             video::stabilization::video_stabilize,
-            video::stabilization::video_stabilize_status,
             video::reframe::video_reframe_analyze,
             video::reframe::video_reframe_status,
             video::reframe::video_reframe_path,
@@ -872,40 +876,13 @@ pub fn run() {
         .run(#[allow(unused_variables)] |app_handle, event| {
             match event {
                 #[cfg(target_os = "macos")]
-				tauri::RunEvent::Opened { urls } => {
-				    if let Some(url) = urls.first()
-				        && let Ok(path) = url.to_file_path()
-				        && let Some(path_str) = path.to_str()
-				    {
-				        let state = app_handle.state::<AppState>();
-
-				        if state
-				            .window_setup_complete
-				            .load(std::sync::atomic::Ordering::Relaxed)
-				        {
-				            if let Some(window) = app_handle.get_webview_window("main") {
-				                let _ = window.unminimize();
-				                let _ = window.show();
-				                let _ = window.set_focus();
-				            }
-
-				            log::info!("macOS runtime open: Opening {}.", path_str);
-
-				            emit_launch_request(
-				                app_handle,
-				                LaunchRequest::OpenFile(path_str.to_string()),
-				            );
-				        } else {
-				            *state.initial_file_path.lock().unwrap() =
-				                Some(path_str.to_string());
-
-				            log::info!(
-				                "macOS initial open: Stored path {} for later.",
-				                path_str
-				            );
-				        }
-				    }
-				}
+                tauri::RunEvent::Opened { urls } => open_paths(
+                    app_handle,
+                    urls.iter()
+                        .filter_map(|url| url.to_file_path().ok())
+                        .filter_map(|path| path.to_str().map(str::to_string))
+                        .collect(),
+                ),
                 tauri::RunEvent::ExitRequested { api, code, .. } => {
                     api.prevent_exit();
                     video::export::cancel_for_exit(app_handle);

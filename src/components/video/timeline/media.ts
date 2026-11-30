@@ -9,19 +9,25 @@ import { sequenceProject, withRevision } from '../../../utils/video/revisions';
 const MEDIA_TILES = 64;
 const SEQUENCE_TILES = 24;
 const SPRITE_HEIGHT = 96;
-const WAVEFORM_WIDTH = 2048;
-const WAVEFORM_HEIGHT = 96;
+const PEAK_POOL = 4;
 const MAX_IDLE_IMAGES = 12;
 const TRIM_DELAY_MS = 1000;
+const LINGERING_LOADS = 2;
 
 export interface Filmstrip {
   tiles: Array<ImageBitmap>;
   aspect: number;
 }
 
+export interface WavePeaks {
+  rate: number;
+  pool: number;
+  levels: Array<Uint8Array>;
+}
+
 interface MediaImages {
   sprite: Filmstrip;
-  waveform: string;
+  waveform: WavePeaks;
 }
 
 type MediaImageKind = keyof MediaImages;
@@ -32,6 +38,7 @@ interface CachedImage<K extends MediaImageKind> {
   users: number;
   ticket: number;
   deflicker: boolean;
+  graded: boolean;
 }
 
 type Caches = { [K in MediaImageKind]: Map<string, CachedImage<K>> };
@@ -39,6 +46,20 @@ type Caches = { [K in MediaImageKind]: Map<string, CachedImage<K>> };
 const caches: Caches = { sprite: new Map(), waveform: new Map() };
 
 let tickets = 0;
+
+const wavePeaks = (buffer: ArrayBuffer): WavePeaks => {
+  const rate = new DataView(buffer).getUint32(0, true);
+  const levels = [new Uint8Array(buffer, 4)];
+  for (let level = levels[0]; level.length > 1; level = levels[levels.length - 1]) {
+    const pooled = new Uint8Array(Math.ceil(level.length / PEAK_POOL));
+    for (let index = 0; index < level.length; index++) {
+      const target = Math.floor(index / PEAK_POOL);
+      if (level[index] > pooled[target]) pooled[target] = level[index];
+    }
+    levels.push(pooled);
+  }
+  return { rate, pool: PEAK_POOL, levels };
+};
 
 const sequenceStrip = async (path: string): Promise<ArrayBuffer> => {
   const { project, useProxies } = getVideo();
@@ -80,9 +101,9 @@ const sliceSprite = async (bytes: ArrayBuffer, count: number): Promise<Filmstrip
 };
 
 const loaders: {
-  [K in MediaImageKind]: (path: string, ticket: number, deflicker: boolean) => Promise<MediaImages[K]>;
+  [K in MediaImageKind]: (path: string, ticket: number, deflicker: boolean, graded: boolean) => Promise<MediaImages[K]>;
 } = {
-  sprite: async (path, ticket, deflicker) =>
+  sprite: async (path, ticket, deflicker, graded) =>
     isSequencePath(path)
       ? sliceSprite(await sequenceStrip(path), SEQUENCE_TILES)
       : sliceSprite(
@@ -91,32 +112,23 @@ const loaders: {
             count: MEDIA_TILES,
             height: SPRITE_HEIGHT,
             deflicker,
+            graded,
             ticket,
           }),
           MEDIA_TILES,
         ),
-  waveform: async (path, ticket) =>
-    URL.createObjectURL(
-      new Blob([
-        await invoke<ArrayBuffer>(Invokes.VideoWaveform, {
-          path,
-          width: WAVEFORM_WIDTH,
-          height: WAVEFORM_HEIGHT,
-          ticket,
-        }),
-      ]),
-    ),
+  waveform: async (path, ticket) => wavePeaks(await invoke<ArrayBuffer>(Invokes.VideoWaveform, { path, ticket })),
 };
 
 const disposers: { [K in MediaImageKind]: (value: MediaImages[K]) => void } = {
   sprite: (strip) => strip.tiles.forEach((tile) => tile.close()),
-  waveform: (url) => URL.revokeObjectURL(url),
+  waveform: () => undefined,
 };
 
 const fill = <K extends MediaImageKind>(entry: CachedImage<K>, kind: K, path: string) => {
   entry.ready = undefined;
   entry.ticket = isSequencePath(path) ? 0 : (tickets += 1);
-  entry.value = loaders[kind](path, entry.ticket, entry.deflicker)
+  entry.value = loaders[kind](path, entry.ticket, entry.deflicker, entry.graded)
     .catch(() => null)
     .then((value) => (entry.ready = value));
 };
@@ -128,11 +140,11 @@ export const retryMediaImages = (path: string) =>
     }),
   );
 
-const acquire = <K extends MediaImageKind>(kind: K, path: string, key: string, deflicker: boolean) => {
+const acquire = <K extends MediaImageKind>(kind: K, path: string, key: string, deflicker: boolean, graded: boolean) => {
   const cache = caches[kind] as Map<string, CachedImage<K>>;
   let entry = cache.get(key);
   if (!entry) {
-    entry = { value: Promise.resolve(null), users: 0, ticket: 0, deflicker };
+    entry = { value: Promise.resolve(null), users: 0, ticket: 0, deflicker, graded };
     fill(entry, kind, path);
   }
   entry.users += 1;
@@ -167,18 +179,38 @@ const release = <K extends MediaImageKind>(kind: K, key: string) => {
   if (!trimTimer) trimTimer = window.setTimeout(trimIdle, TRIM_DELAY_MS);
 };
 
+const lingering: Array<() => void> = [];
+
+const releaseWhenReady = (kind: MediaImageKind, key: string, loading: Promise<unknown>) => {
+  const finish = () => {
+    const at = lingering.indexOf(finish);
+    if (at < 0) return;
+    lingering.splice(at, 1);
+    release(kind, key);
+  };
+  lingering.push(finish);
+  void loading.then(finish);
+  if (lingering.length > LINGERING_LOADS) lingering[0]();
+};
+
+interface MediaImageOptions {
+  revision?: string;
+  linger?: boolean;
+  graded?: boolean;
+}
+
 export function useMediaImage<K extends MediaImageKind>(
   kind: K,
   path: string,
   enabled: boolean,
-  revision = '',
+  { revision = '', linger = false, graded = false }: MediaImageOptions = {},
 ): MediaImages[K] | null {
   const active = enabled && !(kind === 'waveform' && isSequencePath(path));
   const deflicker = useVideoStore(
     (state) =>
       kind === 'sprite' && !!state.project?.media.some((media) => media.path === path && media.timelapse?.deflicker),
   );
-  const key = `${path}|${revision}${deflicker ? '|deflicker' : ''}`;
+  const key = `${path}|${revision}${deflicker ? '|deflicker' : ''}${graded ? '|graded' : ''}`;
   const [image, setImage] = useState(() => ({
     path,
     value: ((caches[kind] as Map<string, CachedImage<K>>).get(key)?.ready ?? null) as MediaImages[K] | null,
@@ -197,7 +229,8 @@ export function useMediaImage<K extends MediaImageKind>(
     if (!active) return;
     let alive = true;
     let pending = true;
-    void acquire(kind, path, key, deflicker).then((value) => {
+    const loading = acquire(kind, path, key, deflicker, graded);
+    void loading.then((value) => {
       if (!alive) return;
       pending = false;
       const previous = shown.current;
@@ -207,9 +240,12 @@ export function useMediaImage<K extends MediaImageKind>(
     });
     return () => {
       alive = false;
-      if (pending) release(kind, key);
+      if (pending) {
+        if (linger) releaseWhenReady(kind, key, loading);
+        else release(kind, key);
+      }
     };
-  }, [kind, path, key, active, deflicker]);
+  }, [kind, path, key, active, deflicker, graded, linger]);
 
   return active && image.path === path ? image.value : null;
 }

@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { Focus } from 'lucide-react';
 import { ClipItem, VideoProject } from '../../../types/video';
 import { useVideoStore } from '../../../store/useVideoStore';
+import { useSettingsStore } from '../../../store/useSettingsStore';
 import {
   canReframe,
   cancelReframe,
@@ -37,9 +38,10 @@ export function ReframeRow({ item }: { item: ClipItem }) {
   const media = useVideoStore((state) => state.media);
   const available = useMemo(() => !!project && canReframe(project, item, media), [project, item, media]);
   const running = useVideoReframe((state) => item.id in state.running);
+  const isAiFree = useSettingsStore((s) => s.appSettings?.aiProvider === 'ai-free');
   const track = item.transform.track;
 
-  if (!running && !track?.reframe && !available) return null;
+  if (!running && !track?.reframe && (!available || isAiFree)) return null;
   return (
     <div className="mb-3">
       {running ? (
@@ -58,6 +60,7 @@ export function ReframeClips({ project }: { project: VideoProject }) {
   const media = useVideoStore((state) => state.media);
   const candidates = useMemo(() => reframeCandidates(project, media), [project, media]);
   const running = useVideoReframe(useShallow((state) => Object.keys(state.running)));
+  const isAiFree = useSettingsStore((s) => s.appSettings?.aiProvider === 'ai-free');
 
   if (running.length > 0)
     return (
@@ -65,7 +68,7 @@ export function ReframeClips({ project }: { project: VideoProject }) {
         <ReframeProgress ids={running} />
       </div>
     );
-  if (candidates.length === 0) return null;
+  if (candidates.length === 0 || isAiFree) return null;
   return (
     <ActionButton
       className="mb-3"

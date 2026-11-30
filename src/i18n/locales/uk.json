@@ -244,6 +244,7 @@
       "roundness": "Округлість",
       "size": "Розмір",
       "spatial": "Просторові",
+      "needsFootage": "Коригувальні шари не мають глибини. Додайте це до відео нижче.",
       "vignette": "Віньєтка",
       "motionBlurShutter": "Кут затвора",
       "analyzingClip": "Аналіз кліпу",
@@ -425,6 +426,7 @@
       "denoise_many": "Зменшення шуму",
       "denoise_other": "Зменшення шуму",
       "duplicateImage": "Дублювати зображення",
+      "duplicateProject": "Дублювати проєкт",
       "enable": "Увімкнути",
       "exportImage_one": "Експортувати {{count}} зображення",
       "exportImage_few": "Експортувати {{count}} зображення",
@@ -1414,12 +1416,9 @@
       "addTagPlaceholder": "Додати тег...",
       "altCullingPreviewHighRes": "Попередній перегляд відбору у високій роздільній здатності",
       "altThumbnailLoading": "Завантаження мініатюри",
-      "aperture": "Діафрагма",
       "cameraSettings": "Налаштування камери",
       "colorLabel": "Колірна мітка",
       "dimensions": "Розміри",
-      "focalLength": "Фокусна відстань",
-      "iso": "ISO",
       "metadata": "Метадані",
       "noMetadataAvailable": "Метадані недоступні",
       "none": "Немає",
@@ -1427,7 +1426,6 @@
       "rateAndLabel": "Оцінка й мітка",
       "rating": "Оцінка",
       "selectImagesToCompare": "Виберіть зображення для порівняння",
-      "shutterSpeed": "Витримка",
       "syncZoomAndPan": "Синхронізувати масштаб і панорамування",
       "tags": "Теги",
       "toggleFit": "Перемкнути 1:1 / За розміром",
@@ -1580,10 +1578,6 @@
       "imagesCount_other": "{{count}} зображення",
       "immichPlaceholder": "Зберігається в Immich — не завантажено",
       "rejected": "Відхилено",
-      "tooltipAperture": "Діафрагма",
-      "tooltipFocalLength": "Фокусна відстань",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Витримка",
       "tooltipVirtualCopy": "Віртуальна копія"
     },
     "jobs": {
@@ -1618,6 +1612,13 @@
       "rate": "{{size}}/с",
       "remaining": "залишилось {{time}}",
       "cancelDownload": "Скасувати завантаження"
+    },
+    "opened": {
+      "title": "Відкриті файли",
+      "skipped_one": "Не вдалося відкрити {{count}} файл",
+      "skipped_few": "Не вдалося відкрити {{count}} файли",
+      "skipped_many": "Не вдалося відкрити {{count}} файлів",
+      "skipped_other": "Не вдалося відкрити {{count}} файлу"
     },
     "reject": {
       "deleteConfirm": "Видалити відхилені",
@@ -1827,36 +1828,65 @@
     },
     "culling": {
       "actionDelete": "Перемістити до кошика",
-      "actionRateZero": "Встановити оцінку: 1 зірка",
+      "actionRateOne": "Встановити оцінку: 1 зірка",
       "actionReject": "Позначити як відхилені",
-      "applyButton_one": "Застосувати до {{count}} зображення",
       "applyButton_few": "Застосувати до {{count}} зображень",
       "applyButton_many": "Застосувати до {{count}} зображень",
+      "applyButton_one": "Застосувати до {{count}} зображення",
       "applyButton_other": "Застосувати до {{count}} зображення",
-      "bestImage": "Найкращий кадр",
+      "bestImage": "Найкращий",
+      "blurLevels": {
+        "high": "Також позначає трохи м'які кадри",
+        "low": "Лише явно розмиті кадри",
+        "medium": "Розмиті кадри та кадри з промахом фокуса"
+      },
       "blurryImagesTab": "Розмиті зображення",
-      "blurThreshold": "Поріг розмиття",
-      "blurThresholdDesc": "Позначає зображення з оцінкою різкості нижче порога",
       "cancel": "Скасувати",
       "close": "Закрити",
+      "closedEyesTab": "Заплющені очі",
       "cullingFailed": "Помилка відбору",
       "cullingSuggestions": "Пропозиції для відбору",
+      "detectClosedEyes": "Позначати заплющені очі",
+      "detectClosedEyesDesc": "Знаходить кадри, де хтось кліпнув. Використовує ШІ-модель облич, тому відбір триває довше.",
       "done": "Готово",
-      "duplicatesHeader": "Дублікати ({{count}})",
-      "duplicatesHeader_one": "Дублікати ({{count}})",
-      "duplicatesHeader_few": "Дублікати ({{count}})",
-      "duplicatesHeader_many": "Дублікати ({{count}})",
-      "duplicatesHeader_other": "Дублікати ({{count}})",
+      "downloadingModel": "Завантаження ШІ-моделі облич…",
+      "eyesClosed": "Очі заплющені",
+      "failedNote_few": "{{count}} кадри не вдалося проаналізувати, їх пропущено.",
+      "failedNote_many": "{{count}} кадрів не вдалося проаналізувати, їх пропущено.",
+      "failedNote_one": "{{count}} кадр не вдалося проаналізувати, його пропущено.",
+      "failedNote_other": "{{count}} кадру не вдалося проаналізувати, їх пропущено.",
       "filterBlurry": "Відфільтрувати розмиті зображення",
-      "groupHeader": "Група {{index}}",
+      "filterBlurryDesc": "Знаходить кадри, де нічого не у фокусі.",
+      "groupHeader_few": "Група {{index}} · {{count}} кадри",
+      "groupHeader_many": "Група {{index}} · {{count}} кадрів",
+      "groupHeader_one": "Група {{index}} · {{count}} кадр",
+      "groupHeader_other": "Група {{index}} · {{count}} кадру",
       "groupSimilar": "Групувати схожі зображення",
-      "noIssuesDesc": "Схоже, усі зображення унікальні й різкі.",
+      "groupSimilarDesc": "Об'єднує серії та повторні знімки одного моменту й вибирає найкращий.",
+      "noIssuesDesc": "Нічого прибирати: немає дублікатів, розмитих кадрів і заплющених очей.",
       "noIssuesFound": "Проблем не виявлено!",
+      "progressCount": "{{current}} з {{total}}",
+      "protected": "Оцінено або вибрано",
+      "protectedNote": "Вибрані кадри та кадри з оцінкою від 2 зірок ніколи не пропонуються до видалення.",
       "score": "Оцінка: {{score}}",
+      "selectionHint": "Затемнені кадри буде видалено. Натисніть на кадр, щоб залишити або видалити його.",
+      "sensitivity": {
+        "high": "Висока",
+        "low": "Низька",
+        "medium": "Середня"
+      },
       "sharpness": "Різкість: {{sharpness}}",
       "similarGroupsTab": "Групи схожих",
-      "similarityThreshold": "Поріг схожості",
-      "similarityThresholdDesc": "Низький поріг групує лише точні дублікати, високий — також майже дублікати",
+      "similarityLevels": {
+        "high": "Також об'єднує кадри з невеликою зміною кадрування",
+        "low": "Лише майже однакові кадри",
+        "medium": "Кадри одного моменту"
+      },
+      "stage": {
+        "analyzing": "Аналіз кадрів…",
+        "grouping": "Групування схожих кадрів…",
+        "preparing": "Підготовка розпізнавання облич…"
+      },
       "startCulling": "Почати відбір",
       "starting": "Запуск...",
       "title": "Відбір зображень"
@@ -2592,14 +2622,6 @@
         "highlightRecoveryDesc": "Визначає, скільки деталей відновлюється з пересвічених світлих ділянок у RAW-файлах. Вищі значення відновлюють більше деталей, але можуть спричиняти фіолетові артефакти.",
         "hotPixels": "Видалення гарячих пікселів",
         "hotPixelsDesc": "Виправляє гарячі, застряглі та мертві пікселі матриці в RAW-файлах. Замінюються лише поодинокі пікселі, тож зорі зберігаються.",
-        "linearOptions": {
-          "auto": "Авто",
-          "gamma": "Застосувати гаму",
-          "gamma_skip_calib": "Застосувати гаму й пропустити калібрування",
-          "skip_calib": "Пропустити калібрування"
-        },
-        "linearRaw": "Обробка Linear RAW",
-        "linearRawDesc": "Виправляє колірні відтінки або рожевий відтінок у деяких файлах DNG.",
         "title": "Попередня обробка зображень",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2824,6 +2846,7 @@
       "importFailed": "Не вдалося імпортувати LUT",
       "intensity": "Інтенсивність",
       "label": "LUT",
+      "cameraLut": "Перетворює log-матеріал. Виберіть її в розділі «Log камери».",
       "removeLut": "Видалити LUT",
       "select": "Вибрати",
       "selectLutFile": "Виберіть файл LUT",
@@ -2878,11 +2901,9 @@
   "video": {
     "captions": {
       "add": "Додати",
-      "backdrop": "Підкладка",
       "bold": "Жирний",
       "color": "Колір",
       "delete": "Видалити субтитр",
-      "downloading": "Завантаження моделі… {{percent}}%",
       "editText": "Редагувати текст",
       "empty": "Субтитрів ще немає.",
       "exportSrt": "Експорт SRT",
@@ -2912,7 +2933,31 @@
       "replaceMessage_other": "Буде замінено {{count}} наявного субтитру.",
       "replace": "Замінити",
       "append": "Додати",
-      "files": "Файли субтитрів"
+      "splitAtPlayhead": "Розрізати за вказівником",
+      "mergeSelected": "Об’єднати вибрані",
+      "deleteSelected": "Видалити вибрані",
+      "selectAll": "Вибрати всі субтитри",
+      "copyText": "Копіювати текст",
+      "textCopied": "Текст субтитрів скопійовано.",
+      "copyFailed": "Не вдалося скопіювати текст субтитрів.",
+      "deleteAll": "Видалити всі субтитри",
+      "deleteAllConfirm": "Видалити все",
+      "deleteAllMessage": "Усі субтитри буде видалено.",
+      "speech": "Мовлення в текст",
+      "lengthLabel": "Довжина",
+      "length": {
+        "lines": "Два рядки",
+        "line": "Один рядок",
+        "short": "Коротко"
+      },
+      "removeFillers": "Прибрати заминки",
+      "removeFillersHint": "Пропускає звуки-заминки на кшталт «еее» чи «ммм».",
+      "highlight": "Виділяти вимовлене слово",
+      "highlightColor": "Колір виділення",
+      "highlightBold": "Жирне виділення",
+      "transcript": "Розшифровка",
+      "followClips": "Слідувати за кліпами",
+      "stopFollowing": "Не слідувати за кліпами"
     },
     "clip": {
       "mute": "Вимкнути звук",
@@ -2956,6 +3001,7 @@
       "exported_few": "{{count}} відео експортовано",
       "exported_many": "{{count}} відео експортовано",
       "exported_other": "{{count}} відео експортовано",
+      "h264Limit": "H.264 підтримує до {{size}} пікселів, тому експорт буде зменшено. Для повного розміру виберіть HEVC.",
       "hardwareEncoding": "Кодування на GPU",
       "mixedNote_one": "{{count}} відео експортується окремо.",
       "mixedNote_few": "{{count}} відео експортуються окремо.",
@@ -3120,8 +3166,14 @@
       "detachAudio": "Від'єднати аудіо",
       "direction": "Напрямок",
       "directions": {
+        "bright": "Спершу світлі",
+        "clockwise": "За годинниковою стрілкою",
+        "counterClockwise": "Проти годинникової стрілки",
+        "dark": "Спершу тіні",
         "down": "Униз",
+        "in": "Наближення",
         "left": "Ліворуч",
+        "out": "Віддалення",
         "right": "Праворуч",
         "up": "Угору"
       },
@@ -3214,6 +3266,8 @@
       "matteNoSource": "На доріжці вище нічого немає.",
       "frameInterpolation": "Інтерполяція кадрів",
       "cameraLogDetected": "{{name}} (визначено)",
+      "mixed": "Різні",
+      "detachMuted": "Увімкніть звук кліпу, щоб від'єднати аудіо.",
       "cornerPin": "Закріплення кутів",
       "views": {
         "video": "Відео",
@@ -3227,7 +3281,14 @@
       "captionCount_one": "Вибрано {{count}} субтитр",
       "captionCount_few": "Вибрано {{count}} субтитри",
       "captionCount_many": "Вибрано {{count}} субтитрів",
-      "captionCount_other": "Вибрано {{count}} субтитру"
+      "captionCount_other": "Вибрано {{count}} субтитру",
+      "codec": "Кодек",
+      "textCase": {
+        "none": "Як є",
+        "upper": "Великі літери",
+        "lower": "Малі літери"
+      },
+      "backdropOpacity": "Непрозорість підкладки"
     },
     "jobs": {
       "cancel": "Скасувати",
@@ -3295,7 +3356,6 @@
       "aiFollowing": "Оновлюється в кожному кадрі.",
       "lost": "Об'єкт втрачено. Спробуйте ділянку з більшою кількістю деталей.",
       "noShape": "Спершу намалюйте маску-фігуру або маску пензлем.",
-      "title": "Відстеження маски",
       "aiFollowPartial": "Оновлюється на частині кліпу.",
       "mask": "Маска",
       "custom": "Власна",
@@ -3334,6 +3394,7 @@
       "search": "Пошук",
       "insertAtPlayhead": "Вставити за покажчиком відтворення",
       "overwriteAtPlayhead": "Перезаписати за покажчиком відтворення",
+      "revealInTimeline": "Показати на таймлайні",
       "all": "Усі",
       "unused": "Невикористані",
       "used": "Використовується на таймлайні",
@@ -3423,6 +3484,7 @@
       "name_other": "Вкладений кліп {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Показати в медіа проєкту",
       "addTitle": "Додати титр",
       "adjustmentLayer": "Коригувальний шар",
       "clearRange": "Очистити точки входу й виходу",
@@ -3489,11 +3551,14 @@
       "dragIn": "Перетягніть, щоб зсунути точку входу",
       "dragOut": "Перетягніть, щоб зсунути точку виходу",
       "collapse": "Згорнути таймлайн",
-      "expand": "Розгорнути таймлайн"
+      "expand": "Розгорнути таймлайн",
+      "portraitLayout": "Вертикальний макет"
     },
     "titles": {
       "presets": {
+        "bigBold": "Великий жирний",
         "lowerThird": "Нижня третина",
+        "minimal": "Мінімалізм",
         "title": "Титр"
       },
       "text": "Текст"
@@ -3511,8 +3576,12 @@
       "probeFailed_other": "Не вдалося прочитати {{count}} файлу.",
       "aiMasksFailed": "Не вдалося оновити маски ШІ.",
       "reframeFailed": "Не вдалося виконати автокадрування кліпу.",
-      "frameFailed": "Не вдалося показати цей кадр.",
-      "needsGpuRenderer": "Для відеомонтажу потрібен GPU-рендерер."
+      "frameFailed": "Не вдалося показати цей кадр."
+    },
+    "gpuRenderer": {
+      "title": "Відеомонтаж недоступний",
+      "message": "Для відеомонтажу потрібен {{setting}}. Увімкніть його в {{settings}} › {{category}} і перезапустіть RapidRAW.",
+      "openSettings": "Відкрити налаштування"
     },
     "tracking": {
       "backward": "Назад",
@@ -3548,21 +3617,26 @@
         "fillTip": "Покриває поверхню й обрізає зайве",
         "fitTip": "Показує весь шар усередині поверхні",
         "stretchTip": "Розтягує шар до кутів поверхні"
-      }
+      },
+      "area": "Область",
+      "motion": "Рух",
+      "direction": "Напрямок"
     },
     "transitions": {
       "blur": "Розмиття",
       "dipToBlack": "Через чорний",
-      "dipToWhite": "Через білий",
       "dissolve": "Наплив",
-      "iris": "Діафрагма",
+      "flash": "Спалах",
+      "glitch": "Глітч",
+      "lumaFade": "Яскравісний перехід",
       "none": "Немає",
       "push": "Виштовхування",
+      "shake": "Трус",
       "slide": "Зсув",
       "spin": "Обертання",
-      "whip": "Різка панорама",
       "wipe": "Шторка",
       "zoom": "Зум",
+      "zoomBlur": "Розмиття зумом",
       "fade": "Згасання",
       "pop": "Спливання",
       "typewriter": "Друкарська машинка",
@@ -3634,7 +3708,8 @@
       "noRecent": "Немає нещодавніх проєктів",
       "removeFromRecent": "Вилучити з нещодавніх",
       "more": "Ще…",
-      "saveAs": "Зберегти проєкт як"
+      "saveAs": "Зберегти проєкт як",
+      "fpsMismatch": "У цього кліпу {{clip}} к/с, у проєкту {{project}} к/с."
     },
     "proxies": {
       "title": "Проксі",
@@ -3671,7 +3746,7 @@
         "custom": "Власний"
       },
       "keyColor": "Колір ключа",
-      "pickColor": "Взяти з екрана",
+      "pickColor": "Взяти із зображення",
       "tolerance": "Допуск",
       "softness": "М'якість",
       "spill": "Ореол"
@@ -3756,6 +3831,17 @@
       "settings": "Налаштування проєкту",
       "tracks": "Змінити доріжки",
       "project": "Змінити проєкт"
+    },
+    "thumbnail": {
+      "title": "Мініатюра",
+      "source": "Джерело",
+      "firstClip": "Перший кліп",
+      "frame": "Захоплений кадр",
+      "fromFrame": "Використати кадр як мініатюру",
+      "chooseImage": "Вибрати зображення…",
+      "reset": "Скинути мініатюру",
+      "failed": "Не вдалося встановити мініатюру.",
+      "imageFiles": "Зображення"
     }
   }
 }

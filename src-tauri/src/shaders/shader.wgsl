@@ -102,8 +102,8 @@ struct GlobalAdjustments {
     wb_lms_to_rgb_matrix: mat3x3<f32>,
 
     source_peak: f32,
-    _pad_cg2: f32,
-    _pad_cg3: f32,
+    grain_shift_x: f32,
+    grain_shift_y: f32,
     _pad_cg4: f32,
     color_grading_shadows: ColorGradeSettings,
     color_grading_midtones: ColorGradeSettings,
@@ -136,6 +136,7 @@ struct GlobalAdjustments {
     sharpness_threshold: f32,
 
     monochrome: MonochromeSettings,
+    frame_view: array<vec4<f32>, 2>,
 }
 
 struct MaskAdjustments {
@@ -344,6 +345,8 @@ const F_LUT: u32 = 256u;
 const F_CA: u32 = 512u;
 const F_AGX: u32 = 1024u;
 const F_MONOCHROME: u32 = 2048u;
+const F_FRAME_VIEW: u32 = 4096u;
+const F_GRAIN_SHIFT: u32 = 8192u;
 
 fn has_feature(f: u32) -> bool {
     return (FEATURES & f) != 0u;
@@ -477,6 +480,13 @@ fn grain_octave(p: vec2<f32>, cell: f32, roughness: f32, seed: u32) -> f32 {
     let layered = (fine + 0.7 * roughness * coarse) * (1.0 + 0.9 * roughness * clumps);
     let r2 = roughness * roughness;
     return layered / sqrt((1.0 + 0.49 * r2) * (1.0 + 0.149 * r2));
+}
+
+fn grain_position(coord: vec2<f32>) -> vec2<f32> {
+    if (!has_feature(F_GRAIN_SHIFT)) {
+        return coord;
+    }
+    return coord + vec2<f32>(adjustments.global.grain_shift_x, adjustments.global.grain_shift_y);
 }
 
 fn film_grain(p: vec2<f32>, cell: f32, scale: f32, roughness: f32) -> f32 {
@@ -1217,22 +1227,43 @@ fn limit_local_gain(x: f32) -> f32 {
     return x / (1.0 + abs(x) / select(LC_DARK_LIMIT, LC_BRIGHT_LIMIT, x > 0.0));
 }
 
-fn centre_clarity_strength(centre_amount: f32, centre_pos: vec2<f32>, coords_i: vec2<i32>) -> f32 {
-    if (centre_amount == 0.0) {
-        return 0.0;
-    }
-    let full_dims_f = vec2<f32>(textureDimensions(input_texture));
-    let coord_f = vec2<f32>(coords_i);
+fn frame_viewed() -> bool {
+    return has_feature(F_FRAME_VIEW) && adjustments.global.frame_view[0].w != 0.0;
+}
+
+fn frame_aspect() -> f32 {
+    return adjustments.global.frame_view[1].w;
+}
+
+fn frame_centered(coord_f: vec2<f32>, full_dims_f: vec2<f32>, centre: vec2<f32>) -> vec2<f32> {
+    let view = adjustments.global.frame_view;
+    let uv = vec3<f32>(coord_f / full_dims_f, 1.0);
+    return (vec2<f32>(dot(view[0].xyz, uv), dot(view[1].xyz, uv)) - centre) * 2.0;
+}
+
+fn centre_clarity_at(centre_amount: f32, uv_centered: vec2<f32>, aspect: f32) -> f32 {
     let midpoint = 0.4;
     let feather = 0.375;
-    let aspect = full_dims_f.y / full_dims_f.x;
-    let uv_centered = (coord_f / full_dims_f - centre_pos) * 2.0;
     let d = length(uv_centered * vec2<f32>(1.0, aspect)) * 0.5;
     let vignette_mask = smoothstep(midpoint - feather, midpoint + feather, d);
     let centre_mask = 1.0 - vignette_mask;
 
     const CLARITY_SCALE: f32 = 0.9;
     return centre_amount * (2.0 * centre_mask - 1.0) * CLARITY_SCALE;
+}
+
+fn centre_clarity_strength(centre_amount: f32, centre_pos: vec2<f32>, coords_i: vec2<i32>) -> f32 {
+    if (centre_amount == 0.0) {
+        return 0.0;
+    }
+    let full_dims_f = vec2<f32>(textureDimensions(input_texture));
+    let coord_f = vec2<f32>(coords_i);
+    if (frame_viewed()) {
+        return centre_clarity_at(centre_amount, frame_centered(coord_f, full_dims_f, centre_pos), frame_aspect());
+    }
+    let aspect = full_dims_f.y / full_dims_f.x;
+    let uv_centered = (coord_f / full_dims_f - centre_pos) * 2.0;
+    return centre_clarity_at(centre_amount, uv_centered, aspect);
 }
 
 const SH_NR_FINE: f32 = 0.5;
@@ -1322,10 +1353,17 @@ fn apply_centre_tonal_and_color(
     }
     let full_dims_f = vec2<f32>(textureDimensions(input_texture));
     let coord_f = vec2<f32>(coords_i);
-    let midpoint = 0.4;
-    let feather = 0.375;
+    if (frame_viewed()) {
+        return centre_tonal_at(color_in, centre_amount, frame_centered(coord_f, full_dims_f, centre_pos), frame_aspect());
+    }
     let aspect = full_dims_f.y / full_dims_f.x;
     let uv_centered = (coord_f / full_dims_f - centre_pos) * 2.0;
+    return centre_tonal_at(color_in, centre_amount, uv_centered, aspect);
+}
+
+fn centre_tonal_at(color_in: vec3<f32>, centre_amount: f32, uv_centered: vec2<f32>, aspect: f32) -> vec3<f32> {
+    let midpoint = 0.4;
+    let feather = 0.375;
     let d = length(uv_centered * vec2<f32>(1.0, aspect)) * 0.5;
     let vignette_mask = smoothstep(midpoint - feather, midpoint + feather, d);
     let centre_mask = 1.0 - vignette_mask;
@@ -1347,6 +1385,20 @@ fn apply_centre_tonal_and_color(
     processed_color = apply_creative_color(processed_color, total_saturation_effect, vibrance_center_boost);
 
     return processed_color;
+}
+
+fn apply_vignette_at(rgb: vec3<f32>, uv_centered: vec2<f32>, aspect: f32) -> vec3<f32> {
+    let v_amount = adjustments.global.vignette_amount;
+    let v_mid = adjustments.global.vignette_midpoint;
+    let v_round = 1.0 - adjustments.global.vignette_roundness;
+    let v_feather = adjustments.global.vignette_feather * 0.5;
+    let uv_round = sign(uv_centered) * pow(abs(uv_centered), vec2<f32>(v_round, v_round));
+    let d = length(uv_round * vec2<f32>(1.0, aspect)) * 0.5;
+    let vignette_mask = smoothstep(v_mid - v_feather, v_mid + v_feather, d);
+    if (v_amount < 0.0) {
+        return rgb * (1.0 + v_amount * vignette_mask);
+    }
+    return mix(rgb, vec3<f32>(1.0), v_amount * vignette_mask);
 }
 
 fn apply_dehaze(color: vec3<f32>, abs_coord: vec2<u32>, local_luma: f32, amount: f32) -> vec3<f32> {
@@ -1913,76 +1965,6 @@ fn get_mask_influence(mask_index: u32, coords: vec2<u32>) -> f32 {
     return textureLoad(mask_textures, vec2<i32>(coords), i32(mask_index), 0).r;
 }
 
-fn sample_lut_tetrahedral(uv: vec3<f32>) -> vec3<f32> {
-    let dims = vec3<f32>(textureDimensions(lut_texture));
-    let size = dims - vec3<f32>(1.0);
-    let scaled = clamp(uv, vec3<f32>(0.0), vec3<f32>(1.0)) * size;
-    let i_base = floor(scaled);
-    let f = scaled - i_base;
-    let coord0 = vec3<i32>(i_base);
-    let coord1 = min(coord0 + vec3<i32>(1), vec3<i32>(dims) - vec3<i32>(1));
-    let c000 = textureLoad(lut_texture, coord0, 0).rgb;
-    let c111 = textureLoad(lut_texture, coord1, 0).rgb;
-
-    var res = vec3<f32>(0.0);
-
-    if (f.r > f.g) {
-        if (f.g > f.b) {
-            let c100 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord0.y, coord0.z), 0).rgb;
-            let c110 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord1.y, coord0.z), 0).rgb;
-
-            res = c000 * (1.0 - f.r) +
-                  c100 * (f.r - f.g) +
-                  c110 * (f.g - f.b) +
-                  c111 * (f.b);
-        } else if (f.r > f.b) {
-            let c100 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord0.y, coord0.z), 0).rgb;
-            let c101 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord0.y, coord1.z), 0).rgb;
-
-            res = c000 * (1.0 - f.r) +
-                  c100 * (f.r - f.b) +
-                  c101 * (f.b - f.g) +
-                  c111 * (f.g);
-        } else {
-            let c001 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord0.y, coord1.z), 0).rgb;
-            let c101 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord0.y, coord1.z), 0).rgb;
-
-            res = c000 * (1.0 - f.b) +
-                  c001 * (f.b - f.r) +
-                  c101 * (f.r - f.g) +
-                  c111 * (f.g);
-        }
-    } else {
-        if (f.b > f.g) {
-            let c001 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord0.y, coord1.z), 0).rgb;
-            let c011 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord1.y, coord1.z), 0).rgb;
-
-            res = c000 * (1.0 - f.b) +
-                  c001 * (f.b - f.g) +
-                  c011 * (f.g - f.r) +
-                  c111 * (f.r);
-        } else if (f.b > f.r) {
-            let c010 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord1.y, coord0.z), 0).rgb;
-            let c011 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord1.y, coord1.z), 0).rgb;
-
-            res = c000 * (1.0 - f.g) +
-                  c010 * (f.g - f.b) +
-                  c011 * (f.b - f.r) +
-                  c111 * (f.r);
-        } else {
-            let c010 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord1.y, coord0.z), 0).rgb;
-            let c110 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord1.y, coord0.z), 0).rgb;
-
-            res = c000 * (1.0 - f.g) +
-                  c010 * (f.g - f.r) +
-                  c110 * (f.r - f.b) +
-                  c111 * (f.b);
-        }
-    }
-
-    return res;
-}
-
 fn output_transform(display: vec3<f32>) -> vec3<f32> {
     let compression = adjustments.global.gamut_compression;
     let curve = adjustments.global.output_transfer;
@@ -2323,20 +2305,13 @@ fn main(
     if (has_feature(F_VIGNETTE) && adjustments.global.vignette_amount != 0.0) {
         let full_dims_f = vec2<f32>(textureDimensions(input_texture));
         let coord_f = vec2<f32>(absolute_coord);
-        let v_amount = adjustments.global.vignette_amount;
-        let v_mid = adjustments.global.vignette_midpoint;
-        let v_round = 1.0 - adjustments.global.vignette_roundness;
-        let v_feather = adjustments.global.vignette_feather * 0.5;
-        let aspect = full_dims_f.y / full_dims_f.x;
         let v_center = vec2<f32>(adjustments.global.vignette_center_x, adjustments.global.vignette_center_y);
-        let uv_centered = (coord_f / full_dims_f - v_center) * 2.0;
-        let uv_round = sign(uv_centered) * pow(abs(uv_centered), vec2<f32>(v_round, v_round));
-        let d = length(uv_round * vec2<f32>(1.0, aspect)) * 0.5;
-        let vignette_mask = smoothstep(v_mid - v_feather, v_mid + v_feather, d);
-        if (v_amount < 0.0) {
-            composite_rgb_linear *= (1.0 + v_amount * vignette_mask);
+        if (frame_viewed()) {
+            composite_rgb_linear = apply_vignette_at(composite_rgb_linear, frame_centered(coord_f, full_dims_f, v_center), frame_aspect());
         } else {
-            composite_rgb_linear = mix(composite_rgb_linear, vec3<f32>(1.0), v_amount * vignette_mask);
+            let aspect = full_dims_f.y / full_dims_f.x;
+            let uv_centered = (coord_f / full_dims_f - v_center) * 2.0;
+            composite_rgb_linear = apply_vignette_at(composite_rgb_linear, uv_centered, aspect);
         }
     }
 
@@ -2389,7 +2364,7 @@ fn main(
 
     if (has_feature(F_GRAIN) && adjustments.global.grain_amount > 0.0) {
         let coord = vec2<f32>(absolute_coord_i) + 0.5 - full_dims * 0.5;
-        let grain = film_grain(coord, adjustments.global.grain_size, scale, adjustments.global.grain_roughness);
+        let grain = film_grain(grain_position(coord), adjustments.global.grain_size, scale, adjustments.global.grain_roughness);
         let luma = clamp(get_luma(final_rgb), 0.0005, 0.9995);
         let grained = luma / (luma + (1.0 - luma) * exp(-grain * adjustments.global.grain_amount));
         final_rgb += vec3<f32>(grained - luma);

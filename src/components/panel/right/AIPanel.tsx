@@ -62,7 +62,8 @@ import Text from '../../ui/Text';
 import PanelHeader from '../../ui/PanelHeader';
 import { TEXT_COLOR_KEYS, TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useEditorStore } from '../../../store/useEditorStore';
-import { selectAiModelDownloadStatus, useProcessStore } from '../../../store/useProcessStore';
+import { useProcessStore } from '../../../store/useProcessStore';
+import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
 import { useUIStore } from '../../../store/useUIStore';
 import { useEditorActions } from '../../../hooks/useEditorActions';
 import { useAiMasking } from '../../../hooks/useAiMasking';
@@ -424,7 +425,6 @@ export default function AIPanel() {
   const setEditor = useEditorStore((s) => s.setEditor);
 
   const activeAiTasks = useProcessStore((s) => s.activeAiTasks);
-  const aiModelDownloadStatus = useProcessStore(selectAiModelDownloadStatus);
   const setCustomEscapeHandler = useUIStore((s) => s.setCustomEscapeHandler);
 
   const { setAdjustments } = useEditorActions();
@@ -1325,7 +1325,6 @@ export default function AIPanel() {
                     <SettingsPanel
                       container={activeContainer || null}
                       activeSubMask={activeSubMaskData || null}
-                      aiModelDownloadStatus={aiModelDownloadStatus}
                       brushSettings={brushSettings}
                       setBrushSettings={setBrushSettings}
                       updateContainer={updatePatch}
@@ -1989,7 +1988,6 @@ function SubMaskRow({
 function SettingsPanel({
   container,
   activeSubMask,
-  aiModelDownloadStatus,
   brushSettings,
   setBrushSettings,
   updateContainer,
@@ -2066,21 +2064,7 @@ function SettingsPanel({
           isContentVisible={true}
         >
           <div className="space-y-4 pt-2">
-            {aiModelDownloadStatus && aiModelDownloadStatus.includes('Inpainting') && (
-              <Text
-                as="div"
-                variant={TextVariants.small}
-                color={TextColors.accent}
-                weight={TextWeights.medium}
-                className="p-3 bg-card-active rounded-md border border-surface flex items-center gap-3"
-              >
-                <Loader2 size={16} className="animate-spin shrink-0" />
-                <div className="leading-relaxed">
-                  <Text variant={TextVariants.small}>{t('editor.ai.settings.downloading')}</Text>
-                  <span>{aiModelDownloadStatus}</span>
-                </div>
-              </Text>
-            )}
+            <AiModelDownloadNotice label={t('editor.ai.settings.downloading')} model="Inpainting" />
 
             <div>
               <Switch
@@ -2187,21 +2171,7 @@ function SettingsPanel({
 
           {isComponentMode && (
             <>
-              {isAiMask && aiModelDownloadStatus && (
-                <Text
-                  as="div"
-                  variant={TextVariants.small}
-                  color={TextColors.accent}
-                  weight={TextWeights.medium}
-                  className="p-3 bg-card-active rounded-md border border-surface flex items-center gap-3"
-                >
-                  <Loader2 size={16} className="animate-spin shrink-0" />
-                  <div className="leading-relaxed">
-                    <Text variant={TextVariants.small}>{t('editor.ai.settings.aiModelDownloading')}</Text>
-                    <span>{aiModelDownloadStatus}</span>
-                  </div>
-                </Text>
-              )}
+              {isAiMask && <AiModelDownloadNotice label={t('editor.ai.settings.aiModelDownloading')} />}
 
               {(activeSubMask.type === Mask.Clone || activeSubMask.type === Mask.Heal) && (
                 <>

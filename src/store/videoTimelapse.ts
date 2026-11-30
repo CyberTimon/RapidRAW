@@ -33,6 +33,7 @@ import {
   isVideoPath,
   openProjectFile,
   readSidecarLook,
+  reloadMediaFrame,
   seedLook,
   setVideo,
   startNewProjectFrom,
@@ -168,6 +169,7 @@ const { refresh, watch: watchStatus } = jobStatusFeed<TimelapseStatus>(JOB_KIND,
   for (const entry of media) {
     if (finished.has(entry) || !getVideo().media[entry.path]) await prepareMedia(entry, finished.has(entry));
   }
+  finished.forEach((entry) => reloadMediaFrame(entry.path));
   if (finished.size > 0) void requestProgramFrame();
 });
 

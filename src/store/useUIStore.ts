@@ -1,17 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
 import i18n from 'i18next';
 import { toast } from 'react-toastify';
 import { Invokes } from '../types/invokes';
-import {
-  ImageFile,
-  CullingSuggestions,
-  DEFAULT_MERGE_SETTINGS,
-  MergeKind,
-  MergePreview,
-  MergeSettings,
-} from '../types/library';
+import { ImageFile, DEFAULT_MERGE_SETTINGS, MergeKind, MergePreview, MergeSettings } from '../types/library';
 import { Panel, UiVisibility, PanelRegion, CollapsibleSectionsState } from '../types/ui';
 import { WorkspaceState } from '../types/settings';
 import { useEditorStore } from './useEditorStore';
@@ -66,13 +59,15 @@ export const CLOSED_MERGE_MODAL_STATE: MergeModalState = {
 
 interface CullingModalState {
   isOpen: boolean;
-  suggestions: CullingSuggestions | null;
-  progress: { current: number; total: number; stage: string } | null;
-  error: string | null;
   pathsToCull: Array<string>;
 }
 
 export type WorkspaceMode = 'photo' | 'video';
+export type VideoLayout = 'landscape' | 'portrait';
+export type LayoutSlot = WorkspaceMode | 'videoPortrait';
+
+export const layoutSlot = (mode: WorkspaceMode, videoLayout: VideoLayout): LayoutSlot =>
+  mode === 'video' && videoLayout === 'portrait' ? 'videoPortrait' : mode;
 
 const PHOTO_PANELS: Panel[] = [
   Panel.Metadata,
@@ -141,17 +136,30 @@ export const DEFAULT_PANEL_SECTION_HEIGHT = 450;
 export const DEFAULT_BOTTOM_PANEL_HEIGHT = 144;
 const MAX_DEFAULT_TIMELINE_HEIGHT = 320;
 const DEFAULT_TIMELINE_SHARE = 0.38;
+export const MIN_VIEWER_WIDTH = 280;
+export const MAX_VIEWER_SHARE = 0.6;
+export const DEFAULT_PORTRAIT_SPLIT = 0.5;
+const MIN_PORTRAIT_SPLIT = 0.2;
+const MAX_PORTRAIT_SPLIT = 0.8;
+export const MAX_PANEL_WIDTH = 600;
 export const MAX_TIMELINE_SHARE = 0.7;
 export const DEFAULT_FILMSTRIP_COLUMNS = 2;
 export const MAX_FILMSTRIP_COLUMNS = 6;
 const MIN_REOPENED_PANEL_WIDTH = 250;
 
+export const isPortraitLayout = (state: Pick<UIState, 'workspaceMode' | 'videoLayout'>) =>
+  layoutSlot(state.workspaceMode, state.videoLayout) === 'videoPortrait';
+
 export const defaultTimelineHeight = () =>
   Math.min(MAX_DEFAULT_TIMELINE_HEIGHT, Math.round(window.innerHeight * DEFAULT_TIMELINE_SHARE));
 
-const timelineLayout = (saved?: WorkspaceState) => ({
+export const clampPortraitSplit = (split: number) => Math.min(MAX_PORTRAIT_SPLIT, Math.max(MIN_PORTRAIT_SPLIT, split));
+
+const videoArrangement = (saved?: WorkspaceState) => ({
   timelineHeight: saved?.timelineHeight || defaultTimelineHeight(),
   timelineCollapsed: saved?.timelineCollapsed ?? false,
+  viewerWidth: saved?.viewerWidth ?? null,
+  portraitSplit: clampPortraitSplit(saved?.portraitSplit ?? DEFAULT_PORTRAIT_SPLIT),
 });
 
 export const getReopenedPanelWidth = (width: number) =>
@@ -211,7 +219,7 @@ export function reconcileWorkspace(
     },
     filmstripColumns: DEFAULT_FILMSTRIP_COLUMNS,
     filmstripShowFileInfo: false,
-    ...(mode === 'video' ? timelineLayout() : {}),
+    ...(mode === 'video' ? videoArrangement() : {}),
   };
 
   if (!savedWorkspace || !savedWorkspace.panelLayout) {
@@ -276,7 +284,7 @@ export function reconcileWorkspace(
       Math.max(1, savedWorkspace.filmstripColumns || DEFAULT_FILMSTRIP_COLUMNS),
     ),
     filmstripShowFileInfo: savedWorkspace.filmstripShowFileInfo ?? false,
-    ...(mode === 'video' ? timelineLayout(savedWorkspace) : {}),
+    ...(mode === 'video' ? videoArrangement(savedWorkspace) : {}),
   };
 }
 
@@ -297,6 +305,8 @@ export const isPanelAvailable = (state: UIState, panel: Panel) => {
 };
 
 const WORKSPACE_KEYS = [
+  'leftPanelWidth',
+  'rightPanelWidth',
   'leftTopHeight',
   'rightTopHeight',
   'panelLayout',
@@ -306,6 +316,8 @@ const WORKSPACE_KEYS = [
   'filmstripShowFileInfo',
   'timelineHeight',
   'timelineCollapsed',
+  'viewerWidth',
+  'portraitSplit',
 ] as const;
 
 type WorkspaceLayout = Pick<WorkspaceState, (typeof WORKSPACE_KEYS)[number]>;
@@ -315,8 +327,14 @@ const layoutOf = (source: WorkspaceLayout): WorkspaceLayout =>
     WORKSPACE_KEYS.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]),
   ) as WorkspaceLayout;
 
+export const isLastOpenPanel = (state: UIState, side: 'left' | 'right') =>
+  isPortraitLayout(state) &&
+  state.uiVisibility[side === 'left' ? 'leftPanel' : 'rightPanel'] &&
+  !state.uiVisibility[side === 'left' ? 'rightPanel' : 'leftPanel'];
+
 export const toggleSidePanel = (side: 'left' | 'right') =>
   useUIStore.getState().setUI((state) => {
+    if (isLastOpenPanel(state, side)) return {};
     const visibility = side === 'left' ? 'leftPanel' : 'rightPanel';
     const width = side === 'left' ? 'leftPanelWidth' : 'rightPanelWidth';
     const isOpening = !state.uiVisibility[visibility];
@@ -334,13 +352,39 @@ export const toggleBottomPanel = () =>
 export const toggleTimeline = () =>
   useUIStore.getState().setUI((state) => ({ timelineCollapsed: !state.timelineCollapsed }));
 
-export const workspaceSettingsKey = (mode: WorkspaceMode) => (mode === 'video' ? 'videoWorkspace' : 'workspace');
+const SLOT_SETTINGS = {
+  photo: 'workspace',
+  video: 'videoWorkspace',
+  videoPortrait: 'videoPortraitWorkspace',
+} as const;
+
+export const workspaceSettingsKey = (slot: LayoutSlot) => SLOT_SETTINGS[slot];
 
 const applyWorkspace = (workspace: WorkspaceLayout): Partial<UIState> => ({
   ...layoutOf(workspace),
   activePanel: workspace.activePanels.rightTop || null,
   renderedPanel: workspace.activePanels.rightTop || null,
 });
+
+const switchSlot = (state: UIState, mode: WorkspaceMode, videoLayout: VideoLayout): Partial<UIState> => {
+  const current = layoutSlot(state.workspaceMode, state.videoLayout);
+  const target = layoutSlot(mode, videoLayout);
+  if (current === target) return { workspaceMode: mode, videoLayout };
+  const storedWorkspaces = { ...state.storedWorkspaces, [current]: layoutOf(state) };
+  const next = storedWorkspaces[target] ?? reconcileWorkspace(undefined, false, mode);
+  const { leftPanel, rightPanel } = state.uiVisibility;
+  const reopen = target === 'videoPortrait' && !leftPanel && !rightPanel;
+  return {
+    ...applyWorkspace(next),
+    ...(reopen && {
+      uiVisibility: { ...state.uiVisibility, rightPanel: true },
+      rightPanelWidth: getReopenedPanelWidth(next.rightPanelWidth),
+    }),
+    workspaceMode: mode,
+    videoLayout,
+    storedWorkspaces,
+  };
+};
 
 export const usableActivePanel = (state: UIState) =>
   state.activePanel && isPanelAvailable(state, state.activePanel) ? state.activePanel : null;
@@ -425,15 +469,20 @@ export interface UIState {
   uiVisibility: UiVisibility;
   isLibraryExportPanelVisible: boolean;
   isSettingsOpen: boolean;
+  settingsCategory: string | null;
   workspaceMode: WorkspaceMode;
-  storedWorkspaces: Record<WorkspaceMode, WorkspaceLayout | null>;
+  videoLayout: VideoLayout;
+  storedWorkspaces: Record<LayoutSlot, WorkspaceLayout | null>;
   enterWorkspace: (mode: WorkspaceMode) => void;
-  loadWorkspaces: (workspaces: Record<WorkspaceMode, WorkspaceLayout | null>) => void;
+  setVideoLayout: (layout: VideoLayout) => void;
+  loadWorkspaces: (workspaces: Record<LayoutSlot, WorkspaceLayout | null>) => void;
 
   leftPanelWidth: number;
   rightPanelWidth: number;
   bottomPanelHeight: number;
   timelineHeight: number;
+  viewerWidth: number | null;
+  portraitSplit: number;
   timelineCollapsed: boolean;
   leftTopHeight: number;
   rightTopHeight: number;
@@ -509,13 +558,17 @@ export const useUIStore = create<UIState>((set, get) => ({
   uiVisibility: { filmstrip: true, leftPanel: true, rightPanel: true, quickFilter: false },
   isLibraryExportPanelVisible: false,
   isSettingsOpen: false,
+  settingsCategory: null,
   workspaceMode: 'photo',
-  storedWorkspaces: { photo: null, video: null },
+  videoLayout: 'landscape',
+  storedWorkspaces: { photo: null, video: null, videoPortrait: null },
 
   leftPanelWidth: DEFAULT_PANEL_WIDTH,
   rightPanelWidth: DEFAULT_PANEL_WIDTH,
   bottomPanelHeight: DEFAULT_BOTTOM_PANEL_HEIGHT,
   timelineHeight: defaultTimelineHeight(),
+  viewerWidth: null,
+  portraitSplit: DEFAULT_PORTRAIT_SPLIT,
   timelineCollapsed: false,
   leftTopHeight: DEFAULT_PANEL_SECTION_HEIGHT,
   rightTopHeight: DEFAULT_PANEL_SECTION_HEIGHT,
@@ -568,7 +621,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   confirmModalState: { isOpen: false },
   mergeModalState: CLOSED_MERGE_MODAL_STATE,
-  cullingModalState: { isOpen: false, suggestions: null, progress: null, error: null, pathsToCull: [] },
+  cullingModalState: { isOpen: false, pathsToCull: [] },
   collageModalState: { isOpen: false, sourceImages: [] },
   openModals: 0,
 
@@ -677,21 +730,20 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
 
   enterWorkspace: (mode) =>
-    set((state) => {
-      if (state.workspaceMode === mode) return state;
-      const storedWorkspaces = { ...state.storedWorkspaces, [state.workspaceMode]: layoutOf(state) };
-      const next = storedWorkspaces[mode] ?? reconcileWorkspace(undefined, false, mode);
-      return { ...applyWorkspace(next), workspaceMode: mode, storedWorkspaces };
-    }),
+    set((state) => (state.workspaceMode === mode ? state : switchSlot(state, mode, state.videoLayout))),
+
+  setVideoLayout: (layout) =>
+    set((state) => (state.videoLayout === layout ? state : switchSlot(state, state.workspaceMode, layout))),
 
   loadWorkspaces: (workspaces) =>
     set((state) => {
-      const current = workspaces[state.workspaceMode];
+      const current = workspaces[layoutSlot(state.workspaceMode, state.videoLayout)];
       return { storedWorkspaces: workspaces, ...(current ? layoutOf(current) : {}) };
     }),
 
   resetWorkspaceLayout: (isTetheringSupported = false) => {
-    const defaultWorkspace = reconcileWorkspace(undefined, isTetheringSupported, get().workspaceMode);
+    const { workspaceMode } = get();
+    const defaultWorkspace = reconcileWorkspace(undefined, isTetheringSupported, workspaceMode);
     set({
       leftPanelWidth: defaultWorkspace.leftPanelWidth,
       rightPanelWidth: defaultWorkspace.rightPanelWidth,
@@ -702,7 +754,7 @@ export const useUIStore = create<UIState>((set, get) => ({
       panelSwitcherPlacement: defaultWorkspace.panelSwitcherPlacement,
       filmstripColumns: defaultWorkspace.filmstripColumns,
       filmstripShowFileInfo: defaultWorkspace.filmstripShowFileInfo,
-      ...(get().workspaceMode === 'video' ? timelineLayout() : {}),
+      ...(workspaceMode === 'video' ? videoArrangement() : {}),
       uiVisibility: { filmstrip: true, leftPanel: true, rightPanel: true, quickFilter: false },
       activePanel: defaultWorkspace.activePanels.rightTop || null,
       renderedPanel: defaultWorkspace.activePanels.rightTop || null,
@@ -749,11 +801,42 @@ export const closeMergeModal = () => {
   invoke(Invokes.DiscardMerge).catch((err) => console.error('Failed to discard the merge:', err));
 };
 
+const MODAL_FADE_MS = 300;
+
 const countModal = (change: number) => useUIStore.setState((state) => ({ openModals: state.openModals + change }));
 
-export const useModalGate = (isOpen: boolean) =>
+const modalClosers: Array<{ current: () => void }> = [];
+
+export const closeTopModal = () => {
+  const top = modalClosers.at(-1);
+  top?.current();
+  return top !== undefined;
+};
+
+const closeModalOnEscape = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape' || modalClosers.length === 0) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (!event.repeat) closeTopModal();
+};
+
+export const useModalGate = (isOpen: boolean, onClose: () => void) => {
+  const closer = useRef(onClose);
+  closer.current = onClose;
   useEffect(() => {
     if (!isOpen) return;
     countModal(1);
-    return () => countModal(-1);
+    modalClosers.push(closer);
+    if (modalClosers.length === 1) document.addEventListener('keydown', closeModalOnEscape, true);
+    return () => {
+      modalClosers.splice(modalClosers.lastIndexOf(closer), 1);
+      if (modalClosers.length === 0) document.removeEventListener('keydown', closeModalOnEscape, true);
+      setTimeout(() => countModal(-1), MODAL_FADE_MS);
+    };
   }, [isOpen]);
+};
+
+export const showPanel = (panel: Panel) => {
+  const ui = useUIStore.getState();
+  if (isPanelAvailable(ui, panel)) ui.setPanel(panel);
+};

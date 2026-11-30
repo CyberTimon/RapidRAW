@@ -4,10 +4,11 @@ pub mod look;
 pub mod motion;
 pub mod range_masks;
 pub mod shutter;
+pub mod temporal;
 pub mod titles;
 pub mod transparency;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -23,7 +24,7 @@ use tauri::{AppHandle, Manager};
 use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::AppState;
 use crate::decode::formats::is_raw_file;
-use crate::effects::motion_blur::{self, MotionBlurPipelines};
+use crate::effects::motion_blur::MotionBlurPipelines;
 use crate::library::sidecars::parse_virtual_path;
 use crate::render::color_space::OutputColorSpace;
 use crate::render::gpu::compute::{self, Slot};
@@ -33,6 +34,7 @@ use crate::render::hdr::Headroom;
 use crate::render::image_processing::downscale_f32_image;
 use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::render::source::{Frame, SourceTransform};
+use crate::video::camera_log::camera_input;
 use crate::video::compose::{self, BlendMode, Coverage, LayerPass, Placement, TextEdge};
 use crate::video::geometry::{
     ClipGeometry, ClipSpace, FollowView, FrameGeometry, Framing, IDENTITY, affine, cell_crop,
@@ -49,13 +51,13 @@ use crate::video::vision::Homography;
 use crate::video::vision::Similarity;
 use crate::video::{ffmpeg, hash_of, proxy, reverse, timelapse};
 use decode::{
-    Bracket, Decoders, FramePlan, Neighbour, Neighbours, PREEMPTED, Picture, SOURCE_REACH,
-    StreamRequest,
+    Bracket, Decoders, FramePlan, Neighbour, Neighbours, PREEMPTED, Picture, StreamRequest,
 };
 use flow::{FlowCache, Interpolation};
-use look::{Look, LookTarget, MaskCache, has_cutout, render_look};
+use look::{FrameView, Look, LookTarget, MaskCache, has_cutout, has_grain, render_look};
 use motion::{MotionSpan, MotionState};
 use shutter::{ShutterInput, Steady};
+use temporal::{Denoise, TemporalInput};
 use titles::TitleStore;
 use transparency::transparent_still;
 
@@ -67,6 +69,7 @@ const LAYERS_PER_ITEM: usize = 2;
 const ANALYSIS_RETRY: Duration = Duration::from_secs(1);
 const MAX_NESTING: usize = 8;
 const RATE_TOLERANCE: f64 = 0.01;
+const CAPTION_WORD_SUFFIX: &str = ":word";
 
 #[derive(Clone, Copy)]
 struct SourceTiming {
@@ -194,6 +197,10 @@ impl VideoClock {
     }
 }
 
+fn mask_key(item: &str, mask: &str) -> String {
+    format!("{}:{}", item, mask)
+}
+
 fn look_frame(look: Option<&Look>, time: Option<f64>) -> Frame {
     let Some(look) = look else {
         return Frame::default();
@@ -215,13 +222,11 @@ pub struct FrameSettings {
     pub use_proxies: bool,
     pub title_keys: HashMap<String, String>,
     pub look_overrides: HashMap<String, LookJson>,
+    pub transparent: bool,
 }
 
 pub fn canvas_for(project: &VideoProject, longest: Option<u32>) -> (u32, u32) {
-    let (width, height) = (
-        project.settings.width.max(2),
-        project.settings.height.max(2),
-    );
+    let (width, height) = project.size();
     let even = |value: f32| ((value / 2.0).round() as u32).max(1) * 2;
     let Some(longest) = longest.filter(|longest| *longest < width.max(height)) else {
         return (even(width as f32), even(height as f32));
@@ -796,10 +801,18 @@ struct TextSource {
     edges: [TextEdge; 2],
 }
 
+struct HighlightSource {
+    glyphs: Slot,
+    highlight: Slot,
+    units: Slot,
+    word: u32,
+}
+
 enum Source {
     Texture(Slot),
     Overlay(Slot),
     Text(Box<TextSource>),
+    Highlight(Box<HighlightSource>),
     Fill([f32; 4]),
 }
 
@@ -906,8 +919,36 @@ fn bound_clip<'a>(
     })
 }
 
-fn shutter_ticks(blur: MotionBlur, fps: FrameRate) -> i64 {
-    (fps.ticks_of(1) as f64 * blur.shutter.clamp(0.0, 360.0) / 360.0).round() as i64
+fn shutter_ticks(blur: MotionBlur, frame: f64) -> i64 {
+    (frame * blur.shutter.clamp(0.0, 360.0) / 360.0).round() as i64
+}
+
+#[derive(Clone, Copy)]
+struct Scope<'a> {
+    path: &'a str,
+    pace: f64,
+}
+
+impl<'a> Scope<'a> {
+    const ROOT: Scope<'static> = Scope {
+        path: "",
+        pace: 1.0,
+    };
+
+    fn key(&self, id: &str) -> String {
+        format!("{}{}", self.path, id)
+    }
+
+    fn frame(&self, fps: FrameRate) -> f64 {
+        fps.ticks_of(1) as f64 * self.pace
+    }
+
+    fn nested(&self, path: &'a str, advance: f64, fps: f64) -> Self {
+        Scope {
+            path,
+            pace: self.pace * advance.abs() * fps,
+        }
+    }
 }
 
 fn matte_of(item: &Item) -> Option<TrackMatte> {
@@ -921,7 +962,7 @@ fn matte_of(item: &Item) -> Option<TrackMatte> {
 
 fn item_layer(
     canvas_size: (u32, u32),
-    fps: FrameRate,
+    frame: f64,
     span: MotionSpan,
     visual: Visual,
     layer: LayerSource,
@@ -947,7 +988,7 @@ fn item_layer(
         backdrop: false,
         shutter: visual
             .motion_blur
-            .map_or(0, |blur| shutter_ticks(blur, fps)),
+            .map_or(0, |blur| shutter_ticks(blur, frame)),
         matte: visual.matte.map(|setting| Matte {
             setting,
             layers: Rc::default(),
@@ -1037,10 +1078,11 @@ pub struct Engine {
     plans: HashMap<String, (u64, Arc<FramePlan>)>,
     pictures: HashMap<String, (u64, f64)>,
     renders: u64,
-    analyses: HashMap<PathBuf, (Instant, Option<Arc<MotionAnalysis>>)>,
+    analyses: HashMap<PathBuf, (u64, Instant, Option<Arc<MotionAnalysis>>)>,
     stabilizations: HashMap<String, (u64, Option<Arc<ClipStabilization>>)>,
     flows: HashMap<String, FlowCache>,
     missing_maps: Vec<crate::video::ai_maps::Block>,
+    follows: BTreeMap<String, FollowView>,
     kept: KeptKeys,
 }
 
@@ -1086,6 +1128,7 @@ impl Engine {
             stabilizations: HashMap::new(),
             flows: HashMap::new(),
             missing_maps: Vec::new(),
+            follows: BTreeMap::new(),
             kept: KeptKeys::default(),
         })
     }
@@ -1134,6 +1177,7 @@ impl Engine {
         frame: &FrameSettings,
         id: &str,
         look_id: Option<&str>,
+        footage: bool,
     ) -> Option<Arc<Look>> {
         let source = frame
             .look_overrides
@@ -1146,7 +1190,11 @@ impl Engine {
         {
             return Some(Arc::clone(look));
         }
-        let look = Arc::new(Look::new(&self.app, source.json().clone()));
+        let mut json = source.json().clone();
+        if !footage {
+            crate::effects::maps::without_mapped_effects(&mut json);
+        }
+        let look = Arc::new(Look::new(&self.app, json));
         self.looks.insert(id.to_string(), (raw, Arc::clone(&look)));
         Some(look)
     }
@@ -1335,16 +1383,20 @@ impl Engine {
         offsets
     }
 
-    fn analysis(&mut self, source: &Path) -> Option<Arc<MotionAnalysis>> {
-        if let Some((loaded, analysis)) = self.analyses.get(source)
+    fn analysis(&mut self, source: &Path) -> Option<(u64, Arc<MotionAnalysis>)> {
+        let revision = stabilization::revision();
+        if let Some((seen, loaded, analysis)) = self.analyses.get(source)
+            && *seen == revision
             && (analysis.is_some() || loaded.elapsed() < ANALYSIS_RETRY)
         {
-            return analysis.clone();
+            return analysis.clone().map(|analysis| (revision, analysis));
         }
         let analysis = stabilization::load_analysis(&self.app, source).map(Arc::new);
-        self.analyses
-            .insert(source.to_path_buf(), (Instant::now(), analysis.clone()));
-        analysis
+        self.analyses.insert(
+            source.to_path_buf(),
+            (revision, Instant::now(), analysis.clone()),
+        );
+        analysis.map(|analysis| (revision, analysis))
     }
 
     fn stabilization(
@@ -1358,14 +1410,14 @@ impl Engine {
         if strength <= 0.0 {
             return None;
         }
-        let analysis = self.analysis(source)?;
+        let (revision, analysis) = self.analysis(source)?;
         let key = hash_of((
             source,
             strength.to_bits(),
             range.0.to_bits(),
             range.1.to_bits(),
             aspect.to_bits(),
-            analysis.motions.len(),
+            revision,
         ));
         if let Some((cached, result)) = self.stabilizations.get(&clip.id)
             && *cached == key
@@ -1460,7 +1512,7 @@ impl Engine {
                 None => return Ok(None),
             },
         };
-        let look = self.look(project, frame, &clip.id, clip.look.as_deref());
+        let look = self.look(project, frame, &clip.id, clip.look.as_deref(), true);
         let neutral = Value::Null;
         let look_value = look.as_ref().map_or(&neutral, |look| &look.json);
         let output = SourceTransform::from_adjustments(look_path, look_value).output_size(full);
@@ -1531,7 +1583,11 @@ impl Engine {
         let decode_path = reversed
             .clone()
             .unwrap_or_else(|| proxy::decode_path(&self.app, &source, frame.use_proxies));
-        let info = ffmpeg::probe(&decode_path)?.with_log(media.log);
+        let info = ffmpeg::probe(&decode_path)?.with_camera(camera_input(
+            &self.app,
+            media.log,
+            media.lut.as_deref(),
+        ));
         let timing = self.source_timing(project, clip, basis.local, basis.local_frame);
         let start = if clip.freeze {
             seconds(clip.source_in)
@@ -1598,7 +1654,6 @@ impl Engine {
         project: &VideoProject,
         clip: &ClipItem,
         clock: &VideoClock,
-        margin: u64,
     ) -> Option<Arc<FramePlan>> {
         let keys = clip.ramp()?;
         if clock.sample == Sample::Speed {
@@ -1611,7 +1666,6 @@ impl Engine {
             clock.first.to_bits(),
             clock.info.fps.to_bits(),
             clock.interpolation,
-            margin,
         ));
         if let Some((cached, plan)) = self.plans.get(&clip.id)
             && *cached == key
@@ -1634,7 +1688,7 @@ impl Engine {
             };
             single.into_iter().chain(bracket.into_iter().flatten())
         });
-        let plan = Arc::new(FramePlan::new(frames, margin));
+        let plan = Arc::new(FramePlan::new(frames));
         self.plans.insert(clip.id.clone(), (key, Arc::clone(&plan)));
         Some(plan)
     }
@@ -1795,6 +1849,10 @@ impl Engine {
         let Some(masks) = json["masks"].as_array() else {
             return Vec::new();
         };
+        let frame = &FrameSettings {
+            canvas: project.size(),
+            ..frame.clone()
+        };
         masks
             .iter()
             .filter_map(|mask| {
@@ -1818,10 +1876,7 @@ impl Engine {
 
     fn geometry_settings(project: &VideoProject) -> FrameSettings {
         FrameSettings {
-            canvas: (
-                project.settings.width.max(2),
-                project.settings.height.max(2),
-            ),
+            canvas: project.size(),
             output_space: None,
             headroom: None,
             precision: RenderOutputPrecision::EightBit,
@@ -1830,6 +1885,7 @@ impl Engine {
             use_proxies: false,
             title_keys: HashMap::new(),
             look_overrides: HashMap::new(),
+            transparent: false,
         }
     }
 
@@ -1896,9 +1952,13 @@ impl Engine {
                         }
                     }
                     Item::Adjustment(adjustment) => {
-                        let Some(look) =
-                            self.look(project, &frame, &adjustment.id, adjustment.look.as_deref())
-                        else {
+                        let Some(look) = self.look(
+                            project,
+                            &frame,
+                            &adjustment.id,
+                            adjustment.look.as_deref(),
+                            false,
+                        ) else {
                             continue;
                         };
                         for (mask, follow) in self.mask_follows(
@@ -1910,10 +1970,9 @@ impl Engine {
                             ticks,
                             &frame,
                         ) {
-                            geometry.follows.insert(
-                                format!("{}:{}", adjustment.id, mask),
-                                FollowView::from(&follow),
-                            );
+                            geometry
+                                .follows
+                                .insert(mask_key(&adjustment.id, &mask), FollowView::from(&follow));
                         }
                     }
                     _ => {}
@@ -1936,7 +1995,7 @@ impl Engine {
         else {
             return Ok(None);
         };
-        let look = self.look(project, frame, &clip.id, clip.look.as_deref());
+        let look = self.look(project, frame, &clip.id, clip.look.as_deref(), true);
         let (map, size) = oriented(
             &look_frame(look.as_deref(), Some(geometry.source_time)),
             geometry.source,
@@ -1971,7 +2030,7 @@ impl Engine {
         frame: &FrameSettings,
         titles: &TitleStore,
         live: &mut HashSet<String>,
-        scope: &str,
+        scope: Scope,
     ) -> Result<Option<Layer>, String> {
         let Some(media) = project.media_ref(&clip.media) else {
             return Ok(None);
@@ -2001,6 +2060,7 @@ impl Engine {
         let fps = project.fps();
         let mut correction = None;
         let mut shutter_input = None;
+        let mut temporal_input = None;
         let mut retime = None;
         let mut transparent = false;
         let shutter_at = |time: f64| {
@@ -2020,7 +2080,7 @@ impl Engine {
                 let Some(sequence) = project.sequences.get(&clip.media) else {
                     return Ok(None);
                 };
-                if scope.matches('/').count() >= MAX_NESTING {
+                if scope.path.matches('/').count() >= MAX_NESTING {
                     return Ok(None);
                 }
                 let start = seconds(clip.source_in);
@@ -2030,7 +2090,8 @@ impl Engine {
                 let time = start + timing.offset;
                 shutter = shutter_at(time);
                 let nested = project.settings.fps.ticks_of((time * fps).round() as i64);
-                let nested_scope = format!("{}{}/", scope, clip.id);
+                let nested_path = format!("{}/", scope.key(&clip.id));
+                let nested_scope = scope.nested(&nested_path, timing.advance, fps);
                 let space = self.options(frame, false).output_space;
                 if self.decoders.warming() {
                     self.collect_ops(
@@ -2042,7 +2103,7 @@ impl Engine {
                         space,
                         titles,
                         live,
-                        &nested_scope,
+                        nested_scope,
                     )?;
                     return Ok(None);
                 }
@@ -2054,7 +2115,8 @@ impl Engine {
                     frame,
                     titles,
                     live,
-                    &nested_scope,
+                    nested_scope,
+                    None,
                 )?;
                 let working = compute::encode(&self.context, |enc| {
                     crate::video::gpu::frame_to_working(enc, &rendered, space).detach()
@@ -2082,20 +2144,39 @@ impl Engine {
                 } = clock.timing;
                 let (decode_path, exact, shown) = (&clock.decode_path, clock.exact, clock.shown);
                 shutter = shutter_at(shown);
+                let advance = advance.abs() * scope.pace;
                 let footage = shutter.filter(|shutter| shutter.footage && advance > 0.0);
-                let key = format!("{}{}", scope, clip.id);
+                let key = scope.key(&clip.id);
                 let shutter_of = |around: Neighbours, shutter| ShutterInput {
                     around,
                     key: key.clone(),
-                    advance: advance.abs(),
+                    advance,
                     shutter,
                     steady: None,
+                    keep: Vec::new(),
                 };
-                let footage_look = look
+                let denoise_look = !clip.freeze
+                    && look
+                        .as_deref()
+                        .is_some_and(|look| Denoise::requested(&look.json));
+                let denoise = look
                     .as_deref()
-                    .is_some_and(|look| motion_blur::footage_shutter(&look.json));
-                let margin = if footage_look { SOURCE_REACH } else { 0 };
-                let plan = self.frame_plan(project, clip, &clock, margin);
+                    .filter(|_| denoise_look)
+                    .and_then(|look| look::denoise_at(look, Some(shown)));
+                let temporal_of = |decoders: &Decoders, request: &StreamRequest, index: u64| {
+                    denoise.and_then(|denoise| {
+                        TemporalInput::new(
+                            key.clone(),
+                            decoders.window(&key, request, index, temporal::REACH)?,
+                            denoise,
+                            full,
+                        )
+                    })
+                };
+                let neighbours = footage
+                    .map(|_| 1)
+                    .max(denoise_look.then_some(temporal::REACH as u64));
+                let plan = self.frame_plan(project, clip, &clock);
                 let (picture, time, decoded) = match clock.sample {
                     Sample::Speed => {
                         let request = StreamRequest {
@@ -2107,8 +2188,9 @@ impl Engine {
                             size: decode,
                             hwaccel: frame.hwaccel,
                             preview: frame.preview,
-                            reach: footage
-                                .map_or(0, |_| StreamRequest::reach_for(&info, speed, fps)),
+                            reach: neighbours.map_or(0, |frames| {
+                                StreamRequest::reach_for(&info, speed, fps, frames)
+                            }),
                             plan: None,
                         };
                         let picture = self.decoders.frame(&key, &request, index)?;
@@ -2118,6 +2200,7 @@ impl Engine {
                                 shutter,
                             ))
                         });
+                        temporal_input = temporal_of(&self.decoders, &request, index);
                         (picture, request.source_time, None)
                     }
                     Sample::Nearest => {
@@ -2129,7 +2212,11 @@ impl Engine {
                             frame.hwaccel,
                             frame.preview,
                         );
-                        let request = request.planned(plan);
+                        let request = StreamRequest {
+                            reach: neighbours.unwrap_or(0),
+                            ..request
+                        }
+                        .planned(plan);
                         let picture = self.decoders.frame(&key, &request, source_index)?;
                         shutter_input = footage.and_then(|shutter| {
                             Some(shutter_of(
@@ -2137,6 +2224,7 @@ impl Engine {
                                 shutter,
                             ))
                         });
+                        temporal_input = temporal_of(&self.decoders, &request, source_index);
                         (picture, request.source_time, None)
                     }
                     Sample::Between(mode) => {
@@ -2186,6 +2274,9 @@ impl Engine {
                                         shutter,
                                     ))
                                 });
+                                temporal_input =
+                                    temporal_of(&self.decoders, &request, source_index)
+                                        .filter(|input| input.window.key == before.key);
                                 Some(Picture {
                                     slot: before.slot,
                                     source: None,
@@ -2199,13 +2290,16 @@ impl Engine {
                 let decoded = decoded
                     .or_else(|| picture.as_ref().and_then(|picture| picture.source))
                     .unwrap_or_else(|| clock.requested());
-                if scope.is_empty() {
+                if scope.path.is_empty() {
                     self.pictures
                         .insert(clip.id.clone(), (shown.to_bits(), decoded));
                 }
                 correction = clock.correction(decoded);
                 if let Some(input) = shutter_input.as_mut() {
                     input.steady = clock.steady(decoded, &input.around, full);
+                    input.keep = temporal_input
+                        .as_ref()
+                        .map_or_else(Vec::new, TemporalInput::keys);
                 }
                 live.insert(key);
                 (
@@ -2225,19 +2319,29 @@ impl Engine {
         let Some(source_slot) = source_slot.filter(|_| !self.decoders.warming()) else {
             return Ok(None);
         };
+        let correction = correction.and_then(|correction| {
+            Self::framing(&basis, source_time, clip.cell_aspect)
+                .correction(&stabilizing(&correction, full))
+        });
+        let view = FrameView {
+            correction,
+            cell_aspect: clip.cell_aspect,
+        };
         let layer_key = hash_of((
             &clip.id,
             source_key,
             media.log,
+            &media.lut,
             look.as_ref().map(|look| look.hash),
             look.as_ref()
-                .filter(|look| look::is_animated(&look.json))
+                .filter(|look| look::is_animated(&look.json) || has_grain(&look.json))
                 .map(|_| timeline_frame),
             source_slot.size,
             frame.output_space.map(|space| space as u32),
             frame.precision,
             frame.preview,
             crate::video::ai_frames::revision(),
+            view.key(),
         ));
         let layer_key = match &shutter_input {
             Some(input) => hash_of((
@@ -2248,8 +2352,12 @@ impl Engine {
             )),
             None => layer_key,
         };
-        let cache_key = (kind != MediaKind::Sequence)
-            .then(|| CacheKey::Layer(format!("{}{}", scope, clip.id), layer_key));
+        let layer_key = match &temporal_input {
+            Some(input) => hash_of((layer_key, input.sides())),
+            None => layer_key,
+        };
+        let cache_key =
+            (kind != MediaKind::Sequence).then(|| CacheKey::Layer(scope.key(&clip.id), layer_key));
         let cached = cache_key
             .as_ref()
             .and_then(|key| self.cache.get(key))
@@ -2274,7 +2382,7 @@ impl Engine {
                             project,
                             clip,
                             &parse_virtual_path(path).0,
-                            &format!("{}{}", scope, clip.id),
+                            &scope.key(&clip.id),
                             &look.json,
                             time,
                             &mut self.missing_maps,
@@ -2290,6 +2398,15 @@ impl Engine {
                         retime.mode,
                         retime.frames.each_ref().map(Neighbour::frame),
                         retime.time(),
+                    )?,
+                    None => source_slot,
+                };
+                let source_slot = match &temporal_input {
+                    Some(input) => temporal::render(
+                        &self.context,
+                        self.flows.entry(input.key.clone()).or_default(),
+                        &source_slot,
+                        input,
                     )?,
                     None => source_slot,
                 };
@@ -2309,10 +2426,7 @@ impl Engine {
                 } else {
                     source_slot
                 };
-                let masks = self
-                    .masks
-                    .entry(format!("{}{}", scope, clip.id))
-                    .or_default();
+                let masks = self.masks.entry(scope.key(&clip.id)).or_default();
                 let slot = render_look(
                     &self.app,
                     &self.context,
@@ -2340,6 +2454,9 @@ impl Engine {
                         follows: &[],
                         stamps: kind == MediaKind::Video,
                         footage: kind != MediaKind::Image || reference.is_some(),
+                        view,
+                        grain_frame: timeline_frame,
+                        noise_scale: temporal_input.as_ref().map_or(1.0, TemporalInput::spatial),
                     },
                     look.as_deref().unwrap_or(&neutral_look),
                     options,
@@ -2355,7 +2472,8 @@ impl Engine {
                 };
                 let slot = match masks.cutout() {
                     Some(cutout) => compute::encode(&self.context, |enc| {
-                        compose::cutout(enc, &slot, &cutout.masks, cutout.key).detach()
+                        compose::cutout(enc, &slot.view, slot.size, &cutout.masks, cutout.key)
+                            .detach()
                     })?,
                     None => slot,
                 };
@@ -2371,10 +2489,6 @@ impl Engine {
                 slot
             }
         };
-        let correction = correction.and_then(|correction| {
-            Self::framing(&basis, source_time, clip.cell_aspect)
-                .correction(&stabilizing(&correction, full))
-        });
         let graded = match cell_crop(graded.size, clip.cell_aspect) {
             Some((origin, size)) => compute::encode(&self.context, |enc| {
                 compose::crop(enc, &graded, origin, size).detach()
@@ -2384,7 +2498,7 @@ impl Engine {
         let cut_out = look.as_ref().is_some_and(|look| has_cutout(&look.json));
         let mut layer = item_layer(
             canvas,
-            project.settings.fps,
+            scope.frame(project.settings.fps),
             clip_span(clip, local),
             Visual {
                 transform: &clip.transform,
@@ -2428,7 +2542,7 @@ impl Engine {
         output_space: OutputColorSpace,
         titles: &TitleStore,
         live: &mut HashSet<String>,
-        scope: &str,
+        scope: Scope,
     ) -> Result<Vec<Op>, String> {
         let mut collected: Vec<(usize, bool, Vec<Op>)> = Vec::new();
         let render_scale = frame.canvas.1 as f32 / project.settings.height.max(1) as f32;
@@ -2482,7 +2596,10 @@ impl Engine {
                     (Some(from), Some(to)) => ops.push(Op::Transition {
                         from: Box::new(from),
                         to: Box::new(to),
-                        transition,
+                        transition: Transition {
+                            duration: (overlap as f64 / scope.pace.max(f64::EPSILON)) as i64,
+                            ..transition
+                        },
                         progress,
                     }),
                     (Some(layer), None) | (None, Some(layer)) => {
@@ -2538,7 +2655,7 @@ impl Engine {
                         };
                         let mut layer = item_layer(
                             frame.canvas,
-                            project.settings.fps,
+                            scope.frame(project.settings.fps),
                             span,
                             Visual {
                                 transform: &title.transform,
@@ -2571,7 +2688,7 @@ impl Engine {
                             .map_or(frame.canvas, |(_, size)| size);
                         let mut layer = item_layer(
                             frame.canvas,
-                            project.settings.fps,
+                            scope.frame(project.settings.fps),
                             MotionSpan {
                                 local: ticks - solid.start,
                                 duration: solid.duration,
@@ -2619,8 +2736,13 @@ impl Engine {
                         }
                         .state()
                         .opacity;
-                        let look =
-                            self.look(project, frame, &adjustment.id, adjustment.look.as_deref());
+                        let look = self.look(
+                            project,
+                            frame,
+                            &adjustment.id,
+                            adjustment.look.as_deref(),
+                            false,
+                        );
                         let follows = match &look {
                             Some(look) => self.mask_follows(
                                 project,
@@ -2657,6 +2779,14 @@ impl Engine {
                 else {
                     continue;
                 };
+                let spoken = titles
+                    .get(
+                        &self.context,
+                        &frame.title_keys,
+                        &format!("{}{}", caption.id, CAPTION_WORD_SUFFIX),
+                    )?
+                    .and_then(|raster| raster.units.map(|units| (raster.glyphs, units)))
+                    .filter(|(highlight, _)| highlight.size == slot.size);
                 let transform = Transform {
                     y: Animated {
                         value: captions.style.y,
@@ -2664,17 +2794,27 @@ impl Engine {
                     },
                     ..Transform::default()
                 };
+                let content = (slot.size.0 as f32, slot.size.1 as f32);
+                let source = match spoken {
+                    Some((highlight, units)) => Source::Highlight(Box::new(HighlightSource {
+                        word: caption.word_at(ticks - caption.start, units.words),
+                        glyphs: slot,
+                        highlight,
+                        units: units.map,
+                    })),
+                    None => Source::Overlay(slot),
+                };
                 ops.push(Op::Layer(Box::new(Layer {
                     placed: Placed {
                         canvas_size: frame.canvas,
-                        content: (slot.size.0 as f32, slot.size.1 as f32),
+                        content,
                         base_scale: render_scale,
                         transform,
                         span: MotionSpan::STILL,
                         correction: None,
                         follows: Vec::new(),
                     },
-                    source: Source::Overlay(slot),
+                    source,
                     blend: BlendMode::Normal,
                     passes: Vec::new(),
                     radius: 0.0,
@@ -2708,7 +2848,7 @@ impl Engine {
                 output_space,
                 titles,
                 &mut HashSet::new(),
-                "",
+                Scope::ROOT,
             )
             .map(|_| ())
         });
@@ -2720,6 +2860,10 @@ impl Engine {
         std::mem::take(&mut self.missing_maps)
     }
 
+    pub fn follows(&self) -> &BTreeMap<String, FollowView> {
+        &self.follows
+    }
+
     pub fn render(
         &mut self,
         project: &VideoProject,
@@ -2727,10 +2871,22 @@ impl Engine {
         frame: &FrameSettings,
         titles: &TitleStore,
     ) -> Result<Slot, String> {
+        self.render_below(project, frame_index, frame, titles, None)
+    }
+
+    pub fn render_below(
+        &mut self,
+        project: &VideoProject,
+        frame_index: u64,
+        frame: &FrameSettings,
+        titles: &TitleStore,
+        below: Option<&str>,
+    ) -> Result<Slot, String> {
         self.prune(project);
         let ticks = project.settings.fps.ticks_of(frame_index as i64);
         let mut live = HashSet::new();
         self.missing_maps.clear();
+        self.follows.clear();
         let slot = self.render_tracks(
             project,
             &project.video_tracks,
@@ -2739,7 +2895,8 @@ impl Engine {
             frame,
             titles,
             &mut live,
-            "",
+            Scope::ROOT,
+            below,
         )?;
         self.decoders.retain(&live);
         self.flows.retain(|key, _| live.contains(key));
@@ -2756,7 +2913,8 @@ impl Engine {
         frame: &FrameSettings,
         titles: &TitleStore,
         live: &mut HashSet<String>,
-        scope: &str,
+        scope: Scope,
+        below: Option<&str>,
     ) -> Result<Slot, String> {
         let options = self.options(frame, false);
         let ops = self.collect_ops(
@@ -2775,8 +2933,13 @@ impl Engine {
         let canvas_size = frame.canvas;
         let overlay_space =
             Some(options.output_space).filter(|space| *space != OutputColorSpace::Srgb);
+        let base = if frame.transparent && scope.path.is_empty() {
+            [0.0; 4]
+        } else {
+            [r, g, b, 1.0]
+        };
         let mut canvas = compute::encode(&self.context, |enc| {
-            compose::fill(enc, canvas_size, [r, g, b, 1.0]).detach()
+            compose::fill(enc, canvas_size, base).detach()
         })?;
         let mut pending: Vec<Op> = Vec::new();
         let luma = options.output_space.rgb().luma().as_vec3().to_array();
@@ -2816,8 +2979,12 @@ impl Engine {
                             };
                             let from_canvas = isolate(enc, from);
                             let to_canvas = isolate(enc, to);
+                            let blurs = context
+                                .motion_blur
+                                .get_or_init(|| MotionBlurPipelines::new(&context.device));
                             let mixed = compose::transition(
                                 enc,
+                                blurs,
                                 &from_canvas,
                                 &to_canvas,
                                 *transition,
@@ -2848,6 +3015,16 @@ impl Engine {
                     follows,
                 } => {
                     canvas = flush(&canvas, std::mem::take(&mut pending), &self.context)?;
+                    if below == Some(id.as_str()) {
+                        return Ok(canvas);
+                    }
+                    if scope.path.is_empty() {
+                        self.follows.extend(
+                            follows.iter().map(|(mask, follow)| {
+                                (mask_key(&id, mask), FollowView::from(follow))
+                            }),
+                        );
+                    }
                     if opacity <= 0.0 {
                         continue;
                     }
@@ -2871,7 +3048,7 @@ impl Engine {
                                 &LookTarget {
                                     path: "adjustment-layer",
                                     is_raw: false,
-                                    full_size: canvas_size,
+                                    full_size: project.size(),
                                     time: Some(seconds(local.max(0))),
                                     source_peak: None,
                                     white_balance: None,
@@ -2879,6 +3056,9 @@ impl Engine {
                                     follows: &follows,
                                     stamps: false,
                                     footage: true,
+                                    view: FrameView::default(),
+                                    grain_frame: project.frame_of(ticks),
+                                    noise_scale: 1.0,
                                 },
                                 look,
                                 options,
@@ -2924,6 +3104,17 @@ impl Painter<'_> {
                 let revealed =
                     compose::text_reveal(enc, &text.glyphs, &text.units, text.edges).detach();
                 overlay(enc, &revealed)
+            }
+            Source::Highlight(text) => {
+                let lit = compose::text_highlight(
+                    enc,
+                    &text.glyphs,
+                    &text.highlight,
+                    &text.units,
+                    text.word,
+                )
+                .detach();
+                overlay(enc, &lit)
             }
             Source::Fill(rgba) => {
                 let (width, height) = layer.placed.content;

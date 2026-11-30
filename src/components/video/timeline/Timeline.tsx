@@ -10,7 +10,6 @@ import {
   AudioWaveform,
   Blend,
   Bookmark,
-  Camera,
   Captions,
   Check,
   ChevronLeft,
@@ -30,6 +29,7 @@ import {
   Layers,
   Link2,
   Link2Off,
+  LocateFixed,
   Lock,
   LockOpen,
   Magnet,
@@ -40,6 +40,7 @@ import {
   PanelLeft,
   PanelRight,
   Play,
+  RectangleVertical,
   Repeat,
   Rewind,
   Scissors,
@@ -64,7 +65,7 @@ import { OPTION_SEPARATOR, Option, Panel } from '../../../types/ui';
 import { ClipItem, TICKS_PER_SECOND, Ticks, TimelineItem, TrackKind, VideoProject } from '../../../types/video';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import TransitionMarker, { transitionCover } from './TransitionMarker';
-import { toggleSidePanel, toggleTimeline, useUIStore } from '../../../store/useUIStore';
+import { isLastOpenPanel, toggleSidePanel, toggleTimeline, useUIStore } from '../../../store/useUIStore';
 import {
   DEFAULT_PIXELS_PER_SECOND,
   editProject,
@@ -79,7 +80,7 @@ import {
   useVideoStore,
 } from '../../../store/useVideoStore';
 import { editAudio, holdSeekResume, playInToOut, toggleLoop } from '../../../store/videoPlayback';
-import { exportFrame, nextFrame, previousFrame, toStart } from '../../../store/videoShortcuts';
+import { nextFrame, previousFrame, toStart } from '../../../store/videoShortcuts';
 import { beatPathOf, loadBeats, useVideoBeats } from '../../../store/videoBeats';
 import { useDuckCurveSync } from '../../../store/videoDucking';
 import { editCaptions } from '../../../store/videoCaptions';
@@ -142,6 +143,8 @@ import {
   updateItem,
   updateTrack,
 } from '../../../utils/video/edit';
+import { shiftSelectedCaptions } from '../../../utils/video/captions';
+import { captionsFollowing, followFootage } from '../../../utils/video/captionFollow';
 import {
   allItems,
   hasLook,
@@ -174,6 +177,7 @@ import { OverflowBar, OverflowItem, OverflowMore, actionOption, flexProps, regio
 import PlayButton from '../PlayButton';
 import TrackToggle from '../TrackToggle';
 import { RECORDING_CLASS } from '../RecordingBadge';
+import { revealMedia } from '../mediaPool/poolView';
 import {
   DRAG_THRESHOLD,
   HEADER_WIDTH,
@@ -215,6 +219,12 @@ const FIT_MARGIN = 48;
 const STRIP_STEP = 512;
 const SCROLL_STEP = 256;
 const REFLOW_MS = 150;
+const fitScale = (width: number, duration: Ticks) => Math.max(1, width - FIT_MARGIN) / ticksToSeconds(duration);
+let fittedProject: string | null = null;
+useVideoStore.subscribe((state, previous) => {
+  if (state.project?.id !== previous.project?.id) fittedProject = null;
+});
+
 const HEADER_BUTTON =
   'w-5 h-5 shrink-0 flex items-center justify-center rounded text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:pointer-events-none';
 const HEADER_TOGGLE = 'w-5 h-5 shrink-0';
@@ -291,7 +301,6 @@ type ToolbarButtonProps = ComponentProps<typeof ToolbarButton>;
 
 const PRIORITY = {
   zoomSlider: 1,
-  exportFrame: 2,
   loop: 3,
   marker: 4,
   title: 5,
@@ -301,7 +310,6 @@ const PRIORITY = {
   record: 9,
   snapping: 10,
   quality: 11,
-  leftPanel: 12,
   panels: 13,
   fit: 14,
   delete: 15,
@@ -318,25 +326,20 @@ function OverflowButton({ priority, ...props }: ToolbarButtonProps & { priority:
   );
 }
 
-function PanelToggles({ edge }: { edge: 'start' | 'end' }) {
+function PanelToggles() {
   const { t } = useTranslation();
   const { leftPanel, rightPanel } = useUIStore(useShallow((state) => state.uiVisibility));
   const collapsed = useUIStore((state) => state.timelineCollapsed);
-  const divider = <div className="h-5 w-px bg-surface mx-1" />;
-  if (edge === 'start') {
-    const left: ToolbarButtonProps = {
-      icon: PanelLeft,
-      tooltip: leftPanel ? t('ui.bottomBar.tooltips.collapseLeft') : t('ui.bottomBar.tooltips.expandLeft'),
-      onClick: () => toggleSidePanel('left'),
-      shortcut: 'toggle_left_panel',
-    };
-    return (
-      <OverflowItem priority={PRIORITY.leftPanel} className="gap-1" menu={() => [buttonOption(left)]}>
-        <ToolbarButton {...left} />
-        {divider}
-      </OverflowItem>
-    );
-  }
+  const portrait = useUIStore((state) => state.videoLayout === 'portrait');
+  const leftLocked = useUIStore((state) => isLastOpenPanel(state, 'left'));
+  const rightLocked = useUIStore((state) => isLastOpenPanel(state, 'right'));
+  const left: ToolbarButtonProps = {
+    icon: PanelLeft,
+    tooltip: leftPanel ? t('ui.bottomBar.tooltips.collapseLeft') : t('ui.bottomBar.tooltips.expandLeft'),
+    onClick: () => toggleSidePanel('left'),
+    shortcut: 'toggle_left_panel',
+    disabled: leftLocked,
+  };
   const bottom: ToolbarButtonProps = {
     icon: PanelBottom,
     tooltip: collapsed ? t('video.timeline.expand') : t('video.timeline.collapse'),
@@ -348,10 +351,23 @@ function PanelToggles({ edge }: { edge: 'start' | 'end' }) {
     tooltip: rightPanel ? t('ui.bottomBar.tooltips.collapseRight') : t('ui.bottomBar.tooltips.expandRight'),
     onClick: () => toggleSidePanel('right'),
     shortcut: 'toggle_right_panel',
+    disabled: rightLocked,
+  };
+  const layout: ToolbarButtonProps = {
+    icon: RectangleVertical,
+    tooltip: t('video.timeline.portraitLayout'),
+    onClick: () => useUIStore.getState().setVideoLayout(portrait ? 'landscape' : 'portrait'),
+    isActive: portrait,
   };
   return (
-    <OverflowItem priority={PRIORITY.panels} className="gap-1" menu={() => [buttonOption(bottom), buttonOption(right)]}>
-      {divider}
+    <OverflowItem
+      priority={PRIORITY.panels}
+      className="gap-1"
+      menu={() => [buttonOption(layout), buttonOption(left), buttonOption(bottom), buttonOption(right)]}
+    >
+      <div className="h-5 w-px bg-surface mx-1" />
+      <ToolbarButton {...layout} />
+      <ToolbarButton {...left} />
       <ToolbarButton {...bottom} />
       <ToolbarButton {...right} />
     </OverflowItem>
@@ -401,13 +417,6 @@ const Transport = memo(function Transport({ duration }: { duration: Ticks }) {
         onClick={toggleLoop}
         isActive={loop}
         shortcut="video_loop"
-      />
-      <OverflowButton
-        priority={PRIORITY.exportFrame}
-        icon={Camera}
-        tooltip={t('video.frame.export')}
-        onClick={exportFrame}
-        shortcut="video_export_frame"
       />
       <Text as="span" variant={TextVariants.small} className="ml-2 flex items-center gap-1 whitespace-nowrap">
         <PlayheadTimecode fps={fps} className="text-text-primary" />
@@ -529,7 +538,7 @@ function PlayheadLine({
       />
       <div
         ref={lineRef}
-        className="absolute top-0 bottom-0 left-0 z-30 w-px -ml-[0.5px] bg-text-primary pointer-events-none will-change-transform"
+        className="absolute top-0 bottom-0 left-0 z-30 w-px -ml-[0.5px] bg-text-primary pointer-events-none will-change-transform shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-bg-primary)_65%,transparent),0_0_4px_color-mix(in_srgb,var(--color-bg-primary)_50%,transparent)]"
       />
     </>
   );
@@ -670,7 +679,15 @@ const selectTransition = (id: string) => {
 
 const rowKey = (row: Row) => (row.isNew ? `new-${row.kind}-${row.trackIndex}` : `${row.kind}-${row.track.id}`);
 
-const CaptionHeader = memo(function CaptionHeader({ enabled, height }: { enabled: boolean; height: number }) {
+const CaptionHeader = memo(function CaptionHeader({
+  enabled,
+  follow,
+  height,
+}: {
+  enabled: boolean;
+  follow: boolean;
+  height: number;
+}) {
   const { t } = useTranslation();
   return (
     <div
@@ -689,7 +706,15 @@ const CaptionHeader = memo(function CaptionHeader({ enabled, height }: { enabled
       >
         {enabled ? <Eye size={12} /> : <EyeOff size={12} />}
       </TrackToggle>
-      <span className={HEADER_TOGGLE} />
+      <TrackToggle
+        tone="off"
+        active={!follow}
+        className={HEADER_TOGGLE}
+        onClick={() => editCaptions((captions) => ({ ...captions, follow: !follow ? undefined : false }))}
+        label={follow ? t('video.captions.stopFollowing') : t('video.captions.followClips')}
+      >
+        {follow ? <Link2 size={12} /> : <Link2Off size={12} />}
+      </TrackToggle>
       <span className={HEADER_TOGGLE} />
     </div>
   );
@@ -955,7 +980,10 @@ export default function Timeline() {
   });
 
   const draft = drag?.project ?? plan?.project ?? null;
-  const shown = draft ?? project;
+  const shown = useMemo(
+    () => (draft && project ? followFootage(project, draft, false) : (draft ?? project)),
+    [draft, project],
+  );
   const reflows = useLinger(!!plan || (!!drag && interactionRef.current?.kind === 'move'), REFLOW_MS);
   const layout = useMemo(
     () => (project ? computeLayout(project, spare, resize?.heights) : null),
@@ -988,7 +1016,7 @@ export default function Timeline() {
   const mattes = useMemo(() => matteRoles(shown?.videoTracks ?? []), [shown?.videoTracks]);
   const duration = shown ? sequenceDuration(shown) : 0;
   const contentWidth = Math.max(scroll.width, timeToX(duration, pps) + TRAILING_SPACE);
-  const fitPps = duration > 0 ? Math.max(1, scroll.width - FIT_MARGIN) / ticksToSeconds(duration) : MIN_PPS;
+  const fitPps = duration > 0 ? fitScale(scroll.width, duration) : MIN_PPS;
   const minPps = Math.min(MIN_PPS, fitPps);
 
   const fitSpare = useCallback(() => {
@@ -1188,6 +1216,18 @@ export default function Timeline() {
     if (duration > 0) zoomTo(fitPps, 0, 0);
   }, [duration, fitPps, zoomTo]);
 
+  const filled = project ? sequenceDuration(project) : 0;
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !projectId || filled <= 0 || fittedProject === projectId) return;
+    const width = el.clientWidth - HEADER_WIDTH;
+    if (width <= 0) return;
+    fittedProject = projectId;
+    setVideo({ pixelsPerSecond: Math.min(DEFAULT_PIXELS_PER_SECOND, fitScale(width, filled)) });
+    el.scrollLeft = 0;
+    updateScroll();
+  }, [projectId, filled, scroll.width, updateScroll]);
+
   const zoomOut = useCallback(() => zoomTo(pps / 1.5), [zoomTo, pps]);
   const zoomIn = useCallback(() => zoomTo(pps * 1.5), [zoomTo, pps]);
 
@@ -1283,7 +1323,14 @@ export default function Timeline() {
           .filter((item) => item.start < to && itemEnd(item) > from)
           .map((item) => item.id),
       );
-    const touched = interaction.single ? hits : linkedIds(project, hits);
+    const lane = layout.captions;
+    const captionHits =
+      lane && lane.top < box.top + box.height && lane.top + lane.height > box.top
+        ? (project.captions?.items ?? [])
+            .filter((caption) => caption.start < to && caption.start + caption.duration > from)
+            .map((caption) => caption.id)
+        : [];
+    const touched = [...(interaction.single ? hits : linkedIds(project, hits)), ...captionHits];
     const next = [...interaction.base, ...touched.filter((id) => !interaction.base.includes(id))];
     const current = useVideoStore.getState().selection;
     if (next.length !== current.length || next.some((id, index) => id !== current[index])) {
@@ -1418,11 +1465,21 @@ export default function Timeline() {
           : row.kind === 'video' && row.trackIndex === 0 && item.type !== 'clip'
             ? null
             : { kind, trackIndex: row.trackIndex, start };
-    const chosen = target ?? (ids.length > 1 ? own : null);
+    const chosen = target ?? (ids.filter((member) => locateItem(base, member)).length > 1 ? own : null);
     const moved = chosen && moveItems(base, ids, id, chosen, pointerTime(clientX));
     if (!moved) return null;
     const placed = locateItem(moved, id)?.item;
-    return { project: moved, snap: placed && (placed.start === snap || itemEnd(placed) === snap) ? snap : null };
+    const following = placed ? captionsFollowing(base, moved) : new Set<string>();
+    return {
+      project: placed
+        ? shiftSelectedCaptions(
+            moved,
+            ids.filter((member) => !following.has(member)),
+            placed.start - item.start,
+          )
+        : moved,
+      snap: placed && (placed.start === snap || itemEnd(placed) === snap) ? snap : null,
+    };
   };
 
   const trimmedProject = (
@@ -1826,6 +1883,10 @@ export default function Timeline() {
         : []),
     ];
 
+    const locate: Array<Option> = ref
+      ? [{ icon: LocateFixed, label: t('video.timeline.revealInMedia'), onClick: () => revealMedia(ref.id) }]
+      : [];
+
     const remove: Array<Option> = [
       {
         icon: Trash2,
@@ -1850,7 +1911,7 @@ export default function Timeline() {
     showContextMenu(
       event.clientX,
       event.clientY,
-      [structure, clipboard, adjustments, time, audio, montageMenu(t), remove]
+      [structure, clipboard, adjustments, time, audio, montageMenu(t), locate, remove]
         .filter((group) => group.length > 0)
         .flatMap((group, index) => (index === 0 ? group : [{ type: OPTION_SEPARATOR }, ...group])),
     );
@@ -1958,7 +2019,6 @@ export default function Timeline() {
         )}
       >
         <div {...regionProps} className="flex-1 flex items-center gap-1 h-8">
-          <PanelToggles edge="start" />
           <SequencePath project={shown} />
           <SplitButton project={shown} />
           <OverflowButton
@@ -2038,7 +2098,7 @@ export default function Timeline() {
             onClick={zoomToFit}
             shortcut="video_zoom_fit"
           />
-          <PanelToggles edge="end" />
+          <PanelToggles />
           <OverflowMore className="w-8 h-8" />
         </div>
       </OverflowBar>
@@ -2079,7 +2139,11 @@ export default function Timeline() {
               <div className="sticky left-0 z-40 shrink-0 bg-bg-secondary" style={{ width: HEADER_WIDTH }}>
                 {view.captions && (
                   <div className="absolute left-0" style={{ top: view.captions.top }}>
-                    <CaptionHeader enabled={shown.captions?.enabled ?? false} height={view.captions.height} />
+                    <CaptionHeader
+                      enabled={shown.captions?.enabled ?? false}
+                      follow={shown.captions?.follow !== false}
+                      height={view.captions.height}
+                    />
                   </div>
                 )}
                 {view.rows.map((row) => (
@@ -2160,8 +2224,8 @@ export default function Timeline() {
                           analysis={ref && item.type === 'audio' ? beatAnalyses[ref.path] : undefined}
                           left={left}
                           width={width}
-                          stripFrom={item.type === 'clip' ? Math.min(width, Math.max(0, stripStart - left)) : 0}
-                          stripTo={item.type === 'clip' ? Math.min(width, Math.max(0, stripEnd - left)) : 0}
+                          stripFrom={'media' in item ? Math.min(width, Math.max(0, stripStart - left)) : 0}
+                          stripTo={'media' in item ? Math.min(width, Math.max(0, stripEnd - left)) : 0}
                           height={row.height}
                           pps={pps}
                           isSelected={isSelected}

@@ -8,6 +8,7 @@ import { useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
 import {
   canOpenInEditor,
+  followProjectCopy,
   followProjectDelete,
   followProjectMove,
   followProjectRename,
@@ -24,7 +25,7 @@ export const transferFiles = (kind: JobKind.Copy | JobKind.Move, sourcePaths: st
     .getState()
     .runJob(kind, { progress: { total: sourcePaths.length }, detail: destinationFolder }, () =>
       kind === JobKind.Copy
-        ? invoke(Invokes.CopyFiles, { sourcePaths, destinationFolder })
+        ? followProjectCopy(sourcePaths, () => invoke(Invokes.CopyFiles, { sourcePaths, destinationFolder }))
         : followProjectMove(sourcePaths, () =>
             invoke<Record<string, string>>(Invokes.MoveFiles, { sourcePaths, destinationFolder }),
           ),
@@ -358,6 +359,7 @@ export function useFileOperations(
       try {
         const nonRaw = supportedTypes?.nonRaw || [];
         const raw = supportedTypes?.raw || [];
+        const video = isAndroid ? [] : supportedTypes?.video || [];
 
         const expandExtensions = (exts: string[]) => {
           return Array.from(new Set(exts.flatMap((ext) => [ext.toLowerCase(), ext.toUpperCase()])));
@@ -365,14 +367,18 @@ export function useFileOperations(
 
         const processedNonRaw = expandExtensions(nonRaw);
         const processedRaw = expandExtensions(raw);
+        const processedVideo = expandExtensions(video);
         const allImageExtensions = [...processedNonRaw, ...processedRaw];
+        const allExtensions = [...allImageExtensions, ...processedVideo];
 
         const typeFilters = isAndroid
           ? []
           : [
+              { name: 'All Supported Files', extensions: allExtensions },
               { name: 'All Supported Images', extensions: allImageExtensions },
               { name: 'RAW Images', extensions: processedRaw },
               { name: 'Standard Images (JPEG, PNG, etc.)', extensions: processedNonRaw },
+              { name: 'Videos', extensions: processedVideo },
               { name: 'All Files', extensions: ['*'] },
             ];
 
@@ -384,7 +390,7 @@ export function useFileOperations(
 
         if (Array.isArray(selected) && selected.length > 0) {
           const invalidExtensions = new Set<string>();
-          const allowedExtensions = new Set(allImageExtensions.map((e) => e.toLowerCase()));
+          const allowedExtensions = new Set(allExtensions.map((e) => e.toLowerCase()));
 
           const resolvedFiles = await Promise.all(
             selected.map(async (path) => {
@@ -413,8 +419,11 @@ export function useFileOperations(
 
           if (invalidExtensions.size > 0) {
             const extList = Array.from(invalidExtensions).join(', ');
-            toast.error(`Unsupported file format(s) detected: ${extList}`);
-            return;
+            if (validFiles.length === 0) {
+              toast.error(`Unsupported file format(s) detected: ${extList}`);
+              return;
+            }
+            toast.warning(`Skipped unsupported file format(s): ${extList}`);
           }
 
           if (isAndroid) {

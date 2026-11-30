@@ -284,7 +284,7 @@ function FolderOptionsMenu({
                 return (
                   <button
                     key={opt.key}
-                    className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-bg-primary"
+                    className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                     onClick={() => {
                       if (sort.key !== opt.key) {
                         onChange({ key: opt.key as any, order: sort.order });
@@ -302,7 +302,7 @@ function FolderOptionsMenu({
               })}
               <div className="h-px bg-text-secondary/20 my-1 mx-2" />
               <button
-                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-bg-primary"
+                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                 onClick={() => {
                   onAddFolder();
                   setIsOpen(false);
@@ -316,7 +316,7 @@ function FolderOptionsMenu({
               </button>
 
               <button
-                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-bg-primary"
+                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                 onClick={() => {
                   onRefresh();
                   setIsOpen(false);
@@ -367,7 +367,7 @@ function SectionAction({ label, onClick, shortcut }: { label: string; onClick():
   const shortcutProps = useShortcut(shortcut);
   return (
     <button
-      className="p-0.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-surface transition-colors"
+      className="p-0.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-surface transition opacity-0 group-hover/sources:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
       onClick={(e) => {
         e.stopPropagation();
         onClick();
@@ -994,7 +994,7 @@ function FolderTree({
   return (
     <div
       className={clsx(
-        'relative bg-bg-secondary rounded-lg shrink-0 flex flex-col h-full',
+        'group/sources relative bg-bg-secondary rounded-lg shrink-0 flex flex-col h-full',
         !isResizing && 'transition-[width] duration-300 ease-in-out',
       )}
       style={style}
@@ -1254,6 +1254,7 @@ function FolderTree({
                     title={t('library.folders.sections.folders')}
                     isOpen={isCurrentOpen}
                     onToggle={() => toggleSection('current')}
+                    action={<SectionAction label={t('library.folders.addFolder')} onClick={onOpenFolder} />}
                   />
                 </div>
                 <AnimatePresence initial={false}>
@@ -1302,33 +1303,6 @@ function FolderTree({
                               />
                             </motion.div>
                           ))}
-                        </AnimatePresence>
-
-                        <AnimatePresence initial={false}>
-                          {isHovering && !isSearching && (
-                            <motion.div
-                              layout="position"
-                              initial={{ opacity: 0, height: 0, overflow: 'hidden' }}
-                              animate={{ opacity: 1, height: 'auto', overflow: 'hidden' }}
-                              exit={{ opacity: 0, height: 0, overflow: 'hidden' }}
-                              transition={{ duration: 0.2 }}
-                            >
-                              <Text
-                                as="div"
-                                weight={TextWeights.medium}
-                                className="flex items-center gap-2 p-2 mt-1 rounded-md transition-colors transition-opacity opacity-70 hover:opacity-100 hover:bg-card-active cursor-pointer hover:text-text-primary"
-                                onClick={(e: React.MouseEvent) => {
-                                  e.stopPropagation();
-                                  onOpenFolder();
-                                }}
-                              >
-                                <div className="relative w-4 h-4 ml-1 shrink-0 flex items-center justify-center">
-                                  <Plus size={16} />
-                                </div>
-                                <span className="select-none">{t('library.folders.addFolder')}</span>
-                              </Text>
-                            </motion.div>
-                          )}
                         </AnimatePresence>
                       </div>
                     </motion.div>

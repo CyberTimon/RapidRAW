@@ -8,6 +8,7 @@ import Input from '../ui/Input';
 import Text from '../ui/Text';
 import { TextColors, TextVariants } from '../../types/typography';
 import { useModalGate } from '../../store/useUIStore';
+import { modalRoot } from '../../utils/modalRoot';
 import {
   folderOf,
   openProjectFile,
@@ -23,7 +24,7 @@ const STEP_KEYS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
 export default function ProjectSwitcher() {
   const { t } = useTranslation();
   const isOpen = useProjectSwitcher((state) => state.isOpen);
-  useModalGate(isOpen);
+  useModalGate(isOpen, closeProjectSwitcher);
   const [mounted, setMounted] = useState(false);
   const [show, setShow] = useState(false);
   const [query, setQuery] = useState('');
@@ -69,9 +70,7 @@ export default function ProjectSwitcher() {
     if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       const step = STEP_KEYS[event.key];
-      if (event.key === 'Escape') {
-        closeProjectSwitcher();
-      } else if (step && matches.length > 0) {
+      if (step && matches.length > 0) {
         const index = active ? matches.indexOf(active) : -1;
         setActivePath(matches[(index + step + matches.length) % matches.length].path);
       } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement) && active) {
@@ -177,6 +176,6 @@ export default function ProjectSwitcher() {
         </div>
       </div>
     </div>,
-    document.body,
+    modalRoot(),
   );
 }

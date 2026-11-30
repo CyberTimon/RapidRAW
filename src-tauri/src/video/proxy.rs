@@ -19,7 +19,7 @@ use crate::video::encoders::Intermediate;
 use crate::video::ffmpeg::{self, FileKey, MediaInfo};
 use crate::video::jobs::{Cached, CachedJob, JobContext, JobManager, JobState, prepare_video};
 use crate::video::libav::encode::{Muxer, OutputSpec, VideoInput};
-use crate::video::libav::video::{VideoPipe, VideoSpec};
+use crate::video::libav::video::{DeviceScale, VideoPipe, VideoSpec};
 use crate::video::media::even_fit;
 
 const JOB: CachedJob = CachedJob {
@@ -145,6 +145,7 @@ fn wants_proxy(info: &MediaInfo) -> bool {
 
 fn encode(source: &Path, info: &MediaInfo, output: &Path, job: &JobContext) -> Result<(), String> {
     let (filter, encoding) = intermediate(info, LONG_SIDE, PROXY_PROFILE, Some(PROXY_QUALITY));
+    let size = even_fit((info.width, info.height), LONG_SIDE, MIN_SIDE);
     let mut pipe = VideoPipe::open(&VideoSpec {
         path: source,
         start: 0.0,
@@ -155,7 +156,18 @@ fn encode(source: &Path, info: &MediaInfo, output: &Path, job: &JobContext) -> R
         hwaccel: true,
         keyframes_only: false,
         low_delay: false,
-        device_scale: None,
+        device_scale: info
+            .color
+            .layout
+            .interleaved_format()
+            .filter(|_| size != (info.width, info.height))
+            .map(|format| DeviceScale {
+                size,
+                format,
+                finish: Some(&filter),
+                gpu_resizes: false,
+            }),
+        gpu_orients: false,
     })?;
     let mut buffer = Vec::new();
     let Some(first) = pipe.read(&mut buffer)? else {

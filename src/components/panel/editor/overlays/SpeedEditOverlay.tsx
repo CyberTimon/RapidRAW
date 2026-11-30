@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEditorStore } from '../../../../store/useEditorStore';
 import { useSettingsStore } from '../../../../store/useSettingsStore';
 import { useUIStore } from '../../../../store/useUIStore';
+import { isProjectSession } from '../../../../store/useVideoStore';
 import { getSpeedEditTarget } from '../../../ui/Slider';
 import { formatKeyCode, normalizeCombo } from '../../../../utils/keyboardUtils';
 import { FINE_ADJUSTMENT_MULTIPLIER, hasFineAdjustmentModifier } from '../../../../utils/fineAdjustment';
@@ -58,9 +59,16 @@ interface SpeedEditDrag {
 }
 
 const canSpeedEdit = () => {
-  const { activeView, isSettingsOpen } = useUIStore.getState();
+  const { activeView, isSettingsOpen, openModals } = useUIStore.getState();
   const focusedTag = document.activeElement?.tagName;
-  return activeView === 'editor' && !isSettingsOpen && focusedTag !== 'INPUT' && focusedTag !== 'TEXTAREA';
+  return (
+    activeView === 'editor' &&
+    !isProjectSession() &&
+    !isSettingsOpen &&
+    openModals === 0 &&
+    focusedTag !== 'INPUT' &&
+    focusedTag !== 'TEXTAREA'
+  );
 };
 
 const toLocalPoint = (element: HTMLElement | null, client: Coord | null): Coord | null => {

@@ -32,6 +32,7 @@ import {
   Plus,
   PlusSquare,
   RotateCcw,
+  Scissors,
   Send,
   Trash2,
   SwatchBook,
@@ -86,9 +87,10 @@ import Text from '../../ui/Text';
 import { TEXT_COLOR_KEYS, TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useEditorStore } from '../../../store/useEditorStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { useMaskTypes } from '../../../store/videoIntegration';
+import { useMaskCutout, useMaskTypes } from '../../../store/videoIntegration';
 import ToolTile, { ToolTileOverlay } from '../../ui/ToolTile';
-import { selectAiModelDownloadStatus, useProcessStore } from '../../../store/useProcessStore';
+import { useProcessStore } from '../../../store/useProcessStore';
+import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
 import { useAiMasking } from '../../../hooks/useAiMasking';
 import { useEditorActions } from '../../../hooks/useEditorActions';
 import { isPanelVisible, useUIStore } from '../../../store/useUIStore';
@@ -307,18 +309,14 @@ export default function MasksPanel() {
     })),
   );
 
-  const { appSettings } = useSettingsStore(
+  const { appSettings, theme } = useSettingsStore(
     useShallow((state) => ({
       appSettings: state.appSettings,
+      theme: state.theme,
     })),
   );
 
-  const { aiModelDownloadStatus, activeAiTasks } = useProcessStore(
-    useShallow((state) => ({
-      aiModelDownloadStatus: selectAiModelDownloadStatus(state),
-      activeAiTasks: state.activeAiTasks,
-    })),
-  );
+  const activeAiTasks = useProcessStore((state) => state.activeAiTasks);
 
   const {
     activeMaskContainerId,
@@ -1046,7 +1044,11 @@ export default function MasksPanel() {
               className="shrink-0 flex flex-col relative border-b border-surface overflow-hidden"
             >
               <div className="grow w-full h-full p-3 pb-2 min-h-0">
-                <ConnectedWaveform setDisplayMode={setActiveWaveformChannel} setAdjustments={setAdjustments} />
+                <ConnectedWaveform
+                  setDisplayMode={setActiveWaveformChannel}
+                  setAdjustments={setAdjustments}
+                  theme={theme}
+                />
               </div>
               <Resizer direction={Orientation.Horizontal} onMouseDown={handleWaveformResize} />
             </motion.div>
@@ -1213,7 +1215,6 @@ export default function MasksPanel() {
                       <SettingsPanel
                         container={activeContainer}
                         activeSubMask={activeSubMaskData || null}
-                        aiModelDownloadStatus={aiModelDownloadStatus}
                         brushSettings={brushSettings}
                         setBrushSettings={setBrushSettings}
                         updateContainer={updateContainer}
@@ -1371,6 +1372,7 @@ function ContainerRow({
   onAddComponent,
 }: any) {
   const { t } = useTranslation();
+  const canCutout = useMaskCutout();
   const { setNodeRef: setDroppableRef, isOver } = useDroppable({
     id: container.id,
     data: { type: 'Container', item: container },
@@ -1547,6 +1549,24 @@ function ContainerRow({
             </Text>
           )}
         </div>
+        {canCutout && (
+          <button
+            className={clsx(
+              'p-1 transition-opacity',
+              container.cutout
+                ? 'text-accent'
+                : 'opacity-0 group-hover:opacity-100 hover:text-text-primary text-text-secondary',
+            )}
+            data-tooltip={t('video.masks.cutoutHint')}
+            onClick={(e) => {
+              e.stopPropagation();
+              updateContainer(container.id, { cutout: !container.cutout });
+              if (!container.cutout) onSelect();
+            }}
+          >
+            <Scissors size={16} />
+          </button>
+        )}
         <div className="flex opacity-0 group-hover:opacity-100 transition-opacity">
           <button
             className="p-1 hover:text-text-primary text-text-secondary"
@@ -1897,7 +1917,6 @@ function SubMaskRow({
 function SettingsPanel({
   container,
   activeSubMask,
-  aiModelDownloadStatus,
   brushSettings,
   setBrushSettings,
   updateContainer,
@@ -2299,21 +2318,7 @@ function SettingsPanel({
 
           {isComponentMode && (
             <>
-              {isAiMask && aiModelDownloadStatus && (
-                <Text
-                  as="div"
-                  variant={TextVariants.small}
-                  color={TextColors.accent}
-                  weight={TextWeights.medium}
-                  className="p-3 bg-card-active rounded-md border border-surface flex items-center gap-3"
-                >
-                  <Loader2 size={16} className="animate-spin shrink-0" />
-                  <div className="leading-relaxed">
-                    <Text variant={TextVariants.small}>{t('editor.masks.settings.aiModelDownloading')}</Text>
-                    <span>{aiModelDownloadStatus}</span>
-                  </div>
-                </Text>
-              )}
+              {isAiMask && <AiModelDownloadNotice label={t('editor.masks.settings.aiModelDownloading')} />}
 
               {activeSubMask.type === Mask.AiDepth && activeSubMask.parameters?.maskDataBase64 && (
                 <DepthScope

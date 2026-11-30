@@ -244,6 +244,7 @@
       "roundness": "Arrondi",
       "size": "Taille",
       "spatial": "Spatial",
+      "needsFootage": "Les calques de réglage n'ont pas de profondeur. Ajoutez plutôt cet effet à la vidéo en dessous.",
       "vignette": "Vignettage",
       "motionBlurShutter": "Angle d'obturation",
       "analyzingClip": "Analyse du clip",
@@ -414,6 +415,7 @@
       "denoise_many": "Débruiter",
       "denoise_other": "Débruiter",
       "duplicateImage": "Dupliquer l'image",
+      "duplicateProject": "Dupliquer le projet",
       "enable": "Activer",
       "exportImage_one": "Exporter l'image",
       "exportImage_many": "Exporter {{count}} images",
@@ -1363,12 +1365,9 @@
       "addTagPlaceholder": "Ajouter un tag...",
       "altCullingPreviewHighRes": "Aperçu de sélection haute résolution",
       "altThumbnailLoading": "Chargement de la miniature",
-      "aperture": "Ouverture",
       "cameraSettings": "Paramètres de l'appareil",
       "colorLabel": "Étiquette de couleur",
       "dimensions": "Dimensions",
-      "focalLength": "Distance focale",
-      "iso": "ISO",
       "metadata": "Métadonnées",
       "noMetadataAvailable": "Aucune métadonnée disponible",
       "none": "Aucun",
@@ -1376,7 +1375,6 @@
       "rateAndLabel": "Noter et Étiqueter",
       "rating": "Note",
       "selectImagesToCompare": "Sélectionnez des images à comparer",
-      "shutterSpeed": "Vitesse d'obturation",
       "syncZoomAndPan": "Synchroniser le zoom et le panoramique",
       "tags": "Tags",
       "toggleFit": "Basculer 1:1 / Ajuster",
@@ -1527,10 +1525,6 @@
       "imagesCount_other": "{{count}} images",
       "immichPlaceholder": "Stocké dans Immich — non téléchargé",
       "rejected": "Rejetée",
-      "tooltipAperture": "Ouverture",
-      "tooltipFocalLength": "Longueur focale",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Vitesse d'obturation",
       "tooltipVirtualCopy": "Copie virtuelle"
     },
     "jobs": {
@@ -1563,6 +1557,12 @@
       "rate": "{{size}}/s",
       "remaining": "encore {{time}}",
       "cancelDownload": "Annuler le téléchargement"
+    },
+    "opened": {
+      "title": "Fichiers ouverts",
+      "skipped_one": "{{count}} fichier n'a pas pu être ouvert",
+      "skipped_many": "{{count}} fichiers n'ont pas pu être ouverts",
+      "skipped_other": "{{count}} fichiers n'ont pas pu être ouverts"
     },
     "reject": {
       "deleteConfirm": "Supprimer les rejetées",
@@ -1770,34 +1770,62 @@
     },
     "culling": {
       "actionDelete": "Mettre à la corbeille",
-      "actionRateZero": "Définir la note sur 1 étoile",
+      "actionRateOne": "Définir la note sur 1 étoile",
       "actionReject": "Marquer comme rejeté",
-      "applyButton_one": "Appliquer à {{count}} image",
       "applyButton_many": "Appliquer à {{count}} images",
+      "applyButton_one": "Appliquer à {{count}} image",
       "applyButton_other": "Appliquer à {{count}} images",
-      "bestImage": "Meilleure image",
+      "bestImage": "Meilleure",
+      "blurLevels": {
+        "high": "Signale aussi les photos légèrement douces",
+        "low": "Seulement les photos nettement floues",
+        "medium": "Photos floues et mal mises au point"
+      },
       "blurryImagesTab": "Images floues",
-      "blurThreshold": "Seuil de flou",
-      "blurThresholdDesc": "Signale les images dont le score de netteté est inférieur au seuil",
       "cancel": "Annuler",
       "close": "Fermer",
+      "closedEyesTab": "Yeux fermés",
       "cullingFailed": "Échec du tri",
       "cullingSuggestions": "Suggestions de tri",
+      "detectClosedEyes": "Signaler les yeux fermés",
+      "detectClosedEyesDesc": "Trouve les photos où quelqu'un a cligné des yeux. Utilise le modèle d'IA de visage, le tri prend donc plus de temps.",
       "done": "Terminé",
-      "duplicatesHeader": "Doublons ({{count}})",
-      "duplicatesHeader_one": "Doublon ({{count}})",
-      "duplicatesHeader_many": "Doublons ({{count}})",
-      "duplicatesHeader_other": "Doublons ({{count}})",
+      "downloadingModel": "Téléchargement du modèle d'IA de visage…",
+      "eyesClosed": "Yeux fermés",
+      "failedNote_many": "{{count}} photos n'ont pas pu être analysées et ont été ignorées.",
+      "failedNote_one": "{{count}} photo n'a pas pu être analysée et a été ignorée.",
+      "failedNote_other": "{{count}} photos n'ont pas pu être analysées et ont été ignorées.",
       "filterBlurry": "Filtrer les images floues",
-      "groupHeader": "Groupe {{index}}",
+      "filterBlurryDesc": "Trouve les photos où rien n'est net.",
+      "groupHeader_many": "Groupe {{index}} · {{count}} photos",
+      "groupHeader_one": "Groupe {{index}} · {{count}} photo",
+      "groupHeader_other": "Groupe {{index}} · {{count}} photos",
       "groupSimilar": "Grouper les images similaires",
-      "noIssuesDesc": "Toutes les images semblent uniques et nettes.",
+      "groupSimilarDesc": "Regroupe les rafales et les prises répétées d'un même moment et choisit la meilleure.",
+      "noIssuesDesc": "Rien à nettoyer : aucun doublon, aucune photo floue ni aucun œil fermé.",
       "noIssuesFound": "Aucun problème trouvé !",
+      "progressCount": "{{current}} sur {{total}}",
+      "protected": "Notée ou retenue",
+      "protectedNote": "Les photos retenues et celles notées 2 étoiles ou plus ne sont jamais proposées à la suppression.",
       "score": "Score : {{score}}",
+      "selectionHint": "Les photos estompées seront retirées. Cliquez sur une photo pour la garder ou la retirer.",
+      "sensitivity": {
+        "high": "Élevée",
+        "low": "Faible",
+        "medium": "Moyenne"
+      },
       "sharpness": "Netteté : {{sharpness}}",
       "similarGroupsTab": "Groupes similaires",
-      "similarityThreshold": "Seuil de similarité",
-      "similarityThresholdDesc": "Un seuil bas ne regroupe que les doublons exacts, un seuil élevé regroupe aussi les quasi-doublons",
+      "similarityLevels": {
+        "high": "Regroupe aussi les prises avec un léger changement de cadrage",
+        "low": "Seulement les prises presque identiques",
+        "medium": "Prises d'un même moment"
+      },
+      "stage": {
+        "analyzing": "Analyse des photos…",
+        "grouping": "Regroupement des photos similaires…",
+        "preparing": "Préparation de la détection des visages…"
+      },
       "startCulling": "Démarrer le tri",
       "starting": "Démarrage...",
       "title": "Trier les images"
@@ -2521,14 +2549,6 @@
         "highlightRecoveryDesc": "Contrôle la quantité de détails récupérés des hautes lumières écrêtées dans les fichiers RAW. Des valeurs plus élevées récupèrent plus de détails mais peuvent introduire des artefacts violets.",
         "hotPixels": "Suppression des pixels chauds",
         "hotPixelsDesc": "Corrige les pixels chauds, bloqués et morts du capteur dans les fichiers RAW. Seuls les pixels isolés sont remplacés, les étoiles sont donc préservées.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Appliquer un Gamma",
-          "gamma_skip_calib": "Appliquer un Gamma & Ignorer le calibrage",
-          "skip_calib": "Ignorer le calibrage"
-        },
-        "linearRaw": "Traitement RAW linéaire",
-        "linearRawDesc": "Corrige les dominantes de couleur ou une teinte rose dans certains fichiers DNG.",
         "title": "Prétraitement de l'image",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2752,6 +2772,7 @@
       "importFailed": "Échec de l'importation des LUT",
       "intensity": "Intensité",
       "label": "LUT",
+      "cameraLut": "Convertit les images log. À choisir dans « Log caméra ».",
       "removeLut": "Supprimer la LUT",
       "select": "Sélectionner",
       "selectLutFile": "Sélectionner un fichier LUT",
@@ -2806,11 +2827,9 @@
   "video": {
     "captions": {
       "add": "Ajouter",
-      "backdrop": "Fond",
       "bold": "Gras",
       "color": "Couleur",
       "delete": "Supprimer le sous-titre",
-      "downloading": "Téléchargement du modèle… {{percent}} %",
       "editText": "Modifier le texte",
       "empty": "Aucun sous-titre pour le moment.",
       "exportSrt": "Exporter en SRT",
@@ -2839,7 +2858,31 @@
       "replaceMessage_other": "Les {{count}} sous-titres existants seront remplacés.",
       "replace": "Remplacer",
       "append": "Ajouter",
-      "files": "Fichiers de sous-titres"
+      "splitAtPlayhead": "Scinder à la tête de lecture",
+      "mergeSelected": "Fusionner la sélection",
+      "deleteSelected": "Supprimer la sélection",
+      "selectAll": "Sélectionner tous les sous-titres",
+      "copyText": "Copier le texte",
+      "textCopied": "Texte des sous-titres copié.",
+      "copyFailed": "Impossible de copier le texte des sous-titres.",
+      "deleteAll": "Supprimer tous les sous-titres",
+      "deleteAllConfirm": "Tout supprimer",
+      "deleteAllMessage": "Tous les sous-titres seront supprimés.",
+      "speech": "Transcription vocale",
+      "lengthLabel": "Longueur",
+      "length": {
+        "lines": "Deux lignes",
+        "line": "Une ligne",
+        "short": "Court"
+      },
+      "removeFillers": "Supprimer les hésitations",
+      "removeFillersHint": "Retire les hésitations comme « euh » ou « hum ».",
+      "highlight": "Surligner le mot prononcé",
+      "highlightColor": "Couleur de surlignage",
+      "highlightBold": "Surlignage en gras",
+      "transcript": "Transcription",
+      "followClips": "Suivre les clips",
+      "stopFollowing": "Ne plus suivre les clips"
     },
     "clip": {
       "mute": "Couper le son",
@@ -2882,6 +2925,7 @@
       "exported_one": "{{count}} vidéo exportée",
       "exported_many": "{{count}} vidéos exportées",
       "exported_other": "{{count}} vidéos exportées",
+      "h264Limit": "Le H.264 est limité à {{size}} px, cet export est donc réduit. Choisissez HEVC pour la taille complète.",
       "hardwareEncoding": "Encodage GPU",
       "mixedNote_one": "{{count}} vidéo est exportée séparément.",
       "mixedNote_many": "{{count}} vidéos sont exportées séparément.",
@@ -3042,8 +3086,14 @@
       "detachAudio": "Détacher l'audio",
       "direction": "Direction",
       "directions": {
+        "bright": "Hautes lumières d'abord",
+        "clockwise": "Sens horaire",
+        "counterClockwise": "Sens antihoraire",
+        "dark": "Ombres d'abord",
         "down": "Bas",
+        "in": "Zoom avant",
         "left": "Gauche",
+        "out": "Zoom arrière",
         "right": "Droite",
         "up": "Haut"
       },
@@ -3134,6 +3184,8 @@
       "matteNoSource": "Rien sur la piste au-dessus.",
       "frameInterpolation": "Interpolation d'images",
       "cameraLogDetected": "{{name}} (détecté)",
+      "mixed": "Mixte",
+      "detachMuted": "Rétablissez le son du clip pour détacher son audio.",
       "cornerPin": "Épinglage des coins",
       "views": {
         "video": "Vidéo",
@@ -3146,7 +3198,14 @@
       "cornerRadius": "Rayon des coins",
       "captionCount_one": "{{count}} sous-titre sélectionné",
       "captionCount_many": "{{count}} sous-titres sélectionnés",
-      "captionCount_other": "{{count}} sous-titres sélectionnés"
+      "captionCount_other": "{{count}} sous-titres sélectionnés",
+      "codec": "Codec",
+      "textCase": {
+        "none": "Casse d’origine",
+        "upper": "Majuscules",
+        "lower": "Minuscules"
+      },
+      "backdropOpacity": "Opacité du fond"
     },
     "jobs": {
       "cancel": "Annuler",
@@ -3214,7 +3273,6 @@
       "aiFollowing": "Suit chaque image.",
       "lost": "Objet perdu. Essayez une zone plus détaillée.",
       "noShape": "Dessinez d'abord un masque de forme ou de pinceau.",
-      "title": "Suivi de masque",
       "aiFollowPartial": "Suit une partie du clip.",
       "mask": "Masque",
       "custom": "Personnalisé",
@@ -3253,6 +3311,7 @@
       "search": "Rechercher",
       "insertAtPlayhead": "Insérer à la tête de lecture",
       "overwriteAtPlayhead": "Écraser à la tête de lecture",
+      "revealInTimeline": "Afficher dans la timeline",
       "all": "Tous",
       "unused": "Non utilisés",
       "used": "Utilisé dans la timeline",
@@ -3340,6 +3399,7 @@
       "name_other": "Séquence imbriquée {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Afficher dans les médias du projet",
       "addTitle": "Ajouter un titre",
       "adjustmentLayer": "Calque de réglage",
       "clearRange": "Effacer les points d'entrée et de sortie",
@@ -3406,11 +3466,14 @@
       "dragIn": "Faites glisser pour déplacer le point d'entrée",
       "dragOut": "Faites glisser pour déplacer le point de sortie",
       "collapse": "Réduire la timeline",
-      "expand": "Développer la timeline"
+      "expand": "Développer la timeline",
+      "portraitLayout": "Disposition portrait"
     },
     "titles": {
       "presets": {
+        "bigBold": "Gros et gras",
         "lowerThird": "Tiers inférieur",
+        "minimal": "Minimaliste",
         "title": "Titre"
       },
       "text": "Texte"
@@ -3427,8 +3490,12 @@
       "probeFailed_other": "Impossible de lire {{count}} fichiers.",
       "aiMasksFailed": "Impossible de mettre à jour les masques IA.",
       "reframeFailed": "Impossible de recadrer le clip.",
-      "frameFailed": "Impossible d'afficher cette image.",
-      "needsGpuRenderer": "Le montage vidéo nécessite le rendu GPU."
+      "frameFailed": "Impossible d'afficher cette image."
+    },
+    "gpuRenderer": {
+      "title": "Montage vidéo indisponible",
+      "message": "Le montage vidéo nécessite {{setting}}. Activez-le dans {{settings}} › {{category}}, puis relancez RapidRAW.",
+      "openSettings": "Ouvrir les paramètres"
     },
     "tracking": {
       "backward": "Arrière",
@@ -3464,21 +3531,26 @@
         "fillTip": "Couvre la surface et recadre ce qui dépasse",
         "fitTip": "Affiche le calque entier dans la surface",
         "stretchTip": "Étire le calque jusqu'aux coins de la surface"
-      }
+      },
+      "area": "Zone",
+      "motion": "Mouvement",
+      "direction": "Direction"
     },
     "transitions": {
       "blur": "Flou",
       "dipToBlack": "Fondu au noir",
-      "dipToWhite": "Fondu au blanc",
       "dissolve": "Fondu enchaîné",
-      "iris": "Iris",
+      "flash": "Flash",
+      "glitch": "Glitch",
+      "lumaFade": "Fondu luma",
       "none": "Aucune",
       "push": "Poussée",
+      "shake": "Secousse",
       "slide": "Glissement",
       "spin": "Rotation",
-      "whip": "Panoramique filé",
       "wipe": "Volet",
       "zoom": "Zoom",
+      "zoomBlur": "Flou de zoom",
       "fade": "Fondu",
       "pop": "Pop",
       "typewriter": "Machine à écrire",
@@ -3549,7 +3621,8 @@
       "noRecent": "Aucun projet récent",
       "removeFromRecent": "Retirer des projets récents",
       "more": "Plus…",
-      "saveAs": "Enregistrer le projet sous"
+      "saveAs": "Enregistrer le projet sous",
+      "fpsMismatch": "Ce clip est à {{clip}} ips, le projet à {{project}} ips."
     },
     "proxies": {
       "title": "Proxys",
@@ -3584,7 +3657,7 @@
         "custom": "Personnalisée"
       },
       "keyColor": "Couleur d'incrustation",
-      "pickColor": "Prélever à l'écran",
+      "pickColor": "Prélever dans l'image",
       "tolerance": "Tolérance",
       "softness": "Douceur",
       "spill": "Débordement"
@@ -3662,6 +3735,17 @@
       "settings": "Paramètres du projet",
       "tracks": "Modifier les pistes",
       "project": "Modifier le projet"
+    },
+    "thumbnail": {
+      "title": "Miniature",
+      "source": "Source",
+      "firstClip": "Premier clip",
+      "frame": "Image capturée",
+      "fromFrame": "Utiliser l’image comme miniature",
+      "chooseImage": "Choisir une image…",
+      "reset": "Réinitialiser la miniature",
+      "failed": "Impossible de définir la miniature.",
+      "imageFiles": "Images"
     }
   }
 }

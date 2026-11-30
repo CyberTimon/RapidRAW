@@ -244,6 +244,7 @@
       "roundness": "Kulatost",
       "size": "Velikost",
       "spatial": "Prostorové",
+      "needsFootage": "Vrstvy úprav nemají hloubku. Přidejte to raději k videu pod nimi.",
       "vignette": "Viněta",
       "motionBlurShutter": "Úhel závěrky",
       "analyzingClip": "Analýza klipu",
@@ -425,6 +426,7 @@
       "denoise_many": "Odšumit",
       "denoise_other": "Odšumit",
       "duplicateImage": "Duplikovat snímek",
+      "duplicateProject": "Duplikovat projekt",
       "enable": "Zapnout",
       "exportImage_one": "Exportovat snímek",
       "exportImage_few": "Exportovat {{count}} snímky",
@@ -1414,12 +1416,9 @@
       "addTagPlaceholder": "Přidat značku...",
       "altCullingPreviewHighRes": "Náhled třídění ve vysokém rozlišení",
       "altThumbnailLoading": "Načítání miniatury",
-      "aperture": "Clona",
       "cameraSettings": "Nastavení fotoaparátu",
       "colorLabel": "Barevný štítek",
       "dimensions": "Rozměry",
-      "focalLength": "Ohnisková vzdálenost",
-      "iso": "ISO",
       "metadata": "Metadata",
       "noMetadataAvailable": "Nejsou k dispozici žádná metadata",
       "none": "Žádné",
@@ -1427,7 +1426,6 @@
       "rateAndLabel": "Hodnocení a štítek",
       "rating": "Hodnocení",
       "selectImagesToCompare": "Vyberte snímky k porovnání",
-      "shutterSpeed": "Rychlost závěrky",
       "syncZoomAndPan": "Synchronizovat přiblížení a posun",
       "tags": "Tagy",
       "toggleFit": "Přepnout 1:1 / Přizpůsobit",
@@ -1580,10 +1578,6 @@
       "imagesCount_other": "{{count}} snímků",
       "immichPlaceholder": "Uloženo v Immichi — nestaženo",
       "rejected": "Odmítnuté",
-      "tooltipAperture": "Clona",
-      "tooltipFocalLength": "Ohnisková vzdálenost",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "Rychlost závěrky",
       "tooltipVirtualCopy": "Virtuální kopie"
     },
     "jobs": {
@@ -1618,6 +1612,13 @@
       "rate": "{{size}}/s",
       "remaining": "zbývá {{time}}",
       "cancelDownload": "Zrušit stahování"
+    },
+    "opened": {
+      "title": "Otevřené soubory",
+      "skipped_one": "{{count}} soubor nelze otevřít",
+      "skipped_few": "{{count}} soubory nelze otevřít",
+      "skipped_many": "{{count}} souboru nelze otevřít",
+      "skipped_other": "{{count}} souborů nelze otevřít"
     },
     "reject": {
       "deleteConfirm": "Smazat odmítnuté",
@@ -1827,36 +1828,65 @@
     },
     "culling": {
       "actionDelete": "Přesunout do koše",
-      "actionRateZero": "Nastavit hodnocení na 1 hvězdičku",
+      "actionRateOne": "Nastavit hodnocení na 1 hvězdičku",
       "actionReject": "Označit jako odmítnuté",
-      "applyButton_one": "Použít na {{count}} snímek",
       "applyButton_few": "Použít na {{count}} snímky",
       "applyButton_many": "Použít na {{count}} snímku",
+      "applyButton_one": "Použít na {{count}} snímek",
       "applyButton_other": "Použít na {{count}} snímků",
-      "bestImage": "Nejlepší snímek",
+      "bestImage": "Nejlepší",
+      "blurLevels": {
+        "high": "Označí i mírně měkké snímky",
+        "low": "Jen zjevně rozmazané snímky",
+        "medium": "Rozmazané a nezaostřené snímky"
+      },
       "blurryImagesTab": "Rozmazané snímky",
-      "blurThreshold": "Práh rozmazání",
-      "blurThresholdDesc": "Označí snímky se skóre ostrosti pod prahem",
       "cancel": "Zrušit",
       "close": "Zavřít",
+      "closedEyesTab": "Zavřené oči",
       "cullingFailed": "Třídění se nezdařilo",
       "cullingSuggestions": "Návrhy na vytřídění",
+      "detectClosedEyes": "Označit zavřené oči",
+      "detectClosedEyesDesc": "Najde snímky, na kterých někdo mrkl. Používá AI model obličejů, takže třídění trvá déle.",
       "done": "Hotovo",
-      "duplicatesHeader": "Duplikáty ({{count}})",
-      "duplicatesHeader_one": "Duplikát ({{count}})",
-      "duplicatesHeader_few": "Duplikáty ({{count}})",
-      "duplicatesHeader_many": "Duplikáty ({{count}})",
-      "duplicatesHeader_other": "Duplikáty ({{count}})",
+      "downloadingModel": "Stahování AI modelu obličejů…",
+      "eyesClosed": "Zavřené oči",
+      "failedNote_few": "{{count}} snímky nešlo analyzovat a byly přeskočeny.",
+      "failedNote_many": "{{count}} snímku nešlo analyzovat a byly přeskočeny.",
+      "failedNote_one": "{{count}} snímek nešlo analyzovat a byl přeskočen.",
+      "failedNote_other": "{{count}} snímků nešlo analyzovat a byly přeskočeny.",
       "filterBlurry": "Filtrujte rozmazané snímky",
-      "groupHeader": "Skupina {{index}}",
+      "filterBlurryDesc": "Najde snímky, na kterých nic není zaostřené.",
+      "groupHeader_few": "Skupina {{index}} · {{count}} snímky",
+      "groupHeader_many": "Skupina {{index}} · {{count}} snímku",
+      "groupHeader_one": "Skupina {{index}} · {{count}} snímek",
+      "groupHeader_other": "Skupina {{index}} · {{count}} snímků",
       "groupSimilar": "Seskupit podobné snímky",
-      "noIssuesDesc": "Všechny snímky se zdají být jedinečné a ostré.",
+      "groupSimilarDesc": "Seskupí sekvence a opakované záběry stejného okamžiku a vybere ten nejlepší.",
+      "noIssuesDesc": "Není co uklízet: žádné duplikáty, rozmazané snímky ani zavřené oči.",
       "noIssuesFound": "Nebyly nalezeny žádné problémy!",
+      "progressCount": "{{current}} z {{total}}",
+      "protected": "Hodnocené nebo vybrané",
+      "protectedNote": "Vybrané snímky a snímky hodnocené 2 a více hvězdičkami nejsou nikdy navrženy k odstranění.",
       "score": "Skóre: {{score}}",
+      "selectionHint": "Ztlumené snímky budou odstraněny. Kliknutím na snímek jej ponecháte nebo odstraníte.",
+      "sensitivity": {
+        "high": "Vysoká",
+        "low": "Nízká",
+        "medium": "Střední"
+      },
       "sharpness": "Ostrost: {{sharpness}}",
       "similarGroupsTab": "Skupiny podobných snímků",
-      "similarityThreshold": "Práh podobnosti",
-      "similarityThresholdDesc": "Nízký práh seskupí jen přesné duplikáty, vysoký i téměř shodné snímky",
+      "similarityLevels": {
+        "high": "Seskupí i záběry s malou změnou kompozice",
+        "low": "Jen téměř shodné záběry",
+        "medium": "Záběry stejného okamžiku"
+      },
+      "stage": {
+        "analyzing": "Analýza snímků…",
+        "grouping": "Seskupování podobných snímků…",
+        "preparing": "Příprava detekce obličejů…"
+      },
       "startCulling": "Spustit třídění",
       "starting": "Spouštění...",
       "title": "Třídění snímků"
@@ -2592,14 +2622,6 @@
         "highlightRecoveryDesc": "Řídí, kolik detailů se obnoví z přepálených světel v souborech RAW. Vyšší hodnoty obnoví více detailů, ale mohou způsobit fialové artefakty.",
         "hotPixels": "Odstranění horkých pixelů",
         "hotPixelsDesc": "Opraví horké, zaseknuté a mrtvé pixely snímače v souborech RAW. Nahrazují se jen osamocené pixely, takže hvězdy zůstanou.",
-        "linearOptions": {
-          "auto": "Auto",
-          "gamma": "Aplikujte gamma",
-          "gamma_skip_calib": "Použít Gamma & přeskočit kalibraci",
-          "skip_calib": "Přeskočit kalibraci"
-        },
-        "linearRaw": "Lineární zpracování RAW",
-        "linearRawDesc": "Opravuje barevné nádechy nebo růžový odstín v některých souborech DNG.",
         "title": "Předzpracování obrazu",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2824,6 +2846,7 @@
       "importFailed": "Import LUT se nezdařil",
       "intensity": "Intenzita",
       "label": "LUT",
+      "cameraLut": "Převádí záznam v logu. Vyberte ji v sekci „Log kamery“.",
       "removeLut": "Odebrat LUT",
       "select": "Vybrat",
       "selectLutFile": "Vyberte soubor LUT",
@@ -2878,11 +2901,9 @@
   "video": {
     "captions": {
       "add": "Přidat",
-      "backdrop": "Podklad",
       "bold": "Tučné",
       "color": "Barva",
       "delete": "Smazat titulek",
-      "downloading": "Stahování modelu… {{percent}} %",
       "editText": "Upravit text",
       "empty": "Zatím žádné titulky.",
       "exportSrt": "Exportovat SRT",
@@ -2912,7 +2933,31 @@
       "replaceMessage_other": "{{count}} stávajících titulků bude nahrazeno.",
       "replace": "Nahradit",
       "append": "Připojit",
-      "files": "Soubory titulků"
+      "splitAtPlayhead": "Rozdělit na pozici přehrávání",
+      "mergeSelected": "Sloučit vybrané",
+      "deleteSelected": "Smazat vybrané",
+      "selectAll": "Vybrat všechny titulky",
+      "copyText": "Kopírovat text",
+      "textCopied": "Text titulků zkopírován.",
+      "copyFailed": "Text titulků se nepodařilo zkopírovat.",
+      "deleteAll": "Smazat všechny titulky",
+      "deleteAllConfirm": "Smazat vše",
+      "deleteAllMessage": "Všechny titulky budou smazány.",
+      "speech": "Řeč na text",
+      "lengthLabel": "Délka",
+      "length": {
+        "lines": "Dva řádky",
+        "line": "Jeden řádek",
+        "short": "Krátké"
+      },
+      "removeFillers": "Odstranit vycpávková slova",
+      "removeFillersHint": "Vynechá zaváhání jako „ehm“ nebo „eee“.",
+      "highlight": "Zvýraznit vyslovené slovo",
+      "highlightColor": "Barva zvýraznění",
+      "highlightBold": "Tučné zvýraznění",
+      "transcript": "Přepis",
+      "followClips": "Sledovat klipy",
+      "stopFollowing": "Přestat sledovat klipy"
     },
     "clip": {
       "mute": "Ztlumit",
@@ -2956,6 +3001,7 @@
       "exported_few": "{{count}} videa exportována",
       "exported_many": "{{count}} videa exportováno",
       "exported_other": "{{count}} videí exportováno",
+      "h264Limit": "H.264 zvládne nejvýše {{size}} px, proto se tento export zmenší. Pro plnou velikost zvolte HEVC.",
       "hardwareEncoding": "Kódování na GPU",
       "mixedNote_one": "{{count}} video se exportuje samostatně.",
       "mixedNote_few": "{{count}} videa se exportují samostatně.",
@@ -3120,8 +3166,14 @@
       "detachAudio": "Oddělit zvuk",
       "direction": "Směr",
       "directions": {
+        "bright": "Nejdřív světla",
+        "clockwise": "Po směru hodinových ručiček",
+        "counterClockwise": "Proti směru hodinových ručiček",
+        "dark": "Nejdřív stíny",
         "down": "Dolů",
+        "in": "Přiblížit",
         "left": "Doleva",
+        "out": "Oddálit",
         "right": "Doprava",
         "up": "Nahoru"
       },
@@ -3214,6 +3266,8 @@
       "matteNoSource": "Na stopě nad ním nic není.",
       "frameInterpolation": "Interpolace snímků",
       "cameraLogDetected": "{{name}} (rozpoznáno)",
+      "mixed": "Různé",
+      "detachMuted": "Pro oddělení zvuku nejprve zrušte ztlumení klipu.",
       "cornerPin": "Připnutí rohů",
       "views": {
         "video": "Video",
@@ -3227,7 +3281,14 @@
       "captionCount_one": "Vybrán {{count}} titulek",
       "captionCount_few": "Vybrány {{count}} titulky",
       "captionCount_many": "Vybráno {{count}} titulku",
-      "captionCount_other": "Vybráno {{count}} titulků"
+      "captionCount_other": "Vybráno {{count}} titulků",
+      "codec": "Kodek",
+      "textCase": {
+        "none": "Původní",
+        "upper": "Velká písmena",
+        "lower": "Malá písmena"
+      },
+      "backdropOpacity": "Neprůhlednost podkladu"
     },
     "jobs": {
       "cancel": "Zrušit",
@@ -3295,7 +3356,6 @@
       "aiFollowing": "Sleduje každý snímek.",
       "lost": "Objekt ztracen. Zkuste oblast s více detaily.",
       "noShape": "Nejprve nakreslete tvarovou masku nebo masku štětcem.",
-      "title": "Sledovat masku",
       "aiFollowPartial": "Sleduje část klipu.",
       "mask": "Maska",
       "custom": "Vlastní",
@@ -3334,6 +3394,7 @@
       "search": "Hledat",
       "insertAtPlayhead": "Vložit u přehrávací hlavy",
       "overwriteAtPlayhead": "Přepsat u přehrávací hlavy",
+      "revealInTimeline": "Zobrazit na časové ose",
       "all": "Vše",
       "unused": "Nepoužité",
       "used": "Použito na časové ose",
@@ -3423,6 +3484,7 @@
       "name_other": "Vnořená sekvence {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Zobrazit v médiích projektu",
       "addTitle": "Přidat text",
       "adjustmentLayer": "Vrstva úprav",
       "clearRange": "Vymazat vstupní a výstupní bod",
@@ -3489,11 +3551,14 @@
       "dragIn": "Tažením posunete vstupní bod",
       "dragOut": "Tažením posunete výstupní bod",
       "collapse": "Sbalit časovou osu",
-      "expand": "Rozbalit časovou osu"
+      "expand": "Rozbalit časovou osu",
+      "portraitLayout": "Rozvržení na výšku"
     },
     "titles": {
       "presets": {
+        "bigBold": "Velké tučné",
         "lowerThird": "Spodní třetina",
+        "minimal": "Minimální",
         "title": "Nadpis"
       },
       "text": "Text"
@@ -3511,8 +3576,12 @@
       "probeFailed_other": "{{count}} souborů nelze načíst.",
       "aiMasksFailed": "AI masky se nepodařilo aktualizovat.",
       "reframeFailed": "Klip se nepodařilo přerámovat.",
-      "frameFailed": "Tento snímek nelze zobrazit.",
-      "needsGpuRenderer": "Střih videa vyžaduje vykreslování na GPU."
+      "frameFailed": "Tento snímek nelze zobrazit."
+    },
+    "gpuRenderer": {
+      "title": "Úpravy videa nejsou k dispozici",
+      "message": "Úpravy videa vyžadují {{setting}}. Zapněte je v {{settings}} › {{category}} a restartujte RapidRAW.",
+      "openSettings": "Otevřít nastavení"
     },
     "tracking": {
       "backward": "Zpět",
@@ -3548,21 +3617,26 @@
         "fillTip": "Pokryje plochu a ořízne přesah",
         "fitTip": "Zobrazí celou vrstvu uvnitř plochy",
         "stretchTip": "Roztáhne vrstvu do rohů plochy"
-      }
+      },
+      "area": "Oblast",
+      "motion": "Pohyb",
+      "direction": "Směr"
     },
     "transitions": {
       "blur": "Rozmazání",
       "dipToBlack": "Přes černou",
-      "dipToWhite": "Přes bílou",
       "dissolve": "Prolnutí",
-      "iris": "Clona",
+      "flash": "Záblesk",
+      "glitch": "Glitch",
+      "lumaFade": "Jasové prolínání",
       "none": "Žádný",
       "push": "Vytlačení",
+      "shake": "Otřes",
       "slide": "Posun",
       "spin": "Otočení",
-      "whip": "Rychlý švenk",
       "wipe": "Stírání",
       "zoom": "Přiblížení",
+      "zoomBlur": "Rozmazání zoomem",
       "fade": "Prolínání",
       "pop": "Vyskočení",
       "typewriter": "Psací stroj",
@@ -3634,7 +3708,8 @@
       "noRecent": "Žádné nedávné projekty",
       "removeFromRecent": "Odebrat z nedávných",
       "more": "Další…",
-      "saveAs": "Uložit projekt jako"
+      "saveAs": "Uložit projekt jako",
+      "fpsMismatch": "Tento klip má {{clip}} fps, projekt {{project}} fps."
     },
     "proxies": {
       "title": "Proxy",
@@ -3671,7 +3746,7 @@
         "custom": "Vlastní"
       },
       "keyColor": "Barva klíče",
-      "pickColor": "Vybrat z obrazovky",
+      "pickColor": "Vybrat z obrázku",
       "tolerance": "Tolerance",
       "softness": "Měkkost",
       "spill": "Přesah"
@@ -3756,6 +3831,17 @@
       "settings": "Nastavení projektu",
       "tracks": "Upravit stopy",
       "project": "Upravit projekt"
+    },
+    "thumbnail": {
+      "title": "Miniatura",
+      "source": "Zdroj",
+      "firstClip": "První klip",
+      "frame": "Zachycený snímek",
+      "fromFrame": "Použít snímek jako miniaturu",
+      "chooseImage": "Vybrat obrázek…",
+      "reset": "Obnovit miniaturu",
+      "failed": "Miniaturu se nepodařilo nastavit.",
+      "imageFiles": "Obrázky"
     }
   }
 }

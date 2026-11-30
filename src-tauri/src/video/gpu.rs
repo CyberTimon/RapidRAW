@@ -14,6 +14,7 @@ use crate::render::gpu::compute::{self, Bind, Grid, Group, IMAGE_FORMAT, Out, Sl
 use crate::render::gpu::context::GpuContext;
 use crate::render::gpu::processor::read_texture_rows;
 use crate::render::hdr::REFERENCE_WHITE_NITS;
+use crate::video::camera_log::CameraInput;
 use crate::video::ffmpeg::VideoColor;
 
 const BUFFER_ALIGNMENT: usize = 16;
@@ -76,8 +77,9 @@ fn frame_params(color: &VideoColor, size: (u32, u32)) -> FrameParams {
     let luma_samples = size.0 * size.1;
     let (kr, kb) = luma_weights(color.matrix);
     let kg = 1.0 - kr - kb;
-    let matrix = match color.log {
-        Some(log) => log.to_working(),
+    let matrix = match &color.camera {
+        Some(CameraInput::Log(log)) => log.to_working(),
+        Some(CameraInput::Lut(_)) => primaries_to_working(zenavif::ColorPrimaries::BT709),
         None => primaries_to_working(color.primaries.unwrap_or(zenavif::ColorPrimaries::BT709)),
     };
     let sited = |subsampled: u32, sited: bool| if subsampled == 1 && sited { 0.25 } else { 0.0 };
@@ -87,7 +89,7 @@ fn frame_params(color: &VideoColor, size: (u32, u32)) -> FrameParams {
         luma_samples + chroma_w * chroma_h
     };
     FrameParams {
-        grid: Grid::new(size),
+        grid: Grid::new(color.orientation.coded(size)),
         planes: [0, luma_samples, second_chroma, layout.sample_bytes() as u32],
         chroma: [
             chroma_w,
@@ -96,15 +98,16 @@ fn frame_params(color: &VideoColor, size: (u32, u32)) -> FrameParams {
             layout.chroma_shift.1,
         ],
         mode: [
-            match (color.log, color.transfer) {
-                (Some(_), _) => 3,
+            match (&color.camera, color.transfer) {
+                (Some(CameraInput::Log(_)), _) => 3,
+                (Some(CameraInput::Lut(_)), _) => 4,
                 (None, None) => 0,
                 (None, Some(HdrTransfer::Pq)) => 1,
                 (None, Some(HdrTransfer::Hlg)) => 2,
             },
             if layout.interleaved { 2 } else { 1 },
             layout.sample_shift(),
-            0,
+            color.orientation.code(),
         ],
         siting: [
             sited(layout.chroma_shift.0, color.chroma_left),
@@ -121,9 +124,10 @@ fn frame_params(color: &VideoColor, size: (u32, u32)) -> FrameParams {
         ],
         to_working: matrix_rows(matrix),
         hdr: HDR_CONSTANTS,
-        log: color.log.map_or([[0.0; 4]; 3], |log| {
-            log.uniforms(layout.bits, color.full_range)
-        }),
+        log: match &color.camera {
+            Some(CameraInput::Log(log)) => log.uniforms(layout.bits, color.full_range),
+            _ => [[0.0; 4]; 3],
+        },
     }
 }
 
@@ -159,7 +163,7 @@ pub fn planes_to_rgb(color: &VideoColor, size: (u32, u32), raw: &[u8]) -> Vec<f3
     };
     let [black, luma_scale, mid, chroma_scale] = params.levels;
     let [cr_red, cb_green, cr_green, cb_blue] = params.coeffs;
-    let clamps = color.log.is_none();
+    let clamps = !matches!(color.camera, Some(CameraInput::Log(_)));
     let width = size.0 as usize;
     let mut rgb = vec![0.0f32; width * size.1 as usize * 3];
     rgb.par_chunks_exact_mut(width.max(1) * 3)
@@ -346,7 +350,7 @@ pub fn convert(
             true
         })
         .ok_or("Could not upload a video frame")?;
-    convert_planes(context, color, size, size, buffer)
+    convert_planes(context, color, color.orientation.coded(size), size, buffer)
 }
 
 pub fn convert_planes(
@@ -357,21 +361,27 @@ pub fn convert_planes(
     buffer: &wgpu::Buffer,
 ) -> Result<Slot, String> {
     let params = frame_params(color, planes);
+    let oriented = color.orientation.coded(planes);
     compute::encode(context, |enc| {
-        let decoded = enc.texture("Video Frame", planes, IMAGE_FORMAT);
+        let lut = match &color.camera {
+            Some(CameraInput::Lut(lut)) => Some(enc.lut(lut)),
+            _ => None,
+        };
+        let decoded = enc.texture("Video Frame", oriented, IMAGE_FORMAT);
         enc.run(
             Group::Video,
             "vd_to_working",
             &params,
-            planes,
+            oriented,
             &[],
             Out::F16(&decoded.view),
             Bind {
                 data: Some(buffer),
+                lut: lut.as_ref(),
                 ..Default::default()
             },
         );
-        if planes == size {
+        if oriented == size {
             return decoded.detach();
         }
         let output = enc.texture("Video Frame", size, IMAGE_FORMAT);

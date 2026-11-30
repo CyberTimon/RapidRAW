@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEv
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { Camera, Clapperboard, Repeat, Volume2, VolumeX } from 'lucide-react';
+import { Clapperboard, Repeat, Volume2, VolumeX } from 'lucide-react';
 import Text from '../ui/Text';
 import { TextColors, TextVariants } from '../../types/typography';
 import { ClipSettings, FrameRate, Ticks } from '../../types/video';
@@ -10,7 +10,6 @@ import { useEditorStore } from '../../store/useEditorStore';
 import { useProcessStore } from '../../store/useProcessStore';
 import { createVideoProject, setPlayhead, useVideoStore } from '../../store/useVideoStore';
 import { holdSeekResume, toggleLoop } from '../../store/videoPlayback';
-import { exportVideoFrame } from '../../store/videoExport';
 import { TrimEdge, resetTrim, setTrim, toggleClipMute } from '../../store/videoClip';
 import { clipSettingsOf, sequenceDuration, trimRange } from '../../utils/video/model';
 import { formatTimecode, frameTicks, snapTicks } from '../../utils/video/time';
@@ -18,6 +17,9 @@ import { useMediaImage } from './timeline/media';
 import StripCanvas, { filmTiles } from './timeline/StripCanvas';
 import Timecode, { PlayheadState, PlayheadTimecode, usePlayheadEffect } from './timeline/Timecode';
 import PlayButton from './PlayButton';
+import { PlaybackMenuButton } from './timeline/PlaybackControls';
+import { useProxyStateMap } from '../../store/videoProxies';
+import { useLibraryStore } from '../../store/useLibraryStore';
 import { useShortcut, useShortcuts } from '../../hooks/useShortcuts';
 
 const HANDLE_WIDTH = 10;
@@ -263,6 +265,10 @@ export default function ClipBar({ compact = false }: { compact?: boolean }) {
   const info = useVideoStore((state) => (path ? state.media[path] : undefined));
   const video = useEditorStore((state) => (state.selectedImage?.path === path ? state.adjustments.video : undefined));
   const loop = useVideoStore((state) => state.loop);
+  const proxies = useProxyStateMap();
+  const onlyClipSelected = useLibraryStore(
+    (state) => state.multiSelectedPaths.length === 1 && state.multiSelectedPaths[0] === path,
+  );
   const settings = useMemo(() => clipSettingsOf(video), [video]);
 
   if (!path || !project) return null;
@@ -290,13 +296,7 @@ export default function ClipBar({ compact = false }: { compact?: boolean }) {
       </Text>
       <ClipTrack path={path} duration={duration} fps={fps} settings={settings} />
       <div className="flex items-center shrink-0">
-        <BarButton
-          icon={Camera}
-          label={t('video.frame.export')}
-          onClick={() => void exportVideoFrame()}
-          disabled={!ready}
-          shortcut="video_export_frame"
-        />
+        <PlaybackMenuButton proxies={!!path && proxies[path]?.state === 'ready'} />
         {info?.hasAudio && (
           <BarButton
             icon={settings.muted ? VolumeX : Volume2}
@@ -319,6 +319,7 @@ export default function ClipBar({ compact = false }: { compact?: boolean }) {
           icon={Clapperboard}
           label={t('video.clipBar.newProject')}
           onClick={() => void createVideoProject([path])}
+          shortcut={onlyClipSelected ? 'new_video_project' : null}
           disabled={!ready}
         />
       </div>

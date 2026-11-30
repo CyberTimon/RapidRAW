@@ -120,7 +120,9 @@ const fetchPreview = (
   frame: ShownFrame | null,
 ) => {
   const source = mapKey ? `${mapKey}|${mapValue}` : `data|${fingerprint(mapValue)}`;
-  const shown = frame ? `${frame.path}@${frame.time}|${JSON.stringify(frame.log)}|${frame.deflicker}` : '';
+  const shown = frame
+    ? `${frame.path}@${frame.time}|${JSON.stringify(frame.log)}|${JSON.stringify(frame.lut)}|${frame.deflicker}`
+    : '';
   const key = `${source}|${signature}|${shown}`;
   const cached = previewCache.get(key);
   if (cached) {
@@ -163,7 +165,7 @@ const useDepthPreview = (mapKey: DepthMapKey | undefined, mapData: string | unde
     }
     const frame =
       video && video.time !== null
-        ? { path: video.path, time: video.time, log: video.log, deflicker: video.deflicker }
+        ? { path: video.path, time: video.time, log: video.log, lut: video.lut, deflicker: video.deflicker }
         : null;
     if (video && !frame) return;
     let cancelled = false;
@@ -176,7 +178,7 @@ const useDepthPreview = (mapKey: DepthMapKey | undefined, mapData: string | unde
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [mapKey, mapValue, signature, video?.path, video?.time, video?.log, video?.deflicker]);
+  }, [mapKey, mapValue, signature, video?.path, video?.time, video?.log, video?.lut, video?.deflicker]);
 
   return preview;
 };

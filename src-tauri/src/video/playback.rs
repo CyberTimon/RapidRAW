@@ -1,6 +1,6 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
@@ -24,6 +24,7 @@ use crate::video::compose::{Packing, pack};
 use crate::video::engine::decode::PREEMPTED;
 use crate::video::engine::{FrameSettings, canvas_for};
 use crate::video::frames::wide_samples;
+use crate::video::geometry::FollowView;
 use crate::video::model::{Item, LookJson, VideoProject};
 use crate::video::revisions::Revision;
 use crate::video::{VideoState, blocking, crash_safe, reverse, scopes, timelapse};
@@ -42,6 +43,7 @@ const SETTLE_WINDOWS: u32 = 8;
 const MIN_PLAYBACK_SIDE: u32 = 640;
 
 static PLAYBACK_LEVELS: LazyLock<Mutex<HashMap<String, i32>>> = LazyLock::new(Default::default);
+static SETTLED_SIDE: AtomicU32 = AtomicU32::new(0);
 const CRASHED: &str = "Video playback crashed";
 const MAP_WAITS: usize = 1;
 const SEQ_HEADER: &str = "playback-seq";
@@ -49,7 +51,7 @@ const CHANNEL_HEADER: &str = "playback-channel";
 const REVISION_HEADER: &str = "playback-revision";
 const MISSING_REVISION: &str = "Missing project revision";
 const FRAME_JPEG_QUALITY: u8 = 95;
-const NEEDS_GPU_RENDERER: &str = "Video editing needs the GPU renderer";
+const NEEDS_GPU_RENDERER: &str = "Video editing needs WGPU Direct Rendering";
 
 #[derive(Default)]
 struct Updates {
@@ -109,6 +111,7 @@ impl Updates {
 struct Live {
     updates: Mutex<Updates>,
     started: Condvar,
+    shown: Mutex<Option<i64>>,
 }
 
 pub struct Playback {
@@ -131,6 +134,8 @@ pub struct ViewRequest {
     scope_path: Option<String>,
     #[serde(default)]
     adaptive: bool,
+    #[serde(default)]
+    transparent: bool,
 }
 
 #[derive(Default)]
@@ -166,17 +171,15 @@ impl PlaybackSize {
         let (width, height) = canvas_for(project, view.target_resolution);
         let requested = width.max(height);
         let key = format!("{}@{}x{}", view.content_path, width, height);
-        let level = PLAYBACK_LEVELS
+        let stored = PLAYBACK_LEVELS
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .get(&key)
-            .copied()
-            .filter(|_| view.adaptive)
-            .unwrap_or(0);
-        Self {
+            .copied();
+        let mut size = Self {
             key,
             requested,
-            level,
+            level: 0,
             adaptive: view.adaptive,
             budget: 1.0 / project.fps(),
             window: DropWindow {
@@ -186,7 +189,30 @@ impl PlaybackSize {
             clean: 0,
             patience: 1,
             probation: 0,
+        };
+        if size.adaptive {
+            size.level = stored.unwrap_or_else(|| match SETTLED_SIDE.load(Ordering::Relaxed) {
+                0 => 0,
+                side => size.level_within(side),
+            });
         }
+        size
+    }
+
+    fn level_within(&self, side: u32) -> i32 {
+        (0..)
+            .find(|level| self.side_at(*level) <= side.max(MIN_PLAYBACK_SIDE))
+            .unwrap_or(0)
+    }
+
+    fn fitting(&self, busy: f64) -> i32 {
+        let side = self.side() as f64;
+        (self.level + 1..)
+            .find(|level| {
+                busy * (self.side_at(*level) as f64 / side).powi(2) < self.budget
+                    || self.side_at(*level) <= MIN_PLAYBACK_SIDE
+            })
+            .unwrap_or(self.level + 1)
     }
 
     fn side_at(&self, level: i32) -> u32 {
@@ -250,7 +276,7 @@ impl PlaybackSize {
             if std::mem::take(&mut self.probation) > 0 {
                 self.patience = (self.patience * 2).min(MAX_RAISE_WINDOWS);
             }
-            self.level += 1;
+            self.level = typical.map_or(self.level + 1, |busy| self.fitting(busy));
         } else {
             if self.probation > 0 {
                 self.probation -= 1;
@@ -278,6 +304,7 @@ impl PlaybackSize {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .insert(self.key.clone(), self.level);
+        SETTLED_SIDE.store(self.side(), Ordering::Relaxed);
         true
     }
 }
@@ -393,6 +420,8 @@ pub struct FrameRequest {
     revision: u64,
     time: f64,
     view: ViewRequest,
+    #[serde(default)]
+    below: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -416,6 +445,10 @@ enum PlaybackEvent<'a> {
     },
     Looped {
         time: f64,
+    },
+    Follows {
+        time: f64,
+        follows: &'a BTreeMap<String, FollowView>,
     },
     Ended {
         time: f64,
@@ -455,6 +488,7 @@ fn frame_settings(project: &VideoProject, view: &ViewRequest) -> FrameSettings {
         use_proxies: view.use_proxies,
         title_keys: view.title_keys.clone(),
         look_overrides: view.look_overrides.clone(),
+        transparent: view.transparent,
     }
 }
 
@@ -579,6 +613,7 @@ fn play(
         let mut segment = (frame, 0.0);
         let mut looped = false;
         let mut shown_item: Option<String> = None;
+        let mut shown_follows = String::new();
         let mut scoped: Option<Instant> = None;
         let mut in_flight: Option<wgpu::SubmissionIndex> = None;
         loop {
@@ -684,6 +719,15 @@ fn play(
             if engine.media_loads() != loads || looped || clock.is_none() || output_changed {
                 size.excuse(due);
             }
+            if let Some(clock) = clock {
+                let context = engine.context();
+                let submitted = context.queue.submit([]);
+                let remaining = (due - clock.elapsed().as_secs_f64()).max(0.0);
+                let _ = context.device.poll(wgpu::PollType::Wait {
+                    submission_index: Some(submitted),
+                    timeout: Some(Duration::from_secs_f64(remaining)),
+                });
+            }
             let waiting = Instant::now();
             if let Some(clock) = clock
                 && !wait_until(clock, due, &stop)
@@ -691,13 +735,21 @@ fn play(
                 return Ok(());
             }
             let idle = waiting.elapsed();
-            present(
-                &app_handle,
-                engine.context(),
-                &slot,
-                &timeline.view.content_path,
-                viewer_epoch,
-            );
+            let ticks = project.settings.fps.ticks_of(frame as i64);
+            {
+                let mut shown = live.shown.lock().unwrap_or_else(|e| e.into_inner());
+                if stop.load(Ordering::Relaxed) {
+                    return Ok(());
+                }
+                present(
+                    &app_handle,
+                    engine.context(),
+                    &slot,
+                    &timeline.view.content_path,
+                    viewer_epoch,
+                );
+                *shown = Some(ticks);
+            }
             let context = engine.context();
             let submitted = context.queue.submit([]);
             if let Some(previous) = in_flight.replace(submitted) {
@@ -722,7 +774,6 @@ fn play(
                 scoped = Some(Instant::now());
                 scopes::send(&app_handle, engine.context(), &slot, &settings, path, true);
             }
-            let ticks = project.settings.fps.ticks_of(frame as i64);
             if let Some(item) = editor_item_at(project, ticks)
                 && shown_item.as_deref() != Some(item)
             {
@@ -734,6 +785,16 @@ fn play(
                         time,
                     },
                 );
+            }
+            let follows = engine.follows();
+            let tracked = if follows.is_empty() {
+                String::new()
+            } else {
+                serde_json::to_string(follows).unwrap_or_default()
+            };
+            if tracked != shown_follows {
+                send_event(&channel, PlaybackEvent::Follows { time, follows });
+                shown_follows = tracked;
             }
             if size.adapted(due, Some(busy)) {
                 switch = Some(switch_at(
@@ -810,10 +871,11 @@ fn halt(playback: Playback) {
     playback.live.started.notify_all();
 }
 
-pub fn stop(video: &VideoState) {
-    if let Some(playback) = playback(video).take() {
-        halt(playback);
-    }
+pub fn stop(video: &VideoState) -> Option<i64> {
+    let playback = playback(video).take()?;
+    let live = Arc::clone(&playback.live);
+    halt(playback);
+    *live.shown.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 struct Starting<'a> {
@@ -895,6 +957,7 @@ pub fn video_play(
     let live = Arc::new(Live {
         updates: Mutex::new(Updates::new(seq)),
         started: Condvar::new(),
+        shown: Mutex::new(None),
     });
     {
         let mut current = playback(&video);
@@ -911,8 +974,8 @@ pub fn video_play(
 }
 
 #[tauri::command]
-pub fn video_stop(video: State<'_, VideoState>) {
-    stop(&video);
+pub fn video_stop(video: State<'_, VideoState>) -> Option<i64> {
+    stop(&video)
 }
 
 #[tauri::command]
@@ -1036,11 +1099,12 @@ fn render_still(
         settings.output_space = None;
         settings.headroom = None;
         settings.precision = RenderOutputPrecision::Float;
-        let slot = engine.render(
+        let slot = engine.render_below(
             project,
             project.frame_at(request.time),
             &settings,
             &video.titles,
+            request.below.as_deref(),
         )?;
         let missing = engine.take_missing_maps();
         match maps {

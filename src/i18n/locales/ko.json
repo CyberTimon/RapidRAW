@@ -244,6 +244,7 @@
       "roundness": "둥글기",
       "size": "크기",
       "spatial": "공간",
+      "needsFootage": "조정 레이어에는 깊이가 없습니다. 아래 동영상에 대신 추가하세요.",
       "vignette": "비네트",
       "motionBlurShutter": "셔터 각도",
       "analyzingClip": "클립 분석 중",
@@ -403,6 +404,7 @@
       "denoise_one": "노이즈 제거",
       "denoise_other": "노이즈 제거",
       "duplicateImage": "이미지 복제",
+      "duplicateProject": "프로젝트 복제",
       "enable": "사용",
       "exportImage_one": "이미지 내보내기",
       "exportImage_other": "이미지 {{count}}개 내보내기",
@@ -1312,12 +1314,9 @@
       "addTagPlaceholder": "태그 추가...",
       "altCullingPreviewHighRes": "고해상도 선별 미리보기",
       "altThumbnailLoading": "썸네일 로딩 중",
-      "aperture": "조리개",
       "cameraSettings": "카메라 설정",
       "colorLabel": "색상 라벨",
       "dimensions": "크기",
-      "focalLength": "초점 거리",
-      "iso": "ISO",
       "metadata": "메타데이터",
       "noMetadataAvailable": "메타데이터 없음",
       "none": "없음",
@@ -1325,7 +1324,6 @@
       "rateAndLabel": "평가 및 라벨",
       "rating": "평가",
       "selectImagesToCompare": "비교할 이미지 선택",
-      "shutterSpeed": "셔터 속도",
       "syncZoomAndPan": "줌 및 이동 동기화",
       "tags": "태그",
       "toggleFit": "1:1 / 맞춤 전환",
@@ -1474,10 +1472,6 @@
       "imagesCount_other": "이미지 {{count}}개",
       "immichPlaceholder": "Immich에 저장됨 — 다운로드되지 않음",
       "rejected": "거부됨",
-      "tooltipAperture": "조리개",
-      "tooltipFocalLength": "초점 거리",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "셔터 속도",
       "tooltipVirtualCopy": "가상 복사본"
     },
     "jobs": {
@@ -1508,6 +1502,11 @@
       "rate": "{{size}}/s",
       "remaining": "{{time}} 남음",
       "cancelDownload": "다운로드 취소"
+    },
+    "opened": {
+      "title": "열린 파일",
+      "skipped_one": "파일 {{count}}개를 열 수 없습니다",
+      "skipped_other": "파일 {{count}}개를 열 수 없습니다"
     },
     "reject": {
       "deleteConfirm": "거부된 항목 삭제",
@@ -1713,32 +1712,59 @@
     },
     "culling": {
       "actionDelete": "휴지통으로 이동",
-      "actionRateZero": "평점을 1점으로 설정",
+      "actionRateOne": "평점을 1점으로 설정",
       "actionReject": "거부됨으로 표시",
       "applyButton_one": "이미지 {{count}}개에 적용",
       "applyButton_other": "이미지 {{count}}개에 적용",
-      "bestImage": "최고의 이미지",
+      "bestImage": "베스트",
+      "blurLevels": {
+        "high": "살짝 흐릿한 사진도 표시",
+        "low": "확실히 흐릿한 사진만",
+        "medium": "흐릿하거나 초점이 빗나간 사진"
+      },
       "blurryImagesTab": "흐릿한 이미지",
-      "blurThreshold": "흐림 임계값",
-      "blurThresholdDesc": "선명도 점수가 임계값보다 낮은 이미지를 표시합니다",
       "cancel": "취소",
       "close": "닫기",
+      "closedEyesTab": "감은 눈",
       "cullingFailed": "선별 실패",
       "cullingSuggestions": "선별 제안",
+      "detectClosedEyes": "감은 눈 표시",
+      "detectClosedEyesDesc": "누군가 눈을 깜빡인 사진을 찾습니다. 얼굴 AI 모델을 사용하므로 선별 시간이 더 걸립니다.",
       "done": "완료",
-      "duplicatesHeader": "중복 ({{count}})",
-      "duplicatesHeader_one": "중복 ({{count}})",
-      "duplicatesHeader_other": "중복 ({{count}})",
+      "downloadingModel": "얼굴 AI 모델 다운로드 중…",
+      "eyesClosed": "눈 감음",
+      "failedNote_one": "사진 {{count}}장을 분석하지 못해 건너뛰었습니다.",
+      "failedNote_other": "사진 {{count}}장을 분석하지 못해 건너뛰었습니다.",
       "filterBlurry": "흐릿한 이미지 필터링",
-      "groupHeader": "그룹 {{index}}",
+      "filterBlurryDesc": "초점이 맞은 곳이 없는 사진을 찾습니다.",
+      "groupHeader_one": "그룹 {{index}} · 사진 {{count}}장",
+      "groupHeader_other": "그룹 {{index}} · 사진 {{count}}장",
       "groupSimilar": "유사한 이미지 그룹화",
-      "noIssuesDesc": "모든 이미지가 고유하고 선명한 것으로 보입니다.",
+      "groupSimilarDesc": "연사와 같은 순간의 반복 촬영을 묶고 가장 좋은 사진을 고릅니다.",
+      "noIssuesDesc": "정리할 것이 없습니다. 중복, 흐릿한 사진, 감은 눈이 없습니다.",
       "noIssuesFound": "문제를 찾을 수 없습니다!",
+      "progressCount": "{{current}} / {{total}}",
+      "protected": "평가됨 또는 선택됨",
+      "protectedNote": "선택한 사진과 별점 2개 이상인 사진은 삭제 대상으로 제안되지 않습니다.",
       "score": "점수: {{score}}",
+      "selectionHint": "흐리게 표시된 사진은 삭제됩니다. 사진을 클릭해 유지하거나 삭제하세요.",
+      "sensitivity": {
+        "high": "높음",
+        "low": "낮음",
+        "medium": "보통"
+      },
       "sharpness": "선명도: {{sharpness}}",
       "similarGroupsTab": "유사한 그룹",
-      "similarityThreshold": "유사도 임계값",
-      "similarityThresholdDesc": "임계값이 낮으면 완전 중복만, 높으면 유사 중복도 그룹화합니다",
+      "similarityLevels": {
+        "high": "구도가 조금 다른 사진도 묶기",
+        "low": "거의 동일한 사진만",
+        "medium": "같은 순간의 사진"
+      },
+      "stage": {
+        "analyzing": "사진 분석 중…",
+        "grouping": "비슷한 사진 묶는 중…",
+        "preparing": "얼굴 감지 준비 중…"
+      },
       "startCulling": "선별 시작",
       "starting": "시작 중...",
       "title": "이미지 선별"
@@ -2450,14 +2476,6 @@
         "highlightRecoveryDesc": "RAW 파일에서 클리핑된 하이라이트로부터 얼마나 많은 디테일을 복구할지 제어합니다. 값이 높을수록 더 많은 디테일을 복구하지만 보라색 아티팩트가 생길 수 있습니다.",
         "hotPixels": "핫 픽셀 제거",
         "hotPixelsDesc": "RAW 파일에서 센서의 핫 픽셀, 고정 픽셀, 데드 픽셀을 복구합니다. 고립된 픽셀만 교체하므로 별은 유지됩니다.",
-        "linearOptions": {
-          "auto": "자동",
-          "gamma": "감마 적용",
-          "gamma_skip_calib": "감마 적용 및 보정 건너뛰기",
-          "skip_calib": "보정 건너뛰기"
-        },
-        "linearRaw": "선형 RAW 처리",
-        "linearRawDesc": "일부 DNG 파일의 색상 변조나 분홍빛을 수정합니다.",
         "title": "이미지 전처리",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2680,6 +2698,7 @@
       "importFailed": "LUT 가져오기 실패",
       "intensity": "강도",
       "label": "LUT",
+      "cameraLut": "Log 영상을 변환합니다. \"카메라 Log\"에서 선택하세요.",
       "removeLut": "LUT 제거",
       "select": "선택",
       "selectLutFile": "LUT 파일 선택",
@@ -2734,11 +2753,9 @@
   "video": {
     "captions": {
       "add": "추가",
-      "backdrop": "배경 상자",
       "bold": "굵게",
       "color": "색상",
       "delete": "캡션 삭제",
-      "downloading": "모델 다운로드 중… {{percent}}%",
       "editText": "텍스트 편집",
       "empty": "아직 캡션이 없습니다.",
       "exportSrt": "SRT 내보내기",
@@ -2766,7 +2783,31 @@
       "replaceMessage_other": "기존 캡션 {{count}}개가 바뀝니다.",
       "replace": "바꾸기",
       "append": "추가",
-      "files": "자막 파일"
+      "splitAtPlayhead": "재생 헤드에서 분할",
+      "mergeSelected": "선택 항목 병합",
+      "deleteSelected": "선택 항목 삭제",
+      "selectAll": "모든 캡션 선택",
+      "copyText": "텍스트 복사",
+      "textCopied": "캡션 텍스트를 복사했습니다.",
+      "copyFailed": "캡션 텍스트를 복사할 수 없습니다.",
+      "deleteAll": "모든 캡션 삭제",
+      "deleteAllConfirm": "모두 삭제",
+      "deleteAllMessage": "모든 캡션이 삭제됩니다.",
+      "speech": "음성을 텍스트로",
+      "lengthLabel": "길이",
+      "length": {
+        "lines": "두 줄",
+        "line": "한 줄",
+        "short": "짧게"
+      },
+      "removeFillers": "필러 단어 제거",
+      "removeFillersHint": "“um”, “uh”, “äh” 같은 머뭇거림을 생략합니다.",
+      "highlight": "말하는 단어 강조",
+      "highlightColor": "강조 색상",
+      "highlightBold": "굵게 강조",
+      "transcript": "녹취록",
+      "followClips": "클립 따라가기",
+      "stopFollowing": "클립 따라가기 해제"
     },
     "clip": {
       "mute": "음소거",
@@ -2808,6 +2849,7 @@
       "exportVideos": "동영상 내보내기",
       "exported_one": "동영상 {{count}}개를 내보냈습니다",
       "exported_other": "동영상 {{count}}개를 내보냈습니다",
+      "h264Limit": "H.264는 최대 {{size}}px까지 지원하므로 이 내보내기는 축소됩니다. 원래 크기로 내보내려면 HEVC를 선택하세요.",
       "hardwareEncoding": "GPU 인코딩",
       "mixedNote_one": "동영상 {{count}}개는 따로 내보내집니다.",
       "mixedNote_other": "동영상 {{count}}개는 따로 내보내집니다.",
@@ -2964,8 +3006,14 @@
       "detachAudio": "오디오 분리",
       "direction": "방향",
       "directions": {
+        "bright": "밝은 영역부터",
+        "clockwise": "시계 방향",
+        "counterClockwise": "반시계 방향",
+        "dark": "어두운 영역부터",
         "down": "아래",
+        "in": "줌 인",
         "left": "왼쪽",
+        "out": "줌 아웃",
         "right": "오른쪽",
         "up": "위"
       },
@@ -3054,6 +3102,8 @@
       "matteNoSource": "위 트랙에 아무것도 없습니다.",
       "frameInterpolation": "프레임 보간",
       "cameraLogDetected": "{{name}} (감지됨)",
+      "mixed": "혼합",
+      "detachMuted": "오디오를 분리하려면 클립의 음소거를 해제하세요.",
       "cornerPin": "코너 핀",
       "views": {
         "video": "비디오",
@@ -3065,7 +3115,14 @@
       "end": "끝",
       "cornerRadius": "모서리 둥글기",
       "captionCount_one": "캡션 {{count}}개 선택됨",
-      "captionCount_other": "캡션 {{count}}개 선택됨"
+      "captionCount_other": "캡션 {{count}}개 선택됨",
+      "codec": "코덱",
+      "textCase": {
+        "none": "원래 대소문자",
+        "upper": "대문자",
+        "lower": "소문자"
+      },
+      "backdropOpacity": "배경 상자 불투명도"
     },
     "jobs": {
       "cancel": "취소",
@@ -3133,7 +3190,6 @@
       "aiFollowing": "모든 프레임을 추적합니다.",
       "lost": "대상을 놓쳤습니다. 디테일이 더 많은 영역을 시도해 보세요.",
       "noShape": "먼저 도형 또는 브러시 마스크를 그리세요.",
-      "title": "마스크 추적",
       "aiFollowPartial": "클립의 일부를 추적합니다.",
       "mask": "마스크",
       "custom": "사용자 지정",
@@ -3172,6 +3228,7 @@
       "search": "검색",
       "insertAtPlayhead": "재생 헤드 위치에 삽입",
       "overwriteAtPlayhead": "재생 헤드 위치에 덮어쓰기",
+      "revealInTimeline": "타임라인에서 표시",
       "all": "전체",
       "unused": "미사용",
       "used": "타임라인에서 사용 중",
@@ -3257,6 +3314,7 @@
       "name_other": "중첩 {{count}}"
     },
     "timeline": {
+      "revealInMedia": "프로젝트 미디어에서 표시",
       "addTitle": "타이틀 추가",
       "adjustmentLayer": "조정 레이어",
       "clearRange": "시작 및 끝 지점 지우기",
@@ -3323,11 +3381,14 @@
       "dragIn": "드래그하여 시작 지점 이동",
       "dragOut": "드래그하여 끝 지점 이동",
       "collapse": "타임라인 접기",
-      "expand": "타임라인 펼치기"
+      "expand": "타임라인 펼치기",
+      "portraitLayout": "세로 레이아웃"
     },
     "titles": {
       "presets": {
+        "bigBold": "크고 굵게",
         "lowerThird": "로어 서드",
+        "minimal": "미니멀",
         "title": "타이틀"
       },
       "text": "텍스트"
@@ -3343,8 +3404,12 @@
       "probeFailed_other": "파일 {{count}}개를 읽지 못했습니다.",
       "aiMasksFailed": "AI 마스크를 업데이트하지 못했습니다.",
       "reframeFailed": "클립을 리프레임하지 못했습니다.",
-      "frameFailed": "이 프레임을 표시하지 못했습니다.",
-      "needsGpuRenderer": "동영상 편집에는 GPU 렌더러가 필요합니다."
+      "frameFailed": "이 프레임을 표시하지 못했습니다."
+    },
+    "gpuRenderer": {
+      "title": "동영상 편집을 사용할 수 없음",
+      "message": "동영상 편집에는 {{setting}}이(가) 필요합니다. {{settings}} › {{category}}에서 켠 다음 RapidRAW를 다시 시작하세요.",
+      "openSettings": "설정 열기"
     },
     "tracking": {
       "backward": "뒤로",
@@ -3380,21 +3445,26 @@
         "fillTip": "평면을 덮고 넘치는 부분을 자릅니다",
         "fitTip": "레이어 전체를 평면 안에 표시합니다",
         "stretchTip": "레이어를 평면 모서리에 맞게 늘입니다"
-      }
+      },
+      "area": "영역",
+      "motion": "움직임",
+      "direction": "방향"
     },
     "transitions": {
       "blur": "흐림",
       "dipToBlack": "검정으로 물들이기",
-      "dipToWhite": "흰색으로 물들이기",
       "dissolve": "디졸브",
-      "iris": "아이리스",
+      "flash": "플래시",
+      "glitch": "글리치",
+      "lumaFade": "루마 페이드",
       "none": "없음",
       "push": "밀기",
+      "shake": "흔들림",
       "slide": "슬라이드",
       "spin": "회전",
-      "whip": "휩 팬",
       "wipe": "와이프",
       "zoom": "확대/축소",
+      "zoomBlur": "줌 블러",
       "fade": "페이드",
       "pop": "팝",
       "typewriter": "타자기",
@@ -3464,7 +3534,8 @@
       "noRecent": "최근 프로젝트 없음",
       "removeFromRecent": "최근 프로젝트에서 제거",
       "more": "더 보기…",
-      "saveAs": "다른 이름으로 프로젝트 저장"
+      "saveAs": "다른 이름으로 프로젝트 저장",
+      "fpsMismatch": "이 클립은 {{clip}} fps이고 프로젝트는 {{project}} fps입니다."
     },
     "proxies": {
       "title": "프록시",
@@ -3497,7 +3568,7 @@
         "custom": "사용자 지정"
       },
       "keyColor": "키 색상",
-      "pickColor": "화면에서 선택",
+      "pickColor": "이미지에서 선택",
       "tolerance": "허용 오차",
       "softness": "부드러움",
       "spill": "스필"
@@ -3568,6 +3639,17 @@
       "settings": "프로젝트 설정",
       "tracks": "트랙 편집",
       "project": "프로젝트 편집"
+    },
+    "thumbnail": {
+      "title": "썸네일",
+      "source": "소스",
+      "firstClip": "첫 번째 클립",
+      "frame": "캡처한 프레임",
+      "fromFrame": "프레임을 썸네일로 사용",
+      "chooseImage": "이미지 선택…",
+      "reset": "썸네일 재설정",
+      "failed": "썸네일을 설정할 수 없습니다.",
+      "imageFiles": "이미지"
     }
   }
 }

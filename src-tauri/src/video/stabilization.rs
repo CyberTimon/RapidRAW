@@ -1,29 +1,32 @@
-use std::collections::HashMap;
-use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc;
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Mutex, PoisonError, mpsc};
 
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
+use crate::library::sidecars::parse_virtual_path;
 use crate::video::blocking;
 use crate::video::ffmpeg::MediaInfo;
-use crate::video::jobs::{Cached, CachedJob, JobContext, JobState, prepare_video};
+use crate::video::jobs::{Cached, CachedJob, JobContext, JobManager, JobState, prepare_video};
 use crate::video::media::GrayVideo;
-use crate::video::proxy::{read_json_cache, write_json_cache};
+use crate::video::proxy::{cache_root, read_json_cache, write_json_cache};
 use crate::video::vision::{
-    ANALYSIS_SIDE, GrayFrame, MotionFrame, Similarity, estimate_motion, stabilize,
+    ANALYSIS_SIDE, GrayFrame, MotionFrame, MotionTracker, Similarity, stabilize,
 };
 
 pub(crate) const JOB: CachedJob = CachedJob {
     kind: "stabilize",
     dir: "motion",
-    extension: "v2.json",
+    extension: "v4.json",
 };
 const BATCH: usize = 32;
-const SEGMENT_FRAMES: usize = 240;
+const CHUNK_FRAMES: usize = 600;
 const SEGMENTS: usize = 3;
+const MARGIN_SECONDS: f64 = 1.0;
+const STALE_SHARE: f64 = 0.5;
 const LEVELS: [(f64, f64, f64); 4] = [
     (0.0, 1.0, 1.0),
     (0.34, 0.3, 1.06),
@@ -32,10 +35,77 @@ const LEVELS: [(f64, f64, f64); 4] = [
 ];
 pub const MAX_ZOOM: f32 = LEVELS[LEVELS.len() - 1].2 as f32;
 
+static REVISION: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Default)]
+struct Bookkeeping {
+    coverage: HashMap<PathBuf, Vec<[usize; 2]>>,
+    running: HashMap<String, (String, Vec<[usize; 2]>)>,
+    failed: HashSet<String>,
+    declined: HashSet<String>,
+}
+
+static BOOKS: Mutex<Option<Bookkeeping>> = Mutex::new(None);
+
+fn books<T>(use_books: impl FnOnce(&mut Bookkeeping) -> T) -> T {
+    let mut books = BOOKS.lock().unwrap_or_else(PoisonError::into_inner);
+    use_books(books.get_or_insert_with(Bookkeeping::default))
+}
+
+pub fn revision() -> u64 {
+    REVISION.load(Ordering::Relaxed)
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct MotionSpan {
+    pub first: usize,
+    pub motions: Vec<Option<Similarity>>,
+}
+
+impl MotionSpan {
+    fn end(&self) -> usize {
+        self.first + self.motions.len()
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 pub struct MotionAnalysis {
     pub fps: f64,
-    pub motions: Vec<Option<Similarity>>,
+    pub frames: usize,
+    pub spans: Vec<MotionSpan>,
+}
+
+impl MotionAnalysis {
+    fn covered(&self) -> Vec<[usize; 2]> {
+        self.spans
+            .iter()
+            .map(|span| [span.first, span.end()])
+            .collect()
+    }
+
+    fn motions(&self, first: usize, last: usize) -> Option<&[Option<Similarity>]> {
+        self.spans
+            .iter()
+            .find(|span| span.first <= first && last <= span.end())
+            .map(|span| &span.motions[first - span.first..last - span.first])
+    }
+
+    fn merge(&mut self, added: MotionSpan) {
+        let mut spans = std::mem::take(&mut self.spans);
+        spans.push(added);
+        spans.sort_by_key(|span| span.first);
+        for span in spans {
+            match self.spans.last_mut() {
+                Some(last) if span.first <= last.end() => {
+                    if span.end() > last.end() {
+                        let skip = last.end() - span.first;
+                        last.motions.extend_from_slice(&span.motions[skip..]);
+                    }
+                }
+                _ => self.spans.push(span),
+            }
+        }
+    }
 }
 
 pub struct ClipStabilization {
@@ -90,6 +160,13 @@ fn level(strength: f64) -> (f64, f64) {
     (a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t)
 }
 
+fn motion_range(fps: f64, frames: usize, start: f64, end: f64) -> Option<[usize; 2]> {
+    let limit = frames.checked_sub(1)?;
+    let first = ((start * fps).floor().max(0.0) as usize).min(limit);
+    let last = ((end * fps).ceil().max(0.0) as usize).min(limit);
+    (last > first).then_some([first, last])
+}
+
 pub fn for_clip(
     analysis: &MotionAnalysis,
     source_start: f64,
@@ -97,22 +174,18 @@ pub fn for_clip(
     strength: f64,
     aspect: f32,
 ) -> Option<ClipStabilization> {
-    let count = analysis.motions.len() as i64 + 1;
-    let first = ((source_start * analysis.fps).floor() as i64).clamp(0, count - 1);
-    let last = ((source_end * analysis.fps).ceil() as i64).clamp(first, count - 1);
-    if last <= first {
-        return None;
-    }
+    let [first, last] = motion_range(analysis.fps, analysis.frames, source_start, source_end)?;
+    let motions = analysis.motions(first, last)?;
     let (follow, max_zoom) = level(strength);
     let result = stabilize(
-        &analysis.motions[first as usize..last as usize],
+        motions,
         analysis.fps as f32,
         follow,
         max_zoom as f32,
         aspect,
     );
     Some(ClipStabilization {
-        first,
+        first: first as i64,
         fps: analysis.fps,
         corrections: result
             .corrections
@@ -130,13 +203,13 @@ pub fn for_clip(
 fn segment_motions(
     source: &Path,
     info: &MediaInfo,
-    first: usize,
-    frames: Option<u64>,
+    [first, last]: [usize; 2],
     job: &JobContext,
     report: &(impl Fn(usize) + Sync),
 ) -> Result<Vec<Option<Similarity>>, String> {
     let start = first as f64 / info.fps;
-    let mut video = GrayVideo::open(source, info, ANALYSIS_SIDE, start, frames)?;
+    let frames = (last - first + 1) as u64;
+    let mut video = GrayVideo::open(source, info, ANALYSIS_SIDE, start, Some(frames), true)?;
     let (width, height) = video.size();
     std::thread::scope(|scope| {
         let (sender, decoded) = mpsc::sync_channel::<Vec<u8>>(2 * BATCH);
@@ -150,6 +223,7 @@ fn segment_motions(
             }
         });
         let mut motions = Vec::new();
+        let mut tracker = MotionTracker::default();
         let mut previous: Option<MotionFrame> = None;
         loop {
             let batch: Vec<Vec<u8>> = decoded.iter().take(BATCH).collect();
@@ -167,70 +241,164 @@ fn segment_motions(
                 let _ = recycle.send(luma);
             }
             let before = motions.len();
-            motions.extend(
-                previous
-                    .as_ref()
-                    .map(|previous| estimate_motion(previous, &prepared[0])),
-            );
-            motions.par_extend(
-                prepared
-                    .par_windows(2)
-                    .map(|pair| estimate_motion(&pair[0], &pair[1])),
-            );
-            previous = prepared.into_iter().last();
+            for frame in prepared {
+                if let Some(previous) = &previous {
+                    motions.push(tracker.step(previous, &frame));
+                }
+                previous = Some(frame);
+            }
             report(motions.len() - before);
         }
+        motions.resize(last - first, None);
         Ok(motions)
     })
 }
 
-fn analyze(source: &Path, info: &MediaInfo, target: &Path, job: &JobContext) -> Result<(), String> {
-    let expected = (info.duration * info.fps).round().max(1.0) as usize;
-    let count = (expected / SEGMENT_FRAMES).clamp(1, SEGMENTS);
-    let starts: Vec<usize> = (0..count).map(|index| index * expected / count).collect();
-    let done = AtomicUsize::new(0);
-    let report = |added: usize| {
-        let total = done.fetch_add(added, Ordering::Relaxed) + added;
-        job.progress(total as f32 / expected as f32);
-    };
-    let parts: Vec<Result<Vec<Option<Similarity>>, String>> = std::thread::scope(|scope| {
-        let segments: Vec<_> = starts
-            .iter()
-            .enumerate()
-            .map(|(index, &first)| {
-                let frames = starts.get(index + 1).map(|&next| (next - first + 1) as u64);
-                let report = &report;
-                scope.spawn(move || segment_motions(source, info, first, frames, job, report))
+fn chunks(missing: &[[usize; 2]]) -> Vec<[usize; 2]> {
+    missing
+        .iter()
+        .flat_map(|&[first, last]| {
+            let count = (last - first).div_ceil(CHUNK_FRAMES).max(1);
+            (0..count).map(move |index| {
+                [
+                    first + index * (last - first) / count,
+                    first + (index + 1) * (last - first) / count,
+                ]
             })
-            .collect();
-        segments
-            .into_iter()
-            .map(|segment| {
-                segment
-                    .join()
-                    .unwrap_or_else(|_| Err("The motion analysis crashed".to_string()))
-            })
-            .collect()
+        })
+        .collect()
+}
+
+fn save(target: &Path, analysis: &Mutex<MotionAnalysis>, span: MotionSpan) -> Result<(), String> {
+    let mut analysis = analysis.lock().unwrap_or_else(PoisonError::into_inner);
+    analysis.merge(span);
+    write_json_cache(target, &*analysis)
+        .map_err(|e| format!("Could not save the motion analysis: {}", e))?;
+    books(|books| {
+        books
+            .coverage
+            .insert(target.to_path_buf(), analysis.covered())
     });
-    let mut motions = Vec::new();
-    for (index, part) in parts.into_iter().enumerate() {
-        let mut part = part?;
-        if let Some(&next) = starts.get(index + 1) {
-            part.resize(next - starts[index], None);
+    REVISION.fetch_add(1, Ordering::Relaxed);
+    Ok(())
+}
+
+fn analyze(
+    source: &Path,
+    info: &MediaInfo,
+    target: &Path,
+    missing: &[[usize; 2]],
+    job: &JobContext,
+) -> Result<(), String> {
+    let chunks = chunks(missing);
+    let frames = frame_count(info);
+    let analysis = Mutex::new(
+        read_json_cache::<MotionAnalysis>(target)
+            .filter(|analysis| analysis.fps == info.fps && analysis.frames == frames)
+            .unwrap_or(MotionAnalysis {
+                fps: info.fps,
+                frames,
+                spans: Vec::new(),
+            }),
+    );
+    let total: usize = missing.iter().map(|[first, last]| last - first).sum();
+    let done = AtomicUsize::new(0);
+    let next = AtomicUsize::new(0);
+    let failure = Mutex::new(None);
+    let report = |added: usize| {
+        let finished = done.fetch_add(added, Ordering::Relaxed) + added;
+        job.progress(finished as f32 / total.max(1) as f32);
+    };
+    std::thread::scope(|scope| {
+        for _ in 0..SEGMENTS.min(chunks.len()) {
+            scope.spawn(|| {
+                while let Some(&chunk) = chunks.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let result =
+                        segment_motions(source, info, chunk, job, &report).and_then(|motions| {
+                            save(
+                                target,
+                                &analysis,
+                                MotionSpan {
+                                    first: chunk[0],
+                                    motions,
+                                },
+                            )
+                        });
+                    if let Err(error) = result {
+                        failure
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .get_or_insert(error);
+                        next.store(chunks.len(), Ordering::Relaxed);
+                    }
+                }
+            });
         }
-        motions.extend(part);
+    });
+    match failure.into_inner().unwrap_or_else(PoisonError::into_inner) {
+        Some(error) => Err(error),
+        None => Ok(()),
     }
-    if motions.is_empty() {
-        return Err("The video has too few frames to stabilize".to_string());
+}
+
+fn frame_count(info: &MediaInfo) -> usize {
+    (info.duration * info.fps).round().max(0.0) as usize
+}
+
+fn coverage(target: &Path) -> Vec<[usize; 2]> {
+    if !target.is_file() {
+        books(|books| books.coverage.remove(target));
+        return Vec::new();
     }
-    write_json_cache(
-        target,
-        &MotionAnalysis {
-            fps: info.fps,
-            motions,
-        },
-    )
-    .map_err(|e| format!("Could not save the motion analysis: {}", e))
+    if let Some(covered) = books(|books| books.coverage.get(target).cloned()) {
+        return covered;
+    }
+    let covered = read_json_cache::<MotionAnalysis>(target)
+        .map(|analysis| analysis.covered())
+        .unwrap_or_default();
+    books(|books| books.coverage.insert(target.to_path_buf(), covered.clone()));
+    covered
+}
+
+fn merged(mut ranges: Vec<[usize; 2]>) -> Vec<[usize; 2]> {
+    ranges.sort_unstable();
+    let mut result: Vec<[usize; 2]> = Vec::new();
+    for [first, last] in ranges {
+        match result.last_mut() {
+            Some(previous) if first <= previous[1] => previous[1] = previous[1].max(last),
+            _ => result.push([first, last]),
+        }
+    }
+    result
+}
+
+fn subtract(needed: &[[usize; 2]], covered: &[[usize; 2]]) -> Vec<[usize; 2]> {
+    let mut missing = Vec::new();
+    for &[first, last] in needed {
+        let mut start = first;
+        for &[from, to] in covered {
+            if to <= start || from >= last {
+                continue;
+            }
+            if from > start {
+                missing.push([start, from]);
+            }
+            start = start.max(to);
+        }
+        if start < last {
+            missing.push([start, last]);
+        }
+    }
+    missing
+}
+
+fn overlap(a: &[[usize; 2]], b: &[[usize; 2]]) -> usize {
+    a.iter()
+        .flat_map(|&[a0, a1]| {
+            b.iter()
+                .map(move |&[b0, b1]| a1.min(b1).saturating_sub(a0.max(b0)))
+        })
+        .sum()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -239,6 +407,7 @@ pub enum AnalysisState {
     None,
     Running { progress: f32 },
     Failed,
+    Cancelled,
     Ready,
 }
 
@@ -252,15 +421,149 @@ pub fn job_state(cached: Cached) -> AnalysisState {
     }
 }
 
-#[tauri::command]
-pub async fn video_stabilize(paths: Vec<String>, app_handle: AppHandle) -> Result<(), String> {
-    blocking(move || JOB.submit(&app_handle, &paths, prepare_video, analyze)).await?
+#[derive(Deserialize)]
+pub struct StabilizeRequest {
+    path: String,
+    ranges: Vec<[f64; 2]>,
+}
+
+fn ensure(
+    app: &AppHandle,
+    requests: &[StabilizeRequest],
+    retry: bool,
+    exclusive: bool,
+) -> Result<HashMap<String, AnalysisState>, String> {
+    crate::video::libav::require()?;
+    std::fs::create_dir_all(cache_root(app)?.join(JOB.dir)).map_err(|e| e.to_string())?;
+    let jobs = app.state::<JobManager>();
+    let statuses: Vec<_> = jobs
+        .list()
+        .into_iter()
+        .filter(|status| status.kind == JOB.kind)
+        .collect();
+    let active: HashMap<String, f32> = statuses
+        .iter()
+        .filter(|status| matches!(status.state, JobState::Queued | JobState::Running))
+        .map(|status| (status.id.clone(), status.progress))
+        .collect();
+    let cancelled: HashSet<&str> = statuses
+        .iter()
+        .filter(|status| status.state == JobState::Cancelled)
+        .map(|status| status.id.as_str())
+        .collect();
+    books(|books| {
+        let declined: Vec<String> = books
+            .running
+            .iter()
+            .filter(|(_, (id, _))| cancelled.contains(id.as_str()))
+            .map(|(key, _)| key.clone())
+            .collect();
+        books.declined.extend(declined);
+        books.running.retain(|_, (id, _)| active.contains_key(id));
+    });
+    let mut wanted = HashSet::new();
+    let mut states = HashMap::new();
+    for request in requests {
+        let source = parse_virtual_path(&request.path).0;
+        let Some((info, key)) = prepare_video(&source).ok().flatten() else {
+            states.insert(request.path.clone(), AnalysisState::None);
+            continue;
+        };
+        let frames = frame_count(&info);
+        let needed = merged(
+            request
+                .ranges
+                .iter()
+                .filter_map(|&[start, end]| {
+                    motion_range(
+                        info.fps,
+                        frames,
+                        start - MARGIN_SECONDS,
+                        end + MARGIN_SECONDS,
+                    )
+                })
+                .collect(),
+        );
+        let target = JOB.file(app, &key)?;
+        let missing = subtract(&needed, &coverage(&target));
+        if missing.is_empty() {
+            books(|books| {
+                books.failed.remove(&key);
+                books.declined.remove(&key);
+            });
+            states.insert(request.path.clone(), AnalysisState::Ready);
+            continue;
+        }
+        if retry {
+            books(|books| {
+                books.failed.remove(&key);
+                books.declined.remove(&key);
+            });
+        } else if books(|books| books.declined.contains(&key)) {
+            states.insert(request.path.clone(), AnalysisState::Cancelled);
+            continue;
+        }
+        wanted.insert(key.clone());
+        let running = books(|books| books.running.get(&key).cloned());
+        if let Some((id, ranges)) = running {
+            let remaining = subtract(&ranges, &coverage(&target));
+            let left: usize = remaining.iter().map(|[first, last]| last - first).sum();
+            if left == 0 || overlap(&remaining, &missing) as f64 >= STALE_SHARE * left as f64 {
+                let progress = active.get(&id).copied().unwrap_or(0.0);
+                states.insert(request.path.clone(), AnalysisState::Running { progress });
+                continue;
+            }
+            books(|books| books.running.remove(&key));
+            jobs.cancel(&id);
+        }
+        if books(|books| books.failed.contains(&key)) {
+            states.insert(request.path.clone(), AnalysisState::Failed);
+            continue;
+        }
+        let label = source
+            .file_name()
+            .unwrap_or(source.as_os_str())
+            .to_string_lossy()
+            .into_owned();
+        let job_key = key.clone();
+        let job_missing = missing.clone();
+        let id = jobs.submit(app, JOB.kind, &key, &label, move |job| {
+            let result = analyze(&source, &info, &target, &job_missing, job);
+            if result.is_err() && !job.is_cancelled() {
+                books(|books| books.failed.insert(job_key));
+            }
+            result
+        });
+        books(|books| books.running.insert(key, (id, missing)));
+        states.insert(
+            request.path.clone(),
+            AnalysisState::Running { progress: 0.0 },
+        );
+    }
+    if exclusive {
+        let stale: Vec<String> = books(|books| {
+            let stale = books
+                .running
+                .iter()
+                .filter(|(key, _)| !wanted.contains(*key))
+                .map(|(_, (id, _))| id.clone())
+                .collect();
+            books.running.retain(|key, _| wanted.contains(key));
+            stale
+        });
+        for id in stale {
+            jobs.cancel(&id);
+        }
+    }
+    Ok(states)
 }
 
 #[tauri::command]
-pub async fn video_stabilize_status(
-    paths: Vec<String>,
+pub async fn video_stabilize(
+    requests: Vec<StabilizeRequest>,
+    retry: bool,
+    exclusive: bool,
     app_handle: AppHandle,
 ) -> Result<HashMap<String, AnalysisState>, String> {
-    blocking(move || JOB.states(&app_handle, paths, job_state)).await
+    blocking(move || ensure(&app_handle, &requests, retry, exclusive)).await?
 }

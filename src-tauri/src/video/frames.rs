@@ -9,14 +9,17 @@ use crate::decode::image_loader::container_image_to_working;
 use crate::render::color_space::srgb_transfer;
 use crate::render::gpu::compute::{Slot, upload_image};
 use crate::render::gpu::context::{GpuContext, shared_gpu_context};
+use crate::video::camera_log::CameraInput;
 use crate::video::ffmpeg::{MediaInfo, VideoColor};
 use crate::video::gpu::{self, PlaneUploads};
+use crate::video::libav::probe::Orientation;
 use crate::video::libav::video::{Demand, DeviceScale, FrameShape, Grid, VideoSpec};
 use crate::video::media::RawVideo;
 use crate::video::timelapse::Deflicker;
 
 const HARDWARE_FRAME_PIXELS: u64 = 2560 * 1440;
 
+#[derive(Clone, Copy)]
 pub struct FrameRange {
     pub start: f64,
     pub speed: f64,
@@ -147,7 +150,7 @@ impl FrameReader {
         if !info.has_video {
             return Err(format!("'{}' has no video stream", path.display()));
         }
-        let color = info.color;
+        let color = info.color.clone();
         let device_format = color
             .layout
             .interleaved_format()
@@ -177,6 +180,18 @@ impl FrameReader {
         } else {
             Conversion::Cpu
         };
+        let gpu_orients =
+            matches!(conversion, Conversion::Gpu) && info.orientation != Orientation::default();
+        let orientation = if gpu_orients {
+            info.orientation
+        } else {
+            Orientation::default()
+        };
+        let color = VideoColor {
+            orientation,
+            ..color
+        };
+        let coded = orientation.coded(size);
 
         let mut filters = Vec::new();
         let mut timing = Vec::new();
@@ -202,18 +217,27 @@ impl FrameReader {
             };
             filters.push(format!(
                 "scale={}:{}:flags=bicubic{}",
-                size.0, size.1, rgb_source
+                coded.0, coded.1, rgb_source
             ));
         }
-        let pixel_format = match color.layout.interleaved_format().filter(|_| resizes) {
+        let native = color
+            .layout
+            .semi_planar_format()
+            .filter(|_| resizes || size == source_size);
+        let pixel_format = match native {
             Some(native) => format!("{}|{}", planar, native),
             None => planar,
         };
-        let frame_bytes = color.layout.frame_bytes(decoded);
+        let frame_bytes = color.layout.frame_bytes(orientation.coded(decoded));
 
         let device_scale = device_format
             .filter(|_| matches!(conversion, Conversion::Gpu))
-            .map(|format| DeviceScale { size, format });
+            .map(|format| DeviceScale {
+                size,
+                format,
+                finish: None,
+                gpu_resizes: resizes || size == source_size,
+            });
         let source = RawVideo::open(
             &VideoSpec {
                 path,
@@ -226,6 +250,7 @@ impl FrameReader {
                 keyframes_only: range.keyframe,
                 low_delay: range.keyframe,
                 device_scale,
+                gpu_orients,
             },
             grid,
         )?;
@@ -241,8 +266,11 @@ impl FrameReader {
         })
     }
 
-    fn read(&mut self) -> Option<()> {
-        (self.source.read(&mut self.buffer) && self.buffer.len() == self.frame_bytes).then_some(())
+    fn read(&mut self) -> Option<VideoColor> {
+        let shape = self.source.next_shape()?;
+        self.buffer.resize(shape.bytes, 0);
+        let read = self.source.read_into(&mut self.buffer);
+        (read && shape.bytes == self.frame_bytes).then(|| self.shaped_color(&shape))
     }
 
     pub fn skip_frame(&mut self) -> bool {
@@ -258,15 +286,15 @@ impl FrameReader {
     }
 
     pub fn next_frame(&mut self) -> Option<Arc<DynamicImage>> {
-        self.read()?;
+        let color = self.read()?;
         let frame = match self.conversion {
             Conversion::Gpu => {
                 let context = shared_gpu_context().ok()?;
-                gpu::to_working(&context, &self.color, self.size, &self.buffer)
+                gpu::to_working(&context, &color, self.size, &self.buffer)
                     .inspect_err(|e| log::error!("GPU video frame conversion failed: {}", e))
                     .ok()?
             }
-            Conversion::Cpu => Arc::new(self.cpu_frame()?),
+            Conversion::Cpu => Arc::new(self.cpu_frame(&color)?),
         };
         Some(match &self.deflicker {
             Some(deflicker) => {
@@ -284,6 +312,18 @@ impl FrameReader {
         self.source.source_tick()
     }
 
+    pub fn intra_only(&self) -> bool {
+        self.source.intra_only()
+    }
+
+    pub fn keyframes(&self) -> Vec<f64> {
+        self.source.keyframes()
+    }
+
+    pub fn jump(&mut self, start: f64, grid: Grid) {
+        self.source.jump(start, grid);
+    }
+
     fn shaped_color(&self, shape: &FrameShape) -> VideoColor {
         VideoColor {
             layout: if shape.interleaved {
@@ -291,13 +331,13 @@ impl FrameReader {
             } else {
                 self.color.layout
             },
-            ..self.color
+            ..self.color.clone()
         }
     }
 
     fn cpu_image(&mut self) -> Option<DynamicImage> {
-        self.read()?;
-        let image = self.cpu_frame()?;
+        let color = self.read()?;
+        let image = self.cpu_frame(&color)?;
         Some(match &self.deflicker {
             Some(deflicker) => deflicker.apply(image, self.source_time()),
             None => image,
@@ -353,27 +393,36 @@ impl FrameReader {
         })
     }
 
-    fn cpu_frame(&self) -> Option<DynamicImage> {
-        let samples = gpu::planes_to_rgb(&self.color, self.size, &self.buffer);
+    fn cpu_frame(&self, color: &VideoColor) -> Option<DynamicImage> {
+        let samples = gpu::planes_to_rgb(color, self.size, &self.buffer);
         let mut rgb = Rgb32FImage::from_raw(self.size.0, self.size.1, samples)?;
-        let Some(log) = self.color.log else {
-            return Some(container_image_to_working(
-                rgb,
-                ContainerColor::Cicp {
-                    primaries: self
-                        .color
-                        .primaries
-                        .unwrap_or(zenavif::ColorPrimaries::BT709),
-                    transfer: self.color.transfer,
-                },
-            ));
+        let (primaries, transfer) = match &color.camera {
+            Some(CameraInput::Log(log)) => {
+                let decode = log.decoder(color.layout.bits, color.full_range);
+                let transfer = srgb_transfer();
+                rgb.as_chunks_mut::<3>().0.par_iter_mut().for_each(|pixel| {
+                    *pixel = decode(*pixel).map(|c| transfer.encode(c.max(0.0)));
+                });
+                return Some(DynamicImage::ImageRgb32F(rgb));
+            }
+            Some(CameraInput::Lut(lut)) => {
+                rgb.as_chunks_mut::<3>().0.par_iter_mut().for_each(|pixel| {
+                    *pixel = lut.sample_tetrahedral(*pixel).map(|c| c.clamp(0.0, 1.0));
+                });
+                (zenavif::ColorPrimaries::BT709, None)
+            }
+            None => (
+                color.primaries.unwrap_or(zenavif::ColorPrimaries::BT709),
+                color.transfer,
+            ),
         };
-        let decode = log.decoder(self.color.layout.bits, self.color.full_range);
-        let transfer = srgb_transfer();
-        rgb.as_chunks_mut::<3>().0.par_iter_mut().for_each(|pixel| {
-            *pixel = decode(*pixel).map(|c| transfer.encode(c.max(0.0)));
-        });
-        Some(DynamicImage::ImageRgb32F(rgb))
+        Some(container_image_to_working(
+            rgb,
+            ContainerColor::Cicp {
+                primaries,
+                transfer,
+            },
+        ))
     }
 }
 

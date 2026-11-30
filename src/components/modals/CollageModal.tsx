@@ -75,7 +75,7 @@ export default function CollageModal({ isOpen, onClose, onSave, sourceImages }: 
   );
 
   const [isMounted, setIsMounted] = useState(false);
-  useModalGate(isOpen);
+  useModalGate(isOpen, onClose);
   const [show, setShow] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);

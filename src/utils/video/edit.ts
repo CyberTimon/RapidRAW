@@ -40,7 +40,7 @@ import {
   valueAt,
   withEaseOf,
 } from './animation';
-import { isDirectional } from './effectRegistry';
+import { transitionDirection } from './effectRegistry';
 import {
   addKeys,
   channelsOf,
@@ -809,11 +809,14 @@ const fitTransition = (
 
 export const withTransitionKind = (project: VideoProject, clipId: string, kind: TransitionKind | null) =>
   kind
-    ? fitTransition(project, clipId, (current) => ({
-        kind,
-        duration: current?.duration ?? secondsToTicks(DEFAULT_TRANSITION_SECONDS),
-        ...(isDirectional(kind) ? { direction: current?.direction ?? 'left' } : {}),
-      }))
+    ? fitTransition(project, clipId, (current) => {
+        const direction = transitionDirection(kind, current?.direction);
+        return {
+          kind,
+          duration: current?.duration ?? secondsToTicks(DEFAULT_TRANSITION_SECONDS),
+          ...(direction ? { direction } : {}),
+        };
+      })
     : setTransition(project, clipId, null);
 
 export const applyTransition = (project: VideoProject, clipId: string, transition: Transition | null) =>

@@ -4,6 +4,8 @@ pub struct AvCodec {
     __library: ::libloading::Library,
     pub avcodec_get_name: unsafe extern "C" fn(id: AVCodecID) -> *const ::std::os::raw::c_char,
     pub avcodec_find_decoder: unsafe extern "C" fn(id: AVCodecID) -> *const AVCodec,
+    pub avcodec_find_decoder_by_name:
+        unsafe extern "C" fn(name: *const ::std::os::raw::c_char) -> *const AVCodec,
     pub avcodec_find_encoder_by_name:
         unsafe extern "C" fn(name: *const ::std::os::raw::c_char) -> *const AVCodec,
     pub avcodec_get_hw_config: unsafe extern "C" fn(
@@ -75,6 +77,9 @@ impl AvCodec {
         let __library = library.into();
         let avcodec_get_name = __library.get(b"avcodec_get_name\0").map(|sym| *sym)?;
         let avcodec_find_decoder = __library.get(b"avcodec_find_decoder\0").map(|sym| *sym)?;
+        let avcodec_find_decoder_by_name = __library
+            .get(b"avcodec_find_decoder_by_name\0")
+            .map(|sym| *sym)?;
         let avcodec_find_encoder_by_name = __library
             .get(b"avcodec_find_encoder_by_name\0")
             .map(|sym| *sym)?;
@@ -114,6 +119,7 @@ impl AvCodec {
             __library,
             avcodec_get_name,
             avcodec_find_decoder,
+            avcodec_find_decoder_by_name,
             avcodec_find_encoder_by_name,
             avcodec_get_hw_config,
             av_packet_side_data_get,
@@ -142,6 +148,12 @@ impl AvCodec {
     }
     pub unsafe fn avcodec_find_decoder(&self, id: AVCodecID) -> *const AVCodec {
         (self.avcodec_find_decoder)(id)
+    }
+    pub unsafe fn avcodec_find_decoder_by_name(
+        &self,
+        name: *const ::std::os::raw::c_char,
+    ) -> *const AVCodec {
+        (self.avcodec_find_decoder_by_name)(name)
     }
     pub unsafe fn avcodec_find_encoder_by_name(
         &self,

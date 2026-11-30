@@ -20,7 +20,6 @@ import {
   trackLayer,
   useVideoMotion,
   useTrackDone,
-  watchAnalysis,
 } from '../../../store/videoMotion';
 import { useVideoStore } from '../../../store/useVideoStore';
 import { toggleKeysAt } from '../../../utils/video/animation';
@@ -45,10 +44,6 @@ export function StabilizeSection({ item, path }: { item: ClipItem; path: string 
   const level = stabilizeLevelOf(item);
   const analysis = useVideoMotion((state) => state.analysis[path]);
   const enabled = level !== 'off';
-
-  useEffect(() => {
-    if (enabled) watchAnalysis(path);
-  }, [enabled, path]);
 
   return (
     <InspectorSection

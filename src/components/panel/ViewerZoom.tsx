@@ -211,7 +211,10 @@ export default function ViewerZoom({
         )}
       >
         {fitContent && (
-          <span className="invisible col-start-1 row-start-1 select-none" aria-hidden>
+          <span
+            className={clsx('invisible col-start-1 row-start-1 select-none', !isEditingPercent && sliderClassName)}
+            aria-hidden
+          >
             200%
           </span>
         )}

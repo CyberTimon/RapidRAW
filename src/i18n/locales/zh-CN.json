@@ -244,6 +244,7 @@
       "roundness": "圆度",
       "size": "大小",
       "spatial": "空间",
+      "needsFootage": "调整图层没有深度信息。请改为添加到下方的视频上。",
       "vignette": "暗角",
       "motionBlurShutter": "快门角度",
       "analyzingClip": "正在分析片段",
@@ -403,6 +404,7 @@
       "denoise_one": "降噪",
       "denoise_other": "降噪",
       "duplicateImage": "复制图像",
+      "duplicateProject": "复制项目",
       "enable": "启用",
       "exportImage_one": "导出图像",
       "exportImage_other": "导出 {{count}} 张图像",
@@ -1312,12 +1314,9 @@
       "addTagPlaceholder": "添加标签...",
       "altCullingPreviewHighRes": "高分辨率筛选预览",
       "altThumbnailLoading": "缩略图加载中",
-      "aperture": "光圈",
       "cameraSettings": "相机设置",
       "colorLabel": "颜色标签",
       "dimensions": "尺寸",
-      "focalLength": "焦距",
-      "iso": "ISO",
       "metadata": "元数据",
       "noMetadataAvailable": "无可用元数据",
       "none": "无",
@@ -1325,7 +1324,6 @@
       "rateAndLabel": "评分与标签",
       "rating": "评分",
       "selectImagesToCompare": "选择要比较的图像",
-      "shutterSpeed": "快门速度",
       "syncZoomAndPan": "同步缩放和平移",
       "tags": "标签",
       "toggleFit": "切换 1:1 / 适应",
@@ -1474,10 +1472,6 @@
       "imagesCount_other": "{{count}} 张图像",
       "immichPlaceholder": "存储在 Immich 中 — 未下载",
       "rejected": "已拒绝",
-      "tooltipAperture": "光圈",
-      "tooltipFocalLength": "焦距",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "快门速度",
       "tooltipVirtualCopy": "虚拟副本"
     },
     "jobs": {
@@ -1508,6 +1502,11 @@
       "rate": "{{size}}/s",
       "remaining": "剩余 {{time}}",
       "cancelDownload": "取消下载"
+    },
+    "opened": {
+      "title": "已打开的文件",
+      "skipped_one": "{{count}} 个文件无法打开",
+      "skipped_other": "{{count}} 个文件无法打开"
     },
     "reject": {
       "deleteConfirm": "删除已拒绝",
@@ -1713,32 +1712,59 @@
     },
     "culling": {
       "actionDelete": "移至回收站",
-      "actionRateZero": "将评分设为 1 星",
+      "actionRateOne": "将评分设为 1 星",
       "actionReject": "标记为已拒绝",
       "applyButton_one": "应用到 {{count}} 张图像",
       "applyButton_other": "应用到 {{count}} 张图像",
-      "bestImage": "最佳图像",
+      "bestImage": "最佳",
+      "blurLevels": {
+        "high": "也标记略微发软的照片",
+        "low": "仅明显模糊的照片",
+        "medium": "模糊和失焦的照片"
+      },
       "blurryImagesTab": "模糊图像",
-      "blurThreshold": "模糊阈值",
-      "blurThresholdDesc": "标记锐度评分低于阈值的图像",
       "cancel": "取消",
       "close": "关闭",
+      "closedEyesTab": "闭眼",
       "cullingFailed": "筛选失败",
       "cullingSuggestions": "筛选建议",
+      "detectClosedEyes": "标记闭眼",
+      "detectClosedEyesDesc": "查找有人眨眼的照片。使用人脸 AI 模型，因此筛选耗时更长。",
       "done": "完成",
-      "duplicatesHeader": "重复项（{{count}}）",
-      "duplicatesHeader_one": "重复项（{{count}}）",
-      "duplicatesHeader_other": "重复项（{{count}}）",
+      "downloadingModel": "正在下载人脸 AI 模型…",
+      "eyesClosed": "闭眼",
+      "failedNote_one": "{{count}} 张照片无法分析，已跳过。",
+      "failedNote_other": "{{count}} 张照片无法分析，已跳过。",
       "filterBlurry": "过滤模糊图像",
-      "groupHeader": "第 {{index}} 组",
+      "filterBlurryDesc": "查找没有任何清晰对焦区域的照片。",
+      "groupHeader_one": "第 {{index}} 组 · {{count}} 张",
+      "groupHeader_other": "第 {{index}} 组 · {{count}} 张",
       "groupSimilar": "分组相似图像",
-      "noIssuesDesc": "所有图像似乎都是唯一且清晰的。",
+      "groupSimilarDesc": "将连拍和同一时刻的重复拍摄归为一组，并挑选最佳的一张。",
+      "noIssuesDesc": "无需清理：未发现重复、模糊照片或闭眼。",
       "noIssuesFound": "未发现问题！",
+      "progressCount": "{{current}} / {{total}}",
+      "protected": "已评分或已留用",
+      "protectedNote": "已留用的照片和评分 2 星及以上的照片永远不会被建议移除。",
       "score": "评分：{{score}}",
+      "selectionHint": "变暗的照片将被移除。点击照片可保留或移除。",
+      "sensitivity": {
+        "high": "高",
+        "low": "低",
+        "medium": "中"
+      },
       "sharpness": "锐度：{{sharpness}}",
       "similarGroupsTab": "相似组",
-      "similarityThreshold": "相似度阈值",
-      "similarityThresholdDesc": "阈值低时仅将完全重复的图像分组，阈值高时也会将近似重复的图像分组",
+      "similarityLevels": {
+        "high": "也归组构图略有变化的照片",
+        "low": "仅几乎相同的照片",
+        "medium": "同一时刻的照片"
+      },
+      "stage": {
+        "analyzing": "正在分析照片…",
+        "grouping": "正在归组相似照片…",
+        "preparing": "正在准备人脸检测…"
+      },
       "startCulling": "开始筛选",
       "starting": "启动中...",
       "title": "筛选图像"
@@ -2450,14 +2476,6 @@
         "highlightRecoveryDesc": "控制从 RAW 文件的裁剪高光中恢复细节的程度。较高的值可恢复更多细节，但可能引入紫色伪影。",
         "hotPixels": "热像素去除",
         "hotPixelsDesc": "修复 RAW 文件中传感器的热像素、卡滞像素和坏点。仅替换孤立的像素，因此星星会被保留。",
-        "linearOptions": {
-          "auto": "自动",
-          "gamma": "应用 Gamma",
-          "gamma_skip_calib": "应用 Gamma 并跳过校准",
-          "skip_calib": "跳过校准"
-        },
-        "linearRaw": "线性 RAW 处理",
-        "linearRawDesc": "修复某些 DNG 文件中的色偏或粉色色调。",
         "title": "图像预处理",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2680,6 +2698,7 @@
       "importFailed": "导入 LUT 失败",
       "intensity": "强度",
       "label": "LUT",
+      "cameraLut": "用于转换 Log 素材。请在“相机 Log”中选择。",
       "removeLut": "移除 LUT",
       "select": "选择",
       "selectLutFile": "选择 LUT 文件",
@@ -2734,11 +2753,9 @@
   "video": {
     "captions": {
       "add": "添加",
-      "backdrop": "背景框",
       "bold": "粗体",
       "color": "颜色",
       "delete": "删除字幕",
-      "downloading": "正在下载模型… {{percent}}%",
       "editText": "编辑文本",
       "empty": "尚无字幕。",
       "exportSrt": "导出 SRT",
@@ -2766,7 +2783,31 @@
       "replaceMessage_other": "现有的 {{count}} 条字幕将被替换。",
       "replace": "替换",
       "append": "追加",
-      "files": "字幕文件"
+      "splitAtPlayhead": "在播放头处分割",
+      "mergeSelected": "合并所选",
+      "deleteSelected": "删除所选",
+      "selectAll": "选择全部字幕",
+      "copyText": "复制文本",
+      "textCopied": "已复制字幕文本。",
+      "copyFailed": "无法复制字幕文本。",
+      "deleteAll": "删除全部字幕",
+      "deleteAllConfirm": "全部删除",
+      "deleteAllMessage": "将删除所有字幕。",
+      "speech": "语音转文字",
+      "lengthLabel": "长度",
+      "length": {
+        "lines": "两行",
+        "line": "一行",
+        "short": "简短"
+      },
+      "removeFillers": "移除语气词",
+      "removeFillersHint": "省略“um”“uh”“äh”等犹豫词。",
+      "highlight": "高亮正在说的词",
+      "highlightColor": "高亮颜色",
+      "highlightBold": "加粗高亮",
+      "transcript": "文稿",
+      "followClips": "跟随片段",
+      "stopFollowing": "停止跟随片段"
     },
     "clip": {
       "mute": "静音",
@@ -2808,6 +2849,7 @@
       "exportVideos": "导出视频",
       "exported_one": "已导出 {{count}} 个视频",
       "exported_other": "已导出 {{count}} 个视频",
+      "h264Limit": "H.264 最大支持 {{size}} 像素，因此此导出会被缩小。如需完整尺寸，请选择 HEVC。",
       "hardwareEncoding": "GPU 编码",
       "mixedNote_one": "{{count}} 个视频将单独导出。",
       "mixedNote_other": "{{count}} 个视频将单独导出。",
@@ -2964,8 +3006,14 @@
       "detachAudio": "分离音频",
       "direction": "方向",
       "directions": {
+        "bright": "亮部优先",
+        "clockwise": "顺时针",
+        "counterClockwise": "逆时针",
+        "dark": "暗部优先",
         "down": "向下",
+        "in": "放大",
         "left": "向左",
+        "out": "缩小",
         "right": "向右",
         "up": "向上"
       },
@@ -3054,6 +3102,8 @@
       "matteNoSource": "上方轨道上没有内容。",
       "frameInterpolation": "帧插值",
       "cameraLogDetected": "{{name}}（已检测）",
+      "mixed": "混合",
+      "detachMuted": "取消剪辑静音后才能分离音频。",
       "cornerPin": "边角定位",
       "views": {
         "video": "视频",
@@ -3065,7 +3115,14 @@
       "end": "结束",
       "cornerRadius": "圆角",
       "captionCount_one": "已选择 {{count}} 条字幕",
-      "captionCount_other": "已选择 {{count}} 条字幕"
+      "captionCount_other": "已选择 {{count}} 条字幕",
+      "codec": "编解码器",
+      "textCase": {
+        "none": "原始大小写",
+        "upper": "大写",
+        "lower": "小写"
+      },
+      "backdropOpacity": "背景框不透明度"
     },
     "jobs": {
       "cancel": "取消",
@@ -3133,7 +3190,6 @@
       "aiFollowing": "跟随每一帧。",
       "lost": "目标丢失。请尝试细节更丰富的区域。",
       "noShape": "请先绘制形状或画笔蒙版。",
-      "title": "跟踪蒙版",
       "aiFollowPartial": "跟随片段的一部分。",
       "mask": "蒙版",
       "custom": "自定义",
@@ -3172,6 +3228,7 @@
       "search": "搜索",
       "insertAtPlayhead": "在播放头处插入",
       "overwriteAtPlayhead": "在播放头处覆盖",
+      "revealInTimeline": "在时间线中显示",
       "all": "全部",
       "unused": "未使用",
       "used": "已在时间线中使用",
@@ -3257,6 +3314,7 @@
       "name_other": "嵌套 {{count}}"
     },
     "timeline": {
+      "revealInMedia": "在项目媒体中显示",
       "addTitle": "添加标题",
       "adjustmentLayer": "调整图层",
       "clearRange": "清除入点和出点",
@@ -3323,11 +3381,14 @@
       "dragIn": "拖动以移动入点",
       "dragOut": "拖动以移动出点",
       "collapse": "折叠时间线",
-      "expand": "展开时间线"
+      "expand": "展开时间线",
+      "portraitLayout": "竖屏布局"
     },
     "titles": {
       "presets": {
+        "bigBold": "大号粗体",
         "lowerThird": "下三分之一字幕",
+        "minimal": "极简",
         "title": "标题"
       },
       "text": "文本"
@@ -3343,8 +3404,12 @@
       "probeFailed_other": "无法读取 {{count}} 个文件。",
       "aiMasksFailed": "无法更新 AI 蒙版。",
       "reframeFailed": "无法对片段重新构图。",
-      "frameFailed": "无法显示此帧。",
-      "needsGpuRenderer": "视频编辑需要 GPU 渲染器。"
+      "frameFailed": "无法显示此帧。"
+    },
+    "gpuRenderer": {
+      "title": "无法使用视频编辑",
+      "message": "视频编辑需要{{setting}}。请在 {{settings}} › {{category}} 中开启，然后重新启动 RapidRAW。",
+      "openSettings": "打开设置"
     },
     "tracking": {
       "backward": "向后",
@@ -3380,21 +3445,26 @@
         "fillTip": "覆盖平面并裁掉超出部分",
         "fitTip": "在平面内显示整个图层",
         "stretchTip": "将图层拉伸到平面的四个角"
-      }
+      },
+      "area": "区域",
+      "motion": "运动",
+      "direction": "方向"
     },
     "transitions": {
       "blur": "模糊",
       "dipToBlack": "黑场过渡",
-      "dipToWhite": "白场过渡",
       "dissolve": "溶解",
-      "iris": "圆形划像",
+      "flash": "闪光",
+      "glitch": "故障",
+      "lumaFade": "亮度渐变",
       "none": "无",
       "push": "推入",
+      "shake": "震动",
       "slide": "滑动",
       "spin": "旋转",
-      "whip": "甩镜",
       "wipe": "擦除",
       "zoom": "缩放",
+      "zoomBlur": "缩放模糊",
       "fade": "淡化",
       "pop": "弹出",
       "typewriter": "打字机",
@@ -3464,7 +3534,8 @@
       "noRecent": "无最近项目",
       "removeFromRecent": "从最近项目中移除",
       "more": "更多…",
-      "saveAs": "项目另存为"
+      "saveAs": "项目另存为",
+      "fpsMismatch": "此片段为 {{clip}} fps，项目为 {{project}} fps。"
     },
     "proxies": {
       "title": "代理",
@@ -3497,7 +3568,7 @@
         "custom": "自定义"
       },
       "keyColor": "键控颜色",
-      "pickColor": "从屏幕拾取",
+      "pickColor": "从图像拾取",
       "tolerance": "容差",
       "softness": "柔和度",
       "spill": "溢色"
@@ -3568,6 +3639,17 @@
       "settings": "项目设置",
       "tracks": "编辑轨道",
       "project": "编辑项目"
+    },
+    "thumbnail": {
+      "title": "缩略图",
+      "source": "来源",
+      "firstClip": "第一个片段",
+      "frame": "捕获的帧",
+      "fromFrame": "将帧用作缩略图",
+      "chooseImage": "选择图像…",
+      "reset": "重置缩略图",
+      "failed": "无法设置缩略图。",
+      "imageFiles": "图像"
     }
   }
 }

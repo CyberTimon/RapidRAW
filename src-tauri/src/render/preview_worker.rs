@@ -296,6 +296,9 @@ fn process_preview_job(
         PreviewTarget::Viewer => "viewer_preview",
     };
 
+    let cutout = (use_wgpu_renderer && layer == DisplayLayer::Edited)
+        .then(|| editor_render.cutout(&context, &adjustments_clone))
+        .flatten();
     let final_processed_image_result =
         crate::render::gpu::output::process_and_get_dynamic_image_with_analytics(
             &context,
@@ -309,6 +312,7 @@ fn process_preview_job(
                 to_viewer,
                 content: crate::render::gpu::display::display_content_key(&loaded_image.path),
                 precision: display::frame_precision(render.output_space, render.headroom),
+                cutout: cutout.as_ref(),
             }),
             analytics_config,
         );

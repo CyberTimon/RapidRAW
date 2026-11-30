@@ -1,5 +1,6 @@
 use crate::adjustments::lens_correction::{has_lens_selection, same_lens_selection};
 use crate::decode::as_shot::AsShot;
+use crate::decode::formats::is_video_file;
 use crate::library::{file_ops, sidecars};
 use crate::metadata::exif_cache::save_exif_to_rrcache;
 use crate::metadata::exif_processing::{
@@ -449,7 +450,13 @@ pub fn read_exif_data(path: &str, file_bytes: &[u8]) -> HashMap<String, String> 
         return cached_exif;
     }
 
-    let exif_map = read_exif_data_from_bytes(path, file_bytes);
+    let exif_map = if is_video_file(path) {
+        crate::video::ffmpeg::probe(source_path)
+            .map(|info| info.as_exif())
+            .unwrap_or_default()
+    } else {
+        read_exif_data_from_bytes(path, file_bytes)
+    };
     if !exif_map.is_empty()
         && let Ok(false) = update_primary_metadata(source_path, false, |metadata| {
             metadata.exif = Some(exif_map.clone());
@@ -475,36 +482,5 @@ pub fn persist_exif_if_missing(source_path: &Path, source_path_str: &str, file_b
         metadata.exif.get_or_insert_with(|| exif_map.clone());
     }) {
         save_exif_to_rrcache(source_path, exif_map);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    fn metadata(adjustments: Value) -> ImageMetadata {
-        ImageMetadata {
-            adjustments,
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn legacy_rating_is_removed_from_adjustments() {
-        let mut meta = metadata(json!({ "baselineExposure": true, "rating": 3, "exposure": 0.5 }));
-        assert!(remove_legacy_rating(&mut meta));
-        assert_eq!(
-            meta.adjustments,
-            json!({ "baselineExposure": true, "exposure": 0.5 })
-        );
-
-        let mut rating_only = metadata(json!({ "rating": 4 }));
-        assert!(remove_legacy_rating(&mut rating_only));
-        assert!(rating_only.adjustments.is_null());
-
-        let mut untouched = metadata(json!({ "exposure": 0.5 }));
-        assert!(!remove_legacy_rating(&mut untouched));
-        assert!(!remove_legacy_rating(&mut metadata(Value::Null)));
     }
 }

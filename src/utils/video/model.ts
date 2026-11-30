@@ -20,11 +20,12 @@ import {
   TICKS_PER_SECOND,
   Ticks,
   TimelineItem,
-  TitleAlign,
   TitleItem,
   Track,
   TrackKind,
   Transform,
+  Transition,
+  TransitionKind,
   VideoProject,
   VideoTrack,
   VisualItem,
@@ -41,7 +42,7 @@ export const MAX_SPEED = 16;
 const MAX_DEFAULT_DIMENSION = 3840;
 const DEFAULT_SAMPLE_RATE = 48000;
 
-export type TitlePreset = 'title' | 'lowerThird';
+export type TitlePreset = 'title' | 'lowerThird' | 'bigBold' | 'minimal';
 
 export const identityTransform = (): Transform => ({
   x: animated(0),
@@ -277,18 +278,47 @@ export const createAudioItem = (
   muted: false,
 });
 
-const TITLE_STYLES: Record<
-  TitlePreset,
-  { size: number; bold: boolean; align: TitleAlign; backdrop: boolean; y: number }
-> = {
+type TitleStyle = Pick<TitleItem, 'size' | 'bold' | 'align' | 'backdrop'> &
+  Partial<
+    Pick<
+      TitleItem,
+      'textCase' | 'outline' | 'shadow' | 'letterSpacing' | 'lineHeight' | 'color' | 'italic' | 'animIn' | 'animOut'
+    >
+  > & { y: number };
+
+const TITLE_STYLES: Record<TitlePreset, TitleStyle> = {
   title: { size: 0.1, bold: true, align: 'center', backdrop: false, y: 0 },
   lowerThird: { size: 0.055, bold: true, align: 'left', backdrop: true, y: 0.32 },
+  bigBold: {
+    size: 0.14,
+    bold: true,
+    align: 'center',
+    backdrop: false,
+    textCase: 'upper',
+    letterSpacing: -0.02,
+    lineHeight: 1,
+    animIn: { kind: 'pop' },
+    y: 0,
+  },
+  minimal: {
+    size: 0.04,
+    bold: false,
+    align: 'center',
+    backdrop: false,
+    textCase: 'upper',
+    letterSpacing: 0.3,
+    animIn: { kind: 'fade' },
+    animOut: { kind: 'fade' },
+    y: 0,
+  },
 };
 
-export const titleStyleOf = (preset: TitlePreset = 'title') => {
-  const { size, bold, align, backdrop } = TITLE_STYLES[preset];
-  return { font: null, size, color: '#ffffff', bold, italic: false, align, backdrop };
+const titlePreset = (preset: TitlePreset) => {
+  const { y, ...style } = TITLE_STYLES[preset];
+  return { y, style: { font: null, color: '#ffffff', italic: false, ...style } };
 };
+
+export const titleStyleOf = (preset: TitlePreset = 'title') => titlePreset(preset).style;
 
 export const createTitleItem = (
   preset: TitlePreset,
@@ -296,18 +326,21 @@ export const createTitleItem = (
   start: Ticks,
   duration: Ticks,
   fadeTicks: Ticks,
-): TitleItem => ({
-  id: uuidv4(),
-  type: 'title',
-  start,
-  duration,
-  fadeIn: fadeTicks,
-  fadeOut: fadeTicks,
-  text,
-  ...titleStyleOf(preset),
-  transform: { ...identityTransform(), y: animated(TITLE_STYLES[preset].y) },
-  blend: 'normal',
-});
+): TitleItem => {
+  const { y, style } = titlePreset(preset);
+  return {
+    id: uuidv4(),
+    type: 'title',
+    start,
+    duration,
+    fadeIn: fadeTicks,
+    fadeOut: fadeTicks,
+    text,
+    ...style,
+    transform: { ...identityTransform(), y: animated(y) },
+    blend: 'normal',
+  };
+};
 
 export const createAdjustmentItem = (start: Ticks, duration: Ticks): AdjustmentItem => ({
   id: uuidv4(),
@@ -423,6 +456,18 @@ const normalizeSound = (item: ClipItem | AudioItem): Sound => {
   return sound;
 };
 
+const RETIRED_TRANSITIONS: Record<string, TransitionKind> = {
+  blur: 'dissolve',
+  iris: 'dissolve',
+  dipToWhite: 'flash',
+  slide: 'push',
+  whip: 'push',
+  zoom: 'zoomBlur',
+};
+
+const normalizeTransition = (transition: Transition | null | undefined): Transition | null =>
+  transition ? { ...transition, kind: RETIRED_TRANSITIONS[transition.kind] ?? transition.kind } : null;
+
 const normalizeItem = (item: TimelineItem): TimelineItem => {
   const base = {
     ...item,
@@ -439,8 +484,8 @@ const normalizeItem = (item: TimelineItem): TimelineItem => {
         look: null,
         fit: 'fit',
         blend: 'normal',
-        transitionIn: null,
         ...base,
+        transitionIn: normalizeTransition((item as ClipItem).transitionIn),
         transform: fill(identityTransform(), (item as ClipItem).transform),
       } as ClipItem;
     case 'title':

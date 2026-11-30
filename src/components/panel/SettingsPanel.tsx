@@ -34,6 +34,7 @@ import clsx from 'clsx';
 import { ClerkProvider, SignIn, useClerk } from '@clerk/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useCloudStore } from '../../store/useCloudStore';
+import { useUIStore } from '../../store/useUIStore';
 import Button from '../ui/Button';
 import ConfirmModal from '../modals/ConfirmModal';
 import Dropdown, { OptionItem } from '../ui/Dropdown';
@@ -734,7 +735,11 @@ export default function SettingsPanel({
     removeHotPixels: appSettings?.removeHotPixels ?? true,
   });
   const [restartRequired, setRestartRequired] = useState(false);
-  const [activeCategory, setActiveCategory] = useState('general');
+  const [activeCategory, setActiveCategory] = useState(() => useUIStore.getState().settingsCategory ?? 'general');
+
+  useEffect(() => {
+    useUIStore.getState().setUI({ settingsCategory: null });
+  }, []);
   const [dpr, setDpr] = useState(() => getDevicePixelRatio());
 
   const settingCategories = useMemo(
@@ -784,16 +789,6 @@ export default function SettingsPanel({
       { value: 'auto', label: t('settings.processing.rawDecodingOptions.auto') },
       { value: 'gpu', label: t('settings.processing.rawDecodingOptions.gpu') },
       { value: 'cpu', label: t('settings.processing.rawDecodingOptions.cpu') },
-    ],
-    [t],
-  );
-
-  const linearRawOptions = useMemo<OptionItem<string>[]>(
-    () => [
-      { value: 'auto', label: t('settings.processing.preprocessing.linearOptions.auto') },
-      { value: 'gamma', label: t('settings.processing.preprocessing.linearOptions.gamma') },
-      { value: 'skip_calib', label: t('settings.processing.preprocessing.linearOptions.skip_calib') },
-      { value: 'gamma_skip_calib', label: t('settings.processing.preprocessing.linearOptions.gamma_skip_calib') },
     ],
     [t],
   );
@@ -1600,6 +1595,7 @@ export default function SettingsPanel({
                                   description={t('settings.tagging.maxAiTagsDesc')}
                                 >
                                   <Slider
+                                    fillOrigin="min"
                                     label={t('settings.tagging.amount')}
                                     min={1}
                                     max={20}
@@ -2364,18 +2360,6 @@ export default function SettingsPanel({
                           />
                         </SettingItem>
                       )}
-
-                      <SettingItem
-                        label={t('settings.processing.preprocessing.linearRaw')}
-                        description={t('settings.processing.preprocessing.linearRawDesc')}
-                      >
-                        <Dropdown
-                          onChange={(value: any) => onSettingsChange({ ...appSettings, linearRawMode: value })}
-                          options={linearRawOptions}
-                          value={appSettings?.linearRawMode || 'auto'}
-                          triggerClassName="bg-bg-primary"
-                        />
-                      </SettingItem>
 
                       <div className="space-y-5">
                         <SettingItem

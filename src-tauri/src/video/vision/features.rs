@@ -87,6 +87,18 @@ pub(super) fn detect(
     grid: usize,
     accept: impl Fn([f32; 2]) -> bool,
 ) -> Vec<[f32; 2]> {
+    detect_among(frame, bounds, count, spacing, grid, accept, &[])
+}
+
+pub(super) fn detect_among(
+    frame: &GrayFrame,
+    bounds: [f32; 4],
+    count: usize,
+    spacing: f32,
+    grid: usize,
+    accept: impl Fn([f32; 2]) -> bool,
+    taken: &[[f32; 2]],
+) -> Vec<[f32; 2]> {
     let Some([left, top, area_width, area_height]) = area(frame, bounds, RADIUS) else {
         return Vec::new();
     };
@@ -100,6 +112,12 @@ pub(super) fn detect(
     let mut cells: Vec<Vec<[f32; 2]>> = vec![Vec::new(); columns * rows];
     let grid = grid.max(1);
     let mut quota = vec![count.div_ceil(grid * grid); grid * grid];
+    for &point in taken {
+        let (x, y) = (point[0] - left as f32, point[1] - top as f32);
+        if (0.0..area_width as f32).contains(&x) && (0.0..area_height as f32).contains(&y) {
+            cells[(y / cell) as usize * columns + (x / cell) as usize].push(point);
+        }
+    }
     let mut points = Vec::new();
     for (_, x, y) in candidates {
         if points.len() >= count {

@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import { List, useListCallbackRef } from 'react-window';
 import { useDndMonitor, useDroppable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
-import { useShallow } from 'zustand/react/shallow';
 import clsx from 'clsx';
 import {
   BetweenHorizontalStart,
@@ -18,6 +26,7 @@ import {
   FlagTriangleRight,
   Gauge,
   Import,
+  LocateFixed,
   Plus,
   Replace,
   Trash2,
@@ -25,7 +34,7 @@ import {
 import Button from '../../ui/Button';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import { Option, OPTION_SEPARATOR } from '../../../types/ui';
-import { MediaRef, Ticks, VideoProject } from '../../../types/video';
+import { MediaRef, VideoProject } from '../../../types/video';
 import { benefitsFromProxy, createProxies } from '../../../store/videoJobs';
 import { useProxyStateMap, useProxyStates } from '../../../store/videoProxies';
 import {
@@ -33,7 +42,6 @@ import {
   editProject,
   getVideo,
   isMediaCandidate,
-  selectItems,
   useVideoStore,
 } from '../../../store/useVideoStore';
 import { editMediaAtPlayhead } from '../../../store/videoEditing';
@@ -54,18 +62,20 @@ import { draggedPaths } from '../timeline/drop';
 import { EmptyState } from './MediaTile';
 import {
   clearMediaRange,
-  firstUses,
   locateMedia,
   markMediaRange,
   mediaName,
-  removeMedia,
+  removeUnusedMedia,
+  revealInTimeline,
   revealPath,
+  timelineUses,
+  unusedMedia,
   usedMediaIds,
   useMissingMedia,
 } from './media';
 import PoolPath from './PoolPath';
 import { BIN_TARGET, dropOnBin, dropOnPool, isPoolMediaDrag } from './poolDrag';
-import { buildPoolContent } from './poolEntries';
+import { buildPoolContent, groupOf } from './poolEntries';
 import { flagMedia, labelMedia, rateMedia, usePoolMetadata } from './poolMetadata';
 import { colorLabelMenu, flagMenu, ratingMenu } from '../../../utils/metadataMenus';
 import {
@@ -86,17 +96,22 @@ import {
   TILE_WIDTHS,
   currentPoolBin,
   endNewBin,
+  endReveal,
+  expandGroup,
+  isPoolFiltered,
+  leavePool,
   openBin,
+  resetPoolFilters,
   setPoolSelection,
   setRenamingBin,
+  setVisiblePoolMedia,
   startNewBin,
   toggleGroup,
   useCurrentBin,
   usePoolSettings,
   usePoolView,
-  activePoolSelection,
-  selectedMediaIds,
   selectedMediaPaths,
+  visiblePoolMedia,
 } from './poolView';
 
 interface ProjectMediaProps {
@@ -105,9 +120,11 @@ interface ProjectMediaProps {
 }
 
 const NO_MEDIA: Array<MediaRef> = [];
+const NO_IDS: Array<string> = [];
 const PATH_SEPARATOR = ' › ';
 const LIST_STYLE = { height: '100%', scrollbarGutter: 'stable' } as const;
 const SCROLL_RETRIES = 4;
+const POOL_ITEM = '[data-media-id], button, input, [role="button"]';
 
 const rowIndexOf = (rows: Array<PoolRow>, mediaId: string) =>
   rows.findIndex(
@@ -141,9 +158,9 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
   const used = useVideoStore(stableUsedMedia);
   const library = useMemo(() => ({ media, bins }), [media, bins]);
   const info = useVideoStore((state) => state.media);
-  const timelineSelection = useVideoStore((state) => state.selection);
-  const timelineMedia = useVideoStore(useShallow((state) => selectedMediaIds(state.project, state.selection)));
-  const poolSelection = usePoolView((state) => state.selection);
+  const selectedIds = usePoolView((state) => state.selection?.ids ?? NO_IDS);
+  const anchor = usePoolView((state) => state.selection?.anchor ?? null);
+  const reveal = usePoolView((state) => state.reveal);
   const filters = usePoolView((state) => state.filters);
   const collapsed = usePoolView((state) => state.collapsed);
   const draft = usePoolView((state) => state.draft);
@@ -156,7 +173,6 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
   const isMissingRef = useRef(isMissing);
   isMissingRef.current = isMissing;
   const proxies = useProxyStateMap();
-  const pressPlayhead = useRef<Ticks | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [listHandle, setListHandle] = useListCallbackRef();
@@ -170,8 +186,6 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
   const isDropTarget = isFileTarget || (!!dragged && draggedPaths(dragged.path, dragged.paths).some(isMediaCandidate));
   const searching = query.length > 0;
 
-  const activeSelection = poolSelection && poolSelection.base === timelineSelection ? poolSelection : null;
-  const selectedIds = activeSelection ? activeSelection.ids : timelineMedia;
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const content = useMemo(
@@ -196,8 +210,12 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
     () => content.blocks.flatMap((block) => block.tiles.flatMap((tile) => (tile.type === 'media' ? [tile.media] : []))),
     [content],
   );
-  const visibleOrder = useRef<Array<string>>([]);
-  visibleOrder.current = visibleMedia.map((entry) => entry.id);
+  useEffect(() => {
+    setVisiblePoolMedia(visibleMedia.map((entry) => entry.id));
+    return () => setVisiblePoolMedia(NO_IDS);
+  }, [visibleMedia]);
+
+  useEffect(() => leavePool, []);
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
 
@@ -240,32 +258,47 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
 
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
-  const focusTarget = timelineMedia[0] ?? null;
-  const scrolledTo = useRef<string | null>(null);
   const pendingScroll = useRef<{ id: string; tries: number } | null>(null);
+
+  const focusTile = useCallback((id: string) => {
+    const tile = frameRef.current?.querySelector<HTMLElement>(`[data-media-id="${CSS.escape(id)}"]`);
+    if (!tile) return false;
+    tile.focus();
+    pendingScroll.current = null;
+    return true;
+  }, []);
+
   useEffect(() => {
-    if (!focusTarget) scrolledTo.current = null;
-    if (!listHandle || !focusTarget || scrolledTo.current === focusTarget) return;
-    const index = rowIndexOf(rows, focusTarget);
-    if (index < 0) return;
-    scrolledTo.current = focusTarget;
-    pendingScroll.current = { id: focusTarget, tries: 0 };
+    if (!reveal || searching) return;
+    const index = rowIndexOf(rows, reveal);
+    if (index < 0) {
+      const entry = mediaById(reveal);
+      if (!entry) return;
+      if (isPoolFiltered(filters)) resetPoolFilters();
+      else if (view.group !== 'none') expandGroup(groupOf(view, entry).key);
+      return;
+    }
+    if (!listHandle) return;
+    endReveal();
+    pendingScroll.current = { id: reveal, tries: 0 };
     listHandle.scrollToRow({ index, align: 'auto' });
-  }, [focusTarget, listHandle, rows]);
+    requestAnimationFrame(() => focusTile(reveal));
+  }, [reveal, rows, listHandle, searching, filters, view, focusTile]);
 
   const handleRowsRendered = useCallback(
     ({ startIndex, stopIndex }: { startIndex: number; stopIndex: number }) => {
       const pending = pendingScroll.current;
       if (!pending || !listHandle) return;
       const index = rowIndexOf(rowsRef.current, pending.id);
-      if (index < 0 || (index >= startIndex && index <= stopIndex) || pending.tries >= SCROLL_RETRIES) {
+      if (index >= startIndex && index <= stopIndex && focusTile(pending.id)) return;
+      if (index < 0 || pending.tries >= SCROLL_RETRIES) {
         pendingScroll.current = null;
         return;
       }
       pending.tries += 1;
       listHandle.scrollToRow({ index, align: 'auto' });
     },
-    [listHandle],
+    [listHandle, focusTile],
   );
 
   useEffect(() => {
@@ -283,42 +316,37 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
   const targetsOf = useCallback((id: string) => {
     const chosen = selectedRef.current;
     if (chosen.size < 2 || !chosen.has(id)) return [id];
-    const visible = visibleOrder.current.filter((entry) => chosen.has(entry));
+    const visible = visiblePoolMedia().filter((entry) => chosen.has(entry));
     return visible.length > 1 ? visible : [id];
   }, []);
 
   const handleSelect = useCallback((id: string, event: MouseEvent) => {
     if (event.detail > 1) return;
-    const { project: current, selection: base } = getVideo();
-    const pool = activePoolSelection();
-    const chosen = pool ? pool.ids : selectedMediaIds(current, base);
+    const pool = usePoolView.getState().selection;
+    const chosen = pool?.ids ?? NO_IDS;
     const additive = event.metaKey || event.ctrlKey;
     if (event.shiftKey) {
       const anchor = pool?.anchor ?? chosen[0] ?? null;
-      const order = visibleOrder.current;
+      const order = visiblePoolMedia();
       const from = anchor ? order.indexOf(anchor) : -1;
       const to = order.indexOf(id);
       if (from >= 0 && to >= 0) {
         const range = order.slice(Math.min(from, to), Math.max(from, to) + 1);
-        setPoolSelection({ ids: additive ? [...new Set([...chosen, ...range])] : range, anchor, base });
+        setPoolSelection({ ids: additive ? [...new Set([...chosen, ...range])] : range, anchor });
         return;
       }
     }
     if (additive) {
       const ids = chosen.includes(id) ? chosen.filter((entry) => entry !== id) : [...chosen, id];
-      setPoolSelection({ ids, anchor: id, base });
+      setPoolSelection({ ids, anchor: id });
       return;
     }
-    pressPlayhead.current = getVideo().playhead;
-    const use = current && firstUses(current).get(id);
-    if (use) selectItems([use.id]);
-    setPoolSelection({ ids: [id], anchor: id, base: getVideo().selection });
+    setPoolSelection({ ids: [id], anchor: id });
   }, []);
 
   const handleActivate = useCallback((_id: string, path: string) => {
-    const time = pressPlayhead.current ?? getVideo().playhead;
-    pressPlayhead.current = null;
-    void addMediaToProject([path], { time });
+    leavePool();
+    void addMediaToProject([path], { time: getVideo().playhead });
   }, []);
 
   const handleLocate = useCallback((id: string) => {
@@ -326,7 +354,10 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
     if (entry) void locateMedia(entry);
   }, []);
 
-  const handleAdd = useCallback((path: string) => void addMediaToProject([path]), []);
+  const handleAdd = useCallback((path: string) => {
+    leavePool();
+    void addMediaToProject([path]);
+  }, []);
 
   const handleOpenBin = useCallback((id: string | null) => openBin(id), []);
 
@@ -403,8 +434,7 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
       const rated = present.filter((target) => target.kind !== 'sequence').map((target) => target.path);
       const selectedPaths = new Set(selectedMediaPaths());
       const keysAct = rated.length === selectedPaths.size && rated.every((path) => selectedPaths.has(path));
-      const inUse = usedMediaIds(current);
-      const removable = targets.filter((target) => !inUse.has(target.id));
+      const ids = targets.map((target) => target.id);
       const proxyable = present.filter(
         (target) =>
           target.kind === 'video' &&
@@ -423,6 +453,13 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
               { type: OPTION_SEPARATOR },
             ]
           : []),
+        {
+          label: t('video.mediaPool.revealInTimeline'),
+          icon: LocateFixed,
+          disabled: timelineUses(current, ids).length === 0,
+          onClick: () => revealInTimeline(ids),
+        },
+        { type: OPTION_SEPARATOR },
         {
           label: t('video.mediaPool.addToTimeline'),
           icon: Plus,
@@ -481,7 +518,7 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
         {
           label: t('video.mediaPool.moveToBin'),
           icon: FolderInput,
-          submenu: moveToBinMenu(targets.map((target) => target.id)),
+          submenu: moveToBinMenu(ids),
         },
         { type: OPTION_SEPARATOR },
         ...(offersProxies
@@ -508,9 +545,9 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
           label: t('video.mediaPool.remove'),
           icon: Trash2,
           isDestructive: true,
-          disabled: removable.length === 0,
-          onClick: () =>
-            editProject((next) => removable.reduce((project, target) => removeMedia(project, target.id), next)),
+          disabled: unusedMedia(current, ids).length === 0,
+          onClick: () => removeUnusedMedia(ids),
+          shortcut: 'video_delete',
         },
       ]);
     },
@@ -536,6 +573,13 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
     [showContextMenu, t],
   );
 
+  const handleAreaPointerDown = useCallback((event: PointerEvent) => {
+    const target = event.target as HTMLElement;
+    const { offsetX, offsetY } = event.nativeEvent;
+    const onScrollbar = target.clientWidth > 0 && (offsetX > target.clientWidth || offsetY > target.clientHeight);
+    if (event.button === 0 && !onScrollbar && !target.closest(POOL_ITEM)) setPoolSelection(null);
+  }, []);
+
   const handleAreaMenu = useCallback(
     (event: MouseEvent) => {
       event.preventDefault();
@@ -552,6 +596,7 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
     () => ({
       columns,
       selected,
+      active: anchor,
       dragPaths,
       used,
       files,
@@ -574,6 +619,7 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
     [
       columns,
       selected,
+      anchor,
       dragPaths,
       used,
       files,
@@ -604,7 +650,9 @@ export default function ProjectMedia({ query, onImport }: ProjectMediaProps) {
         'grow min-h-0 flex flex-col rounded-md transition-shadow',
         isDropTarget && 'ring-2 ring-inset ring-accent',
       )}
+      onPointerDown={handleAreaPointerDown}
       onContextMenu={handleAreaMenu}
+      data-media-pool
     >
       {location && !searching && <PoolPath path={path} onOpen={handleOpenBin} />}
       <div ref={frameRef} className="grow min-h-0 relative">

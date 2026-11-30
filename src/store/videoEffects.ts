@@ -22,7 +22,7 @@ import {
   tidy,
   withTransitionKind,
 } from '../utils/video/edit';
-import { MOTIONS, TEXT_MOTIONS, TRANSITIONS, isDirectional } from '../utils/video/effectRegistry';
+import { MOTIONS, TEXT_MOTIONS, TRANSITIONS, motionDirections } from '../utils/video/effectRegistry';
 import {
   DEFAULT_SOLID_COLOR,
   TitlePreset,
@@ -73,22 +73,21 @@ export type TransitionTarget = { cut: string } | { item: string; edge: 'in' | 'o
 const EDGE_MOTIONS: Record<TransitionKind, MotionKind> = {
   dissolve: 'fade',
   dipToBlack: 'fade',
-  dipToWhite: 'fade',
+  flash: 'fade',
   wipe: 'wipe',
   push: 'slide',
-  slide: 'slide',
-  whip: 'slide',
-  zoom: 'zoom',
-  iris: 'zoom',
-  blur: 'blur',
+  zoomBlur: 'zoom',
   spin: 'spin',
+  shake: 'pop',
+  glitch: 'fade',
+  lumaFade: 'fade',
 };
 
 const ANIMATED_TYPES: Array<TimelineItem['type']> = ['clip', 'title', 'solid'];
 
 const edgeMotion = (kind: TransitionKind, edge: 'in' | 'out'): Motion => {
   const motion = EDGE_MOTIONS[kind];
-  return { kind: motion, ...(isDirectional(motion) ? { direction: edge === 'in' ? 'right' : 'left' } : {}) };
+  return { kind: motion, ...(motionDirections(motion) ? { direction: edge === 'in' ? 'right' : 'left' } : {}) };
 };
 
 export const transitionTargetAt = (project: VideoProject, trackIndex: number, time: Ticks): TransitionTarget | null => {
@@ -180,7 +179,7 @@ export const animationMenu = (item: TimelineItem, edge: 'in' | 'out'): Array<Opt
       onClick: () =>
         apply({
           kind,
-          ...(isDirectional(kind) ? { direction: motion?.direction ?? (edge === 'in' ? 'right' : 'left') } : {}),
+          ...(motionDirections(kind) ? { direction: motion?.direction ?? (edge === 'in' ? 'right' : 'left') } : {}),
         }),
     })),
     { type: OPTION_SEPARATOR },

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Merge, Trash2 } from 'lucide-react';
 import { Caption } from '../../types/video';
-import { getVideo, useProjectFps } from '../../store/useVideoStore';
-import { updateCaption } from '../../store/videoCaptions';
-import { captionLimits } from '../../utils/video/captions';
+import { getVideo, useProjectFps, useVideoStore } from '../../store/useVideoStore';
+import { deleteCaptions, editCaptionItems, mergeSelectedCaptions, updateCaption } from '../../store/videoCaptions';
+import { canMergeCaptions, captionLimits, withCaptionDuration, withCaptionStart } from '../../utils/video/captions';
 import { minItemDuration } from '../../utils/video/edit';
-import { InspectorSection, TextBox, TimecodeRow } from './inspector/InspectorControls';
+import { ActionButton, InspectorSection, TextBox, TimecodeRow } from './inspector/InspectorControls';
 
 export const useCaptionText = (caption: Caption) => {
   const [blank, setBlank] = useState<string | null>(null);
@@ -30,12 +31,16 @@ export default function CaptionInspector({ caption }: { caption: Caption }) {
 
   const setStart = (value: number) => {
     const start = Math.min(end - minimum, Math.max(limits().earliest, value));
-    if (start !== caption.start) updateCaption(caption.id, { start, duration: end - start });
+    if (start !== caption.start)
+      editCaptionItems((items) => items.map((item) => (item.id === caption.id ? withCaptionStart(item, start) : item)));
   };
 
   const setEnd = (value: number) => {
     const next = Math.max(caption.start + minimum, Math.min(limits().latest, value));
-    if (next !== end) updateCaption(caption.id, { duration: next - caption.start });
+    if (next !== end)
+      editCaptionItems((items) =>
+        items.map((item) => (item.id === caption.id ? withCaptionDuration(item, next - item.start) : item)),
+      );
   };
 
   return (
@@ -48,5 +53,23 @@ export default function CaptionInspector({ caption }: { caption: Caption }) {
         <TimecodeRow label={t('video.inspector.end')} value={end} fps={fps} onChange={setEnd} />
       </InspectorSection>
     </>
+  );
+}
+
+export function CaptionSelectionInspector({ ids }: { ids: Array<string> }) {
+  const { t } = useTranslation();
+  const canMerge = useVideoStore((state) => canMergeCaptions(state.project?.captions?.items ?? [], ids));
+  return (
+    <InspectorSection id="captions-selection" title={t('video.captions.title')}>
+      <div className="flex flex-col gap-2">
+        <ActionButton
+          icon={Merge}
+          label={t('video.captions.mergeSelected')}
+          disabled={!canMerge}
+          onClick={() => mergeSelectedCaptions(ids)}
+        />
+        <ActionButton icon={Trash2} label={t('video.captions.deleteSelected')} onClick={() => deleteCaptions(ids)} />
+      </div>
+    </InspectorSection>
   );
 }

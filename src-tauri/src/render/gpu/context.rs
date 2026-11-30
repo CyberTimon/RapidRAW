@@ -270,9 +270,7 @@ pub fn get_or_init_gpu_context(
         adapter_info.driver,
         adapter_info.driver_info
     );
-    crate::render::gpu::fallback::begin_attempt(crate::render::gpu::fallback::backend_name(
-        adapter_info.backend,
-    ));
+    crate::render::gpu::fallback::adapter_chosen(&adapter_info);
 
     let mut required_features = wgpu::Features::empty();
     if adapter

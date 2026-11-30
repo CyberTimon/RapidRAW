@@ -1,0 +1,31 @@
+--- a/libavfilter/vf_scale_d3d11.c
++++ b/libavfilter/vf_scale_d3d11.c
+@@ -266,6 +266,12 @@
+         goto fail;
+     }
+ 
++    RECT source = { 0, 0, in->width, in->height };
++    D3D11_VIDEO_PROCESSOR_COLOR_SPACE space = { .Nominal_Range = D3D11_VIDEO_PROCESSOR_NOMINAL_RANGE_0_255 };
++    videoContext->lpVtbl->VideoProcessorSetStreamSourceRect(videoContext, s->processor, 0, TRUE, &source);
++    videoContext->lpVtbl->VideoProcessorSetStreamColorSpace(videoContext, s->processor, 0, &space);
++    videoContext->lpVtbl->VideoProcessorSetOutputColorSpace(videoContext, s->processor, &space);
++
+     ///< Process the frame
+     hr = videoContext->lpVtbl->VideoProcessorBlt(videoContext, s->processor, s->outputView, 0, 1, &stream);
+     if (FAILED(hr)) {
+@@ -373,14 +379,10 @@
+     frames_ctx->sw_format = s->format;
+     frames_ctx->width = s->width;
+     frames_ctx->height = s->height;
+-    frames_ctx->initial_pool_size = 10;
+-
+-    if (ctx->extra_hw_frames > 0)
+-        frames_ctx->initial_pool_size += ctx->extra_hw_frames;
+ 
+     AVD3D11VAFramesContext *frames_hwctx = frames_ctx->hwctx;
+     frames_hwctx->MiscFlags = 0;
+-    frames_hwctx->BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_VIDEO_ENCODER;
++    frames_hwctx->BindFlags = D3D11_BIND_RENDER_TARGET;
+ 
+     ret = av_hwframe_ctx_init(s->hw_frames_ctx_out);
+     if (ret < 0) {

@@ -461,7 +461,9 @@ async fn update_sidecars_from_images(
                 path,
                 &thumb_cache_dir,
                 gpu_context.as_ref(),
-                loaded_image.as_ref(),
+                loaded_image
+                    .as_ref()
+                    .filter(|_| !crate::decode::formats::is_video_file(path)),
                 true,
                 &app_handle,
                 &settings,

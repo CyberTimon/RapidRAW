@@ -213,6 +213,7 @@ function BasicAdjustments({
         max={5}
         min={-5}
         onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Brightness, e.target.value)}
+        speedEditId={BasicAdjustment.Brightness}
         step={0.01}
         value={adjustments.brightness}
         onDragStateChange={onDragStateChange}

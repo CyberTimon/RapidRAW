@@ -127,12 +127,6 @@ pub struct Shutter {
     pub footage: bool,
 }
 
-pub fn footage_shutter(adj: &Value) -> bool {
-    adj["motionBlurType"].as_str() == Some(SHUTTER_TYPE)
-        && adj["motionBlurFootage"].as_bool().unwrap_or(true)
-        && is_tool_active(adj, "motionBlur")
-}
-
 pub fn shutter(adj: &Value) -> Option<Shutter> {
     let angle = (adj["motionBlurShutter"].as_f64().unwrap_or(0.0) as f32).min(MAX_SHUTTER);
     (adj["motionBlurType"].as_str() == Some(SHUTTER_TYPE)
@@ -1022,12 +1016,19 @@ impl MotionBlurPipelines {
             dummy_view: device
                 .create_texture(&dummy_desc)
                 .create_view(&Default::default()),
-            dummy_layers: device.create_texture(&dummy_desc).create_view(
-                &wgpu::TextureViewDescriptor {
+            dummy_layers: device
+                .create_texture(&wgpu::TextureDescriptor {
+                    size: wgpu::Extent3d {
+                        width: 1,
+                        height: 1,
+                        depth_or_array_layers: 2,
+                    },
+                    ..dummy_desc
+                })
+                .create_view(&wgpu::TextureViewDescriptor {
                     dimension: Some(wgpu::TextureViewDimension::D2Array),
                     ..Default::default()
-                },
-            ),
+                }),
             dummy_storage_view: device
                 .create_texture(&wgpu::TextureDescriptor {
                     usage: wgpu::TextureUsages::STORAGE_BINDING,
@@ -1486,30 +1487,38 @@ pub fn render(
     let mut current: Option<usize> = None;
     for plan in &plans {
         let matte = plan.matte.as_ref().map(|matte| {
-            device
-                .create_texture_with_data(
-                    &context.queue,
-                    &wgpu::TextureDescriptor {
-                        label: Some("Motion Blur Matte"),
-                        size: wgpu::Extent3d {
-                            width,
-                            height,
-                            depth_or_array_layers: 1,
-                        },
-                        mip_level_count: 1,
-                        sample_count: 1,
-                        dimension: wgpu::TextureDimension::D2,
-                        format: wgpu::TextureFormat::R8Unorm,
-                        usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                        view_formats: &[],
-                    },
-                    wgpu::util::TextureDataOrder::MipMajor,
-                    matte.as_raw(),
-                )
-                .create_view(&wgpu::TextureViewDescriptor {
-                    dimension: Some(wgpu::TextureViewDimension::D2Array),
-                    ..Default::default()
-                })
+            let texture = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("Motion Blur Matte"),
+                size: wgpu::Extent3d {
+                    width,
+                    height,
+                    depth_or_array_layers: 2,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::R8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            });
+            context.queue.write_texture(
+                texture.as_image_copy(),
+                matte.as_raw(),
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(width),
+                    rows_per_image: Some(height),
+                },
+                wgpu::Extent3d {
+                    width,
+                    height,
+                    depth_or_array_layers: 1,
+                },
+            );
+            texture.create_view(&wgpu::TextureViewDescriptor {
+                dimension: Some(wgpu::TextureViewDimension::D2Array),
+                ..Default::default()
+            })
         });
         let for_plan = MotionParams::for_plan(plan, is_raw, grain, row_words);
         let base = MotionParams {

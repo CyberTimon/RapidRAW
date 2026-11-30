@@ -26,7 +26,7 @@ export default function RenameFolderModal({
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const [isMounted, setIsMounted] = useState(false);
-  useModalGate(isOpen);
+  useModalGate(isOpen, onClose);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -59,13 +59,9 @@ export default function RenameFolderModal({
         e.preventDefault();
         e.stopPropagation();
         handleSave();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
       }
     },
-    [handleSave, onClose],
+    [handleSave],
   );
 
   if (!isMounted) {

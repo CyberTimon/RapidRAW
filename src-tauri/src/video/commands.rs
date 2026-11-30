@@ -10,13 +10,21 @@ use tauri::{AppHandle, Manager};
 use crate::app::settings::load_settings;
 use crate::app::state::{AppState, PreviewTask};
 use crate::decode::formats::{is_audio_file, is_raw_file, is_video_file};
-use crate::decode::image_loader::get_or_decode_pristine;
+use crate::decode::image_loader::{get_or_decode_pristine, still_dimensions};
 use crate::decode::white_balance::WhiteBalance;
 use crate::library::sidecars::parse_virtual_path;
+use crate::render::color_space::OutputColorSpace;
+use crate::render::gpu::compute;
+use crate::render::gpu::context::get_or_init_gpu_context;
+use crate::render::gpu::processor::RenderOutputPrecision;
+use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::video::blocking;
-use crate::video::camera_log::CameraLog;
+use crate::video::camera_log::{CameraLog, camera_input};
+use crate::video::compose::{Packing, pack, upload_rgba8};
+use crate::video::engine::look::{FrameView, Look, LookTarget, MaskCache, render_look};
 use crate::video::engine::shutter::StillShutter;
 use crate::video::ffmpeg::{self, MediaInfo};
+use crate::video::gpu::frame_to_working;
 use crate::video::libav;
 use crate::video::libav::video::{VideoPipe, VideoSpec};
 use crate::video::proxy::{cache_file, fingerprint, write_cache_file};
@@ -29,6 +37,7 @@ const CANCELLED_TICKETS: usize = 64;
 const STRIPS_DIR: &str = "strips";
 const FILMSTRIP_QUALITY: u8 = 82;
 const WAVEFORM_RATE: u32 = 8000;
+const WAVEFORM_PEAKS_PER_SECOND: u32 = 1000;
 
 #[derive(Serialize)]
 pub struct FrameSize {
@@ -36,8 +45,7 @@ pub struct FrameSize {
     height: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     is_raw: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    as_shot_white_balance: Option<WhiteBalance>,
+    as_shot_white_balance: WhiteBalance,
 }
 
 fn source_path(path: &str) -> std::path::PathBuf {
@@ -54,6 +62,9 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
             return crate::video::timelapse::probe(&source);
         }
         let settings = load_settings(app_handle.clone()).unwrap_or_default();
+        if let Some((width, height)) = still_dimensions(&source, &settings) {
+            return Ok(MediaInfo::still(width, height, is_raw_file(&source)));
+        }
         let state = app_handle.state::<AppState>();
         let (image, _) = get_or_decode_pristine(&state, &source, &settings, None)?;
         let (width, height) = image.dimensions();
@@ -63,13 +74,15 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
 }
 
 pub fn shown_info(
+    app: &AppHandle,
     source: &Path,
     log: Option<CameraLog>,
+    lut: Option<&str>,
     deflicker: Option<bool>,
 ) -> Result<MediaInfo, String> {
     Ok(MediaInfo {
         deflicker: crate::video::timelapse::deflicker(source, deflicker.unwrap_or_default(), false),
-        ..ffmpeg::probe(source)?.with_log(log)
+        ..ffmpeg::probe(source)?.with_camera(camera_input(app, log, lut))
     })
 }
 
@@ -78,6 +91,7 @@ pub async fn video_seek(
     path: String,
     time: f64,
     log: Option<CameraLog>,
+    lut: Option<String>,
     deflicker: Option<bool>,
     shutter: Option<StillShutter>,
     app_handle: AppHandle,
@@ -87,7 +101,7 @@ pub async fn video_seek(
     let app = app_handle.clone();
     let image = blocking(move || {
         let source = source_path(&seek_path);
-        let info = shown_info(&source, log, deflicker)?;
+        let info = shown_info(&app, &source, log, lut.as_deref(), deflicker)?;
         crate::decode::as_shot::record_source_peak(&seek_path, info.source_peak());
         let blurred = match &shutter {
             Some(shutter) => {
@@ -142,7 +156,7 @@ pub async fn install_image(
         width,
         height,
         is_raw: source.is_raw.then_some(true),
-        as_shot_white_balance: source.is_raw.then_some(source.as_shot.white_balance),
+        as_shot_white_balance: source.as_shot.white_balance,
     };
     let (installed, done) = tokio::sync::oneshot::channel();
     worker
@@ -294,6 +308,7 @@ fn filmstrip(
         keyframes_only: info.duration > LONG_MEDIA_SECONDS,
         low_delay: false,
         device_scale: None,
+        gpu_orients: false,
     })?;
     let mut sprite: Option<image::RgbImage> = None;
     let mut pixels = Vec::new();
@@ -329,6 +344,20 @@ pub fn encode_filmstrip(sprite: &image::RgbImage) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+fn strip_file(
+    app: &AppHandle,
+    source: &Path,
+    name: &str,
+    extension: &str,
+) -> Result<PathBuf, String> {
+    cache_file(
+        app,
+        STRIPS_DIR,
+        &format!("{}-{}", fingerprint(source)?, name),
+        extension,
+    )
+}
+
 async fn cached_strip(
     app: AppHandle,
     lane: &'static Lane,
@@ -339,12 +368,7 @@ async fn cached_strip(
     build: impl FnOnce(&Path, &AtomicBool) -> Result<Vec<u8>, String> + Send + 'static,
 ) -> Result<Response, String> {
     let (cached, bytes) = blocking(move || {
-        let cached = cache_file(
-            &app,
-            STRIPS_DIR,
-            &format!("{}-{}", fingerprint(&source)?, name),
-            extension,
-        )?;
+        let cached = strip_file(&app, &source, &name, extension)?;
         let bytes = std::fs::read(&cached).ok();
         Ok::<_, String>(((cached, source), bytes))
     })
@@ -372,11 +396,19 @@ pub async fn video_filmstrip(
     count: u32,
     height: u32,
     deflicker: Option<bool>,
+    graded: Option<bool>,
     ticket: Option<u64>,
     app_handle: AppHandle,
 ) -> Result<Response, String> {
     let source = source_path(&path);
     let (count, height) = (count.clamp(1, 64), height.clamp(16, 256));
+    let look = match graded {
+        Some(true) => {
+            let (app, path) = (app_handle.clone(), path.clone());
+            blocking(move || Ok::<_, String>(library_look(&app, &path))).await??
+        }
+        _ => None,
+    };
     let deflicker = match deflicker {
         Some(true) => {
             let source = source.clone();
@@ -393,63 +425,169 @@ pub async fn video_filmstrip(
         ),
         None => format!("filmstrip-{}x{}", count, height),
     };
+    let Some((look, options)) = look else {
+        return cached_strip(
+            app_handle,
+            &FILMSTRIPS,
+            ticket,
+            source,
+            name,
+            "jpg",
+            move |source, cancel| filmstrip(source, count, height, deflicker.as_ref(), cancel),
+        )
+        .await;
+    };
+    let app = app_handle.clone();
+    let graded_name = format!(
+        "{}-l{:016x}",
+        name,
+        crate::video::hash_of((look.hash, format!("{:?}", options)))
+    );
     cached_strip(
         app_handle,
         &FILMSTRIPS,
         ticket,
         source,
-        name,
+        graded_name,
         "jpg",
-        move |source, cancel| filmstrip(source, count, height, deflicker.as_ref(), cancel),
+        move |source, cancel| {
+            let raw_file = strip_file(&app, source, &name, "jpg")?;
+            let raw = match std::fs::read(&raw_file) {
+                Ok(bytes) => bytes,
+                Err(_) => {
+                    let bytes = filmstrip(source, count, height, deflicker.as_ref(), cancel)?;
+                    let _ = write_cache_file(&raw_file, &bytes);
+                    bytes
+                }
+            };
+            grade_filmstrip(&app, &path, &raw, count, &look, options, cancel)
+        },
     )
     .await
 }
 
-fn waveform(path: &Path, width: u32, height: u32) -> Result<Vec<u8>, String> {
-    let samples = crate::video::audio::decode_mono(path, WAVEFORM_RATE)?;
-    let mut picture = image::RgbaImage::new(width, height);
-    if !samples.is_empty() {
-        for x in 0..width {
-            let from = samples.len() * x as usize / width as usize;
-            let to = (samples.len() * (x as usize + 1) / width as usize).max(from + 1);
-            let peak = samples[from..to.min(samples.len())]
-                .iter()
-                .map(|sample| sample.abs())
-                .fold(0.0f32, f32::max);
-            let extent = (peak.sqrt() * height as f32 * 0.5).round() as i64;
-            let center = height as i64 / 2;
-            for y in (center - extent).max(0)..(center + extent).min(height as i64) {
-                picture.put_pixel(x, y as u32, image::Rgba([255, 255, 255, 255]));
-            }
-        }
+fn library_look(app: &AppHandle, path: &str) -> Option<(Look, RenderOptions)> {
+    let metadata = crate::library::thumbnails::read_thumbnail_metadata(path, app)?;
+    if crate::render::adjustment_utils::is_unedited(&metadata.adjustments) {
+        return None;
     }
-    let mut bytes = Vec::new();
-    picture
-        .write_to(
-            &mut std::io::Cursor::new(&mut bytes),
-            image::ImageFormat::Png,
-        )
-        .map_err(|e| e.to_string())?;
+    let options = RenderOptions {
+        output_space: OutputColorSpace::Srgb,
+        ..resolve_render_options(&load_settings(app.clone()).unwrap_or_default(), false)
+    };
+    Some((Look::new(app, metadata.adjustments), options))
+}
+
+fn grade_filmstrip(
+    app: &AppHandle,
+    path: &str,
+    raw: &[u8],
+    count: u32,
+    look: &Look,
+    options: RenderOptions,
+    cancel: &AtomicBool,
+) -> Result<Vec<u8>, String> {
+    let strip = image::load_from_memory(raw)
+        .map_err(|e| e.to_string())?
+        .to_rgba8();
+    let (tile_width, height) = (strip.width() / count, strip.height());
+    if tile_width == 0 {
+        return Err("The filmstrip is empty".to_string());
+    }
+    let info = ffmpeg::probe(&source_path(path))?;
+    let context = get_or_init_gpu_context(&app.state::<AppState>(), app)?;
+    let mut masks = MaskCache::default();
+    let mut sprite: Option<image::RgbImage> = None;
+    for index in 0..count {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(CANCELLED.to_string());
+        }
+        let tile =
+            image::imageops::crop_imm(&strip, index * tile_width, 0, tile_width, height).to_image();
+        let uploaded = upload_rgba8(&context, tile.dimensions(), tile.as_raw())?;
+        let working = compute::encode(&context, |enc| {
+            frame_to_working(enc, &uploaded, OutputColorSpace::Srgb).detach()
+        })?;
+        let slot = render_look(
+            app,
+            &context,
+            &working,
+            crate::video::hash_of(("strip", path, index, look.hash)),
+            &LookTarget {
+                path,
+                is_raw: false,
+                full_size: (info.width, info.height),
+                time: Some(index as f64 * info.duration / count as f64),
+                source_peak: None,
+                white_balance: None,
+                maps: &[],
+                follows: &[],
+                stamps: false,
+                footage: true,
+                view: FrameView::default(),
+                grain_frame: index as u64,
+                noise_scale: 1.0,
+            },
+            look,
+            options,
+            RenderOutputPrecision::EightBit,
+            &mut masks,
+        )?;
+        let pixels = pack(&context, &slot, Packing::Rgba8)?;
+        let graded = image::RgbaImage::from_raw(slot.size.0, slot.size.1, pixels)
+            .ok_or("Frame size mismatch")?;
+        let sprite = sprite
+            .get_or_insert_with(|| image::RgbImage::new(graded.width() * count, graded.height()));
+        let (width, height) = (sprite.width() / count, sprite.height());
+        let graded = if graded.dimensions() == (width, height) {
+            graded
+        } else {
+            image::imageops::resize(
+                &graded,
+                width,
+                height,
+                image::imageops::FilterType::Triangle,
+            )
+        };
+        image::imageops::replace(
+            sprite,
+            &DynamicImage::ImageRgba8(graded).to_rgb8(),
+            (index * width) as i64,
+            0,
+        );
+    }
+    let sprite = sprite.ok_or("The filmstrip is empty")?;
+    encode_filmstrip(&sprite)
+}
+
+fn waveform(path: &Path) -> Result<Vec<u8>, String> {
+    let samples = crate::video::audio::decode_mono(path, WAVEFORM_RATE)?;
+    let bucket = (WAVEFORM_RATE / WAVEFORM_PEAKS_PER_SECOND) as usize;
+    let mut bytes = Vec::with_capacity(4 + samples.len().div_ceil(bucket));
+    bytes.extend_from_slice(&WAVEFORM_PEAKS_PER_SECOND.to_le_bytes());
+    bytes.extend(samples.chunks(bucket).map(|chunk| {
+        let peak = chunk
+            .iter()
+            .fold(0.0f32, |peak, sample| peak.max(sample.abs()));
+        (peak.min(1.0).sqrt() * 255.0).round() as u8
+    }));
     Ok(bytes)
 }
 
 #[tauri::command]
 pub async fn video_waveform(
     path: String,
-    width: u32,
-    height: u32,
     ticket: Option<u64>,
     app_handle: AppHandle,
 ) -> Result<Response, String> {
-    let (width, height) = (width.clamp(64, 8192), height.clamp(16, 512));
     cached_strip(
         app_handle,
         &WAVEFORMS,
         ticket,
         source_path(&path),
-        format!("waveform-{}x{}", width, height),
-        "png",
-        move |source, _| waveform(source, width, height),
+        "waveform-peaks".to_string(),
+        "bin",
+        move |source, _| waveform(source),
     )
     .await
 }

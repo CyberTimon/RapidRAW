@@ -6,7 +6,7 @@ import { Invokes } from '../types/invokes';
 import { MediaInfo, VideoProject } from '../types/video';
 import { isMovingVideo } from '../utils/video/model';
 import { getVideo, useVideoStore } from './useVideoStore';
-import { prepareReverse, reversedPaths } from './videoMotion';
+import { followAnalysis, prepareReverse, reversedPaths } from './videoMotion';
 import { requestProgramFrame } from './videoView';
 
 export type JobState = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
@@ -120,9 +120,11 @@ export const watchVideoJobs = () => {
     .catch(() => undefined);
   useVideoStore.subscribe((state, previous) => {
     if (state.project !== previous.project) prepareReversed(state.project);
+    if (state.project !== previous.project || state.session !== previous.session) followAnalysis();
     if (state.project !== previous.project || state.media !== previous.media) proxyImmichMedia(state);
   });
   prepareReversed(getVideo().project);
+  followAnalysis();
   proxyImmichMedia(getVideo());
 };
 

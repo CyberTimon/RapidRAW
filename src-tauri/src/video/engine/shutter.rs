@@ -7,7 +7,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
 use crate::effects::motion_blur::{self, MotionBlurPipelines, Shutter};
-use crate::render::gpu::compute::{self, Grid, IMAGE_FORMAT, Out, Slot, Tex};
+use crate::render::gpu::compute::{self, Bind, Grid, IMAGE_FORMAT, Out, Slot, Tex};
 use crate::render::gpu::context::GpuContext;
 use crate::video::VideoState;
 use crate::video::ffmpeg::MediaInfo;
@@ -19,6 +19,7 @@ use super::flow::{self, FlowCache, Frame, Params, base_size, fitted};
 const SELECT_LONGEST: f32 = 2048.0;
 const FAR_CANDIDATE: u32 = 4;
 const FRONT_REACH: f32 = 0.06;
+const RESPONSE_REFERENCE: f32 = 1.0 / 480.0;
 const FULL_TURN: f32 = 360.0;
 const TRUST_NOISE: f32 = 1.0e-3;
 const FILL_GAIN: f32 = 4.0;
@@ -98,14 +99,10 @@ fn field(
     let base = base_size(current.size);
     let ratio = current.size.0 as f32 / base.0 as f32;
     let scale = exposure * ratio;
+    let longest = base.0.max(base.1) as f32;
+    let response = RESPONSE_REFERENCE * longest;
     let reach = |rate: f32| if rate > 0.0 { ratio / rate } else { 0.0 };
-    let steady = steady.map(|steady| {
-        steady.velocity(
-            [behind.is_some(), ahead.is_some()],
-            [back_rate, ahead_rate],
-            base,
-        )
-    });
+    let steady = steady.map(|steady| steady.velocity([back_rate, ahead_rate], base));
     let modes = [
         ahead.is_some() as u32,
         behind.is_some() as u32,
@@ -114,8 +111,13 @@ fn field(
     ];
     let steady = steady.unwrap_or_default();
     let dummy = &current.view;
+    let counts = flow::agreement(enc, [ahead, behind]);
+    let bind = Bind {
+        scratch: Some(&counts),
+        ..Default::default()
+    };
     let measured = enc.texture("Flow Field", base, wgpu::TextureFormat::Rgba32Float);
-    flow::run(
+    flow::dispatch(
         enc,
         "fl_field",
         Params {
@@ -128,23 +130,22 @@ fn field(
             behind.map_or(dummy, |slot| &slot.view),
         ],
         Out::F32(&measured.view),
+        bind,
     );
     let steps = trusted(enc, &measured, gradient);
     let front = enc.texture("Flow Front", base, IMAGE_FORMAT);
-    flow::run(
+    flow::dispatch(
         enc,
         "fl_front",
         Params {
-            values: [
-                [scale, FRONT_REACH * base.0.max(base.1) as f32, 0.0, 0.0],
-                [0.0; 4],
-            ],
+            values: [[scale, FRONT_REACH * longest, 0.0, response], [0.0; 4]],
             modes,
             steady,
             ..Params::new(base)
         },
         &[&steps.view],
         Out::F16(&front.view),
+        bind,
     );
     let size = fitted(current.size, SELECT_LONGEST);
     let select = Params {
@@ -153,14 +154,14 @@ fn field(
             ..Grid::new(size)
         },
         values: [
-            [scale, reach(ahead_rate), reach(back_rate), 0.0],
+            [scale, reach(ahead_rate), reach(back_rate), response],
             [current.size.0 as f32 / size.0 as f32, 0.0, 0.0, 0.0],
         ],
         modes,
         steady,
     };
     let selected = enc.texture("Flow Selected", size, IMAGE_FORMAT);
-    flow::run(
+    flow::dispatch(
         enc,
         "fl_select",
         select,
@@ -172,14 +173,16 @@ fn field(
             &measured.view,
         ],
         Out::F16(&selected.view),
+        bind,
     );
     let blur = enc.texture("Flow Blur", size, IMAGE_FORMAT);
-    flow::run(
+    flow::dispatch(
         enc,
         "fl_clean",
         select,
         &[&selected.view, dummy, dummy, &steps.view],
         Out::F16(&blur.view),
+        bind,
     );
     Field { blur, front }
 }
@@ -194,39 +197,28 @@ impl Steady {
         [self.ahead, self.behind].map(|map| map.map(|map| map.0.map(f64::to_bits)))
     }
 
-    fn velocity(
-        &self,
-        [has_behind, has_ahead]: [bool; 2],
-        [back_rate, ahead_rate]: [f32; 2],
-        base: (u32, u32),
-    ) -> [[f32; 4]; 2] {
-        let sides = [
-            (has_ahead, self.ahead.as_ref(), ahead_rate as f64),
-            (has_behind, self.behind.as_ref(), -(back_rate as f64)),
-        ];
-        let count = sides.iter().filter(|(present, ..)| *present).count().max(1) as f64;
-        let mut motion = [0.0; 6];
-        for (_, map, rate) in sides.into_iter().filter(|(present, ..)| *present) {
-            let Some(map) = map else {
-                continue;
-            };
-            let m = &map.0;
-            let moved = [m[0] - 1.0, m[1], m[2], m[3], m[4] - 1.0, m[5]];
-            for (total, value) in motion.iter_mut().zip(moved) {
-                *total += value * rate / count;
-            }
-        }
+    fn velocity(&self, [back_rate, ahead_rate]: [f32; 2], base: (u32, u32)) -> [[f32; 4]; 4] {
         let (across, down) = (base.0.max(1) as f64, base.1.max(1) as f64);
-        let [a, b, c, d, e, f] = motion;
-        [
+        let side = |map: Option<&Homography>, rate: f64| {
+            let [a, b, c, d, e, f] = map.map_or([0.0; 6], |map| {
+                let m = &map.0;
+                [m[0] - 1.0, m[1], m[2], m[3], m[4] - 1.0, m[5]].map(|value| value * rate)
+            });
             [
-                a as f32,
-                (b * across / down) as f32,
-                (c * across) as f32,
-                0.0,
-            ],
-            [(d * down / across) as f32, e as f32, (f * down) as f32, 0.0],
-        ]
+                [
+                    a as f32,
+                    (b * across / down) as f32,
+                    (c * across) as f32,
+                    0.0,
+                ],
+                [(d * down / across) as f32, e as f32, (f * down) as f32, 0.0],
+            ]
+        };
+        let [ahead, behind] = [
+            side(self.ahead.as_ref(), ahead_rate as f64),
+            side(self.behind.as_ref(), -(back_rate as f64)),
+        ];
+        [ahead[0], ahead[1], behind[0], behind[1]]
     }
 }
 
@@ -236,6 +228,7 @@ pub struct ShutterInput {
     pub advance: f64,
     pub shutter: Shutter,
     pub steady: Option<Steady>,
+    pub keep: Vec<u64>,
 }
 
 impl ShutterInput {
@@ -256,6 +249,7 @@ pub fn render(
         .flatten()
         .map(|neighbour| neighbour.key)
         .chain([around.key])
+        .chain(frame.keep.iter().copied())
         .collect();
     cache.follow(around.stream, &keys);
     let pipelines = context
@@ -355,6 +349,7 @@ pub fn still(
         advance: request.advance,
         shutter,
         steady: None,
+        keep: Vec::new(),
     };
     let slot = render(
         &engine.context,

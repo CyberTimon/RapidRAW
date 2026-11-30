@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, CSSProperties } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, CSSProperties, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown } from 'lucide-react';
@@ -13,6 +13,7 @@ export interface OptionItem<T extends React.Key> {
   label: string;
   value: T;
   disabled?: boolean;
+  separator?: boolean;
 }
 
 interface DropdownProps<T extends React.Key> {
@@ -197,27 +198,32 @@ const Dropdown = <T extends React.Key>({
                 {filteredOptions.map((option: OptionItem<T>) => {
                   const isSelected = value === option.value;
                   return (
-                    <button
-                      key={option.value}
-                      onClick={() => handleSelect(option)}
-                      disabled={option.disabled}
-                      className={clsx(
-                        'w-full text-left px-3 py-2 rounded-md flex items-center justify-between',
-                        'transition-colors duration-150',
-                        {
-                          'bg-bg-primary': isSelected,
-                          'hover:bg-bg-primary': !option.disabled,
-                          'opacity-40 cursor-not-allowed': option.disabled,
-                        },
-                      )}
-                      role="option"
-                      aria-selected={isSelected}
-                    >
-                      <Text color={TextColors.primary} weight={isSelected ? TextWeights.semibold : TextWeights.normal}>
-                        {option.label}
-                      </Text>
-                      {isSelected && <Check size={16} className={TEXT_COLOR_KEYS[TextColors.primary]} />}
-                    </button>
+                    <Fragment key={option.value}>
+                      {option.separator && !searchTerm && <div className="my-1 border-t border-border-color" />}
+                      <button
+                        onClick={() => handleSelect(option)}
+                        disabled={option.disabled}
+                        className={clsx(
+                          'w-full text-left px-3 py-2 rounded-md flex items-center justify-between',
+                          'transition-colors duration-150',
+                          {
+                            'bg-menu-hover': isSelected,
+                            'hover:bg-menu-hover': !option.disabled,
+                            'opacity-40 cursor-not-allowed': option.disabled,
+                          },
+                        )}
+                        role="option"
+                        aria-selected={isSelected}
+                      >
+                        <Text
+                          color={TextColors.primary}
+                          weight={isSelected ? TextWeights.semibold : TextWeights.normal}
+                        >
+                          {option.label}
+                        </Text>
+                        {isSelected && <Check size={16} className={TEXT_COLOR_KEYS[TextColors.primary]} />}
+                      </button>
+                    </Fragment>
                   );
                 })}
               </div>

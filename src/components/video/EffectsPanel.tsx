@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
-import { Heading, Layers2, LetterText, Square, type LucideIcon } from 'lucide-react';
+import { Bold, Heading, Layers2, LetterText, Square, TypeOutline, type LucideIcon } from 'lucide-react';
 import PanelSection from '../ui/PanelSection';
 import PanelHeader from '../ui/PanelHeader';
 import ToolTile from '../ui/ToolTile';
@@ -20,6 +20,8 @@ export type VideoDragData =
 const GENERATORS: Array<{ generator: Generator; icon: LucideIcon; labelKey: ParseKeys; shortcut?: ShortcutAction }> = [
   { generator: 'title:title', icon: Heading, labelKey: 'video.titles.presets.title', shortcut: 'video_add_title' },
   { generator: 'title:lowerThird', icon: LetterText, labelKey: 'video.titles.presets.lowerThird' },
+  { generator: 'title:bigBold', icon: Bold, labelKey: 'video.titles.presets.bigBold' },
+  { generator: 'title:minimal', icon: TypeOutline, labelKey: 'video.titles.presets.minimal' },
   { generator: 'adjustment', icon: Layers2, labelKey: 'video.timeline.adjustmentLayer' },
   { generator: 'solid', icon: Square, labelKey: 'video.timeline.solid' },
 ];

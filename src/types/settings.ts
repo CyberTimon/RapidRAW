@@ -3,7 +3,7 @@ import type { WhiteBalanceMode } from '../utils/whiteBalance';
 import type { ExportPreset } from './export';
 import type { FilterCriteria, SortCriteria, SortDirection } from './library';
 import type { CollapsibleSectionsState, Panel, PanelRegion, UiVisibility } from './ui';
-import type { MediaPoolView, VideoExportSettings } from './video';
+import type { CustomVideoExportPreset, MediaPoolView, SavedVideoExport } from './video';
 
 export enum ExifOverlay {
   Off = 'off',
@@ -47,6 +47,8 @@ export interface WorkspaceState {
   filmstripShowFileInfo: boolean;
   timelineHeight?: number;
   timelineCollapsed?: boolean;
+  viewerWidth?: number | null;
+  portraitSplit?: number;
 }
 
 export interface CustomAspectRatio {
@@ -140,7 +142,6 @@ export interface AppSettings {
   adjustmentLayout?: AdjustmentLayout;
   enableFolderImageCounts?: boolean;
   displayEditIcon?: boolean;
-  linearRawMode?: string;
   removeHotPixels?: boolean;
   enableXmpSync?: boolean;
   createXmpIfMissing?: boolean;
@@ -188,7 +189,10 @@ export interface AppSettings {
   alwaysDecodeRawThumbnails?: boolean;
   workspace?: WorkspaceState;
   videoWorkspace?: WorkspaceState;
-  videoExport?: VideoExportSettings;
+  videoPortraitWorkspace?: WorkspaceState;
+  videoLayout?: 'landscape' | 'portrait';
+  videoExport?: Partial<SavedVideoExport>;
+  videoExportPresets?: Array<CustomVideoExportPreset>;
   videoMediaPool?: Partial<MediaPoolView>;
   immich?: ImmichSettings;
 }

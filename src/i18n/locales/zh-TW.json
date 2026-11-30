@@ -244,6 +244,7 @@
       "roundness": "圓度",
       "size": "大小",
       "spatial": "空間",
+      "needsFootage": "調整圖層沒有深度資訊。請改為加到下方的影片上。",
       "vignette": "暗角",
       "motionBlurShutter": "快門角度",
       "analyzingClip": "正在分析片段",
@@ -403,6 +404,7 @@
       "denoise_one": "降噪",
       "denoise_other": "降噪",
       "duplicateImage": "複製影像",
+      "duplicateProject": "複製專案",
       "enable": "啟用",
       "exportImage_one": "匯出影像",
       "exportImage_other": "匯出 {{count}} 張影像",
@@ -1312,12 +1314,9 @@
       "addTagPlaceholder": "新增標籤...",
       "altCullingPreviewHighRes": "高解析度篩選預覽",
       "altThumbnailLoading": "縮圖載入中",
-      "aperture": "光圈",
       "cameraSettings": "相機設定",
       "colorLabel": "顏色標籤",
       "dimensions": "尺寸",
-      "focalLength": "焦距",
-      "iso": "ISO",
       "metadata": "中繼資料",
       "noMetadataAvailable": "無可用中繼資料",
       "none": "無",
@@ -1325,7 +1324,6 @@
       "rateAndLabel": "評分與標籤",
       "rating": "評分",
       "selectImagesToCompare": "選擇要比較的影像",
-      "shutterSpeed": "快門速度",
       "syncZoomAndPan": "同步縮放與平移",
       "tags": "標籤",
       "toggleFit": "切換 1:1 / 適應",
@@ -1474,10 +1472,6 @@
       "imagesCount_other": "{{count}} 張影像",
       "immichPlaceholder": "儲存在 Immich 中 — 未下載",
       "rejected": "已拒絕",
-      "tooltipAperture": "光圈",
-      "tooltipFocalLength": "焦距",
-      "tooltipIso": "ISO",
-      "tooltipShutterSpeed": "快門速度",
       "tooltipVirtualCopy": "虛擬副本"
     },
     "jobs": {
@@ -1508,6 +1502,11 @@
       "rate": "{{size}}/s",
       "remaining": "剩餘 {{time}}",
       "cancelDownload": "取消下載"
+    },
+    "opened": {
+      "title": "已開啟的檔案",
+      "skipped_one": "{{count}} 個檔案無法開啟",
+      "skipped_other": "{{count}} 個檔案無法開啟"
     },
     "reject": {
       "deleteConfirm": "刪除已拒絕",
@@ -1713,32 +1712,59 @@
     },
     "culling": {
       "actionDelete": "移至垃圾桶",
-      "actionRateZero": "將評分設為 1 星",
+      "actionRateOne": "將評分設為 1 星",
       "actionReject": "標記為已拒絕",
       "applyButton_one": "套用到 {{count}} 張影像",
       "applyButton_other": "套用到 {{count}} 張影像",
-      "bestImage": "最佳影像",
+      "bestImage": "最佳",
+      "blurLevels": {
+        "high": "也標記略微發軟的照片",
+        "low": "僅明顯模糊的照片",
+        "medium": "模糊和失焦的照片"
+      },
       "blurryImagesTab": "模糊影像",
-      "blurThreshold": "模糊臨界值",
-      "blurThresholdDesc": "標記銳度評分低於臨界值的影像",
       "cancel": "取消",
       "close": "關閉",
+      "closedEyesTab": "閉眼",
       "cullingFailed": "篩選失敗",
       "cullingSuggestions": "篩選建議",
+      "detectClosedEyes": "標記閉眼",
+      "detectClosedEyesDesc": "尋找有人眨眼的照片。使用人臉 AI 模型，因此篩選耗時更長。",
       "done": "完成",
-      "duplicatesHeader": "重複項（{{count}}）",
-      "duplicatesHeader_one": "重複項（{{count}}）",
-      "duplicatesHeader_other": "重複項（{{count}}）",
+      "downloadingModel": "正在下載人臉 AI 模型…",
+      "eyesClosed": "閉眼",
+      "failedNote_one": "{{count}} 張照片無法分析，已略過。",
+      "failedNote_other": "{{count}} 張照片無法分析，已略過。",
       "filterBlurry": "過濾模糊影像",
-      "groupHeader": "第 {{index}} 組",
+      "filterBlurryDesc": "尋找沒有任何清晰對焦區域的照片。",
+      "groupHeader_one": "第 {{index}} 組 · {{count}} 張",
+      "groupHeader_other": "第 {{index}} 組 · {{count}} 張",
       "groupSimilar": "分組相似影像",
-      "noIssuesDesc": "所有影像似乎都是唯一且清晰的。",
+      "groupSimilarDesc": "將連拍和同一時刻的重複拍攝歸為一組，並挑選最佳的一張。",
+      "noIssuesDesc": "無需清理：未發現重複、模糊照片或閉眼。",
       "noIssuesFound": "未發現問題！",
+      "progressCount": "{{current}} / {{total}}",
+      "protected": "已評分或已留用",
+      "protectedNote": "已留用的照片和評分 2 星以上的照片永遠不會被建議移除。",
       "score": "評分：{{score}}",
+      "selectionHint": "變暗的照片將被移除。點擊照片可保留或移除。",
+      "sensitivity": {
+        "high": "高",
+        "low": "低",
+        "medium": "中"
+      },
       "sharpness": "銳度：{{sharpness}}",
       "similarGroupsTab": "相似組",
-      "similarityThreshold": "相似度臨界值",
-      "similarityThresholdDesc": "臨界值低時只會將完全重複的影像分組，臨界值高時也會將近似重複的影像分組",
+      "similarityLevels": {
+        "high": "也歸組構圖略有變化的照片",
+        "low": "僅幾乎相同的照片",
+        "medium": "同一時刻的照片"
+      },
+      "stage": {
+        "analyzing": "正在分析照片…",
+        "grouping": "正在歸組相似照片…",
+        "preparing": "正在準備人臉偵測…"
+      },
       "startCulling": "開始篩選",
       "starting": "啟動中...",
       "title": "篩選影像"
@@ -2450,14 +2476,6 @@
         "highlightRecoveryDesc": "控制從 RAW 檔案的裁剪亮部中恢復細節的程度。較高的值可恢復更多細節，但可能引入紫色偽影。",
         "hotPixels": "熱像素移除",
         "hotPixelsDesc": "修復 RAW 檔案中感光元件的熱像素、卡住像素與壞點。僅替換孤立的像素，因此星星會被保留。",
-        "linearOptions": {
-          "auto": "自動",
-          "gamma": "應用 Gamma",
-          "gamma_skip_calib": "應用 Gamma 並跳過校準",
-          "skip_calib": "跳過校準"
-        },
-        "linearRaw": "線性 RAW 處理",
-        "linearRawDesc": "修復某些 DNG 檔案中的色偏或粉紅色調。",
         "title": "影像預處理",
         "tonemapperOptions": {
           "agx": "AgX",
@@ -2680,6 +2698,7 @@
       "importFailed": "匯入 LUT 失敗",
       "intensity": "強度",
       "label": "LUT",
+      "cameraLut": "用於轉換 Log 素材。請在「相機 Log」中選擇。",
       "removeLut": "移除 LUT",
       "select": "選擇",
       "selectLutFile": "選擇 LUT 檔案",
@@ -2734,11 +2753,9 @@
   "video": {
     "captions": {
       "add": "新增",
-      "backdrop": "背景框",
       "bold": "粗體",
       "color": "顏色",
       "delete": "刪除字幕",
-      "downloading": "正在下載模型… {{percent}}%",
       "editText": "編輯文字",
       "empty": "尚無字幕。",
       "exportSrt": "匯出 SRT",
@@ -2766,7 +2783,31 @@
       "replaceMessage_other": "現有的 {{count}} 則字幕將被取代。",
       "replace": "取代",
       "append": "附加",
-      "files": "字幕檔案"
+      "splitAtPlayhead": "在播放頭處分割",
+      "mergeSelected": "合併所選",
+      "deleteSelected": "刪除所選",
+      "selectAll": "選取全部字幕",
+      "copyText": "複製文字",
+      "textCopied": "已複製字幕文字。",
+      "copyFailed": "無法複製字幕文字。",
+      "deleteAll": "刪除全部字幕",
+      "deleteAllConfirm": "全部刪除",
+      "deleteAllMessage": "將刪除所有字幕。",
+      "speech": "語音轉文字",
+      "lengthLabel": "長度",
+      "length": {
+        "lines": "兩行",
+        "line": "一行",
+        "short": "簡短"
+      },
+      "removeFillers": "移除語助詞",
+      "removeFillersHint": "省略「um」「uh」「äh」等遲疑詞。",
+      "highlight": "醒目標示說出的字詞",
+      "highlightColor": "醒目標示顏色",
+      "highlightBold": "粗體醒目標示",
+      "transcript": "逐字稿",
+      "followClips": "跟隨片段",
+      "stopFollowing": "停止跟隨片段"
     },
     "clip": {
       "mute": "靜音",
@@ -2808,6 +2849,7 @@
       "exportVideos": "匯出影片",
       "exported_one": "已匯出 {{count}} 個影片",
       "exported_other": "已匯出 {{count}} 個影片",
+      "h264Limit": "H.264 最大支援 {{size}} 像素，因此此匯出會被縮小。如需完整尺寸，請選擇 HEVC。",
       "hardwareEncoding": "GPU 編碼",
       "mixedNote_one": "{{count}} 個影片將分別匯出。",
       "mixedNote_other": "{{count}} 個影片將分別匯出。",
@@ -2964,8 +3006,14 @@
       "detachAudio": "分離音訊",
       "direction": "方向",
       "directions": {
+        "bright": "亮部優先",
+        "clockwise": "順時針",
+        "counterClockwise": "逆時針",
+        "dark": "暗部優先",
         "down": "向下",
+        "in": "放大",
         "left": "向左",
+        "out": "縮小",
         "right": "向右",
         "up": "向上"
       },
@@ -3054,6 +3102,8 @@
       "matteNoSource": "上方軌道沒有任何內容。",
       "frameInterpolation": "影格插補",
       "cameraLogDetected": "{{name}}（已偵測）",
+      "mixed": "混合",
+      "detachMuted": "取消剪輯靜音後才能分離音訊。",
       "cornerPin": "邊角固定",
       "views": {
         "video": "影片",
@@ -3065,7 +3115,14 @@
       "end": "結束",
       "cornerRadius": "圓角",
       "captionCount_one": "已選取 {{count}} 則字幕",
-      "captionCount_other": "已選取 {{count}} 則字幕"
+      "captionCount_other": "已選取 {{count}} 則字幕",
+      "codec": "編解碼器",
+      "textCase": {
+        "none": "原始大小寫",
+        "upper": "大寫",
+        "lower": "小寫"
+      },
+      "backdropOpacity": "背景框不透明度"
     },
     "jobs": {
       "cancel": "取消",
@@ -3133,7 +3190,6 @@
       "aiFollowing": "跟隨每個影格。",
       "lost": "目標遺失。請嘗試細節較多的區域。",
       "noShape": "請先繪製形狀或筆刷遮色片。",
-      "title": "追蹤遮色片",
       "aiFollowPartial": "跟隨片段的一部分。",
       "mask": "遮色片",
       "custom": "自訂",
@@ -3172,6 +3228,7 @@
       "search": "搜尋",
       "insertAtPlayhead": "在播放磁頭處插入",
       "overwriteAtPlayhead": "在播放磁頭處覆寫",
+      "revealInTimeline": "在時間軸中顯示",
       "all": "全部",
       "unused": "未使用",
       "used": "已在時間軸中使用",
@@ -3257,6 +3314,7 @@
       "name_other": "巢狀 {{count}}"
     },
     "timeline": {
+      "revealInMedia": "在專案媒體中顯示",
       "addTitle": "新增標題",
       "adjustmentLayer": "調整圖層",
       "clearRange": "清除入點和出點",
@@ -3323,11 +3381,14 @@
       "dragIn": "拖曳以移動入點",
       "dragOut": "拖曳以移動出點",
       "collapse": "收合時間軸",
-      "expand": "展開時間軸"
+      "expand": "展開時間軸",
+      "portraitLayout": "直式版面"
     },
     "titles": {
       "presets": {
+        "bigBold": "大號粗體",
         "lowerThird": "下三分之一標題",
+        "minimal": "極簡",
         "title": "標題"
       },
       "text": "文字"
@@ -3343,8 +3404,12 @@
       "probeFailed_other": "無法讀取 {{count}} 個檔案。",
       "aiMasksFailed": "無法更新 AI 遮色片。",
       "reframeFailed": "無法對片段重新構圖。",
-      "frameFailed": "無法顯示此影格。",
-      "needsGpuRenderer": "影片編輯需要 GPU 算繪器。"
+      "frameFailed": "無法顯示此影格。"
+    },
+    "gpuRenderer": {
+      "title": "無法使用影片編輯",
+      "message": "影片編輯需要{{setting}}。請在 {{settings}} › {{category}} 中開啟，然後重新啟動 RapidRAW。",
+      "openSettings": "開啟設定"
     },
     "tracking": {
       "backward": "向後",
@@ -3380,21 +3445,26 @@
         "fillTip": "覆蓋平面並裁掉超出部分",
         "fitTip": "在平面內顯示整個圖層",
         "stretchTip": "將圖層延展至平面的四個角"
-      }
+      },
+      "area": "區域",
+      "motion": "運動",
+      "direction": "方向"
     },
     "transitions": {
       "blur": "模糊",
       "dipToBlack": "淡化至黑色",
-      "dipToWhite": "淡化至白色",
       "dissolve": "溶解",
-      "iris": "圓形劃像",
+      "flash": "閃光",
+      "glitch": "故障",
+      "lumaFade": "亮度漸變",
       "none": "無",
       "push": "推入",
+      "shake": "震動",
       "slide": "滑動",
       "spin": "旋轉",
-      "whip": "甩鏡",
       "wipe": "擦拭",
       "zoom": "縮放",
+      "zoomBlur": "縮放模糊",
       "fade": "淡化",
       "pop": "彈出",
       "typewriter": "打字機",
@@ -3464,7 +3534,8 @@
       "noRecent": "沒有最近的專案",
       "removeFromRecent": "從最近的專案中移除",
       "more": "更多…",
-      "saveAs": "專案另存新檔"
+      "saveAs": "專案另存新檔",
+      "fpsMismatch": "此片段為 {{clip}} fps，專案為 {{project}} fps。"
     },
     "proxies": {
       "title": "代理",
@@ -3497,7 +3568,7 @@
         "custom": "自訂"
       },
       "keyColor": "鍵控色彩",
-      "pickColor": "從螢幕挑選",
+      "pickColor": "從影像挑選",
       "tolerance": "容許度",
       "softness": "柔和度",
       "spill": "溢色"
@@ -3568,6 +3639,17 @@
       "settings": "專案設定",
       "tracks": "編輯軌道",
       "project": "編輯專案"
+    },
+    "thumbnail": {
+      "title": "縮圖",
+      "source": "來源",
+      "firstClip": "第一個片段",
+      "frame": "擷取的影格",
+      "fromFrame": "將影格設為縮圖",
+      "chooseImage": "選擇影像…",
+      "reset": "重設縮圖",
+      "failed": "無法設定縮圖。",
+      "imageFiles": "影像"
     }
   }
 }

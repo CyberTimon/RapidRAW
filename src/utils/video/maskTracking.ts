@@ -47,6 +47,34 @@ export type TrackedContainer = MaskContainer &
     key?: ColorKey | null;
   };
 
+export const hasCutout = (masks: Array<MaskContainer>) =>
+  (masks as Array<TrackedContainer>).some((mask) => mask.cutout && mask.visible);
+
+export const withoutCutout = <T extends { masks: Array<MaskContainer> }>(look: T): T => ({
+  ...look,
+  masks: (look.masks as Array<TrackedContainer>).map((mask) => ({ ...mask, cutout: false })),
+});
+
+export const withKeyColor = <T extends { masks: Array<MaskContainer> }>(look: T, id: string, color: string): T => ({
+  ...look,
+  masks: (look.masks as Array<TrackedContainer>).map((mask) =>
+    mask.id === id && mask.key ? { ...mask, key: { ...mask.key, color } } : mask,
+  ),
+});
+
+export const meanColor = (probe: Uint8Array) => {
+  const count = probe.length / 4;
+  if (!count) return null;
+  const channel = (offset: number) => {
+    let sum = 0;
+    for (let i = offset; i < probe.length; i += 4) sum += probe[i];
+    return Math.round(sum / count)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(1)}${channel(2)}`;
+};
+
 export type SourceMode = 'follow' | 'fixed' | 'track';
 
 export type StampContainer = AiPatch &
@@ -79,8 +107,11 @@ const followKey = (track: MotionTrack) => {
   return key;
 };
 
-export const resolveFollows = (entries: Array<[MotionTrack, ResolvedFollow]>) => {
-  resolvedFollows = new Map(entries.map(([track, follow]) => [followKey(track), follow]));
+export const resolveFollows = (entries: Array<[MotionTrack, ResolvedFollow]>, merge = false) => {
+  resolvedFollows = new Map([
+    ...(merge ? resolvedFollows : []),
+    ...entries.map(([track, follow]): [string, ResolvedFollow] => [followKey(track), follow]),
+  ]);
 };
 
 const resolvedOf = (track: MotionTrack, time: number | null) =>

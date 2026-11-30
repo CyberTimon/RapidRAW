@@ -122,23 +122,45 @@ pub fn apply<'a>(
     let Some(develop) = develop(path).filter(|d| d.dims == rgb.dimensions()) else {
         return image;
     };
-    let amount = develop.amount;
     let Some(stops) = gains(rgb, path, develop) else {
         return image;
     };
-    let mut sharpened = match image.into_owned() {
-        DynamicImage::ImageRgb32F(rgb) => rgb,
-        other => other.into_rgb32f(),
+    let width = rgb.width() as usize;
+    let sharpen = |row: &mut [f32], stops: &[f32]| {
+        for (px, &stops) in row.as_chunks_mut::<3>().0.iter_mut().zip(stops) {
+            if stops != 0.0 {
+                let factor = (stops * develop.amount).exp2();
+                px.iter_mut()
+                    .for_each(|c| *c = (*c + PEDESTAL) * factor - PEDESTAL);
+            }
+        }
     };
-    sharpened
-        .par_chunks_mut(3)
-        .zip(stops.par_iter())
-        .filter(|(_, stops)| **stops != 0.0)
-        .for_each(|(px, stops)| {
-            let factor = (stops * amount).exp2();
-            px.iter_mut()
-                .for_each(|c| *c = (*c + PEDESTAL) * factor - PEDESTAL);
-        });
+    let sharpened = match image {
+        Cow::Owned(DynamicImage::ImageRgb32F(mut rgb)) => {
+            rgb.par_chunks_mut(width * 3)
+                .zip(stops.par_chunks(width))
+                .for_each(|(row, stops)| sharpen(row, stops));
+            rgb
+        }
+        image => {
+            let Some(source) = image.as_rgb32f() else {
+                return image;
+            };
+            let (w, h) = source.dimensions();
+            let mut data = vec![0f32; source.as_raw().len()];
+            data.par_chunks_mut(width * 3)
+                .zip(source.as_raw().par_chunks(width * 3))
+                .zip(stops.par_chunks(width))
+                .for_each(|((row, from), stops)| {
+                    row.copy_from_slice(from);
+                    sharpen(row, stops);
+                });
+            match Rgb32FImage::from_raw(w, h, data) {
+                Some(rgb) => rgb,
+                None => return image,
+            }
+        }
+    };
     Cow::Owned(DynamicImage::ImageRgb32F(sharpened))
 }
 
@@ -208,45 +230,65 @@ impl Planes {
         let n = width * height;
         let mut luma = vec![0f32; n];
         let mut lightness = vec![0f32; n];
-        let mut clipped = vec![false; n];
-        luma.par_iter_mut()
-            .zip(lightness.par_iter_mut())
-            .zip(clipped.par_iter_mut())
-            .zip(rgb.as_raw().par_chunks_exact(3))
-            .for_each(|(((luma, lightness), clipped), px)| {
-                let y = weights[0] * px[0] + weights[1] * px[1] + weights[2] * px[2];
-                let finite = y.is_finite();
-                let y = if finite { y } else { 0.0 };
-                *luma = y.max(0.0) + PEDESTAL;
-                *lightness = l_star(y);
-                let px = Vec3::from_slice(px);
-                let raw = to_camera.map_or(px, |m| m * px);
-                *clipped = !finite || raw.max_element() >= CLIP_LEVEL;
-            });
-        let clipped = widen(&clipped, width, height);
+        let mut near_clip = vec![false; n];
+        let clipped_rows: Vec<bool> = luma
+            .par_chunks_mut(width)
+            .zip(lightness.par_chunks_mut(width))
+            .zip(near_clip.par_chunks_mut(width))
+            .zip(rgb.as_raw().par_chunks_exact(width * 3))
+            .map(|(((luma, lightness), near), pixels)| {
+                let mut clipped = false;
+                for (x, ((luma, lightness), px)) in luma
+                    .iter_mut()
+                    .zip(lightness.iter_mut())
+                    .zip(pixels.as_chunks::<3>().0)
+                    .enumerate()
+                {
+                    let y = weights[0] * px[0] + weights[1] * px[1] + weights[2] * px[2];
+                    let finite = y.is_finite();
+                    let y = if finite { y } else { 0.0 };
+                    *luma = y.max(0.0) + PEDESTAL;
+                    *lightness = l_star(y);
+                    let px = Vec3::from_array(*px);
+                    let raw = to_camera.map_or(px, |m| m * px);
+                    if !finite || raw.max_element() >= CLIP_LEVEL {
+                        near[x.saturating_sub(2)..(x + 3).min(width)].fill(true);
+                        clipped = true;
+                    }
+                }
+                clipped
+            })
+            .collect();
         let threshold = auto_threshold(&lightness, width, height);
         let mut blend = vec![0f32; n];
         blend
             .par_chunks_mut(width)
-            .zip(clipped.par_chunks(width))
             .enumerate()
-            .for_each(|(y, (row, clipped))| {
-                let cy = y.clamp(2, height - 3);
-                for (x, (b, &clipped)) in row.iter_mut().zip(clipped).enumerate() {
-                    *b = match (clipped, threshold > 0.0) {
-                        (true, _) => 0.0,
-                        (false, false) => 1.0,
-                        (false, true) => {
-                            let cx = x.clamp(2, width - 3);
-                            blend_factor(contrast(&lightness, width, cx, cy), threshold)
-                        }
-                    };
+            .for_each(|(y, row)| {
+                if threshold > 0.0 {
+                    contrast_row(&lightness, width, y.clamp(2, height - 3), row);
+                    row.iter_mut()
+                        .for_each(|b| *b = blend_factor(*b, threshold));
+                } else {
+                    row.fill(1.0);
+                }
+                for near_row in
+                    (y.saturating_sub(2)..(y + 3).min(height)).filter(|&r| clipped_rows[r])
+                {
+                    for (b, _) in row
+                        .iter_mut()
+                        .zip(&near_clip[near_row * width..(near_row + 1) * width])
+                        .filter(|(_, near)| **near)
+                    {
+                        *b = 0.0;
+                    }
                 }
             });
-        drop((lightness, clipped));
+        drop(near_clip);
         if threshold > 0.0 {
-            gaussian(&mut blend, width, height, BLEND_SIGMA);
+            gaussian(&mut blend, &mut lightness, width, height, BLEND_SIGMA);
         }
+        drop(lightness);
         Self {
             width,
             height,
@@ -259,20 +301,44 @@ impl Planes {
 
 fn l_star(y: f32) -> f32 {
     let f = if y > 0.008856 {
-        y.cbrt()
+        cube_root(y)
     } else {
         7.787 * y + 16.0 / 116.0
     };
     116.0 * f - 16.0
 }
 
-fn contrast(l: &[f32], w: usize, x: usize, y: usize) -> f32 {
-    let at = |x: usize, y: usize| l[y * w + x];
-    let dx1 = at(x + 1, y) - at(x - 1, y);
-    let dy1 = at(x, y + 1) - at(x, y - 1);
-    let dx2 = at(x + 2, y) - at(x - 2, y);
-    let dy2 = at(x, y + 2) - at(x, y - 2);
-    (dx1 * dx1 + dy1 * dy1 + dx2 * dx2 + dy2 * dy2).sqrt() * 0.0625
+fn cube_root(y: f32) -> f32 {
+    let mut x = f32::from_bits(y.to_bits() / 3 + 0x2a51_4067);
+    for _ in 0..2 {
+        let cube = x * x * x;
+        x *= (cube + 2.0 * y) / (2.0 * cube + y);
+    }
+    x
+}
+
+fn contrast_row(l: &[f32], w: usize, y: usize, out: &mut [f32]) {
+    let row = |y: usize| &l[y * w..(y + 1) * w];
+    let (up2, up1, mid, down1, down2) = (row(y - 2), row(y - 1), row(y), row(y + 1), row(y + 2));
+    let m = w - 4;
+    let (left2, left1, right1, right2) =
+        (&mid[..m], &mid[1..m + 1], &mid[3..m + 3], &mid[4..m + 4]);
+    let (up2, up1, down1, down2) = (
+        &up2[2..m + 2],
+        &up1[2..m + 2],
+        &down1[2..m + 2],
+        &down2[2..m + 2],
+    );
+    let inner = &mut out[2..m + 2];
+    for i in 0..m {
+        let dx1 = right1[i] - left1[i];
+        let dy1 = down1[i] - up1[i];
+        let dx2 = right2[i] - left2[i];
+        let dy2 = down2[i] - up2[i];
+        inner[i] = (dx1 * dx1 + dy1 * dy1 + dx2 * dx2 + dy2 * dy2).sqrt() * 0.0625;
+    }
+    (out[0], out[1]) = (out[2], out[2]);
+    (out[w - 2], out[w - 1]) = (out[w - 3], out[w - 3]);
 }
 
 fn blend_factor(contrast: f32, threshold: f32) -> f32 {
@@ -280,23 +346,7 @@ fn blend_factor(contrast: f32, threshold: f32) -> f32 {
     0.5 * (1.0 + x / (1.0 + x * x).sqrt())
 }
 
-fn widen(mask: &[bool], w: usize, h: usize) -> Vec<bool> {
-    let rows: Vec<bool> = mask
-        .par_chunks(w)
-        .flat_map_iter(|row| {
-            (0..w).map(move |x| row[x.saturating_sub(2)..(x + 3).min(w)].contains(&true))
-        })
-        .collect();
-    (0..h)
-        .into_par_iter()
-        .flat_map_iter(|y| {
-            let rows = &rows;
-            (0..w).map(move |x| (y.saturating_sub(2)..(y + 3).min(h)).any(|yy| rows[yy * w + x]))
-        })
-        .collect()
-}
-
-fn gaussian(plane: &mut [f32], w: usize, h: usize, sigma: f32) {
+fn gaussian(plane: &mut [f32], rows: &mut [f32], w: usize, h: usize, sigma: f32) {
     let reach = (3.0 * sigma).ceil() as usize;
     let taps: Vec<f32> = (0..=2 * reach)
         .map(|k| {
@@ -306,7 +356,6 @@ fn gaussian(plane: &mut [f32], w: usize, h: usize, sigma: f32) {
         .collect();
     let total: f32 = taps.iter().sum();
     let taps: Vec<f32> = taps.iter().map(|t| t / total).collect();
-    let mut rows = vec![0f32; w * h];
     rows.par_chunks_mut(w)
         .zip(plane.par_chunks(w))
         .for_each_init(
@@ -474,8 +523,12 @@ fn noise_share(lightness: &[f32], w: usize, x0: usize, y0: usize, size: usize) -
 }
 
 fn contrast_threshold(lightness: &[f32], w: usize, x0: usize, y0: usize, size: usize) -> f32 {
+    let mut row = vec![0f32; w];
     let contrasts: Vec<f32> = (y0 + 2..y0 + size - 2)
-        .flat_map(|y| (x0 + 2..x0 + size - 2).map(move |x| contrast(lightness, w, x, y)))
+        .flat_map(|y| {
+            contrast_row(lightness, w, y, &mut row);
+            row[x0 + 2..x0 + size - 2].to_vec()
+        })
         .collect();
     let limit = contrasts.len() as f32 / 100.0;
     (1..100)
@@ -526,18 +579,61 @@ fn stop_floor(luma: f32, blend: f32) -> f32 {
 }
 
 fn deconvolve_cpu(planes: &Planes, kernel: &Kernel) -> Vec<f32> {
+    match kernel.half {
+        1 => deconvolve_tiles::<1>(planes, kernel),
+        2 => deconvolve_tiles::<2>(planes, kernel),
+        3 => deconvolve_tiles::<3>(planes, kernel),
+        4 => deconvolve_tiles::<4>(planes, kernel),
+        _ => deconvolve_tiles::<6>(planes, kernel),
+    }
+}
+
+type Band = fn(&mut Block, &Planes, &Kernel, usize, &mut [f32]);
+
+fn deconvolve_tiles<const H: usize>(planes: &Planes, kernel: &Kernel) -> Vec<f32> {
     let (w, h, inner) = (planes.width, planes.height, kernel.inner);
+    let band = band_for::<H>();
     let mut stops = vec![0f32; w * h];
     stops
         .par_chunks_mut(w * inner)
         .enumerate()
-        .for_each(|(band, rows)| {
-            let mut block = Block::default();
-            for x0 in (0..w).step_by(inner) {
-                block.deconvolve(planes, kernel, x0, band * inner, rows);
-            }
-        });
+        .for_each(|(index, rows)| band(&mut Block::default(), planes, kernel, index * inner, rows));
     stops
+}
+
+fn band_for<const H: usize>() -> Band {
+    #[cfg(target_arch = "x86_64")]
+    if std::arch::is_x86_feature_detected!("avx2") {
+        return |block, planes, kernel, y0, out| unsafe {
+            deconvolve_band_avx2::<H>(block, planes, kernel, y0, out)
+        };
+    }
+    deconvolve_band::<H>
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+fn deconvolve_band_avx2<const H: usize>(
+    block: &mut Block,
+    planes: &Planes,
+    kernel: &Kernel,
+    y0: usize,
+    out: &mut [f32],
+) {
+    deconvolve_band::<H>(block, planes, kernel, y0, out);
+}
+
+#[inline(always)]
+fn deconvolve_band<const H: usize>(
+    block: &mut Block,
+    planes: &Planes,
+    kernel: &Kernel,
+    y0: usize,
+    out: &mut [f32],
+) {
+    for x0 in (0..planes.width).step_by(kernel.inner) {
+        block.deconvolve::<H>(planes, kernel, x0, y0, out);
+    }
 }
 
 struct Block {
@@ -561,7 +657,8 @@ impl Default for Block {
 }
 
 impl Block {
-    fn deconvolve(
+    #[inline(always)]
+    fn deconvolve<const H: usize>(
         &mut self,
         planes: &Planes,
         kernel: &Kernel,
@@ -596,18 +693,39 @@ impl Block {
             }
         }
         self.est.copy_from_slice(&self.orig);
+        let taps = &kernel.taps;
         for iteration in 0..ITERATIONS {
-            row_blur(&self.est, &mut self.tmp, kernel);
-            col_blur(&self.tmp, &mut self.ratio, kernel);
-            for (r, o) in self.ratio.iter_mut().zip(&self.orig) {
-                *r = o / r.max(1e-6);
+            row_blur::<H>(&self.est, &mut self.tmp, taps);
+            for (y, (ratio, orig)) in self
+                .ratio
+                .as_chunks_mut::<TILE>()
+                .0
+                .iter_mut()
+                .zip(self.orig.as_chunks::<TILE>().0)
+                .enumerate()
+            {
+                let blurred = col_blur::<H>(&self.tmp, y, taps);
+                for x in 0..TILE {
+                    ratio[x] = orig[x] / blurred[x].max(1e-6);
+                }
             }
-            row_blur(&self.ratio, &mut self.tmp, kernel);
-            col_blur(&self.tmp, &mut self.ratio, kernel);
-            for (e, r) in self.est.iter_mut().zip(&self.ratio) {
-                *e *= r;
+            row_blur::<H>(&self.ratio, &mut self.tmp, taps);
+            let mut below = false;
+            for (y, (est, floor)) in self
+                .est
+                .as_chunks_mut::<TILE>()
+                .0
+                .iter_mut()
+                .zip(self.floor.as_chunks::<TILE>().0)
+                .enumerate()
+            {
+                let blurred = col_blur::<H>(&self.tmp, y, taps);
+                for x in 0..TILE {
+                    est[x] *= blurred[x];
+                    below |= est[x] < floor[x];
+                }
             }
-            if iteration + 1 < ITERATIONS && self.est.iter().zip(&self.floor).any(|(e, f)| e < f) {
+            if iteration + 1 < ITERATIONS && below {
                 break;
             }
         }
@@ -622,40 +740,45 @@ impl Block {
     }
 }
 
-fn row_blur(src: &[f32], dst: &mut [f32], kernel: &Kernel) {
-    let half = kernel.half;
-    let taps = &kernel.taps[..2 * half + 1];
-    let mut padded = [0f32; TILE + MAX_TAPS];
+#[inline(always)]
+fn row_blur<const H: usize>(src: &[f32], dst: &mut [f32], taps: &[f32; MAX_TAPS]) {
     for (row, out) in src
         .as_chunks::<TILE>()
         .0
         .iter()
         .zip(dst.as_chunks_mut::<TILE>().0)
     {
-        padded[..half].fill(row[0]);
-        padded[half..half + TILE].copy_from_slice(row);
-        padded[half + TILE..2 * half + TILE].fill(row[TILE - 1]);
-        out.fill(0.0);
-        for (k, &tap) in taps.iter().enumerate() {
-            for (o, &v) in out.iter_mut().zip(&padded[k..k + TILE]) {
-                *o += tap * v;
+        let mut padded = [0f32; TILE + MAX_TAPS];
+        padded[..H].fill(row[0]);
+        padded[H..H + TILE].copy_from_slice(row);
+        padded[H + TILE..2 * H + TILE].fill(row[TILE - 1]);
+        for x in 0..TILE {
+            out[x] = taps[H] * padded[x + H];
+        }
+        for (k, &tap) in taps.iter().enumerate().take(H) {
+            for x in 0..TILE {
+                out[x] += tap * (padded[x + k] + padded[x + 2 * H - k]);
             }
         }
     }
 }
 
-fn col_blur(src: &[f32], dst: &mut [f32], kernel: &Kernel) {
-    let half = kernel.half;
-    let taps = &kernel.taps[..2 * half + 1];
-    for (y, out) in dst.as_chunks_mut::<TILE>().0.iter_mut().enumerate() {
-        out.fill(0.0);
-        for (k, &tap) in taps.iter().enumerate() {
-            let sy = (y + k).saturating_sub(half).min(TILE - 1);
-            for (o, &v) in out.iter_mut().zip(&src[sy * TILE..(sy + 1) * TILE]) {
-                *o += tap * v;
-            }
+#[inline(always)]
+fn col_blur<const H: usize>(src: &[f32], y: usize, taps: &[f32; MAX_TAPS]) -> [f32; TILE] {
+    let rows = src.as_chunks::<TILE>().0;
+    let at = |k: usize| &rows[(y + k).saturating_sub(H).min(TILE - 1)];
+    let mut sum = [0f32; TILE];
+    let center = at(H);
+    for x in 0..TILE {
+        sum[x] = taps[H] * center[x];
+    }
+    for (k, &tap) in taps.iter().enumerate().take(H) {
+        let (a, b) = (at(k), at(2 * H - k));
+        for x in 0..TILE {
+            sum[x] += tap * (a[x] + b[x]);
         }
     }
+    sum
 }
 
 #[repr(C)]
