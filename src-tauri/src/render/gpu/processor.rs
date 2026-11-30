@@ -107,7 +107,12 @@ pub(crate) fn read_buffer<T>(
     rx.recv()
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;
-    let data = consume(&buffer.slice(..).get_mapped_range());
+    let data = consume(
+        &buffer
+            .slice(..)
+            .get_mapped_range()
+            .map_err(|e| e.to_string())?,
+    );
     buffer.unmap();
     Ok(data)
 }
@@ -170,14 +175,17 @@ pub(crate) fn read_texture_rows<T>(
         .map_err(|e| format!("Failed receiving GPU map result: {}", e))?;
     map_result.map_err(|e| e.to_string())?;
 
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let mapped = buffer_slice.get_mapped_range();
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<_, String> {
+        let mapped = buffer_slice
+            .get_mapped_range()
+            .map_err(|e| format!("Failed mapping readback buffer: {}", e))?;
         let data = consume(&mapped, padded_bytes_per_row as usize);
         drop(mapped);
         output_buffer.unmap();
-        data
+        Ok(data)
     }))
-    .map_err(|_| "GPU device was lost while reading back the image".to_string())
+    .map_err(|_| "GPU device was lost while reading back the image".to_string())?
+    .map_err(|e| e.to_string())
 }
 
 #[repr(C)]
@@ -422,7 +430,7 @@ fn complete_analytics_readback(readback: AnalyticsReadback) {
     if let Ok(Ok(())) = rx.recv() {
         let analytics = readback.analytics;
         let mapped = PooledReadback {
-            view: Some(readback.buffer.slice(..).get_mapped_range()),
+            view: readback.buffer.slice(..).get_mapped_range().ok(),
             buffer: readback.buffer,
             pool: readback.pool,
         };

@@ -1338,7 +1338,12 @@ impl PackedFrame {
             .recv()
             .map_err(|e| format!("Failed receiving packed frame: {}", e))?
             .map_err(|e| e.to_string())?;
-        let bytes = self.readback.slice(..).get_mapped_range()[..self.length].to_vec();
+        let bytes = self
+            .readback
+            .slice(..)
+            .get_mapped_range()
+            .map_err(|e| format!("Failed mapping packed frame: {}", e))?[..self.length]
+            .to_vec();
         self.readback.unmap();
         Ok(bytes)
     }

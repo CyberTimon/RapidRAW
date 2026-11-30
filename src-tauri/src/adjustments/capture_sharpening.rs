@@ -1053,7 +1053,9 @@ fn read_stops(
     rx.recv()?
         .map_err(|e| anyhow!("Capture sharpening readback failed: {}", e))?;
     {
-        let mapped = slice.get_mapped_range();
+        let mapped = slice
+            .get_mapped_range()
+            .map_err(|e| anyhow!("Capture sharpening map range failed: {}", e))?;
         let target: &mut [u8] = bytemuck::cast_slice_mut(out);
         target.copy_from_slice(&mapped);
     }

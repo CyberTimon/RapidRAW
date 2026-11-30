@@ -675,7 +675,7 @@ impl WgpuDisplay {
             }
         }
         queue.submit(Some(encoder.finish()));
-        output.present();
+        queue.present(output);
         true
     }
 }
@@ -752,6 +752,7 @@ pub fn build_wgpu_display(
         alpha_mode,
         view_formats: vec![],
         desired_maximum_frame_latency: 2,
+        color_space: wgpu::SurfaceColorSpace::Srgb,
     };
     surface.configure(device, &config);
     log::info!(

@@ -809,7 +809,9 @@ fn read_band(
     rx.recv()?
         .map_err(|e| anyhow!("Develop readback failed: {}", e))?;
     {
-        let mapped = slice.get_mapped_range();
+        let mapped = slice
+            .get_mapped_range()
+            .map_err(|e| anyhow!("Develop map range failed: {}", e))?;
         let bytes: &mut [u8] = bytemuck::cast_slice_mut(target);
         bytes
             .par_chunks_mut(COPY_CHUNK)
