@@ -1558,6 +1558,7 @@
         },
         "recursive": "Рекурсивно",
         "showMetadata": "Показывать метаданные",
+        "showVirtualCopies": "Показывать виртуальные копии",
         "sortAscending": "По возрастанию",
         "sortBy": "Сортировка",
         "sortDescending": "По убыванию",

@@ -1454,6 +1454,7 @@
         },
         "recursive": "再帰的",
         "showMetadata": "メタデータを表示",
+        "showVirtualCopies": "仮想コピーを表示",
         "sortAscending": "昇順で並べ替え",
         "sortBy": "並べ替え基準",
         "sortDescending": "降順で並べ替え",

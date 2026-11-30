@@ -1454,6 +1454,7 @@
         },
         "recursive": "Inkludera undermappar",
         "showMetadata": "Visa metadata",
+        "showVirtualCopies": "Visa virtuella kopior",
         "sortAscending": "Sortera stigande",
         "sortBy": "Sortera efter",
         "sortDescending": "Sortera fallande",

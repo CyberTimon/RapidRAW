@@ -499,10 +499,14 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
         return currentFolderPath === albumFolderPath && activeAlbumId === albumId;
       };
 
+      const leavingFilteredFolder =
+        !useLibraryStore.getState().activeAlbumId &&
+        useSettingsStore.getState().appSettings?.showVirtualCopies === false;
       setLibrary({
         isViewLoading: true,
         currentFolderPath: albumFolderPath,
         activeAlbumId: albumId,
+        ...(leavingFilteredFolder ? { imageList: [], multiSelectedPaths: [], libraryActivePath: null } : {}),
       });
 
       try {

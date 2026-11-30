@@ -4,6 +4,7 @@ import { Search, Loader2, X, SlidersHorizontal, HelpCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useLibraryStore } from '../../../store/useLibraryStore';
+import { useEditorStore } from '../../../store/useEditorStore';
 import {
   FilterCriteria,
   RawStatus,
@@ -28,6 +29,7 @@ import SegmentedControl from '../../ui/SegmentedControl';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
 import { ADVANCED_QUERY_REGEX } from '../../../hooks/useSortedLibrary';
+import { clearLibrarySelection } from '../../../hooks/useLibraryActions';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import {
   ColorLabelFilter,
@@ -473,6 +475,41 @@ export function ViewOptionsDropdown({
                   onLibraryRefresh?.();
                 }
               }}
+            />
+            <Switch
+              className="mt-2"
+              checked={appSettings?.showVirtualCopies ?? true}
+              disabled={!appSettings}
+              label={t('library.header.viewOptions.showVirtualCopies')}
+              onChange={(checked) => {
+                if (!appSettings) return;
+                const {
+                  activeAlbumId,
+                  imageList,
+                  libraryActivePath,
+                  multiSelectedPaths,
+                  selectionAnchorPath,
+                  setLibrary,
+                } = useLibraryStore.getState();
+                if (!checked && !activeAlbumId) {
+                  const hiddenPaths = new Set(
+                    imageList.filter((image) => image.is_virtual_copy).map((image) => image.path),
+                  );
+                  const selectedPath = useEditorStore.getState().selectedImage?.path;
+                  if (selectedPath && hiddenPaths.has(selectedPath)) {
+                    clearLibrarySelection();
+                  }
+                  setLibrary({
+                    libraryActivePath:
+                      libraryActivePath && hiddenPaths.has(libraryActivePath) ? null : libraryActivePath,
+                    selectionAnchorPath:
+                      selectionAnchorPath && hiddenPaths.has(selectionAnchorPath) ? null : selectionAnchorPath,
+                    multiSelectedPaths: multiSelectedPaths.filter((path) => !hiddenPaths.has(path)),
+                  });
+                }
+                void handleSettingsChange({ ...appSettings, showVirtualCopies: checked });
+              }}
+              trackClassName="bg-surface"
             />
           </ViewOptionSection>
 

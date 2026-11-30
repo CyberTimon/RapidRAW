@@ -1454,6 +1454,7 @@
         },
         "recursive": "Recursief",
         "showMetadata": "Metadata weergeven",
+        "showVirtualCopies": "Virtuele kopieën tonen",
         "sortAscending": "Oplopend sorteren",
         "sortBy": "Sorteren op",
         "sortDescending": "Aflopend sorteren",

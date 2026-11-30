@@ -1558,6 +1558,7 @@
         },
         "recursive": "Rekursyviai (su poaplankiais)",
         "showMetadata": "Rodyti metaduomenis",
+        "showVirtualCopies": "Rodyti virtualias kopijas",
         "sortAscending": "Rikiuoti didėjančia tvarka",
         "sortBy": "Rikiuoti pagal",
         "sortDescending": "Rikiuoti mažėjančia tvarka",
