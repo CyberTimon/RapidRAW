@@ -354,6 +354,16 @@ export const toggleSidePanel = (side: 'left' | 'right') =>
     };
   });
 
+export const toggleBothSidePanels = () =>
+  useUIStore.getState().setUI((state) => {
+    const open = !state.uiVisibility.leftPanel && !state.uiVisibility.rightPanel;
+    return {
+      uiVisibility: { ...state.uiVisibility, leftPanel: open, rightPanel: open },
+      leftPanelWidth: open ? getReopenedPanelWidth(state.leftPanelWidth) : state.leftPanelWidth,
+      rightPanelWidth: open ? getReopenedPanelWidth(state.rightPanelWidth) : state.rightPanelWidth,
+    };
+  });
+
 export const toggleBottomPanel = () =>
   useUIStore
     .getState()
