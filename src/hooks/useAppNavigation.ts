@@ -721,7 +721,8 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
         await handleSelectSubfolder(pathToSelect, false, preloadedImages, false);
       }
 
-      // Back on the image last worked on; the library scrolls to the active image.
+      // Back on the image last worked on: open it in the editor again when that is where the
+      // session ended, otherwise select it so the library scrolls to it.
       const activeImagePath: string | undefined = folderState?.activeImagePath;
       const library = useLibraryStore.getState();
       if (activeImagePath && library.imageList.some((image) => image.path === activeImagePath)) {
@@ -730,6 +731,9 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
           multiSelectedPaths: [activeImagePath],
           selectionAnchorPath: activeImagePath,
         });
+        if (folderState?.inEditor) {
+          await handleImageSelect(activeImagePath);
+        }
       }
     };
 
