@@ -23,7 +23,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
 import Button from '../ui/Button';
-import { ThemeProps, THEMES, DEFAULT_THEME_ID } from '../../utils/themes';
+import { ThemeProps, THEMES, DEFAULT_THEME_ID, resolveThemeId } from '../../utils/themes';
 import {
   AppSettings,
   LibraryViewMode,
@@ -342,7 +342,7 @@ export default function MainLibrary(props: MainLibraryProps) {
       return null;
     }
     const hasLastPath = !!props.appSettings.lastRootPath || !!props.appSettings.rootFolders?.length;
-    const currentThemeId = props.theme || DEFAULT_THEME_ID;
+    const currentThemeId = resolveThemeId(props.theme);
     const selectedTheme: ThemeProps | undefined =
       THEMES.find((t: ThemeProps) => t.id === currentThemeId) ||
       THEMES.find((t: ThemeProps) => t.id === DEFAULT_THEME_ID);
