@@ -16,7 +16,7 @@ import { useEditorStore } from '../../store/useEditorStore';
 import { editItemLook, isCancelled, useVideoStore } from '../../store/useVideoStore';
 import { errorText } from '../../utils/errors';
 import { sourceFpsOf } from '../../store/videoEditing';
-import { useMaskCutout } from '../../store/videoIntegration';
+import { useMaskCutout, useStillTarget } from '../../store/videoIntegration';
 import {
   ColorKey,
   DEFAULT_KEY,
@@ -255,6 +255,7 @@ export default function MaskTrackingControls<T extends Trackable>({
 }) {
   const { t } = useTranslation();
   const isVideo = useVideoStore((s) => s.session !== null);
+  const still = useStillTarget();
   const [isOpen, setIsOpen] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const jobKey = useVideoStore(() => maskTrackKey(container?.id ?? ''));
@@ -388,6 +389,7 @@ export default function MaskTrackingControls<T extends Trackable>({
         />
         {kind === 'mask' && <ShapeKeyframes containerId={container.id} />}
         {aiSubMasks.length > 0 &&
+          !still &&
           (followProgress !== null ? (
             <JobProgress
               label={t('video.tracking.progress', { percent: Math.round(followProgress * 100) })}

@@ -1,6 +1,7 @@
 import type { Adjustments } from '../utils/adjustments';
 import type { Homography } from '../utils/video/planar';
 import type { ImmichMediaRef } from '../utils/immichApi';
+import type { ResolvedFollow } from '../utils/video/maskTracking';
 import type { SortDirection } from './library';
 
 export const PROJECT_SCHEMA = 'rapidraw.video';
@@ -484,5 +485,6 @@ export type PlaybackEvent =
   | { type: 'clip'; itemId: string; time: number }
   | { type: 'started'; time: number }
   | { type: 'looped'; time: number }
+  | { type: 'follows'; time: number; follows: Record<string, ResolvedFollow> }
   | { type: 'ended'; time: number }
   | { type: 'error'; message: string };

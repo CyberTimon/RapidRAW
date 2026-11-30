@@ -19,6 +19,7 @@ import { Adjustments } from '../utils/adjustments';
 import { debouncedSave, useEditorStore } from './useEditorStore';
 import { useUIStore } from './useUIStore';
 import { ViewerSource, playbackViewRequest, showsCrop, viewerSource, viewerSourceKey } from './videoView';
+import { showPlaybackFollows } from './videoMotion';
 import {
   clampPlayhead,
   clipTrim,
@@ -215,6 +216,8 @@ const onPlaybackMessage = (message: PlaybackEvent) => {
     else finish();
   } else if (message.type === 'clip') {
     if (isProjectSession()) void presentItem(message.itemId);
+  } else if (message.type === 'follows') {
+    showPlaybackFollows(message.time, message.follows);
   } else if (message.type === 'ended') {
     finish();
   } else if (message.type === 'error') {

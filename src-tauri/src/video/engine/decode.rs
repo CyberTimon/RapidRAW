@@ -2,17 +2,18 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, sync_channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, sync_channel};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use crate::render::gpu::compute::Slot;
 use crate::render::gpu::context::shared_gpu_context;
 use crate::video::camera_log::CameraInput;
+use crate::video::crash_safe;
 use crate::video::ffmpeg::MediaInfo;
 use crate::video::frames::{FrameRange, FrameReader, PendingFrame};
 use crate::video::gpu::PlaneUploads;
-use crate::video::libav::video::Demand;
+use crate::video::libav::video::{Demand, Grid};
 use crate::video::timelapse::Deflicker;
 
 use super::flow::Frame;
@@ -25,8 +26,16 @@ pub const SOURCE_REACH: u64 = 2;
 const ON_FRAME: f64 = 1.0e-4;
 const SAME_FRAME: f64 = 0.01;
 const CANCEL_POLL: Duration = Duration::from_millis(5);
+const LANES: usize = 4;
+const LANE_SECONDS: f64 = 1.0;
+const LANE_SLACK: f64 = 4.0;
+const LANE_WARMUP: usize = 8;
+const SPARSE: f64 = 2.0;
 
 pub const PREEMPTED: &str = "Frame wait preempted";
+const LANE_CRASHED: &str = "Video decoding crashed";
+
+type Lane = ((u64, u64), SyncSender<Produced>);
 
 #[derive(PartialEq, Debug)]
 pub struct FramePlan {
@@ -53,6 +62,13 @@ impl FramePlan {
         self.runs
             .get(self.runs.partition_point(|run| run.1 < index))
             .is_some_and(|run| run.0 <= index)
+    }
+
+    fn count(&self, from: u64, until: u64) -> u64 {
+        self.runs
+            .iter()
+            .map(|run| (run.1 + 1).min(until).saturating_sub(run.0.max(from)))
+            .sum()
     }
 
     fn ends_before(&self, index: u64) -> bool {
@@ -288,6 +304,231 @@ fn origin(request: &StreamRequest, frame: u64) -> f64 {
     request.source_time - frame as f64 * request.step()
 }
 
+struct Feed {
+    path: PathBuf,
+    info: MediaInfo,
+    range: FrameRange,
+    anchor: f64,
+    step: f64,
+    plan: Option<Arc<FramePlan>>,
+    wanted: Arc<AtomicU64>,
+    tick: Arc<AtomicU64>,
+    deferred: bool,
+}
+
+impl Feed {
+    fn reader(&self, start: f64) -> Result<FrameReader, String> {
+        let range = FrameRange {
+            start,
+            ..self.range
+        };
+        let mut reader = FrameReader::open_at(&self.path, &self.info, &range, self.anchor)?;
+        let demand = (!self.info.variable_frame_rate)
+            .then(|| {
+                demand(
+                    self.anchor,
+                    self.step,
+                    1.0 / self.info.fps,
+                    Arc::clone(&self.wanted),
+                    self.plan.clone(),
+                )
+            })
+            .flatten();
+        if let Some(demand) = demand {
+            reader.demand(demand);
+        }
+        self.tick
+            .store(reader.source_tick().to_bits(), Ordering::Relaxed);
+        Ok(reader)
+    }
+
+    fn run(
+        &self,
+        reader: &mut FrameReader,
+        (from, until): (u64, u64),
+        sender: &SyncSender<Produced>,
+    ) -> bool {
+        for index in from..until {
+            if self
+                .plan
+                .as_ref()
+                .is_some_and(|plan| plan.ends_before(index))
+            {
+                return false;
+            }
+            let unplanned = self.plan.as_ref().is_some_and(|plan| !plan.keeps(index));
+            let produced = if unplanned || index < self.wanted.load(Ordering::Relaxed) {
+                match (reader.skip_frame(), unplanned) {
+                    (false, _) => Produced::End,
+                    (true, true) => continue,
+                    (true, false) => Produced::Skipped(index),
+                }
+            } else if self.deferred {
+                reader.next_pending().map_or(Produced::End, |pending| {
+                    Produced::Frame(index, Delivered::Pending(pending))
+                })
+            } else {
+                reader.next_slot().map_or(Produced::End, |slot| {
+                    Produced::Frame(index, Delivered::Converted(slot, reader.source_time()))
+                })
+            };
+            let done = matches!(produced, Produced::End);
+            if sender.send(produced).is_err() || done {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn gap(&self) -> u64 {
+        (LANE_SECONDS / self.step).ceil().max(1.0) as u64
+    }
+
+    fn lanes(&self, first: u64, reader: &FrameReader) -> Vec<(u64, u64)> {
+        let density = self.step * self.info.fps;
+        if reader.intra_only() || self.plan.is_none() && density < SPARSE {
+            return Vec::new();
+        }
+        let gap = self.gap();
+        let sparse = |from: u64| {
+            let (span, produced) = self.plan.as_ref().map_or((gap, gap), |plan| {
+                let span = plan
+                    .last_through(from + gap - 1)
+                    .map_or(0, |last| (last + 1).saturating_sub(from));
+                (span, plan.count(from, from + gap))
+            });
+            span as f64 * density >= SPARSE * produced as f64
+        };
+        let mut starts = vec![first];
+        for time in reader.keyframes() {
+            let index = ((time - self.anchor) / self.step + LANE_SLACK / density).ceil();
+            if index <= 0.0 {
+                continue;
+            }
+            let index = index as u64;
+            if self
+                .plan
+                .as_ref()
+                .is_some_and(|plan| plan.ends_before(index))
+            {
+                break;
+            }
+            if starts.last().is_some_and(|last| index >= last + gap) && sparse(index) {
+                starts.push(index);
+            }
+        }
+        let ends = starts.iter().skip(1).copied().chain([u64::MAX]);
+        let lanes = starts.iter().copied().zip(ends);
+        match &self.plan {
+            Some(plan) => lanes
+                .enumerate()
+                .filter_map(|(position, (from, until))| {
+                    let until = plan.last_through(until - 1).map_or(from, |last| last + 1);
+                    if position == 0 {
+                        return Some((from, until));
+                    }
+                    let from = plan.first_from(from)?;
+                    (from < until).then_some((from, until))
+                })
+                .collect(),
+            None => lanes.collect(),
+        }
+    }
+
+    fn lane(self: &Arc<Self>, mut reader: Option<(FrameReader, u64)>) -> Sender<Lane> {
+        let (lanes, queue) = channel::<Lane>();
+        let feed = Arc::clone(self);
+        std::thread::spawn(move || {
+            for ((from, until), sender) in queue {
+                let taken = reader.take();
+                let ran = crash_safe(LANE_CRASHED, || {
+                    let start = feed.anchor + from as f64 * feed.step;
+                    let (mut current, from) = match taken {
+                        Some((current, at)) if at <= from && from - at < feed.gap() => {
+                            (current, at)
+                        }
+                        Some((mut current, _)) => {
+                            current.jump(
+                                start,
+                                Grid {
+                                    origin: feed.anchor,
+                                    first: from as i64,
+                                },
+                            );
+                            (current, from)
+                        }
+                        None => (feed.reader(start)?, from),
+                    };
+                    Ok(feed
+                        .run(&mut current, (from, until), &sender)
+                        .then_some((current, until)))
+                });
+                match ran {
+                    Ok(Some(next)) => reader = Some(next),
+                    Ok(None) => return,
+                    Err(error) => {
+                        let _ = sender.send(Produced::Failed(error));
+                        return;
+                    }
+                }
+            }
+        });
+        lanes
+    }
+
+    fn relay(self, first: u64, sender: &SyncSender<Produced>) {
+        let mut reader = match self.reader(self.range.start) {
+            Ok(reader) => reader,
+            Err(error) => {
+                let _ = sender.send(Produced::Failed(error));
+                return;
+            }
+        };
+        let mut lanes = self.lanes(first, &reader).into_iter();
+        if lanes.len() < 2 {
+            self.run(&mut reader, (first, u64::MAX), sender);
+            return;
+        }
+        let feed = Arc::new(Self {
+            deferred: true,
+            ..self
+        });
+        let mut workers = vec![feed.lane(Some((reader, first)))];
+        let mut running: VecDeque<Receiver<Produced>> = VecDeque::new();
+        let mut dispatched = 0;
+        let mut relayed = 0;
+        let mut dispatch = |running: &mut VecDeque<Receiver<Produced>>, relayed: usize| {
+            let width = if relayed > LANE_WARMUP { LANES } else { 1 };
+            while running.len() < width
+                && let Some(lane) = lanes.next()
+            {
+                let (produced, frames) = sync_channel(PREFETCH_FRAMES);
+                let worker = dispatched % width;
+                while workers.len() <= worker {
+                    workers.push(feed.lane(None));
+                }
+                if workers[worker].send((lane, produced)).is_err() {
+                    return;
+                }
+                running.push_back(frames);
+                dispatched += 1;
+            }
+        };
+        dispatch(&mut running, relayed);
+        while let Some(frames) = running.pop_front() {
+            for produced in frames {
+                let last = matches!(produced, Produced::End | Produced::Failed(_));
+                if sender.send(produced).is_err() || last {
+                    return;
+                }
+                relayed += 1;
+                dispatch(&mut running, relayed);
+            }
+            dispatch(&mut running, relayed);
+        }
+    }
+}
+
 impl FrameStream {
     fn open(request: &StreamRequest, frame: u64, id: u64) -> Self {
         let step = request.step();
@@ -306,65 +547,23 @@ impl FrameStream {
             preview: request.preview,
             keyframe: false,
         };
-        let (path, info) = (request.path.to_path_buf(), request.info.clone());
         let anchor = origin(request, frame);
         let wanted = Arc::new(AtomicU64::new(first));
-        let skip_before = Arc::clone(&wanted);
         let tick = Arc::new(AtomicU64::new(0));
-        let source_tick = Arc::clone(&tick);
         let (sender, frames) = sync_channel(PREFETCH_FRAMES);
-        let deferred = shared_gpu_context().is_ok_and(|context| context.shares_one_gl_context());
         let plan = request.plan.clone();
-        let keeps = plan.clone();
-        let demand = (!info.variable_frame_rate)
-            .then(|| {
-                demand(
-                    anchor,
-                    step,
-                    1.0 / info.fps,
-                    Arc::clone(&wanted),
-                    plan.clone(),
-                )
-            })
-            .flatten();
-        std::thread::spawn(move || {
-            let mut reader = match FrameReader::open_at(&path, &info, &range, anchor) {
-                Ok(reader) => reader,
-                Err(error) => {
-                    let _ = sender.send(Produced::Failed(error));
-                    return;
-                }
-            };
-            if let Some(demand) = demand {
-                reader.demand(demand);
-            }
-            source_tick.store(reader.source_tick().to_bits(), Ordering::Relaxed);
-            for index in first.. {
-                if keeps.as_ref().is_some_and(|plan| plan.ends_before(index)) {
-                    break;
-                }
-                let unplanned = keeps.as_ref().is_some_and(|plan| !plan.keeps(index));
-                let produced = if unplanned || index < skip_before.load(Ordering::Relaxed) {
-                    match (reader.skip_frame(), unplanned) {
-                        (false, _) => Produced::End,
-                        (true, true) => continue,
-                        (true, false) => Produced::Skipped(index),
-                    }
-                } else if deferred {
-                    reader.next_pending().map_or(Produced::End, |pending| {
-                        Produced::Frame(index, Delivered::Pending(pending))
-                    })
-                } else {
-                    reader.next_slot().map_or(Produced::End, |slot| {
-                        Produced::Frame(index, Delivered::Converted(slot, reader.source_time()))
-                    })
-                };
-                let done = matches!(produced, Produced::End);
-                if sender.send(produced).is_err() || done {
-                    break;
-                }
-            }
-        });
+        let feed = Feed {
+            path: request.path.to_path_buf(),
+            info: request.info.clone(),
+            range,
+            anchor,
+            step,
+            plan: plan.clone(),
+            wanted: Arc::clone(&wanted),
+            tick: Arc::clone(&tick),
+            deferred: shared_gpu_context().is_ok_and(|context| context.shares_one_gl_context()),
+        };
+        std::thread::spawn(move || feed.relay(first, &sender));
         Self {
             id,
             path: request.path.to_path_buf(),

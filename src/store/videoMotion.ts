@@ -30,7 +30,7 @@ import {
   mediaOf,
   sourceLength,
 } from '../utils/video/model';
-import { fpsValue, frameTicks, ticksToSeconds } from '../utils/video/time';
+import { fpsValue, frameTicks, secondsToTicks, ticksToSeconds } from '../utils/video/time';
 import { withRevision } from '../utils/video/revisions';
 import {
   Region,
@@ -398,6 +398,20 @@ const anchoredTracks = (project: VideoProject, time: Ticks): Array<[string, Moti
     );
   });
 
+const applyFollows = (tracks: Array<[string, MotionTrack]>, follows: Record<string, ResolvedFollow>) => {
+  resolveFollows(
+    tracks.flatMap(([key, track]): Array<[MotionTrack, ResolvedFollow]> =>
+      follows[key] ? [[track, follows[key]]] : [],
+    ),
+  );
+  useVideoMotion.setState(({ followEpoch }) => ({ followEpoch: followEpoch + 1 }));
+};
+
+export const showPlaybackFollows = (time: number, follows: Record<string, ResolvedFollow>) => {
+  const { project } = getVideo();
+  if (project) applyFollows(anchoredTracks(project, secondsToTicks(time)), follows);
+};
+
 let followsBusy = false;
 let followsQueued = false;
 
@@ -414,12 +428,7 @@ const refreshFollows = async () => {
       const tracks = project && !isPlaying ? anchoredTracks(project, playhead) : [];
       if (!project || tracks.length === 0) continue;
       const { follows } = await frameGeometry(project, playhead);
-      resolveFollows(
-        tracks.flatMap(([key, track]): Array<[MotionTrack, ResolvedFollow]> =>
-          follows[key] ? [[track, follows[key]]] : [],
-        ),
-      );
-      useVideoMotion.setState(({ followEpoch }) => ({ followEpoch: followEpoch + 1 }));
+      applyFollows(tracks, follows);
     } while (followsQueued);
   } catch (error) {
     console.error(error);

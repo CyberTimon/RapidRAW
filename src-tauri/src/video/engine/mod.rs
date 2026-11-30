@@ -8,7 +8,7 @@ pub mod temporal;
 pub mod titles;
 pub mod transparency;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -198,6 +198,10 @@ impl VideoClock {
     }
 }
 
+fn mask_key(item: &str, mask: &str) -> String {
+    format!("{}:{}", item, mask)
+}
+
 fn look_frame(look: Option<&Look>, time: Option<f64>) -> Frame {
     let Some(look) = look else {
         return Frame::default();
@@ -222,10 +226,7 @@ pub struct FrameSettings {
 }
 
 pub fn canvas_for(project: &VideoProject, longest: Option<u32>) -> (u32, u32) {
-    let (width, height) = (
-        project.settings.width.max(2),
-        project.settings.height.max(2),
-    );
+    let (width, height) = project.size();
     let even = |value: f32| ((value / 2.0).round() as u32).max(1) * 2;
     let Some(longest) = longest.filter(|longest| *longest < width.max(height)) else {
         return (even(width as f32), even(height as f32));
@@ -1081,6 +1082,7 @@ pub struct Engine {
     stabilizations: HashMap<String, (u64, Option<Arc<ClipStabilization>>)>,
     flows: HashMap<String, FlowCache>,
     missing_maps: Vec<crate::video::ai_maps::Block>,
+    follows: BTreeMap<String, FollowView>,
     kept: KeptKeys,
 }
 
@@ -1126,6 +1128,7 @@ impl Engine {
             stabilizations: HashMap::new(),
             flows: HashMap::new(),
             missing_maps: Vec::new(),
+            follows: BTreeMap::new(),
             kept: KeptKeys::default(),
         })
     }
@@ -1843,6 +1846,10 @@ impl Engine {
         let Some(masks) = json["masks"].as_array() else {
             return Vec::new();
         };
+        let frame = &FrameSettings {
+            canvas: project.size(),
+            ..frame.clone()
+        };
         masks
             .iter()
             .filter_map(|mask| {
@@ -1866,10 +1873,7 @@ impl Engine {
 
     fn geometry_settings(project: &VideoProject) -> FrameSettings {
         FrameSettings {
-            canvas: (
-                project.settings.width.max(2),
-                project.settings.height.max(2),
-            ),
+            canvas: project.size(),
             output_space: None,
             headroom: None,
             precision: RenderOutputPrecision::EightBit,
@@ -1958,10 +1962,9 @@ impl Engine {
                             ticks,
                             &frame,
                         ) {
-                            geometry.follows.insert(
-                                format!("{}:{}", adjustment.id, mask),
-                                FollowView::from(&follow),
-                            );
+                            geometry
+                                .follows
+                                .insert(mask_key(&adjustment.id, &mask), FollowView::from(&follow));
                         }
                     }
                     _ => {}
@@ -2105,6 +2108,7 @@ impl Engine {
                     titles,
                     live,
                     nested_scope,
+                    None,
                 )?;
                 let working = compute::encode(&self.context, |enc| {
                     crate::video::gpu::frame_to_working(enc, &rendered, space).detach()
@@ -2843,6 +2847,10 @@ impl Engine {
         std::mem::take(&mut self.missing_maps)
     }
 
+    pub fn follows(&self) -> &BTreeMap<String, FollowView> {
+        &self.follows
+    }
+
     pub fn render(
         &mut self,
         project: &VideoProject,
@@ -2850,10 +2858,22 @@ impl Engine {
         frame: &FrameSettings,
         titles: &TitleStore,
     ) -> Result<Slot, String> {
+        self.render_below(project, frame_index, frame, titles, None)
+    }
+
+    pub fn render_below(
+        &mut self,
+        project: &VideoProject,
+        frame_index: u64,
+        frame: &FrameSettings,
+        titles: &TitleStore,
+        below: Option<&str>,
+    ) -> Result<Slot, String> {
         self.prune(project);
         let ticks = project.settings.fps.ticks_of(frame_index as i64);
         let mut live = HashSet::new();
         self.missing_maps.clear();
+        self.follows.clear();
         let slot = self.render_tracks(
             project,
             &project.video_tracks,
@@ -2863,6 +2883,7 @@ impl Engine {
             titles,
             &mut live,
             Scope::ROOT,
+            below,
         )?;
         self.decoders.retain(&live);
         self.flows.retain(|key, _| live.contains(key));
@@ -2880,6 +2901,7 @@ impl Engine {
         titles: &TitleStore,
         live: &mut HashSet<String>,
         scope: Scope,
+        below: Option<&str>,
     ) -> Result<Slot, String> {
         let options = self.options(frame, false);
         let ops = self.collect_ops(
@@ -2975,6 +2997,16 @@ impl Engine {
                     follows,
                 } => {
                     canvas = flush(&canvas, std::mem::take(&mut pending), &self.context)?;
+                    if below == Some(id.as_str()) {
+                        return Ok(canvas);
+                    }
+                    if scope.path.is_empty() {
+                        self.follows.extend(
+                            follows.iter().map(|(mask, follow)| {
+                                (mask_key(&id, mask), FollowView::from(follow))
+                            }),
+                        );
+                    }
                     if opacity <= 0.0 {
                         continue;
                     }
@@ -2998,7 +3030,7 @@ impl Engine {
                                 &LookTarget {
                                     path: "adjustment-layer",
                                     is_raw: false,
-                                    full_size: canvas_size,
+                                    full_size: project.size(),
                                     time: Some(seconds(local.max(0))),
                                     source_peak: None,
                                     white_balance: None,

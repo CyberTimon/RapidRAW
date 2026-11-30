@@ -21,7 +21,7 @@ pub struct Params {
     pub grid: Grid,
     pub values: [[f32; 4]; 2],
     pub modes: [u32; 4],
-    pub steady: [[f32; 4]; 2],
+    pub steady: [[f32; 4]; 4],
 }
 
 impl Params {
@@ -33,7 +33,7 @@ impl Params {
     }
 }
 
-fn dispatch(
+pub fn dispatch(
     enc: &mut ComputeEncoder,
     entry: &str,
     params: Params,
@@ -53,6 +53,30 @@ pub fn run(
     out: Out,
 ) {
     dispatch(enc, entry, params, inputs, out, Bind::default());
+}
+
+pub fn agreement(enc: &mut ComputeEncoder, pairs: [Option<&Slot>; 2]) -> wgpu::Buffer {
+    let counts = enc.buffer("Flow Agreement", &[0; 16]);
+    for (side, pair) in pairs.into_iter().enumerate() {
+        let Some(pair) = pair else {
+            continue;
+        };
+        dispatch(
+            enc,
+            "fl_agree",
+            Params {
+                modes: [side as u32, 0, 0, 0],
+                ..Params::new((pair.size.0 / 2, pair.size.1))
+            },
+            &[&pair.view],
+            Out::None,
+            Bind {
+                scratch: Some(&counts),
+                ..Default::default()
+            },
+        );
+    }
+    counts
 }
 
 pub fn fitted((width, height): (u32, u32), longest: f32) -> (u32, u32) {

@@ -40,7 +40,7 @@ const showsAny = (state: UIState, panels: Array<Panel>) =>
 
 export const showsCrop = (state: UIState) => showsAny(state, [Panel.Crop]);
 
-export const showsPresets = (state: UIState) => showsAny(state, [Panel.Presets]);
+export const showsFramePanels = (state: UIState) => showsAny(state, [Panel.Presets, Panel.Masks]);
 
 const panelFacts = (state: UIState) => ({
   grading: showsAny(state, LOOK_PANELS),

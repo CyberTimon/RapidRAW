@@ -803,6 +803,10 @@ impl VideoProject {
         self.settings.fps.value()
     }
 
+    pub fn size(&self) -> (u32, u32) {
+        (self.settings.width.max(2), self.settings.height.max(2))
+    }
+
     pub fn media_ref(&self, id: &str) -> Option<&MediaRef> {
         self.media.iter().find(|media| media.id == id)
     }

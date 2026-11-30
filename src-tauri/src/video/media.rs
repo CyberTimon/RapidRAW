@@ -60,6 +60,18 @@ impl RawVideo {
         self.0.source_tick()
     }
 
+    pub fn intra_only(&self) -> bool {
+        self.0.intra_only()
+    }
+
+    pub fn keyframes(&self) -> Vec<f64> {
+        self.0.keyframes()
+    }
+
+    pub fn jump(&mut self, start: f64, grid: Grid) {
+        self.0.jump(start, grid);
+    }
+
     pub fn read(&mut self, buffer: &mut Vec<u8>) -> bool {
         self.0
             .read(buffer)

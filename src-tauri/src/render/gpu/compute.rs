@@ -187,6 +187,7 @@ impl Group {
                     "fl_grad",
                     "fl_patch",
                     "fl_densify",
+                    "fl_agree",
                     "fl_field",
                     "fl_trust",
                     "fl_pull",

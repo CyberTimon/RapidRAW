@@ -94,7 +94,7 @@ import {
   isTargetAway,
   lookActivity,
   requestProgramFrame,
-  showsPresets,
+  showsFramePanels,
 } from './videoView';
 import { releasePreviewUrl } from '../utils/ImageLRUCache';
 
@@ -608,8 +608,35 @@ export const reloadMediaFrame = (path: string) => {
 
 const installedFrameOf = (path: string) => (installed?.path === path ? installed.frame : undefined);
 
+const redrawInstalled = () => {
+  const drawn = installed?.key ?? null;
+  if (drawn !== drawnFrame || editorStale) redrawEditor();
+  drawnFrame = drawn;
+};
+
 const publishInstalledFrame = () => {
   if (installed && getVideo().installedFrame !== installed.key) setVideo({ installedFrame: installed.key });
+};
+
+const installRender = async (project: VideoProject, path: string, time: number, target: string, below?: string) => {
+  const titleKeys = await ensureTitleRasters(project, project.settings.height);
+  installed = await withRevision(project, async (revision) => {
+    const key = `${path}#${revision}@${time}`;
+    if (installed?.key === key) return { ...installed, target };
+    return {
+      key,
+      path,
+      target,
+      frame: await invoke<InstalledFrame>(Invokes.VideoInstallFrame, {
+        request: {
+          revision,
+          time,
+          below,
+          view: { targetResolution: null, contentPath: path, titleKeys, useProxies: false, lookOverrides: {} },
+        },
+      }),
+    };
+  });
 };
 
 const installFrame = async (
@@ -638,20 +665,7 @@ const installFrame = async (
   }
   installed = null;
   if (media.kind === 'sequence' && project) {
-    const nested = sequenceProject(project, media.id);
-    const titleKeys = await ensureTitleRasters(nested, nested.settings.height);
-    installed = await withRevision(nested, async (revision) => ({
-      key: `${path}#${revision}@${time}`,
-      path,
-      target,
-      frame: await invoke<InstalledFrame>(Invokes.VideoInstallFrame, {
-        request: {
-          revision,
-          time,
-          view: { targetResolution: null, contentPath: path, titleKeys, useProxies: false, lookOverrides: {} },
-        },
-      }),
-    }));
+    await installRender(sequenceProject(project, media.id), path, time, target);
   } else {
     const frame = info.isStill
       ? await loadImage<InstalledFrame>(path)
@@ -692,6 +706,13 @@ const canvasInfo = ({ settings }: VideoProject): MediaInfo => ({
   isStill: true,
   isRaw: false,
 });
+
+const installBelow = async (project: VideoProject, item: AdjustmentItem, playhead: Ticks) => {
+  const path = adjustmentLayerPath(item.id);
+  await installRender(project, path, ticksToSeconds(editorTimeOf(project, item, playhead)), path, item.id);
+  redrawInstalled();
+  publishInstalledFrame();
+};
 
 const showAdjustmentLayer = (project: VideoProject, item: AdjustmentItem) => {
   showInEditor(
@@ -736,7 +757,8 @@ const editorLoaded = (path: string) =>
     });
   });
 
-const wantsTargetFrame = () => showsPresets(useUIStore.getState()) || useLutStore.getState().browsing || isTargetAway();
+const wantsTargetFrame = () =>
+  showsFramePanels(useUIStore.getState()) || useLutStore.getState().browsing || isTargetAway();
 
 let seekRunning = false;
 let seekQueued = false;
@@ -749,6 +771,7 @@ const syncEditorToPlayhead = async () => {
   if (target?.type === 'adjustment') {
     showAdjustmentLayer(project, target);
     void requestProgramFrame();
+    if (!isPlaying && wantsTargetFrame()) await installBelow(project, target, playhead);
     return;
   }
   const clip = target ?? editorClipAt(project, playhead);
@@ -803,9 +826,7 @@ const syncEditorToPlayhead = async () => {
     current.selectedImage?.path === media.path && getVideo().editorItemId === itemId ? current.adjustments : look;
   await installFrame(media, info, sourceTime, stillShutter(shown, clip, time, project.settings.fps), frameKey);
   if (stale()) return;
-  const drawn = installed?.key ?? null;
-  if (drawn !== drawnFrame || editorStale) redrawEditor();
-  drawnFrame = drawn;
+  redrawInstalled();
   showInEditor(media.path, info, look, itemId, installedFrameOf(media.path));
   publishInstalledFrame();
   syncEditorLook();

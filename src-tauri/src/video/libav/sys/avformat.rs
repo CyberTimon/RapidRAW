@@ -59,6 +59,10 @@ pub struct AvFormat {
         stream: *mut AVStream,
         frame: *mut AVFrame,
     ) -> AVRational,
+    pub avformat_index_get_entries_count:
+        unsafe extern "C" fn(st: *const AVStream) -> ::std::os::raw::c_int,
+    pub avformat_index_get_entry:
+        unsafe extern "C" fn(st: *mut AVStream, idx: ::std::os::raw::c_int) -> *const AVIndexEntry,
 }
 impl AvFormat {
     pub unsafe fn new<P>(path: P) -> Result<Self, ::libloading::Error>
@@ -95,6 +99,12 @@ impl AvFormat {
             .map(|sym| *sym)?;
         let av_write_trailer = __library.get(b"av_write_trailer\0").map(|sym| *sym)?;
         let av_guess_frame_rate = __library.get(b"av_guess_frame_rate\0").map(|sym| *sym)?;
+        let avformat_index_get_entries_count = __library
+            .get(b"avformat_index_get_entries_count\0")
+            .map(|sym| *sym)?;
+        let avformat_index_get_entry = __library
+            .get(b"avformat_index_get_entry\0")
+            .map(|sym| *sym)?;
         Ok(AvFormat {
             __library,
             avio_open,
@@ -113,6 +123,8 @@ impl AvFormat {
             av_interleaved_write_frame,
             av_write_trailer,
             av_guess_frame_rate,
+            avformat_index_get_entries_count,
+            avformat_index_get_entry,
         })
     }
     pub unsafe fn avio_open(
@@ -227,5 +239,18 @@ impl AvFormat {
         frame: *mut AVFrame,
     ) -> AVRational {
         (self.av_guess_frame_rate)(ctx, stream, frame)
+    }
+    pub unsafe fn avformat_index_get_entries_count(
+        &self,
+        st: *const AVStream,
+    ) -> ::std::os::raw::c_int {
+        (self.avformat_index_get_entries_count)(st)
+    }
+    pub unsafe fn avformat_index_get_entry(
+        &self,
+        st: *mut AVStream,
+        idx: ::std::os::raw::c_int,
+    ) -> *const AVIndexEntry {
+        (self.avformat_index_get_entry)(st, idx)
     }
 }

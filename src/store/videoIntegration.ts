@@ -15,7 +15,7 @@ import { Mask, MaskType } from '../types/masks';
 import { OPTION_SEPARATOR, Option, Panel } from '../types/ui';
 import { Adjustments, MaskContainer } from '../utils/adjustments';
 import { KEYBIND_DEFINITIONS, comboMapFor } from '../utils/keyboardUtils';
-import { OFFERED_VIDEO_AI_MASKS, StampContainer, Trackable } from '../utils/video/maskTracking';
+import { OFFERED_VIDEO_AI_MASKS, STILL_AI_MASKS, StampContainer, Trackable } from '../utils/video/maskTracking';
 import { fileName, locateItem, mediaOf, sequenceDuration } from '../utils/video/model';
 import { lookItemName } from '../utils/video/items';
 import { formatTimecode, fpsLabel, rateFromNumber, roundFps, sameRate } from '../utils/video/time';
@@ -467,11 +467,11 @@ const FRAME_PICKED_MASKS: Array<Mask> = [Mask.Color, Mask.Luminance];
 export const useMaskTypes = (ai: Array<MaskType>, basic: Array<MaskType>, range: Array<MaskType>) => {
   const kind = useVideoKind();
   const isAdjustmentLayer = useLookTargetType() === 'adjustment';
+  const offered = useStillTarget() ? STILL_AI_MASKS : OFFERED_VIDEO_AI_MASKS;
   if (kind === 'none') return { ai, basic, range };
-  const hidden = isAdjustmentLayer ? [...FRAME_BOUND_MASKS, ...FRAME_PICKED_MASKS] : FRAME_BOUND_MASKS;
-  const shown = (types: Array<MaskType>) => types.filter((maskType) => !hidden.includes(maskType.type));
+  const shown = (types: Array<MaskType>) => types.filter((maskType) => !FRAME_BOUND_MASKS.includes(maskType.type));
   return {
-    ai: isAdjustmentLayer ? [] : ai.filter((maskType) => OFFERED_VIDEO_AI_MASKS.includes(maskType.type)),
+    ai: isAdjustmentLayer ? [] : ai.filter((maskType) => offered.includes(maskType.type)),
     basic: shown(basic),
     range: shown(range),
   };
@@ -514,13 +514,19 @@ export const useMaskCutout = () => {
 
 export type ShutterScope = 'footage' | 'animation' | 'both';
 
+const editorClipKind = ({ session, project, editorItemId }: VideoState) => {
+  const item = session && project ? locateItem(project, editorItemId)?.item : null;
+  return project && item?.type === 'clip' ? (mediaOf(project, item.media)?.kind ?? null) : undefined;
+};
+
+export const useStillTarget = () => useVideoStore((state) => editorClipKind(state) === 'image');
+
 export const useShutterScope = () =>
   useVideoStore((state): ShutterScope | null => {
-    const { session, project, editorItemId } = state;
-    if (session?.kind === 'clip') return isVideoPath(session.path) ? 'footage' : null;
-    const item = session && project ? locateItem(project, editorItemId)?.item : null;
-    if (!project || item?.type !== 'clip') return null;
-    return mediaOf(project, item.media)?.kind === 'video' ? 'both' : 'animation';
+    if (state.session?.kind === 'clip') return isVideoPath(state.session.path) ? 'footage' : null;
+    const kind = editorClipKind(state);
+    if (kind === undefined) return null;
+    return kind === 'video' ? 'both' : 'animation';
   });
 
 export type { VideoTask };
