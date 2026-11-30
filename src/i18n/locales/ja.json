@@ -244,6 +244,7 @@
       "roundness": "丸み",
       "size": "サイズ",
       "spatial": "空間",
+      "needsFootage": "調整レイヤーには奥行きがありません。下の動画に適用してください。",
       "vignette": "周辺光量補正",
       "motionBlurShutter": "シャッター角度",
       "analyzingClip": "クリップを解析中",

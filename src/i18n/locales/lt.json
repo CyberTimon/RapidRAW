@@ -244,6 +244,7 @@
       "roundness": "Apvalumas",
       "size": "Dydis",
       "spatial": "Erdvinis",
+      "needsFootage": "Koregavimo sluoksniai neturi gylio. Pridėkite tai prie vaizdo įrašo apačioje.",
       "vignette": "Vinjetė",
       "motionBlurShutter": "Užrakto kampas",
       "analyzingClip": "Analizuojamas klipas",

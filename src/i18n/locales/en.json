@@ -244,6 +244,7 @@
       "roundness": "Roundness",
       "size": "Size",
       "spatial": "Spatial",
+      "needsFootage": "Adjustment layers have no depth to work with. Add this to the video below instead.",
       "vignette": "Vignette",
       "motionBlurShutter": "Shutter Angle",
       "analyzingClip": "Analyzing Clip",

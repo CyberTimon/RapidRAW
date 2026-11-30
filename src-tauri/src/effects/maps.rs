@@ -61,6 +61,28 @@ impl EffectMapUse {
         }
     }
 
+    fn disable(&self, adjustments: &mut serde_json::Value) {
+        let off = |adjustments: &mut serde_json::Value, key: &str| {
+            if let Some(object) = adjustments.as_object_mut() {
+                object.insert(key.to_string(), serde_json::Value::Bool(false));
+            }
+        };
+        match self.owner {
+            EffectMapOwner::Global { enabled_key, .. } => off(adjustments, enabled_key),
+            EffectMapOwner::MotionBlurMasks => {
+                off(adjustments, "motionBlurDepthEnabled");
+                let masks = adjustments
+                    .get_mut("masks")
+                    .and_then(|masks| masks.as_array_mut());
+                for mask in masks.into_iter().flatten() {
+                    if let Some(adjustments) = mask.get_mut("adjustments") {
+                        off(adjustments, "motionBlurDepthEnabled");
+                    }
+                }
+            }
+        }
+    }
+
     pub fn is_enabled(&self, adjustments: &serde_json::Value) -> bool {
         match self.owner {
             EffectMapOwner::Global { tool, enabled_key } => {
@@ -86,6 +108,12 @@ const NORMAL_MAP_USES: &[EffectMapUse] = &[EffectMapUse::global(
     "relightEnabled",
     "relightNormalMap",
 )];
+
+pub fn without_mapped_effects(adjustments: &mut serde_json::Value) {
+    for effect in DEPTH_MAP_USES.iter().chain(NORMAL_MAP_USES) {
+        effect.disable(adjustments);
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EffectMapKind {

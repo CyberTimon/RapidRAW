@@ -43,6 +43,7 @@ import {
   MapKind,
   dismissClipMaps,
   prepareClipMaps,
+  useAdjustmentLayerTarget,
   useClipMaps,
   useShutterScope,
 } from '../../store/videoIntegration';
@@ -163,16 +164,17 @@ const MapGenerationStatus = ({ label, progress }: { label: string; progress?: nu
 };
 
 interface SpatialEffectProps {
+  blocked?: string;
   children: ReactNode;
   enabled: boolean;
   label: string;
   onToggle(enabled: boolean): void;
 }
 
-export const SpatialEffect = ({ children, enabled, label, onToggle }: SpatialEffectProps) => {
+export const SpatialEffect = ({ blocked, children, enabled, label, onToggle }: SpatialEffectProps) => {
   return (
     <div>
-      <Switch label={label} checked={enabled} onChange={onToggle} />
+      <Switch label={label} checked={enabled} disabled={!!blocked && !enabled} tooltip={blocked} onChange={onToggle} />
 
       <div
         className={`grid transition-all duration-300 ease-in-out ${
@@ -210,6 +212,7 @@ function EffectsPanel({
   const setEditor = useEditorStore((state) => state.setEditor);
   const { showContextMenu } = useContextMenu();
   const sliderKeyframes = useSliderKeyframe();
+  const needsFootage = useAdjustmentLayerTarget() ? t('adjustments.effects.needsFootage') : undefined;
   const depthMaps = useClipMaps(
     'depth',
     !!(adjustments.lensBlurEnabled || adjustments.fogEnabled || adjustments.motionBlurDepthEnabled),
@@ -682,6 +685,7 @@ function EffectsPanel({
 
             {!isAiFree && motionBlurType !== 'spin' && !isShutter && (
               <SpatialEffect
+                blocked={needsFootage}
                 enabled={!!adjustments.motionBlurDepthEnabled}
                 label={t('adjustments.effects.motionBlurDepth')}
                 onToggle={handleMotionBlurDepthToggle}
@@ -752,6 +756,7 @@ function EffectsPanel({
             >
               <div className="space-y-3">
                 <SpatialEffect
+                  blocked={needsFootage}
                   enabled={!!adjustments.lensBlurEnabled}
                   label={t('adjustments.effects.lensBlur')}
                   onToggle={handleLensBlurToggle}
@@ -842,6 +847,7 @@ function EffectsPanel({
                   )}
                 </SpatialEffect>
                 <SpatialEffect
+                  blocked={needsFootage}
                   enabled={!!adjustments.relightEnabled}
                   label={t('adjustments.effects.relight')}
                   onToggle={handleRelightToggle}
@@ -1127,6 +1133,7 @@ function EffectsPanel({
                   </div>
                 </SpatialEffect>
                 <SpatialEffect
+                  blocked={needsFootage}
                   enabled={!!adjustments.fogEnabled}
                   label={t('adjustments.effects.fog')}
                   onToggle={handleFogToggle}

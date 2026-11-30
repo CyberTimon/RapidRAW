@@ -474,7 +474,7 @@ const FRAME_PICKED_MASKS: Array<Mask> = [Mask.Color, Mask.Luminance];
 
 export const useMaskTypes = (ai: Array<MaskType>, basic: Array<MaskType>, range: Array<MaskType>) => {
   const kind = useVideoKind();
-  const isAdjustmentLayer = useLookTargetType() === 'adjustment';
+  const isAdjustmentLayer = useAdjustmentLayerTarget();
   const still = useStillTarget();
   if (kind === 'none') return { ai, basic, range };
   const shown = (types: Array<MaskType>) => types.filter((maskType) => !FRAME_BOUND_MASKS.includes(maskType.type));
@@ -521,7 +521,7 @@ export const useFollowEpoch = () => useVideoMotion((state) => state.followEpoch)
 
 export const useMaskCutout = () => {
   const kind = useVideoKind();
-  const isAdjustmentLayer = useLookTargetType() === 'adjustment';
+  const isAdjustmentLayer = useAdjustmentLayerTarget();
   return kind === 'project' && !isAdjustmentLayer;
 };
 
@@ -531,6 +531,8 @@ const editorClipKind = ({ session, project, editorItemId }: VideoState) => {
   const item = session && project ? locateItem(project, editorItemId)?.item : null;
   return project && item?.type === 'clip' ? (mediaOf(project, item.media)?.kind ?? null) : undefined;
 };
+
+export const useAdjustmentLayerTarget = () => useLookTargetType() === 'adjustment';
 
 export const useStillTarget = () => useVideoStore((state) => editorClipKind(state) === 'image');
 

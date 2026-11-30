@@ -244,6 +244,7 @@
       "roundness": "圓度",
       "size": "大小",
       "spatial": "空間",
+      "needsFootage": "調整圖層沒有深度資訊。請改為加到下方的影片上。",
       "vignette": "暗角",
       "motionBlurShutter": "快門角度",
       "analyzingClip": "正在分析片段",

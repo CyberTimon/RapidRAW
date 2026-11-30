@@ -244,6 +244,7 @@
       "roundness": "Arredondamento",
       "size": "Tamanho",
       "spatial": "Espacial",
+      "needsFootage": "As camadas de ajuste não têm profundidade. Adicione isto ao vídeo abaixo.",
       "vignette": "Vinheta",
       "motionBlurShutter": "Ângulo do obturador",
       "analyzingClip": "Analisando clipe",

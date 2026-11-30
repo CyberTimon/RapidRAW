@@ -244,6 +244,7 @@
       "roundness": "Rundheit",
       "size": "Größe",
       "spatial": "Räumlich",
+      "needsFootage": "Einstellungsebenen haben keine Tiefe. Füge das stattdessen dem Video darunter hinzu.",
       "vignette": "Vignettierung",
       "motionBlurShutter": "Verschlusswinkel",
       "analyzingClip": "Clip wird analysiert",

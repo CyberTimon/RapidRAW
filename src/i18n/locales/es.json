@@ -244,6 +244,7 @@
       "roundness": "Redondez",
       "size": "Tamaño",
       "spatial": "Espacial",
+      "needsFootage": "Las capas de ajuste no tienen profundidad. Añádelo al vídeo de debajo.",
       "vignette": "Viñeteado",
       "motionBlurShutter": "Ángulo de obturación",
       "analyzingClip": "Analizando clip",

@@ -244,6 +244,7 @@
       "roundness": "Rodonesa",
       "size": "Mida",
       "spatial": "Espacial",
+      "needsFootage": "Les capes d'ajust no tenen profunditat. Afegeix-ho al vídeo de sota.",
       "vignette": "Vinyetatge",
       "motionBlurShutter": "Angle d'obturació",
       "analyzingClip": "S'està analitzant el clip",

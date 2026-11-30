@@ -244,6 +244,7 @@
       "roundness": "Arrondi",
       "size": "Taille",
       "spatial": "Spatial",
+      "needsFootage": "Les calques de réglage n'ont pas de profondeur. Ajoutez plutôt cet effet à la vidéo en dessous.",
       "vignette": "Vignettage",
       "motionBlurShutter": "Angle d'obturation",
       "analyzingClip": "Analyse du clip",

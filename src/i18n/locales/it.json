@@ -244,6 +244,7 @@
       "roundness": "Rotondità",
       "size": "Dimensione",
       "spatial": "Spaziale",
+      "needsFootage": "I livelli di regolazione non hanno profondità. Aggiungilo invece al video sottostante.",
       "vignette": "Vignettatura",
       "motionBlurShutter": "Angolo otturatore",
       "analyzingClip": "Analisi della clip",

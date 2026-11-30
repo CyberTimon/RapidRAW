@@ -244,6 +244,7 @@
       "roundness": "Zaokrąglenie",
       "size": "Rozmiar",
       "spatial": "Przestrzenne",
+      "needsFootage": "Warstwy dopasowania nie mają głębi. Dodaj to do wideo poniżej.",
       "vignette": "Winieta",
       "motionBlurShutter": "Kąt migawki",
       "analyzingClip": "Analizowanie klipu",

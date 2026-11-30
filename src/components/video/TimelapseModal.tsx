@@ -19,6 +19,7 @@ import {
 import { fpsValue, formatDuration, secondsToTicks } from '../../utils/video/time';
 import { FieldRow } from './inspector/InspectorControls';
 import { useModalGate } from '../../store/useUIStore';
+import { modalRoot } from '../../utils/modalRoot';
 
 const NEW_PROJECT = '';
 
@@ -149,6 +150,6 @@ export default function TimelapseModal() {
         </div>
       </div>
     </div>,
-    document.body,
+    modalRoot(),
   );
 }

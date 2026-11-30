@@ -8,6 +8,7 @@ import Input from '../ui/Input';
 import Text from '../ui/Text';
 import { TextColors, TextVariants } from '../../types/typography';
 import { useModalGate } from '../../store/useUIStore';
+import { modalRoot } from '../../utils/modalRoot';
 import {
   folderOf,
   openProjectFile,
@@ -175,6 +176,6 @@ export default function ProjectSwitcher() {
         </div>
       </div>
     </div>,
-    document.body,
+    modalRoot(),
   );
 }

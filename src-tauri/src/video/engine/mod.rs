@@ -1177,6 +1177,7 @@ impl Engine {
         frame: &FrameSettings,
         id: &str,
         look_id: Option<&str>,
+        footage: bool,
     ) -> Option<Arc<Look>> {
         let source = frame
             .look_overrides
@@ -1189,7 +1190,11 @@ impl Engine {
         {
             return Some(Arc::clone(look));
         }
-        let look = Arc::new(Look::new(&self.app, source.json().clone()));
+        let mut json = source.json().clone();
+        if !footage {
+            crate::effects::maps::without_mapped_effects(&mut json);
+        }
+        let look = Arc::new(Look::new(&self.app, json));
         self.looks.insert(id.to_string(), (raw, Arc::clone(&look)));
         Some(look)
     }
@@ -1507,7 +1512,7 @@ impl Engine {
                 None => return Ok(None),
             },
         };
-        let look = self.look(project, frame, &clip.id, clip.look.as_deref());
+        let look = self.look(project, frame, &clip.id, clip.look.as_deref(), true);
         let neutral = Value::Null;
         let look_value = look.as_ref().map_or(&neutral, |look| &look.json);
         let output = SourceTransform::from_adjustments(look_path, look_value).output_size(full);
@@ -1947,9 +1952,13 @@ impl Engine {
                         }
                     }
                     Item::Adjustment(adjustment) => {
-                        let Some(look) =
-                            self.look(project, &frame, &adjustment.id, adjustment.look.as_deref())
-                        else {
+                        let Some(look) = self.look(
+                            project,
+                            &frame,
+                            &adjustment.id,
+                            adjustment.look.as_deref(),
+                            false,
+                        ) else {
                             continue;
                         };
                         for (mask, follow) in self.mask_follows(
@@ -1986,7 +1995,7 @@ impl Engine {
         else {
             return Ok(None);
         };
-        let look = self.look(project, frame, &clip.id, clip.look.as_deref());
+        let look = self.look(project, frame, &clip.id, clip.look.as_deref(), true);
         let (map, size) = oriented(
             &look_frame(look.as_deref(), Some(geometry.source_time)),
             geometry.source,
@@ -2727,8 +2736,13 @@ impl Engine {
                         }
                         .state()
                         .opacity;
-                        let look =
-                            self.look(project, frame, &adjustment.id, adjustment.look.as_deref());
+                        let look = self.look(
+                            project,
+                            frame,
+                            &adjustment.id,
+                            adjustment.look.as_deref(),
+                            false,
+                        );
                         let follows = match &look {
                             Some(look) => self.mask_follows(
                                 project,

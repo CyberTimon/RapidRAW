@@ -244,6 +244,7 @@
       "roundness": "Rondheid",
       "size": "Grootte",
       "spatial": "Ruimtelijk",
+      "needsFootage": "Aanpassingslagen hebben geen diepte. Voeg dit toe aan de video eronder.",
       "vignette": "Vignet",
       "motionBlurShutter": "Sluiterhoek",
       "analyzingClip": "Clip analyseren",
