@@ -281,7 +281,8 @@ pub fn run() {
             {
                 let disks_app_handle = app_handle.clone();
                 std::thread::spawn(move || {
-                    let disks = sysinfo::Disks::new_with_refreshed_list();
+                    let disks = sysinfo::Disks::new_with_refreshed_list()
+                        .unwrap_or_else(|_| sysinfo::Disks::new().expect("sysinfo must support this platform"));
                     let state = disks_app_handle.state::<AppState>();
                     *state.disks_cache.lock().unwrap() = Some(disks);
                 });

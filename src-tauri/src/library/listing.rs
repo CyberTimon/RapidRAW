@@ -388,7 +388,7 @@ pub async fn update_exif_fields(
 fn match_disk_kind(disks: &Disks, canonical: &Path) -> Option<bool> {
     let mut best_match: Option<(&Path, bool)> = None;
 
-    for disk in disks.list() {
+    for disk in disks.iter() {
         let mount_point = disk.mount_point();
         if canonical.starts_with(mount_point) {
             let is_longer_match = best_match
@@ -427,7 +427,9 @@ fn update_rotational_disk_flag(path: &str, app_handle: &AppHandle) {
             if !state.disks_cache_refreshing.swap(true, Ordering::Relaxed) {
                 let refresh_app_handle = app_handle.clone();
                 thread::spawn(move || {
-                    let disks = Disks::new_with_refreshed_list();
+                    let disks = Disks::new_with_refreshed_list().unwrap_or_else(|_| {
+                        Disks::new().expect("sysinfo must support this platform")
+                    });
                     let state = refresh_app_handle.state::<AppState>();
                     *state.disks_cache.lock().unwrap() = Some(disks);
                     state.disks_cache_refreshing.store(false, Ordering::Relaxed);

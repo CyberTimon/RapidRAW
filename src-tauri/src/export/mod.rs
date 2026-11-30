@@ -335,7 +335,11 @@ pub(crate) async fn export_images_impl(
         .map(|n| n.get())
         .unwrap_or(1);
 
-    let mut sys = sysinfo::System::new();
+    let mut sys = match sysinfo::System::new() {
+        Ok(sys) => sys,
+        Err(_) => sysinfo::System::new_with_specifics(sysinfo::RefreshKind::nothing())
+            .expect("sysinfo must support this platform"),
+    };
     sys.refresh_memory();
 
     let app_settings = load_settings(app_handle.clone()).unwrap_or_default();
