@@ -3000,6 +3000,7 @@
       "exported_few": "Eksportuoti {{count}} vaizdo įrašai",
       "exported_many": "Eksportuota {{count}} vaizdo įrašų",
       "exported_other": "Eksportuota {{count}} vaizdo įrašų",
+      "h264Limit": "H.264 palaiko iki {{size}} px, todėl šis eksportas sumažinamas. Pilnam dydžiui pasirinkite HEVC.",
       "hardwareEncoding": "Kodavimas GPU",
       "mixedNote_one": "{{count}} vaizdo įrašas eksportuojamas atskirai.",
       "mixedNote_few": "{{count}} vaizdo įrašai eksportuojami atskirai.",

@@ -2848,6 +2848,7 @@
       "exportVideos": "동영상 내보내기",
       "exported_one": "동영상 {{count}}개를 내보냈습니다",
       "exported_other": "동영상 {{count}}개를 내보냈습니다",
+      "h264Limit": "H.264는 최대 {{size}}px까지 지원하므로 이 내보내기는 축소됩니다. 원래 크기로 내보내려면 HEVC를 선택하세요.",
       "hardwareEncoding": "GPU 인코딩",
       "mixedNote_one": "동영상 {{count}}개는 따로 내보내집니다.",
       "mixedNote_other": "동영상 {{count}}개는 따로 내보내집니다.",

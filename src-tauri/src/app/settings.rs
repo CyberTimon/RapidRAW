@@ -392,6 +392,10 @@ pub struct ExportPreset {
     #[serde(default)]
     pub hdr: Option<bool>,
     #[serde(default)]
+    pub hdr_headroom: Option<f32>,
+    #[serde(default)]
+    pub dpi: Option<u16>,
+    #[serde(default)]
     pub preserve_timestamps: Option<bool>,
     #[serde(default)]
     pub on_conflict: Option<ConflictAction>,
@@ -444,6 +448,8 @@ pub fn default_export_presets() -> Vec<ExportPreset> {
             tiff_bit_depth: Some(16),
             color_space: Some(OutputColorSpace::Srgb),
             hdr: Some(false),
+            hdr_headroom: None,
+            dpi: None,
             preserve_timestamps: Some(false),
             on_conflict: Some(ConflictAction::CreateUnique),
         },
@@ -492,6 +498,8 @@ pub fn default_export_presets() -> Vec<ExportPreset> {
             tiff_bit_depth: Some(16),
             color_space: Some(OutputColorSpace::Srgb),
             hdr: Some(false),
+            hdr_headroom: None,
+            dpi: None,
             preserve_timestamps: Some(false),
             on_conflict: Some(ConflictAction::CreateUnique),
         },
@@ -835,6 +843,8 @@ pub struct AppSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub video_export: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video_export_presets: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub video_media_pool: Option<Value>,
     #[serde(default)]
     pub immich: crate::integrations::immich::ImmichSettings,
@@ -1025,6 +1035,7 @@ impl Default for AppSettings {
             workspace: WorkspaceState::default(),
             video_workspace: None,
             video_export: None,
+            video_export_presets: None,
             video_media_pool: None,
             immich: crate::integrations::immich::ImmichSettings::default(),
             develop_defaults: Default::default(),

@@ -3000,6 +3000,7 @@
       "exported_few": "{{count}} videa exportována",
       "exported_many": "{{count}} videa exportováno",
       "exported_other": "{{count}} videí exportováno",
+      "h264Limit": "H.264 zvládne nejvýše {{size}} px, proto se tento export zmenší. Pro plnou velikost zvolte HEVC.",
       "hardwareEncoding": "Kódování na GPU",
       "mixedNote_one": "{{count}} video se exportuje samostatně.",
       "mixedNote_few": "{{count}} videa se exportují samostatně.",

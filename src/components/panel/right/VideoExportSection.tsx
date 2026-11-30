@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useShallow } from 'zustand/react/shallow';
@@ -11,6 +11,7 @@ import PanelSection from '../../ui/PanelSection';
 import SegmentedControl from '../../ui/SegmentedControl';
 import Text from '../../ui/Text';
 import ValidatedNumberInput from '../../ui/ValidatedNumberInput';
+import ExportPresetsList from './ExportPresetsList';
 import { useParsedTextField } from '../../ui/ColorField';
 import { IconToggle } from '../../video/inspector/InspectorControls';
 import { TextColors, TextVariants } from '../../../types/typography';
@@ -18,7 +19,15 @@ import { Invokes } from '../../../types/invokes';
 import { editProject, ensureMedia, fileStem, isPlaceholderPath, useVideoStore } from '../../../store/useVideoStore';
 import { withCanvasSize } from '../../../store/videoReframe';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { DynamicRange, Interpolation, RateControl, VideoExportPreset, VideoResolution } from '../../../types/video';
+import { croppedImageSize, useEditorStore } from '../../../store/useEditorStore';
+import {
+  CustomVideoExportPreset,
+  DynamicRange,
+  Interpolation,
+  RateControl,
+  VideoExportPreset,
+  VideoResolution,
+} from '../../../types/video';
 import {
   AUDIO_BITRATES,
   AUDIO_CODECS,
@@ -26,6 +35,7 @@ import {
   LOUDNESS_TARGETS,
   MAX_BITRATE_MBPS,
   MAX_EXPORT_SIZE,
+  MAX_H264_SIZE,
   MIN_EXPORT_SIZE,
   ORIGINAL_FRAME_RATE,
   VIDEO_CODECS,
@@ -36,9 +46,11 @@ import {
   VideoExportTarget,
   VideoOutputOptions,
   applyVideoExportPreset,
+  applyVideoExportSettings,
   audioBitsPerSecond,
   cancelVideoExport,
   changeVideoExport,
+  exceedsCodecSize,
   exportFrameRate,
   exportProjectVideo,
   exportVideos,
@@ -48,20 +60,24 @@ import {
   presetOf,
   rememberVideoExportSettings,
   restoreVideoExportSettings,
+  saveVideoExportPresets,
   setVideoExportInterpolation,
   supportsBitrate,
   supportsHdr,
   useVideoExportStore,
   videoBitsPerSecond,
+  videoOutputOf,
 } from '../../../store/videoExport';
 import {
   allItems,
   canvasSize,
+  clipSettingsOf,
   even,
   fileName,
   mediaPathOf,
   sameRatio,
   sequenceDuration,
+  trimRange,
 } from '../../../utils/video/model';
 import {
   FRAME_RATES,
@@ -78,7 +94,6 @@ import { formatBytes } from '../../../utils/formatBytes';
 interface VideoExportSectionProps {
   target: VideoExportTarget;
   output: VideoOutputOptions;
-  onExportStarted(folder: string | null): void;
   notice?: ReactNode;
   children?: ReactNode;
 }
@@ -111,13 +126,7 @@ function FieldLabel({ children }: { children: string }) {
   );
 }
 
-export default function VideoExportSection({
-  target,
-  output,
-  onExportStarted,
-  notice,
-  children,
-}: VideoExportSectionProps) {
+export default function VideoExportSection({ target, output, notice, children }: VideoExportSectionProps) {
   const { t } = useTranslation();
   const settings = useVideoExportStore(
     useShallow((state) => ({
@@ -155,13 +164,20 @@ export default function VideoExportSection({
     })),
   );
   const { preset, codec, container, rateControl, quality, resolution, lockAspect, frameRate, audioCodec } = settings;
-  const savedSettings = useSettingsStore((state) => state.appSettings?.videoExport);
+  const outputSettings = useVideoExportStore(useShallow(videoOutputOf));
+  const customPresets = useSettingsStore((state) => state.appSettings?.videoExportPresets);
+  const settingsLoaded = useSettingsStore((state) => state.appSettings !== null);
   const project = useVideoStore((state) => (target.kind === 'project' ? state.project : null));
   const sourcePaths = useMemo(
     () => (target.kind === 'project' ? (project?.media.map((media) => media.path) ?? []) : target.paths),
     [target, project?.media],
   );
   const hasHdrSource = useVideoStore((state) => sourcePaths.some((path) => state.media[path]?.hdr));
+  const editedLook = useEditorStore((state) =>
+    target.kind === 'videos' && target.paths.length === 1 && state.selectedImage?.path === target.paths[0]
+      ? state.adjustments
+      : null,
+  );
   const source = useVideoStore(
     useShallow((state): SourceSummary | null => {
       if (target.kind === 'project') {
@@ -182,6 +198,18 @@ export default function VideoExportSection({
       const infos = target.paths.map((path) => state.media[path]);
       const first = infos[0];
       if (!first || first.width <= 0) return null;
+      if (editedLook) {
+        const frame = croppedImageSize(first, editedLook.orientationSteps, editedLook.crop) ?? first;
+        const clip = clipSettingsOf(editedLook.video);
+        const [start, end] = trimRange(clip, secondsToTicks(first.duration));
+        return {
+          width: frame.width,
+          height: frame.height,
+          fps: first.fps,
+          seconds: ticksToSeconds(end - start),
+          hasAudio: first.hasAudio && !clip.muted,
+        };
+      }
       return {
         width: first.width,
         height: first.height,
@@ -193,7 +221,7 @@ export default function VideoExportSection({
   );
 
   useEffect(() => loadVideoEncoders(), []);
-  useEffect(() => restoreVideoExportSettings(savedSettings), [savedSettings]);
+  useLayoutEffect(() => restoreVideoExportSettings(useSettingsStore.getState().appSettings), [settingsLoaded]);
   useEffect(() => {
     const local = sourcePaths.filter((path) => !isPlaceholderPath(path));
     if (local.length > 0) void ensureMedia(local);
@@ -304,8 +332,7 @@ export default function VideoExportSection({
     const started =
       target.kind === 'project' ? await exportProjectVideo(output) : await exportVideos(target.paths, output);
     if (!started) return;
-    onExportStarted(started.folder);
-    rememberVideoExportSettings();
+    rememberVideoExportSettings(started.folder);
   };
 
   const summaryTitle =
@@ -351,9 +378,12 @@ export default function VideoExportSection({
         )}
 
         <PanelSection title={t('video.export.sections.preset')}>
-          <Dropdown<VideoExportPreset>
-            className="w-full"
-            options={[
+          <ExportPresetsList<CustomVideoExportPreset, VideoExportPreset>
+            presets={customPresets ?? []}
+            currentSettings={{ ...settings, ...outputSettings }}
+            onApplyPreset={applyVideoExportSettings}
+            onPresetsChange={saveVideoExportPresets}
+            builtIns={[
               { value: 'custom', label: t('video.export.preset.custom') },
               ...VIDEO_EXPORT_PRESETS.map((entry) => ({
                 value: entry.id,
@@ -361,9 +391,9 @@ export default function VideoExportSection({
                 disabled: !codecAvailable(entry.settings.codec),
               })),
             ]}
-            value={preset}
+            builtIn={preset}
+            onApplyBuiltIn={applyVideoExportPreset}
             disabled={busy}
-            onChange={applyVideoExportPreset}
           />
           {presetSpec && (
             <Text variant={TextVariants.small}>
@@ -510,6 +540,9 @@ export default function VideoExportSection({
                 max={MAX_EXPORT_SIZE}
               />
             </div>
+          )}
+          {source && exceedsCodecSize(source.width, source.height, settings) && (
+            <Text variant={TextVariants.small}>{t('video.export.h264Limit', { size: MAX_H264_SIZE })}</Text>
           )}
         </PanelSection>
 

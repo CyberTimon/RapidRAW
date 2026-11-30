@@ -474,6 +474,21 @@ export interface VideoExportSettings {
   loudness: LoudnessTarget;
 }
 
+export interface VideoExportOutput {
+  destinationType: string;
+  subfolder: string;
+  filenameTemplate: string;
+}
+
+export interface SavedVideoExport extends VideoExportSettings, VideoExportOutput {
+  lastExportPath: string | null;
+}
+
+export interface CustomVideoExportPreset extends VideoExportSettings, VideoExportOutput {
+  id: string;
+  name: string;
+}
+
 export interface EncoderInfo {
   codec: VideoCodec;
   encoder: string;

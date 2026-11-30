@@ -34,6 +34,8 @@ export const FILENAME_VARIABLES: Array<string> = [
 
 const UNIQUE_FILENAME_VARIABLES: Array<string> = ['{original_filename}', '{original_filename_number}', '{sequence}'];
 
+export const DEFAULT_FILENAME_TEMPLATE = '{original_filename}_edited';
+
 export const isUniqueFilenameTemplate = (template: string): boolean =>
   UNIQUE_FILENAME_VARIABLES.some((variable) => template.includes(variable));
 
@@ -68,6 +70,8 @@ export const DEFAULT_HDR_HEADROOM = 2;
 
 export const DEFAULT_EXPORT_DPI = 96;
 export const MAX_EXPORT_DPI = 65535;
+
+export const LAST_USED_PRESET_ID = '__last_used__';
 
 export enum ConflictAction {
   CreateUnique = 'createUnique',

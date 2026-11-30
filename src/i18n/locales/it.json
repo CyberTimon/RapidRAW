@@ -2924,6 +2924,7 @@
       "exported_one": "{{count}} video esportato",
       "exported_many": "{{count}} video esportati",
       "exported_other": "{{count}} video esportati",
+      "h264Limit": "H.264 arriva fino a {{size}} px, quindi questa esportazione viene ridotta. Scegli HEVC per la dimensione piena.",
       "hardwareEncoding": "Codifica GPU",
       "mixedNote_one": "{{count}} video viene esportato separatamente.",
       "mixedNote_many": "{{count}} video vengono esportati separatamente.",

@@ -891,7 +891,9 @@ impl VideoPipe {
                 && self.retreat(seek, seek.at)
             {
                 continue;
-            } else if self.options.keyframes_only && std::mem::take(&mut self.holding) {
+            } else if (self.options.keyframes_only || self.last_input.is_none())
+                && std::mem::take(&mut self.holding)
+            {
                 self.submit_held()?;
             } else {
                 if let Some(chain) = &self.timing {

@@ -9,6 +9,7 @@ use crate::video::libav;
 use crate::video::libav::encode::{AudioSettings, ColorTags, VideoSettings};
 
 const PROBE_SIZE: (u32, u32) = (256, 256);
+const SVT_MAX_RATE: u64 = 100_000_000;
 const HARDWARE_SUFFIXES: [&str; 5] = ["_nvenc", "_qsv", "_amf", "_vaapi", "_videotoolbox"];
 const HARDWARE_MEDIA_FOUNDATION: bool = cfg!(all(windows, target_arch = "aarch64"));
 const AUDIO_TOOLBOX_AAC: AudioSettings = AudioSettings {
@@ -335,7 +336,10 @@ pub fn video_settings(
         }
         "libsvtav1" => options.extend([
             option("preset", "6"),
-            target.unwrap_or_else(|| option("crf", ["28", "34", "40"][level])),
+            target_rate.map_or_else(
+                || option("crf", ["28", "34", "40"][level]),
+                |rate| option("b", rate.min(SVT_MAX_RATE)),
+            ),
         ]),
         "libvpx-vp9" => {
             match target {

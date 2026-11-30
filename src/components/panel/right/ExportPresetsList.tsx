@@ -1,54 +1,61 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, Save, X, Check } from 'lucide-react';
-import { ExportPreset } from '../../../types/export';
-import { AppSettings } from '../../../types/settings';
-import Dropdown from '../../ui/Dropdown';
-import Text from '../../ui/Text';
-import { TextVariants } from '../../../types/typography';
+import Dropdown, { OptionItem } from '../../ui/Dropdown';
 
-interface ExportPresetsListProps {
-  appSettings: AppSettings | null;
-  currentSettings: Omit<ExportPreset, 'id' | 'name'>;
-  onApplyPreset: (preset: ExportPreset) => void;
-  onSettingsChange: (settings: AppSettings) => void;
+interface NamedPreset {
+  id: string;
+  name: string;
 }
 
-export default function ExportPresetsList({
-  appSettings,
+interface ExportPresetsListProps<T extends NamedPreset, B extends string> {
+  presets: Array<T>;
+  currentSettings: Omit<T, 'id' | 'name'>;
+  onApplyPreset: (preset: T) => void;
+  onPresetsChange: (presets: Array<T>) => void;
+  builtIns?: Array<OptionItem<B>>;
+  builtIn?: B;
+  onApplyBuiltIn?: (id: B) => void;
+  disabled?: boolean;
+}
+
+export default function ExportPresetsList<T extends NamedPreset, B extends string = string>({
+  presets,
   currentSettings,
   onApplyPreset,
-  onSettingsChange,
-}: ExportPresetsListProps) {
+  onPresetsChange,
+  builtIns = [],
+  builtIn,
+  onApplyBuiltIn,
+  disabled = false,
+}: ExportPresetsListProps<T, B>) {
   const { t } = useTranslation();
   const [isCreating, setIsCreating] = useState(false);
   const [newPresetName, setNewPresetName] = useState('');
   const [selectedPresetId, setSelectedPresetId] = useState<string>('');
   const [isSaved, setIsSaved] = useState(false);
-  const presets = appSettings?.exportPresets || [];
 
   const handleSelect = (id: string) => {
-    setSelectedPresetId(id);
     const preset = presets.find((p) => p.id === id);
+    setSelectedPresetId(preset ? id : '');
     if (preset) {
       onApplyPreset(preset);
+    } else {
+      onApplyBuiltIn?.(id as B);
     }
   };
 
   const handleSavePreset = () => {
-    if (!newPresetName.trim() || !appSettings) return;
+    if (!newPresetName.trim()) return;
 
-    const newPreset: ExportPreset = {
+    const newPreset = {
       id: uuidv4(),
       name: newPresetName.trim(),
       ...currentSettings,
-    };
+    } as T;
 
-    const updatedPresets = [...presets, newPreset];
-    const updatedSettings = { ...appSettings, exportPresets: updatedPresets };
-
-    onSettingsChange(updatedSettings);
+    onPresetsChange([...presets, newPreset]);
 
     setSelectedPresetId(newPreset.id);
     setIsCreating(false);
@@ -58,20 +65,9 @@ export default function ExportPresetsList({
   const isDefault = selectedPresetId.startsWith('default-');
 
   const handleOverwritePreset = () => {
-    if (!selectedPresetId || isDefault || !appSettings) return;
+    if (!selectedPresetId || isDefault) return;
 
-    const updatedPresets = presets.map((p) => {
-      if (p.id === selectedPresetId) {
-        return {
-          ...p,
-          ...currentSettings,
-        };
-      }
-      return p;
-    });
-
-    const updatedSettings = { ...appSettings, exportPresets: updatedPresets };
-    onSettingsChange(updatedSettings);
+    onPresetsChange(presets.map((p) => (p.id === selectedPresetId ? { ...p, ...currentSettings } : p)));
 
     setIsSaved(true);
     setTimeout(() => {
@@ -80,41 +76,38 @@ export default function ExportPresetsList({
   };
 
   const handleDeletePreset = () => {
-    if (!selectedPresetId || !appSettings) return;
+    if (!selectedPresetId) return;
 
-    const updatedPresets = presets.filter((p) => p.id !== selectedPresetId);
-    const updatedSettings = { ...appSettings, exportPresets: updatedPresets };
-
-    onSettingsChange(updatedSettings);
+    onPresetsChange(presets.filter((p) => p.id !== selectedPresetId));
     setSelectedPresetId('');
   };
 
-  const dropdownOptions = presets
-    .filter((preset) => preset.id !== '__last_used__')
-    .map((preset) => ({
+  const dropdownOptions: Array<OptionItem<string>> = [
+    ...builtIns,
+    ...presets.map((preset, index) => ({
       label: preset.name,
       value: preset.id,
-    }));
+      separator: index === 0 && builtIns.length > 0,
+    })),
+  ];
 
   return (
-    <div className="mb-8">
-      <Text variant={TextVariants.heading} className="mb-2">
-        {t('ui.exportPresets.heading')}
-      </Text>
-
+    <>
       {!isCreating ? (
         <div className="flex gap-2">
           <Dropdown
-            value={selectedPresetId}
+            value={selectedPresetId || builtIn || ''}
             onChange={handleSelect}
             options={dropdownOptions}
             placeholder={t('ui.exportPresets.placeholder')}
+            disabled={disabled}
             className="w-full"
           />
 
           <button
             onClick={() => setIsCreating(true)}
-            className="p-2 bg-surface hover:bg-card-active rounded-md text-text-primary transition-colors"
+            disabled={disabled}
+            className="p-2 bg-surface hover:bg-card-active rounded-md text-text-primary transition-colors disabled:opacity-50"
             data-tooltip={t('ui.exportPresets.saveAsNewTooltip')}
           >
             <Plus size={18} />
@@ -124,7 +117,7 @@ export default function ExportPresetsList({
             <>
               <button
                 onClick={handleOverwritePreset}
-                disabled={isSaved}
+                disabled={isSaved || disabled}
                 className={`p-2 bg-surface hover:bg-card-active rounded-md transition-colors ${
                   isSaved ? 'text-green-500' : 'text-text-secondary'
                 }`}
@@ -134,6 +127,7 @@ export default function ExportPresetsList({
               </button>
               <button
                 onClick={handleDeletePreset}
+                disabled={disabled}
                 className="p-2 bg-surface hover:bg-red-500/20 hover:text-red-500 rounded-md text-text-secondary transition-colors"
                 data-tooltip={t('ui.exportPresets.deleteTooltip')}
               >
@@ -168,6 +162,6 @@ export default function ExportPresetsList({
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }

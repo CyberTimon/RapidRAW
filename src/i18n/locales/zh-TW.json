@@ -2848,6 +2848,7 @@
       "exportVideos": "匯出影片",
       "exported_one": "已匯出 {{count}} 個影片",
       "exported_other": "已匯出 {{count}} 個影片",
+      "h264Limit": "H.264 最大支援 {{size}} 像素，因此此匯出會被縮小。如需完整尺寸，請選擇 HEVC。",
       "hardwareEncoding": "GPU 編碼",
       "mixedNote_one": "{{count}} 個影片將分別匯出。",
       "mixedNote_other": "{{count}} 個影片將分別匯出。",

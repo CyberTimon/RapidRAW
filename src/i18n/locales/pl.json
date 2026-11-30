@@ -3000,6 +3000,7 @@
       "exported_few": "Wyeksportowano {{count}} filmy",
       "exported_many": "Wyeksportowano {{count}} filmów",
       "exported_other": "Wyeksportowano {{count}} filmów",
+      "h264Limit": "H.264 obsługuje do {{size}} px, więc ten eksport zostanie pomniejszony. Wybierz HEVC, aby zachować pełny rozmiar.",
       "hardwareEncoding": "Kodowanie na GPU",
       "mixedNote_one": "{{count}} film zostanie wyeksportowany osobno.",
       "mixedNote_few": "{{count}} filmy zostaną wyeksportowane osobno.",

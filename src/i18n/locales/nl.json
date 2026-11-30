@@ -2848,6 +2848,7 @@
       "exportVideos": "Video's exporteren",
       "exported_one": "{{count}} video geëxporteerd",
       "exported_other": "{{count}} video's geëxporteerd",
+      "h264Limit": "H.264 gaat tot {{size}} px, dus deze export wordt verkleind. Kies HEVC voor het volledige formaat.",
       "hardwareEncoding": "GPU-codering",
       "mixedNote_one": "{{count}} video wordt apart geëxporteerd.",
       "mixedNote_other": "{{count}} video's worden apart geëxporteerd.",

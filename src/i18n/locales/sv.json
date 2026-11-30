@@ -2848,6 +2848,7 @@
       "exportVideos": "Exportera videor",
       "exported_one": "{{count}} video har exporterats",
       "exported_other": "{{count}} videor har exporterats",
+      "h264Limit": "H.264 klarar upp till {{size}} px, så den här exporten skalas ned. Välj HEVC för full storlek.",
       "hardwareEncoding": "GPU-kodning",
       "mixedNote_one": "{{count}} video exporteras separat.",
       "mixedNote_other": "{{count}} videor exporteras separat.",

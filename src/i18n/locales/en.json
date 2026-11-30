@@ -2848,6 +2848,7 @@
       "exportVideos": "Export Videos",
       "exported_one": "{{count}} video exported",
       "exported_other": "{{count}} videos exported",
+      "h264Limit": "H.264 goes up to {{size}} px, so this export is scaled down. Pick HEVC for the full size.",
       "hardwareEncoding": "GPU encoding",
       "mixedNote_one": "{{count}} video exports separately.",
       "mixedNote_other": "{{count}} videos export separately.",
