@@ -1454,6 +1454,7 @@
         },
         "recursive": "Recursive",
         "showMetadata": "Show Metadata",
+        "showVirtualCopies": "Show virtual copies",
         "sortAscending": "Sort Ascending",
         "sortBy": "Sort by",
         "sortDescending": "Sort Descending",

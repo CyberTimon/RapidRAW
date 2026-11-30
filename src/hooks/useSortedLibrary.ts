@@ -107,7 +107,7 @@ function computeGroupedLibrary(
   settingsState: any,
   options: { includeBadges: boolean } = { includeBadges: true },
 ): GroupedLibrary {
-  const { imageList, imageRatings, filterCriteria, searchCriteria, sortCriteria } = libraryState;
+  const { imageList, activeAlbumId, imageRatings, filterCriteria, searchCriteria, sortCriteria } = libraryState;
   const exifByPath: Record<string, Record<string, string>> = libraryState.exifByPath ?? NO_EXIF;
   const { appSettings } = settingsState;
 
@@ -224,7 +224,11 @@ function computeGroupedLibrary(
     return tagsMatch && textMatch;
   };
 
-  let processedList = imageList.filter((image: ImageFile) => matchesFilter(image));
+  const visibleImages: ImageFile[] =
+    !activeAlbumId && appSettings?.showVirtualCopies === false
+      ? imageList.filter((image: ImageFile) => !image.is_virtual_copy)
+      : imageList;
+  let processedList = visibleImages.filter(matchesFilter);
   let searchMatchingGroupIds: Set<string> | null = null;
 
   if (isGroupingActive) {
@@ -234,7 +238,7 @@ function computeGroupedLibrary(
 
     if (isSearchActive) {
       searchMatchingGroupIds = new Set<string>();
-      for (const image of imageList) {
+      for (const image of visibleImages) {
         if (!image.group_id) continue;
         if (matchesSearch(image)) {
           searchMatchingGroupIds.add(image.group_id);
@@ -340,6 +344,7 @@ export function computeSortedLibrary(libraryState: any, settingsState: any): Ima
 
 export function useSortedLibrary() {
   const imageList = useLibraryStore((state) => state.imageList);
+  const activeAlbumId = useLibraryStore((state) => state.activeAlbumId);
   const imageRatings = useLibraryStore((state) => state.imageRatings);
   const filterCriteria = useLibraryStore((state) => state.filterCriteria);
   const searchCriteria = useLibraryStore((state) => state.searchCriteria);
@@ -354,11 +359,11 @@ export function useSortedLibrary() {
 
   const displayList = useMemo(() => {
     return computeGroupedLibrary(
-      { imageList, imageRatings, filterCriteria, searchCriteria, sortCriteria, exifByPath },
+      { imageList, activeAlbumId, imageRatings, filterCriteria, searchCriteria, sortCriteria, exifByPath },
       { appSettings },
       { includeBadges: false },
     ).displayList;
-  }, [imageList, sortCriteria, imageRatings, filterCriteria, searchCriteria, appSettings, exifByPath]);
+  }, [imageList, activeAlbumId, sortCriteria, imageRatings, filterCriteria, searchCriteria, appSettings, exifByPath]);
 
   const badges = useMemo(
     () => (groupingMode !== 'off' ? buildImageGroups(imageList, groupingMode, groupEditedFiles).badges : null),

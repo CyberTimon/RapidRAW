@@ -1558,6 +1558,7 @@
         },
         "recursive": "Rekurzivní",
         "showMetadata": "Zobrazit metadata",
+        "showVirtualCopies": "Zobrazit virtuální kopie",
         "sortAscending": "Seřadit vzestupně",
         "sortBy": "Seřadit podle",
         "sortDescending": "Seřadit sestupně",

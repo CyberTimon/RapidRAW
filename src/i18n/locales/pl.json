@@ -1558,6 +1558,7 @@
         },
         "recursive": "Rekurencyjnie",
         "showMetadata": "Pokaż metadane",
+        "showVirtualCopies": "Pokaż kopie wirtualne",
         "sortAscending": "Sortuj rosnąco",
         "sortBy": "Sortuj według",
         "sortDescending": "Sortuj malejąco",

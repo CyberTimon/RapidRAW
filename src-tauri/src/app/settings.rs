@@ -809,6 +809,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub library_display_mode: Option<String>,
     #[serde(default)]
+    pub show_virtual_copies: Option<bool>,
+    #[serde(default)]
     pub grouping: Option<String>,
     #[serde(default)]
     pub require_matching_exif: Option<bool>,
@@ -1013,6 +1015,7 @@ impl Default for AppSettings {
             language: Some("en".to_string()),
             folder_tree_sort: Some(FolderTreeSort::default()),
             library_display_mode: Some("grid".to_string()),
+            show_virtual_copies: Some(true),
             grouping: Some("off".to_string()),
             require_matching_exif: Some(false),
             group_edited_files: Some(true),
@@ -1353,5 +1356,25 @@ mod tests {
         saved["enableBaselineExposure"] = serde_json::json!(false);
         let turned_off: AppSettings = serde_json::from_value(saved).unwrap();
         assert!(!turned_off.enable_baseline_exposure);
+    }
+
+    #[test]
+    fn show_virtual_copies_defaults_on_and_keeps_a_saved_choice() {
+        let mut settings = AppSettings::default();
+        assert_eq!(settings.show_virtual_copies, Some(true));
+        settings.show_virtual_copies = Some(false);
+        let saved = settings_to_disk_json(&settings).unwrap();
+        assert_eq!(
+            settings_from_disk_json(&saved).show_virtual_copies,
+            Some(false)
+        );
+
+        let mut legacy: Value = serde_json::from_str(&saved).unwrap();
+        legacy.as_object_mut().unwrap().remove("showVirtualCopies");
+        assert!(
+            settings_from_disk_json(&legacy.to_string())
+                .show_virtual_copies
+                .unwrap_or(true)
+        );
     }
 }

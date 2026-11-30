@@ -1454,6 +1454,7 @@
         },
         "recursive": "遞迴",
         "showMetadata": "顯示後設資料",
+        "showVirtualCopies": "顯示虛擬副本",
         "sortAscending": "升序排列",
         "sortBy": "排序方式",
         "sortDescending": "降序排列",

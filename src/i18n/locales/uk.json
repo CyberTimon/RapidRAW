@@ -1558,6 +1558,7 @@
         },
         "recursive": "Рекурсивно",
         "showMetadata": "Показувати метадані",
+        "showVirtualCopies": "Показувати віртуальні копії",
         "sortAscending": "За зростанням",
         "sortBy": "Сортування",
         "sortDescending": "За спаданням",

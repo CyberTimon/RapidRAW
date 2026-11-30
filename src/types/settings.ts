@@ -182,6 +182,7 @@ export interface AppSettings {
   folderTreeSort?: FolderTreeSort;
   taggingShortcuts?: string[];
   libraryDisplayMode?: LibraryDisplayMode;
+  showVirtualCopies?: boolean;
   grouping?: GroupingMode;
   requireMatchingExif?: boolean;
   groupEditedFiles?: boolean;
