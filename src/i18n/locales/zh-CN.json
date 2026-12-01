@@ -1968,7 +1968,7 @@
       "notAssigned": "未分配",
       "optimization": "输入设备优化",
       "optimizationDesc": "针对鼠标或触控板优化画布的平移和缩放。",
-      "pressKey": "按下按键...（Esc 清除）",
+      "pressKey": "按下按键...（Esc 取消）",
       "resetDefaults": "全部重置为默认值",
       "speed": "速度",
       "speedEdit": {

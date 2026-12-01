@@ -2108,7 +2108,7 @@
       "notAssigned": "Nezařazeno",
       "optimization": "Optimalizace vstupního zařízení",
       "optimizationDesc": "Ladí posouvání a přibližování plátna pro myš nebo touchpad.",
-      "pressKey": "Stiskněte klávesu... (Esc pro vymazání)",
+      "pressKey": "Stiskněte klávesu... (Esc pro zrušení)",
       "resetDefaults": "Obnovit vše na výchozí",
       "speed": "Rychlost",
       "speedEdit": {

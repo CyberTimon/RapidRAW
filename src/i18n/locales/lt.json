@@ -2108,7 +2108,7 @@
       "notAssigned": "Nepriskirta",
       "optimization": "Įvesties įrenginio optimizavimas",
       "optimizationDesc": "Pritaiko drobės stumdymą ir mastelio keitimą pelei arba jutikliniam kilimėliui.",
-      "pressKey": "Paspauskite klavišą... (Esc išvalyti)",
+      "pressKey": "Paspauskite klavišą... (Esc atšaukti)",
       "resetDefaults": "Atstatyti viską į numatytuosius",
       "speed": "Greitis",
       "speedEdit": {
