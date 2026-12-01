@@ -2204,7 +2204,7 @@ export default function Timeline() {
                     style={{ top: row.top, height: row.height }}
                     data-lane
                   >
-                    {isMainRow(row) && <GapLayer project={shown} pps={pps} />}
+                    {!row.isNew && <GapLayer project={shown} at={row} pps={pps} />}
                     {row.track.items.map((item, index) => {
                       const span = spanFor(row, item, index);
                       const { left, width } = spanBox(span.start, span.end, pps);

@@ -318,7 +318,9 @@ const getShownAiSubMask = (id: string): SubMask | undefined => {
 const storedAiParameters = (id: string | null, parameters: SubMask['parameters']) => {
   const owner = stampOwner(id);
   const subMask = owner?.subMasks.find((candidate) => candidate.id === id);
-  return owner && subMask && parameters ? storedStamp(subMask.type, parameters, stampWarpsNow(owner)) : parameters;
+  return owner && subMask && parameters
+    ? storedStamp(subMask.type, parameters, stampWarpsNow(owner), subMask.parameters)
+    : parameters;
 };
 
 const interpolateLine = (start: Coord, end: Coord): Array<Coord> => {

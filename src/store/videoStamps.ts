@@ -48,6 +48,7 @@ export const findStampSource = async (container: StampContainer, variant: number
     currentAdjustments: useEditorStore.getState().adjustments,
     sourceVariant: variant,
   });
-  const stored = storedStamp('', { sourceX: x, sourceY: y }, warps);
+  const lines = container.subMasks.flatMap((subMask) => subMask.parameters?.lines ?? []);
+  const stored = storedStamp('', { sourceX: x, sourceY: y }, warps, { lines });
   return { x: stored.sourceX, y: stored.sourceY };
 };

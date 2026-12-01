@@ -1,7 +1,8 @@
 import { Mask, SubMask } from '../../types/masks';
 import { MotionTrack, Quad, TrackAttach, TrackExits, TrackKey } from '../../types/video';
-import type { AiPatch, MaskContainer } from '../adjustments';
+import type { AiPatch, Coord, MaskContainer } from '../adjustments';
 import { PenPoint, penBounds, rectangleBounds } from '../maskShapes';
+import { getStrokeCenter } from '../maskUtils';
 import {
   Bounds,
   Homography,
@@ -615,19 +616,44 @@ export const stampWarps = (
   return { spot, source: mode === 'track' ? maskWarp(container.sourceTrack, time, width, height) : spot };
 };
 
-const movedSource = (parameters: Parameters, warp: MaskWarp | null): Parameters => {
-  if (!warp || parameters.sourceX === undefined || parameters.sourceY === undefined) return parameters;
-  const point = warpPoint(warp, parameters.sourceX, parameters.sourceY);
+const movedSource = (parameters: Parameters, to: (point: Coord) => Coord): Parameters => {
+  if (parameters.sourceX === undefined || parameters.sourceY === undefined) return parameters;
+  const point = to({ x: parameters.sourceX, y: parameters.sourceY });
   return { ...parameters, sourceX: point.x, sourceY: point.y };
 };
 
-export const shownStamp = (type: string, parameters: Parameters, { spot, source }: StampWarps): Parameters =>
-  movedSource((spot && mapParameters(type, parameters, spot)) || parameters, source);
+const warpedPoint = (warp: MaskWarp | null, point: Coord) => (warp ? warpPoint(warp, point.x, point.y) : point);
+
+const anchorDrift = (type: string, stored: Parameters, spot: MaskWarp | null): Coord => {
+  const from = getStrokeCenter(stored.lines);
+  const to = spot && getStrokeCenter(mapParameters(type, stored, spot)?.lines);
+  if (!spot || !from || !to) return { x: 0, y: 0 };
+  const anchor = warpPoint(spot, from.x, from.y);
+  return { x: to.x - anchor.x, y: to.y - anchor.y };
+};
+
+export const shownStamp = (type: string, parameters: Parameters, { spot, source }: StampWarps): Parameters => {
+  const drift = anchorDrift(type, parameters, spot);
+  return movedSource((spot && mapParameters(type, parameters, spot)) || parameters, (point) => {
+    const moved = warpedPoint(source, point);
+    return { x: moved.x + drift.x, y: moved.y + drift.y };
+  });
+};
 
 const inverseOf = (warp: MaskWarp | null) => (warp ? invertWarp(warp) : null);
 
-export const storedStamp = (type: string, parameters: Parameters, { spot, source }: StampWarps): Parameters =>
-  shownStamp(type, parameters, { spot: inverseOf(spot), source: inverseOf(source) });
+export const storedStamp = (
+  type: string,
+  parameters: Parameters,
+  { spot, source }: StampWarps,
+  current: Parameters = {},
+): Parameters => {
+  const inverse = inverseOf(spot);
+  const stored = (inverse && mapParameters(type, parameters, inverse)) || parameters;
+  const drift = anchorDrift(type, parameters.lines ? stored : current, spot);
+  const back = inverseOf(source);
+  return movedSource(stored, (point) => warpedPoint(back, { x: point.x - drift.x, y: point.y - drift.y }));
+};
 
 export const unmapUpdate = (
   type: string,

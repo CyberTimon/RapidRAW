@@ -1,7 +1,6 @@
 use image::{GrayImage, RgbImage};
 use rayon::prelude::*;
-
-use crate::masks::generation::SubMask;
+use serde_json::Value;
 
 pub type Bounds = (usize, usize, usize, usize);
 
@@ -739,16 +738,16 @@ pub fn find_source_offset(
     Some((ox as i32, oy as i32))
 }
 
-pub fn stroke_anchor(sub_masks: &[SubMask]) -> Option<(f64, f64)> {
+pub fn stroke_anchor<'a>(parameters: impl IntoIterator<Item = &'a Value>) -> Option<(f64, f64)> {
     let mut bounds = (
         f64::INFINITY,
         f64::NEG_INFINITY,
         f64::INFINITY,
         f64::NEG_INFINITY,
     );
-    let points = sub_masks
-        .iter()
-        .filter_map(|sm| sm.parameters.get("lines").and_then(|v| v.as_array()))
+    let points = parameters
+        .into_iter()
+        .filter_map(|parameters| parameters.get("lines").and_then(|v| v.as_array()))
         .flatten()
         .filter_map(|line| line.get("points").and_then(|v| v.as_array()))
         .flatten();
