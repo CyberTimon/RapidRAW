@@ -102,8 +102,8 @@ struct GlobalAdjustments {
     wb_lms_to_rgb_matrix: mat3x3<f32>,
 
     source_peak: f32,
-    _pad_cg2: f32,
-    _pad_cg3: f32,
+    grain_shift_x: f32,
+    grain_shift_y: f32,
     _pad_cg4: f32,
     color_grading_shadows: ColorGradeSettings,
     color_grading_midtones: ColorGradeSettings,
@@ -136,6 +136,7 @@ struct GlobalAdjustments {
     sharpness_threshold: f32,
 
     monochrome: MonochromeSettings,
+    frame_view: array<vec4<f32>, 2>,
 }
 
 struct MaskAdjustments {
@@ -289,7 +290,6 @@ const HIGHLIGHT_CEILING: f32 = -0.1;
 const HIGHLIGHT_CLIP_HOLD: f32 = 1.0;
 const HIGHLIGHT_HOLD_RANGE: f32 = 2.0;
 const HIGHLIGHT_HOLD_TOP: f32 = 0.5;
-const AGX_WHITE_LEVEL: f32 = 2.53;
 const HIGHLIGHT_SHOULDER: f32 = 1.5;
 const HIGHLIGHT_WHITE_LO: f32 = -1.0;
 const HIGHLIGHT_WHITE_HI: f32 = 1.0;
@@ -345,6 +345,8 @@ const F_LUT: u32 = 256u;
 const F_CA: u32 = 512u;
 const F_AGX: u32 = 1024u;
 const F_MONOCHROME: u32 = 2048u;
+const F_FRAME_VIEW: u32 = 4096u;
+const F_GRAIN_SHIFT: u32 = 8192u;
 
 fn has_feature(f: u32) -> bool {
     return (FEATURES & f) != 0u;
@@ -478,6 +480,13 @@ fn grain_octave(p: vec2<f32>, cell: f32, roughness: f32, seed: u32) -> f32 {
     let layered = (fine + 0.7 * roughness * coarse) * (1.0 + 0.9 * roughness * clumps);
     let r2 = roughness * roughness;
     return layered / sqrt((1.0 + 0.49 * r2) * (1.0 + 0.149 * r2));
+}
+
+fn grain_position(coord: vec2<f32>) -> vec2<f32> {
+    if (!has_feature(F_GRAIN_SHIFT)) {
+        return coord;
+    }
+    return coord + vec2<f32>(adjustments.global.grain_shift_x, adjustments.global.grain_shift_y);
 }
 
 fn film_grain(p: vec2<f32>, cell: f32, scale: f32, roughness: f32) -> f32 {
@@ -632,6 +641,12 @@ fn toned_key(key: f32, white_level: f32) -> f32 {
     return level + shadow_shift(level, key, sh);
 }
 
+fn srgb_saturation(color: vec3<f32>) -> f32 {
+    let srgb = WORKING_TO_SRGB * color;
+    let top = max(srgb.r, max(srgb.g, srgb.b));
+    return (top - min(srgb.r, min(srgb.g, srgb.b))) / max(top, TONE_FLOOR);
+}
+
 fn apply_tonal_adjustments(
     color: vec3<f32>,
     fine_detail: f32,
@@ -676,8 +691,7 @@ fn apply_tonal_adjustments(
     var rgb = color * gain;
 
     if (pull < 0.0) {
-        let top = max(color.r, max(color.g, color.b));
-        let saturation = (top - min(color.r, min(color.g, color.b))) / max(top, TONE_FLOOR);
+        let saturation = srgb_saturation(color);
         let neutral = smoothstep(HIGHLIGHT_WHITE_LO, HIGHLIGHT_WHITE_HI, log_luma) * min(-pull, 1.0) * HIGHLIGHT_NEUTRAL
                     * (1.0 - smoothstep(HIGHLIGHT_TINT_LO, HIGHLIGHT_TINT_HI, saturation));
         rgb = mix(rgb, vec3<f32>(luma * gain), neutral);
@@ -746,8 +760,7 @@ fn apply_tone_ends(
     var rgb = color * gain;
 
     if (pulled < 0.0) {
-        let top = max(color.r, max(color.g, color.b));
-        let saturation = (top - min(color.r, min(color.g, color.b))) / max(top, TONE_FLOOR);
+        let saturation = srgb_saturation(color);
         let neutral = smoothstep(HIGHLIGHT_WHITE_LO, HIGHLIGHT_WHITE_HI, own) * min(-pulled, 1.0) * HIGHLIGHT_NEUTRAL
                     * (1.0 - smoothstep(HIGHLIGHT_TINT_LO, HIGHLIGHT_TINT_HI, saturation));
         rgb = mix(rgb, vec3<f32>(luma * gain), neutral);
@@ -773,7 +786,8 @@ fn apply_contrast(color: vec3<f32>, con: f32, key: f32) -> vec3<f32> {
     if (con == 0.0) {
         return color;
     }
-    let safe_rgb = max(color, vec3<f32>(0.0));
+    let srgb = WORKING_TO_SRGB * color;
+    let safe_rgb = max(srgb, vec3<f32>(0.0));
     let g = 2.2;
     let perceptual = clamp(pow(safe_rgb, vec3<f32>(1.0 / g)), vec3<f32>(0.0), vec3<f32>(1.0));
     let strength = pow(2.0, con * CONTRAST_GAIN);
@@ -785,7 +799,7 @@ fn apply_contrast(color: vec3<f32>, con: f32, key: f32) -> vec3<f32> {
     let curved_perceptual = select(high_part, low_part, perceptual < vec3<f32>(pivot));
     let contrast_adjusted_rgb = pow(max(curved_perceptual, vec3<f32>(0.0)), vec3<f32>(g));
     let mix_factor = smoothstep(vec3<f32>(1.0), vec3<f32>(1.01), safe_rgb);
-    return mix(contrast_adjusted_rgb, color, mix_factor);
+    return rejoin_srgb_excess(mix(contrast_adjusted_rgb, safe_rgb, mix_factor), srgb);
 }
 
 fn apply_linear_exposure(color_in: vec3<f32>, exposure_adj: f32) -> vec3<f32> {
@@ -852,10 +866,11 @@ fn apply_color_calibration(color: vec3<f32>, cal: ColorCalibrationSettings) -> v
     let desaturated_color = vec3<f32>(luma);
     let sat_vector = c - desaturated_color;
 
-    let color_sum = c.r + c.g + c.b;
+    let positive = max(c, vec3<f32>(0.0));
+    let color_sum = positive.r + positive.g + positive.b;
     var masks = vec3<f32>(0.0);
     if (color_sum > 0.001) {
-        masks = c / color_sum;
+        masks = positive / color_sum;
     }
 
     let total_sat_adjustment =
@@ -1212,22 +1227,43 @@ fn limit_local_gain(x: f32) -> f32 {
     return x / (1.0 + abs(x) / select(LC_DARK_LIMIT, LC_BRIGHT_LIMIT, x > 0.0));
 }
 
-fn centre_clarity_strength(centre_amount: f32, centre_pos: vec2<f32>, coords_i: vec2<i32>) -> f32 {
-    if (centre_amount == 0.0) {
-        return 0.0;
-    }
-    let full_dims_f = vec2<f32>(textureDimensions(input_texture));
-    let coord_f = vec2<f32>(coords_i);
+fn frame_viewed() -> bool {
+    return has_feature(F_FRAME_VIEW) && adjustments.global.frame_view[0].w != 0.0;
+}
+
+fn frame_aspect() -> f32 {
+    return adjustments.global.frame_view[1].w;
+}
+
+fn frame_centered(coord_f: vec2<f32>, full_dims_f: vec2<f32>, centre: vec2<f32>) -> vec2<f32> {
+    let view = adjustments.global.frame_view;
+    let uv = vec3<f32>(coord_f / full_dims_f, 1.0);
+    return (vec2<f32>(dot(view[0].xyz, uv), dot(view[1].xyz, uv)) - centre) * 2.0;
+}
+
+fn centre_clarity_at(centre_amount: f32, uv_centered: vec2<f32>, aspect: f32) -> f32 {
     let midpoint = 0.4;
     let feather = 0.375;
-    let aspect = full_dims_f.y / full_dims_f.x;
-    let uv_centered = (coord_f / full_dims_f - centre_pos) * 2.0;
     let d = length(uv_centered * vec2<f32>(1.0, aspect)) * 0.5;
     let vignette_mask = smoothstep(midpoint - feather, midpoint + feather, d);
     let centre_mask = 1.0 - vignette_mask;
 
     const CLARITY_SCALE: f32 = 0.9;
     return centre_amount * (2.0 * centre_mask - 1.0) * CLARITY_SCALE;
+}
+
+fn centre_clarity_strength(centre_amount: f32, centre_pos: vec2<f32>, coords_i: vec2<i32>) -> f32 {
+    if (centre_amount == 0.0) {
+        return 0.0;
+    }
+    let full_dims_f = vec2<f32>(textureDimensions(input_texture));
+    let coord_f = vec2<f32>(coords_i);
+    if (frame_viewed()) {
+        return centre_clarity_at(centre_amount, frame_centered(coord_f, full_dims_f, centre_pos), frame_aspect());
+    }
+    let aspect = full_dims_f.y / full_dims_f.x;
+    let uv_centered = (coord_f / full_dims_f - centre_pos) * 2.0;
+    return centre_clarity_at(centre_amount, uv_centered, aspect);
 }
 
 const SH_NR_FINE: f32 = 0.5;
@@ -1317,10 +1353,17 @@ fn apply_centre_tonal_and_color(
     }
     let full_dims_f = vec2<f32>(textureDimensions(input_texture));
     let coord_f = vec2<f32>(coords_i);
-    let midpoint = 0.4;
-    let feather = 0.375;
+    if (frame_viewed()) {
+        return centre_tonal_at(color_in, centre_amount, frame_centered(coord_f, full_dims_f, centre_pos), frame_aspect());
+    }
     let aspect = full_dims_f.y / full_dims_f.x;
     let uv_centered = (coord_f / full_dims_f - centre_pos) * 2.0;
+    return centre_tonal_at(color_in, centre_amount, uv_centered, aspect);
+}
+
+fn centre_tonal_at(color_in: vec3<f32>, centre_amount: f32, uv_centered: vec2<f32>, aspect: f32) -> vec3<f32> {
+    let midpoint = 0.4;
+    let feather = 0.375;
     let d = length(uv_centered * vec2<f32>(1.0, aspect)) * 0.5;
     let vignette_mask = smoothstep(midpoint - feather, midpoint + feather, d);
     let centre_mask = 1.0 - vignette_mask;
@@ -1344,6 +1387,20 @@ fn apply_centre_tonal_and_color(
     return processed_color;
 }
 
+fn apply_vignette_at(rgb: vec3<f32>, uv_centered: vec2<f32>, aspect: f32) -> vec3<f32> {
+    let v_amount = adjustments.global.vignette_amount;
+    let v_mid = adjustments.global.vignette_midpoint;
+    let v_round = 1.0 - adjustments.global.vignette_roundness;
+    let v_feather = adjustments.global.vignette_feather * 0.5;
+    let uv_round = sign(uv_centered) * pow(abs(uv_centered), vec2<f32>(v_round, v_round));
+    let d = length(uv_round * vec2<f32>(1.0, aspect)) * 0.5;
+    let vignette_mask = smoothstep(v_mid - v_feather, v_mid + v_feather, d);
+    if (v_amount < 0.0) {
+        return rgb * (1.0 + v_amount * vignette_mask);
+    }
+    return mix(rgb, vec3<f32>(1.0), v_amount * vignette_mask);
+}
+
 fn apply_dehaze(color: vec3<f32>, abs_coord: vec2<u32>, local_luma: f32, amount: f32) -> vec3<f32> {
     if (amount == 0.0) { return color; }
 
@@ -1361,8 +1418,9 @@ fn apply_dehaze(color: vec3<f32>, abs_coord: vec2<u32>, local_luma: f32, amount:
         return mix(color, mist_light, density);
     }
 
+    let srgb = WORKING_TO_SRGB * rgb;
     let detail = clamp(get_luma(rgb) / max(local_luma, 1.0e-6), 0.25, 4.0);
-    let local_rgb = rgb / detail;
+    let local_rgb = max(srgb, vec3<f32>(0.0)) / detail;
     let n = local_rgb / air.rgb;
     let pixel_dark = min(n.r, min(n.g, n.b));
     let strength = 1.0 - (1.0 - min(amount, 1.0)) * (1.0 - min(amount, 1.0));
@@ -1375,20 +1433,20 @@ fn apply_dehaze(color: vec3<f32>, abs_coord: vec2<u32>, local_luma: f32, amount:
     let bright = smoothstep(HZ_BRIGHT_LO, HZ_BRIGHT_HI, max(n.r, max(n.g, n.b)));
     t = mix(t, 1.0, max(exp(-near_air * near_air), bright));
     var recovered = max(local_rgb + (1.0 / t - 1.0) * min(local_rgb - air.rgb, vec3<f32>(0.0)), vec3<f32>(0.0));
-    let local_l = max(get_luma(local_rgb), 1.0e-6);
-    let recovered_l = max(get_luma(recovered), 1.0e-6);
+    let local_l = max(dot(local_rgb, SRGB_LUMA_COEFF), 1.0e-6);
+    let recovered_l = max(dot(recovered, SRGB_LUMA_COEFF), 1.0e-6);
     let chroma_in = length(local_rgb / local_l - 1.0);
     let chroma_out = recovered / recovered_l - 1.0;
     let chroma_limit = HZ_CHROMA_MAX * chroma_in + HZ_CHROMA_FLOOR;
     recovered = max(recovered_l * (1.0 + chroma_out * min(chroma_limit / max(length(chroma_out), 1.0e-6), 1.0)), vec3<f32>(0.0));
-    let contrast_gain = get_luma(local_rgb) / max(t * get_luma(recovered), 1.0e-6);
+    let contrast_gain = dot(local_rgb, SRGB_LUMA_COEFF) / max(t * dot(recovered, SRGB_LUMA_COEFF), 1.0e-6);
     let detail_gain = clamp(contrast_gain, 1.0, HZ_DETAIL_MAX);
     let detail_log = log2(detail);
     let detail_out = exp2(detail_log + (detail_gain - 1.0) * shape_detail(detail_log, HZ_DETAIL_SIGMA));
     let lift = pow(t_smooth, -HZ_LIFT);
     let dehazed = recovered * detail_out;
-    let rolloff = min(get_luma(dehazed) / air.w, 1.0);
-    return dehazed * (lift / (1.0 + (lift - 1.0) * rolloff));
+    let rolloff = min(dot(dehazed, SRGB_LUMA_COEFF) / air.w, 1.0);
+    return rejoin_srgb_excess(dehazed * (lift / (1.0 + (lift - 1.0) * rolloff)), srgb);
 }
 
 const NR_FLOOR: f32 = 0.002;
@@ -1679,7 +1737,13 @@ fn apply_noise_reduction(
     return (vec3<f32>(new_yl) + new_c) / gain;
 }
 
-fn apply_ca_correction(coords: vec2<u32>, ca_rc: f32, ca_by: f32) -> vec3<f32> {
+fn ca_load_linear(coords: vec2<i32>, max_coords: vec2<i32>, is_raw: u32) -> vec3<f32> {
+    var c = textureLoad(input_texture, vec2<u32>(clamp(coords, vec2<i32>(0), max_coords)), 0).rgb;
+    if (is_raw == 0u) { c = srgb_to_linear(c); }
+    return c;
+}
+
+fn apply_ca_correction(coords: vec2<u32>, ca_rc: f32, ca_by: f32, is_raw: u32) -> vec3<f32> {
     let dims = vec2<f32>(textureDimensions(input_texture));
     let center = dims / 2.0;
     let current_pos = vec2<f32>(coords);
@@ -1687,8 +1751,9 @@ fn apply_ca_correction(coords: vec2<u32>, ca_rc: f32, ca_by: f32) -> vec3<f32> {
     let to_center = current_pos - center;
     let dist = length(to_center);
 
+    let max_coords = vec2<i32>(dims - 1.0);
     if (dist == 0.0) {
-        return textureLoad(input_texture, coords, 0).rgb;
+        return ca_load_linear(vec2<i32>(coords), max_coords, is_raw);
     }
 
     let dir = to_center / dist;
@@ -1700,13 +1765,11 @@ fn apply_ca_correction(coords: vec2<u32>, ca_rc: f32, ca_by: f32) -> vec3<f32> {
     let blue_coords = vec2<i32>(round(current_pos - blue_shift));
     let green_coords = vec2<i32>(current_pos);
 
-    let max_coords = vec2<i32>(dims - 1.0);
+    let r = (WORKING_TO_SRGB * ca_load_linear(red_coords, max_coords, is_raw)).r;
+    let g = (WORKING_TO_SRGB * ca_load_linear(green_coords, max_coords, is_raw)).g;
+    let b = (WORKING_TO_SRGB * ca_load_linear(blue_coords, max_coords, is_raw)).b;
 
-    let r = textureLoad(input_texture, vec2<u32>(clamp(red_coords, vec2<i32>(0), max_coords)), 0).r;
-    let g = textureLoad(input_texture, vec2<u32>(clamp(green_coords, vec2<i32>(0), max_coords)), 0).g;
-    let b = textureLoad(input_texture, vec2<u32>(clamp(blue_coords, vec2<i32>(0), max_coords)), 0).b;
-
-    return vec3<f32>(r, g, b);
+    return SRGB_TO_WORKING * vec3<f32>(r, g, b);
 }
 
 fn agx_sigmoid(x: f32, power: f32) -> f32 {
@@ -1771,7 +1834,7 @@ fn agx_display_linear(x: vec3<f32>) -> vec3<f32> {
 fn agx_tonemap(c: vec3<f32>) -> vec3<f32> {
     let hue = rgb_to_hsv(c).x;
     let exposure = log2(max(c / AGX_SCENE_GREY, vec3<f32>(AGX_EPSILON)));
-    let x = clamp((exposure - AGX_BLACK_EV) / AGX_RANGE_EV, vec3<f32>(0.0), vec3<f32>(1.0));
+    let x = clamp((exposure - AGX_BLACK_EV) / AGX_RANGE_EV, vec3<f32>(0.0), vec3<f32>(AGX_HDR_MAX_X));
     var hsv = rgb_to_hsv(agx_display_linear(x));
     let shift = (hsv.x - hue) / 360.0;
     hsv.x = (hue + (1.0 - AGX_HUE_PRESERVATION) * (shift - round(shift)) * 360.0 + 360.0) % 360.0;
@@ -1902,76 +1965,6 @@ fn get_mask_influence(mask_index: u32, coords: vec2<u32>) -> f32 {
     return textureLoad(mask_textures, vec2<i32>(coords), i32(mask_index), 0).r;
 }
 
-fn sample_lut_tetrahedral(uv: vec3<f32>) -> vec3<f32> {
-    let dims = vec3<f32>(textureDimensions(lut_texture));
-    let size = dims - vec3<f32>(1.0);
-    let scaled = clamp(uv, vec3<f32>(0.0), vec3<f32>(1.0)) * size;
-    let i_base = floor(scaled);
-    let f = scaled - i_base;
-    let coord0 = vec3<i32>(i_base);
-    let coord1 = min(coord0 + vec3<i32>(1), vec3<i32>(dims) - vec3<i32>(1));
-    let c000 = textureLoad(lut_texture, coord0, 0).rgb;
-    let c111 = textureLoad(lut_texture, coord1, 0).rgb;
-
-    var res = vec3<f32>(0.0);
-
-    if (f.r > f.g) {
-        if (f.g > f.b) {
-            let c100 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord0.y, coord0.z), 0).rgb;
-            let c110 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord1.y, coord0.z), 0).rgb;
-
-            res = c000 * (1.0 - f.r) +
-                  c100 * (f.r - f.g) +
-                  c110 * (f.g - f.b) +
-                  c111 * (f.b);
-        } else if (f.r > f.b) {
-            let c100 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord0.y, coord0.z), 0).rgb;
-            let c101 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord0.y, coord1.z), 0).rgb;
-
-            res = c000 * (1.0 - f.r) +
-                  c100 * (f.r - f.b) +
-                  c101 * (f.b - f.g) +
-                  c111 * (f.g);
-        } else {
-            let c001 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord0.y, coord1.z), 0).rgb;
-            let c101 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord0.y, coord1.z), 0).rgb;
-
-            res = c000 * (1.0 - f.b) +
-                  c001 * (f.b - f.r) +
-                  c101 * (f.r - f.g) +
-                  c111 * (f.g);
-        }
-    } else {
-        if (f.b > f.g) {
-            let c001 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord0.y, coord1.z), 0).rgb;
-            let c011 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord1.y, coord1.z), 0).rgb;
-
-            res = c000 * (1.0 - f.b) +
-                  c001 * (f.b - f.g) +
-                  c011 * (f.g - f.r) +
-                  c111 * (f.r);
-        } else if (f.b > f.r) {
-            let c010 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord1.y, coord0.z), 0).rgb;
-            let c011 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord1.y, coord1.z), 0).rgb;
-
-            res = c000 * (1.0 - f.g) +
-                  c010 * (f.g - f.b) +
-                  c011 * (f.b - f.r) +
-                  c111 * (f.r);
-        } else {
-            let c010 = textureLoad(lut_texture, vec3<i32>(coord0.x, coord1.y, coord0.z), 0).rgb;
-            let c110 = textureLoad(lut_texture, vec3<i32>(coord1.x, coord1.y, coord0.z), 0).rgb;
-
-            res = c000 * (1.0 - f.g) +
-                  c010 * (f.g - f.r) +
-                  c110 * (f.r - f.b) +
-                  c111 * (f.b);
-        }
-    }
-
-    return res;
-}
-
 fn output_transform(display: vec3<f32>) -> vec3<f32> {
     let compression = adjustments.global.gamut_compression;
     let curve = adjustments.global.output_transfer;
@@ -2070,18 +2063,18 @@ fn main(
 
     let ca_rc = adjustments.global.chromatic_aberration_red_cyan;
     let ca_by = adjustments.global.chromatic_aberration_blue_yellow;
-    var color_from_texture = textureLoad(input_texture, absolute_coord, 0).rgb;
-    if (has_feature(F_CA) && (abs(ca_rc) > 0.000001 || abs(ca_by) > 0.000001)) {
-        color_from_texture = apply_ca_correction(absolute_coord, ca_rc, ca_by);
-    }
-    let original_alpha = textureLoad(input_texture, absolute_coord, 0).a;
+    let color_from_texture = textureLoad(input_texture, absolute_coord, 0);
+    let original_alpha = color_from_texture.a;
 
     var initial_linear_rgb: vec3<f32>;
     let is_raw = adjustments.global.is_raw_image;
     if (is_raw == 0u) {
-        initial_linear_rgb = srgb_to_linear(color_from_texture);
+        initial_linear_rgb = srgb_to_linear(color_from_texture.rgb);
     } else {
-        initial_linear_rgb = color_from_texture;
+        initial_linear_rgb = color_from_texture.rgb;
+    }
+    if (has_feature(F_CA) && (abs(ca_rc) > 0.000001 || abs(ca_by) > 0.000001)) {
+        initial_linear_rgb = apply_ca_correction(absolute_coord, ca_rc, ca_by, is_raw);
     }
 
     var t_exposure = adjustments.global.exposure;
@@ -2312,20 +2305,13 @@ fn main(
     if (has_feature(F_VIGNETTE) && adjustments.global.vignette_amount != 0.0) {
         let full_dims_f = vec2<f32>(textureDimensions(input_texture));
         let coord_f = vec2<f32>(absolute_coord);
-        let v_amount = adjustments.global.vignette_amount;
-        let v_mid = adjustments.global.vignette_midpoint;
-        let v_round = 1.0 - adjustments.global.vignette_roundness;
-        let v_feather = adjustments.global.vignette_feather * 0.5;
-        let aspect = full_dims_f.y / full_dims_f.x;
         let v_center = vec2<f32>(adjustments.global.vignette_center_x, adjustments.global.vignette_center_y);
-        let uv_centered = (coord_f / full_dims_f - v_center) * 2.0;
-        let uv_round = sign(uv_centered) * pow(abs(uv_centered), vec2<f32>(v_round, v_round));
-        let d = length(uv_round * vec2<f32>(1.0, aspect)) * 0.5;
-        let vignette_mask = smoothstep(v_mid - v_feather, v_mid + v_feather, d);
-        if (v_amount < 0.0) {
-            composite_rgb_linear *= (1.0 + v_amount * vignette_mask);
+        if (frame_viewed()) {
+            composite_rgb_linear = apply_vignette_at(composite_rgb_linear, frame_centered(coord_f, full_dims_f, v_center), frame_aspect());
         } else {
-            composite_rgb_linear = mix(composite_rgb_linear, vec3<f32>(1.0), v_amount * vignette_mask);
+            let aspect = full_dims_f.y / full_dims_f.x;
+            let uv_centered = (coord_f / full_dims_f - v_center) * 2.0;
+            composite_rgb_linear = apply_vignette_at(composite_rgb_linear, uv_centered, aspect);
         }
     }
 
@@ -2378,7 +2364,7 @@ fn main(
 
     if (has_feature(F_GRAIN) && adjustments.global.grain_amount > 0.0) {
         let coord = vec2<f32>(absolute_coord_i) + 0.5 - full_dims * 0.5;
-        let grain = film_grain(coord, adjustments.global.grain_size, scale, adjustments.global.grain_roughness);
+        let grain = film_grain(grain_position(coord), adjustments.global.grain_size, scale, adjustments.global.grain_roughness);
         let luma = clamp(get_luma(final_rgb), 0.0005, 0.9995);
         let grained = luma / (luma + (1.0 - luma) * exp(-grain * adjustments.global.grain_amount));
         final_rgb += vec3<f32>(grained - luma);

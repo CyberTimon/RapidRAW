@@ -86,7 +86,12 @@ fn unpack(@builtin(global_invocation_id) id: vec3<u32>) {
     let ax = fold(P.tile.x + x, P.domain.x, P.domain.z, P.pattern.x);
     let ay = fold(P.tile.y + y, P.domain.y, P.domain.w, P.pattern.x);
     let e = u32(ay) * P.strides.x + u32(ax) - P.strides.y;
-    let value = f32((raw[e >> 1u] >> ((e & 1u) * 16u)) & 0xffffu);
+    var value: f32;
+    if (P.pattern.w == 1) {
+        value = bitcast<f32>(raw[e]);
+    } else {
+        value = f32((raw[e >> 1u] >> ((e & 1u) * 16u)) & 0xffffu);
+    }
     let black = P.black[u32((ay & 1) * 2 + (ax & 1))];
     cfa[at(x, y)] = max(value - black, 0.0) * P.wb.w * P.wb[color(x, y)];
 }

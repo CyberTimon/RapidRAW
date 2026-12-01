@@ -13,15 +13,18 @@ use crate::render::gpu::display::{self, DisplayLayer};
 use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::render::preview::{EditorRender, prepare_preview_source};
 use crate::render::source::RenderSource;
+use crate::retouch::stamps::{StampCache, StampSpace};
 use image::DynamicImage;
 use imgref::ImgRef;
 use rgb::{FromSlice, RGBA8};
 use std::panic;
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{Emitter, Manager, ipc::InvokeResponseBody};
+
+static PREVIEW_STAMPS: Mutex<StampCache> = Mutex::new(StampCache::new());
 
 #[allow(clippy::too_many_arguments)]
 fn process_preview_job(
@@ -90,10 +93,13 @@ fn process_preview_job(
     }
 
     hydrate_adjustments(&state, &mut adjustments_json);
+    crate::video::frame_adjustments(app_handle, &loaded_image, &mut adjustments_json);
     let adjustments_clone = adjustments_json;
 
-    crate::ai::denoise::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
-    crate::ai::upscale::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
+    if !crate::decode::formats::is_video_file(&loaded_image.path) {
+        crate::ai::denoise::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
+        crate::ai::upscale::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
+    }
 
     let new_transform_hash = calculate_transform_hash(&adjustments_clone);
     let live_quality = settings.live_preview_quality.as_deref().unwrap_or("high");
@@ -198,6 +204,27 @@ fn process_preview_job(
         preview.scale
     };
     let unscaled_crop_offset = preview.unscaled_crop_offset;
+    let stamps = match adjustments_clone["aiPatches"].as_array() {
+        Some(patches) if loaded_image.footage => {
+            let space = StampSpace::new(
+                &processing_source.transform,
+                processing_source.pixels.dimensions(),
+                effective_scale,
+                (
+                    unscaled_crop_offset.0 * effective_scale,
+                    unscaled_crop_offset.1 * effective_scale,
+                ),
+            );
+            PREVIEW_STAMPS
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .get(patches, &space)
+        }
+        _ => None,
+    };
+    let processing_source = processing_source
+        .with_stamps(stamps)
+        .with_footage(loaded_image.footage);
 
     let pixel_roi = if is_interactive {
         roi.map(|(nx, ny, nw, nh)| crate::render::gpu::processor::Roi {
@@ -269,6 +296,9 @@ fn process_preview_job(
         PreviewTarget::Viewer => "viewer_preview",
     };
 
+    let cutout = (use_wgpu_renderer && layer == DisplayLayer::Edited)
+        .then(|| editor_render.cutout(&context, &adjustments_clone))
+        .flatten();
     let final_processed_image_result =
         crate::render::gpu::output::process_and_get_dynamic_image_with_analytics(
             &context,
@@ -282,6 +312,7 @@ fn process_preview_job(
                 to_viewer,
                 content: crate::render::gpu::display::display_content_key(&loaded_image.path),
                 precision: display::frame_precision(render.output_space, render.headroom),
+                cutout: cutout.as_ref(),
             }),
             analytics_config,
         );
@@ -548,6 +579,14 @@ pub fn start_preview_worker(app_handle: tauri::AppHandle) {
                         latest[slot] = Some(job);
                     }
                     PreviewTask::Viewer => viewer_pending = true,
+                    PreviewTask::InstallFrame(frame, load_epoch, installed) => {
+                        let done = crate::video::install_frame(
+                            &app_handle.state::<AppState>(),
+                            frame,
+                            load_epoch,
+                        );
+                        let _ = installed.send(done);
+                    }
                 }
             }
 

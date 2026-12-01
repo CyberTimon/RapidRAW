@@ -6,6 +6,8 @@ use image::RgbImage;
 use image::imageops::{self, FilterType};
 use ndarray::Array4;
 use ort::session::Session;
+
+use crate::ai::models::session_builder;
 use ort::value::Tensor;
 use rayon::prelude::*;
 
@@ -44,7 +46,7 @@ pub struct FaceModels {
 /// Loads the parsing model on the GPU when that works and gives the same answer as the
 /// CPU, and on the CPU otherwise.
 pub fn load_face_parser_session(model_path: &Path) -> Result<Session> {
-    let cpu_session = Session::builder()?.commit_from_file(model_path)?;
+    let cpu_session = session_builder()?.commit_from_file(model_path)?;
 
     #[cfg(target_os = "windows")]
     let cpu_session = {
@@ -64,15 +66,18 @@ pub fn load_face_parser_session(model_path: &Path) -> Result<Session> {
 
 #[cfg(target_os = "windows")]
 fn build_gpu_parser_session(model_path: &Path, cpu_session: &mut Session) -> Result<Session> {
-    use ort::execution_providers::DirectMLExecutionProvider;
-
-    let mut gpu_session = Session::builder()?
-        .with_memory_pattern(false)?
-        .with_parallel_execution(false)?
-        .with_execution_providers([DirectMLExecutionProvider::default()
+    let build = || -> ort::Result<Session> {
+        let directml = ort::ep::DirectML::default()
+            .with_device_id(crate::ai::models::high_performance_dml_device_id().unwrap_or(0))
             .build()
-            .error_on_failure()])?
-        .commit_from_file(model_path)?;
+            .error_on_failure();
+        session_builder()?
+            .with_memory_pattern(false)?
+            .with_parallel_execution(false)?
+            .with_execution_providers([directml])?
+            .commit_from_file(model_path)
+    };
+    let mut gpu_session = build()?;
 
     // A fixed, face-free pattern is enough to tell a broken GPU path from a working one.
     let probe = Array4::<f32>::from_shape_fn((1, 3, PARSER_SIZE, PARSER_SIZE), |(_, c, y, x)| {

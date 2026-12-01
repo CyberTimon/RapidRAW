@@ -1,41 +1,62 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { exit } from '@tauri-apps/plugin-process';
+import i18n from 'i18next';
+import { toast } from 'react-toastify';
 
 import { useProcessStore } from '../store/useProcessStore';
 import { useEditorStore } from '../store/useEditorStore';
+import { useLibraryStore } from '../store/useLibraryStore';
+import { confirmProjectLeave, isProjectPath } from '../store/videoIntegration';
 import { Invokes } from '../types/invokes';
+import { Album } from '../types/library';
 import { DEFAULT_HDR_HEADROOM, ExportColorSpace, ExportSettings, Status } from '../types/export';
 import { debouncedSave } from './useEditorActions';
 
-/**
- * Handles files handed to the app from outside (OS "open with" and the
- * external editor protocol: rapidraw --edit <file> --output <file>).
- * Opens the requested image in the editor and, for edit sessions, exports
- * the result to the caller-provided output path and exits the app.
- */
 export function useExternalEditSession(
   handleImageSelect: (path: string) => void,
   handleOpenContainingFolder: (path: string) => Promise<void>,
+  handleSelectAlbum: (
+    albumId: string,
+    albumName: string,
+    imagePaths: Array<string>,
+    preserveEditor: boolean,
+  ) => Promise<boolean | undefined>,
 ) {
-  const initialFileToOpen = useProcessStore((state) => state.initialFileToOpen);
+  const filesToOpen = useProcessStore((state) => state.filesToOpen);
   const externalEditSession = useProcessStore((state) => state.externalEditSession);
   const exportStatus = useProcessStore((state) => state.exportState.status);
   const [isFinishing, setIsFinishing] = useState(false);
 
   const handleImageSelectRef = useRef(handleImageSelect);
   const handleOpenContainingFolderRef = useRef(handleOpenContainingFolder);
+  const handleSelectAlbumRef = useRef(handleSelectAlbum);
   useEffect(() => {
     handleImageSelectRef.current = handleImageSelect;
     handleOpenContainingFolderRef.current = handleOpenContainingFolder;
+    handleSelectAlbumRef.current = handleSelectAlbum;
   });
 
   useEffect(() => {
-    if (!initialFileToOpen) return;
-    useProcessStore.getState().setProcess({ initialFileToOpen: null });
-    handleImageSelectRef.current(initialFileToOpen);
-    handleOpenContainingFolderRef.current(initialFileToOpen).catch((e) => console.error('Failed to load folder:', e));
-  }, [initialFileToOpen]);
+    if (!filesToOpen) return;
+    useProcessStore.getState().setProcess({ filesToOpen: null });
+    const { paths, skipped } = filesToOpen;
+    if (skipped > 0) toast.warning(i18n.t('library.opened.skipped', { count: skipped }));
+    if (paths.length === 0) return;
+    const open = async () => {
+      if (!isProjectPath(paths[0]) && !(await confirmProjectLeave())) return;
+      if (paths.length === 1) {
+        handleImageSelectRef.current(paths[0]);
+        await handleOpenContainingFolderRef.current(paths[0]);
+        return;
+      }
+      const album = await invoke<Album>(Invokes.SetOpenedAlbum, { name: i18n.t('library.opened.title'), paths });
+      handleImageSelectRef.current(album.images[0]);
+      useLibraryStore.getState().setLibrary({ albumTree: await invoke(Invokes.GetAlbums) });
+      await handleSelectAlbumRef.current(album.id, album.name, album.images, true);
+    };
+    open().catch((e) => console.error('Failed to open files:', e));
+  }, [filesToOpen]);
 
   useEffect(() => {
     if (!externalEditSession) return;

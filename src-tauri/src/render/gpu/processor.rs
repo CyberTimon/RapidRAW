@@ -63,6 +63,64 @@ fn read_texture_data_roi(
     size: wgpu::Extent3d,
     bytes_per_pixel: u32,
 ) -> Result<Vec<u8>, String> {
+    let unpadded_bytes_per_row = (bytes_per_pixel * size.width) as usize;
+    read_texture_rows(
+        device,
+        queue,
+        texture,
+        origin,
+        size,
+        bytes_per_pixel,
+        |mapped, padded_bytes_per_row| {
+            if padded_bytes_per_row == unpadded_bytes_per_row {
+                mapped.to_vec()
+            } else {
+                let mut unpadded_data =
+                    Vec::with_capacity(unpadded_bytes_per_row * size.height as usize);
+                for chunk in mapped.chunks(padded_bytes_per_row) {
+                    unpadded_data.extend_from_slice(&chunk[..unpadded_bytes_per_row]);
+                }
+                unpadded_data
+            }
+        },
+    )
+}
+
+pub(crate) fn read_buffer<T>(
+    context: &GpuContext,
+    buffer: &wgpu::Buffer,
+    consume: impl FnOnce(&[u8]) -> T,
+) -> Result<T, String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    buffer
+        .slice(..)
+        .map_async(wgpu::MapMode::Read, move |result| {
+            let _ = tx.send(result);
+        });
+    context
+        .device
+        .poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: Some(std::time::Duration::from_secs(10)),
+        })
+        .map_err(|e| e.to_string())?;
+    rx.recv()
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let data = consume(&buffer.slice(..).get_mapped_range());
+    buffer.unmap();
+    Ok(data)
+}
+
+pub(crate) fn read_texture_rows<T>(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    texture: &wgpu::Texture,
+    origin: wgpu::Origin3d,
+    size: wgpu::Extent3d,
+    bytes_per_pixel: u32,
+    consume: impl FnOnce(&[u8], usize) -> T,
+) -> Result<T, String> {
     let unpadded_bytes_per_row = bytes_per_pixel * size.width;
     let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
     let padded_bytes_per_row = (unpadded_bytes_per_row + align - 1) & !(align - 1);
@@ -114,16 +172,7 @@ fn read_texture_data_roi(
 
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mapped = buffer_slice.get_mapped_range();
-        let data = if padded_bytes_per_row == unpadded_bytes_per_row {
-            mapped.to_vec()
-        } else {
-            let mut unpadded_data =
-                Vec::with_capacity((unpadded_bytes_per_row * size.height) as usize);
-            for chunk in mapped.chunks(padded_bytes_per_row as usize) {
-                unpadded_data.extend_from_slice(&chunk[..unpadded_bytes_per_row as usize]);
-            }
-            unpadded_data
-        };
+        let data = consume(&mapped, padded_bytes_per_row as usize);
         drop(mapped);
         output_buffer.unmap();
         data
@@ -166,6 +215,23 @@ const HZ_PATCH_RADIUS: f32 = 12.0;
 const HZ_GF_RADIUS: f32 = 48.0;
 const HZ_GF_EPS: f32 = 1.0e-3;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct GuidedNeeds {
+    pub sharpen: bool,
+    pub dehaze: bool,
+}
+
+impl GuidedNeeds {
+    pub const ALL: Self = Self {
+        sharpen: true,
+        dehaze: true,
+    };
+
+    pub fn covers(self, other: Self) -> bool {
+        (self.sharpen || !other.sharpen) && (self.dehaze || !other.dehaze)
+    }
+}
+
 pub struct GuidedTextures {
     pub coeffs: wgpu::TextureView,
     pub tone_base: wgpu::TextureView,
@@ -179,7 +245,7 @@ struct GfParams {
     radius: u32,
     is_raw: u32,
     eps: f32,
-    _pad: f32,
+    footage: u32,
 }
 
 pub struct GpuProcessor {
@@ -198,11 +264,13 @@ pub struct GpuProcessor {
     adjustments_buffer: wgpu::Buffer,
     mask_cache: std::sync::Mutex<Option<MaskCache>>,
     motion_cache: std::sync::Mutex<Vec<(u64, Arc<MotionBlurred>)>>,
+    pixelate_cache: std::sync::Mutex<Vec<(u64, Arc<GpuImageEntry>)>>,
     motion_grain: std::sync::Mutex<Vec<(u64, f32)>>,
-    lut_cache: std::sync::Mutex<Option<LutCache>>,
     ping_pong_view: wgpu::TextureView,
     sharpness_blur_view: wgpu::TextureView,
     blur_source: std::sync::Mutex<Option<(u64, BlurParams)>>,
+    guided_scratch:
+        std::sync::Mutex<std::collections::HashMap<(&'static str, u32, u32), wgpu::TextureView>>,
 
     pub tile_output_texture: wgpu::Texture,
     pub tile_output_texture_view: wgpu::TextureView,
@@ -211,7 +279,7 @@ pub struct GpuProcessor {
     pub readback_pool: ReadbackPool,
 }
 
-type ReadbackPool = Arc<std::sync::Mutex<Vec<wgpu::Buffer>>>;
+pub type ReadbackPool = Arc<std::sync::Mutex<Vec<wgpu::Buffer>>>;
 
 const READBACK_POOL_SIZE: usize = 3;
 
@@ -221,6 +289,60 @@ fn recycle_readback_buffer(pool: &ReadbackPool, buffer: wgpu::Buffer) {
         pool.remove(0);
     }
     pool.push(buffer);
+}
+
+pub fn copy_to_readback(
+    device: &wgpu::Device,
+    pool: &ReadbackPool,
+    encoder: &mut wgpu::CommandEncoder,
+    texture: &wgpu::Texture,
+    origin: (u32, u32),
+    size: (u32, u32),
+    bytes_per_pixel: u32,
+) -> (wgpu::Buffer, usize) {
+    let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+    let padded_bytes_per_row = (bytes_per_pixel * size.0 + align - 1) & !(align - 1);
+    let buffer_size = (padded_bytes_per_row * size.1) as u64;
+    let pooled = {
+        let mut pool = pool.lock().unwrap_or_else(|e| e.into_inner());
+        pool.iter()
+            .position(|buffer| buffer.size() == buffer_size)
+            .map(|index| pool.swap_remove(index))
+    };
+    let buffer = pooled.unwrap_or_else(|| {
+        device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Async Analytics Readback Buffer"),
+            size: buffer_size,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        })
+    });
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo {
+            texture,
+            mip_level: 0,
+            origin: wgpu::Origin3d {
+                x: origin.0,
+                y: origin.1,
+                z: 0,
+            },
+            aspect: wgpu::TextureAspect::All,
+        },
+        wgpu::TexelCopyBufferInfo {
+            buffer: &buffer,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded_bytes_per_row),
+                rows_per_image: Some(size.1),
+            },
+        },
+        wgpu::Extent3d {
+            width: size.0,
+            height: size.1,
+            depth_or_array_layers: 1,
+        },
+    );
+    (buffer, padded_bytes_per_row as usize)
 }
 
 pub struct PooledReadback {
@@ -346,12 +468,6 @@ struct MaskCache {
     view: wgpu::TextureView,
 }
 
-struct LutCache {
-    lut: Arc<Lut>,
-    view: wgpu::TextureView,
-    sampler: wgpu::Sampler,
-}
-
 pub struct MotionBlurred {
     pub entry: GpuImageEntry,
     pub mask_view: Option<wgpu::TextureView>,
@@ -455,11 +571,12 @@ impl GpuProcessor {
             adjustments_buffer,
             mask_cache: std::sync::Mutex::new(None),
             motion_cache: std::sync::Mutex::new(Vec::new()),
+            pixelate_cache: std::sync::Mutex::new(Vec::new()),
             motion_grain: std::sync::Mutex::new(Vec::new()),
-            lut_cache: std::sync::Mutex::new(None),
             ping_pong_view,
             sharpness_blur_view,
             blur_source: std::sync::Mutex::new(None),
+            guided_scratch: std::sync::Mutex::new(std::collections::HashMap::new()),
             tile_output_texture,
             tile_output_texture_view,
             full_image_size,
@@ -474,6 +591,8 @@ impl GpuProcessor {
         width: u32,
         height: u32,
         is_raw: u32,
+        footage: bool,
+        needs: GuidedNeeds,
     ) -> GuidedTextures {
         let device = &self.context.device;
         let queue = &self.context.queue;
@@ -483,8 +602,11 @@ impl GpuProcessor {
         let lw = ((width as f32 * k).round() as u32).max(1);
         let lh = ((height as f32 * k).round() as u32).max(1);
         let low_short = lw.min(lh) as f32;
-        let hw = lw.div_ceil(HZ_DIV).max(1);
-        let hh = lh.div_ceil(HZ_DIV).max(1);
+        let tonal = needs.sharpen || needs.dehaze;
+        let (hw, hh) = match needs.dehaze {
+            true => (lw.div_ceil(HZ_DIV).max(1), lh.div_ceil(HZ_DIV).max(1)),
+            false => (1, 1),
+        };
         let hcw = hw.div_ceil(GF_COARSE_DIV).max(1);
         let hch = hh.div_ceil(GF_COARSE_DIV).max(1);
 
@@ -516,29 +638,51 @@ impl GpuProcessor {
                     radius,
                     is_raw,
                     eps,
-                    _pad: 0.0,
+                    footage: footage as u32,
                 }),
                 usage: wgpu::BufferUsages::UNIFORM,
             })
         };
 
+        let mut scratch = self
+            .guided_scratch
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if !scratch.contains_key(&("GF Ping Pong", lw, lh)) {
+            scratch.clear();
+        }
+        let mut reuse = |label: &'static str, w: u32, h: u32| {
+            scratch
+                .entry((label, w, h))
+                .or_insert_with(|| make_view(label, w, h))
+                .clone()
+        };
+
         let moments = make_view("GF Moments", lw, lh);
-        let tmp = make_view("GF Ping Pong", lw, lh);
-        let blurred = make_view("GF Blurred", lw, lh);
-        let ab = make_view("GF Coeffs", lw, lh);
+        let tmp = reuse("GF Ping Pong", lw, lh);
+        let blurred = match (tonal, needs.sharpen) {
+            (false, _) => make_view("GF Blurred", 1, 1),
+            (true, false) => make_view("GF Blurred", lw, lh),
+            (true, true) => reuse("GF Blurred", lw, lh),
+        };
+        let ab = match needs.sharpen {
+            true => make_view("GF Coeffs", lw, lh),
+            false => reuse("GF Coeffs", lw, lh),
+        };
         let tw = lw.div_ceil(TB_FINE_DIV).max(1);
         let th = lh.div_ceil(TB_FINE_DIV).max(1);
         let bw = lw.div_ceil(TB_BROAD_DIV).max(1);
         let bh = lh.div_ceil(TB_BROAD_DIV).max(1);
-        let tb_luma = make_view("Tone Base Luma", tw, th);
-        let mut tb_ping = make_view("Tone Base Ping", tw, th);
-        let mut tb_pong = make_view("Tone Base Pong", tw, th);
-        let tb_coarse = make_view("Tone Base Coarse", bw, bh);
-        let tb_wide = make_view("Tone Base Wide", bw, bh);
-        let tb_fit = make_view("Tone Base Fit", bw, bh);
-        let hz_a = make_view("Haze Ping", hw, hh);
-        let hz_b = make_view("Haze Pong", hw, hh);
-        let hz_coarse = make_view("Haze Coarse", hcw, hch);
+        let tb_luma = reuse("Tone Base Luma", tw, th);
+        let mut tb_ping = reuse("Tone Base Ping", tw, th);
+        let mut tb_pong = reuse("Tone Base Pong", tw, th);
+        let tb_coarse = reuse("Tone Base Coarse", bw, bh);
+        let tb_wide = reuse("Tone Base Wide", bw, bh);
+        let tb_fit = reuse("Tone Base Fit", bw, bh);
+        let hz_a = reuse("Haze Ping", hw, hh);
+        let hz_b = reuse("Haze Pong", hw, hh);
+        let hz_coarse = reuse("Haze Coarse", hcw, hch);
+        drop(scratch);
         let haze = make_view("Haze Coeffs", hw, hh);
         let airlight = make_view("Haze Airlight", 3, 1);
 
@@ -595,143 +739,147 @@ impl GpuProcessor {
             &params_tonal,
             fine,
         );
-        pass(
-            &self.pipelines.gf_blur_h_pipeline,
-            &moments,
-            &moments,
-            &tmp,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.gf_blur_v_pipeline,
-            &tmp,
-            &tmp,
-            &blurred,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.gf_coeffs_pipeline,
-            &blurred,
-            &blurred,
-            &ab,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.gf_blur_h_pipeline,
-            &ab,
-            &ab,
-            &tmp,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.gf_blur_v_pipeline,
-            &tmp,
-            &tmp,
-            &blurred,
-            &params_tonal,
-            fine,
-        );
+        if tonal {
+            pass(
+                &self.pipelines.gf_blur_h_pipeline,
+                &moments,
+                &moments,
+                &tmp,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.gf_blur_v_pipeline,
+                &tmp,
+                &tmp,
+                &blurred,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.gf_coeffs_pipeline,
+                &blurred,
+                &blurred,
+                &ab,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.gf_blur_h_pipeline,
+                &ab,
+                &ab,
+                &tmp,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.gf_blur_v_pipeline,
+                &tmp,
+                &tmp,
+                &blurred,
+                &params_tonal,
+                fine,
+            );
+        }
 
-        pass(
-            &self.pipelines.hz_downsample_pipeline,
-            input_view,
-            input_view,
-            &hz_a,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_box_down_pipeline,
-            &hz_a,
-            &hz_a,
-            &hz_coarse,
-            &params_hz_patch,
-            (hcw, hch),
-        );
-        pass(
-            &self.pipelines.hz_airlight_pipeline,
-            &hz_coarse,
-            &hz_coarse,
-            &airlight,
-            &params_hz_patch,
-            (1, 1),
-        );
-        pass(
-            &self.pipelines.hz_min_h_pipeline,
-            &hz_a,
-            &airlight,
-            &hz_b,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.hz_min_v_pipeline,
-            &hz_b,
-            &hz_b,
-            &hz_a,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.hz_max_h_pipeline,
-            &hz_a,
-            &hz_a,
-            &hz_b,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.hz_max_v_pipeline,
-            &hz_b,
-            &hz_b,
-            &hz_a,
-            &params_hz_patch,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_blur_h_pipeline,
-            &hz_a,
-            &hz_a,
-            &hz_b,
-            &params_hz_gf,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_blur_v_pipeline,
-            &hz_b,
-            &hz_b,
-            &hz_a,
-            &params_hz_gf,
-            half,
-        );
-        pass(
-            &self.pipelines.hz_coeffs_pipeline,
-            &hz_a,
-            &hz_a,
-            &hz_b,
-            &params_hz_gf,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_blur_h_pipeline,
-            &hz_b,
-            &hz_b,
-            &hz_a,
-            &params_hz_gf,
-            half,
-        );
-        pass(
-            &self.pipelines.gf_blur_v_pipeline,
-            &hz_a,
-            &hz_a,
-            &haze,
-            &params_hz_gf,
-            half,
-        );
+        if needs.dehaze {
+            pass(
+                &self.pipelines.hz_downsample_pipeline,
+                input_view,
+                input_view,
+                &hz_a,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_box_down_pipeline,
+                &hz_a,
+                &hz_a,
+                &hz_coarse,
+                &params_hz_patch,
+                (hcw, hch),
+            );
+            pass(
+                &self.pipelines.hz_airlight_pipeline,
+                &hz_coarse,
+                &hz_coarse,
+                &airlight,
+                &params_hz_patch,
+                (1, 1),
+            );
+            pass(
+                &self.pipelines.hz_min_h_pipeline,
+                &hz_a,
+                &airlight,
+                &hz_b,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.hz_min_v_pipeline,
+                &hz_b,
+                &hz_b,
+                &hz_a,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.hz_max_h_pipeline,
+                &hz_a,
+                &hz_a,
+                &hz_b,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.hz_max_v_pipeline,
+                &hz_b,
+                &hz_b,
+                &hz_a,
+                &params_hz_patch,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_blur_h_pipeline,
+                &hz_a,
+                &hz_a,
+                &hz_b,
+                &params_hz_gf,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_blur_v_pipeline,
+                &hz_b,
+                &hz_b,
+                &hz_a,
+                &params_hz_gf,
+                half,
+            );
+            pass(
+                &self.pipelines.hz_coeffs_pipeline,
+                &hz_a,
+                &hz_a,
+                &hz_b,
+                &params_hz_gf,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_blur_h_pipeline,
+                &hz_b,
+                &hz_b,
+                &hz_a,
+                &params_hz_gf,
+                half,
+            );
+            pass(
+                &self.pipelines.gf_blur_v_pipeline,
+                &hz_a,
+                &hz_a,
+                &haze,
+                &params_hz_gf,
+                half,
+            );
+        }
 
         pass(
             &self.pipelines.gf_box_down_pipeline,
@@ -896,26 +1044,28 @@ impl GpuProcessor {
             &params_tb_broad,
             fine,
         );
-        pass(
-            &self.pipelines.sh_level_pipeline,
-            input_view,
-            input_view,
-            &tmp,
-            &params_tonal,
-            fine,
-        );
-        pass(
-            &self.pipelines.sh_band_pipeline,
-            &tmp,
-            &blurred,
-            &ab,
-            &params_tonal,
-            fine,
-        );
+        if needs.sharpen {
+            pass(
+                &self.pipelines.sh_level_pipeline,
+                input_view,
+                input_view,
+                &tmp,
+                &params_tonal,
+                fine,
+            );
+            pass(
+                &self.pipelines.sh_band_pipeline,
+                &tmp,
+                &blurred,
+                &ab,
+                &params_tonal,
+                fine,
+            );
+        }
 
         queue.submit(Some(encoder.finish()));
         GuidedTextures {
-            coeffs: ab,
+            coeffs: if needs.sharpen { ab } else { blurred },
             tone_base: moments,
             haze,
             airlight,
@@ -1028,14 +1178,17 @@ impl GpuProcessor {
             return Ok(None);
         }
 
-        let key = request.mask_cache_key.map(|mask_key| {
-            crate::effects::motion_blur::cache_key(
-                input.id,
-                mask_key,
-                motion.depth.as_deref(),
-                &motion.blurs,
-            )
-        });
+        let key = request
+            .mask_cache_key
+            .filter(|_| !input.footage)
+            .map(|mask_key| {
+                crate::effects::motion_blur::cache_key(
+                    input.id,
+                    mask_key,
+                    motion.depth.as_deref(),
+                    &motion.blurs,
+                )
+            });
         if let Some((_, blurred)) = key.and_then(|key| cache.iter().find(|(k, _)| *k == key)) {
             return Ok(Some(Arc::clone(blurred)));
         }
@@ -1063,7 +1216,7 @@ impl GpuProcessor {
                 }
             }
         };
-        let pipelines = self.pipelines.motion_blur.get_or_init(|| {
+        let pipelines = self.context.motion_blur.get_or_init(|| {
             crate::effects::motion_blur::MotionBlurPipelines::new(&self.context.device)
         });
         let depth = motion.depth.as_deref().map(|map| {
@@ -1088,8 +1241,14 @@ impl GpuProcessor {
         else {
             return Ok(None);
         };
-        let guided =
-            self.build_guided_coeffs(&output.view, input.width, input.height, input.is_raw);
+        let guided = self.build_guided_coeffs(
+            &output.view,
+            input.width,
+            input.height,
+            input.is_raw,
+            input.footage,
+            input.needs,
+        );
         let blurred = Arc::new(MotionBlurred {
             entry: GpuImageEntry {
                 id: NEXT_GPU_IMAGE_ID.fetch_add(1, Ordering::Relaxed),
@@ -1100,6 +1259,8 @@ impl GpuProcessor {
                 haze_view: guided.haze,
                 airlight_view: guided.airlight,
                 is_raw: input.is_raw,
+                footage: input.footage,
+                needs: input.needs,
                 width: input.width,
                 height: input.height,
                 transform_key: input.transform_key,
@@ -1116,58 +1277,65 @@ impl GpuProcessor {
         Ok(Some(blurred))
     }
 
-    fn lut_view(&self, lut: &Arc<Lut>) -> (wgpu::TextureView, wgpu::Sampler) {
-        let mut cache = self.lut_cache.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(c) = cache.as_ref()
-            && Arc::ptr_eq(&c.lut, lut)
-        {
-            return (c.view.clone(), c.sampler.clone());
+    pub fn pixelated(
+        &self,
+        input: &GpuImageEntry,
+        request: &RenderRequest,
+        mask_view: &wgpu::TextureView,
+    ) -> Result<Option<Arc<GpuImageEntry>>, String> {
+        let layers =
+            (request.mask_bitmaps.len() as u32).min(mask_view.texture().depth_or_array_layers());
+        let size = (input.width, input.height);
+        let Some(pixelation) =
+            crate::effects::pixelate::Pixelation::new(&request.adjustments, size, layers)
+        else {
+            return Ok(None);
+        };
+        let key = request
+            .mask_cache_key
+            .filter(|_| !input.footage)
+            .map(|mask_key| pixelation.cache_key(input.id, mask_key));
+        let mut cache = self
+            .pixelate_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some((_, entry)) = key.and_then(|key| cache.iter().find(|(k, _)| *k == key)) {
+            return Ok(Some(Arc::clone(entry)));
         }
-
-        let device = &self.context.device;
-        let queue = &self.context.queue;
-        let size = lut.size;
-        let mut rgba_lut_data_f16 = Vec::with_capacity(lut.data.len() / 3 * 4);
-        for chunk in lut.data.as_chunks::<3>().0 {
-            rgba_lut_data_f16.push(f16::from_f32(chunk[0]));
-            rgba_lut_data_f16.push(f16::from_f32(chunk[1]));
-            rgba_lut_data_f16.push(f16::from_f32(chunk[2]));
-            rgba_lut_data_f16.push(f16::ONE);
-        }
-        let lut_texture = device.create_texture_with_data(
-            queue,
-            &wgpu::TextureDescriptor {
-                label: Some("LUT 3D Texture"),
-                size: wgpu::Extent3d {
-                    width: size,
-                    height: size,
-                    depth_or_array_layers: size,
-                },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D3,
-                format: wgpu::TextureFormat::Rgba16Float,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-                view_formats: &[],
-            },
-            TextureDataOrder::MipMajor,
-            bytemuck::cast_slice(&rgba_lut_data_f16),
+        let output = crate::render::gpu::compute::encode(&self.context, |enc| {
+            pixelation.encode(enc, &input.texture_view, size, mask_view)
+        })?;
+        let guided = self.build_guided_coeffs(
+            &output.view,
+            input.width,
+            input.height,
+            input.is_raw,
+            input.footage,
+            input.needs,
         );
-        let view = lut_texture.create_view(&Default::default());
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            address_mode_u: wgpu::AddressMode::ClampToEdge,
-            address_mode_v: wgpu::AddressMode::ClampToEdge,
-            address_mode_w: wgpu::AddressMode::ClampToEdge,
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
-            ..Default::default()
+        let entry = Arc::new(GpuImageEntry {
+            id: NEXT_GPU_IMAGE_ID.fetch_add(1, Ordering::Relaxed),
+            texture: output.texture.clone(),
+            texture_view: output.view.clone(),
+            gf_coeffs_view: guided.coeffs,
+            tone_base_view: guided.tone_base,
+            haze_view: guided.haze,
+            airlight_view: guided.airlight,
+            is_raw: input.is_raw,
+            footage: input.footage,
+            needs: input.needs,
+            width: input.width,
+            height: input.height,
+            transform_key: input.transform_key,
+            source_identity: input.source_identity,
         });
-        *cache = Some(LutCache {
-            lut: Arc::clone(lut),
-            view: view.clone(),
-            sampler: sampler.clone(),
-        });
-        (view, sampler)
+        if let Some(key) = key {
+            if cache.len() >= GPU_IMAGE_CACHE_ENTRIES {
+                cache.remove(0);
+            }
+            cache.push((key, Arc::clone(&entry)));
+        }
+        Ok(Some(entry))
     }
 
     fn main_pipeline_for(
@@ -1231,23 +1399,6 @@ impl GpuProcessor {
         generic.clone()
     }
 
-    pub fn readback_buffer(&self, size: u64) -> wgpu::Buffer {
-        let pooled = {
-            let mut pool = self.readback_pool.lock().unwrap_or_else(|e| e.into_inner());
-            pool.iter()
-                .position(|buffer| buffer.size() == size)
-                .map(|index| pool.swap_remove(index))
-        };
-        pooled.unwrap_or_else(|| {
-            self.context.device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("Async Analytics Readback Buffer"),
-                size,
-                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-                mapped_at_creation: false,
-            })
-        })
-    }
-
     pub fn display_textures(&self, format: wgpu::TextureFormat) -> Arc<DisplayTextures> {
         let mut textures = self
             .display_textures
@@ -1288,7 +1439,7 @@ impl GpuProcessor {
         let sixteen_bit = self.high_precision_pipeline(RenderOutputPrecision::SixteenBit);
         let float = self.high_precision_pipeline(RenderOutputPrecision::Float);
         self.hsl_probe_pipeline();
-        self.pipelines.motion_blur.get_or_init(|| {
+        self.context.motion_blur.get_or_init(|| {
             crate::effects::motion_blur::MotionBlurPipelines::new(&self.context.device)
         });
         if self.context.shares_one_gl_context() {
@@ -1504,12 +1655,9 @@ impl GpuProcessor {
         });
         let out_width = bounds.width;
         let out_height = bounds.height;
-        let (lut_texture_view, lut_sampler) = match &request.lut {
-            Some(lut) => self.lut_view(lut),
-            None => (
-                self.pipelines.dummy_lut_view.clone(),
-                self.pipelines.dummy_lut_sampler.clone(),
-            ),
+        let lut_texture_view = match &request.lut {
+            Some(lut) => crate::render::gpu::compute::lut_view(&self.context, lut),
+            None => self.pipelines.dummy_lut_view.clone(),
         };
 
         let adjustments = request.adjustments;
@@ -1717,7 +1865,7 @@ impl GpuProcessor {
                 });
                 bind_group_entries.push(wgpu::BindGroupEntry {
                     binding: 4 + MAX_MASK_BINDINGS,
-                    resource: wgpu::BindingResource::Sampler(&lut_sampler),
+                    resource: wgpu::BindingResource::Sampler(&self.pipelines.lut_sampler),
                 });
 
                 bind_group_entries.push(wgpu::BindGroupEntry {

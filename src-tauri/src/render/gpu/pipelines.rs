@@ -1,6 +1,6 @@
 use crate::render::agx::agx;
 use crate::render::color_space::with_shader_prelude;
-use crate::render::gpu::processor::RenderOutputPrecision;
+use crate::render::gpu::processor::{GuidedNeeds, RenderOutputPrecision};
 use crate::render::uniforms::{AllAdjustments, HslColor, MAX_MASKS, MaskAdjustments};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -17,7 +17,7 @@ type SpecializedPipelines =
 
 pub const ALL_SHADER_FEATURES: u32 = u32::MAX;
 #[cfg(test)]
-pub const SHADER_FEATURES: [u32; 12] = [
+pub const SHADER_FEATURES: [u32; 14] = [
     F_NOISE_REDUCTION,
     F_HSL,
     F_MASKS,
@@ -30,6 +30,8 @@ pub const SHADER_FEATURES: [u32; 12] = [
     F_CA,
     F_AGX,
     F_MONOCHROME,
+    F_FRAME_VIEW,
+    F_GRAIN_SHIFT,
 ];
 
 const F_NOISE_REDUCTION: u32 = 1;
@@ -55,6 +57,18 @@ const F_CA: u32 = 512;
 const F_AGX: u32 = 1024;
 
 const F_MONOCHROME: u32 = 2048;
+
+const F_FRAME_VIEW: u32 = 4096;
+
+const F_GRAIN_SHIFT: u32 = 8192;
+
+pub fn guided_needs(adjustments: &AllAdjustments) -> GuidedNeeds {
+    let features = shader_features(adjustments);
+    GuidedNeeds {
+        sharpen: features & F_SHARPEN != 0,
+        dehaze: features & F_DEHAZE != 0,
+    }
+}
 
 pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
     let g = &adjustments.global;
@@ -102,15 +116,24 @@ pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
     );
     set(F_AGX, g.tonemapper_mode == 1);
     set(F_MONOCHROME, g.monochrome.enabled == 1);
+    set(
+        F_FRAME_VIEW,
+        g.frame_view[0][3] != 0.0 && (g.vignette_amount != 0.0 || g.centré != 0.0),
+    );
+    set(
+        F_GRAIN_SHIFT,
+        g.grain_amount > 0.0 && (g.grain_shift_x != 0.0 || g.grain_shift_y != 0.0),
+    );
     features
 }
 
 pub fn output_shader_source(precision: RenderOutputPrecision) -> String {
     let source = with_shader_prelude(&format!(
-        "{}{}{}",
+        "{}{}{}\n{}",
         agx().shader_constants(),
         crate::render::hdr::shader_constants(),
-        include_str!("../../shaders/shader.wgsl")
+        include_str!("../../shaders/shader.wgsl"),
+        include_str!("../../shaders/lut.wgsl")
     ));
     match precision {
         RenderOutputPrecision::EightBit => source,
@@ -158,7 +181,6 @@ pub struct GpuPipelines {
     pub hz_max_h_pipeline: wgpu::ComputePipeline,
     pub hz_max_v_pipeline: wgpu::ComputePipeline,
     pub hz_coeffs_pipeline: wgpu::ComputePipeline,
-    pub motion_blur: std::sync::OnceLock<crate::effects::motion_blur::MotionBlurPipelines>,
 
     pub main_bgl: wgpu::BindGroupLayout,
     pub main_pipeline: wgpu::ComputePipeline,
@@ -171,7 +193,7 @@ pub struct GpuPipelines {
     pub hsl_probe_pipeline: std::sync::OnceLock<wgpu::ComputePipeline>,
     pub dummy_blur_view: wgpu::TextureView,
     pub dummy_lut_view: wgpu::TextureView,
-    pub dummy_lut_sampler: wgpu::Sampler,
+    pub lut_sampler: wgpu::Sampler,
     pub dummy_mask_view: wgpu::TextureView,
 }
 
@@ -535,7 +557,7 @@ impl GpuPipelines {
             ..dummy_texture_desc
         });
         let dummy_lut_view = dummy_lut_texture.create_view(&Default::default());
-        let dummy_lut_sampler = device.create_sampler(&wgpu::SamplerDescriptor::default());
+        let lut_sampler = device.create_sampler(&wgpu::SamplerDescriptor::default());
         let dummy_mask_view = device
             .create_texture(&wgpu::TextureDescriptor {
                 label: Some("Dummy Mask Texture Array"),
@@ -584,7 +606,6 @@ impl GpuPipelines {
             hz_max_h_pipeline,
             hz_max_v_pipeline,
             hz_coeffs_pipeline,
-            motion_blur: std::sync::OnceLock::new(),
             main_bgl,
             main_pipeline,
             main_shader_module,
@@ -596,7 +617,7 @@ impl GpuPipelines {
             hsl_probe_pipeline: std::sync::OnceLock::new(),
             dummy_blur_view,
             dummy_lut_view,
-            dummy_lut_sampler,
+            lut_sampler,
             dummy_mask_view,
         }
     }

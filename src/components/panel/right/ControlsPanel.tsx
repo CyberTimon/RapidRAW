@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
-import { RotateCcw, Copy, ClipboardPaste, PencilSparkles, ChartArea, LayoutList } from 'lucide-react';
+import { RotateCcw, PencilSparkles, ChartArea, LayoutList } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import CollapsibleSection from '../../ui/CollapsibleSection';
 import AdjustmentSection from '../../adjustments/AdjustmentSection';
 import ConnectedWaveform from '../editor/ConnectedWaveform';
 import Resizer from '../../ui/Resizer';
+import PanelHeader from '../../ui/PanelHeader';
 import AdjustmentSectionsSubMenu from './AdjustmentSectionsSubMenu';
 import {
   ActiveTools,
@@ -19,7 +20,8 @@ import {
   toggleToolActive,
 } from '../../../utils/adjustments';
 import { useContextMenu } from '../../../context/ContextMenuContext';
-import { OPTION_SEPARATOR, Orientation } from '../../../types/ui';
+import { OPTION_SEPARATOR, Option, Orientation } from '../../../types/ui';
+import { sectionMenuOptions } from '../../../utils/sectionMenu';
 import Text from '../../ui/Text';
 import { TextVariants, TextColors, TextWeights } from '../../../types/typography';
 import { useShallow } from 'zustand/react/shallow';
@@ -29,6 +31,7 @@ import { getOpenImageDefaults } from '../../../utils/developDefaults';
 import { useUIStore } from '../../../store/useUIStore';
 import { buildAutoAdjustModeOptions, useEditorActions } from '../../../hooks/useEditorActions';
 import { useWaveformControls } from '../../../hooks/useWaveformControls';
+import { useShortcut } from '../../../hooks/useShortcuts';
 import type { ParseKeys } from 'i18next';
 
 function AdjustmentSectionContent(props: {
@@ -43,6 +46,7 @@ function AdjustmentSectionContent(props: {
 
 export default function Controls() {
   const { t } = useTranslation();
+  const analyticsShortcut = useShortcut('toggle_analytics');
   const { showContextMenu } = useContextMenu();
   const { isResizingWaveform, onToggleWaveform, setActiveWaveformChannel, handleWaveformResize } =
     useWaveformControls();
@@ -206,26 +210,14 @@ export default function Controls() {
       }));
     };
 
-    const isPasteAllowed = copiedSectionAdjustments && copiedSectionAdjustments.section === sectionName;
     const translatedSection = t(`editor.adjustments.sections.${sectionName}` as ParseKeys);
-
-    const pasteLabel = copiedSectionAdjustments
-      ? t('editor.adjustments.actions.pasteLabel', { section: translatedSection })
-      : t('editor.adjustments.actions.pasteSettings');
-
-    const options: any = [
-      {
-        label: t('editor.adjustments.actions.copySectionSettings', { section: translatedSection }),
-        icon: Copy,
-        onClick: handleCopy,
-      },
-      { label: pasteLabel, icon: ClipboardPaste, onClick: handlePaste, disabled: !isPasteAllowed },
-      { type: OPTION_SEPARATOR },
-      {
-        label: t('editor.adjustments.actions.resetSectionSettings', { section: translatedSection }),
-        icon: RotateCcw,
-        onClick: handleReset,
-      },
+    const options: Array<Option> = [
+      ...sectionMenuOptions(t, translatedSection, {
+        copy: handleCopy,
+        paste: handlePaste,
+        canPaste: () => copiedSectionAdjustments?.section === sectionName,
+        reset: handleReset,
+      }),
       { type: OPTION_SEPARATOR },
       {
         label: t('editor.adjustments.actions.customizePanels'),
@@ -239,41 +231,39 @@ export default function Controls() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-3 flex justify-between items-center shrink-0 border-b border-surface">
-        <Text variant={TextVariants.title}>{t('editor.adjustments.title')}</Text>
-        <div className="flex items-center gap-1">
-          <button
-            className="p-2 rounded-full hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            disabled={!selectedImage}
-            onClick={() => handleAutoAdjustments()}
-            onContextMenu={handleAutoAdjustContextMenu}
-            data-tooltip={t('editor.adjustments.tooltips.autoAdjust')}
-          >
-            <PencilSparkles size={18} />
-          </button>
-          <button
-            className={clsx(
-              'p-2 rounded-full transition-colors',
-              isWaveformVisible ? 'bg-surface hover:bg-card-active' : 'hover:bg-surface',
-            )}
-            onClick={onToggleWaveform}
-            data-tooltip={t('editor.adjustments.tooltips.toggleAnalytics')}
-          >
-            <ChartArea size={18} />
-          </button>
-          <button
-            className="p-2 rounded-full hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            disabled={!selectedImage}
-            onClick={handleResetAdjustments}
-            data-tooltip={t('editor.adjustments.tooltips.resetAdjustments')}
-          >
-            <RotateCcw size={18} />
-          </button>
-        </div>
-      </div>
+      <PanelHeader title={t('editor.adjustments.title')}>
+        <button
+          className="p-2 rounded-full hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          disabled={!selectedImage}
+          onClick={() => handleAutoAdjustments()}
+          onContextMenu={handleAutoAdjustContextMenu}
+          data-tooltip={t('editor.adjustments.tooltips.autoAdjust')}
+        >
+          <PencilSparkles size={18} />
+        </button>
+        <button
+          className={clsx(
+            'p-2 rounded-full transition-colors',
+            isWaveformVisible ? 'bg-surface hover:bg-card-active' : 'hover:bg-surface',
+          )}
+          onClick={onToggleWaveform}
+          data-tooltip={t('editor.adjustments.tooltips.toggleAnalytics')}
+          {...analyticsShortcut}
+        >
+          <ChartArea size={18} />
+        </button>
+        <button
+          className="p-2 rounded-full hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          disabled={!selectedImage}
+          onClick={handleResetAdjustments}
+          data-tooltip={t('editor.adjustments.tooltips.resetAdjustments')}
+        >
+          <RotateCcw size={18} />
+        </button>
+      </PanelHeader>
 
       <AnimatePresence initial={false}>
-        {isWaveformVisible && (
+        {isWaveformVisible && selectedImage && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: waveformHeight || 256, opacity: 1 }}

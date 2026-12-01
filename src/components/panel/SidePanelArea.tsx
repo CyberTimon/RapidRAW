@@ -33,6 +33,7 @@ interface SidePanelAreaProps {
   onWidthReset: () => void;
   isResizing: boolean;
   showAdditionalTabs?: boolean;
+  fill?: boolean;
 }
 
 function useLayoutDropTarget(id: string, data: LayoutDropData) {
@@ -144,7 +145,7 @@ function RegionDroppableContainer({
           data-panel-region={region}
           onPointerDownCapture={handleContentInteraction}
         >
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" presenceAffectsLayout={false}>
             {activePanel ? (
               <motion.div
                 key={activePanel}
@@ -242,6 +243,7 @@ export default function SidePanelArea({
   onWidthReset,
   isResizing,
   showAdditionalTabs = false,
+  fill = false,
 }: SidePanelAreaProps) {
   const hasTop = useUIStore((s) => s.panelLayout[topRegion].length > 0);
   const hasBottom = useUIStore((s) => s.panelLayout[bottomRegion].length > 0);
@@ -314,22 +316,26 @@ export default function SidePanelArea({
 
   const isCollapsed = width < COLLAPSE_THRESHOLD;
   const shouldAnimateWidth = !isInstantTransition && (!isResizing || isCollapsed);
+  const frameClass = fill
+    ? 'flex flex-1 min-w-0 h-full relative overflow-hidden'
+    : clsx(
+        'flex shrink-0 h-full relative overflow-hidden',
+        isFullScreen ? 'w-0 opacity-0 pointer-events-none' : 'opacity-100',
+        shouldAnimateWidth && 'transition-all duration-300 ease-in-out',
+      );
+  const frameStyle = fill ? undefined : { width: isFullScreen ? 0 : width };
+  const widthHandle = !fill && (
+    <div
+      className="shrink-0 w-2 my-auto h-full cursor-col-resize z-20"
+      onPointerDown={onWidthChange}
+      onDoubleClick={onWidthReset}
+    />
+  );
 
   if (showAdditionalTabs) {
     return (
-      <div
-        className={clsx(
-          'flex shrink-0 h-full relative overflow-hidden',
-          isFullScreen ? 'w-0 opacity-0 pointer-events-none' : 'opacity-100',
-          shouldAnimateWidth && 'transition-all duration-300 ease-in-out',
-        )}
-        style={{ width: isFullScreen ? 0 : width }}
-      >
-        <div
-          className="shrink-0 w-2 my-auto h-full cursor-col-resize z-20"
-          onPointerDown={onWidthChange}
-          onDoubleClick={onWidthReset}
-        />
+      <div className={frameClass} style={frameStyle}>
+        {widthHandle}
         <div className="flex-1 min-w-0 min-h-0 flex bg-bg-secondary rounded-lg overflow-hidden border border-surface">
           <div
             className={clsx(
@@ -360,21 +366,8 @@ export default function SidePanelArea({
   }
 
   return (
-    <div
-      className={clsx(
-        'flex shrink-0 h-full relative overflow-hidden',
-        isFullScreen ? 'w-0 opacity-0 pointer-events-none' : 'opacity-100',
-        shouldAnimateWidth && 'transition-all duration-300 ease-in-out',
-      )}
-      style={{ width: isFullScreen ? 0 : width }}
-    >
-      {side === 'right' && (
-        <div
-          className="shrink-0 w-2 my-auto h-full cursor-col-resize z-20"
-          onPointerDown={onWidthChange}
-          onDoubleClick={onWidthReset}
-        />
-      )}
+    <div className={frameClass} style={frameStyle}>
+      {side === 'right' && widthHandle}
 
       <div ref={colContainerRef} className="flex flex-col h-full w-full overflow-hidden relative">
         {hasTop && (
@@ -404,13 +397,7 @@ export default function SidePanelArea({
         </AnimatePresence>
       </div>
 
-      {side === 'left' && (
-        <div
-          className="shrink-0 w-2 my-auto h-full cursor-col-resize z-20"
-          onPointerDown={onWidthChange}
-          onDoubleClick={onWidthReset}
-        />
-      )}
+      {side === 'left' && widthHandle}
     </div>
   );
 }

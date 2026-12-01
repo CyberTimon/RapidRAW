@@ -1,16 +1,28 @@
-import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect, useImperativeHandle } from 'react';
+import {
+  type RefObject,
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  useLayoutEffect,
+  useImperativeHandle,
+} from 'react';
 import { Crop, PercentCrop } from 'react-image-crop';
 import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 import { invoke } from '@tauri-apps/api/core';
 
-import { ImageDimensions, RenderSize, useImageRenderSize } from '../../hooks/useImageRenderSize';
+import { getFitRenderSize, ImageDimensions, RenderSize, useImageRenderSize } from '../../hooks/useImageRenderSize';
 import {
   Adjustments,
   AiPatch,
+  CropGeometry,
   MaskContainer,
   INITIAL_ADJUSTMENTS,
+  isSameCropGeometry,
   omitTonalAdjustments,
+  pickCropGeometry,
 } from '../../utils/adjustments';
 import { useShallow } from 'zustand/react/shallow';
 import { prepareAdjustmentsPayload } from '../../utils/backendPayload';
@@ -24,21 +36,31 @@ import {
   moveCropInsideBounds,
   zoomCrop,
   normalizeCropChange,
-  getCropViewLayout,
-  getCroppedDimensions,
 } from '../../utils/cropUtils';
 import EditorToolbar from './editor/EditorToolbar';
 import ImageCanvas, { ImageRegion, MaskOverlayImage } from './editor/ImageCanvas';
 import SpeedEditOverlay from './editor/overlays/SpeedEditOverlay';
+import WatermarkCanvasOverlay, { useWatermarkFitFrame } from './editor/overlays/WatermarkPlacer';
 import { Mask, SubMask } from '../../types/masks';
 import { CompareView } from '../../types/settings';
 import { Panel } from '../../types/ui';
 import { TransformState } from '../../types/editor';
 import { Invokes } from '../../types/invokes';
-import { cancelCanvasTool, useEditorStore, WgpuPhase } from '../../store/useEditorStore';
+import { cancelCanvasTool, croppedImageSize, useEditorStore, WgpuPhase } from '../../store/useEditorStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { useUIStore } from '../../store/useUIStore';
+import { usableActivePanel, useUIStore } from '../../store/useUIStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
+import {
+  displayContent,
+  shownContent,
+  useCutoutView,
+  useEditHistory,
+  useMaskFrameRevision,
+  useMaskFrameTime,
+  useProgramCanvas,
+  useVideoPlaying,
+} from '../../store/videoIntegration';
+import ViewerModePill from '../video/ViewerModePill';
 import { useAiMasking } from '../../hooks/useAiMasking';
 import { useEditorActions, withRotation } from '../../hooks/useEditorActions';
 import { clickZoomTarget, interpretWheel, movedBeyondClick } from '../../utils/canvasControls';
@@ -56,6 +78,8 @@ const parseRgb = (rgbStr: string): [number, number, number, number] => {
 const NEUTRAL_GREY_RGB: [number, number, number, number] = [128 / 255, 128 / 255, 128 / 255, 1.0];
 
 const NO_SPLIT = { splitOrigin: [0, 0], splitNormal: [0, 0], splitOffset: [0, 0] };
+
+const CHECKER_CELL = 8;
 
 const MASK_OVERLAY_MARGIN = 0.1;
 
@@ -169,6 +193,7 @@ interface WgpuRenderState {
   splitPosition: number;
   bgPrimary: [number, number, number, number];
   bgSecondary: [number, number, number, number];
+  checker: boolean;
 }
 
 interface EditorProps {
@@ -176,20 +201,24 @@ interface EditorProps {
   onContextMenu(event: any): void;
   onImageSelect?(path: string, event?: any): void;
   transformWrapperRef: any;
+  wgpuBackgroundRef: RefObject<HTMLDivElement | null>;
 }
 
-export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, transformWrapperRef }: EditorProps) {
+export default function Editor({
+  onBackToLibrary,
+  onContextMenu,
+  onImageSelect,
+  transformWrapperRef,
+  wgpuBackgroundRef,
+}: EditorProps) {
   const appSettings = useSettingsStore((s) => s.appSettings);
   const osPlatform = useSettingsStore((s) => s.osPlatform);
   const isFullScreen = useUIStore((s) => s.isFullScreen);
-  const activePanel = useUIStore((s) => s.activePanel);
+  const activePanel = useUIStore(usableActivePanel);
   const isInstantTransition = useUIStore((s) => s.isInstantTransition);
   const isLoading = useLibraryStore((s) => s.isViewLoading);
   const selectedImage = useEditorStore((s) => s.selectedImage);
   const adjustments = useEditorStore(useShallow((s) => omitTonalAdjustments(s.adjustments)));
-  const adjustmentsHistory = useEditorStore((s) => s.history);
-  const adjustmentsHistoryLabels = useEditorStore((s) => s.historyLabels);
-  const adjustmentsHistoryIndex = useEditorStore((s) => s.historyIndex);
   const finalPreviewUrl = useEditorStore((s) => s.finalPreviewUrl);
   const uncroppedAdjustedPreviewUrl = useEditorStore((s) => s.uncroppedAdjustedPreviewUrl);
   const showOriginal = useEditorStore((s) => s.showOriginal);
@@ -206,6 +235,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
   const isWbPickerActive = useEditorStore((s) => s.isWbPickerActive);
   const isRelightPickerActive = useEditorStore((s) => s.isRelightPickerActive);
   const isMixerPickerActive = useEditorStore((s) => s.mixerPickerProperty !== null);
+  const isKeyPickerActive = useEditorStore((s) => s.keyPickerMaskId !== null);
   const liveRotation = useEditorStore((s) => s.liveRotation);
   const brushSettings = useEditorStore((s) => s.brushSettings);
   const activeMaskContainerId = useEditorStore((s) => s.activeMaskContainerId);
@@ -217,16 +247,12 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
 
   const setEditor = useEditorStore((s) => s.setEditor);
   const toggleFullScreen = useUIStore((s) => s.toggleFullScreen);
-  const undo = useEditorStore((s) => s.undo);
-  const redo = useEditorStore((s) => s.redo);
-  const goToHistoryIndex = useEditorStore((s) => s.goToHistoryIndex);
-  const canUndo = adjustmentsHistoryIndex > 0;
-  const canRedo = adjustmentsHistoryIndex < adjustmentsHistory.length - 1;
+  const editHistory = useEditHistory();
 
   const isAndroid = osPlatform === 'android';
 
   const { handleGenerateAiMask, handleQuickErase, handleDirectPatch } = useAiMasking();
-  const { setAdjustments, toggleCompare, selectCompareMode } = useEditorActions();
+  const { setAdjustments, toggleCompare, selectCompareMode, handleZoomChange } = useEditorActions();
 
   const [crop, setCrop] = useState<Crop | null>(null);
   const prevCropParams = useRef<any>(null);
@@ -461,6 +487,19 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
   const isCropping = activePanel === Panel.Crop;
   const isMasking = activePanel === Panel.Masks;
   const isAiEditing = activePanel === Panel.Ai;
+  const isVideoPlaying = useVideoPlaying();
+  const activeMaskContainer = isMasking
+    ? adjustments.masks?.find((c: MaskContainer) => c.id === activeMaskContainerId)
+    : isAiEditing
+      ? adjustments.aiPatches?.find((p: AiPatch) => p.id === activeAiPatchContainerId)
+      : null;
+  const maskFrameTime = useMaskFrameTime(activeMaskContainer);
+  const maskFrameRevision = useMaskFrameRevision(activeMaskContainer);
+  const maskFrameRef = useRef<{ time: number; width: number; height: number } | null>(null);
+  maskFrameRef.current =
+    maskFrameTime === null || !selectedImage
+      ? null
+      : { time: maskFrameTime, width: selectedImage.width, height: selectedImage.height };
   const isSideBySide = compareView === 'sideBySide' && !isCropping;
 
   const getOriginalPaneShift = useCallback(
@@ -477,19 +516,18 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
     [getOriginalPaneShift],
   );
 
-  const croppedDimensions = useMemo<ImageDimensions | null>(() => {
-    if (!selectedImage?.width || !selectedImage?.height) {
-      return null;
-    }
-    return getCroppedDimensions(
-      selectedImage.width,
-      selectedImage.height,
-      adjustments.orientationSteps || 0,
-      adjustments.crop,
-    );
-  }, [selectedImage, adjustments.crop, adjustments.orientationSteps]);
+  const programCanvas = useProgramCanvas();
+  const cutoutView = useCutoutView();
+  const croppedDimensions = useMemo<ImageDimensions | null>(
+    () => croppedImageSize(selectedImage, adjustments.orientationSteps, adjustments.crop),
+    [selectedImage, adjustments.crop, adjustments.orientationSteps],
+  );
 
-  const imageRenderSize = useImageRenderSize(imageContainerRef, croppedDimensions);
+  const watermarkFitFrame = useWatermarkFitFrame(
+    programCanvas ? null : croppedDimensions,
+    isCropping || isMasking || isAiEditing,
+  );
+  const imageRenderSize = useImageRenderSize(imageContainerRef, programCanvas ?? croppedDimensions, watermarkFitFrame);
   const imageRenderSizeRef = useRef(imageRenderSize);
   imageRenderSizeRef.current = imageRenderSize;
 
@@ -779,49 +817,68 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
     [animateTransform, applyTransform, clampToBounds],
   );
 
-  const isCropViewShown = isCropping && !!uncroppedAdjustedPreviewUrl;
-  const wasCropViewShownRef = useRef(isCropViewShown);
+  const wasCroppingRef = useRef(isCropping);
+  const preCropViewRef = useRef<{
+    path: string;
+    geometry: CropGeometry;
+    x: number;
+    y: number;
+    zoom: number;
+  } | null>(null);
 
   useLayoutEffect(() => {
-    if (wasCropViewShownRef.current === isCropViewShown) return;
-    wasCropViewShownRef.current = isCropViewShown;
+    if (wasCroppingRef.current === isCropping) return;
+    wasCroppingRef.current = isCropping;
+
+    if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+    if (physicsFrameId.current) cancelAnimationFrame(physicsFrameId.current);
 
     const container = imageContainerRef.current;
-    const crop = getEffectiveCrop();
-    const irs = imageRenderSizeRef.current;
-    const { positionX, positionY, scale } = transformStateRef.current;
-    if (!container || !crop || !selectedImage || !irs.width || !crop.width || scale <= 1.01) return;
+    if (!container || !selectedImage?.width || !selectedImage.height) {
+      preCropViewRef.current = null;
+      applyTransform(0, 0, 1);
+      return;
+    }
 
-    const { width: W, height: H } = getOrientedDimensions(
-      selectedImage.width,
-      selectedImage.height,
-      adjustments.orientationSteps || 0,
-    );
-    const {
-      left: uncroppedLeft,
-      top: uncroppedTop,
-      scale: uncroppedScale,
-    } = getCropViewLayout(irs.width + 2 * irs.offsetX, irs.height + 2 * irs.offsetY, W, H);
-    const croppedScale = irs.width / crop.width;
-
+    const orientationSteps = adjustments.orientationSteps || 0;
+    const { width: W, height: H } = getOrientedDimensions(selectedImage.width, selectedImage.height, orientationSteps);
+    const crop =
+      adjustments.crop?.width && adjustments.crop.height ? adjustments.crop : { x: 0, y: 0, width: W, height: H };
+    const layout = getFitRenderSize(container.clientWidth, container.clientHeight, crop.width, crop.height);
     const centerX = container.clientWidth / 2;
     const centerY = container.clientHeight / 2;
-    const contentX = (centerX - positionX) / scale;
-    const contentY = (centerY - positionY) / scale;
 
-    const target = isCropViewShown
-      ? {
-          x: uncroppedLeft + (crop.x + (contentX - irs.offsetX) / croppedScale) * uncroppedScale,
-          y: uncroppedTop + (crop.y + (contentY - irs.offsetY) / croppedScale) * uncroppedScale,
-        }
-      : {
-          x: irs.offsetX + ((contentX - uncroppedLeft) / uncroppedScale - crop.x) * croppedScale,
-          y: irs.offsetY + ((contentY - uncroppedTop) / uncroppedScale - crop.y) * croppedScale,
-        };
+    if (isCropping) {
+      const { positionX, positionY, scale } = transformStateRef.current;
+      preCropViewRef.current =
+        scale > 1.01
+          ? {
+              path: selectedImage.path,
+              geometry: pickCropGeometry(adjustments),
+              x: crop.x + ((centerX - positionX) / scale - layout.offsetX) / layout.scale,
+              y: crop.y + ((centerY - positionY) / scale - layout.offsetY) / layout.scale,
+              zoom: scale * layout.scale,
+            }
+          : null;
+      applyTransform(0, 0, 1);
+      return;
+    }
 
-    const bounded = clampToBounds(centerX - target.x * scale, centerY - target.y * scale, scale);
+    const saved = preCropViewRef.current;
+    preCropViewRef.current = null;
+    if (!saved || saved.path !== selectedImage.path || !isSameCropGeometry(adjustments, saved.geometry)) {
+      applyTransform(0, 0, 1);
+      return;
+    }
+
+    const scale = Math.max(1, saved.zoom / layout.scale);
+    const bounded = clampToBounds(
+      centerX - (layout.offsetX + (saved.x - crop.x) * layout.scale) * scale,
+      centerY - (layout.offsetY + (saved.y - crop.y) * layout.scale) * scale,
+      scale,
+    );
     applyTransform(bounded.x, bounded.y, bounded.scale);
-  }, [isCropViewShown, getEffectiveCrop, selectedImage, adjustments.orientationSteps, applyTransform, clampToBounds]);
+  }, [isCropping, selectedImage, adjustments, applyTransform, clampToBounds]);
 
   useImperativeHandle(
     transformWrapperRef,
@@ -923,7 +980,8 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
         activeSubMask?.parameters?.isInitialDraw)) ||
     isWbPickerActive ||
     isRelightPickerActive ||
-    isMixerPickerActive;
+    isMixerPickerActive ||
+    isKeyPickerActive;
 
   useEffect(() => {
     const container = imageContainerRef.current;
@@ -1539,7 +1597,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
   const processOverlayQueue = useCallback(async () => {
     if (isGeneratingOverlayRef.current || !pendingOverlayRequestRef.current) return;
 
-    const { maskDef, jsAdjustments, isLive } = pendingOverlayRequestRef.current;
+    const { maskDef, jsAdjustments, isLive, sourceFrame } = pendingOverlayRequestRef.current;
     pendingOverlayRequestRef.current = null;
 
     const overlayView = getMaskOverlayView(isLive ? 0 : MASK_OVERLAY_MARGIN);
@@ -1580,6 +1638,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
         scale: overlayView.scale,
         width: overlayView.width,
         jsAdjustments: strippedAdjustments,
+        sourceFrame,
       });
       markSent();
 
@@ -1617,7 +1676,12 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
   const requestMaskOverlay = useCallback(
     (maskDef: any, currentAdjustments: any, isLive = false) => {
       lastOverlayRequestRef.current = maskDef;
-      pendingOverlayRequestRef.current = { maskDef, jsAdjustments: currentAdjustments, isLive };
+      pendingOverlayRequestRef.current = {
+        maskDef,
+        jsAdjustments: currentAdjustments,
+        isLive,
+        sourceFrame: maskFrameRef.current,
+      };
       processOverlayQueue();
     },
     [processOverlayQueue],
@@ -1673,9 +1737,10 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
 
   useLayoutEffect(syncSplitOverlay, [syncSplitOverlay, activeCompareView, splitPosition, imageRenderSize]);
 
+  const contentPath = selectedImage?.path ? displayContent(selectedImage.path, programCanvas !== null) : null;
   const wgpuStateRef = useRef<WgpuRenderState>({
     useWgpuRenderer: appSettings?.useWgpuRenderer,
-    path: selectedImage?.path ?? null,
+    path: contentPath,
     isReady: selectedImage?.isReady ?? false,
     wgpuPhase,
     isCropping,
@@ -1685,6 +1750,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
     splitPosition,
     bgPrimary: [24 / 255, 24 / 255, 24 / 255, 1.0],
     bgSecondary: [35 / 255, 35 / 255, 35 / 255, 1.0],
+    checker: cutoutView,
   });
   const syncWgpuRef = useRef<() => void>(() => {});
 
@@ -1696,7 +1762,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
 
     wgpuStateRef.current = {
       useWgpuRenderer: appSettings?.useWgpuRenderer,
-      path: selectedImage?.path ?? null,
+      path: contentPath,
       isReady: selectedImage?.isReady ?? false,
       wgpuPhase,
       isCropping,
@@ -1706,11 +1772,12 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
       splitPosition,
       bgPrimary: parseRgb(bgPrimaryStr),
       bgSecondary: isNeutralGrey ? NEUTRAL_GREY_RGB : parseRgb(bgSecondaryStr),
+      checker: cutoutView,
     };
   }, [
     appSettings?.useWgpuRenderer,
     appSettings?.editorNeutralGreyBg,
-    selectedImage?.path,
+    contentPath,
     selectedImage?.isReady,
     wgpuPhase,
     isCropping,
@@ -1720,6 +1787,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
     splitPosition,
     appSettings?.theme,
     finalPreviewUrl,
+    cutoutView,
   ]);
 
   useEffect(() => {
@@ -1727,7 +1795,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
   }, [
     appSettings?.useWgpuRenderer,
     appSettings?.editorNeutralGreyBg,
-    selectedImage?.path,
+    contentPath,
     selectedImage?.isReady,
     wgpuPhase,
     isCropping,
@@ -1738,6 +1806,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
     appSettings?.theme,
     finalPreviewUrl,
     imageRenderSize,
+    cutoutView,
   ]);
 
   useEffect(() => {
@@ -1781,6 +1850,14 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
         currentRect.height < 10 ||
         state.useWgpuRenderer === false ||
         state.wgpuPhase === 'hidden';
+      const background = wgpuBackgroundRef.current;
+      if (!shouldHide && background) {
+        const { left, top, right, bottom } = viewportRect;
+        const viewportClip = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${left}px ${top}px, ${right}px ${top}px, ${right}px ${bottom}px, ${left}px ${bottom}px, ${left}px ${top}px)`;
+        if (background.style.getPropertyValue('--editor-viewport-clip') !== viewportClip) {
+          background.style.setProperty('--editor-viewport-clip', viewportClip);
+        }
+      }
       const isLayoutPending = !state.isReady || irs.width === 0 || irs.height === 0;
 
       if (shouldHide || isLayoutPending) {
@@ -1873,7 +1950,8 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
               : NO_SPLIT;
 
       const isArming = state.wgpuPhase === 'arming';
-      const currentTransform = `${state.path},${isArming},${windowWidth},${windowHeight},${screenX},${screenY},${screenW},${screenH},${clipX},${clipY},${clipW},${clipH},${state.bgPrimary?.join(',')},${state.bgSecondary?.join(',')},${split.splitOrigin},${split.splitNormal},${split.splitOffset}`;
+      const checker = state.checker ? CHECKER_CELL * dpr : 0;
+      const currentTransform = `${state.path},${isArming},${windowWidth},${windowHeight},${screenX},${screenY},${screenW},${screenH},${clipX},${clipY},${clipW},${clipH},${state.bgPrimary?.join(',')},${state.bgSecondary?.join(',')},${split.splitOrigin},${split.splitNormal},${split.splitOffset},${checker}`;
 
       if (lastWgpuTransformRef.current !== currentTransform && !isInvoking) {
         lastWgpuTransformRef.current = currentTransform;
@@ -1898,6 +1976,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
             bgPrimary: state.bgPrimary || [0, 0, 0, 1],
             bgSecondary: state.bgSecondary || [0, 0, 0, 1],
             pixelated: isZoomedIn,
+            checker,
             ...split,
             path: sentPath,
             awaitPresent: isArming,
@@ -1913,7 +1992,9 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
               useEditorStore
                 .getState()
                 .setEditor((s) =>
-                  s.wgpuPhase === 'arming' && s.selectedImage?.path === sentPath ? { wgpuPhase: 'live' } : {},
+                  s.wgpuPhase === 'arming' && shownContent(s.selectedImage?.path) === sentPath
+                    ? { wgpuPhase: 'live' }
+                    : {},
                 );
             });
           })
@@ -1944,7 +2025,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
       resizeObserver.disconnect();
       window.removeEventListener('resize', scheduleSync);
     };
-  }, [getVisibleImageRect]);
+  }, [getVisibleImageRect, wgpuBackgroundRef]);
 
   const overlayTriggerHash = useMemo(() => {
     let activeMaskDef = null;
@@ -2012,6 +2093,9 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
       subMasks,
       geometry,
       renderSize: { w: imageRenderSize.width, h: imageRenderSize.height },
+      track: 'track' in activeMaskDef ? activeMaskDef.track : null,
+      frameTime: maskFrameTime,
+      frameRevision: maskFrameRevision,
     });
   }, [
     activePanel,
@@ -2020,6 +2104,8 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
     adjustments,
     imageRenderSize.width,
     imageRenderSize.height,
+    maskFrameTime,
+    maskFrameRevision,
   ]);
 
   useEffect(() => {
@@ -2044,7 +2130,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
       }
     }
 
-    requestMaskOverlay(maskDefForOverlay, useEditorStore.getState().adjustments);
+    requestMaskOverlay(isVideoPlaying ? null : maskDefForOverlay, useEditorStore.getState().adjustments);
   }, [
     overlayTriggerHash,
     requestMaskOverlay,
@@ -2052,6 +2138,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
     activeMaskContainerId,
     activeAiPatchContainerId,
     imageRenderSize,
+    isVideoPlaying,
   ]);
 
   useEffect(() => {
@@ -2237,6 +2324,7 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
   useEffect(() => {
     if (!isCropping || !selectedImage?.width) {
       setCrop(null);
+      lastValidCropRef.current = null;
       return;
     }
 
@@ -2559,7 +2647,9 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
   );
 
   const handleCropComplete = useCallback(
-    (_: any, pc: PercentCrop) => {
+    (_: any, completedCrop: PercentCrop) => {
+      // ReactCrop reports the crop from its last render, which can lag behind the last validated drag update.
+      const pc = lastValidCropRef.current ?? completedCrop;
       if (!pc.width || !pc.height || !selectedImage?.width) {
         return;
       }
@@ -2575,10 +2665,10 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
 
       const newPixelCrop: Crop = {
         unit: 'px',
-        x: Math.ceil((pc.x / 100) * baseW),
-        y: Math.ceil((pc.y / 100) * baseH),
-        width: Math.floor((pc.width / 100) * baseW),
-        height: Math.floor((pc.height / 100) * baseH),
+        x: Math.ceil((pc.x / 100) * baseW - 1e-6),
+        y: Math.ceil((pc.y / 100) * baseH - 1e-6),
+        width: Math.floor((pc.width / 100) * baseW + 1e-6),
+        height: Math.floor((pc.height / 100) * baseH + 1e-6),
       };
 
       setAdjustments((prev: Adjustments) => {
@@ -2681,25 +2771,23 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
         )}
       >
         <EditorToolbar
-          canRedo={canRedo}
-          canUndo={canUndo}
+          canRedo={editHistory.canRedo}
+          canUndo={editHistory.canUndo}
           isAndroid={isAndroid}
           isLoading={isLoading}
           onBackToLibrary={onBackToLibrary}
           onImageSelect={onImageSelect}
-          onRedo={redo}
+          onRedo={editHistory.redo}
           onToggleFullScreen={toggleFullScreen}
           onToggleCompare={toggleCompare}
           onSelectCompareMode={selectCompareMode}
-          onUndo={undo}
+          onUndo={editHistory.undo}
           selectedImage={selectedImage}
           isComparing={showOriginal || compareView !== 'off'}
           compareMode={appSettings?.compareMode ?? 'toggle'}
           showDateView={showExifDateView}
           onToggleDateView={() => setShowExifDateView((prev) => !prev)}
-          adjustmentsHistoryLabels={adjustmentsHistoryLabels}
-          adjustmentsHistoryIndex={adjustmentsHistoryIndex}
-          goToAdjustmentsHistoryIndex={goToHistoryIndex}
+          onZoomChange={handleZoomChange}
         />
       </div>
 
@@ -2821,7 +2909,14 @@ export default function Editor({ onBackToLibrary, onContextMenu, onImageSelect, 
           )}
           {straightenOverlay}
         </div>
+        <WatermarkCanvasOverlay
+          imageRenderSize={imageRenderSize}
+          subscribeViewTransform={subscribeViewTransform}
+          containerRef={imageContainerRef}
+          hidden={isCropping || isMasking || isAiEditing || showOriginal || activeCompareView !== 'off'}
+        />
         <SpeedEditOverlay />
+        <ViewerModePill />
       </div>
     </div>
   );

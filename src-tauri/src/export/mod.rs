@@ -29,7 +29,7 @@ use crate::app::settings::load_settings;
 use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
 use crate::decode::formats::is_raw_file;
-use crate::decode::image_loader::prepare_base_image_cow;
+use crate::decode::image_loader::prepare_base_image;
 use crate::export::encode::{save_image_with_metadata, set_timestamps_from_exif};
 use crate::export::geometry::apply_export_geometry_and_watermark;
 use crate::export::masks::export_masks_for_image;
@@ -71,16 +71,11 @@ fn process_image_for_export_pipeline(
     is_raw: bool,
     debug_tag: &str,
     renders: &[(RenderOptions, RenderOutputPrecision)],
+    image_id: u64,
 ) -> Result<Vec<DynamicImage>, String> {
     let (fitted, fit_scale) = fit_to_gpu(context, base_image);
     let scale = fit_scale * base_scale;
-    let source = RenderSource::edited(
-        &fitted,
-        source_id("export", path, js_adjustments),
-        path,
-        js_adjustments,
-    )
-    .scaled(scale);
+    let source = RenderSource::edited(&fitted, image_id, path, js_adjustments).scaled(scale);
     let crop_offset = source.crop_offset();
     let (img_w, img_h) = source.size();
 
@@ -192,6 +187,7 @@ fn process_image_for_export(
             is_raw,
             "process_image_for_export",
             &renders,
+            source_id("export", path, js_adjustments),
         )?
     } else {
         let mut rendered = Vec::with_capacity(renders.len());
@@ -209,6 +205,7 @@ fn process_image_for_export(
                 is_raw,
                 "process_image_for_export",
                 std::slice::from_ref(render),
+                source_id("export", path, js_adjustments),
             )?);
         }
         rendered
@@ -558,63 +555,79 @@ pub(crate) async fn export_images_impl(
                     return skip();
                 }
 
+                let is_raw = is_raw_file(&source_path_str);
+                let load_adjustments = || -> Result<_, String> {
+                    let sidecar = crate::metadata::sidecar::load_sidecar(&sidecar_path);
+                    let mut js_adjustments = match &adjustments_mode {
+                        ExportAdjustmentsMode::UseSidecars {
+                            active_adjustments, ..
+                        } => match active_adjustments.as_ref().filter(|_| is_current_edit) {
+                            Some(adj) => adj.clone(),
+                            None => develop_defaults::resolve(&sidecar.adjustments, &source_path)
+                                .into_owned(),
+                        },
+                        ExportAdjustmentsMode::GlobalOverride(adj) => {
+                            let mut adj = adj.clone();
+                            crate::ai::jobs::resolve_detached(
+                                &app_handle_clone,
+                                &image_path_str,
+                                &mut adj,
+                            )
+                            .map_err(|e| {
+                                format!("Failed to generate AI results for export: {}", e)
+                            })?;
+                            adj
+                        }
+                    };
+                    hydrate_adjustments(&state, &mut js_adjustments);
+                    let fingerprint =
+                        (on_conflict == ConflictAction::OverwriteIfChanged).then(|| {
+                            export_records.fingerprint(
+                                &source_path,
+                                &js_adjustments,
+                                &output_format,
+                                &export_settings,
+                                &settings,
+                                is_raw,
+                            )
+                        });
+                    Ok((sidecar, js_adjustments, fingerprint))
+                };
+
+                let is_unchanged = |fingerprint: &Option<String>| {
+                    outputs_exist
+                        && fingerprint.as_ref().is_some_and(|fingerprint| {
+                            export_records.is_current(&output_path, fingerprint)
+                        })
+                };
+
+                let mut loaded = None;
+                if outputs_exist && on_conflict == ConflictAction::OverwriteIfChanged {
+                    let prepared = load_adjustments()?;
+                    if is_unchanged(&prepared.2) {
+                        return skip();
+                    }
+                    loaded = Some(prepared);
+                }
+
                 if !is_current_edit
                     && matches!(adjustments_mode, ExportAdjustmentsMode::UseSidecars { .. })
                 {
                     crate::ai::jobs::ensure_ready(&app_handle_clone, &image_path_str)
                         .map_err(|e| format!("Failed to generate AI results for export: {}", e))?;
+                    loaded = None;
                 }
 
-                let sidecar = crate::metadata::sidecar::load_sidecar(&sidecar_path);
-                let export_xmp =
-                    crate::metadata::export_metadata::ExportXmp::from_metadata(&sidecar);
-
-                let mut js_adjustments = match &adjustments_mode {
-                    ExportAdjustmentsMode::UseSidecars {
-                        active_adjustments, ..
-                    } => {
-                        if is_current_edit {
-                            if let Some(adj) = active_adjustments {
-                                adj.clone()
-                            } else {
-                                develop_defaults::resolve(&sidecar.adjustments, &source_path)
-                                    .into_owned()
-                            }
-                        } else {
-                            develop_defaults::resolve(&sidecar.adjustments, &source_path)
-                                .into_owned()
-                        }
-                    }
-                    ExportAdjustmentsMode::GlobalOverride(adj) => {
-                        let mut adj = adj.clone();
-                        crate::ai::jobs::resolve_detached(
-                            &app_handle_clone,
-                            &image_path_str,
-                            &mut adj,
-                        )
-                        .map_err(|e| format!("Failed to generate AI results for export: {}", e))?;
-                        adj
-                    }
+                let (sidecar, js_adjustments, fingerprint) = match loaded {
+                    Some(prepared) => prepared,
+                    None => load_adjustments()?,
                 };
-
-                hydrate_adjustments(&state, &mut js_adjustments);
-                let is_raw = is_raw_file(&source_path_str);
-                let fingerprint = (on_conflict == ConflictAction::OverwriteIfChanged).then(|| {
-                    export_records.fingerprint(
-                        &source_path,
-                        &js_adjustments,
-                        &output_format,
-                        &export_settings,
-                        &settings,
-                        is_raw,
-                    )
-                });
-                if outputs_exist
-                    && let Some(fingerprint) = &fingerprint
-                    && export_records.is_current(&output_path, fingerprint)
-                {
+                if is_unchanged(&fingerprint) {
                     return skip();
                 }
+
+                let export_xmp =
+                    crate::metadata::export_metadata::ExportXmp::from_metadata(&sidecar);
 
                 let result: Result<(), String> = (|| {
                     if extension == "cube" {
@@ -705,7 +718,7 @@ pub(crate) async fn export_images_impl(
                         cached_patched_image(&state, &loaded_image.image, &js_adjustments)
                     });
                     let prepare_base = |adjustments: &Value| -> Result<Arc<DynamicImage>, String> {
-                        match prepare_base_image_cow(&source_image, source_image_path, adjustments)
+                        match prepare_base_image(&source_image, source_image_path, adjustments)
                             .map_err(|e| format!("Failed to composite AI patches: {}", e))?
                         {
                             Cow::Owned(prepared) => Ok(Arc::new(prepared)),

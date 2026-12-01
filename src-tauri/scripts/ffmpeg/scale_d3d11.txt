@@ -1,0 +1,64 @@
+Why scale_d3d11.patch exists
+============================
+
+RapidRAW shrinks decoded video frames on the GPU before it downloads them. The stabilizer analysis and the
+preview decode both do this. That saves copying full-resolution frames to the CPU, about 3x faster for 4K. NVIDIA
+uses scale_cuda, Linux uses scale_vaapi and macOS uses scale_vt. On Windows with AMD or Intel GPUs the decoder is
+d3d11va, and the only FFmpeg filter that scales those frames on the GPU is scale_d3d11 (added in FFmpeg 8.0).
+
+The filter as shipped in FFmpeg n9.0.2 (and on master as of 2026-11-28) isn't usable for this. build-archives.sh
+applies scale_d3d11.patch right after it checks out the pinned FFmpeg commit, so the Windows bundles carry these
+four changes to libavfilter/vf_scale_d3d11.c:
+
+1. Scale only the picture, not the decoder padding
+   The filter never sets a source rectangle, so the D3D11 video processor scales the whole decoder texture.
+   FFmpeg pads d3d11va surfaces: to 16 rows for H.264 (1080p decodes into 1088 rows) and to 128 rows for
+   HEVC and AV1 (1080p into 1152, 2880 into 2944). Every frame came out squashed vertically by up to 7%, with
+   garbage padding rows at the bottom. The patch calls VideoProcessorSetStreamSourceRect with the frame's
+   real width and height.
+
+2. One output texture per frame
+   The filter asks for an initial pool of 10 frames. That makes FFmpeg's d3d11va frames context allocate a
+   single texture array with the render target bind flag. NVIDIA drivers refuse to create an NV12 render
+   target array ("Could not create the texture (80070057)"), so the filter couldn't even start there. Where
+   a driver does accept it, the filter still treats every frame as its own texture: it builds a TEXTURE2D
+   output view and sets data[1] to 0. So all output frames would land in slice 0 and overwrite each other.
+   The patch leaves the pool size at 0, which makes FFmpeg allocate one texture per frame, as the rest of the
+   filter expects.
+
+3. Only the render target bind flag
+   The output textures were created with D3D11_BIND_RENDER_TARGET | D3D11_BIND_VIDEO_ENCODER. The encoder
+   flag is only useful when the frames go straight into a hardware encoder, and it narrows which drivers can
+   create the texture. Scaling and downloading only needs the render target flag.
+
+4. Explicit pass-through color space
+   The filter sets no color spaces on the video processor. The patch sets the same full-range color space on
+   input and output, so the processor only scales and never converts levels, whatever a driver's defaults
+   are. With the defaults on NVIDIA the values already passed through, so this is a safeguard and doesn't
+   change the output there.
+
+How it was checked
+------------------
+On an NVIDIA RTX 4070, with a test build forced to decode through d3d11va instead of CUDA, the GPU-scaled frames
+were compared against the CPU path on 1080p H.264, 1080p HEVC and a 3840x2880 10-bit HEVC clip.
+- Analysis frames matched within 0.13/255 (1080p) and 1/255 (4K), with no vertical scale or shift and no
+  padding rows.
+- Preview renders matched within 0.9/255, the same as the CUDA path.
+- Decoding the 4K 10-bit clip was about 1.8x faster than the CPU path.
+Real AMD and Intel hardware hasn't been tested yet.
+
+If the filter fails anyway, for example with an older bundle that doesn't have it or a driver that rejects the
+texture, building the filter chain fails. RapidRAW then logs "Scaling video on the CPU instead of the GPU" and
+decodes on the CPU as before.
+
+When the patch can go
+---------------------
+Check upstream libavfilter/vf_scale_d3d11.c when moving to a newer FFmpeg. If it sets a source rectangle, no
+longer asks for a texture array as render target, and creates its output textures without the encoder bind
+flag, drop the patch and its git apply line in fetch_ffmpeg. If the patch stops applying, git apply fails and
+the build stops, so it can't silently get lost.
+
+License
+-------
+FFmpeg is LGPL 2.1. The patched source is the pinned FFmpeg commit plus this patch, both kept in this
+repository, and the LICENSE.txt in each Windows bundle mentions the patch.

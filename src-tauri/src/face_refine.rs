@@ -11,7 +11,7 @@ use tauri::Manager;
 
 use crate::ai::models::get_or_init_face_models;
 use crate::app::state::AppState;
-use crate::decode::image_loader::prepare_base_image_cow;
+use crate::decode::image_loader::prepare_base_image;
 use crate::face_parsing::{
     FaceModels, FaceRegion, ParsedFace, analyze_faces, keep_bright_neutral, render_region,
 };
@@ -480,7 +480,7 @@ async fn face_crops(
         .ok_or("No original image loaded")?;
     let is_raw =
         crate::adjustments::negative_conversion::effective_is_raw(loaded_image.is_raw, &stripped);
-    let composited = prepare_base_image_cow(&loaded_image.image, &loaded_image.path, &stripped)
+    let composited = prepare_base_image(&loaded_image.image, &loaded_image.path, &stripped)
         .map_err(|e| format!("Failed to prepare source image: {}", e))?;
     let crops = detect_face_crops(&composited, is_raw, &models)?;
     drop(composited);
@@ -854,7 +854,7 @@ pub fn patches_from_template(
         map.remove(TEMPLATE_KEY);
     }
     let is_raw = crate::adjustments::negative_conversion::effective_is_raw(is_raw_file, &stripped);
-    let composited = prepare_base_image_cow(base, path, &stripped)
+    let composited = prepare_base_image(base, path, &stripped)
         .map_err(|e| format!("Failed to prepare source image: {}", e))?;
 
     detect_face_crops(&composited, is_raw, &models)?
