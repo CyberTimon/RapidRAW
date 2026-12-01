@@ -2038,7 +2038,7 @@
       "notAssigned": "No assignat",
       "optimization": "Optimització del dispositiu d'entrada",
       "optimizationDesc": "Adapta el desplaçament i el zoom del llenç a un ratolí o un ratolí tàctil.",
-      "pressKey": "Premeu una tecla... (Esc per esborrar)",
+      "pressKey": "Premeu una tecla... (Esc per cancel·lar)",
       "resetDefaults": "Restablir-ho tot als valors per defecte",
       "speed": "Velocitat",
       "speedEdit": {

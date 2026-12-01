@@ -1968,7 +1968,7 @@
       "notAssigned": "Not assigned",
       "optimization": "Input Device Optimization",
       "optimizationDesc": "Tunes canvas panning and zooming for a mouse or a touchpad.",
-      "pressKey": "Press a key... (Esc to clear)",
+      "pressKey": "Press a key... (Esc to cancel)",
       "resetDefaults": "Reset All to Defaults",
       "speed": "Speed",
       "speedEdit": {
