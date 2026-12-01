@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useUIStore } from '../store/useUIStore';
+import { closeTopModal } from '../store/useUIStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 
 export function useAndroidBackHandler() {
@@ -8,82 +8,11 @@ export function useAndroidBackHandler() {
     if (osPlatform !== 'android') return;
 
     (window as any).__handleAndroidBack = () => {
-      const ui = useUIStore.getState();
+      if (closeTopModal()) return;
 
-      if (ui.confirmModalState.isOpen) {
-        ui.setUI((state: any) => ({ confirmModalState: { ...state.confirmModalState, isOpen: false } }));
-        return;
-      }
-      if (ui.isCreateFolderModalOpen) {
-        ui.setUI({ isCreateFolderModalOpen: false });
-        return;
-      }
-      if (ui.isRenameFolderModalOpen) {
-        ui.setUI({ isRenameFolderModalOpen: false });
-        return;
-      }
-      if (ui.isRenameFileModalOpen) {
-        ui.setUI({ isRenameFileModalOpen: false });
-        return;
-      }
-      if (ui.isImportModalOpen) {
-        ui.setUI({ isImportModalOpen: false });
-        return;
-      }
-      if (ui.isCopyPasteSettingsModalOpen) {
-        ui.setUI({ isCopyPasteSettingsModalOpen: false });
-        return;
-      }
-      if (ui.isCreateAlbumModalOpen) {
-        ui.setUI({ isCreateAlbumModalOpen: false });
-        return;
-      }
-      if (ui.isCreateAlbumGroupModalOpen) {
-        ui.setUI({ isCreateAlbumGroupModalOpen: false });
-        return;
-      }
-      if (ui.isRenameAlbumModalOpen) {
-        ui.setUI({ isRenameAlbumModalOpen: false });
-        return;
-      }
-      if (ui.panoramaModalState.isOpen) {
-        ui.setUI({
-          panoramaModalState: {
-            isOpen: false,
-            isProcessing: false,
-            progressMessage: '',
-            finalImageBase64: null,
-            error: null,
-            stitchingSourcePaths: [],
-          },
-        });
-        return;
-      }
-      if (ui.hdrModalState.isOpen) {
-        ui.setUI({
-          hdrModalState: {
-            isOpen: false,
-            isProcessing: false,
-            progressMessage: '',
-            finalImageBase64: null,
-            error: null,
-            stitchingSourcePaths: [],
-          },
-        });
-        return;
-      }
-      if (ui.cullingModalState.isOpen) {
-        ui.setUI({
-          cullingModalState: { isOpen: false, progress: null, suggestions: null, error: null, pathsToCull: [] },
-        });
-        return;
-      }
-      if (ui.collageModalState.isOpen) {
-        ui.setUI({ collageModalState: { isOpen: false, sourceImages: [] } });
-        return;
-      }
-
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }),
+      );
     };
 
     return () => {

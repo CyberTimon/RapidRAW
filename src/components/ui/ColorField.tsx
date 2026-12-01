@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import Text from './Text';
 import { TextVariants } from '../../types/typography';
 
@@ -36,36 +36,41 @@ export function useParsedTextField<T>(
 }
 
 interface ColorFieldProps {
-  color: string;
-  disabled: boolean;
-  field: ParsedTextField<string>;
-  label: string;
-  onColorChange: (color: string) => void;
+  label?: string;
+  value: string;
+  onChange(color: string): void;
+  disabled?: boolean;
+  action?: ReactNode;
+  className?: string;
 }
 
-export default function ColorField({ color, disabled, field, label, onColorChange }: ColorFieldProps) {
+export default function ColorField({ label, value, onChange, disabled = false, action, className }: ColorFieldProps) {
+  const field = useParsedTextField(value, onChange, normalizeHexColor);
   return (
-    <div>
-      <Text variant={TextVariants.label} className="mb-2 block">
-        {label}
-      </Text>
-      <div className="flex items-center gap-2 bg-surface p-2 rounded-md">
+    <div className={className}>
+      {label && (
+        <Text variant={TextVariants.label} className="mb-2 block">
+          {label}
+        </Text>
+      )}
+      <div className="flex items-center gap-2 bg-bg-primary p-2 rounded-md">
         <input
           aria-label={label}
           className="w-8 h-8 p-0 border-none rounded-sm cursor-pointer bg-transparent"
           disabled={disabled}
-          onChange={(e) => onColorChange(e.target.value)}
+          onChange={(e) => onChange(e.target.value)}
           type="color"
-          value={color}
+          value={value}
         />
         <input
-          className="w-full bg-bg-primary text-center rounded-md p-1 border border-surface focus:border-accent focus:ring-accent"
+          className="w-full bg-surface text-center rounded-md p-1 border border-surface focus:border-accent focus:ring-accent"
           disabled={disabled}
           onBlur={field.resetText}
           onChange={(e) => field.handleChange(e.target.value)}
           type="text"
           value={field.text}
         />
+        {action}
       </div>
     </div>
   );

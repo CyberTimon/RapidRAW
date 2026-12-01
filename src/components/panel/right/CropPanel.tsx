@@ -4,17 +4,13 @@ import {
   FlipHorizontal,
   FlipVertical,
   Grid3x3,
-  RectangleHorizontal,
-  RectangleVertical,
   RotateCcw,
   RotateCw,
   Ruler,
   Scan,
-  X,
   ChevronDown,
   ChevronRight,
   Cuboid,
-  Search,
   Check,
   Loader,
   SquareDashed,
@@ -24,46 +20,43 @@ import {
   Trash2,
   Info,
   Ban,
-  Save,
   ScanLine,
 } from 'lucide-react';
 import { useTranslation, Trans } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
-import { Adjustments, INITIAL_ADJUSTMENTS } from '../../../utils/adjustments';
+import { Adjustments } from '../../../utils/adjustments';
+import { getDefaultAdjustments, getOpenImageDefaults } from '../../../utils/developDefaults';
 import clsx from 'clsx';
-import { CustomAspectRatio, Orientation } from '../../ui/AppProperties';
 import { motion, AnimatePresence } from 'framer-motion';
 import Text from '../../ui/Text';
+import AspectRatioPicker from '../../ui/AspectRatioPicker';
+import PanelHeader from '../../ui/PanelHeader';
 import Slider from '../../ui/Slider';
 import Switch from '../../ui/Switch';
 import Dropdown from '../../ui/Dropdown';
-import Button from '../../ui/Button';
-import { TEXT_COLOR_KEYS, TextColors, TextVariants, TextWeights } from '../../../types/typography';
+import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useEditorStore } from '../../../store/useEditorStore';
 import { useEditorActions } from '../../../hooks/useEditorActions';
+import { useShortcuts } from '../../../hooks/useShortcuts';
 import {
   calculateAreaPreservingCrop,
   calculateCenteredCrop,
   getOrientedDimensions,
-  ORIGINAL_RATIO,
+  MAX_FINE_ROTATION,
   resolveAspectRatio,
 } from '../../../utils/cropUtils';
 import { Crop } from 'react-image-crop';
 import { useShallow } from 'zustand/react/shallow';
 import { useUIStore } from '../../../store/useUIStore';
 import { useContextMenu } from '../../../context/ContextMenuContext';
-import { useSettingsStore } from '../../../store/useSettingsStore';
+import { OverlayMode } from '../../../types/editor';
 
-const BASE_RATIO = 1.618;
-const RATIO_TOLERANCE = 0.01;
-
-export type OverlayMode =
-  'none' | 'thirds' | 'goldenTriangle' | 'goldenSpiral' | 'phiGrid' | 'armature' | 'diagonal' | 'center';
-
-interface CropPreset {
-  name: string;
-  value: number | null;
-  tooltip: string;
+interface LensCorrectionInfo {
+  maker: string;
+  model: string;
+  distortion: boolean;
+  tca: boolean;
+  vignetting: boolean;
 }
 
 interface OverlayOption {
@@ -72,55 +65,26 @@ interface OverlayOption {
   tooltip: string;
 }
 
-const parseExifNumber = (val: any): number => {
-  if (val === undefined || val === null) return 0;
-  const parsed = parseFloat(val);
-  return isNaN(parsed) ? 0 : parsed;
-};
-
-const greatestCommonDivisor = (a: number, b: number): number => (b === 0 ? a : greatestCommonDivisor(b, a % b));
-
-const formatRatioLabel = (width: number, height: number): string => {
-  if (Number.isInteger(width) && Number.isInteger(height)) {
-    const divisor = greatestCommonDivisor(width, height);
-    const reducedWidth = width / divisor;
-    const reducedHeight = height / divisor;
-    if (reducedWidth <= 99 && reducedHeight <= 99) {
-      return `${reducedWidth}:${reducedHeight}`;
-    }
-  }
-  return `${Number((width / height).toFixed(2))}:1`;
-};
-
 export default function CropPanel() {
   const { t } = useTranslation();
   const { showContextMenu } = useContextMenu();
-  const { appSettings, handleSettingsChange } = useSettingsStore(
-    useShallow((state) => ({
-      appSettings: state.appSettings,
-      handleSettingsChange: state.handleSettingsChange,
-    })),
-  );
   const selectedImage = useEditorStore((s) => s.selectedImage);
   const adjustments = useEditorStore((s) => s.adjustments);
   const isStraightenActive = useEditorStore((s) => s.isStraightenActive);
   const isAutoStraightening = useEditorStore((s) => s.isAutoStraightening);
   const isGuidedPerspectiveActive = useEditorStore((s) => s.isGuidedPerspectiveActive);
   const activeOverlay = useEditorStore((s) => s.overlayMode);
+  const liveRotation = useEditorStore((s) => s.liveRotation);
   const setEditor = useEditorStore((s) => s.setEditor);
   const { setAdjustments, handleRotate, handleAutoStraighten } = useEditorActions();
+  const shortcut = useShortcuts();
 
-  const [customW, setCustomW] = useState('');
-  const [customH, setCustomH] = useState('');
   const [isRotationActive, setIsRotationActive] = useState(false);
-  const [preferPortrait, setPreferPortrait] = useState(false);
-  const [isEditingCustom, setIsEditingCustom] = useState(false);
-  const [isCustomMode, setIsCustomMode] = useState(false);
+  const [resetCount, setResetCount] = useState(0);
   const [makers, setMakers] = useState<string[]>([]);
   const [lenses, setLenses] = useState<string[]>([]);
   const [myLenses, setMyLenses] = useState<any[]>([]);
-  const [detectionStatus, setDetectionStatus] = useState<'idle' | 'detecting' | 'not_found' | 'success'>('idle');
-  const [localRotation, setLocalRotation] = useState<number | null>(null);
+  const [lensInfo, setLensInfo] = useState<LensCorrectionInfo | null | undefined>(undefined);
   const localRotationRef = useRef<number | null>(null);
 
   const lensMode = adjustments.lensCorrectionMode || 'manual';
@@ -146,43 +110,6 @@ export default function CropPanel() {
       },
     }));
   };
-
-  const PRESETS = useMemo<Array<CropPreset>>(
-    () => [
-      { name: t('editor.crop.presets.free.name'), value: null, tooltip: t('editor.crop.presets.free.desc') },
-      {
-        name: t('editor.crop.presets.original.name'),
-        value: ORIGINAL_RATIO,
-        tooltip: t('editor.crop.presets.original.desc'),
-      },
-      { name: t('editor.crop.presets.sq.name'), value: 1, tooltip: t('editor.crop.presets.sq.desc') },
-      { name: t('editor.crop.presets.r54.name'), value: 5 / 4, tooltip: t('editor.crop.presets.r54.desc') },
-      { name: t('editor.crop.presets.r43.name'), value: 4 / 3, tooltip: t('editor.crop.presets.r43.desc') },
-      { name: t('editor.crop.presets.r32.name'), value: 3 / 2, tooltip: t('editor.crop.presets.r32.desc') },
-      { name: t('editor.crop.presets.r169.name'), value: 16 / 9, tooltip: t('editor.crop.presets.r169.desc') },
-      { name: t('editor.crop.presets.r219.name'), value: 21 / 9, tooltip: t('editor.crop.presets.r219.desc') },
-      { name: t('editor.crop.presets.r6524.name'), value: 65 / 24, tooltip: t('editor.crop.presets.r6524.desc') },
-    ],
-    [t],
-  );
-
-  const savedAspectRatios = useMemo<Array<CustomAspectRatio>>(
-    () =>
-      (appSettings?.customAspectRatios ?? []).filter((ratio: CustomAspectRatio) => ratio.width > 0 && ratio.height > 0),
-    [appSettings?.customAspectRatios],
-  );
-
-  const SAVED_PRESETS = useMemo<Array<CropPreset>>(
-    () =>
-      savedAspectRatios.map((ratio: CustomAspectRatio) => ({
-        name: formatRatioLabel(ratio.width, ratio.height),
-        value: ratio.width / ratio.height,
-        tooltip: t('editor.crop.custom.savedTooltip', { ratio: `${ratio.width}:${ratio.height}` }),
-      })),
-    [savedAspectRatios, t],
-  );
-
-  const ALL_PRESETS = useMemo<Array<CropPreset>>(() => [...PRESETS, ...SAVED_PRESETS], [PRESETS, SAVED_PRESETS]);
 
   const OVERLAYS = useMemo<Array<OverlayOption>>(
     () => [
@@ -216,7 +143,6 @@ export default function CropPanel() {
 
   const updateLocalRotation = useCallback(
     (val: number | null) => {
-      setLocalRotation(val);
       localRotationRef.current = val;
       setEditor({ liveRotation: val });
     },
@@ -234,11 +160,7 @@ export default function CropPanel() {
     [setEditor],
   );
 
-  const lastSyncedRatio = useRef<number | null>(null);
-
   const { rotation = 0, flipHorizontal = false, flipVertical = false, orientationSteps = 0 } = adjustments;
-  const aspectRatio = resolveAspectRatio(adjustments.aspectRatio, selectedImage, orientationSteps);
-  const originalRatio = resolveAspectRatio(ORIGINAL_RATIO, selectedImage, orientationSteps);
   const originalDimensions =
     selectedImage?.width && selectedImage?.height
       ? getOrientedDimensions(selectedImage.width, selectedImage.height, orientationSteps)
@@ -263,6 +185,23 @@ export default function CropPanel() {
       setLenses([]);
     }
   }, [adjustments.lensMaker]);
+
+  useEffect(() => {
+    if (!selectedImage?.path) {
+      setLensInfo(null);
+      return;
+    }
+    let active = true;
+    invoke<LensCorrectionInfo | null>('get_lens_correction_info', {
+      path: selectedImage.path,
+      selection: { lensCorrectionMode: lensMode, lensMaker: adjustments.lensMaker, lensModel: adjustments.lensModel },
+    })
+      .then((info) => active && setLensInfo(info))
+      .catch(() => active && setLensInfo(null));
+    return () => {
+      active = false;
+    };
+  }, [selectedImage?.path, lensMode, adjustments.lensMaker, adjustments.lensModel]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -294,73 +233,6 @@ export default function CropPanel() {
     };
   }, [setEditor]);
 
-  const activePreset = useMemo(() => {
-    if (adjustments.aspectRatio === ORIGINAL_RATIO) {
-      return PRESETS.find((p: CropPreset) => p.value === ORIGINAL_RATIO);
-    }
-
-    if (aspectRatio === null) {
-      return PRESETS.find((p: CropPreset) => p.value === null);
-    }
-
-    const numericPresetMatch = ALL_PRESETS.find(
-      (p: CropPreset) =>
-        p.value &&
-        p.value !== ORIGINAL_RATIO &&
-        (Math.abs(aspectRatio - p.value) < RATIO_TOLERANCE || Math.abs(aspectRatio - 1 / p.value) < RATIO_TOLERANCE),
-    );
-
-    if (numericPresetMatch) {
-      return numericPresetMatch;
-    }
-
-    if (originalRatio && Math.abs(aspectRatio - originalRatio) < RATIO_TOLERANCE) {
-      return PRESETS.find((p: CropPreset) => p.value === ORIGINAL_RATIO);
-    }
-
-    return null;
-  }, [adjustments.aspectRatio, aspectRatio, originalRatio, PRESETS, ALL_PRESETS]);
-
-  let orientation = Orientation.Horizontal;
-  if (activePreset && activePreset.value && activePreset.value !== 1) {
-    let baseRatio: number | null = activePreset.value;
-    if (activePreset.value === ORIGINAL_RATIO) {
-      baseRatio = originalRatio;
-    }
-    if (baseRatio && aspectRatio && Math.abs(aspectRatio - baseRatio) > RATIO_TOLERANCE) {
-      orientation = Orientation.Vertical;
-    }
-  }
-
-  const isCustomActive = aspectRatio !== null && (isCustomMode || !activePreset);
-  const selectedPreset = isCustomActive ? null : activePreset;
-
-  useEffect(() => {
-    setIsCustomMode(false);
-  }, [selectedImage?.path]);
-
-  useEffect(() => {
-    if (aspectRatio && aspectRatio !== 1) {
-      setPreferPortrait(aspectRatio < 1);
-    }
-  }, [aspectRatio]);
-
-  useEffect(() => {
-    if (isCustomActive && aspectRatio && !isEditingCustom) {
-      if (lastSyncedRatio.current === null || Math.abs(lastSyncedRatio.current - aspectRatio) > RATIO_TOLERANCE) {
-        const h = 100;
-        const w = aspectRatio * h;
-        setCustomW(w.toFixed(1).replace(/\.0$/, ''));
-        setCustomH(h.toString());
-        lastSyncedRatio.current = aspectRatio;
-      }
-    } else if (!isCustomActive) {
-      setCustomW('');
-      setCustomH('');
-      lastSyncedRatio.current = null;
-    }
-  }, [isCustomActive, aspectRatio, isEditingCustom]);
-
   const applyAspectRatio = useCallback(
     (newAspectRatio: number | null) => {
       if (newAspectRatio === null) {
@@ -385,167 +257,47 @@ export default function CropPanel() {
     [selectedImage, orientationSteps, rotation, adjustments.crop, setAdjustments],
   );
 
-  const handleCustomInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    if (name === 'customW') {
-      setCustomW(value);
-    } else if (name === 'customH') {
-      setCustomH(value);
-    }
-  };
-
-  const handleCustomInputFocus = () => {
-    setIsEditingCustom(true);
-  };
-
-  const handleApplyCustomRatio = () => {
-    setIsEditingCustom(false);
-    const numW = parseFloat(customW);
-    const numH = parseFloat(customH);
-
-    if (numW > 0 && numH > 0) {
-      const newAspectRatio = numW / numH;
-      lastSyncedRatio.current = newAspectRatio;
-      if (!adjustments?.aspectRatio || Math.abs(adjustments.aspectRatio - newAspectRatio) > RATIO_TOLERANCE) {
-        applyAspectRatio(newAspectRatio);
-      }
-    }
-  };
-
-  const handleCustomInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleApplyCustomRatio();
-      (e.target as HTMLInputElement).blur();
-    } else if (e.key === 'Escape') {
-      setIsEditingCustom(false);
-      if (aspectRatio) {
-        const h = 100;
-        const w = aspectRatio * h;
-        setCustomW(w.toFixed(1).replace(/\.0$/, ''));
-        setCustomH(h.toString());
-      }
-      (e.target as HTMLInputElement).blur();
-    }
-  };
-
-  const customRatioToSave = useMemo(() => {
-    const numW = parseFloat(customW);
-    const numH = parseFloat(customH);
-    if (!(numW > 0) || !(numH > 0)) {
-      return null;
-    }
-
-    const width = Math.max(numW, numH);
-    const height = Math.min(numW, numH);
-    const ratio = width / height;
-    const isDuplicate = ALL_PRESETS.some(
-      (p: CropPreset) => p.value && p.value !== ORIGINAL_RATIO && Math.abs(ratio - p.value) < RATIO_TOLERANCE,
-    );
-
-    return isDuplicate ? null : { width, height };
-  }, [customW, customH, ALL_PRESETS]);
-
-  const handleSaveCustomRatio = () => {
-    if (!appSettings || !customRatioToSave) {
-      return;
-    }
-    handleSettingsChange({ ...appSettings, customAspectRatios: [...savedAspectRatios, customRatioToSave] });
-  };
-
-  const handleRemoveSavedRatio = (index: number) => {
-    if (!appSettings) {
-      return;
-    }
-    handleSettingsChange({
-      ...appSettings,
-      customAspectRatios: savedAspectRatios.filter((_: CustomAspectRatio, i: number) => i !== index),
-    });
-  };
-
-  const handlePresetClick = (preset: CropPreset) => {
-    setIsCustomMode(false);
-
-    if (preset.value === ORIGINAL_RATIO) {
-      applyAspectRatio(ORIGINAL_RATIO);
-      return;
-    }
-
-    const targetRatio = preset.value;
-    if (selectedPreset === preset && targetRatio && targetRatio !== 1) {
-      const newRatio = 1 / (adjustments.aspectRatio ? adjustments.aspectRatio : 1);
-      setPreferPortrait(newRatio < 1);
-      applyAspectRatio(newRatio);
-      return;
-    }
-
-    let newAspectRatio = targetRatio;
-    if (targetRatio && targetRatio !== 1) {
-      if (preferPortrait) {
-        newAspectRatio = targetRatio > 1 ? 1 / targetRatio : targetRatio;
-      } else {
-        newAspectRatio = targetRatio > 1 ? targetRatio : targetRatio;
-      }
-    }
-
-    applyAspectRatio(newAspectRatio);
-  };
-
-  const handleOrientationToggle = useCallback(() => {
-    if (aspectRatio && aspectRatio !== 1) {
-      const newRatio = 1 / aspectRatio;
-      setPreferPortrait(newRatio < 1);
-      applyAspectRatio(newRatio);
-    }
-  }, [aspectRatio, applyAspectRatio]);
-
-  const handleReset = () => {
-    setPreferPortrait(false);
-    setIsEditingCustom(false);
-    setIsCustomMode(false);
-    lastSyncedRatio.current = null;
+  const handleReset = async () => {
     updateLocalRotation(null);
 
     setOverlay('thirds');
 
+    const defaults = await getOpenImageDefaults();
     setAdjustments((prev: Adjustments) => ({
       ...prev,
-      aspectRatio: INITIAL_ADJUSTMENTS.aspectRatio,
-      crop: INITIAL_ADJUSTMENTS.crop,
-      flipHorizontal: INITIAL_ADJUSTMENTS.flipHorizontal ?? false,
-      flipVertical: INITIAL_ADJUSTMENTS.flipVertical ?? false,
-      orientationSteps: INITIAL_ADJUSTMENTS.orientationSteps ?? 0,
-      rotation: INITIAL_ADJUSTMENTS.rotation ?? 0,
-      transformDistortion: INITIAL_ADJUSTMENTS.transformDistortion ?? 0,
-      transformVertical: INITIAL_ADJUSTMENTS.transformVertical ?? 0,
-      transformHorizontal: INITIAL_ADJUSTMENTS.transformHorizontal ?? 0,
-      transformRotate: INITIAL_ADJUSTMENTS.transformRotate ?? 0,
-      transformAspect: INITIAL_ADJUSTMENTS.transformAspect ?? 0,
-      transformScale: INITIAL_ADJUSTMENTS.transformScale ?? 100,
-      transformXOffset: INITIAL_ADJUSTMENTS.transformXOffset ?? 0,
-      transformYOffset: INITIAL_ADJUSTMENTS.transformYOffset ?? 0,
-      guidedPerspective: INITIAL_ADJUSTMENTS.guidedPerspective,
-      lensMaker: INITIAL_ADJUSTMENTS.lensMaker,
-      lensModel: INITIAL_ADJUSTMENTS.lensModel,
-      lensDistortionAmount: INITIAL_ADJUSTMENTS.lensDistortionAmount,
-      lensVignetteAmount: INITIAL_ADJUSTMENTS.lensVignetteAmount,
-      lensTcaAmount: INITIAL_ADJUSTMENTS.lensTcaAmount,
-      lensDistortionEnabled: INITIAL_ADJUSTMENTS.lensDistortionEnabled,
-      lensTcaEnabled: INITIAL_ADJUSTMENTS.lensTcaEnabled,
-      lensVignetteEnabled: INITIAL_ADJUSTMENTS.lensVignetteEnabled,
-      lensDistortionParams: INITIAL_ADJUSTMENTS.lensDistortionParams,
-      lensCorrectionMode: INITIAL_ADJUSTMENTS.lensCorrectionMode,
+      aspectRatio: defaults.aspectRatio,
+      crop: defaults.crop,
+      flipHorizontal: defaults.flipHorizontal ?? false,
+      flipVertical: defaults.flipVertical ?? false,
+      orientationSteps: defaults.orientationSteps ?? 0,
+      rotation: defaults.rotation ?? 0,
+      transformDistortion: defaults.transformDistortion ?? 0,
+      transformVertical: defaults.transformVertical ?? 0,
+      transformHorizontal: defaults.transformHorizontal ?? 0,
+      transformRotate: defaults.transformRotate ?? 0,
+      transformAspect: defaults.transformAspect ?? 0,
+      transformScale: defaults.transformScale ?? 100,
+      transformXOffset: defaults.transformXOffset ?? 0,
+      transformYOffset: defaults.transformYOffset ?? 0,
+      guidedPerspective: defaults.guidedPerspective,
+      lensMaker: defaults.lensMaker,
+      lensModel: defaults.lensModel,
+      lensDistortionAmount: defaults.lensDistortionAmount,
+      lensVignetteAmount: defaults.lensVignetteAmount,
+      lensTcaAmount: defaults.lensTcaAmount,
+      lensDistortionEnabled: defaults.lensDistortionEnabled,
+      lensTcaEnabled: defaults.lensTcaEnabled,
+      lensVignetteEnabled: defaults.lensVignetteEnabled,
+      lensCorrectionMode: defaults.lensCorrectionMode,
     }));
+    setResetCount((count) => count + 1);
   };
-
-  const isPresetActive = (preset: CropPreset) => preset === selectedPreset;
-  const isOrientationToggleDisabled = !aspectRatio || aspectRatio === 1 || selectedPreset?.value === ORIGINAL_RATIO;
 
   const fineRotation = useMemo(() => {
     return rotation || 0;
   }, [rotation]);
 
-  const displayRotation = localRotation !== null ? localRotation : fineRotation;
+  const displayRotation = liveRotation ?? fineRotation;
 
   const handleFineRotationChange = (e: { target: { value: number | string } }) => {
     const newFineRotation = parseFloat(String(e.target.value));
@@ -570,18 +322,7 @@ export default function CropPanel() {
   const getOverlayTooltip = () => {
     const current = OVERLAYS.find((o) => o.id === activeOverlay);
     if (!current) return t('editor.crop.tooltips.compositionOverlay');
-    const isRotatable = ['goldenSpiral', 'goldenTriangle'].includes(activeOverlay);
-    const rotateHint = isRotatable ? t('editor.crop.tooltips.rotateHint') : '';
-    return t('editor.crop.tooltips.overlayDetails', { name: current.name, rotateHint });
-  };
-
-  const getOrientationTooltip = () => {
-    if (isOrientationToggleDisabled) {
-      return t('editor.crop.tooltips.switchOrientation');
-    }
-    return orientation === Orientation.Vertical
-      ? t('editor.crop.tooltips.switchToLandscape')
-      : t('editor.crop.tooltips.switchToPortrait');
+    return t('editor.crop.tooltips.overlayName', { name: current.name });
   };
 
   const handleDragStateChange = useCallback(
@@ -602,125 +343,37 @@ export default function CropPanel() {
     [setEditor, updateLocalRotation, setAdjustments],
   );
 
-  const fetchDistortionParams = useCallback(
-    async (maker: string, model: string) => {
-      try {
-        const distParams: any = await invoke('get_lens_distortion_params', {
-          maker,
-          model,
-          focalLength: parseExifNumber(selectedImage?.exif?.FocalLength),
-          aperture: parseExifNumber(selectedImage?.exif?.FNumber),
-          distance: parseExifNumber(selectedImage?.exif?.SubjectDistance),
-        });
-        return distParams;
-      } catch (error) {
-        console.error('Failed to fetch lens distortion params', error);
-        return null;
-      }
-    },
-    [selectedImage?.exif],
-  );
-
-  const handleAutoDetectLens = useCallback(async () => {
-    const exifMaker = selectedImage?.exif?.Make;
-    const exifModel = selectedImage?.exif?.LensModel;
-    const exifCameraModel = selectedImage?.exif?.Model;
-
-    if (!exifMaker || (!exifModel && !exifCameraModel)) {
-      setDetectionStatus('not_found');
-      return;
-    }
-
-    setDetectionStatus('detecting');
-    try {
-      const result: [string, string] | null = await invoke('autodetect_lens', {
-        maker: exifMaker,
-        model: exifModel ?? '',
-        cameraModel: exifCameraModel ?? '',
-      });
-
-      if (result) {
-        const [detectedMaker, detectedModel] = result;
-        const distParams = await fetchDistortionParams(detectedMaker, detectedModel);
-
-        setAdjustments((prev) => ({
-          ...prev,
-          lensMaker: detectedMaker,
-          lensModel: detectedModel,
-          lensDistortionParams: distParams,
-          lensCorrectionMode: 'auto',
-        }));
-
-        setDetectionStatus('success');
-        setTimeout(() => setDetectionStatus('idle'), 2000);
-      } else {
-        setDetectionStatus('not_found');
-      }
-    } catch {
-      setDetectionStatus('not_found');
-    }
-  }, [selectedImage?.exif, fetchDistortionParams, setAdjustments]);
-
   const handleMakerChange = useCallback(
     (maker: string) => {
-      setAdjustments((prev) => ({
-        ...prev,
-        lensMaker: maker,
-        lensModel: null,
-        lensDistortionParams: null,
-      }));
+      setAdjustments((prev) => ({ ...prev, lensMaker: maker, lensModel: null }));
       setLenses([]);
     },
     [setAdjustments],
   );
 
   const handleModelChange = useCallback(
-    async (model: string) => {
-      if (!adjustments.lensMaker) return;
-      const distParams = await fetchDistortionParams(adjustments.lensMaker, model);
-      setAdjustments((prev) => ({
-        ...prev,
-        lensModel: model,
-        lensDistortionParams: distParams,
-      }));
-    },
-    [adjustments.lensMaker, fetchDistortionParams, setAdjustments],
+    (model: string) => setAdjustments((prev) => ({ ...prev, lensModel: model })),
+    [setAdjustments],
   );
 
   const handleMyLensSelect = useCallback(
-    async (val: string) => {
+    (val: string) => {
       if (!val || val === 'none') return;
-      const index = parseInt(val);
-      const selected = myLenses[index];
+      const selected = myLenses[parseInt(val)];
       if (!selected) return;
 
       invoke('get_lensfun_lenses_for_maker', { maker: selected.maker })
         .then((l: any) => setLenses(l))
         .catch(console.error);
 
-      const distParams = await fetchDistortionParams(selected.maker, selected.model);
-
-      setAdjustments((prev) => ({
-        ...prev,
-        lensMaker: selected.maker,
-        lensModel: selected.model,
-        lensDistortionParams: distParams,
-      }));
+      setAdjustments((prev) => ({ ...prev, lensMaker: selected.maker, lensModel: selected.model }));
     },
-    [myLenses, fetchDistortionParams, setAdjustments],
+    [myLenses, setAdjustments],
   );
 
-  const hasDistortion =
-    Math.abs(adjustments.lensDistortionParams?.k1 || 0) > 1e-6 ||
-    Math.abs(adjustments.lensDistortionParams?.k2 || 0) > 1e-6 ||
-    Math.abs(adjustments.lensDistortionParams?.k3 || 0) > 1e-6;
-  const hasTca =
-    Math.abs((adjustments.lensDistortionParams?.tca_vr || 1) - 1) > 1e-5 ||
-    Math.abs((adjustments.lensDistortionParams?.tca_vb || 1) - 1) > 1e-5;
-  const hasVignetting =
-    Math.abs(adjustments.lensDistortionParams?.vig_k1 || 0) > 1e-6 ||
-    Math.abs(adjustments.lensDistortionParams?.vig_k2 || 0) > 1e-6 ||
-    Math.abs(adjustments.lensDistortionParams?.vig_k3 || 0) > 1e-6;
+  const hasDistortion = !!lensInfo?.distortion;
+  const hasTca = !!lensInfo?.tca;
+  const hasVignetting = !!lensInfo?.vignetting;
 
   const myLensOptions = useMemo(() => {
     if (myLenses.length === 0) {
@@ -753,13 +406,8 @@ export default function CropPanel() {
   }, [lensMode]);
 
   const handleModeChange = useCallback(
-    (mode: 'auto' | 'manual') => {
-      setAdjustments((prev) => ({ ...prev, lensCorrectionMode: mode }));
-      if (mode === 'auto') {
-        handleAutoDetectLens();
-      }
-    },
-    [handleAutoDetectLens, setAdjustments],
+    (mode: 'auto' | 'manual') => setAdjustments((prev) => ({ ...prev, lensCorrectionMode: mode })),
+    [setAdjustments],
   );
 
   const handleTransformContextMenu = (e: React.MouseEvent) => {
@@ -768,17 +416,18 @@ export default function CropPanel() {
 
     const handleResetTransform = () => {
       setEditor({ isGuidedPerspectiveActive: false });
+      const defaults = getDefaultAdjustments();
       setAdjustments((prev: Adjustments) => ({
         ...prev,
-        transformDistortion: INITIAL_ADJUSTMENTS.transformDistortion ?? 0,
-        transformVertical: INITIAL_ADJUSTMENTS.transformVertical ?? 0,
-        transformHorizontal: INITIAL_ADJUSTMENTS.transformHorizontal ?? 0,
-        transformRotate: INITIAL_ADJUSTMENTS.transformRotate ?? 0,
-        transformAspect: INITIAL_ADJUSTMENTS.transformAspect ?? 0,
-        transformScale: INITIAL_ADJUSTMENTS.transformScale ?? 100,
-        transformXOffset: INITIAL_ADJUSTMENTS.transformXOffset ?? 0,
-        transformYOffset: INITIAL_ADJUSTMENTS.transformYOffset ?? 0,
-        guidedPerspective: INITIAL_ADJUSTMENTS.guidedPerspective,
+        transformDistortion: defaults.transformDistortion ?? 0,
+        transformVertical: defaults.transformVertical ?? 0,
+        transformHorizontal: defaults.transformHorizontal ?? 0,
+        transformRotate: defaults.transformRotate ?? 0,
+        transformAspect: defaults.transformAspect ?? 0,
+        transformScale: defaults.transformScale ?? 100,
+        transformXOffset: defaults.transformXOffset ?? 0,
+        transformYOffset: defaults.transformYOffset ?? 0,
+        guidedPerspective: defaults.guidedPerspective,
       }));
     };
 
@@ -797,21 +446,20 @@ export default function CropPanel() {
     e.preventDefault();
     e.stopPropagation();
 
-    const handleResetLens = () => {
-      setDetectionStatus('idle');
+    const handleResetLens = async () => {
       setLenses([]);
+      const defaults = await getOpenImageDefaults();
       setAdjustments((prev: Adjustments) => ({
         ...prev,
-        lensMaker: INITIAL_ADJUSTMENTS.lensMaker,
-        lensModel: INITIAL_ADJUSTMENTS.lensModel,
-        lensDistortionAmount: INITIAL_ADJUSTMENTS.lensDistortionAmount,
-        lensVignetteAmount: INITIAL_ADJUSTMENTS.lensVignetteAmount,
-        lensTcaAmount: INITIAL_ADJUSTMENTS.lensTcaAmount,
-        lensDistortionEnabled: INITIAL_ADJUSTMENTS.lensDistortionEnabled,
-        lensTcaEnabled: INITIAL_ADJUSTMENTS.lensTcaEnabled,
-        lensVignetteEnabled: INITIAL_ADJUSTMENTS.lensVignetteEnabled,
-        lensDistortionParams: INITIAL_ADJUSTMENTS.lensDistortionParams,
-        lensCorrectionMode: INITIAL_ADJUSTMENTS.lensCorrectionMode,
+        lensMaker: defaults.lensMaker,
+        lensModel: defaults.lensModel,
+        lensDistortionAmount: defaults.lensDistortionAmount,
+        lensVignetteAmount: defaults.lensVignetteAmount,
+        lensTcaAmount: defaults.lensTcaAmount,
+        lensDistortionEnabled: defaults.lensDistortionEnabled,
+        lensTcaEnabled: defaults.lensTcaEnabled,
+        lensVignetteEnabled: defaults.lensVignetteEnabled,
+        lensCorrectionMode: defaults.lensCorrectionMode,
       }));
     };
 
@@ -828,8 +476,7 @@ export default function CropPanel() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-3 flex justify-between items-center shrink-0 border-b border-surface">
-        <Text variant={TextVariants.title}>{t('editor.crop.title')}</Text>
+      <PanelHeader title={t('editor.crop.title')}>
         <button
           className="p-2 rounded-full hover:bg-surface transition-colors"
           onClick={handleReset}
@@ -837,142 +484,29 @@ export default function CropPanel() {
         >
           <RotateCcw size={18} />
         </button>
-      </div>
+      </PanelHeader>
 
       <div className="grow overflow-y-auto p-3 space-y-6 custom-scrollbar">
         {selectedImage ? (
           <>
-            <div className="space-y-4">
-              <Text variant={TextVariants.heading} className="mb-2 flex items-center justify-between">
-                {t('editor.crop.aspectRatioHeading')}
-                <div className="flex items-center gap-2">
-                  <button
-                    className="p-1.5 rounded-md hover:bg-surface transition-colors"
-                    onClick={handleOverlayCycle}
-                    data-tooltip={getOverlayTooltip()}
-                  >
-                    <Grid3x3 size={16} />
-                  </button>
-                  <button
-                    className="p-1.5 rounded-md hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={isOrientationToggleDisabled}
-                    onClick={handleOrientationToggle}
-                    data-tooltip={getOrientationTooltip()}
-                  >
-                    {orientation === Orientation.Vertical ? (
-                      <RectangleVertical size={16} />
-                    ) : (
-                      <RectangleHorizontal size={16} />
-                    )}
-                  </button>
-                </div>
-              </Text>
-              <div className="grid grid-cols-3 gap-2">
-                {ALL_PRESETS.map((preset: CropPreset, index: number) => {
-                  const savedIndex = index - PRESETS.length;
-                  return (
-                    <motion.div
-                      className={clsx(
-                        'relative group px-2 py-1.5 rounded-md transition-colors text-center cursor-pointer',
-                        isPresetActive(preset) ? 'bg-accent' : 'bg-surface hover:bg-card-active',
-                      )}
-                      key={savedIndex < 0 ? preset.name : `saved-${savedIndex}`}
-                      onClick={() => handlePresetClick(preset)}
-                      data-tooltip={
-                        preset.value === ORIGINAL_RATIO && originalDimensions
-                          ? `${preset.tooltip} (${formatRatioLabel(originalDimensions.width, originalDimensions.height)})`
-                          : preset.tooltip
-                      }
-                      whileTap={{ scale: 0.98 }}
-                      transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-                    >
-                      <Text color={isPresetActive(preset) ? TextColors.button : TextColors.secondary}>
-                        {preset.name}
-                      </Text>
-                      {savedIndex >= 0 && (
-                        <button
-                          className="absolute -top-1 -right-1 z-10 p-0.5 rounded-full bg-card-active text-text-secondary opacity-0 group-hover:opacity-100 hover:bg-red-500/20 hover:text-red-500 transition-all"
-                          onClick={(e: React.MouseEvent) => {
-                            e.stopPropagation();
-                            handleRemoveSavedRatio(savedIndex);
-                          }}
-                          data-tooltip={t('editor.crop.custom.removeTooltip')}
-                        >
-                          <X size={10} />
-                        </button>
-                      )}
-                    </motion.div>
-                  );
-                })}
-              </div>
-              <div>
-                <motion.div
-                  className={clsx(
-                    'w-full px-2 py-1.5 rounded-md transition-colors cursor-pointer text-center',
-                    isCustomActive ? 'bg-accent' : 'bg-surface hover:bg-card-active',
-                  )}
-                  onClick={() => {
-                    let newAspectRatio = BASE_RATIO;
-                    if (preferPortrait || (originalRatio && originalRatio < 1)) {
-                      newAspectRatio = 1 / BASE_RATIO;
-                    }
-                    setIsCustomMode(true);
-                    applyAspectRatio(newAspectRatio);
-                  }}
-                  data-tooltip={t('editor.crop.presets.custom.tooltip')}
-                  whileTap={{ scale: 0.98 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 17 }}
+            <AspectRatioPicker
+              key={resetCount}
+              title={t('editor.crop.aspectRatioHeading')}
+              value={adjustments.aspectRatio}
+              original={originalDimensions}
+              allowFree
+              resetKey={selectedImage.path}
+              onChange={applyAspectRatio}
+              actions={
+                <button
+                  className="p-1.5 rounded-md hover:bg-surface transition-colors"
+                  onClick={handleOverlayCycle}
+                  data-tooltip={getOverlayTooltip()}
                 >
-                  <Text color={isCustomActive ? TextColors.button : TextColors.secondary}>
-                    {t('editor.crop.presets.custom.name')}
-                  </Text>
-                </motion.div>
-                <div
-                  className={clsx(
-                    'mt-2 bg-surface p-2 rounded-md transition-opacity',
-                    isCustomActive ? 'opacity-100' : 'opacity-50 pointer-events-none',
-                  )}
-                >
-                  <div className="flex items-center justify-center gap-2">
-                    <input
-                      className="w-full bg-bg-primary text-center rounded-md p-1 border border-surface focus:border-accent focus:ring-accent text-text-secondary focus:text-text-primary"
-                      min="0"
-                      name="customW"
-                      onBlur={handleApplyCustomRatio}
-                      onChange={handleCustomInputChange}
-                      onFocus={handleCustomInputFocus}
-                      onKeyDown={handleCustomInputKeyDown}
-                      placeholder={t('editor.crop.custom.wPlaceholder')}
-                      data-tooltip={t('editor.crop.custom.wTooltip')}
-                      type="number"
-                      value={customW}
-                    />
-                    <X size={16} className={`shrink-0 ${TEXT_COLOR_KEYS[TextColors.secondary]}`} />
-                    <input
-                      className="w-full bg-bg-primary text-center rounded-md p-1 border border-surface focus:border-accent focus:ring-accent text-text-secondary focus:text-text-primary"
-                      min="0"
-                      name="customH"
-                      onBlur={handleApplyCustomRatio}
-                      onChange={handleCustomInputChange}
-                      onFocus={handleCustomInputFocus}
-                      onKeyDown={handleCustomInputKeyDown}
-                      placeholder={t('editor.crop.custom.hPlaceholder')}
-                      data-tooltip={t('editor.crop.custom.hTooltip')}
-                      type="number"
-                      value={customH}
-                    />
-                    <button
-                      className="shrink-0 p-1.5 rounded-md text-text-secondary hover:bg-card-active hover:text-text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      disabled={!appSettings || !customRatioToSave}
-                      onClick={handleSaveCustomRatio}
-                      data-tooltip={t('editor.crop.custom.saveTooltip')}
-                    >
-                      <Save size={16} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+                  <Grid3x3 size={16} />
+                </button>
+              }
+            />
 
             <div className="space-y-4">
               <Text variant={TextVariants.heading} className="mb-2">
@@ -995,6 +529,7 @@ export default function CropPanel() {
                             : 'text-text-secondary hover:bg-card-active hover:text-text-primary',
                         )}
                         data-tooltip={t('editor.crop.tooltips.straighten')}
+                        {...shortcut('toggle_crop')}
                       >
                         <Ruler size={14} />
                       </button>
@@ -1002,6 +537,7 @@ export default function CropPanel() {
                         onClick={handleAutoStraighten}
                         className="p-1.5 rounded-md text-text-secondary transition-colors cursor-pointer hover:bg-card-active hover:text-text-primary disabled:cursor-wait"
                         data-tooltip={t('editor.crop.tooltips.autoStraighten')}
+                        {...shortcut('auto_straighten')}
                         disabled={isAutoStraightening}
                       >
                         {isAutoStraightening ? <Loader size={14} className="animate-spin" /> : <ScanLine size={14} />}
@@ -1016,14 +552,15 @@ export default function CropPanel() {
                       </button>
                     </div>
                   }
-                  min={-45}
-                  max={45}
+                  min={-MAX_FINE_ROTATION}
+                  max={MAX_FINE_ROTATION}
                   step={0.1}
                   value={displayRotation}
                   defaultValue={0}
                   suffix="°"
                   onChange={handleFineRotationChange}
                   onDragStateChange={handleDragStateChange}
+                  speedEditId="rotation"
                 />
               </div>
             </div>
@@ -1037,6 +574,7 @@ export default function CropPanel() {
                   className="flex flex-col items-center justify-center p-3 cursor-pointer rounded-lg transition-colors bg-surface text-text-secondary hover:bg-card-active hover:text-text-primary"
                   onClick={() => handleRotate(-90)}
                   data-tooltip={t('editor.crop.tooltips.rotateLeft')}
+                  {...shortcut('rotate_left')}
                   whileTap={{ scale: 0.98 }}
                   transition={{ type: 'spring', stiffness: 400, damping: 17 }}
                 >
@@ -1047,6 +585,7 @@ export default function CropPanel() {
                   className="flex flex-col items-center justify-center p-3 cursor-pointer rounded-lg transition-colors bg-surface text-text-secondary hover:bg-card-active hover:text-text-primary"
                   onClick={() => handleRotate(90)}
                   data-tooltip={t('editor.crop.tooltips.rotateRight')}
+                  {...shortcut('rotate_right')}
                   whileTap={{ scale: 0.98 }}
                   transition={{ type: 'spring', stiffness: 400, damping: 17 }}
                 >
@@ -1168,7 +707,7 @@ export default function CropPanel() {
                                         : 'text-text-secondary',
                                     )}
                                   >
-                                    {adjustments.guidedPerspective.lines.length} / 4
+                                    {`${adjustments.guidedPerspective.lines.length} / 4`}
                                   </span>
                                 </div>
                                 <div className="flex flex-col gap-1 mt-1">
@@ -1188,9 +727,14 @@ export default function CropPanel() {
                                         <Text
                                           color={TextColors.primary}
                                           weight={TextWeights.medium}
-                                          className="truncate select-none text-xs capitalize"
+                                          className="truncate select-none text-xs"
                                         >
-                                          {line.type} Guide #{idx + 1}
+                                          {t(
+                                            line.type === 'horizontal'
+                                              ? 'editor.guided.horizontalLine'
+                                              : 'editor.guided.verticalLine',
+                                            { index: idx + 1 },
+                                          )}
                                         </Text>
                                       </div>
                                       <button
@@ -1225,6 +769,7 @@ export default function CropPanel() {
                           </Text>
                           <div className="space-y-3">
                             <Slider
+                              resetKey="transformDistortion"
                               label={t('modals.transform.amount')}
                               step={1}
                               value={adjustments.transformDistortion || 0}
@@ -1247,6 +792,7 @@ export default function CropPanel() {
                           </Text>
                           <div className="space-y-3">
                             <Slider
+                              resetKey="transformVertical"
                               label={t('modals.transform.vertical')}
                               step={1}
                               value={adjustments.transformVertical || 0}
@@ -1261,6 +807,7 @@ export default function CropPanel() {
                               }
                             />
                             <Slider
+                              resetKey="transformHorizontal"
                               label={t('modals.transform.horizontal')}
                               step={1}
                               value={adjustments.transformHorizontal || 0}
@@ -1283,6 +830,7 @@ export default function CropPanel() {
                           </Text>
                           <div className="space-y-3">
                             <Slider
+                              resetKey="transformRotate"
                               label={t('modals.transform.rotate')}
                               step={0.1}
                               value={adjustments.transformRotate || 0}
@@ -1297,6 +845,7 @@ export default function CropPanel() {
                               }
                             />
                             <Slider
+                              resetKey="transformAspect"
                               label={t('modals.transform.aspect')}
                               step={1}
                               value={adjustments.transformAspect || 0}
@@ -1311,6 +860,7 @@ export default function CropPanel() {
                               }
                             />
                             <Slider
+                              resetKey="transformScale"
                               label={t('modals.transform.scale')}
                               step={1}
                               value={adjustments.transformScale || 100}
@@ -1333,6 +883,7 @@ export default function CropPanel() {
                           </Text>
                           <div className="space-y-3">
                             <Slider
+                              resetKey="transformXOffset"
                               label={t('modals.transform.xAxis')}
                               step={1}
                               value={adjustments.transformXOffset || 0}
@@ -1347,6 +898,7 @@ export default function CropPanel() {
                               }
                             />
                             <Slider
+                              resetKey="transformYOffset"
                               label={t('modals.transform.yAxis')}
                               step={1}
                               value={adjustments.transformYOffset || 0}
@@ -1433,26 +985,22 @@ export default function CropPanel() {
                           <div
                             className={clsx(
                               'w-full flex items-center justify-center gap-2 p-3 text-sm rounded-md border transition-colors',
-                              detectionStatus === 'not_found'
+                              lensInfo === null
                                 ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                                : adjustments.lensMaker
+                                : lensInfo
                                   ? 'bg-green-500/10 text-green-400 border-green-500/20'
                                   : 'bg-bg-primary border-surface text-text-secondary',
                             )}
                           >
-                            {detectionStatus === 'detecting' ? (
+                            {lensInfo === undefined ? (
                               <>
                                 <Loader size={16} className="animate-spin" /> {t('modals.lensCorrection.detectingExif')}
                               </>
-                            ) : detectionStatus === 'not_found' ? (
+                            ) : lensInfo === null ? (
                               t('modals.lensCorrection.lensProfileNotFound')
-                            ) : adjustments.lensMaker && adjustments.lensModel ? (
-                              <>
-                                <Check size={16} /> {adjustments.lensMaker} - {adjustments.lensModel}
-                              </>
                             ) : (
                               <>
-                                <Search size={16} /> {t('modals.lensCorrection.waitingAutoDetect')}
+                                <Check size={16} /> {lensInfo.maker} - {lensInfo.model}
                               </>
                             )}
                           </div>
@@ -1507,6 +1055,7 @@ export default function CropPanel() {
                                   className="px-2 overflow-hidden"
                                 >
                                   <Slider
+                                    resetKey="lensDistortionAmount"
                                     label={t('modals.lensCorrection.amount')}
                                     step={1}
                                     value={adjustments.lensDistortionAmount ?? 100}
@@ -1550,6 +1099,7 @@ export default function CropPanel() {
                                   className="px-2 overflow-hidden"
                                 >
                                   <Slider
+                                    resetKey="lensTcaAmount"
                                     label={t('modals.lensCorrection.amount')}
                                     step={1}
                                     value={adjustments.lensTcaAmount ?? 100}
@@ -1593,6 +1143,7 @@ export default function CropPanel() {
                                   className="px-2 overflow-hidden"
                                 >
                                   <Slider
+                                    resetKey="lensVignetteAmount"
                                     label={t('modals.lensCorrection.amount')}
                                     step={1}
                                     value={adjustments.lensVignetteAmount ?? 100}

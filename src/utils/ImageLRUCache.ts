@@ -8,7 +8,6 @@ interface ImageCacheEntry {
   uncroppedPreviewUrl: string | null;
   selectedImage: any;
   originalSize: { width: number; height: number };
-  previewSize: { width: number; height: number };
 }
 
 class ImageLRUCache {
@@ -98,3 +97,13 @@ class ImageLRUCache {
 }
 
 export const globalImageCache = new ImageLRUCache(20);
+
+export const releasePreviewUrl = (url: string | null | undefined) => {
+  if (url && url.startsWith('blob:') && !globalImageCache.isProtected(url)) {
+    setTimeout(() => {
+      if (!globalImageCache.isProtected(url)) {
+        URL.revokeObjectURL(url);
+      }
+    }, 250);
+  }
+};

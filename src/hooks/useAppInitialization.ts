@@ -2,23 +2,16 @@ import { useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { useUIStore, reconcileWorkspace } from '../store/useUIStore';
+import { layoutSlot, useUIStore, reconcileWorkspace, workspaceSettingsKey } from '../store/useUIStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useEditorStore } from '../store/useEditorStore';
 import { useProcessStore } from '../store/useProcessStore';
 import { THEMES, DEFAULT_THEME_ID, ThemeProps } from '../utils/themes';
-import { COPYABLE_ADJUSTMENT_KEYS, withAdjustmentLayout } from '../utils/adjustments';
-import {
-  FilterCriteria,
-  Invokes,
-  LibraryViewMode,
-  RawStatus,
-  EditedStatus,
-  FlagStatus,
-  Theme,
-  ThumbnailSize,
-  ThumbnailAspectRatio,
-} from '../components/ui/AppProperties';
+import { COPYABLE_ADJUSTMENT_KEYS, withAdjustmentLayout, withNewGroupKeys } from '../utils/adjustments';
+import { setLocalUiScale } from '../utils/displayScale';
+import { FilterCriteria, RawStatus, EditedStatus, FlagStatus, type FolderNode } from '../types/library';
+import { Invokes } from '../types/invokes';
+import { LibraryViewMode, Theme, ThumbnailSize, ThumbnailAspectRatio } from '../types/settings';
 import { useTranslation } from 'react-i18next';
 
 interface UseAppInitializationProps {
@@ -98,8 +91,20 @@ export const useAppInitialization = ({
       panelLayout: state.panelLayout,
       activePanels: state.activePanels,
       panelSwitcherPlacement: state.panelSwitcherPlacement,
+      filmstripColumns: state.filmstripColumns,
+      filmstripShowFileInfo: state.filmstripShowFileInfo,
+      ...(state.workspaceMode === 'video'
+        ? {
+            timelineHeight: state.timelineHeight,
+            timelineCollapsed: state.timelineCollapsed,
+            viewerWidth: state.viewerWidth,
+            portraitSplit: state.portraitSplit,
+          }
+        : {}),
     })),
   );
+  const workspaceMode = useUIStore((state) => state.workspaceMode);
+  const videoLayout = useUIStore((state) => state.videoLayout);
 
   const {
     sortCriteria,
@@ -155,6 +160,10 @@ export const useAppInitialization = ({
           settings.copyPasteSettings.includedAdjustments.length === 0
         ) {
           settings.copyPasteSettings = { mode: 'merge', includedAdjustments: COPYABLE_ADJUSTMENT_KEYS };
+        } else {
+          settings.copyPasteSettings.includedAdjustments = withNewGroupKeys(
+            settings.copyPasteSettings.includedAdjustments,
+          );
         }
 
         if (!settings.language) {
@@ -173,6 +182,7 @@ export const useAppInitialization = ({
         const reconciledWorkspace = reconcileWorkspace(settings?.workspace, isTetheringSupported);
         settings.workspace = reconciledWorkspace;
 
+        setLocalUiScale(settings.uiScale);
         setAppSettings(settings);
         i18n.changeLanguage(settings.language);
 
@@ -204,11 +214,14 @@ export const useAppInitialization = ({
         setUI({
           leftPanelWidth: reconciledWorkspace.leftPanelWidth,
           rightPanelWidth: reconciledWorkspace.rightPanelWidth,
-          leftTopHeight: reconciledWorkspace.leftTopHeight,
-          rightTopHeight: reconciledWorkspace.rightTopHeight,
-          panelLayout: reconciledWorkspace.panelLayout,
-          activePanels: reconciledWorkspace.activePanels,
-          panelSwitcherPlacement: reconciledWorkspace.panelSwitcherPlacement,
+          videoLayout: settings?.videoLayout ?? 'landscape',
+        });
+        useUIStore.getState().loadWorkspaces({
+          photo: reconciledWorkspace,
+          video: settings?.videoWorkspace ? reconcileWorkspace(settings.videoWorkspace, false, 'video') : null,
+          videoPortrait: settings?.videoPortraitWorkspace
+            ? reconcileWorkspace(settings.videoPortraitWorkspace, false, 'video')
+            : null,
         });
 
         if (settings?.isWaveformVisible !== undefined) setEditor({ isWaveformVisible: settings.isWaveformVisible });
@@ -221,7 +234,7 @@ export const useAppInitialization = ({
 
         if (settings?.pinnedFolders && settings.pinnedFolders.length > 0) {
           try {
-            const trees = await invoke(Invokes.GetPinnedFolderTrees, {
+            const trees = await invoke<FolderNode[]>(Invokes.GetPinnedFolderTrees, {
               paths: settings.pinnedFolders,
               expandedFolders: settings.lastFolderState?.expandedFolders || [],
               showImageCounts: settings.enableFolderImageCounts || settings.folderTreeSort?.key === 'imageCount',
@@ -269,8 +282,8 @@ export const useAppInitialization = ({
           .then((launch: any) => {
             if (launch?.editSession) {
               useProcessStore.getState().setProcess({ externalEditSession: launch.editSession });
-            } else if (launch?.openWithFile) {
-              useProcessStore.getState().setProcess({ initialFileToOpen: launch.openWithFile });
+            } else if (launch?.openWithFiles) {
+              useProcessStore.getState().setProcess({ filesToOpen: launch.openWithFiles });
             }
           })
           .catch((e) => console.error('Failed to notify backend of readiness:', e));
@@ -307,17 +320,18 @@ export const useAppInitialization = ({
   useEffect(() => {
     if (isInitialMount.current || !appSettings) return;
 
-    const currentWorkspaceStr = JSON.stringify(appSettings.workspace || {});
+    const key = workspaceSettingsKey(layoutSlot(workspaceMode, videoLayout));
+    const currentWorkspaceStr = JSON.stringify(appSettings[key] || {});
     const newWorkspaceStr = JSON.stringify(workspaceProps);
 
-    if (currentWorkspaceStr !== newWorkspaceStr) {
+    if (currentWorkspaceStr !== newWorkspaceStr || (appSettings.videoLayout ?? 'landscape') !== videoLayout) {
       const timeoutId = setTimeout(() => {
-        handleSettingsChange({ ...appSettings, workspace: workspaceProps });
+        handleSettingsChange({ ...appSettings, [key]: workspaceProps, videoLayout });
       }, 500);
 
       return () => clearTimeout(timeoutId);
     }
-  }, [workspaceProps, appSettings, handleSettingsChange]);
+  }, [workspaceProps, workspaceMode, videoLayout, appSettings, handleSettingsChange]);
 
   useEffect(() => {
     if (isInitialMount.current || !appSettings) return;
@@ -472,7 +486,6 @@ export const useAppInitialization = ({
           setLibrary({ isTreeLoading: false });
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appSettings?.enableFolderImageCounts, appSettings?.folderTreeSort?.key]);
 
   useEffect(() => {

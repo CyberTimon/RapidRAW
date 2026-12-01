@@ -1,8 +1,10 @@
+import { invoke } from '@tauri-apps/api/core';
 import { useEditorStore } from '../store/useEditorStore';
+import { Invokes } from '../types/invokes';
 import { Adjustments } from './adjustments';
 
 const CACHED_EFFECT_MAP_PREFIX = '__cached__:';
-const EFFECT_MAP_KEYS = ['lensBlurDepthMap', 'fogDepthMap', 'relightNormalMap'] as const;
+const EFFECT_MAP_KEYS = ['lensBlurDepthMap', 'fogDepthMap', 'motionBlurDepthMap', 'relightNormalMap'] as const;
 const MAX_TRACKED_EFFECT_MAPS = 16;
 
 const effectMapIds = new Map<string, number>();
@@ -21,13 +23,37 @@ const getEffectMapId = (value: string): number => {
   return id;
 };
 
+let sentEpoch = 0;
+let cacheResets = 0;
+
+export const forgetSentPatches = () => {
+  sentEpoch += 1;
+  useEditorStore.getState().patchesSentToBackend.clear();
+};
+
+const resettingPatchCache = async <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
+  forgetSentPatches();
+  cacheResets += 1;
+  try {
+    return await invoke<T>(command, args);
+  } finally {
+    cacheResets -= 1;
+    forgetSentPatches();
+  }
+};
+
+export const loadImage = <T>(path: string) => resettingPatchCache<T>(Invokes.LoadImage, { path });
+
+export const clearSessionCaches = () => resettingPatchCache<void>('clear_session_caches');
+
 export interface AdjustmentsPayload {
   payload: any;
   markSent(): void;
 }
 
 export const prepareAdjustmentsPayload = (adjustments: Adjustments): AdjustmentsPayload => {
-  const { lensBlurDepthMap, fogDepthMap, relightNormalMap, aiPatches, ...rest } = adjustments;
+  const epoch = sentEpoch;
+  const { lensBlurDepthMap, fogDepthMap, motionBlurDepthMap, relightNormalMap, aiPatches, ...rest } = adjustments;
   const payload: any = structuredClone(rest);
   payload.aiPatches = Array.isArray(aiPatches)
     ? aiPatches.map(({ patchData, ...patch }: any) => ({ ...structuredClone(patch), patchData }))
@@ -36,7 +62,7 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
   const { patchesSentToBackend } = useEditorStore.getState();
   const newlySent = new Set<string>();
 
-  const effectMaps: Record<string, unknown> = { lensBlurDepthMap, fogDepthMap, relightNormalMap };
+  const effectMaps: Record<string, unknown> = { lensBlurDepthMap, fogDepthMap, motionBlurDepthMap, relightNormalMap };
   const sentEffectMapIds: Record<string, number> = {};
   for (const key of EFFECT_MAP_KEYS) {
     const value = effectMaps[key];
@@ -102,8 +128,22 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
   return {
     payload,
     markSent: () => {
+      if (epoch !== sentEpoch || cacheResets > 0) return;
       const sent = useEditorStore.getState().patchesSentToBackend;
       newlySent.forEach((id) => sent.add(id));
     },
   };
+};
+
+export const samplePreviewArea = async (
+  adjustments: Adjustments,
+  x: number,
+  y: number,
+  radius: number,
+  hsl: boolean,
+) => {
+  const { payload, markSent } = prepareAdjustmentsPayload(adjustments);
+  const probe = await invoke<ArrayBuffer>(Invokes.SamplePreviewArea, { jsAdjustments: payload, x, y, radius, hsl });
+  markSent();
+  return new Uint8Array(probe);
 };

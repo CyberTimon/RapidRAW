@@ -7,6 +7,8 @@ import { HueSatLum } from '../../utils/adjustments';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import Text from './Text';
+import { useCtrlClickMenuGuard } from '../../hooks/useCtrlClickMenuGuard';
+import { useLiveValues } from '../../context/SliderKeyframeContext';
 import { TextColors, TextVariants } from '../../types/typography';
 
 interface ColorWheelProps {
@@ -16,6 +18,7 @@ interface ColorWheelProps {
   value: HueSatLum;
   onDragStateChange?: (isDragging: boolean) => void;
   isExpanded?: boolean;
+  liveKey?: string;
 }
 
 const ColorWheel = ({
@@ -25,10 +28,10 @@ const ColorWheel = ({
   value,
   onDragStateChange,
   isExpanded = false,
+  liveKey,
 }: ColorWheelProps) => {
   const { t } = useTranslation();
   const effectiveValue = { ...defaultValue, ...value };
-  const { hue, saturation, luminance } = effectiveValue;
   const sizerRef = useRef<HTMLDivElement>(null);
   const [wheelSize, setWheelSize] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -36,8 +39,16 @@ const ColorWheel = ({
   const [isSliderDragging, setIsSliderDragging] = useState(false);
   const [isLabelHovered, setIsLabelHovered] = useState(false);
   const modifierState = useRef({ ctrl: false, shift: false });
+  const ctrlClickMenuGuard = useCtrlClickMenuGuard();
 
   const isDragging = isWheelDragging || isSliderDragging;
+  const [liveHue, liveSaturation, liveLuminance] = useLiveValues(
+    liveKey ? [`${liveKey}.hue`, `${liveKey}.saturation`, `${liveKey}.luminance`] : null,
+    isDragging,
+  );
+  const hue = liveHue ?? effectiveValue.hue;
+  const saturation = liveSaturation ?? effectiveValue.saturation;
+  const luminance = liveLuminance ?? effectiveValue.luminance;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -217,6 +228,7 @@ const ColorWheel = ({
           <div
             className="absolute inset-0 cursor-pointer"
             onDoubleClick={handleReset}
+            {...ctrlClickMenuGuard}
             onMouseDownCapture={handleDragStart}
             onTouchStartCapture={handleDragStart}
           >
@@ -268,6 +280,7 @@ const ColorWheel = ({
                 min={0}
                 onChange={handleHueChange}
                 onDragStateChange={setIsSliderDragging}
+                animateValueChanges={liveHue === undefined}
                 step={1}
                 value={hue}
                 trackClassName="cg-hue-gradient"
@@ -276,12 +289,14 @@ const ColorWheel = ({
 
             <div className="w-full" style={satWrapperStyle}>
               <Slider
+                fillOrigin="min"
                 defaultValue={defaultValue.saturation}
                 label={t('ui.colorWheel.saturation')}
                 max={100}
                 min={0}
                 onChange={handleSaturationChange}
                 onDragStateChange={setIsSliderDragging}
+                animateValueChanges={liveSaturation === undefined}
                 step={1}
                 value={saturation}
                 trackClassName="cg-sat-gradient"
@@ -299,6 +314,7 @@ const ColorWheel = ({
           min={-100}
           onChange={handleLumChange}
           onDragStateChange={setIsSliderDragging}
+          animateValueChanges={liveLuminance === undefined}
           step={1}
           value={luminance}
           trackClassName="cg-lum-gradient"
