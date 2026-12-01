@@ -1,12 +1,17 @@
 import { create } from 'zustand';
-import { Progress } from '../components/ui/AppProperties';
-import { ExportState, ImportState, Status } from '../components/ui/ExportImportProperties';
+import { Progress } from '../types/library';
+import { ExportState, ImportState, Status } from '../types/export';
 
 export interface ExternalEditSession {
   source: string;
   output: string;
   format: string;
   jpegQuality: number;
+}
+
+export interface OpenedFiles {
+  paths: Array<string>;
+  skipped: number;
 }
 
 export interface AiTask {
@@ -16,6 +21,7 @@ export interface AiTask {
 
 export type AiJobKind =
   | 'denoise'
+  | 'upscale'
   | 'depthMap'
   | 'normalMap'
   | 'foregroundMask'
@@ -37,6 +43,7 @@ export enum JobKind {
   AiTagging = 'aiTagging',
   Copy = 'copy',
   Export = 'export',
+  ImmichDownload = 'immichDownload',
   Import = 'import',
   ModelDownload = 'modelDownload',
   Move = 'move',
@@ -50,6 +57,12 @@ export enum JobStatus {
   Success = 'success',
 }
 
+export interface TransferRate {
+  since: number;
+  at: number;
+  bytesPerSecond: number | null;
+}
+
 export interface Job {
   id: string;
   kind: JobKind;
@@ -57,18 +70,42 @@ export interface Job {
   progress: Progress;
   detail: string | null;
   error: string | null;
+  skipped?: number;
   startedAt: number;
   finishedAt: number | null;
+  transfer?: TransferRate;
 }
 
-export type JobUpdate = Partial<Pick<Job, 'status' | 'progress' | 'detail' | 'error'>>;
+export type JobUpdate = Partial<Pick<Job, 'status' | 'progress' | 'detail' | 'error' | 'skipped'>>;
 
 export const isJobActive = (status: JobStatus) => status === JobStatus.Running || status === JobStatus.Cancelling;
+
+export const isTransferJob = (kind: JobKind) => kind === JobKind.ImmichDownload || kind === JobKind.ModelDownload;
+
+const RATE_WINDOW_MS = 3000;
+
+const sampleTransfer = (job: Job, progress: Progress, now: number): TransferRate => {
+  const previous = job.transfer;
+  if (!previous || job.progress.current === undefined || progress.current === undefined) {
+    return { since: now, at: now, bytesPerSecond: null };
+  }
+  const elapsed = Math.max(1, now - previous.at);
+  const sample = ((progress.current - job.progress.current) * 1000) / elapsed;
+  const weight = Math.max(1 - Math.exp(-elapsed / RATE_WINDOW_MS), elapsed / Math.max(elapsed, now - previous.since));
+  const bytesPerSecond =
+    previous.bytesPerSecond === null ? sample : previous.bytesPerSecond + (sample - previous.bytesPerSecond) * weight;
+  return { since: previous.since, at: now, bytesPerSecond };
+};
 
 const findActiveJob = (jobs: Record<string, Job>, kind: JobKind) =>
   Object.values(jobs).find((job) => job.kind === kind && isJobActive(job.status));
 
 export const selectAiTaggingJob = (state: ProcessState) => findActiveJob(state.jobs, JobKind.AiTagging) ?? null;
+
+export const selectAiModelDownloadProgress = (state: ProcessState) => {
+  const progress = findActiveJob(state.jobs, JobKind.ModelDownload)?.progress;
+  return progress?.current !== undefined && progress.total > 0 ? progress.current / progress.total : 0;
+};
 
 export const selectAiModelDownloadStatus = (state: ProcessState) => {
   const job = findActiveJob(state.jobs, JobKind.ModelDownload);
@@ -87,7 +124,7 @@ interface ProcessState {
   copiedFilePaths: Array<string>;
   isCopied: boolean;
   isPasted: boolean;
-  initialFileToOpen: string | null;
+  filesToOpen: OpenedFiles | null;
   externalEditSession: ExternalEditSession | null;
   activeAiTasks: Record<string, AiTask>;
   aiJobs: AiJobsStatus;
@@ -146,8 +183,9 @@ const syncStatusJob = (
   kind: JobKind,
   jobId: string | null,
   previousStatus: Status,
-  { status, progress, errorMessage, destination }: ExportState | ImportState,
+  state: ExportState | ImportState,
 ) => {
+  const { status, progress, errorMessage, destination } = state;
   const jobStatus = JOB_STATUSES[status];
   if (!jobStatus) return jobId;
 
@@ -157,6 +195,7 @@ const syncStatusJob = (
     progress: progress ?? { current: 0, total: 0 },
     error: errorMessage || null,
     detail: destination ?? null,
+    skipped: 'skippedCount' in state ? state.skippedCount : undefined,
   };
   const job = jobId ? jobs[jobId] : undefined;
   if (jobId && job && isJobActive(job.status)) {
@@ -176,7 +215,7 @@ export const useProcessStore = create<ProcessState>((set, get) => ({
   copiedFilePaths: [],
   isCopied: false,
   isPasted: false,
-  initialFileToOpen: null,
+  filesToOpen: null,
   externalEditSession: null,
   activeAiTasks: {},
   aiJobs: { current: null, queued: 0, completed: 0, paused: false, failed: [] },
@@ -220,6 +259,8 @@ export const useProcessStore = create<ProcessState>((set, get) => ({
             status: Status.Idle,
             errorMessage: '',
             progress: { current: 0, total: 0 },
+            exportedCount: undefined,
+            skippedCount: undefined,
           },
         }));
       }, 5000);
@@ -332,6 +373,7 @@ export const useProcessStore = create<ProcessState>((set, get) => ({
       if (!job) return {};
 
       const next = { ...job, ...update };
+      if (update.progress && isTransferJob(job.kind)) next.transfer = sampleTransfer(job, update.progress, Date.now());
       if (next.status === JobStatus.Success) {
         next.progress = { ...next.progress, current: next.progress.total };
       }

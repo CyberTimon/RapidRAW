@@ -6,16 +6,29 @@ import { useTranslation } from 'react-i18next';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
+import {
+  canOpenInEditor,
+  followProjectCopy,
+  followProjectDelete,
+  followProjectMove,
+  followProjectRename,
+  photoEditorImage,
+} from '../store/videoIntegration';
 import { JobKind, useProcessStore } from '../store/useProcessStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { ImageFlag, Invokes } from '../components/ui/AppProperties';
-import { Status } from '../components/ui/ExportImportProperties';
+import { ImageFlag } from '../types/library';
+import { Invokes } from '../types/invokes';
+import { Status } from '../types/export';
 
 export const transferFiles = (kind: JobKind.Copy | JobKind.Move, sourcePaths: string[], destinationFolder: string) =>
   useProcessStore
     .getState()
     .runJob(kind, { progress: { total: sourcePaths.length }, detail: destinationFolder }, () =>
-      invoke(kind === JobKind.Copy ? Invokes.CopyFiles : Invokes.MoveFiles, { sourcePaths, destinationFolder }),
+      kind === JobKind.Copy
+        ? followProjectCopy(sourcePaths, () => invoke(Invokes.CopyFiles, { sourcePaths, destinationFolder }))
+        : followProjectMove(sourcePaths, () =>
+            invoke<Record<string, string>>(Invokes.MoveFiles, { sourcePaths, destinationFolder }),
+          ),
     );
 
 export function useFileOperations(
@@ -39,7 +52,7 @@ export function useFileOperations(
       if (!pathsToDelete || pathsToDelete.length === 0) return;
 
       const { libraryActivePath, setLibrary } = useLibraryStore.getState();
-      const { selectedImage } = useEditorStore.getState();
+      const selectedImage = photoEditorImage();
       const { activeView } = useUIStore.getState(); // <-- Check active view
 
       // Determine the active path based on the current view
@@ -47,6 +60,7 @@ export function useFileOperations(
       let nextImagePath: string | null = null;
       // Deleting an image also deletes its virtual copies.
       const isDeleted = (path: string) => pathsToDelete.includes(path) || pathsToDelete.includes(path.split('?vc=')[0]);
+      const isNextCandidate = (path: string) => !isDeleted(path) && (activeView !== 'editor' || canOpenInEditor(path));
 
       if (activePath) {
         const physicalPath = activePath.split('?vc=')[0];
@@ -55,7 +69,7 @@ export function useFileOperations(
         if (isActiveImageDeleted) {
           const currentIndex = sortedImageList.findIndex((img) => img.path === activePath);
           if (currentIndex !== -1) {
-            const nextCandidate = sortedImageList.slice(currentIndex + 1).find((img) => !isDeleted(img.path));
+            const nextCandidate = sortedImageList.slice(currentIndex + 1).find((img) => isNextCandidate(img.path));
 
             if (nextCandidate) {
               nextImagePath = nextCandidate.path;
@@ -63,7 +77,7 @@ export function useFileOperations(
               const prevCandidate = sortedImageList
                 .slice(0, currentIndex)
                 .reverse()
-                .find((img) => !isDeleted(img.path));
+                .find((img) => isNextCandidate(img.path));
 
               if (prevCandidate) {
                 nextImagePath = prevCandidate.path;
@@ -77,7 +91,7 @@ export function useFileOperations(
 
       try {
         const command = options.includeAssociated ? 'delete_files_with_associated' : 'delete_files_from_disk';
-        await invoke(command, { paths: pathsToDelete });
+        await followProjectDelete(pathsToDelete, () => invoke(command, { paths: pathsToDelete }));
         await refreshImageList();
 
         if (selectedImage && activeView === 'editor') {
@@ -130,8 +144,8 @@ export function useFileOperations(
       imageList.some((image) => image.path.startsWith(`${pathsToDelete[0]}?vc=`));
 
     let modalTitle = 'Confirm Delete';
-    let modalMessage = '';
-    let confirmText = 'Delete';
+    let modalMessage: string;
+    let confirmText: string;
 
     if (selectionHasVirtualCopies) {
       modalTitle = 'Delete Image and All Virtual Copies?';
@@ -214,12 +228,14 @@ export function useFileOperations(
         try {
           const oldPath = folderActionTarget;
           const trimmedNewName = newName.trim();
-
-          await invoke(Invokes.RenameFolder, { path: oldPath, newName: trimmedNewName });
-
           const parentDir = getParentDir(oldPath);
           const separator = oldPath.includes('/') ? '/' : '\\';
           const newPath = parentDir ? `${parentDir}${separator}${trimmedNewName}` : trimmedNewName;
+
+          await followProjectRename([oldPath], async () => {
+            await invoke(Invokes.RenameFolder, { path: oldPath, newName: trimmedNewName });
+            return [newPath];
+          });
 
           const isInRenamedFolder = (p: string) =>
             p === oldPath || p.startsWith(`${oldPath}/`) || p.startsWith(`${oldPath}\\`);
@@ -236,6 +252,11 @@ export function useFileOperations(
           }
           if (currentFolderPath && isInRenamedFolder(currentFolderPath)) {
             setLibrary({ currentFolderPath: renamePath(currentFolderPath) });
+          } else if (
+            currentFolderPath &&
+            (oldPath.startsWith(`${currentFolderPath}/`) || oldPath.startsWith(`${currentFolderPath}\\`))
+          ) {
+            await refreshImageList();
           }
 
           const currentPins = appSettings?.pinnedFolders || [];
@@ -255,7 +276,7 @@ export function useFileOperations(
         }
       }
     },
-    [refreshAllFolderTrees],
+    [refreshAllFolderTrees, refreshImageList],
   );
 
   const handleSaveRename = useCallback(
@@ -266,10 +287,9 @@ export function useFileOperations(
 
       if (renameTargetPaths.length > 0 && nameTemplate) {
         try {
-          const newPaths: Array<string> = await invoke(Invokes.RenameFiles, {
-            nameTemplate,
-            paths: renameTargetPaths,
-          });
+          const newPaths = await followProjectRename(renameTargetPaths, () =>
+            invoke<Array<string>>(Invokes.RenameFiles, { nameTemplate, paths: renameTargetPaths }),
+          );
 
           await refreshImageList();
 
@@ -339,6 +359,7 @@ export function useFileOperations(
       try {
         const nonRaw = supportedTypes?.nonRaw || [];
         const raw = supportedTypes?.raw || [];
+        const video = isAndroid ? [] : supportedTypes?.video || [];
 
         const expandExtensions = (exts: string[]) => {
           return Array.from(new Set(exts.flatMap((ext) => [ext.toLowerCase(), ext.toUpperCase()])));
@@ -346,14 +367,18 @@ export function useFileOperations(
 
         const processedNonRaw = expandExtensions(nonRaw);
         const processedRaw = expandExtensions(raw);
+        const processedVideo = expandExtensions(video);
         const allImageExtensions = [...processedNonRaw, ...processedRaw];
+        const allExtensions = [...allImageExtensions, ...processedVideo];
 
         const typeFilters = isAndroid
           ? []
           : [
+              { name: 'All Supported Files', extensions: allExtensions },
               { name: 'All Supported Images', extensions: allImageExtensions },
               { name: 'RAW Images', extensions: processedRaw },
               { name: 'Standard Images (JPEG, PNG, etc.)', extensions: processedNonRaw },
+              { name: 'Videos', extensions: processedVideo },
               { name: 'All Files', extensions: ['*'] },
             ];
 
@@ -365,7 +390,7 @@ export function useFileOperations(
 
         if (Array.isArray(selected) && selected.length > 0) {
           const invalidExtensions = new Set<string>();
-          const allowedExtensions = new Set(allImageExtensions.map((e) => e.toLowerCase()));
+          const allowedExtensions = new Set(allExtensions.map((e) => e.toLowerCase()));
 
           const resolvedFiles = await Promise.all(
             selected.map(async (path) => {
@@ -394,8 +419,11 @@ export function useFileOperations(
 
           if (invalidExtensions.size > 0) {
             const extList = Array.from(invalidExtensions).join(', ');
-            toast.error(`Unsupported file format(s) detected: ${extList}`);
-            return;
+            if (validFiles.length === 0) {
+              toast.error(`Unsupported file format(s) detected: ${extList}`);
+              return;
+            }
+            toast.warning(`Skipped unsupported file format(s): ${extList}`);
           }
 
           if (isAndroid) {

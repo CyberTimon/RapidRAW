@@ -17,7 +17,6 @@ import {
   BatteryWarning,
   Focus,
   Gauge,
-  Sliders,
   Folder as FolderIcon,
   X,
 } from 'lucide-react';
@@ -28,18 +27,20 @@ import clsx from 'clsx';
 import { useShallow } from 'zustand/react/shallow';
 
 import Text from '../../ui/Text';
+import PanelHeader from '../../ui/PanelHeader';
 import Button from '../../ui/Button';
 import Switch from '../../ui/Switch';
 import Dropdown from '../../ui/Dropdown';
 import { TextVariants, TextColors, TextWeights } from '../../../types/typography';
-import { Invokes, Preset } from '../../ui/AppProperties';
+import { Invokes } from '../../../types/invokes';
+import { getDefaultAdjustmentsFor } from '../../../utils/developDefaults';
+import { Preset, type OverlayMode } from '../../../types/editor';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useEditorStore } from '../../../store/useEditorStore';
 import { usePresets } from '../../../hooks/usePresets';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 
 import CompositionOverlays from '../editor/overlays/CompositionOverlays';
-import type { OverlayMode } from '../right/CropPanel';
 import { IconAperture, IconShutter, IconIso } from '../editor/ExifIcons';
 import { useTetheringStore, CameraSetting } from '../../../store/useTetheringStore';
 
@@ -301,10 +302,10 @@ export default function TetheringPanel({ onLibraryRefresh, onImageSelect }: Teth
     let currentUrl: string | null = null;
 
     if (showGhostImage && lastCapturedPath) {
-      invoke<Uint8Array>(Invokes.GeneratePreviewForPath, {
-        path: lastCapturedPath,
-        jsAdjustments: {},
-      })
+      getDefaultAdjustmentsFor(lastCapturedPath)
+        .then((jsAdjustments) =>
+          invoke<Uint8Array>(Invokes.GeneratePreviewForPath, { path: lastCapturedPath, jsAdjustments }),
+        )
         .then((bytes) => {
           if (active) {
             const blob = new Blob([new Uint8Array(bytes)], { type: 'image/jpeg' });
@@ -352,7 +353,7 @@ export default function TetheringPanel({ onLibraryRefresh, onImageSelect }: Teth
     try {
       const config = await invoke<Record<string, any>>(Invokes.TetherGetSettings);
       setTethering({ settings: config });
-    } catch (e) {
+    } catch {
       handleDisconnect(t('tethering.toasts.communicationFailed'));
     }
   }, [setTethering, handleDisconnect, t]);
@@ -384,7 +385,7 @@ export default function TetheringPanel({ onLibraryRefresh, onImageSelect }: Teth
     setIsFocusing(true);
     try {
       await invoke('tether_autofocus');
-    } catch (e) {
+    } catch {
       toast.error(t('tethering.toasts.afFailed'));
     } finally {
       setIsFocusing(false);
@@ -409,7 +410,7 @@ export default function TetheringPanel({ onLibraryRefresh, onImageSelect }: Teth
             paths: [filePath],
             adjustments: autoApplyPreset.adjustments,
           });
-        } catch (presetErr) {
+        } catch {
           toast.error(t('tethering.toasts.presetApplyFailed'));
         }
       }
@@ -608,18 +609,15 @@ export default function TetheringPanel({ onLibraryRefresh, onImageSelect }: Teth
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-3 flex justify-between items-center shrink-0 border-b border-surface">
-        <Text variant={TextVariants.title}>{t('tethering.title')}</Text>
-        <div className="flex items-center gap-1">
-          <button
-            className={clsx('p-2 rounded-full hover:bg-surface transition-colors', isDetecting && 'animate-spin')}
-            onClick={() => detectCameras(false)}
-            data-tooltip={t('tethering.scanTooltip')}
-          >
-            <RefreshCw size={18} />
-          </button>
-        </div>
-      </div>
+      <PanelHeader title={t('tethering.title')}>
+        <button
+          className={clsx('p-2 rounded-full hover:bg-surface transition-colors', isDetecting && 'animate-spin')}
+          onClick={() => detectCameras(false)}
+          data-tooltip={t('tethering.scanTooltip')}
+        >
+          <RefreshCw size={18} />
+        </button>
+      </PanelHeader>
 
       <div className="grow overflow-y-auto p-3 flex flex-col gap-5 custom-scrollbar">
         <div>
