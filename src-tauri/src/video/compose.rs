@@ -8,18 +8,47 @@ use crate::render::gpu::compute::{
 use crate::render::gpu::context::GpuContext;
 use crate::video::ffmpeg::PixelLayout;
 use crate::video::gpu::luma_weights;
-use crate::video::model::{Direction, Transition, TransitionKind};
+use crate::video::model::{Direction, Transition, TransitionKind, seconds};
 
 const MAX_LAYER_TAPS: f32 = 4.0;
 const MAX_PIN_TAPS: u32 = 8;
 const MIN_DEPTH: f64 = 1e-9;
 const MIN_REDUCED_SIGMA: f32 = 3.0;
-const TRANSITION_BLUR_SIGMA: f32 = 24.0;
-const WHIP_BLUR_SIGMA: f32 = 40.0;
+const SHUTTER: f32 = 1.0 / 40.0;
+const MAX_EXPOSURE: f32 = 0.2;
+const MIN_SECONDS: f32 = 0.05;
+const CUT_OVERLAP: f32 = 0.2;
+const WIPE_FEATHER: f32 = 0.04;
+const ZOOM_DEPTH: f32 = std::f32::consts::LN_2;
+const SPIN_ANGLE: f32 = std::f32::consts::PI;
+const SPIN_ZOOM: f32 = 0.15;
+const SHAKE_OVERLAP: f32 = 0.06;
+const SHAKE_ZOOM: f32 = 0.12;
+const SHAKE_SHIFT: f32 = 0.035;
+const SHAKE_TURN: f32 = 0.03;
+const SHAKE_WAVES: f32 = 3.0;
+const FLASH_OVERLAP: f32 = 0.1;
+const FLASH_RISE: f32 = 0.1;
+const FLASH_FALL: f32 = 0.14;
+const FLASH_STOPS: f32 = 3.0;
+const FLASH_GLOW: f32 = 0.5;
+const FLASH_SIGMA: f32 = 48.0;
+const FLASH_FLOOR: f32 = 0.01;
+const GLITCH_WIDTH: f32 = 0.12;
+const GLITCH_RATE: f32 = 15.0;
+const GLITCH_SHIFT: f32 = 0.08;
+const GLITCH_SPLIT: f32 = 0.008;
+const GLITCH_BLOCKS: f32 = 9.0;
+const GLITCH_LINES: f32 = 54.0;
+const GLITCH_NOISE: f32 = 0.08;
+const GLITCH_BLOCK_ODDS: f32 = 0.45;
+const GLITCH_LINE_ODDS: f32 = 0.25;
+const GLITCH_SWAP: f32 = 0.25;
+const GLITCH_JITTER: f32 = 0.5;
+const LUMA_SIGMA: f32 = 12.0;
+const LUMA_SOFTNESS: f32 = 0.3;
 const BACKDROP_SIGMA: f32 = 0.03;
 const BACKDROP_DIM: f32 = 0.35;
-const IRIS_FEATHER: f32 = 3.0;
-const SPIN_ANGLE: f32 = std::f32::consts::FRAC_PI_2;
 const SQRT3_HALF: f32 = 0.866_025_4;
 const PACK_ROW_WORDS: u32 = 4096;
 const PACK_RGBA8: u32 = 0;
@@ -31,6 +60,8 @@ const STILL_REACH: f64 = 0.5;
 const BLUR_MARGIN: f64 = 0.6;
 const SERIES_LIMIT: f64 = 1.0e-4;
 const WINDOW_STEP: u32 = 256;
+const MARGIN_STEP: u32 = 64;
+const IDENTITY: Affine = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
 
 type Affine = [[f64; 3]; 2];
 type Projective = [[f64; 3]; 3];
@@ -144,10 +175,40 @@ impl Placement {
 }
 
 #[derive(Clone, Copy)]
-enum Mask {
-    Uniform,
-    Line([f32; 4]),
-    Circle([f32; 4]),
+enum Mask<'a> {
+    Uniform(f32),
+    Line([f32; 4], f32),
+    Luma {
+        matte: &'a Slot,
+        ratio: f32,
+        level: f32,
+        dark: bool,
+    },
+}
+
+#[derive(Clone, Copy, Default)]
+struct View {
+    zoom: f32,
+    turn: f32,
+    shift: [f32; 2],
+}
+
+impl View {
+    fn values(self, weight: f32) -> [f32; 4] {
+        [(-self.zoom).exp(), self.shift[0], self.shift[1], weight]
+    }
+
+    fn sampling(self, (width, height): (u32, u32)) -> Affine {
+        let scale = f64::from(-self.zoom).exp();
+        let (sine, cosine) = f64::from(self.turn).sin_cos();
+        let (a, b, c, d) = (scale * cosine, -scale * sine, scale * sine, scale * cosine);
+        let [cx, cy] = [width as f64 * 0.5, height as f64 * 0.5];
+        let [sx, sy] = self.shift.map(f64::from);
+        [
+            [a, b, cx - sx - a * cx - b * cy],
+            [c, d, cy - sy - c * cx - d * cy],
+        ]
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -536,24 +597,10 @@ struct LayerFlow {
     size: (u32, u32),
 }
 
-fn layer_flow(
-    canvas: (u32, u32),
-    layer: (u32, u32),
-    [open, centre, close]: [&Placement; 3],
-    limit: u32,
-) -> Option<LayerFlow> {
-    let centre = affine_near(centre, layer);
-    let motion = chain(
-        &invert(&affine_near(open, layer)),
-        &affine_near(close, layer),
-    );
-    let extent = [0.0, 0.0, layer.0 as f64, layer.1 as f64];
-    let view =
-        bounds(corners([0.0, 0.0, canvas.0 as f64, canvas.1 as f64]).map(|p| apply(&centre, p)));
-    let to_canvas = invert(&centre);
+fn travel(motion: &Affine, to_canvas: &Affine, rect: Rect) -> (f64, f64, [f64; 2]) {
     let (mut reach, mut seen, mut spread) = (0.0f64, 0.0f64, [0.0f64; 2]);
-    for p in corners(intersect(view, extent).unwrap_or(extent)) {
-        let moved = apply(&motion, p);
+    for p in corners(rect) {
+        let moved = apply(motion, p);
         let delta = [moved[0] - p[0], moved[1] - p[1]];
         reach = reach.max(delta[0].hypot(delta[1]));
         spread = [spread[0].max(delta[0].abs()), spread[1].max(delta[1].abs())];
@@ -562,19 +609,11 @@ fn layer_flow(
                 .hypot(to_canvas[1][0] * delta[0] + to_canvas[1][1] * delta[1]),
         );
     }
-    if !seen.is_finite() || seen < STILL_REACH {
-        return None;
-    }
-    let margin = spread.map(|along| (BLUR_MARGIN * along).ceil() + 2.0);
-    let region = intersect(grow(view, margin), grow(extent, margin))?;
-    let origin = [region[0].floor() as i64, region[1].floor() as i64];
-    let size = |from: i64, to: f64| {
-        ((to.ceil() as i64 - from).clamp(1, limit as i64) as u32)
-            .next_multiple_of(WINDOW_STEP)
-            .min(limit)
-    };
-    let [[a, b, e], [c, d, f]] = motion;
-    let [ox, oy] = origin.map(|value| value as f64);
+    (reach, seen, spread)
+}
+
+fn similarity(motion: &Affine, [ox, oy]: [f64; 2], reach: f64) -> Flow {
+    let [[a, b, e], [c, d, f]] = *motion;
     let shift = [a * ox + b * oy + e - ox, c * ox + d * oy + f - oy];
     let (cosine, sine) = ((a + d) * 0.5, (c - b) * 0.5);
     let lambda = [cosine.hypot(sine).ln(), sine.atan2(cosine)];
@@ -595,13 +634,46 @@ fn layer_flow(
         ]
     };
     let drift = complex_mul(shift, factor);
+    Flow {
+        zoom: lambda[0] as f32,
+        turn: lambda[1] as f32,
+        drift: [drift[0] as f32, drift[1] as f32],
+        reach: reach.max(1.0) as f32,
+    }
+}
+
+fn layer_flow(
+    canvas: (u32, u32),
+    layer: (u32, u32),
+    [open, centre, close]: [&Placement; 3],
+    limit: u32,
+) -> Option<LayerFlow> {
+    let centre = affine_near(centre, layer);
+    let motion = chain(
+        &invert(&affine_near(open, layer)),
+        &affine_near(close, layer),
+    );
+    let extent = [0.0, 0.0, layer.0 as f64, layer.1 as f64];
+    let view =
+        bounds(corners([0.0, 0.0, canvas.0 as f64, canvas.1 as f64]).map(|p| apply(&centre, p)));
+    let (reach, seen, spread) = travel(
+        &motion,
+        &invert(&centre),
+        intersect(view, extent).unwrap_or(extent),
+    );
+    if !seen.is_finite() || seen < STILL_REACH {
+        return None;
+    }
+    let margin = spread.map(|along| (BLUR_MARGIN * along).ceil() + 2.0);
+    let region = intersect(grow(view, margin), grow(extent, margin))?;
+    let origin = [region[0].floor() as i64, region[1].floor() as i64];
+    let size = |from: i64, to: f64| {
+        ((to.ceil() as i64 - from).clamp(1, limit as i64) as u32)
+            .next_multiple_of(WINDOW_STEP)
+            .min(limit)
+    };
     Some(LayerFlow {
-        flow: Flow {
-            zoom: lambda[0] as f32,
-            turn: lambda[1] as f32,
-            drift: [drift[0] as f32, drift[1] as f32],
-            reach: reach.max(1.0) as f32,
-        },
+        flow: similarity(&motion, origin.map(|value| value as f64), reach),
         origin,
         size: (size(origin[0], region[2]), size(origin[1], region[3])),
     })
@@ -620,13 +692,23 @@ pub fn blurred_composite(
     else {
         return composite(enc, canvas, layer, &placement);
     };
-    let [ox, oy] = origin.map(|value| value as f32);
-    let window = pass(
+    let origin = origin.map(|value| value as f32);
+    let window = window(enc, layer, origin, size);
+    let blurred = streak(enc, blurs, window, flow);
+    composite(enc, canvas, &blurred, &placement.shifted(origin))
+}
+
+fn window(enc: &mut ComputeEncoder, src: &Slot, [ox, oy]: [f32; 2], size: (u32, u32)) -> Tex {
+    pass(
         enc,
         "vc_window",
-        &[&layer.view],
+        &[&src.view],
         Params::new(size).with(0, [ox, oy, 0.0, 0.0]),
-    );
+    )
+}
+
+fn streak(enc: &mut ComputeEncoder, blurs: &MotionBlurPipelines, window: Tex, flow: Flow) -> Tex {
+    let size = window.size;
     let spare = enc.texture("Video Motion Blur", size, IMAGE_FORMAT);
     let result = motion_blur::flow_blur(
         blurs,
@@ -636,12 +718,7 @@ pub fn blurred_composite(
         [&window.view, &spare.view],
         size,
     );
-    composite(
-        enc,
-        canvas,
-        [&window, &spare][result],
-        &placement.shifted([ox, oy]),
-    )
+    if result == 0 { window } else { spare }
 }
 
 pub fn text_reveal(
@@ -688,66 +765,99 @@ fn crossfade(
     enc: &mut ComputeEncoder,
     from: &Slot,
     to: &Slot,
-    outgoing: [f32; 4],
-    incoming: [f32; 4],
+    [outgoing, incoming]: [View; 2],
     mask: Mask,
-    angles: [f32; 2],
+    ([ox, oy], size): ([f32; 2], (u32, u32)),
 ) -> Tex {
-    let (mode, shape) = match mask {
-        Mask::Uniform => (0, [0.0; 4]),
-        Mask::Line(line) => (1, line),
-        Mask::Circle(circle) => (2, circle),
+    let (mode, weight, shape, feather, dark, matte) = match mask {
+        Mask::Uniform(weight) => (0, weight, [0.0; 4], 1.0, false, from),
+        Mask::Line(line, feather) => (1, 0.0, line, feather.max(1.0), false, from),
+        Mask::Luma {
+            matte,
+            ratio,
+            level,
+            dark,
+        } => (2, 0.0, [level, 0.0, ratio, 0.0], LUMA_SOFTNESS, dark, matte),
     };
     pass(
         enc,
         "vc_transition",
-        &[&from.view, &to.view],
-        Params::new(from.size)
-            .with(0, outgoing)
-            .with(1, incoming)
+        &[&from.view, &to.view, &matte.view],
+        Params::new(size)
+            .with(0, outgoing.values(weight))
+            .with(1, incoming.values(0.0))
             .with(2, shape)
-            .with(3, [angles[0], angles[1], 0.0, 0.0])
-            .modes(0, [mode, 0, 0, 0]),
+            .with(3, [outgoing.turn, incoming.turn, feather, 0.0])
+            .with(4, [ox, oy, 0.0, 0.0])
+            .modes(0, [mode, dark as u32, 0, 0]),
     )
 }
 
-fn directional_blur(enc: &mut ComputeEncoder, src: &Slot, sigma: f32, vertical: bool) -> Tex {
-    let params = Params::new(src.size)
-        .with(0, [-0.5 / (sigma * sigma), 0.0, 0.0, 0.0])
-        .modes(0, [vertical as u32, (3.0 * sigma).ceil() as u32, 0, 0]);
-    pass(enc, "vc_gauss", &[&src.view], params)
-}
-
-fn sweep(
+fn moving(
     enc: &mut ComputeEncoder,
-    from: &Slot,
-    to: &Slot,
-    direction: Direction,
-    progress: f32,
-    moves: (bool, bool),
+    blurs: &MotionBlurPipelines,
+    [from, to]: [&Slot; 2],
+    mask: Mask,
+    camera: impl Fn(f32) -> [View; 2],
+    [progress, exposure]: [f32; 2],
 ) -> Tex {
-    let [x, y] = direction.axis();
-    let (width, height) = (from.size.0 as f32, from.size.1 as f32);
-    let extent = if y == 0.0 { width } else { height };
-    let origin = if x + y < 0.0 { extent } else { 0.0 };
-    let edge = progress * extent;
-    let shift = |distance: f32, moving: bool| {
-        let distance = if moving { distance } else { 0.0 };
-        [1.0, x * distance, y * distance, 0.0]
+    let size = from.size;
+    let lead = matches!(mask, Mask::Uniform(weight) if weight >= 0.5) as usize;
+    let motion = chain(
+        &camera(progress - exposure * 0.5)[lead].sampling(size),
+        &invert(&camera(progress + exposure * 0.5)[lead].sampling(size)),
+    );
+    let (reach, _, spread) = travel(&motion, &IDENTITY, [0.0, 0.0, size.0 as f64, size.1 as f64]);
+    if !reach.is_finite() || reach < STILL_REACH {
+        return crossfade(enc, from, to, camera(progress), mask, ([0.0; 2], size));
+    }
+    let limit = enc.device.limits().max_texture_dimension_2d;
+    let margin = |along: f64, extent: u32| {
+        ((BLUR_MARGIN * along).ceil() as u32 + 2)
+            .next_multiple_of(MARGIN_STEP)
+            .min(limit.saturating_sub(extent) / 2)
     };
-    crossfade(
+    let [mx, my] = [margin(spread[0], size.0), margin(spread[1], size.1)];
+    let origin = [-(mx as f32), -(my as f32)];
+    let mixed = crossfade(
         enc,
         from,
         to,
-        shift(edge, moves.0),
-        shift(edge - extent, moves.1),
-        Mask::Line([x, y, origin, edge]),
-        [0.0; 2],
-    )
+        camera(progress),
+        mask,
+        (origin, (size.0 + 2 * mx, size.1 + 2 * my)),
+    );
+    let flow = similarity(&motion, origin.map(f64::from), reach);
+    let blurred = streak(enc, blurs, mixed, flow);
+    crop(enc, &blurred, (mx, my), size)
 }
 
-fn still(weight: f32) -> [f32; 4] {
-    [1.0, 0.0, 0.0, weight]
+fn rush(x: f32) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    if x < 0.5 {
+        4.0 * x * x * x
+    } else {
+        1.0 - 4.0 * (1.0 - x).powi(3)
+    }
+}
+
+fn cut(progress: f32, overlap: f32) -> f32 {
+    smooth(((progress - 0.5) / overlap + 0.5).clamp(0.0, 1.0))
+}
+
+fn bell(progress: f32, [rise, fall]: [f32; 2]) -> f32 {
+    let width = if progress < 0.5 { rise } else { fall };
+    (-((progress - 0.5) / width).powi(2)).exp()
+}
+
+fn line(direction: Direction, (width, height): (u32, u32)) -> ([f32; 2], f32, f32) {
+    let [x, y] = direction.axis();
+    let extent = if y == 0.0 {
+        width as f32
+    } else {
+        height as f32
+    };
+    ([x, y], extent, if x + y < 0.0 { extent } else { 0.0 })
 }
 
 pub fn dissolve(enc: &mut ComputeEncoder, from: &Slot, to: &Slot, progress: f32) -> Tex {
@@ -755,15 +865,15 @@ pub fn dissolve(enc: &mut ComputeEncoder, from: &Slot, to: &Slot, progress: f32)
         enc,
         from,
         to,
-        still(progress.clamp(0.0, 1.0)),
-        still(0.0),
-        Mask::Uniform,
-        [0.0; 2],
+        [View::default(); 2],
+        Mask::Uniform(progress.clamp(0.0, 1.0)),
+        ([0.0; 2], from.size),
     )
 }
 
 pub fn transition(
     enc: &mut ComputeEncoder,
+    blurs: &MotionBlurPipelines,
     from: &Slot,
     to: &Slot,
     transition: Transition,
@@ -772,90 +882,186 @@ pub fn transition(
 ) -> Tex {
     let progress = progress.clamp(0.0, 1.0);
     let direction = transition.direction.unwrap_or_default();
+    let duration = (seconds(transition.duration) as f32).max(MIN_SECONDS);
+    let timing = [progress, (SHUTTER / duration).min(MAX_EXPOSURE)];
+    let size = from.size;
     match transition.kind {
         TransitionKind::Dissolve => dissolve(enc, from, to, progress),
-        TransitionKind::Wipe => sweep(enc, from, to, direction, progress, (false, false)),
-        TransitionKind::Push => sweep(enc, from, to, direction, progress, (true, true)),
-        TransitionKind::Slide => sweep(enc, from, to, direction, progress, (false, true)),
-        TransitionKind::Zoom | TransitionKind::Spin => {
-            let eased = smooth(progress);
-            let angles = match transition.kind {
-                TransitionKind::Spin => [SPIN_ANGLE * eased, SPIN_ANGLE * (eased - 1.0)],
-                _ => [0.0; 2],
+        TransitionKind::DipToBlack => {
+            let (src, amount) = if progress < 0.5 {
+                (from, progress * 2.0)
+            } else {
+                (to, 2.0 - progress * 2.0)
             };
-            crossfade(
-                enc,
-                from,
-                to,
-                [1.0 / (1.0 + progress), 0.0, 0.0, eased],
-                [1.0 / (2.0 - progress), 0.0, 0.0, 0.0],
-                Mask::Uniform,
-                angles,
-            )
+            wash(enc, src, [0.0; 3], smooth(amount), 1.0)
         }
-        TransitionKind::Blur => {
-            let mixed = dissolve(enc, from, to, smooth(progress));
-            let sigma = TRANSITION_BLUR_SIGMA * scale * (1.0 - (2.0 * progress - 1.0).abs());
-            if sigma < 0.5 {
-                mixed
+        TransitionKind::Flash => flash(enc, from, to, progress, scale),
+        TransitionKind::Wipe => {
+            let ([x, y], extent, origin) = line(direction, size);
+            let feather = WIPE_FEATHER * extent;
+            let edge = smooth(progress) * (extent + feather) - feather * 0.5;
+            let mask = Mask::Line([x, y, origin, edge], feather);
+            crossfade(enc, from, to, [View::default(); 2], mask, ([0.0; 2], size))
+        }
+        TransitionKind::Push => {
+            let ([x, y], extent, origin) = line(direction, size);
+            let camera = |p: f32| {
+                let travel = rush(p) * extent;
+                let view = |distance: f32| View {
+                    shift: [x * distance, y * distance],
+                    ..View::default()
+                };
+                [view(travel), view(travel - extent)]
+            };
+            let mask = Mask::Line([x, y, origin, rush(progress) * extent], 1.0);
+            moving(enc, blurs, [from, to], mask, camera, timing)
+        }
+        TransitionKind::ZoomBlur => {
+            let camera = |p: f32| {
+                let eased = rush(p);
+                let [outgoing, incoming] = if direction == Direction::Down {
+                    [-eased * eased, 1.0 - eased]
+                } else {
+                    [eased, -(1.0 - eased).powi(2)]
+                };
+                [outgoing, incoming].map(|travel| View {
+                    zoom: 2.0 * ZOOM_DEPTH * travel,
+                    ..View::default()
+                })
+            };
+            let mask = Mask::Uniform(cut(progress, CUT_OVERLAP));
+            moving(enc, blurs, [from, to], mask, camera, timing)
+        }
+        TransitionKind::Spin => {
+            let angle = if direction == Direction::Right {
+                -SPIN_ANGLE
             } else {
-                blur(enc, &mixed, sigma)
-            }
+                SPIN_ANGLE
+            };
+            let camera = |p: f32| {
+                let eased = rush(p);
+                let zoom = SPIN_ZOOM * (std::f32::consts::PI * p.clamp(0.0, 1.0)).sin().powi(2);
+                [eased * eased, -(1.0 - eased).powi(2)].map(|travel| View {
+                    zoom,
+                    turn: 2.0 * angle * travel,
+                    ..View::default()
+                })
+            };
+            let mask = Mask::Uniform(cut(progress, CUT_OVERLAP));
+            moving(enc, blurs, [from, to], mask, camera, timing)
         }
-        TransitionKind::DipToBlack => dip(enc, from, to, [0.0; 3], progress),
-        TransitionKind::DipToWhite => dip(enc, from, to, [1.0; 3], progress),
-        TransitionKind::Iris => {
-            let (width, height) = (from.size.0 as f32, from.size.1 as f32);
-            let radius = smooth(progress) * (width.hypot(height) * 0.5 + IRIS_FEATHER * scale);
-            crossfade(
-                enc,
-                from,
-                to,
-                still(0.0),
-                still(0.0),
-                Mask::Circle([width * 0.5, height * 0.5, radius, IRIS_FEATHER * scale]),
-                [0.0; 2],
-            )
+        TransitionKind::Shake => {
+            let reach = SHAKE_SHIFT * size.1 as f32;
+            let camera = |p: f32| {
+                let s = 2.0 * p.clamp(0.0, 1.0) - 1.0;
+                let swell = if s < 0.0 {
+                    (1.0 + s).powi(4)
+                } else {
+                    (1.0 - s).powi(3)
+                };
+                let wave = |rate: f32, phase: f32| {
+                    (std::f32::consts::TAU * SHAKE_WAVES * rate * s + phase).sin() * swell
+                };
+                let view = View {
+                    zoom: SHAKE_ZOOM * swell,
+                    turn: SHAKE_TURN * wave(0.7, 0.4),
+                    shift: [reach * wave(1.0, 1.3), reach * wave(1.3, 2.1)],
+                };
+                [view, view]
+            };
+            let mask = Mask::Uniform(cut(progress, SHAKE_OVERLAP));
+            moving(enc, blurs, [from, to], mask, camera, timing)
         }
-        TransitionKind::Whip => {
-            let pushed = sweep(
-                enc,
-                from,
-                to,
-                direction,
-                smooth(smooth(progress)),
-                (true, true),
-            );
-            let sigma = WHIP_BLUR_SIGMA * scale * (std::f32::consts::PI * progress).sin();
-            if sigma < 0.5 {
-                pushed
-            } else {
-                directional_blur(
-                    enc,
-                    &pushed,
-                    sigma,
-                    matches!(direction, Direction::Up | Direction::Down),
-                )
-            }
+        TransitionKind::Glitch => glitch(enc, from, to, progress, duration),
+        TransitionKind::LumaFade => {
+            let (matte, ratio) = gaussian(enc, from, LUMA_SIGMA * scale);
+            let level = 1.0 + LUMA_SOFTNESS - (1.0 + 2.0 * LUMA_SOFTNESS) * smooth(progress);
+            let mask = Mask::Luma {
+                matte: &matte,
+                ratio,
+                level,
+                dark: direction == Direction::Down,
+            };
+            crossfade(enc, from, to, [View::default(); 2], mask, ([0.0; 2], size))
         }
     }
 }
 
-fn dip(enc: &mut ComputeEncoder, from: &Slot, to: &Slot, color: [f32; 3], progress: f32) -> Tex {
-    if progress < 0.5 {
-        wash(enc, from, color, progress * 2.0)
-    } else {
-        wash(enc, to, color, 2.0 - progress * 2.0)
+fn flash(enc: &mut ComputeEncoder, from: &Slot, to: &Slot, progress: f32, scale: f32) -> Tex {
+    let mixed = dissolve(enc, from, to, cut(progress, FLASH_OVERLAP));
+    let burst = bell(progress, [FLASH_RISE, FLASH_FALL]);
+    if burst < FLASH_FLOOR {
+        return mixed;
     }
+    let exposed = wash(
+        enc,
+        &mixed,
+        [1.0; 3],
+        burst.powi(6),
+        (FLASH_STOPS * burst).exp2(),
+    );
+    let (glow, ratio) = gaussian(enc, &exposed, FLASH_SIGMA * scale);
+    blur_mix(
+        enc,
+        &exposed,
+        &glow,
+        ratio,
+        [1.0, FLASH_GLOW * burst, 1.0, 0.0],
+    )
 }
 
-fn wash(enc: &mut ComputeEncoder, src: &Slot, color: [f32; 3], amount: f32) -> Tex {
+fn glitch(enc: &mut ComputeEncoder, from: &Slot, to: &Slot, progress: f32, duration: f32) -> Tex {
+    let strength = bell(progress, [GLITCH_WIDTH; 2]);
+    if strength < FLASH_FLOOR {
+        return dissolve(enc, from, to, (progress >= 0.5) as u32 as f32);
+    }
+    let (width, height) = (from.size.0 as f32, from.size.1 as f32);
+    let seed = (progress * duration * GLITCH_RATE).floor() as u32;
+    pass(
+        enc,
+        "vc_glitch",
+        &[&from.view, &to.view],
+        Params::new(from.size)
+            .with(
+                0,
+                [
+                    strength,
+                    progress,
+                    GLITCH_SPLIT * width * strength,
+                    GLITCH_SHIFT * width * strength,
+                ],
+            )
+            .with(
+                1,
+                [
+                    height / GLITCH_BLOCKS,
+                    height / GLITCH_LINES,
+                    GLITCH_NOISE * strength,
+                    0.0,
+                ],
+            )
+            .with(
+                2,
+                [
+                    GLITCH_BLOCK_ODDS * strength,
+                    GLITCH_LINE_ODDS * strength,
+                    GLITCH_SWAP * strength,
+                    GLITCH_JITTER,
+                ],
+            )
+            .modes(0, [seed, 0, 0, 0]),
+    )
+}
+
+fn wash(enc: &mut ComputeEncoder, src: &Slot, color: [f32; 3], amount: f32, gain: f32) -> Tex {
     let [r, g, b] = color;
     pass(
         enc,
         "vc_wash",
         &[&src.view],
-        Params::new(src.size).with(0, [r, g, b, amount.clamp(0.0, 1.0)]),
+        Params::new(src.size)
+            .with(0, [r, g, b, amount.clamp(0.0, 1.0)])
+            .with(1, [gain, 0.0, 0.0, 0.0]),
     )
 }
 
@@ -925,7 +1131,7 @@ fn blur(enc: &mut ComputeEncoder, src: &Slot, sigma: f32) -> Tex {
 pub fn backdrop(enc: &mut ComputeEncoder, canvas: (u32, u32), layer: &Slot) -> Tex {
     let sigma = BACKDROP_SIGMA * layer.size.0.max(layer.size.1) as f32;
     let (blurred, _) = gaussian(enc, layer, sigma);
-    let dimmed = wash(enc, &blurred, [0.0; 3], BACKDROP_DIM);
+    let dimmed = wash(enc, &blurred, [0.0; 3], BACKDROP_DIM, 1.0);
     let clear = fill(enc, canvas, [0.0; 4]);
     composite(enc, &clear, &dimmed, &Placement::cover(canvas, dimmed.size))
 }
@@ -1044,25 +1250,28 @@ pub fn crop(enc: &mut ComputeEncoder, layer: &Slot, origin: (u32, u32), size: (u
 
 pub fn cutout(
     enc: &mut ComputeEncoder,
-    layer: &Slot,
+    layer: &wgpu::TextureView,
+    size: (u32, u32),
     masks: &wgpu::TextureView,
     key: Option<ColorKey>,
 ) -> Tex {
-    let params = Params::new(layer.size);
+    let params = Params::new(size);
     let params = match key {
         Some(key) => {
             let (sin, cos) = key.hue.to_radians().sin_cos();
             let [r, g, b] = hue_rgb(key.hue);
             let along = (r - 0.5 * (g + b)) * cos + SQRT3_HALF * (g - b) * sin;
             let threshold = 1.0 - key.tolerance;
+            let spill = 2.0 * key.spill;
             params
                 .with(0, [cos, sin, threshold - key.softness, threshold])
-                .with(1, [r / along, g / along, b / along, key.spill])
+                .with(1, [r / along, g / along, b / along, spill.min(1.0)])
+                .with(2, [(2.0 - spill).clamp(0.0, 1.0), 0.0, 0.0, 0.0])
                 .modes(0, [1, 0, 0, 0])
         }
         None => params,
     };
-    pass(enc, "vc_cutout", &[&layer.view, masks], params)
+    pass(enc, "vc_cutout", &[layer, masks], params)
 }
 
 pub fn premultiply(

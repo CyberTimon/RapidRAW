@@ -3,8 +3,8 @@ use rayon::prelude::*;
 use super::features::detect;
 use super::flow::track;
 use super::frame::{GrayFrame, Pyramid};
-use super::geometry::{Homography, Pair, ransac, solve};
-use super::tracker::{LEAVING, TrackSample, spread};
+use super::geometry::{Homography, Pair, Transform, ransac, solve};
+use super::tracker::{TrackSample, spread};
 
 pub type Quad = [[f32; 2]; 4];
 type Corners = [[f64; 2]; 4];
@@ -34,6 +34,11 @@ const HUBER: f64 = 1.345;
 const OUTLIER: f64 = 3.0;
 const MIN_NOISE: f64 = 0.01;
 const MIN_VISIBLE: f64 = 0.3;
+const MIN_COVERAGE: f64 = 0.6;
+const COVERAGE_STEPS: usize = 8;
+const DRIFT_MEMORY: f64 = 0.5;
+const WHOLE_VIEW: f64 = 0.97;
+const PERSPECTIVE: [usize; 2] = [6, 7];
 const MIN_DEPTH: f64 = 1e-6;
 const CHUNK: usize = 1024;
 const ACCEPT: f32 = 0.5;
@@ -169,6 +174,11 @@ pub struct PlaneTracker {
     angle: f64,
     rotation: f64,
     misses: u32,
+    share: f64,
+    outside: bool,
+    good: Corners,
+    drift: Corners,
+    partial: bool,
 }
 
 impl PlaneTracker {
@@ -211,8 +221,14 @@ impl PlaneTracker {
             angle: angle(&corners),
             rotation: 0.0,
             misses: 0,
+            share: 0.0,
+            outside: false,
+            good: corners,
+            drift: [[0.0; 2]; 4],
+            partial: false,
             previous,
         };
+        tracker.share = tracker.visible(&corners);
         tracker.reference = tracker
             .templates(&tracker.previous, &corners)
             .ok_or_else(|| NOT_CONVEX.to_string())?;
@@ -231,21 +247,29 @@ impl PlaneTracker {
     }
 
     pub fn leaving(&self) -> bool {
-        const STEPS: usize = 8;
+        self.outside || !self.covered(&shifted(&self.good, &self.drift, f64::from(self.misses)))
+    }
+
+    fn covered(&self, corners: &Corners) -> bool {
+        self.visible(corners) >= MIN_COVERAGE * self.share
+    }
+
+    fn visible(&self, corners: &Corners) -> f64 {
         let [width, height] = self.frame.map(f64::from);
-        let [a, b, c, d] = self.corners;
-        let inside = (0..STEPS * STEPS)
+        let Some(warp) = Warp::new(corners) else {
+            return 0.0;
+        };
+        let cells = COVERAGE_STEPS * COVERAGE_STEPS;
+        let inside = (0..cells)
             .filter(|index| {
-                let u = ((index % STEPS) as f64 + 0.5) / STEPS as f64;
-                let v = ((index / STEPS) as f64 + 0.5) / STEPS as f64;
-                let [x, y] = [0, 1].map(|axis| {
-                    (1.0 - v) * ((1.0 - u) * a[axis] + u * b[axis])
-                        + v * ((1.0 - u) * d[axis] + u * c[axis])
-                });
-                (0.0..width).contains(&x) && (0.0..height).contains(&y)
+                let point = [index % COVERAGE_STEPS, index / COVERAGE_STEPS]
+                    .map(|cell| (cell as f64 + 0.5) / COVERAGE_STEPS as f64);
+                warp.at(point).is_some_and(|([x, y], _)| {
+                    (-0.5..width - 0.5).contains(&x) && (-0.5..height - 0.5).contains(&y)
+                })
             })
             .count();
-        (inside as f32) < LEAVING * (STEPS * STEPS) as f32
+        inside as f64 / cells as f64
     }
 
     pub fn update(&mut self, frame: &GrayFrame) -> Option<TrackSample> {
@@ -254,13 +278,22 @@ impl PlaneTracker {
         }
         let current = Pyramid::new(frame.clone(), self.previous.0.len());
         let predicted = shifted(&self.corners, &self.velocity, 1.0);
-        let start = (self.misses == 0)
-            .then(|| self.features(&current, &predicted))
-            .flatten()
-            .unwrap_or(predicted);
-        let found = self
-            .lock(&current, &start)
-            .or_else(|| self.search(&current, &predicted));
+        self.partial = self.visible(&predicted) < WHOLE_VIEW * self.share;
+        let in_view = self.covered(&predicted);
+        let found = if in_view {
+            let start = (self.misses == 0)
+                .then(|| self.features(&current, &predicted))
+                .flatten()
+                .unwrap_or(predicted);
+            self.lock(&current, &start)
+                .or_else(|| self.search(&current, &predicted))
+        } else {
+            None
+        };
+        let (found, outside) = match found {
+            Some(fit) if !self.covered(&fit.corners) => (None, true),
+            found => (found, !in_view),
+        };
         let sample = match found {
             Some(fit) => {
                 self.velocity = if self.misses == 0 {
@@ -268,8 +301,18 @@ impl PlaneTracker {
                 } else {
                     [[0.0; 2]; 4]
                 };
+                let gap = f64::from(self.misses + 1);
+                let step = difference(&fit.corners, &self.good);
+                self.drift = std::array::from_fn(|index| {
+                    [0, 1].map(|axis| {
+                        self.drift[index][axis] * DRIFT_MEMORY
+                            + step[index][axis] / gap * (1.0 - DRIFT_MEMORY)
+                    })
+                });
+                self.good = fit.corners;
                 self.corners = fit.corners;
                 self.misses = 0;
+                self.outside = false;
                 if fit.score < ADAPT
                     && fit.inliers >= MIN_INLIER_SHARE
                     && let Some(anchor) = self.templates(&current, &fit.corners)
@@ -281,6 +324,7 @@ impl PlaneTracker {
             }
             None => {
                 self.misses += 1;
+                self.outside |= outside;
                 if self.misses == RESET_AFTER {
                     self.anchored = false;
                 }
@@ -345,6 +389,7 @@ impl PlaneTracker {
                 &templates[level],
                 corners,
                 &mut photometric,
+                self.partial,
             )?;
             if level > 0 {
                 corners = corners.map(|point| point.map(|value| (value + 0.5) * 2.0 - 0.5));
@@ -446,15 +491,22 @@ impl PlaneTracker {
                 Some(([fx - ox, fy - oy], [tx - ox, ty - oy]))
             })
             .collect();
-        let (motion, inliers) = ransac::<Homography>(&pairs, INLIER_DISTANCE)?;
+        let relative = corners.map(|[x, y]| [x - origin[0], y - origin[1]]);
+        let (moved, inliers) = if self.partial {
+            let (motion, inliers) = ransac::<Transform>(&pairs, INLIER_DISTANCE)?;
+            let moved = relative.map(|[x, y]| {
+                let [x, y] = motion.apply([x as f32, y as f32]);
+                Some([x as f64, y as f64])
+            });
+            (moved, inliers)
+        } else {
+            let (motion, inliers) = ransac::<Homography>(&pairs, INLIER_DISTANCE)?;
+            (relative.map(|point| motion.apply(point)), inliers)
+        };
         if inliers < MIN_INLIERS || (inliers as f32) < MIN_INLIER_RATIO * pairs.len() as f32 {
             return None;
         }
-        let moved = corners.map(|[x, y]| {
-            motion
-                .apply([x - origin[0], y - origin[1]])
-                .map(|[x, y]| [x + origin[0], y + origin[1]])
-        });
+        let moved = moved.map(|point| point.map(|[x, y]| [x + origin[0], y + origin[1]]));
         if moved.iter().any(Option::is_none) {
             return None;
         }
@@ -542,6 +594,7 @@ fn refine(
     template: &[f32],
     mut corners: Corners,
     photometric: &mut Option<[f64; 2]>,
+    rigid: bool,
 ) -> Option<Corners> {
     let limit = [(frame.width - 1) as f64, (frame.height - 1) as f64];
     let shortest = (0..4)
@@ -624,6 +677,16 @@ fn refine(
                 normal.matrix[row][column] = normal.matrix[column][row];
             }
             normal.matrix[row][row] *= 1.0 + DAMPING;
+        }
+        if rigid {
+            for fixed in PERSPECTIVE {
+                for other in 0..10 {
+                    normal.matrix[fixed][other] = 0.0;
+                    normal.matrix[other][fixed] = 0.0;
+                }
+                normal.matrix[fixed][fixed] = 1.0;
+                normal.vector[fixed] = 0.0;
+            }
         }
         let step = solve(normal.matrix, normal.vector)?;
         let mut scale = 1.0;

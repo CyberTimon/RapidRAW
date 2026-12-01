@@ -9,8 +9,9 @@ import { updateItem, visualItemsAt } from '../utils/video/edit';
 import { allTimelines, hasLook, hashString, itemEnd, mainTrack, mediaOf } from '../utils/video/model';
 import { TitleRaster, hasTextMotion, rasterizeTitle } from '../utils/video/titles';
 import { frameTicks, ticksToSeconds } from '../utils/video/time';
+import { hasCutout } from '../utils/video/maskTracking';
 import { reuseLast, withRevision } from '../utils/video/revisions';
-import { croppedImageSize, useEditorStore } from './useEditorStore';
+import { cancelCanvasTool, canvasToolActive, croppedImageSize, useEditorStore } from './useEditorStore';
 import { hasReadyProxy } from './proxyStatus';
 import { useSettingsStore } from './useSettingsStore';
 import { UIState, getRegionActivePanel, isPanelAvailable, useUIStore } from './useUIStore';
@@ -40,15 +41,16 @@ const showsAny = (state: UIState, panels: Array<Panel>) =>
 
 export const showsCrop = (state: UIState) => showsAny(state, [Panel.Crop]);
 
-export const showsPresets = (state: UIState) => showsAny(state, [Panel.Presets]);
+export const showsFramePanels = (state: UIState) => showsAny(state, [Panel.Presets, Panel.Masks]);
 
 const panelFacts = (state: UIState) => ({
   grading: showsAny(state, LOOK_PANELS),
   clipTool: showsAny(state, CLIP_TOOL_PANELS),
 });
 
-const targetFacts = ({ session, project, selection, isPlaying, playhead }: VideoState, playing = isPlaying) => {
-  const target = session?.kind === 'project' && project ? lookTargetOf(project, selection) : null;
+const targetFacts = (state: VideoState, playing = state.isPlaying) => {
+  const { session, project, playhead } = state;
+  const target = session?.kind === 'project' && project ? lookTargetOf(project, state, playing) : null;
   return {
     isClip: target?.type === 'clip',
     away: !!project && !!target && !playing && editorTimeOf(project, target, playhead) !== playhead,
@@ -61,18 +63,27 @@ export interface ViewerMode {
   away: boolean;
 }
 
-const viewerModeOf = (panels: ReturnType<typeof panelFacts>, target: ReturnType<typeof targetFacts>): ViewerMode => {
+export const lookActivity = (editor: ReturnType<typeof useEditorStore.getState>) =>
+  canvasToolActive(editor) ? 'tool' : editor.isSliderDragging || editor.previewOverride !== null ? 'edit' : null;
+
+const viewerModeOf = (
+  panels: ReturnType<typeof panelFacts>,
+  target: ReturnType<typeof targetFacts>,
+  activity: ReturnType<typeof lookActivity>,
+): ViewerMode => {
   const away = panels.grading && target.away;
-  const clipTool = target.isClip && panels.clipTool;
-  return { clipOnly: clipTool || (target.isClip && away), clipTool, away };
+  const clipTool = target.isClip && (panels.clipTool || (panels.grading && activity === 'tool'));
+  return { clipOnly: clipTool || (target.isClip && away && activity !== null), clipTool, away };
 };
 
-const viewerMode = () => viewerModeOf(panelFacts(useUIStore.getState()), targetFacts(getVideo()));
+export const viewerMode = (state = getVideo(), playing = state.isPlaying) =>
+  viewerModeOf(panelFacts(useUIStore.getState()), targetFacts(state, playing), lookActivity(useEditorStore.getState()));
 
 export const useViewerMode = () => {
   const panels = useUIStore(useShallow(panelFacts));
   const target = useVideoStore(useShallow(targetFacts));
-  return viewerModeOf(panels, target);
+  const activity = useEditorStore(lookActivity);
+  return viewerModeOf(panels, target, activity);
 };
 
 const canvasOf = (state: VideoState) =>
@@ -86,9 +97,23 @@ export const useProgramCanvas = () => {
   return clipOnly ? null : canvas;
 };
 
+export const useCanvasLayers = () =>
+  useUIStore((state) => !showsAny(state, LOOK_PANELS) || showsAny(state, [Panel.Inspector]));
+
 export const programCanvas = () => (viewerMode().clipOnly ? null : canvasOf(getVideo()));
 
+export const showsCutout = (state: ReturnType<typeof useEditorStore.getState>) =>
+  hasCutout((state.previewOverride ?? state.adjustments).masks);
+
+export const useCutoutView = () => {
+  const { clipOnly } = useViewerMode();
+  const cutout = useEditorStore(showsCutout);
+  return clipOnly && cutout;
+};
+
 export const isProgramView = () => isProjectSession() && !viewerMode().clipOnly;
+
+export const isTargetAway = () => viewerMode().away;
 
 export const displayContent = (path: string, program: boolean) => (program ? `${path}#program` : path);
 
@@ -103,8 +128,8 @@ const shownClipOf = (project: VideoProject, state: VideoState, playing: boolean)
     const clip = mainTrack(project).items[0];
     return clip?.type === 'clip' ? clip : null;
   }
-  if (!viewerModeOf(panelFacts(useUIStore.getState()), targetFacts(state, playing)).clipOnly) return null;
-  const target = lookTargetOf(project, state.selection);
+  if (!viewerMode(state, playing).clipOnly) return null;
+  const target = lookTargetOf(project, state, playing);
   return target?.type === 'clip' ? target : null;
 };
 
@@ -131,6 +156,7 @@ export const viewerSourceKey = (source: ViewerSource) =>
   source.kind === 'clip' ? `clip:${source.clip.id}:${source.width}x${source.height}` : 'program';
 
 export const leaveClipTools = () => {
+  cancelCanvasTool();
   const ui = useUIStore.getState();
   regionsOf(ui).forEach((region) => {
     const panel = getRegionActivePanel(ui, region);
@@ -355,6 +381,7 @@ export const viewRequest = async (project: VideoProject, compare = true, fill = 
     useProxies,
     lookOverrides,
     scopePath: session?.path ?? null,
+    transparent: !program && showsCutout(editor),
   };
 };
 

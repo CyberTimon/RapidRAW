@@ -173,32 +173,78 @@ fn vc_pin(@builtin(global_invocation_id) id: vec3<u32>) {
     textureStore(out_f16, id.xy, blend(canvas, layer, params.modes[0].x));
 }
 
+fn mirrored(t: texture_2d<f32>, position: vec2<f32>) -> vec4<f32> {
+    let size = vec2<f32>(textureDimensions(t));
+    let folded = position - 2.0 * size * floor(0.5 * position / size);
+    return bilinear(t, size - abs(folded - size));
+}
+
 fn zoomed(t: texture_2d<f32>, p: vec2<f32>, view: vec4<f32>, angle: f32) -> vec4<f32> {
-    let size = vec2<f32>(params.grid.dst);
-    let middle = size * 0.5;
+    let middle = 0.5 * vec2<f32>(textureDimensions(t));
     let scaled = (p - middle) * view.x;
     let turned = vec2<f32>(cos(angle) * scaled.x - sin(angle) * scaled.y, sin(angle) * scaled.x + cos(angle) * scaled.y);
-    let position = turned + middle - view.yz;
-    if (angle != 0.0 && (any(position < vec2<f32>(0.0)) || any(position > size))) {
-        return vec4<f32>(0.0);
-    }
-    return bilinear(t, position);
+    return mirrored(t, turned + middle - view.yz);
 }
 
 @compute @workgroup_size(8, 8, 1)
 fn vc_transition(@builtin(global_invocation_id) id: vec3<u32>) {
     if (outside(id)) { return; }
-    let p = centre(id);
-    let edge = params.values[2];
+    let p = centre(id) + params.values[4].xy;
+    let shape = params.values[2];
+    let feather = params.values[3].z;
     var weight = params.values[0].w;
     if (params.modes[0].x == 1u) {
-        weight = clamp(edge.w - (dot(p, edge.xy) + edge.z) + 0.5, 0.0, 1.0);
+        weight = clamp((shape.w - dot(p, shape.xy) - shape.z) / feather + 0.5, 0.0, 1.0);
     } else if (params.modes[0].x == 2u) {
-        weight = clamp((edge.z - distance(p, edge.xy)) / max(edge.w, 1e-3) + 0.5, 0.0, 1.0);
+        let matte = clamp(plain_luma(bilinear(t2, p * shape.z).rgb), 0.0, 1.0);
+        weight = smooth_step(shape.x - feather, shape.x + feather, select(matte, 1.0 - matte, params.modes[0].y == 1u));
     }
     let outgoing = zoomed(t0, p, params.values[0], params.values[3].x);
     let incoming = zoomed(t1, p, params.values[1], params.values[3].y);
     textureStore(out_f16, id.xy, mix(outgoing, incoming, weight));
+}
+
+fn hash(n: vec3<u32>) -> f32 {
+    var h = n * 1664525u + 1013904223u;
+    h.x += h.y * h.z;
+    h.y += h.z * h.x;
+    h.z += h.x * h.y;
+    h = h ^ (h >> vec3<u32>(16u));
+    h.x += h.y * h.z;
+    return f32(h.x >> 8u) / 16777216.0;
+}
+
+fn either(p: vec2<f32>, incoming: bool) -> vec4<f32> {
+    if (incoming) {
+        return mirrored(t1, p);
+    }
+    return mirrored(t0, p);
+}
+
+@compute @workgroup_size(8, 8, 1)
+fn vc_glitch(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (outside(id)) { return; }
+    let p = centre(id);
+    let glitch = params.values[0];
+    let bands = params.values[1];
+    let odds = params.values[2];
+    let seed = params.modes[0].x;
+    let block = u32(p.y / bands.x);
+    let line = u32(p.y / bands.y);
+    var shift = 0.0;
+    if (hash(vec3<u32>(block, seed, 1u)) < odds.x) {
+        shift += (hash(vec3<u32>(block, seed, 2u)) - 0.5) * glitch.w;
+    }
+    if (hash(vec3<u32>(line, seed, 3u)) < odds.y) {
+        shift += (hash(vec3<u32>(line, seed, 4u)) - 0.5) * glitch.w * odds.w;
+    }
+    let incoming = glitch.y + (hash(vec3<u32>(block, seed, 5u)) - 0.5) * odds.z > 0.5;
+    let q = p + vec2<f32>(shift, 0.0);
+    let split = vec2<f32>(select(-glitch.z, glitch.z, hash(vec3<u32>(seed, 0u, 6u)) < 0.5), 0.0);
+    let middle = either(q, incoming);
+    let rgb = vec3<f32>(either(q + split, incoming).r, middle.g, either(q - split, incoming).b);
+    let noise = (hash(vec3<u32>(id.xy, seed)) - 0.5) * bands.z;
+    textureStore(out_f16, id.xy, vec4<f32>(max(rgb + noise * middle.a, vec3<f32>(0.0)), middle.a));
 }
 
 @compute @workgroup_size(8, 8, 1)
@@ -206,7 +252,12 @@ fn vc_wash(@builtin(global_invocation_id) id: vec3<u32>) {
     if (outside(id)) { return; }
     let c = textureLoad(t0, id.xy, 0);
     let wash = params.values[0];
-    textureStore(out_f16, id.xy, vec4<f32>(mix(c.rgb, wash.rgb * c.a, wash.w), c.a));
+    let gain = params.values[1].x;
+    var rgb = c.rgb;
+    if (gain > 1.0) {
+        rgb = (1.0 - pow(1.0 - clamp(unpremultiply(c), vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(gain))) * c.a;
+    }
+    textureStore(out_f16, id.xy, vec4<f32>(mix(rgb, wash.rgb * c.a, wash.w), c.a));
 }
 
 fn half_weight(tap: i32) -> f32 {
@@ -331,11 +382,14 @@ fn vc_cutout(@builtin(global_invocation_id) id: vec3<u32>) {
     let key = params.values[0];
     let spill = params.values[1];
     let chroma = vec2<f32>(rgb.r - 0.5 * (rgb.g + rgb.b), SQRT3_HALF * (rgb.g - rgb.b));
-    let dominance = dot(chroma, key.xy) - abs(chroma.x * key.y - chroma.y * key.x) * INV_SQRT3;
+    let projection = dot(chroma, key.xy);
+    let skew = abs(chroma.x * key.y - chroma.y * key.x) * INV_SQRT3;
+    let dominance = projection - skew;
     let peak = max(max(rgb.r, rgb.g), max(rgb.b, 1e-4));
     let keyed = 1.0 - smooth_step(key.z, key.w, dominance / peak);
     let alpha = c.a * max(masks.r, masks.g * keyed);
-    let cleaned = max(rgb - spill.rgb * (spill.w * masks.g * max(dominance, 0.0)), vec3<f32>(0.0));
+    let excess = max(projection - params.values[2].x * skew, 0.0);
+    let cleaned = max(rgb - spill.rgb * (spill.w * masks.g * excess), vec3<f32>(0.0));
     textureStore(out_f16, id.xy, vec4<f32>(cleaned * alpha, alpha));
 }
 

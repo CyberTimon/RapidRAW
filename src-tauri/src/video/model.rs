@@ -321,17 +321,20 @@ impl Default for Transform {
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum TransitionKind {
+    #[serde(alias = "blur", alias = "iris")]
     Dissolve,
-    Wipe,
-    Push,
-    Slide,
-    Zoom,
-    Blur,
     DipToBlack,
-    DipToWhite,
-    Iris,
-    Whip,
+    #[serde(alias = "dipToWhite")]
+    Flash,
+    Wipe,
+    #[serde(alias = "slide", alias = "whip")]
+    Push,
+    #[serde(alias = "zoom")]
+    ZoomBlur,
     Spin,
+    Shake,
+    Glitch,
+    LumaFade,
 }
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -398,6 +401,8 @@ pub struct MotionBlur {
 #[derive(Deserialize, Clone, Copy, Debug)]
 pub struct Transition {
     pub kind: TransitionKind,
+    #[serde(default)]
+    pub duration: i64,
     #[serde(default)]
     pub direction: Option<Direction>,
 }
@@ -796,6 +801,10 @@ pub struct VideoProject {
 impl VideoProject {
     pub fn fps(&self) -> f64 {
         self.settings.fps.value()
+    }
+
+    pub fn size(&self) -> (u32, u32) {
+        (self.settings.width.max(2), self.settings.height.max(2))
     }
 
     pub fn media_ref(&self, id: &str) -> Option<&MediaRef> {

@@ -1,7 +1,8 @@
 import { Mask, SubMask } from '../../types/masks';
 import { MotionTrack, Quad, TrackAttach, TrackExits, TrackKey } from '../../types/video';
-import type { AiPatch, MaskContainer } from '../adjustments';
+import type { AiPatch, Coord, MaskContainer } from '../adjustments';
 import { PenPoint, penBounds, rectangleBounds } from '../maskShapes';
+import { getStrokeCenter } from '../maskUtils';
 import {
   Bounds,
   Homography,
@@ -47,6 +48,34 @@ export type TrackedContainer = MaskContainer &
     key?: ColorKey | null;
   };
 
+export const hasCutout = (masks: Array<MaskContainer>) =>
+  (masks as Array<TrackedContainer>).some((mask) => mask.cutout && mask.visible);
+
+export const withoutCutout = <T extends { masks: Array<MaskContainer> }>(look: T): T => ({
+  ...look,
+  masks: (look.masks as Array<TrackedContainer>).map((mask) => ({ ...mask, cutout: false })),
+});
+
+export const withKeyColor = <T extends { masks: Array<MaskContainer> }>(look: T, id: string, color: string): T => ({
+  ...look,
+  masks: (look.masks as Array<TrackedContainer>).map((mask) =>
+    mask.id === id && mask.key ? { ...mask, key: { ...mask.key, color } } : mask,
+  ),
+});
+
+export const meanColor = (probe: Uint8Array) => {
+  const count = probe.length / 4;
+  if (!count) return null;
+  const channel = (offset: number) => {
+    let sum = 0;
+    for (let i = offset; i < probe.length; i += 4) sum += probe[i];
+    return Math.round(sum / count)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(1)}${channel(2)}`;
+};
+
 export type SourceMode = 'follow' | 'fixed' | 'track';
 
 export type StampContainer = AiPatch &
@@ -79,8 +108,11 @@ const followKey = (track: MotionTrack) => {
   return key;
 };
 
-export const resolveFollows = (entries: Array<[MotionTrack, ResolvedFollow]>) => {
-  resolvedFollows = new Map(entries.map(([track, follow]) => [followKey(track), follow]));
+export const resolveFollows = (entries: Array<[MotionTrack, ResolvedFollow]>, merge = false) => {
+  resolvedFollows = new Map([
+    ...(merge ? resolvedFollows : []),
+    ...entries.map(([track, follow]): [string, ResolvedFollow] => [followKey(track), follow]),
+  ]);
 };
 
 const resolvedOf = (track: MotionTrack, time: number | null) =>
@@ -584,19 +616,44 @@ export const stampWarps = (
   return { spot, source: mode === 'track' ? maskWarp(container.sourceTrack, time, width, height) : spot };
 };
 
-const movedSource = (parameters: Parameters, warp: MaskWarp | null): Parameters => {
-  if (!warp || parameters.sourceX === undefined || parameters.sourceY === undefined) return parameters;
-  const point = warpPoint(warp, parameters.sourceX, parameters.sourceY);
+const movedSource = (parameters: Parameters, to: (point: Coord) => Coord): Parameters => {
+  if (parameters.sourceX === undefined || parameters.sourceY === undefined) return parameters;
+  const point = to({ x: parameters.sourceX, y: parameters.sourceY });
   return { ...parameters, sourceX: point.x, sourceY: point.y };
 };
 
-export const shownStamp = (type: string, parameters: Parameters, { spot, source }: StampWarps): Parameters =>
-  movedSource((spot && mapParameters(type, parameters, spot)) || parameters, source);
+const warpedPoint = (warp: MaskWarp | null, point: Coord) => (warp ? warpPoint(warp, point.x, point.y) : point);
+
+const anchorDrift = (type: string, stored: Parameters, spot: MaskWarp | null): Coord => {
+  const from = getStrokeCenter(stored.lines);
+  const to = spot && getStrokeCenter(mapParameters(type, stored, spot)?.lines);
+  if (!spot || !from || !to) return { x: 0, y: 0 };
+  const anchor = warpPoint(spot, from.x, from.y);
+  return { x: to.x - anchor.x, y: to.y - anchor.y };
+};
+
+export const shownStamp = (type: string, parameters: Parameters, { spot, source }: StampWarps): Parameters => {
+  const drift = anchorDrift(type, parameters, spot);
+  return movedSource((spot && mapParameters(type, parameters, spot)) || parameters, (point) => {
+    const moved = warpedPoint(source, point);
+    return { x: moved.x + drift.x, y: moved.y + drift.y };
+  });
+};
 
 const inverseOf = (warp: MaskWarp | null) => (warp ? invertWarp(warp) : null);
 
-export const storedStamp = (type: string, parameters: Parameters, { spot, source }: StampWarps): Parameters =>
-  shownStamp(type, parameters, { spot: inverseOf(spot), source: inverseOf(source) });
+export const storedStamp = (
+  type: string,
+  parameters: Parameters,
+  { spot, source }: StampWarps,
+  current: Parameters = {},
+): Parameters => {
+  const inverse = inverseOf(spot);
+  const stored = (inverse && mapParameters(type, parameters, inverse)) || parameters;
+  const drift = anchorDrift(type, parameters.lines ? stored : current, spot);
+  const back = inverseOf(source);
+  return movedSource(stored, (point) => warpedPoint(back, { x: point.x - drift.x, y: point.y - drift.y }));
+};
 
 export const unmapUpdate = (
   type: string,

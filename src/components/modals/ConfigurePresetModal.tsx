@@ -57,7 +57,7 @@ export default function ConfigurePresetModal({ isOpen, onClose, onSave, initialP
   const [includeCropTransform, setIncludeCropTransform] = useState(false);
   const [presetType, setPresetType] = useState<'tool' | 'style'>('style');
   const [isMounted, setIsMounted] = useState(false);
-  useModalGate(isOpen);
+  useModalGate(isOpen, onClose);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -102,11 +102,9 @@ export default function ConfigurePresetModal({ isOpen, onClose, onSave, initialP
     (e: any) => {
       if (e.key === 'Enter') {
         handleSave();
-      } else if (e.key === 'Escape') {
-        onClose();
       }
     },
-    [handleSave, onClose],
+    [handleSave],
   );
 
   if (!isMounted) {

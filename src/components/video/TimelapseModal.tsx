@@ -19,13 +19,14 @@ import {
 import { fpsValue, formatDuration, secondsToTicks } from '../../utils/video/time';
 import { FieldRow } from './inspector/InspectorControls';
 import { useModalGate } from '../../store/useUIStore';
+import { modalRoot } from '../../utils/modalRoot';
 
 const NEW_PROJECT = '';
 
 export default function TimelapseModal() {
   const { t } = useTranslation();
   const requested = useTimelapse((state) => state.paths);
-  useModalGate(requested !== null);
+  useModalGate(requested !== null, closeTimelapseDialog);
   const [paths, setPaths] = useState(requested);
   const [fps, setFps] = useState(TIMELAPSE_RATES[0]);
   const [deflicker, setDeflicker] = useState(true);
@@ -78,11 +79,10 @@ export default function TimelapseModal() {
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    if (event.key !== 'Enter') return;
     event.preventDefault();
     event.stopPropagation();
-    if (event.key === 'Enter') create();
-    else closeTimelapseDialog();
+    create();
   };
 
   return createPortal(
@@ -150,6 +150,6 @@ export default function TimelapseModal() {
         </div>
       </div>
     </div>,
-    document.body,
+    modalRoot(),
   );
 }

@@ -319,9 +319,12 @@ fn export(
         return Err("The timeline is empty".to_string());
     }
     let total = last - first;
-    if project.media.iter().any(|media| {
-        std::path::absolute(parse_virtual_path(&media.path).0).is_ok_and(|source| source == output)
-    }) {
+    if let Ok(output) = std::fs::canonicalize(output)
+        && project.media.iter().any(|media| {
+            std::fs::canonicalize(parse_virtual_path(&media.path).0)
+                .is_ok_and(|source| source == output)
+        })
+    {
         return Err(
             "The export would overwrite a file used in the project. Choose another file name."
                 .to_string(),
@@ -355,6 +358,7 @@ fn export(
         use_proxies: false,
         title_keys: request.title_keys.clone(),
         look_overrides: HashMap::new(),
+        transparent: false,
     };
 
     let duration = total as f64 / fps;

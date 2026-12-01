@@ -7,17 +7,13 @@ import {
   Folder,
   FolderOpen,
   Star as StarIcon,
-  SlidersHorizontal,
   CloudOff,
-  Layers,
-  Loader2,
-  Pause,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useDraggable } from '@dnd-kit/core';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
-import FlagBadges from './FlagBadges';
+import { ThumbnailBadges, ThumbnailRing } from './ThumbnailParts';
 import { ThumbnailAspectRatio, ExifOverlay } from '../../../types/settings';
 import { ImageFile, ImageFlag, ColumnWidths } from '../../../types/library';
 import Text from '../../ui/Text';
@@ -172,27 +168,12 @@ const ThumbnailComponent = ({
     });
   }, []);
 
-  const ringClass = isActive
-    ? 'ring-2 ring-inset ring-accent'
-    : isSelected
-      ? 'ring-2 ring-inset ring-gray-400'
-      : isForcedHover
-        ? 'ring-2 ring-inset ring-hover-color'
-        : 'group-hover:ring-2 group-hover:ring-inset group-hover:ring-hover-color';
-
   const colorTag = tags?.find((t: string) => t.startsWith('color:'))?.substring(6);
-  const colorLabel = COLOR_LABELS.find((c: Color) => c.name === colorTag);
 
   const isAlways = exifOverlay === ExifOverlay.Always;
   const isHover = exifOverlay === ExifOverlay.Hover;
 
-  const hasEditIcon = !!showEditIcon;
-  const hasColorLabel = !!colorLabel;
   const isRejected = flag === ImageFlag.Reject;
-  const hasRating = rating > 0 && !isRejected;
-  const hasGroupBadge = !!groupBadgeLabel;
-  const hasOtherBadge = hasEditIcon || hasColorLabel || hasRating || !!flag || hasGroupBadge;
-  const hasAnyOverlay = hasOtherBadge || isAiPending;
 
   return (
     <div
@@ -313,84 +294,15 @@ const ThumbnailComponent = ({
         )}
       </div>
 
-      <div
-        className={clsx(
-          'absolute top-0 right-0 w-1/2 h-1/2 bg-linear-to-bl from-black/20 via-black/0 to-transparent pointer-events-none z-0 transition-opacity duration-200 ease-in-out',
-          hasAnyOverlay ? 'opacity-100' : 'opacity-0',
-        )}
+      <ThumbnailBadges
+        rating={rating}
+        flag={flag}
+        color={colorTag}
+        isEdited={!!showEditIcon}
+        groupLabel={groupBadgeLabel}
+        aiPending={isAiPending}
+        aiPaused={isAiPaused}
       />
-
-      <div className="absolute top-1.5 right-1.5 flex items-center justify-end z-10 pointer-events-none">
-        <div
-          className={clsx(
-            'rounded-full h-5 px-1.5 flex items-center justify-center gap-0 shadow-md bg-black/30 pointer-events-auto transition-all duration-200 ease-out origin-top-right',
-            hasAnyOverlay ? 'opacity-100 scale-100' : 'opacity-0 scale-90 pointer-events-none',
-          )}
-        >
-          <div
-            className={clsx(
-              'text-white flex items-center transition-all duration-200 ease-out overflow-hidden',
-              hasEditIcon ? 'max-w-3 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-            )}
-          >
-            <SlidersHorizontal size={12} />
-          </div>
-
-          <div
-            className={clsx(
-              'flex items-center justify-center shrink-0 transition-all duration-200 ease-out overflow-hidden',
-              hasColorLabel ? 'max-w-3 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-              hasColorLabel && hasEditIcon ? 'ml-1.5' : 'ml-0',
-            )}
-          >
-            <div
-              className="w-3 h-3 rounded-full transition-colors duration-200"
-              style={{ backgroundColor: colorLabel ? colorLabel.color : 'transparent' }}
-            />
-          </div>
-
-          <div
-            className={clsx(
-              'flex items-center gap-0.5 shrink-0 transition-all duration-200 ease-out overflow-hidden',
-              hasRating ? 'max-w-7 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-              hasRating && (hasEditIcon || hasColorLabel) ? 'ml-1.5' : 'ml-0',
-            )}
-          >
-            <Text variant={TextVariants.small} color={TextColors.white}>
-              {rating}
-            </Text>
-            <StarIcon size={12} className="text-white fill-white" />
-          </div>
-
-          <FlagBadges flag={flag} hasPrecedingBadge={hasEditIcon || hasColorLabel || hasRating} />
-
-          <div
-            className={clsx(
-              'flex items-center shrink-0 transition-all duration-200 ease-out overflow-hidden',
-              hasGroupBadge ? 'max-w-4 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-              hasGroupBadge && (hasEditIcon || hasColorLabel || hasRating || !!flag) ? 'ml-1.5' : 'ml-0',
-            )}
-            data-tooltip={groupBadgeLabel}
-          >
-            <Layers size={12} className="text-white" />
-          </div>
-
-          <div
-            className={clsx(
-              'flex items-center shrink-0 transition-all duration-200 ease-out overflow-hidden',
-              isAiPending ? 'max-w-4 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-              isAiPending && hasOtherBadge ? 'ml-1.5' : 'ml-0',
-            )}
-            data-tooltip={t(isAiPaused ? 'library.aiJobs.thumbnailPaused' : 'library.aiJobs.thumbnailPending')}
-          >
-            {isAiPaused ? (
-              <Pause size={12} className="text-white" />
-            ) : (
-              <Loader2 size={12} className="text-white animate-spin" />
-            )}
-          </div>
-        </div>
-      </div>
 
       <div
         className={clsx(
@@ -519,9 +431,7 @@ const ThumbnailComponent = ({
         </Text>
       )}
 
-      <div
-        className={clsx('absolute inset-0 rounded-md pointer-events-none z-30 transition-all duration-150', ringClass)}
-      />
+      <ThumbnailRing isActive={isActive} isSelected={isSelected} isForcedHover={isForcedHover} />
     </div>
   );
 };

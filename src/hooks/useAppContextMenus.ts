@@ -979,13 +979,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
               icon: Users,
               onClick: () =>
                 setUI({
-                  cullingModalState: {
-                    isOpen: true,
-                    progress: null,
-                    suggestions: null,
-                    error: null,
-                    pathsToCull: finalSelection,
-                  },
+                  cullingModalState: { isOpen: true, pathsToCull: finalSelection },
                 }),
               disabled: selectionCount < 2,
             },

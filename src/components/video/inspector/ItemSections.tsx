@@ -6,10 +6,6 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
   Bold,
   FlipHorizontal2,
   FlipVertical2,
@@ -89,11 +85,13 @@ import {
 } from '../../../utils/video/edit';
 import {
   BLEND_MODES,
+  DirectionOption,
   EffectKind,
   MOTIONS,
   TEXT_MOTIONS,
   TRANSITIONS,
-  isDirectional,
+  motionDirections,
+  transitionDirections,
 } from '../../../utils/video/effectRegistry';
 import {
   DEFAULT_SOLID_COLOR,
@@ -131,12 +129,6 @@ import {
 type Transformable = ClipItem | TitleItem | SolidItem;
 type AnimatedTransformKey = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'radius';
 
-const DIRECTIONS: Array<{ id: Direction; icon: LucideIcon }> = [
-  { id: 'left', icon: ArrowLeft },
-  { id: 'right', icon: ArrowRight },
-  { id: 'up', icon: ArrowUp },
-  { id: 'down', icon: ArrowDown },
-];
 const ALIGNMENTS: Array<{ id: TitleAlign; icon: LucideIcon }> = [
   { id: 'left', icon: AlignLeft },
   { id: 'center', icon: AlignCenter },
@@ -614,6 +606,7 @@ function EffectFields<K extends EffectKind>({
   label,
   kinds,
   kind,
+  directions,
   direction,
   duration,
   limit,
@@ -625,6 +618,7 @@ function EffectFields<K extends EffectKind>({
   label: string;
   kinds: Array<K>;
   kind: K | null;
+  directions: Array<DirectionOption> | null;
   direction?: Direction;
   duration: Ticks;
   limit: Ticks;
@@ -652,13 +646,17 @@ function EffectFields<K extends EffectKind>({
       <FieldRow label={label}>{picker}</FieldRow>
       {kind && available && (
         <>
-          {isDirectional(kind) && (
+          {directions && (
             <FieldRow label={t('video.inspector.direction')}>
               <SegmentedControl<Direction>
                 className="w-full max-w-44"
                 iconOnly
-                options={DIRECTIONS.map(({ id, icon }) => ({ id, icon, label: t(`video.inspector.directions.${id}`) }))}
-                value={direction ?? 'left'}
+                options={directions.map(({ id, icon, label }) => ({
+                  id,
+                  icon,
+                  label: t(`video.inspector.directions.${label}`),
+                }))}
+                value={direction ?? directions[0].id}
                 onChange={onDirection}
               />
             </FieldRow>
@@ -689,12 +687,14 @@ function AnimationEdge({
   const fadeKey = edge === 'in' ? 'fadeIn' : 'fadeOut';
   const motion = item[edge === 'in' ? 'animIn' : 'animOut'];
   const setMotion = (next: Motion | null) => editProject((project) => setAnimation(project, item.id, edge, next));
+  const kind = item[fadeKey] > 0 ? (motion?.kind ?? 'fade') : null;
 
   return (
     <EffectFields
       label={edge === 'in' ? t('video.inspector.animIn') : t('video.inspector.animOut')}
       kinds={item.type === 'title' ? [...MOTIONS, ...TEXT_MOTIONS] : MOTIONS}
-      kind={item[fadeKey] > 0 ? (motion?.kind ?? 'fade') : null}
+      kind={kind}
+      directions={kind && motionDirections(kind)}
       direction={motion?.direction}
       duration={item[fadeKey]}
       limit={halfDuration(item.duration, fps)}
@@ -703,7 +703,7 @@ function AnimationEdge({
         setMotion(
           kind && {
             kind,
-            ...(isDirectional(kind) ? { direction: motion?.direction ?? (edge === 'in' ? 'right' : 'left') } : {}),
+            ...(motionDirections(kind) ? { direction: motion?.direction ?? (edge === 'in' ? 'right' : 'left') } : {}),
           },
         )
       }
@@ -780,6 +780,7 @@ export function TransitionSection({ item, previous, fps }: { item: ClipItem; pre
         label={t('video.inspector.type')}
         kinds={TRANSITIONS}
         kind={transition?.kind ?? null}
+        directions={transition && transitionDirections(transition.kind)}
         direction={transition?.direction}
         duration={transition?.duration ?? 0}
         limit={transitionLimit(previous, item, fps)}

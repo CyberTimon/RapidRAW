@@ -235,7 +235,10 @@ fn exif_embedded_preview(exif: &exif::Exif, file_bytes: &[u8]) -> Option<Dynamic
     Some(apply_exif_orientation(img, orientation))
 }
 
-fn try_load_embedded_raw_preview(source_path: &Path, target_res: u32) -> Option<DynamicImage> {
+pub(crate) fn try_load_embedded_raw_preview(
+    source_path: &Path,
+    target_res: u32,
+) -> Option<DynamicImage> {
     let mmap = read_file_mapped(source_path).ok()?;
     let min_size = (target_res as f32 * 0.95) as u32;
     let large_enough = |preview: &DynamicImage| preview.width().max(preview.height()) >= min_size;
@@ -656,32 +659,41 @@ fn generate_thumbnail_data_with_metadata(
 
     let mut owned_image = final_image.into_owned();
     if adjustments.is_null() {
-        let render = resolve_render_options(settings, is_raw);
-        owned_image = apply_exposure(
-            owned_image,
-            effective_baseline_exposure(adjustments, as_shot(&source_path_str), render.baseline),
-        );
-        let use_agx = render.tonemapper_override == Some(1);
-
-        if use_agx {
-            if !is_raw {
-                owned_image = crate::render::image_processing::apply_srgb_to_linear(owned_image);
-            }
-            crate::render::image_processing::apply_cpu_agx_tonemap(&mut owned_image);
-        } else if is_raw {
-            apply_cpu_default_raw_processing(&mut owned_image);
-        } else {
-            crate::decode::hdr_source::roll_off_encoded(
-                &mut owned_image,
-                as_shot(&source_path_str).source_peak,
-            );
-        }
+        owned_image = render_unedited(owned_image, &source_path_str, settings, is_raw);
     }
     crate::render::image_processing::apply_working_display_to_srgb(&mut owned_image, is_raw);
     let owned_image = checkered(owned_image, &source_path, thumbnail_size);
 
     let fallback_orientation_steps = adjustments["orientationSteps"].as_u64().unwrap_or(0) as u8;
     Ok(apply_coarse_rotation(Cow::Owned(owned_image), fallback_orientation_steps).into_owned())
+}
+
+pub(crate) fn render_unedited(
+    image: DynamicImage,
+    source_path: &str,
+    settings: &AppSettings,
+    is_raw: bool,
+) -> DynamicImage {
+    let render = resolve_render_options(settings, is_raw);
+    let mut image = apply_exposure(
+        image,
+        effective_baseline_exposure(
+            &serde_json::Value::Null,
+            as_shot(source_path),
+            render.baseline,
+        ),
+    );
+    if render.tonemapper_override == Some(1) {
+        if !is_raw {
+            image = crate::render::image_processing::apply_srgb_to_linear(image);
+        }
+        crate::render::image_processing::apply_cpu_agx_tonemap(&mut image);
+    } else if is_raw {
+        apply_cpu_default_raw_processing(&mut image);
+    } else {
+        crate::decode::hdr_source::roll_off_encoded(&mut image, as_shot(source_path).source_peak);
+    }
+    image
 }
 
 fn encode_thumbnail(image: &DynamicImage, target_width: u32) -> Result<Vec<u8>> {

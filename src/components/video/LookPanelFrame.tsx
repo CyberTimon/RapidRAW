@@ -44,7 +44,7 @@ export default function LookPanelFrame({
 }) {
   const state = useVideoStore((video) => {
     if (video.session?.kind !== 'project' || !video.project) return 'photo';
-    const target = lookTargetOf(video.project, video.selection);
+    const target = lookTargetOf(video.project, video);
     if (!target) return 'empty';
     const path = target.type === 'clip' ? mediaOf(video.project, target.media)?.path : null;
     if (path && video.offline[path]) return 'offline';

@@ -214,7 +214,7 @@ const applyWithAutoAdvance = (changedPaths: string[], undoable: boolean, applyCh
 };
 
 export function useLibraryActions(handleImageSelect?: (path: string, openInEditor?: boolean) => void) {
-  const handleRate = useCallback((newRating: number, paths?: string[]) => {
+  const handleRate = useCallback((newRating: number, paths?: string[], toggle = true) => {
     const { imageRatings, imageList, setLibrary } = useLibraryStore.getState();
 
     const { selectedPaths, expandedPaths: pathsToRate } = resolveTargetPaths(paths);
@@ -222,7 +222,7 @@ export function useLibraryActions(handleImageSelect?: (path: string, openInEdito
 
     const isRejected = getImageFlag(imageList, selectedPaths[0]) === ImageFlag.Reject;
     const currentRating = imageRatings[selectedPaths[0]] || 0;
-    const finalRating = newRating === currentRating && !isRejected ? 0 : newRating;
+    const finalRating = toggle && newRating === currentRating && !isRejected ? 0 : newRating;
 
     applyWithAutoAdvance(pathsToRate, true, () =>
       setLibrary((state) => {

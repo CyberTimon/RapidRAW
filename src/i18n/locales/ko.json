@@ -244,6 +244,7 @@
       "roundness": "둥글기",
       "size": "크기",
       "spatial": "공간",
+      "needsFootage": "조정 레이어에는 깊이가 없습니다. 아래 동영상에 대신 추가하세요.",
       "vignette": "비네트",
       "motionBlurShutter": "셔터 각도",
       "analyzingClip": "클립 분석 중",
@@ -1502,6 +1503,11 @@
       "remaining": "{{time}} 남음",
       "cancelDownload": "다운로드 취소"
     },
+    "opened": {
+      "title": "열린 파일",
+      "skipped_one": "파일 {{count}}개를 열 수 없습니다",
+      "skipped_other": "파일 {{count}}개를 열 수 없습니다"
+    },
     "reject": {
       "deleteConfirm": "거부된 항목 삭제",
       "deleteMessage_one": "거부된 이미지 {{count}}개를 삭제하시겠습니까? 휴지통으로 이동됩니다.",
@@ -1706,32 +1712,59 @@
     },
     "culling": {
       "actionDelete": "휴지통으로 이동",
-      "actionRateZero": "평점을 1점으로 설정",
+      "actionRateOne": "평점을 1점으로 설정",
       "actionReject": "거부됨으로 표시",
       "applyButton_one": "이미지 {{count}}개에 적용",
       "applyButton_other": "이미지 {{count}}개에 적용",
-      "bestImage": "최고의 이미지",
+      "bestImage": "베스트",
+      "blurLevels": {
+        "high": "살짝 흐릿한 사진도 표시",
+        "low": "확실히 흐릿한 사진만",
+        "medium": "흐릿하거나 초점이 빗나간 사진"
+      },
       "blurryImagesTab": "흐릿한 이미지",
-      "blurThreshold": "흐림 임계값",
-      "blurThresholdDesc": "선명도 점수가 임계값보다 낮은 이미지를 표시합니다",
       "cancel": "취소",
       "close": "닫기",
+      "closedEyesTab": "감은 눈",
       "cullingFailed": "선별 실패",
       "cullingSuggestions": "선별 제안",
+      "detectClosedEyes": "감은 눈 표시",
+      "detectClosedEyesDesc": "누군가 눈을 깜빡인 사진을 찾습니다. 얼굴 AI 모델을 사용하므로 선별 시간이 더 걸립니다.",
       "done": "완료",
-      "duplicatesHeader": "중복 ({{count}})",
-      "duplicatesHeader_one": "중복 ({{count}})",
-      "duplicatesHeader_other": "중복 ({{count}})",
+      "downloadingModel": "얼굴 AI 모델 다운로드 중…",
+      "eyesClosed": "눈 감음",
+      "failedNote_one": "사진 {{count}}장을 분석하지 못해 건너뛰었습니다.",
+      "failedNote_other": "사진 {{count}}장을 분석하지 못해 건너뛰었습니다.",
       "filterBlurry": "흐릿한 이미지 필터링",
-      "groupHeader": "그룹 {{index}}",
+      "filterBlurryDesc": "초점이 맞은 곳이 없는 사진을 찾습니다.",
+      "groupHeader_one": "그룹 {{index}} · 사진 {{count}}장",
+      "groupHeader_other": "그룹 {{index}} · 사진 {{count}}장",
       "groupSimilar": "유사한 이미지 그룹화",
-      "noIssuesDesc": "모든 이미지가 고유하고 선명한 것으로 보입니다.",
+      "groupSimilarDesc": "연사와 같은 순간의 반복 촬영을 묶고 가장 좋은 사진을 고릅니다.",
+      "noIssuesDesc": "정리할 것이 없습니다. 중복, 흐릿한 사진, 감은 눈이 없습니다.",
       "noIssuesFound": "문제를 찾을 수 없습니다!",
+      "progressCount": "{{current}} / {{total}}",
+      "protected": "평가됨 또는 선택됨",
+      "protectedNote": "선택한 사진과 별점 2개 이상인 사진은 삭제 대상으로 제안되지 않습니다.",
       "score": "점수: {{score}}",
+      "selectionHint": "흐리게 표시된 사진은 삭제됩니다. 사진을 클릭해 유지하거나 삭제하세요.",
+      "sensitivity": {
+        "high": "높음",
+        "low": "낮음",
+        "medium": "보통"
+      },
       "sharpness": "선명도: {{sharpness}}",
       "similarGroupsTab": "유사한 그룹",
-      "similarityThreshold": "유사도 임계값",
-      "similarityThresholdDesc": "임계값이 낮으면 완전 중복만, 높으면 유사 중복도 그룹화합니다",
+      "similarityLevels": {
+        "high": "구도가 조금 다른 사진도 묶기",
+        "low": "거의 동일한 사진만",
+        "medium": "같은 순간의 사진"
+      },
+      "stage": {
+        "analyzing": "사진 분석 중…",
+        "grouping": "비슷한 사진 묶는 중…",
+        "preparing": "얼굴 감지 준비 중…"
+      },
       "startCulling": "선별 시작",
       "starting": "시작 중...",
       "title": "이미지 선별"
@@ -2822,6 +2855,7 @@
       "exportVideos": "동영상 내보내기",
       "exported_one": "동영상 {{count}}개를 내보냈습니다",
       "exported_other": "동영상 {{count}}개를 내보냈습니다",
+      "h264Limit": "H.264는 최대 {{size}}px까지 지원하므로 이 내보내기는 축소됩니다. 원래 크기로 내보내려면 HEVC를 선택하세요.",
       "hardwareEncoding": "GPU 인코딩",
       "mixedNote_one": "동영상 {{count}}개는 따로 내보내집니다.",
       "mixedNote_other": "동영상 {{count}}개는 따로 내보내집니다.",
@@ -2978,8 +3012,14 @@
       "detachAudio": "오디오 분리",
       "direction": "방향",
       "directions": {
+        "bright": "밝은 영역부터",
+        "clockwise": "시계 방향",
+        "counterClockwise": "반시계 방향",
+        "dark": "어두운 영역부터",
         "down": "아래",
+        "in": "줌 인",
         "left": "왼쪽",
+        "out": "줌 아웃",
         "right": "오른쪽",
         "up": "위"
       },
@@ -3194,6 +3234,7 @@
       "search": "검색",
       "insertAtPlayhead": "재생 헤드 위치에 삽입",
       "overwriteAtPlayhead": "재생 헤드 위치에 덮어쓰기",
+      "revealInTimeline": "타임라인에서 표시",
       "all": "전체",
       "unused": "미사용",
       "used": "타임라인에서 사용 중",
@@ -3279,6 +3320,7 @@
       "name_other": "중첩 {{count}}"
     },
     "timeline": {
+      "revealInMedia": "프로젝트 미디어에서 표시",
       "addTitle": "타이틀 추가",
       "adjustmentLayer": "조정 레이어",
       "clearRange": "시작 및 끝 지점 지우기",
@@ -3350,7 +3392,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "크고 굵게",
         "lowerThird": "로어 서드",
+        "minimal": "미니멀",
         "title": "타이틀"
       },
       "text": "텍스트"
@@ -3415,16 +3459,18 @@
     "transitions": {
       "blur": "흐림",
       "dipToBlack": "검정으로 물들이기",
-      "dipToWhite": "흰색으로 물들이기",
       "dissolve": "디졸브",
-      "iris": "아이리스",
+      "flash": "플래시",
+      "glitch": "글리치",
+      "lumaFade": "루마 페이드",
       "none": "없음",
       "push": "밀기",
+      "shake": "흔들림",
       "slide": "슬라이드",
       "spin": "회전",
-      "whip": "휩 팬",
       "wipe": "와이프",
       "zoom": "확대/축소",
+      "zoomBlur": "줌 블러",
       "fade": "페이드",
       "pop": "팝",
       "typewriter": "타자기",
@@ -3528,7 +3574,7 @@
         "custom": "사용자 지정"
       },
       "keyColor": "키 색상",
-      "pickColor": "화면에서 선택",
+      "pickColor": "이미지에서 선택",
       "tolerance": "허용 오차",
       "softness": "부드러움",
       "spill": "스필"

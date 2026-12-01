@@ -77,7 +77,7 @@ import {
   usableActivePanel,
   useUIStore,
 } from './store/useUIStore';
-import { useLibraryStore } from './store/useLibraryStore';
+import { findAlbum, useLibraryStore } from './store/useLibraryStore';
 import { canvasToolState, useEditorStore } from './store/useEditorStore';
 import { JobKind, useProcessStore } from './store/useProcessStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -112,6 +112,7 @@ import ImageProcessingManager from './components/managers/ImageProcessingManager
 import ImageLoaderManager from './components/managers/ImageLoaderManager';
 import { isImmichAlbumId } from './utils/immichApi';
 import { guardWindowClose, watchWindowClose } from './utils/windowClose';
+import { MODAL_ROOT_ID } from './utils/modalRoot';
 import { useImmichEvents } from './hooks/useImmichEvents';
 
 const DND_MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
@@ -468,7 +469,7 @@ function App() {
     externalEditSession,
     isFinishing: isExternalEditFinishing,
     finishExternalEdit,
-  } = useExternalEditSession(handleImageSelect, handleOpenContainingFolder);
+  } = useExternalEditSession(handleImageSelect, handleOpenContainingFolder, handleSelectAlbum);
 
   const {
     handleRate,
@@ -496,17 +497,7 @@ function App() {
       if (currentFolderPath.startsWith('Album: ')) {
         const { activeAlbumId, albumTree } = useLibraryStore.getState();
         if (activeAlbumId) {
-          const findObj = (nodes: any[]): any => {
-            for (const n of nodes) {
-              if (n.id === activeAlbumId) return n;
-              if (n.type === 'group') {
-                const f = findObj(n.children);
-                if (f) return f;
-              }
-            }
-            return null;
-          };
-          const album = findObj(albumTree);
+          const album = findAlbum(albumTree, activeAlbumId);
           if (album) await handleSelectAlbum(album.id, album.name, album.images, true);
           else if (isImmichAlbumId(activeAlbumId))
             await handleSelectAlbum(activeAlbumId, currentFolderPath.slice('Album: '.length), [], true);
@@ -1165,6 +1156,7 @@ function App() {
       />
       <ImageLoaderManager cachedEditStateRef={cachedEditStateRef} />
       <div
+        id={MODAL_ROOT_ID}
         className={clsx(
           'relative isolate flex flex-col h-screen font-sans text-text-primary overflow-hidden select-none',
           useMacWindowShell && 'macos-window-shell',
@@ -1178,7 +1170,7 @@ function App() {
         {!isAndroid && (
           <div
             className={clsx(
-              'shrink-0 overflow-hidden z-50',
+              'shrink-0 overflow-hidden z-10000',
               !isInstantTransition && 'transition-all duration-300 ease-in-out',
               isFullScreen ? 'max-h-0 opacity-0 pointer-events-none' : 'max-h-15 opacity-100',
             )}

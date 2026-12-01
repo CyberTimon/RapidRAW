@@ -244,6 +244,7 @@
       "roundness": "Arrondi",
       "size": "Taille",
       "spatial": "Spatial",
+      "needsFootage": "Les calques de réglage n'ont pas de profondeur. Ajoutez plutôt cet effet à la vidéo en dessous.",
       "vignette": "Vignettage",
       "motionBlurShutter": "Angle d'obturation",
       "analyzingClip": "Analyse du clip",
@@ -1557,6 +1558,12 @@
       "remaining": "encore {{time}}",
       "cancelDownload": "Annuler le téléchargement"
     },
+    "opened": {
+      "title": "Fichiers ouverts",
+      "skipped_one": "{{count}} fichier n'a pas pu être ouvert",
+      "skipped_many": "{{count}} fichiers n'ont pas pu être ouverts",
+      "skipped_other": "{{count}} fichiers n'ont pas pu être ouverts"
+    },
     "reject": {
       "deleteConfirm": "Supprimer les rejetées",
       "deleteMessage_one": "Voulez-vous vraiment supprimer {{count}} image rejetée ? Elle sera déplacée dans la corbeille.",
@@ -1763,34 +1770,62 @@
     },
     "culling": {
       "actionDelete": "Mettre à la corbeille",
-      "actionRateZero": "Définir la note sur 1 étoile",
+      "actionRateOne": "Définir la note sur 1 étoile",
       "actionReject": "Marquer comme rejeté",
-      "applyButton_one": "Appliquer à {{count}} image",
       "applyButton_many": "Appliquer à {{count}} images",
+      "applyButton_one": "Appliquer à {{count}} image",
       "applyButton_other": "Appliquer à {{count}} images",
-      "bestImage": "Meilleure image",
+      "bestImage": "Meilleure",
+      "blurLevels": {
+        "high": "Signale aussi les photos légèrement douces",
+        "low": "Seulement les photos nettement floues",
+        "medium": "Photos floues et mal mises au point"
+      },
       "blurryImagesTab": "Images floues",
-      "blurThreshold": "Seuil de flou",
-      "blurThresholdDesc": "Signale les images dont le score de netteté est inférieur au seuil",
       "cancel": "Annuler",
       "close": "Fermer",
+      "closedEyesTab": "Yeux fermés",
       "cullingFailed": "Échec du tri",
       "cullingSuggestions": "Suggestions de tri",
+      "detectClosedEyes": "Signaler les yeux fermés",
+      "detectClosedEyesDesc": "Trouve les photos où quelqu'un a cligné des yeux. Utilise le modèle d'IA de visage, le tri prend donc plus de temps.",
       "done": "Terminé",
-      "duplicatesHeader": "Doublons ({{count}})",
-      "duplicatesHeader_one": "Doublon ({{count}})",
-      "duplicatesHeader_many": "Doublons ({{count}})",
-      "duplicatesHeader_other": "Doublons ({{count}})",
+      "downloadingModel": "Téléchargement du modèle d'IA de visage…",
+      "eyesClosed": "Yeux fermés",
+      "failedNote_many": "{{count}} photos n'ont pas pu être analysées et ont été ignorées.",
+      "failedNote_one": "{{count}} photo n'a pas pu être analysée et a été ignorée.",
+      "failedNote_other": "{{count}} photos n'ont pas pu être analysées et ont été ignorées.",
       "filterBlurry": "Filtrer les images floues",
-      "groupHeader": "Groupe {{index}}",
+      "filterBlurryDesc": "Trouve les photos où rien n'est net.",
+      "groupHeader_many": "Groupe {{index}} · {{count}} photos",
+      "groupHeader_one": "Groupe {{index}} · {{count}} photo",
+      "groupHeader_other": "Groupe {{index}} · {{count}} photos",
       "groupSimilar": "Grouper les images similaires",
-      "noIssuesDesc": "Toutes les images semblent uniques et nettes.",
+      "groupSimilarDesc": "Regroupe les rafales et les prises répétées d'un même moment et choisit la meilleure.",
+      "noIssuesDesc": "Rien à nettoyer : aucun doublon, aucune photo floue ni aucun œil fermé.",
       "noIssuesFound": "Aucun problème trouvé !",
+      "progressCount": "{{current}} sur {{total}}",
+      "protected": "Notée ou retenue",
+      "protectedNote": "Les photos retenues et celles notées 2 étoiles ou plus ne sont jamais proposées à la suppression.",
       "score": "Score : {{score}}",
+      "selectionHint": "Les photos estompées seront retirées. Cliquez sur une photo pour la garder ou la retirer.",
+      "sensitivity": {
+        "high": "Élevée",
+        "low": "Faible",
+        "medium": "Moyenne"
+      },
       "sharpness": "Netteté : {{sharpness}}",
       "similarGroupsTab": "Groupes similaires",
-      "similarityThreshold": "Seuil de similarité",
-      "similarityThresholdDesc": "Un seuil bas ne regroupe que les doublons exacts, un seuil élevé regroupe aussi les quasi-doublons",
+      "similarityLevels": {
+        "high": "Regroupe aussi les prises avec un léger changement de cadrage",
+        "low": "Seulement les prises presque identiques",
+        "medium": "Prises d'un même moment"
+      },
+      "stage": {
+        "analyzing": "Analyse des photos…",
+        "grouping": "Regroupement des photos similaires…",
+        "preparing": "Préparation de la détection des visages…"
+      },
       "startCulling": "Démarrer le tri",
       "starting": "Démarrage...",
       "title": "Trier les images"
@@ -2896,6 +2931,7 @@
       "exported_one": "{{count}} vidéo exportée",
       "exported_many": "{{count}} vidéos exportées",
       "exported_other": "{{count}} vidéos exportées",
+      "h264Limit": "Le H.264 est limité à {{size}} px, cet export est donc réduit. Choisissez HEVC pour la taille complète.",
       "hardwareEncoding": "Encodage GPU",
       "mixedNote_one": "{{count}} vidéo est exportée séparément.",
       "mixedNote_many": "{{count}} vidéos sont exportées séparément.",
@@ -3056,8 +3092,14 @@
       "detachAudio": "Détacher l'audio",
       "direction": "Direction",
       "directions": {
+        "bright": "Hautes lumières d'abord",
+        "clockwise": "Sens horaire",
+        "counterClockwise": "Sens antihoraire",
+        "dark": "Ombres d'abord",
         "down": "Bas",
+        "in": "Zoom avant",
         "left": "Gauche",
+        "out": "Zoom arrière",
         "right": "Droite",
         "up": "Haut"
       },
@@ -3275,6 +3317,7 @@
       "search": "Rechercher",
       "insertAtPlayhead": "Insérer à la tête de lecture",
       "overwriteAtPlayhead": "Écraser à la tête de lecture",
+      "revealInTimeline": "Afficher dans la timeline",
       "all": "Tous",
       "unused": "Non utilisés",
       "used": "Utilisé dans la timeline",
@@ -3362,6 +3405,7 @@
       "name_other": "Séquence imbriquée {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Afficher dans les médias du projet",
       "addTitle": "Ajouter un titre",
       "adjustmentLayer": "Calque de réglage",
       "clearRange": "Effacer les points d'entrée et de sortie",
@@ -3433,7 +3477,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Gros et gras",
         "lowerThird": "Tiers inférieur",
+        "minimal": "Minimaliste",
         "title": "Titre"
       },
       "text": "Texte"
@@ -3499,16 +3545,18 @@
     "transitions": {
       "blur": "Flou",
       "dipToBlack": "Fondu au noir",
-      "dipToWhite": "Fondu au blanc",
       "dissolve": "Fondu enchaîné",
-      "iris": "Iris",
+      "flash": "Flash",
+      "glitch": "Glitch",
+      "lumaFade": "Fondu luma",
       "none": "Aucune",
       "push": "Poussée",
+      "shake": "Secousse",
       "slide": "Glissement",
       "spin": "Rotation",
-      "whip": "Panoramique filé",
       "wipe": "Volet",
       "zoom": "Zoom",
+      "zoomBlur": "Flou de zoom",
       "fade": "Fondu",
       "pop": "Pop",
       "typewriter": "Machine à écrire",
@@ -3615,7 +3663,7 @@
         "custom": "Personnalisée"
       },
       "keyColor": "Couleur d'incrustation",
-      "pickColor": "Prélever à l'écran",
+      "pickColor": "Prélever dans l'image",
       "tolerance": "Tolérance",
       "softness": "Douceur",
       "spill": "Débordement"

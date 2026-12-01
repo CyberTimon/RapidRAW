@@ -86,8 +86,11 @@ const HOST_MAPPED: [AVPixelFormat; 1] = [AV_PIX_FMT_VIDEOTOOLBOX];
 const HARDWARE_DECODERS: [(AVCodecID, &str); 1] = [(AV_CODEC_ID_AV1, "av1")];
 const SLICE_THREADS: c_int = 2;
 const EXTRA_HARDWARE_FRAMES: c_int = 4;
+const HARDWARE_THREADS: c_int = 1;
 const PASSTHROUGH: &str = "null";
 const RETREAT_SECONDS: f64 = 1.0;
+const INTRA_ONLY: c_int = 1;
+const KEYFRAME_ENTRY: c_int = 1;
 
 static DEVICES: Mutex<Vec<(AVHWDeviceType, BufferRef)>> = Mutex::new(Vec::new());
 
@@ -354,7 +357,7 @@ fn attach_hardware(
     codec: *const AVCodec,
     decoder: *mut AVCodecContext,
     order: &[&str],
-) {
+) -> bool {
     for name in order {
         let device_type = device_type(libav, name);
         if !supports_device(libav, codec, device_type) {
@@ -365,9 +368,10 @@ fn attach_hardware(
                 (*decoder).hw_device_ctx = libav.util.av_buffer_ref(device);
                 (*decoder).extra_hw_frames = EXTRA_HARDWARE_FRAMES;
             }
-            return;
+            return true;
         }
     }
+    false
 }
 
 #[derive(Clone, Copy)]
@@ -408,7 +412,9 @@ fn open_decoder(
         if options.scales_on_device {
             order.sort_by_key(|name| scaler_rank(name));
         }
-        attach_hardware(libav, codec, decoder.0, &order);
+        if attach_hardware(libav, codec, decoder.0, &order) {
+            unsafe { (*decoder.0).thread_count = HARDWARE_THREADS };
+        }
     }
     let opened = unsafe { libav.codec.avcodec_open2(decoder.0, codec, ptr::null_mut()) };
     if opened < 0 {
@@ -505,27 +511,6 @@ impl VideoPipe {
         });
 
         let offset = input.start_offset(time_base);
-        let target = offset + (spec.start.max(0.0) / q2d(time_base)).round() as i64;
-        let seek = |min: i64, max: i64| unsafe {
-            libav
-                .format
-                .avformat_seek_file(input.0, stream_index, min, target, max, 0)
-        };
-        let (start, keyframe_before, sought) = if spec.start <= 0.0 {
-            (offset, false, false)
-        } else if spec.keyframes_only && seek(target, i64::MAX) >= 0 {
-            (target, false, false)
-        } else {
-            let sought = seek(i64::MIN, target) >= 0;
-            if spec.keyframes_only {
-                (offset, true, false)
-            } else {
-                (target, false, sought)
-            }
-        };
-        let origin = grid.map_or(start, |grid| {
-            offset + (grid.origin / q2d(time_base)).round() as i64
-        });
         let rate = unsafe { (*stream).avg_frame_rate };
         let frame_ticks = if rate.num > 0 && rate.den > 0 {
             (1.0 / q2d(rate) / q2d(time_base)) as i64
@@ -533,27 +518,24 @@ impl VideoPipe {
             0
         };
 
-        Ok(Self {
+        let mut pipe = Self {
             libav,
             input,
             stream_index,
             time_base,
             offset,
-            start,
-            origin,
-            first_limit: grid.map(|_| start - origin - frame_ticks / 2),
-            seek: sought.then(|| Seek::to(target, time_base)),
-            keyframe_before,
+            start: offset,
+            origin: offset,
+            first_limit: None,
+            seek: None,
+            keyframe_before: false,
             tolerance: frame_ticks / 2,
             codec,
             hardware_codec: preferred,
             options,
             decoder,
             passed: Position::default(),
-            resume: Position {
-                output: grid.map(|grid| grid.first - 1),
-                ..Position::default()
-            },
+            resume: Position::default(),
             last_input: None,
             last_output: None,
             timing: None,
@@ -581,19 +563,86 @@ impl VideoPipe {
             timing_flushed: false,
             conversion_flushed: false,
             demand: None,
-        })
+        };
+        pipe.place(spec.start, grid);
+        Ok(pipe)
+    }
+
+    fn place(&mut self, start: f64, grid: Option<Grid>) {
+        let target = self.offset + (start.max(0.0) / q2d(self.time_base)).round() as i64;
+        let seek = |min: i64, max: i64| unsafe {
+            self.libav.format.avformat_seek_file(
+                self.input.0,
+                self.stream_index,
+                min,
+                target,
+                max,
+                0,
+            )
+        };
+        let keyframes_only = self.options.keyframes_only;
+        let (first, keyframe_before, sought) = if start <= 0.0 {
+            (self.offset, false, false)
+        } else if keyframes_only && seek(target, i64::MAX) >= 0 {
+            (target, false, false)
+        } else {
+            let sought = seek(i64::MIN, target) >= 0;
+            if keyframes_only {
+                (self.offset, true, false)
+            } else {
+                (target, false, sought)
+            }
+        };
+        self.start = first;
+        self.origin = grid.map_or(first, |grid| {
+            self.offset + (grid.origin / q2d(self.time_base)).round() as i64
+        });
+        self.first_limit = grid.map(|_| first - self.origin - self.tolerance);
+        self.seek = sought.then(|| Seek::to(target, self.time_base));
+        self.keyframe_before = keyframe_before;
+        self.resume = Position {
+            output: grid.map(|grid| grid.first - 1),
+            ..Position::default()
+        };
+    }
+
+    pub fn jump(&mut self, start: f64, grid: Grid) {
+        unsafe { self.libav.codec.avcodec_flush_buffers(self.decoder.0) };
+        self.rewind();
+        for frame in [&self.transferred, &self.timed, &self.output] {
+            frame.unref();
+        }
+        self.passed = Position::default();
+        self.last_input = None;
+        self.last_output = None;
+        self.emitted = 0;
+        self.source = None;
+        self.pending = false;
+        self.place(start, Some(grid));
+    }
+
+    fn rewind(&mut self) {
+        self.decoded.unref();
+        self.held.unref();
+        self.holding = false;
+        self.input_done = false;
+        self.decoder_flushed = false;
+        self.timing = None;
+        self.timing_flushed = false;
+        self.conversion = None;
+        self.conversion_flushed = false;
     }
 
     pub fn demand(&mut self, demand: Demand) {
         self.demand = Some(demand);
     }
 
-    fn discard_unwanted(&mut self) {
+    fn discard_unwanted(&mut self) -> bool {
         if self.options.keyframes_only {
-            return;
+            return false;
         }
         let Some(demand) = self.demand.as_mut() else {
-            return;
+            return false;
         };
         let pts = unsafe { (*self.packet.0).pts };
         let settled = self.seek.is_none() && !self.holding && self.last_input.is_some();
@@ -601,6 +650,9 @@ impl VideoPipe {
             || pts == NO_PTS
             || pts <= self.start
             || demand((pts - self.offset) as f64 * q2d(self.time_base));
+        if !wanted && self.intra_only() {
+            return true;
+        }
         unsafe {
             (*self.decoder.0).skip_frame = if wanted {
                 AVDISCARD_DEFAULT
@@ -608,6 +660,7 @@ impl VideoPipe {
                 AVDISCARD_NONREF
             };
         }
+        false
     }
 
     pub fn keyframe_before(&self) -> bool {
@@ -631,6 +684,26 @@ impl VideoPipe {
 
     pub fn source_tick(&self) -> f64 {
         q2d(self.time_base)
+    }
+
+    pub fn intra_only(&self) -> bool {
+        unsafe {
+            let descriptor = (*self.decoder.0).codec_descriptor;
+            !descriptor.is_null() && (*descriptor).props & INTRA_ONLY != 0
+        }
+    }
+
+    pub fn keyframes(&self) -> Vec<f64> {
+        let format = &self.libav.format;
+        let stream = self.input.stream(self.stream_index);
+        let count = unsafe { format.avformat_index_get_entries_count(stream) };
+        (0..count)
+            .filter_map(|index| unsafe {
+                let entry = format.avformat_index_get_entry(stream, index);
+                (!entry.is_null() && (*entry).flags() & KEYFRAME_ENTRY != 0)
+                    .then(|| ((*entry).timestamp - self.offset) as f64 * q2d(self.time_base))
+            })
+            .collect()
     }
 
     pub fn next_shape(&mut self) -> Result<Option<FrameShape>, String> {
@@ -822,7 +895,9 @@ impl VideoPipe {
                 && self.retreat(seek, seek.at)
             {
                 continue;
-            } else if self.options.keyframes_only && std::mem::take(&mut self.holding) {
+            } else if (self.options.keyframes_only || self.last_input.is_none())
+                && std::mem::take(&mut self.holding)
+            {
                 self.submit_held()?;
             } else {
                 if let Some(chain) = &self.timing {
@@ -855,8 +930,9 @@ impl VideoPipe {
             self.input_done = true;
             return Ok(());
         }
-        let sent = if unsafe { (*self.packet.0).stream_index } == self.stream_index {
-            self.discard_unwanted();
+        let sent = if unsafe { (*self.packet.0).stream_index } == self.stream_index
+            && !self.discard_unwanted()
+        {
             unsafe {
                 libav
                     .codec
@@ -887,9 +963,7 @@ impl VideoPipe {
 
     fn restart(&mut self, hardware: bool) -> Result<(), String> {
         let libav = self.libav;
-        self.decoded.unref();
-        self.held.unref();
-        self.holding = false;
+        self.rewind();
         self.decoder = open_decoder(
             libav,
             self.input.stream(self.stream_index),
@@ -913,12 +987,6 @@ impl VideoPipe {
             )
         };
         self.seek = (sought >= 0).then(|| Seek::to(target, self.time_base));
-        self.input_done = false;
-        self.decoder_flushed = false;
-        self.timing = None;
-        self.timing_flushed = false;
-        self.conversion = None;
-        self.conversion_flushed = false;
         self.resume = Position {
             output: self.passed.output.max(self.resume.output),
             ..self.passed
@@ -999,6 +1067,12 @@ impl VideoPipe {
     }
 
     fn push_decoded(&mut self) -> Result<(), String> {
+        if self.hardware() && unsafe { (*self.decoded.0).hw_frames_ctx.is_null() } {
+            log::warn!(
+                "Hardware video decoding is unavailable for this stream, decoding in software"
+            );
+            return self.restart(false);
+        }
         let timestamp = timestamp_of(self.decoded.0);
         if let Some(seek) = self.seek.take()
             && timestamp != NO_PTS

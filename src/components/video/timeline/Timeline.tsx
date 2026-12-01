@@ -29,6 +29,7 @@ import {
   Layers,
   Link2,
   Link2Off,
+  LocateFixed,
   Lock,
   LockOpen,
   Magnet,
@@ -176,6 +177,7 @@ import { OverflowBar, OverflowItem, OverflowMore, actionOption, flexProps, regio
 import PlayButton from '../PlayButton';
 import TrackToggle from '../TrackToggle';
 import { RECORDING_CLASS } from '../RecordingBadge';
+import { revealMedia } from '../mediaPool/poolView';
 import {
   DRAG_THRESHOLD,
   HEADER_WIDTH,
@@ -217,6 +219,12 @@ const FIT_MARGIN = 48;
 const STRIP_STEP = 512;
 const SCROLL_STEP = 256;
 const REFLOW_MS = 150;
+const fitScale = (width: number, duration: Ticks) => Math.max(1, width - FIT_MARGIN) / ticksToSeconds(duration);
+let fittedProject: string | null = null;
+useVideoStore.subscribe((state, previous) => {
+  if (state.project?.id !== previous.project?.id) fittedProject = null;
+});
+
 const HEADER_BUTTON =
   'w-5 h-5 shrink-0 flex items-center justify-center rounded text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:pointer-events-none';
 const HEADER_TOGGLE = 'w-5 h-5 shrink-0';
@@ -1008,7 +1016,7 @@ export default function Timeline() {
   const mattes = useMemo(() => matteRoles(shown?.videoTracks ?? []), [shown?.videoTracks]);
   const duration = shown ? sequenceDuration(shown) : 0;
   const contentWidth = Math.max(scroll.width, timeToX(duration, pps) + TRAILING_SPACE);
-  const fitPps = duration > 0 ? Math.max(1, scroll.width - FIT_MARGIN) / ticksToSeconds(duration) : MIN_PPS;
+  const fitPps = duration > 0 ? fitScale(scroll.width, duration) : MIN_PPS;
   const minPps = Math.min(MIN_PPS, fitPps);
 
   const fitSpare = useCallback(() => {
@@ -1207,6 +1215,18 @@ export default function Timeline() {
   const zoomToFit = useCallback(() => {
     if (duration > 0) zoomTo(fitPps, 0, 0);
   }, [duration, fitPps, zoomTo]);
+
+  const filled = project ? sequenceDuration(project) : 0;
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !projectId || filled <= 0 || fittedProject === projectId) return;
+    const width = el.clientWidth - HEADER_WIDTH;
+    if (width <= 0) return;
+    fittedProject = projectId;
+    setVideo({ pixelsPerSecond: Math.min(DEFAULT_PIXELS_PER_SECOND, fitScale(width, filled)) });
+    el.scrollLeft = 0;
+    updateScroll();
+  }, [projectId, filled, scroll.width, updateScroll]);
 
   const zoomOut = useCallback(() => zoomTo(pps / 1.5), [zoomTo, pps]);
   const zoomIn = useCallback(() => zoomTo(pps * 1.5), [zoomTo, pps]);
@@ -1863,6 +1883,10 @@ export default function Timeline() {
         : []),
     ];
 
+    const locate: Array<Option> = ref
+      ? [{ icon: LocateFixed, label: t('video.timeline.revealInMedia'), onClick: () => revealMedia(ref.id) }]
+      : [];
+
     const remove: Array<Option> = [
       {
         icon: Trash2,
@@ -1887,7 +1911,7 @@ export default function Timeline() {
     showContextMenu(
       event.clientX,
       event.clientY,
-      [structure, clipboard, adjustments, time, audio, montageMenu(t), remove]
+      [structure, clipboard, adjustments, time, audio, montageMenu(t), locate, remove]
         .filter((group) => group.length > 0)
         .flatMap((group, index) => (index === 0 ? group : [{ type: OPTION_SEPARATOR }, ...group])),
     );
@@ -2180,7 +2204,7 @@ export default function Timeline() {
                     style={{ top: row.top, height: row.height }}
                     data-lane
                   >
-                    {isMainRow(row) && <GapLayer project={shown} pps={pps} />}
+                    {!row.isNew && <GapLayer project={shown} at={row} pps={pps} />}
                     {row.track.items.map((item, index) => {
                       const span = spanFor(row, item, index);
                       const { left, width } = spanBox(span.start, span.end, pps);

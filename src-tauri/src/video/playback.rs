@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex};
@@ -24,6 +24,7 @@ use crate::video::compose::{Packing, pack};
 use crate::video::engine::decode::PREEMPTED;
 use crate::video::engine::{FrameSettings, canvas_for};
 use crate::video::frames::wide_samples;
+use crate::video::geometry::FollowView;
 use crate::video::model::{Item, LookJson, VideoProject};
 use crate::video::revisions::Revision;
 use crate::video::{VideoState, blocking, crash_safe, reverse, scopes, timelapse};
@@ -133,6 +134,8 @@ pub struct ViewRequest {
     scope_path: Option<String>,
     #[serde(default)]
     adaptive: bool,
+    #[serde(default)]
+    transparent: bool,
 }
 
 #[derive(Default)]
@@ -417,6 +420,8 @@ pub struct FrameRequest {
     revision: u64,
     time: f64,
     view: ViewRequest,
+    #[serde(default)]
+    below: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -440,6 +445,10 @@ enum PlaybackEvent<'a> {
     },
     Looped {
         time: f64,
+    },
+    Follows {
+        time: f64,
+        follows: &'a BTreeMap<String, FollowView>,
     },
     Ended {
         time: f64,
@@ -479,6 +488,7 @@ fn frame_settings(project: &VideoProject, view: &ViewRequest) -> FrameSettings {
         use_proxies: view.use_proxies,
         title_keys: view.title_keys.clone(),
         look_overrides: view.look_overrides.clone(),
+        transparent: view.transparent,
     }
 }
 
@@ -603,6 +613,7 @@ fn play(
         let mut segment = (frame, 0.0);
         let mut looped = false;
         let mut shown_item: Option<String> = None;
+        let mut shown_follows = String::new();
         let mut scoped: Option<Instant> = None;
         let mut in_flight: Option<wgpu::SubmissionIndex> = None;
         loop {
@@ -774,6 +785,16 @@ fn play(
                         time,
                     },
                 );
+            }
+            let follows = engine.follows();
+            let tracked = if follows.is_empty() {
+                String::new()
+            } else {
+                serde_json::to_string(follows).unwrap_or_default()
+            };
+            if tracked != shown_follows {
+                send_event(&channel, PlaybackEvent::Follows { time, follows });
+                shown_follows = tracked;
             }
             if size.adapted(due, Some(busy)) {
                 switch = Some(switch_at(
@@ -1078,11 +1099,12 @@ fn render_still(
         settings.output_space = None;
         settings.headroom = None;
         settings.precision = RenderOutputPrecision::Float;
-        let slot = engine.render(
+        let slot = engine.render_below(
             project,
             project.frame_at(request.time),
             &settings,
             &video.titles,
+            request.below.as_deref(),
         )?;
         let missing = engine.take_missing_maps();
         match maps {

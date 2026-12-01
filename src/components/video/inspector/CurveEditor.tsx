@@ -6,7 +6,6 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { TFunction } from 'i18next';
-import clsx from 'clsx';
 import { Check } from 'lucide-react';
 import { Animated, Keyframe, Ticks } from '../../../types/video';
 import { getVideo, useVideoStore } from '../../../store/useVideoStore';
@@ -156,6 +155,13 @@ const sampleTimes = (keys: Array<Keyframe>, from: Ticks, to: Ticks) =>
     ...keys.flatMap((key) => (key.time > from && key.time < to ? [key.time - 1, key.time] : [])),
   ].sort((a, b) => a - b);
 
+const segmentDistance = (point: GraphPoint, a: GraphPoint, b: GraphPoint) => {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const along = clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / Math.max(1e-9, dx * dx + dy * dy), 0, 1);
+  return Math.hypot(a.x + along * dx - point.x, a.y + along * dy - point.y);
+};
+
 const autoScale = (
   value: Animated,
   from: Ticks,
@@ -258,6 +264,7 @@ export default function CurveEditor({
   const handles = visibleHandles(keys, selected);
   const scale = fixedScale ?? autoScale(value, from, to, handles, format);
   const shown = geometry(from, to, active?.scale ?? scale);
+  const line = sampleTimes(keys, from, to).map((time) => ({ x: shown.x(time), y: shown.y(valueAt(value, time)) }));
 
   const local = (event: { clientX: number; clientY: number }) => graphPoint(svgRef.current!, event, WIDTH, HEIGHT);
 
@@ -282,6 +289,10 @@ export default function CurveEditor({
     const time = seek && playhead ? playhead(getVideo().playhead) : null;
     return time !== null && time >= from && time <= to && Math.abs(shown.x(time) - x) <= PLAYHEAD_HIT;
   };
+
+  const onCurve = (x: number, y: number) =>
+    x >= GUTTER &&
+    line.some((point, index) => index > 0 && segmentDistance({ x, y }, line[index - 1], point) <= HIT_RADIUS);
 
   const scrubTo = (x: number) => {
     const snap = nearestWithin(
@@ -324,17 +335,17 @@ export default function CurveEditor({
       if (points) begin(event, hit, keys);
       return;
     }
-    if (onPlayhead(x) || (!points && seek && x >= GUTTER)) {
-      svgRef.current?.setPointerCapture(event.pointerId);
-      scrubbing.current = true;
-      holdSeekResume(true);
-      scrubTo(x);
+    if (points && onCurve(x, y)) {
+      const added = points.add(keys, clamp(Math.round(shown.time(x)), from, to));
+      begin(event, { index: added.index, side: null }, added.keys);
+      onChange(added.keys, added.index, true);
       return;
     }
-    if (!points || x < GUTTER) return;
-    const added = points.add(keys, clamp(Math.round(shown.time(x)), from, to));
-    begin(event, { index: added.index, side: null }, added.keys);
-    onChange(added.keys, added.index, true);
+    if (!seek || x < GUTTER) return;
+    svgRef.current?.setPointerCapture(event.pointerId);
+    scrubbing.current = true;
+    holdSeekResume(true);
+    scrubTo(x);
   };
 
   const movedPoint = (current: Drag, x: number, y: number, free: boolean) => {
@@ -393,9 +404,11 @@ export default function CurveEditor({
           : points
             ? 'grab'
             : 'pointer'
-        : onPlayhead(x)
-          ? 'ew-resize'
-          : '';
+        : points && onCurve(x, y)
+          ? 'copy'
+          : onPlayhead(x)
+            ? 'ew-resize'
+            : '';
       return;
     }
     const { x, y } = draggedPoint(current, local(event), event.shiftKey);
@@ -446,11 +459,8 @@ export default function CurveEditor({
     } else if (hit) points?.remove(hit.index);
   };
 
-  const path = sampleTimes(keys, from, to)
-    .map(
-      (time, index) =>
-        `${index === 0 ? 'M' : 'L'}${shown.x(time).toFixed(1)},${shown.y(valueAt(value, time)).toFixed(1)}`,
-    )
+  const path = line
+    .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`)
     .join(' ');
   const labelled = active && !active.target.side ? active.target.index : selected;
   const label = labelled !== null ? keys[labelled] : undefined;
@@ -461,10 +471,7 @@ export default function CurveEditor({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          className={clsx(
-            'relative block w-full h-auto touch-none select-none overflow-visible',
-            points ? 'cursor-crosshair' : 'cursor-default',
-          )}
+          className="relative block w-full h-auto touch-none select-none overflow-visible cursor-default"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}

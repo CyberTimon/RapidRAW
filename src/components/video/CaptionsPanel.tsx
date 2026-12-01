@@ -17,6 +17,7 @@ import { Invokes } from '../../types/invokes';
 import { Caption, CaptionLength, CaptionStyle } from '../../types/video';
 import { useContextMenu } from '../../context/ContextMenuContext';
 import { getVideo, setPlayhead, useProjectFps, useVideoStore } from '../../store/useVideoStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import {
   selectAiModelDownloadProgress,
   selectAiModelDownloadStatus,
@@ -501,6 +502,7 @@ export default function CaptionsPanel() {
   const captionItems = captions?.items;
   const items = useMemo(() => sortedCaptions(captionItems ?? []), [captionItems]);
   const isBusy = useCaptionJob().running;
+  const isAiFree = useSettingsStore((s) => s.appSettings?.aiProvider === 'ai-free');
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const importFile = async () => {
@@ -558,7 +560,7 @@ export default function CaptionsPanel() {
         </button>
       </PanelHeader>
       <div ref={scrollRef} className="grow overflow-y-auto custom-scrollbar p-3 flex flex-col gap-2">
-        <SpeechSection />
+        {!isAiFree && <SpeechSection />}
         {items.length > 0 && <CaptionStyleSection />}
         <TranscriptSection items={items} scroller={scrollRef} />
       </div>

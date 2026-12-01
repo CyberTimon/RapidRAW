@@ -30,6 +30,17 @@ pub(super) fn track(
         .collect()
 }
 
+pub(super) fn track_forward(
+    previous: &Pyramid,
+    next: &Pyramid,
+    points: &[[f32; 2]],
+) -> Vec<Option<[f32; 2]>> {
+    points
+        .par_iter()
+        .map(|&point| follow(previous, next, 0, point, [0.0; 2]))
+        .collect()
+}
+
 fn follow(
     from: &Pyramid,
     to: &Pyramid,

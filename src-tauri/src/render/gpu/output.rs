@@ -13,6 +13,7 @@ use crate::render::gpu::processor::{
     RenderedPixels, analytics_readback_sender, copy_to_readback,
 };
 use crate::render::source::{RenderSource, SourcePixels};
+use crate::video::compose;
 use half::f16;
 use image::{DynamicImage, ImageBuffer, Rgba};
 use std::sync::Arc;
@@ -384,6 +385,30 @@ fn process_and_get_dynamic_image_inner(
         textures.mark_edited_frame();
     }
 
+    let cut = match (
+        display_output.and_then(|output| output.cutout),
+        &display_textures,
+    ) {
+        (Some(cutout), Some(textures)) => {
+            let edited = match display_layer {
+                Some(_) => textures.output_texture_view.clone(),
+                None => textures.working_texture.create_view(&Default::default()),
+            };
+            Some(crate::render::gpu::compute::encode(context, |enc| {
+                let premultiplied = compose::premultiply(enc, &edited, (width, height));
+                compose::cutout(
+                    enc,
+                    &premultiplied.view,
+                    (width, height),
+                    &cutout.masks,
+                    cutout.key,
+                )
+                .detach()
+            })?)
+        }
+        _ => None,
+    };
+
     if let Some(analytics) = analytics_config {
         if let (Some((output_buffer, row_stride)), Some(submission)) =
             (async_readback, final_submission)
@@ -426,13 +451,17 @@ fn process_and_get_dynamic_image_inner(
     if let (Some(layer), Some(display), Some(display_textures)) =
         (display_layer, display, &display_textures)
     {
+        let (edited, edited_size) = cut.as_ref().map_or(
+            (&display_textures.output_texture_view, texture_size),
+            |cut| (&cut.view, image_size),
+        );
         match layer {
             DisplayLayer::Edited => display.show_texture(
                 device,
                 queue,
-                &display_textures.output_texture_view,
+                edited,
                 image_size,
-                texture_size,
+                edited_size,
                 display_output.map(|output| output.content),
             ),
             DisplayLayer::Original => {
@@ -455,7 +484,8 @@ fn process_and_get_dynamic_image_inner(
         display.show_frame(
             device,
             queue,
-            &display_textures.working_texture,
+            cut.as_ref()
+                .map_or(&display_textures.working_texture, |cut| &cut.texture),
             [width, height],
             context.limits.max_texture_dimension_2d,
         );

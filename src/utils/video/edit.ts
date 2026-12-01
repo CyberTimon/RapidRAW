@@ -40,7 +40,7 @@ import {
   valueAt,
   withEaseOf,
 } from './animation';
-import { isDirectional } from './effectRegistry';
+import { transitionDirection } from './effectRegistry';
 import {
   addKeys,
   channelsOf,
@@ -478,21 +478,57 @@ const moveMainBlock = (project: VideoProject, block: Array<ClipItem>, start: Tic
   return landOnMain(withoutMain(project, ids), block, index, start, span);
 };
 
-interface MainGap {
+interface TrackGap {
   id: string;
   start: Ticks;
   end: Ticks;
 }
 
-export const mainGaps = (project: VideoProject): Array<MainGap> =>
+const mainGaps = (project: VideoProject): Array<TrackGap> =>
   mainTrack(project).items.flatMap((item) =>
     gapOf(item) > 0 ? [{ id: item.id, start: item.start - gapOf(item), end: item.start }] : [],
   );
 
-export const closeGap = (project: VideoProject, id: string) => tidy(withMainGap(project, id, 0));
+export type TrackAt = Pick<ItemLocation, 'kind' | 'trackIndex' | 'track'>;
 
-export const closeAllGaps = (project: VideoProject) =>
-  tidy(mainGaps(project).reduce((next, gap) => withMainGap(next, gap.id, 0), project));
+const freeGaps = (project: VideoProject, track: VideoTrack | AudioTrack): Array<TrackGap> => {
+  if (track.locked) return [];
+  const anchors = mainLinks(project);
+  let end = 0;
+  return sortByStart(track.items as Array<TimelineItem>).flatMap((item) => {
+    const gap = item.start > end && !anchors.has(item.link) ? [{ id: item.id, start: end, end: item.start }] : [];
+    end = Math.max(end, itemEnd(item));
+    return gap;
+  });
+};
+
+export const trackGaps = (project: VideoProject, { kind, trackIndex, track }: TrackAt) =>
+  isMainTrack(kind, trackIndex) ? mainGaps(project) : freeGaps(project, track);
+
+export const findGap = (project: VideoProject, id: string | null) => {
+  const location = locateItem(project, id);
+  return location ? trackGaps(project, location).find((gap) => gap.id === id) : undefined;
+};
+
+export const closeGap = (project: VideoProject, id: string) => {
+  const location = locateItem(project, id);
+  if (location && onMain(location)) return tidy(withMainGap(project, id, 0));
+  const gap = findGap(project, id);
+  if (!location || !gap) return project;
+  const later = (location.track.items as Array<TimelineItem>).filter((item) => item.start >= gap.end);
+  return sparingLocked(project, (current) =>
+    nudgeItems(
+      current,
+      later.map((item) => item.id),
+      gap.start - gap.end,
+    ),
+  );
+};
+
+export const closeAllGaps = (project: VideoProject, at: TrackAt) =>
+  isMainTrack(at.kind, at.trackIndex)
+    ? tidy(mainGaps(project).reduce((next, gap) => withMainGap(next, gap.id, 0), project))
+    : trackGaps(project, at).reduce((next, gap) => closeGap(next, gap.id), project);
 
 export interface MediaTarget {
   mainIndex?: number;
@@ -809,11 +845,14 @@ const fitTransition = (
 
 export const withTransitionKind = (project: VideoProject, clipId: string, kind: TransitionKind | null) =>
   kind
-    ? fitTransition(project, clipId, (current) => ({
-        kind,
-        duration: current?.duration ?? secondsToTicks(DEFAULT_TRANSITION_SECONDS),
-        ...(isDirectional(kind) ? { direction: current?.direction ?? 'left' } : {}),
-      }))
+    ? fitTransition(project, clipId, (current) => {
+        const direction = transitionDirection(kind, current?.direction);
+        return {
+          kind,
+          duration: current?.duration ?? secondsToTicks(DEFAULT_TRANSITION_SECONDS),
+          ...(direction ? { direction } : {}),
+        };
+      })
     : setTransition(project, clipId, null);
 
 export const applyTransition = (project: VideoProject, clipId: string, transition: Transition | null) =>

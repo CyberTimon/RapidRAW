@@ -1,19 +1,27 @@
 import { create } from 'zustand';
+import { shallow } from 'zustand/shallow';
+import debounce from 'lodash.debounce';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { DialogFilter, open } from '@tauri-apps/plugin-dialog';
 import i18n from 'i18next';
 import { toast } from 'react-toastify';
 import { errorReason, showError } from '../utils/errors';
 import { Invokes } from '../types/invokes';
+import { AppSettings } from '../types/settings';
+import { DEFAULT_FILENAME_TEMPLATE } from '../types/export';
+import { lastUsedPreset } from '../hooks/useExportSettings';
 import {
   AudioCodec,
+  CustomVideoExportPreset,
   DynamicRange,
   EncoderInfo,
   Interpolation,
   LoudnessTarget,
+  SavedVideoExport,
   Ticks,
   VideoCodec,
   VideoContainer,
+  VideoExportOutput,
   VideoExportPreset,
   VideoExportSettings,
   VideoProject,
@@ -112,6 +120,7 @@ export const VIDEO_RESOLUTIONS: Array<VideoResolution> = ['original', '2160', '1
 export const ORIGINAL_FRAME_RATE = 'original';
 export const MIN_EXPORT_SIZE = 16;
 export const MAX_EXPORT_SIZE = 8192;
+export const MAX_H264_SIZE = 4096;
 export const MAX_BITRATE_MBPS = 500;
 export const LOUDNESS_TARGETS: Array<{ id: LoudnessTarget; lufs: number | null }> = [
   { id: 'off', lufs: null },
@@ -181,7 +190,8 @@ export const supportsBitrate = (codec: VideoCodec) => codec !== 'proRes';
 const defaultAudio = (codec: VideoCodec, container: VideoContainer) =>
   AUDIO_CODECS[container].includes(CODEC_AUDIO[codec]) ? CODEC_AUDIO[codec] : AUDIO_CODECS[container][0];
 
-interface VideoExportState extends VideoExportSettings {
+interface VideoExportState extends VideoExportSettings, VideoExportOutput {
+  lastExportPath: string | null;
   span: 'all' | 'range';
   status: VideoExportStatus;
   current: number;
@@ -212,6 +222,10 @@ export const useVideoExportStore = create<VideoExportState>(() => ({
   audioCodec: 'aac',
   audioBitrate: AUDIO_DEFAULT_KBPS.aac,
   loudness: 'off',
+  destinationType: 'customFolder',
+  subfolder: '',
+  filenameTemplate: DEFAULT_FILENAME_TEMPLATE,
+  lastExportPath: null,
   span: 'range',
   status: 'idle',
   current: 0,
@@ -265,29 +279,72 @@ const withUsableCodec = (settings: VideoExportSettings): VideoExportSettings => 
     : withValidFormat({ ...settings, codec: encoders[0].codec, preset: 'custom' }, true);
 };
 
+export const videoOutputOf = (source: Partial<VideoExportOutput>): VideoExportOutput => ({
+  destinationType: source.destinationType || 'customFolder',
+  subfolder: source.subfolder ?? '',
+  filenameTemplate: source.filenameTemplate ?? DEFAULT_FILENAME_TEMPLATE,
+});
+
+const savedOf = (state: VideoExportState): SavedVideoExport => ({
+  ...settingsOf(state),
+  ...videoOutputOf(state),
+  lastExportPath: state.lastExportPath,
+});
+
 export const changeVideoExport = (update: Partial<VideoExportSettings>) => {
   const current = settingsOf(useVideoExportStore.getState());
   const resetAudio = !!update.codec && update.codec !== current.codec && !update.audioCodec;
   setExport(withValidFormat({ ...current, ...update, preset: 'custom' }, resetAudio));
 };
 
+export const changeVideoOutput = (update: Partial<VideoExportOutput>) => setExport(update);
+
+export const applyVideoExportSettings = (saved: Partial<SavedVideoExport>) => {
+  const merged = { ...useVideoExportStore.getState(), ...saved };
+  setExport({
+    ...withUsableCodec(withValidFormat(settingsOf(merged), false)),
+    ...videoOutputOf(merged),
+    lastExportPath: merged.lastExportPath ?? null,
+  });
+};
+
 export const applyVideoExportPreset = (preset: VideoExportPreset) =>
-  setExport({ preset, ...presetOf(preset)?.settings });
+  applyVideoExportSettings({ preset, ...presetOf(preset)?.settings });
+
+export const saveVideoExportPresets = (videoExportPresets: Array<CustomVideoExportPreset>) => {
+  const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+  if (appSettings) void handleSettingsChange({ ...appSettings, videoExportPresets });
+};
 
 export const setVideoExportInterpolation = (interpolation: Interpolation) => setExport({ interpolation });
 
 let settingsRestored = false;
 
-export const restoreVideoExportSettings = (saved: Partial<VideoExportSettings> | undefined) => {
-  if (settingsRestored || !saved) return;
+export const restoreVideoExportSettings = (appSettings: AppSettings | null) => {
+  if (settingsRestored || !appSettings) return;
   settingsRestored = true;
-  setExport(withUsableCodec(withValidFormat(settingsOf({ ...useVideoExportStore.getState(), ...saved }), false)));
+  const photo = lastUsedPreset(appSettings);
+  applyVideoExportSettings({
+    ...(photo && { ...videoOutputOf(photo), lastExportPath: photo.lastExportPath ?? null }),
+    ...appSettings.videoExport,
+  });
+  rememberSettings();
 };
 
-export const rememberVideoExportSettings = () => {
+const rememberSettings = debounce(() => {
   const { appSettings, handleSettingsChange } = useSettingsStore.getState();
-  if (appSettings)
-    void handleSettingsChange({ ...appSettings, videoExport: settingsOf(useVideoExportStore.getState()) });
+  const videoExport = savedOf(useVideoExportStore.getState());
+  if (appSettings && !shallow(appSettings.videoExport, videoExport))
+    void handleSettingsChange({ ...appSettings, videoExport });
+}, 500);
+
+useVideoExportStore.subscribe((state, previous) => {
+  if (settingsRestored && !shallow(savedOf(state), savedOf(previous))) rememberSettings();
+});
+
+export const rememberVideoExportSettings = (folder: string | null) => {
+  if (folder) setExport({ lastExportPath: folder });
+  rememberSettings.flush();
 };
 
 let encodersRequested = false;
@@ -313,9 +370,9 @@ export const supportsHdr = (codec: VideoCodec, encoders: Array<EncoderInfo> | nu
 
 export const isVideoExportBusy = (status: VideoExportStatus) => status === 'exporting' || status === 'cancelling';
 
-type SizeSettings = Pick<VideoExportSettings, 'resolution' | 'width' | 'height' | 'lockAspect'>;
+type SizeSettings = Pick<VideoExportSettings, 'codec' | 'resolution' | 'width' | 'height' | 'lockAspect'>;
 
-export const outputCanvas = (width: number, height: number, settings: SizeSettings) => {
+const requestedCanvas = (width: number, height: number, settings: SizeSettings) => {
   if (settings.resolution === 'custom') {
     return {
       width: even(settings.width),
@@ -325,6 +382,18 @@ export const outputCanvas = (width: number, height: number, settings: SizeSettin
   if (settings.resolution === 'original') return { width: even(width), height: even(height) };
   const scale = Number(settings.resolution) / Math.max(1, Math.min(width, height));
   return { width: even(width * scale), height: even(height * scale) };
+};
+
+const codecScale = (canvas: { width: number; height: number }, codec: VideoCodec) =>
+  codec === 'h264' ? Math.min(1, MAX_H264_SIZE / Math.max(canvas.width, canvas.height)) : 1;
+
+export const exceedsCodecSize = (width: number, height: number, settings: SizeSettings) =>
+  codecScale(requestedCanvas(width, height, settings), settings.codec) < 1;
+
+export const outputCanvas = (width: number, height: number, settings: SizeSettings) => {
+  const canvas = requestedCanvas(width, height, settings);
+  const scale = codecScale(canvas, settings.codec);
+  return scale < 1 ? { width: even(canvas.width * scale), height: even(canvas.height * scale) } : canvas;
 };
 
 const QUALITY_BITS_PER_PIXEL = [0.14, 0.09, 0.055];

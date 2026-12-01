@@ -244,6 +244,7 @@
       "roundness": "Roundness",
       "size": "Size",
       "spatial": "Spatial",
+      "needsFootage": "Adjustment layers have no depth to work with. Add this to the video below instead.",
       "vignette": "Vignette",
       "motionBlurShutter": "Shutter Angle",
       "analyzingClip": "Analyzing Clip",
@@ -1502,6 +1503,11 @@
       "remaining": "{{time}} left",
       "cancelDownload": "Cancel Download"
     },
+    "opened": {
+      "title": "Opened Files",
+      "skipped_one": "{{count}} file couldn't be opened",
+      "skipped_other": "{{count}} files couldn't be opened"
+    },
     "reject": {
       "deleteConfirm": "Delete Rejected",
       "deleteMessage_one": "Are you sure you want to delete {{count}} rejected image? It will be moved to the trash.",
@@ -1706,32 +1712,59 @@
     },
     "culling": {
       "actionDelete": "Move to Trash",
-      "actionRateZero": "Set Rating to 1 Star",
+      "actionRateOne": "Set Rating to 1 Star",
       "actionReject": "Mark as Rejected",
       "applyButton_one": "Apply to {{count}} Image",
       "applyButton_other": "Apply to {{count}} Images",
-      "bestImage": "Best Image",
-      "blurryImagesTab": "Blurry Images",
-      "blurThreshold": "Blur Threshold",
-      "blurThresholdDesc": "Flags images with a sharpness score below the threshold",
+      "bestImage": "Best",
+      "blurLevels": {
+        "high": "Also flags slightly soft photos",
+        "low": "Only clearly blurry photos",
+        "medium": "Blurry and out-of-focus photos"
+      },
+      "blurryImagesTab": "Blurry Photos",
       "cancel": "Cancel",
       "close": "Close",
+      "closedEyesTab": "Closed Eyes",
       "cullingFailed": "Culling Failed",
       "cullingSuggestions": "Culling Suggestions",
+      "detectClosedEyes": "Flag Closed Eyes",
+      "detectClosedEyesDesc": "Finds photos where someone blinked. Uses the face AI model, so culling takes longer.",
       "done": "Done",
-      "duplicatesHeader": "Duplicates ({{count}})",
-      "duplicatesHeader_one": "Duplicates ({{count}})",
-      "duplicatesHeader_other": "Duplicates ({{count}})",
-      "filterBlurry": "Filter Blurry Images",
-      "groupHeader": "Group {{index}}",
-      "groupSimilar": "Group Similar Images",
-      "noIssuesDesc": "All images seem to be unique and sharp.",
+      "downloadingModel": "Downloading the face AI model…",
+      "eyesClosed": "Eyes closed",
+      "failedNote_one": "{{count}} photo couldn't be analyzed and was skipped.",
+      "failedNote_other": "{{count}} photos couldn't be analyzed and were skipped.",
+      "filterBlurry": "Flag Blurry Photos",
+      "filterBlurryDesc": "Finds photos where nothing is in focus.",
+      "groupHeader_one": "Group {{index}} · {{count}} photo",
+      "groupHeader_other": "Group {{index}} · {{count}} photos",
+      "groupSimilar": "Group Similar Photos",
+      "groupSimilarDesc": "Groups bursts and repeated shots of the same moment and picks the best one.",
+      "noIssuesDesc": "Nothing to clean up: no duplicates, blurry photos or closed eyes found.",
       "noIssuesFound": "No issues found!",
-      "score": "Score: {{score}}",
-      "sharpness": "Sharpness: {{sharpness}}",
-      "similarGroupsTab": "Similar Groups",
-      "similarityThreshold": "Similarity Threshold",
-      "similarityThresholdDesc": "A low threshold only groups exact duplicates, a high one also groups near duplicates",
+      "progressCount": "{{current}} of {{total}}",
+      "protected": "Rated or picked",
+      "protectedNote": "Picked photos and photos rated 2 stars or more are never suggested for removal.",
+      "score": "Score {{score}}",
+      "selectionHint": "Faded photos will be removed. Click a photo to keep or remove it.",
+      "sensitivity": {
+        "high": "High",
+        "low": "Low",
+        "medium": "Medium"
+      },
+      "sharpness": "Sharpness {{sharpness}}",
+      "similarGroupsTab": "Similar Photos",
+      "similarityLevels": {
+        "high": "Also groups shots with small changes in framing",
+        "low": "Only nearly identical shots",
+        "medium": "Shots of the same moment"
+      },
+      "stage": {
+        "analyzing": "Analyzing photos…",
+        "grouping": "Grouping similar photos…",
+        "preparing": "Preparing face detection…"
+      },
       "startCulling": "Start Culling",
       "starting": "Starting...",
       "title": "Cull Images"
@@ -2824,6 +2857,7 @@
       "exportVideos": "Export Videos",
       "exported_one": "{{count}} video exported",
       "exported_other": "{{count}} videos exported",
+      "h264Limit": "H.264 goes up to {{size}} px, so this export is scaled down. Pick HEVC for the full size.",
       "hardwareEncoding": "GPU encoding",
       "mixedNote_one": "{{count}} video exports separately.",
       "mixedNote_other": "{{count}} videos export separately.",
@@ -2980,8 +3014,14 @@
       "detachAudio": "Detach Audio",
       "direction": "Direction",
       "directions": {
+        "bright": "Highlights First",
+        "clockwise": "Clockwise",
+        "counterClockwise": "Counterclockwise",
+        "dark": "Shadows First",
         "down": "Down",
+        "in": "Zoom In",
         "left": "Left",
+        "out": "Zoom Out",
         "right": "Right",
         "up": "Up"
       },
@@ -3196,6 +3236,7 @@
       "search": "Search",
       "insertAtPlayhead": "Insert at Playhead",
       "overwriteAtPlayhead": "Overwrite at Playhead",
+      "revealInTimeline": "Reveal in Timeline",
       "all": "All",
       "unused": "Unused",
       "used": "Used in Timeline",
@@ -3281,6 +3322,7 @@
       "name_other": "Nested {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Reveal in Project Media",
       "addTitle": "Add Title",
       "adjustmentLayer": "Adjustment Layer",
       "clearRange": "Clear In and Out",
@@ -3352,7 +3394,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Big Bold",
         "lowerThird": "Lower Third",
+        "minimal": "Minimal",
         "title": "Title"
       },
       "text": "Text"
@@ -3417,16 +3461,18 @@
     "transitions": {
       "blur": "Blur",
       "dipToBlack": "Dip to Black",
-      "dipToWhite": "Dip to White",
       "dissolve": "Dissolve",
-      "iris": "Iris",
+      "flash": "Flash",
+      "glitch": "Glitch",
+      "lumaFade": "Luma Fade",
       "none": "None",
       "push": "Push",
+      "shake": "Shake",
       "slide": "Slide",
       "spin": "Spin",
-      "whip": "Whip Pan",
       "wipe": "Wipe",
       "zoom": "Zoom",
+      "zoomBlur": "Zoom Blur",
       "fade": "Fade",
       "pop": "Pop",
       "typewriter": "Typewriter",
@@ -3530,7 +3576,7 @@
         "custom": "Custom"
       },
       "keyColor": "Key Color",
-      "pickColor": "Pick From Screen",
+      "pickColor": "Pick From Image",
       "tolerance": "Tolerance",
       "softness": "Softness",
       "spill": "Spill"

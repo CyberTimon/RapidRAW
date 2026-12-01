@@ -244,6 +244,7 @@
       "roundness": "丸み",
       "size": "サイズ",
       "spatial": "空間",
+      "needsFootage": "調整レイヤーには奥行きがありません。下の動画に適用してください。",
       "vignette": "周辺光量補正",
       "motionBlurShutter": "シャッター角度",
       "analyzingClip": "クリップを解析中",
@@ -1502,6 +1503,11 @@
       "remaining": "残り {{time}}",
       "cancelDownload": "ダウンロードをキャンセル"
     },
+    "opened": {
+      "title": "開いたファイル",
+      "skipped_one": "{{count}} 件のファイルを開けませんでした",
+      "skipped_other": "{{count}} 件のファイルを開けませんでした"
+    },
     "reject": {
       "deleteConfirm": "除外した画像を削除",
       "deleteMessage_one": "除外した画像 {{count}} 枚を削除してもよろしいですか？ゴミ箱に移動されます。",
@@ -1706,32 +1712,59 @@
     },
     "culling": {
       "actionDelete": "ゴミ箱に移動",
-      "actionRateZero": "評価を星1に設定",
+      "actionRateOne": "評価を星1に設定",
       "actionReject": "除外としてマーク",
       "applyButton_one": "{{count}} 枚の画像に適用",
       "applyButton_other": "{{count}} 枚の画像に適用",
-      "bestImage": "ベスト画像",
+      "bestImage": "ベスト",
+      "blurLevels": {
+        "high": "わずかに甘い写真もマーク",
+        "low": "明らかにぼやけた写真のみ",
+        "medium": "ぼやけた写真とピンボケ写真"
+      },
       "blurryImagesTab": "ぼやけた画像",
-      "blurThreshold": "ブレのしきい値",
-      "blurThresholdDesc": "シャープネススコアがしきい値を下回る画像にフラグを立てます",
       "cancel": "キャンセル",
       "close": "閉じる",
+      "closedEyesTab": "目つぶり",
       "cullingFailed": "選別失敗",
       "cullingSuggestions": "選別の提案",
+      "detectClosedEyes": "目つぶりをマーク",
+      "detectClosedEyesDesc": "まばたきした写真を見つけます。顔AIモデルを使用するため、選別に時間がかかります。",
       "done": "完了",
-      "duplicatesHeader": "重複 ({{count}})",
-      "duplicatesHeader_one": "重複 ({{count}})",
-      "duplicatesHeader_other": "重複 ({{count}})",
+      "downloadingModel": "顔AIモデルをダウンロード中…",
+      "eyesClosed": "目つぶり",
+      "failedNote_one": "{{count}} 枚の写真を解析できず、スキップしました。",
+      "failedNote_other": "{{count}} 枚の写真を解析できず、スキップしました。",
       "filterBlurry": "ぼやけた画像をフィルタリング",
-      "groupHeader": "グループ {{index}}",
+      "filterBlurryDesc": "どこにもピントが合っていない写真を見つけます。",
+      "groupHeader_one": "グループ {{index}} · {{count}} 枚",
+      "groupHeader_other": "グループ {{index}} · {{count}} 枚",
       "groupSimilar": "類似画像をグループ化",
-      "noIssuesDesc": "すべての画像が個性的で鮮明なようです。",
+      "groupSimilarDesc": "連写や同じ瞬間の撮り直しをまとめ、最良の1枚を選びます。",
+      "noIssuesDesc": "整理するものはありません。重複、ぼやけた写真、目つぶりは見つかりませんでした。",
       "noIssuesFound": "問題は見つかりませんでした！",
+      "progressCount": "{{current}} / {{total}}",
+      "protected": "評価済みまたは採用",
+      "protectedNote": "採用した写真と星2つ以上の写真は、削除候補になりません。",
       "score": "スコア: {{score}}",
+      "selectionHint": "薄く表示された写真は削除されます。写真をクリックすると、残すか削除するかを切り替えます。",
+      "sensitivity": {
+        "high": "高",
+        "low": "低",
+        "medium": "中"
+      },
       "sharpness": "シャープネス: {{sharpness}}",
       "similarGroupsTab": "類似グループ",
-      "similarityThreshold": "類似度のしきい値",
-      "similarityThresholdDesc": "しきい値が低いと完全な重複のみ、高いと類似画像もグループ化します",
+      "similarityLevels": {
+        "high": "構図がわずかに違う写真もまとめる",
+        "low": "ほぼ同一の写真のみ",
+        "medium": "同じ瞬間の写真"
+      },
+      "stage": {
+        "analyzing": "写真を解析中…",
+        "grouping": "類似した写真をグループ化中…",
+        "preparing": "顔検出を準備中…"
+      },
       "startCulling": "選別を開始",
       "starting": "開始中...",
       "title": "画像を選別"
@@ -2822,6 +2855,7 @@
       "exportVideos": "動画を書き出し",
       "exported_one": "{{count}} 本の動画を書き出しました",
       "exported_other": "{{count}} 本の動画を書き出しました",
+      "h264Limit": "H.264 は最大 {{size}} px のため、このエクスポートは縮小されます。フルサイズには HEVC を選択してください。",
       "hardwareEncoding": "GPU エンコード",
       "mixedNote_one": "{{count}} 本の動画は個別に書き出されます。",
       "mixedNote_other": "{{count}} 本の動画は個別に書き出されます。",
@@ -2978,8 +3012,14 @@
       "detachAudio": "オーディオを分離",
       "direction": "方向",
       "directions": {
+        "bright": "ハイライトから",
+        "clockwise": "時計回り",
+        "counterClockwise": "反時計回り",
+        "dark": "シャドウから",
         "down": "下",
+        "in": "ズームイン",
         "left": "左",
+        "out": "ズームアウト",
         "right": "右",
         "up": "上"
       },
@@ -3194,6 +3234,7 @@
       "search": "検索",
       "insertAtPlayhead": "再生ヘッドの位置に挿入",
       "overwriteAtPlayhead": "再生ヘッドの位置に上書き",
+      "revealInTimeline": "タイムラインで表示",
       "all": "すべて",
       "unused": "未使用",
       "used": "タイムラインで使用中",
@@ -3279,6 +3320,7 @@
       "name_other": "ネスト {{count}}"
     },
     "timeline": {
+      "revealInMedia": "プロジェクトメディアで表示",
       "addTitle": "タイトルを追加",
       "adjustmentLayer": "調整レイヤー",
       "clearRange": "イン点とアウト点をクリア",
@@ -3350,7 +3392,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "大きく太字",
         "lowerThird": "ローワーサード",
+        "minimal": "ミニマル",
         "title": "タイトル"
       },
       "text": "テキスト"
@@ -3415,16 +3459,18 @@
     "transitions": {
       "blur": "ブラー",
       "dipToBlack": "暗転",
-      "dipToWhite": "ホワイトアウト",
       "dissolve": "ディゾルブ",
-      "iris": "アイリス",
+      "flash": "フラッシュ",
+      "glitch": "グリッチ",
+      "lumaFade": "ルマフェード",
       "none": "なし",
       "push": "プッシュ",
+      "shake": "シェイク",
       "slide": "スライド",
       "spin": "スピン",
-      "whip": "ウィップパン",
       "wipe": "ワイプ",
       "zoom": "ズーム",
+      "zoomBlur": "ズームブラー",
       "fade": "フェード",
       "pop": "ポップ",
       "typewriter": "タイプライター",
@@ -3528,7 +3574,7 @@
         "custom": "カスタム"
       },
       "keyColor": "キーカラー",
-      "pickColor": "画面から選択",
+      "pickColor": "画像から選択",
       "tolerance": "許容値",
       "softness": "柔らかさ",
       "spill": "スピル"

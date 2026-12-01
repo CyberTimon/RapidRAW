@@ -244,6 +244,7 @@
       "roundness": "圓度",
       "size": "大小",
       "spatial": "空間",
+      "needsFootage": "調整圖層沒有深度資訊。請改為加到下方的影片上。",
       "vignette": "暗角",
       "motionBlurShutter": "快門角度",
       "analyzingClip": "正在分析片段",
@@ -1502,6 +1503,11 @@
       "remaining": "剩餘 {{time}}",
       "cancelDownload": "取消下載"
     },
+    "opened": {
+      "title": "已開啟的檔案",
+      "skipped_one": "{{count}} 個檔案無法開啟",
+      "skipped_other": "{{count}} 個檔案無法開啟"
+    },
     "reject": {
       "deleteConfirm": "刪除已拒絕",
       "deleteMessage_one": "確定要刪除 {{count}} 張已拒絕的影像嗎？它們將被移至資源回收筒。",
@@ -1706,32 +1712,59 @@
     },
     "culling": {
       "actionDelete": "移至垃圾桶",
-      "actionRateZero": "將評分設為 1 星",
+      "actionRateOne": "將評分設為 1 星",
       "actionReject": "標記為已拒絕",
       "applyButton_one": "套用到 {{count}} 張影像",
       "applyButton_other": "套用到 {{count}} 張影像",
-      "bestImage": "最佳影像",
+      "bestImage": "最佳",
+      "blurLevels": {
+        "high": "也標記略微發軟的照片",
+        "low": "僅明顯模糊的照片",
+        "medium": "模糊和失焦的照片"
+      },
       "blurryImagesTab": "模糊影像",
-      "blurThreshold": "模糊臨界值",
-      "blurThresholdDesc": "標記銳度評分低於臨界值的影像",
       "cancel": "取消",
       "close": "關閉",
+      "closedEyesTab": "閉眼",
       "cullingFailed": "篩選失敗",
       "cullingSuggestions": "篩選建議",
+      "detectClosedEyes": "標記閉眼",
+      "detectClosedEyesDesc": "尋找有人眨眼的照片。使用人臉 AI 模型，因此篩選耗時更長。",
       "done": "完成",
-      "duplicatesHeader": "重複項（{{count}}）",
-      "duplicatesHeader_one": "重複項（{{count}}）",
-      "duplicatesHeader_other": "重複項（{{count}}）",
+      "downloadingModel": "正在下載人臉 AI 模型…",
+      "eyesClosed": "閉眼",
+      "failedNote_one": "{{count}} 張照片無法分析，已略過。",
+      "failedNote_other": "{{count}} 張照片無法分析，已略過。",
       "filterBlurry": "過濾模糊影像",
-      "groupHeader": "第 {{index}} 組",
+      "filterBlurryDesc": "尋找沒有任何清晰對焦區域的照片。",
+      "groupHeader_one": "第 {{index}} 組 · {{count}} 張",
+      "groupHeader_other": "第 {{index}} 組 · {{count}} 張",
       "groupSimilar": "分組相似影像",
-      "noIssuesDesc": "所有影像似乎都是唯一且清晰的。",
+      "groupSimilarDesc": "將連拍和同一時刻的重複拍攝歸為一組，並挑選最佳的一張。",
+      "noIssuesDesc": "無需清理：未發現重複、模糊照片或閉眼。",
       "noIssuesFound": "未發現問題！",
+      "progressCount": "{{current}} / {{total}}",
+      "protected": "已評分或已留用",
+      "protectedNote": "已留用的照片和評分 2 星以上的照片永遠不會被建議移除。",
       "score": "評分：{{score}}",
+      "selectionHint": "變暗的照片將被移除。點擊照片可保留或移除。",
+      "sensitivity": {
+        "high": "高",
+        "low": "低",
+        "medium": "中"
+      },
       "sharpness": "銳度：{{sharpness}}",
       "similarGroupsTab": "相似組",
-      "similarityThreshold": "相似度臨界值",
-      "similarityThresholdDesc": "臨界值低時只會將完全重複的影像分組，臨界值高時也會將近似重複的影像分組",
+      "similarityLevels": {
+        "high": "也歸組構圖略有變化的照片",
+        "low": "僅幾乎相同的照片",
+        "medium": "同一時刻的照片"
+      },
+      "stage": {
+        "analyzing": "正在分析照片…",
+        "grouping": "正在歸組相似照片…",
+        "preparing": "正在準備人臉偵測…"
+      },
       "startCulling": "開始篩選",
       "starting": "啟動中...",
       "title": "篩選影像"
@@ -2822,6 +2855,7 @@
       "exportVideos": "匯出影片",
       "exported_one": "已匯出 {{count}} 個影片",
       "exported_other": "已匯出 {{count}} 個影片",
+      "h264Limit": "H.264 最大支援 {{size}} 像素，因此此匯出會被縮小。如需完整尺寸，請選擇 HEVC。",
       "hardwareEncoding": "GPU 編碼",
       "mixedNote_one": "{{count}} 個影片將分別匯出。",
       "mixedNote_other": "{{count}} 個影片將分別匯出。",
@@ -2978,8 +3012,14 @@
       "detachAudio": "分離音訊",
       "direction": "方向",
       "directions": {
+        "bright": "亮部優先",
+        "clockwise": "順時針",
+        "counterClockwise": "逆時針",
+        "dark": "暗部優先",
         "down": "向下",
+        "in": "放大",
         "left": "向左",
+        "out": "縮小",
         "right": "向右",
         "up": "向上"
       },
@@ -3194,6 +3234,7 @@
       "search": "搜尋",
       "insertAtPlayhead": "在播放磁頭處插入",
       "overwriteAtPlayhead": "在播放磁頭處覆寫",
+      "revealInTimeline": "在時間軸中顯示",
       "all": "全部",
       "unused": "未使用",
       "used": "已在時間軸中使用",
@@ -3279,6 +3320,7 @@
       "name_other": "巢狀 {{count}}"
     },
     "timeline": {
+      "revealInMedia": "在專案媒體中顯示",
       "addTitle": "新增標題",
       "adjustmentLayer": "調整圖層",
       "clearRange": "清除入點和出點",
@@ -3350,7 +3392,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "大號粗體",
         "lowerThird": "下三分之一標題",
+        "minimal": "極簡",
         "title": "標題"
       },
       "text": "文字"
@@ -3415,16 +3459,18 @@
     "transitions": {
       "blur": "模糊",
       "dipToBlack": "淡化至黑色",
-      "dipToWhite": "淡化至白色",
       "dissolve": "溶解",
-      "iris": "圓形劃像",
+      "flash": "閃光",
+      "glitch": "故障",
+      "lumaFade": "亮度漸變",
       "none": "無",
       "push": "推入",
+      "shake": "震動",
       "slide": "滑動",
       "spin": "旋轉",
-      "whip": "甩鏡",
       "wipe": "擦拭",
       "zoom": "縮放",
+      "zoomBlur": "縮放模糊",
       "fade": "淡化",
       "pop": "彈出",
       "typewriter": "打字機",
@@ -3528,7 +3574,7 @@
         "custom": "自訂"
       },
       "keyColor": "鍵控色彩",
-      "pickColor": "從螢幕挑選",
+      "pickColor": "從影像挑選",
       "tolerance": "容許度",
       "softness": "柔和度",
       "spill": "溢色"

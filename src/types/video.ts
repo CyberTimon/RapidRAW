@@ -1,6 +1,7 @@
 import type { Adjustments } from '../utils/adjustments';
 import type { Homography } from '../utils/video/planar';
 import type { ImmichMediaRef } from '../utils/immichApi';
+import type { ResolvedFollow } from '../utils/video/maskTracking';
 import type { SortDirection } from './library';
 
 export const PROJECT_SCHEMA = 'rapidraw.video';
@@ -146,7 +147,7 @@ export type BlendMode =
 export type FitMode = 'fit' | 'fill' | 'blur';
 
 export type TransitionKind =
-  'dissolve' | 'wipe' | 'push' | 'slide' | 'zoom' | 'blur' | 'dipToBlack' | 'dipToWhite' | 'iris' | 'whip' | 'spin';
+  'dissolve' | 'dipToBlack' | 'flash' | 'wipe' | 'push' | 'zoomBlur' | 'spin' | 'shake' | 'glitch' | 'lumaFade';
 
 export type Direction = 'left' | 'right' | 'up' | 'down';
 
@@ -473,6 +474,21 @@ export interface VideoExportSettings {
   loudness: LoudnessTarget;
 }
 
+export interface VideoExportOutput {
+  destinationType: string;
+  subfolder: string;
+  filenameTemplate: string;
+}
+
+export interface SavedVideoExport extends VideoExportSettings, VideoExportOutput {
+  lastExportPath: string | null;
+}
+
+export interface CustomVideoExportPreset extends VideoExportSettings, VideoExportOutput {
+  id: string;
+  name: string;
+}
+
 export interface EncoderInfo {
   codec: VideoCodec;
   encoder: string;
@@ -484,5 +500,6 @@ export type PlaybackEvent =
   | { type: 'clip'; itemId: string; time: number }
   | { type: 'started'; time: number }
   | { type: 'looped'; time: number }
+  | { type: 'follows'; time: number; follows: Record<string, ResolvedFollow> }
   | { type: 'ended'; time: number }
   | { type: 'error'; message: string };

@@ -19,6 +19,7 @@ use crate::video::timelapse::Deflicker;
 
 const HARDWARE_FRAME_PIXELS: u64 = 2560 * 1440;
 
+#[derive(Clone, Copy)]
 pub struct FrameRange {
     pub start: f64,
     pub speed: f64,
@@ -309,6 +310,18 @@ impl FrameReader {
 
     pub fn source_tick(&self) -> f64 {
         self.source.source_tick()
+    }
+
+    pub fn intra_only(&self) -> bool {
+        self.source.intra_only()
+    }
+
+    pub fn keyframes(&self) -> Vec<f64> {
+        self.source.keyframes()
+    }
+
+    pub fn jump(&mut self, start: f64, grid: Grid) {
+        self.source.jump(start, grid);
     }
 
     fn shaped_color(&self, shape: &FrameShape) -> VideoColor {

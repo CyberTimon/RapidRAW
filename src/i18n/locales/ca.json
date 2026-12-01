@@ -244,6 +244,7 @@
       "roundness": "Rodonesa",
       "size": "Mida",
       "spatial": "Espacial",
+      "needsFootage": "Les capes d'ajust no tenen profunditat. Afegeix-ho al vídeo de sota.",
       "vignette": "Vinyetatge",
       "motionBlurShutter": "Angle d'obturació",
       "analyzingClip": "S'està analitzant el clip",
@@ -1557,6 +1558,12 @@
       "remaining": "{{time}} restants",
       "cancelDownload": "Cancel·la la baixada"
     },
+    "opened": {
+      "title": "Fitxers oberts",
+      "skipped_one": "No s'ha pogut obrir {{count}} fitxer",
+      "skipped_many": "No s'han pogut obrir {{count}} fitxers",
+      "skipped_other": "No s'han pogut obrir {{count}} fitxers"
+    },
     "reject": {
       "deleteConfirm": "Eliminar les rebutjades",
       "deleteMessage_one": "Segur que voleu eliminar {{count}} imatge rebutjada? Es mourà a la paperera.",
@@ -1763,34 +1770,62 @@
     },
     "culling": {
       "actionDelete": "Moure a la paperera",
-      "actionRateZero": "Establir puntuació a 1 estrella",
+      "actionRateOne": "Establir puntuació a 1 estrella",
       "actionReject": "Marcar com a rebutjada",
-      "applyButton_one": "Aplicar a {{count}} imatge",
       "applyButton_many": "Aplicar a {{count}} imatges",
+      "applyButton_one": "Aplicar a {{count}} imatge",
       "applyButton_other": "Aplicar a {{count}} imatges",
-      "bestImage": "Millor imatge",
+      "bestImage": "Millor",
+      "blurLevels": {
+        "high": "També marca fotos lleugerament suaus",
+        "low": "Només fotos clarament borroses",
+        "medium": "Fotos borroses i desenfocades"
+      },
       "blurryImagesTab": "Imatges borroses",
-      "blurThreshold": "Llindar de desenfocament",
-      "blurThresholdDesc": "Marca les imatges amb una puntuació de nitidesa inferior al llindar",
       "cancel": "Cancel·lar",
       "close": "Tancar",
+      "closedEyesTab": "Ulls tancats",
       "cullingFailed": "El cribratge ha fallat",
       "cullingSuggestions": "Suggeriments de cribratge",
+      "detectClosedEyes": "Marcar ulls tancats",
+      "detectClosedEyesDesc": "Troba fotos on algú ha parpellejat. Fa servir el model d'IA de cares, de manera que la selecció triga més.",
       "done": "Fet",
-      "duplicatesHeader": "Duplicats ({{count}})",
-      "duplicatesHeader_one": "Duplicats ({{count}})",
-      "duplicatesHeader_many": "Duplicats ({{count}})",
-      "duplicatesHeader_other": "Duplicats ({{count}})",
+      "downloadingModel": "S'està baixant el model d'IA de cares…",
+      "eyesClosed": "Ulls tancats",
+      "failedNote_many": "{{count}} fotos no s'han pogut analitzar i s'han omès.",
+      "failedNote_one": "{{count}} foto no s'ha pogut analitzar i s'ha omès.",
+      "failedNote_other": "{{count}} fotos no s'han pogut analitzar i s'han omès.",
       "filterBlurry": "Filtrar imatges borroses",
-      "groupHeader": "Grup {{index}}",
+      "filterBlurryDesc": "Troba fotos on res no està enfocat.",
+      "groupHeader_many": "Grup {{index}} · {{count}} fotos",
+      "groupHeader_one": "Grup {{index}} · {{count}} foto",
+      "groupHeader_other": "Grup {{index}} · {{count}} fotos",
       "groupSimilar": "Agrupar imatges similars",
-      "noIssuesDesc": "Toutes les imatges semblen ser úniques i nítides.",
+      "groupSimilarDesc": "Agrupa ràfegues i preses repetides del mateix moment i tria la millor.",
+      "noIssuesDesc": "Res a netejar: no s'han trobat duplicats, fotos borroses ni ulls tancats.",
       "noIssuesFound": "No s'ha trobat cap problema!",
+      "progressCount": "{{current}} de {{total}}",
+      "protected": "Valorada o seleccionada",
+      "protectedNote": "Les fotos seleccionades i les valorades amb 2 estrelles o més mai no es proposen per eliminar.",
       "score": "Puntuació: {{score}}",
+      "selectionHint": "Les fotos esvaïdes s'eliminaran. Feu clic en una foto per conservar-la o eliminar-la.",
+      "sensitivity": {
+        "high": "Alta",
+        "low": "Baixa",
+        "medium": "Mitjana"
+      },
       "sharpness": "Nitidesa: {{sharpness}}",
       "similarGroupsTab": "Grups similars",
-      "similarityThreshold": "Llindar de similitud",
-      "similarityThresholdDesc": "Un llindar baix només agrupa duplicats exactes, un d'alt també agrupa gairebé duplicats",
+      "similarityLevels": {
+        "high": "També agrupa preses amb petits canvis d'enquadrament",
+        "low": "Només preses gairebé idèntiques",
+        "medium": "Preses del mateix moment"
+      },
+      "stage": {
+        "analyzing": "S'estan analitzant les fotos…",
+        "grouping": "S'estan agrupant les fotos similars…",
+        "preparing": "S'està preparant la detecció de cares…"
+      },
       "startCulling": "Iniciar cribratge",
       "starting": "S'està iniciant...",
       "title": "Cribrar imatges"
@@ -2896,6 +2931,7 @@
       "exported_one": "{{count}} vídeo exportat",
       "exported_many": "{{count}} vídeos exportats",
       "exported_other": "{{count}} vídeos exportats",
+      "h264Limit": "L'H.264 arriba fins a {{size}} px, així que aquesta exportació es redueix. Tria HEVC per a la mida completa.",
       "hardwareEncoding": "Codificació per GPU",
       "mixedNote_one": "{{count}} vídeo s'exporta per separat.",
       "mixedNote_many": "{{count}} vídeos s'exporten per separat.",
@@ -3056,8 +3092,14 @@
       "detachAudio": "Separar l'àudio",
       "direction": "Direcció",
       "directions": {
+        "bright": "Llums primer",
+        "clockwise": "Sentit horari",
+        "counterClockwise": "Sentit antihorari",
+        "dark": "Ombres primer",
         "down": "Avall",
+        "in": "Apropar",
         "left": "Esquerra",
+        "out": "Allunyar",
         "right": "Dreta",
         "up": "Amunt"
       },
@@ -3275,6 +3317,7 @@
       "search": "Cercar",
       "insertAtPlayhead": "Inserir al capçal de reproducció",
       "overwriteAtPlayhead": "Sobreescriure al capçal de reproducció",
+      "revealInTimeline": "Mostrar a la línia de temps",
       "all": "Tots",
       "unused": "Sense utilitzar",
       "used": "Utilitzat a la línia de temps",
@@ -3362,6 +3405,7 @@
       "name_other": "Seqüència niuada {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Mostrar als mitjans del projecte",
       "addTitle": "Afegir títol",
       "adjustmentLayer": "Capa d'ajust",
       "clearRange": "Esborrar entrada i sortida",
@@ -3433,7 +3477,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Gran i negreta",
         "lowerThird": "Terç inferior",
+        "minimal": "Minimal",
         "title": "Títol"
       },
       "text": "Text"
@@ -3499,16 +3545,18 @@
     "transitions": {
       "blur": "Desenfocament",
       "dipToBlack": "Fosa a negre",
-      "dipToWhite": "Fosa a blanc",
       "dissolve": "Dissolució",
-      "iris": "Iris",
+      "flash": "Flaix",
+      "glitch": "Glitch",
+      "lumaFade": "Fosa de luma",
       "none": "Cap",
       "push": "Empenta",
+      "shake": "Sacsejada",
       "slide": "Lliscament",
       "spin": "Gir",
-      "whip": "Escombrat ràpid",
       "wipe": "Cortineta",
       "zoom": "Zoom",
+      "zoomBlur": "Desenfocament de zoom",
       "fade": "Fosa",
       "pop": "Pop",
       "typewriter": "Màquina d'escriure",
@@ -3615,7 +3663,7 @@
         "custom": "Personalitzat"
       },
       "keyColor": "Color clau",
-      "pickColor": "Agafar de la pantalla",
+      "pickColor": "Agafar de la imatge",
       "tolerance": "Tolerància",
       "softness": "Suavitat",
       "spill": "Vessament"

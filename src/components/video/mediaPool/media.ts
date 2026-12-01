@@ -8,10 +8,18 @@ import { ImmichMediaRef, immichMediaRefs } from '../../../utils/immichApi';
 import { SupportedTypes } from '../../../types/library';
 import { MediaKind, MediaRef, TimeRange, TimelineItem, VideoProject } from '../../../types/video';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { editProject, ensureMedia, getVideo, openProjectMedia, useVideoStore } from '../../../store/useVideoStore';
+import {
+  editProject,
+  ensureMedia,
+  getVideo,
+  openProjectMedia,
+  selectItems,
+  useVideoStore,
+} from '../../../store/useVideoStore';
 import { patchMedia, setMediaRangeEdge } from '../../../utils/video/edit';
 import { allItems, allTimelines, fileName } from '../../../utils/video/model';
 import { secondsToTicks, snapTicks } from '../../../utils/video/time';
+import { leavePool } from './poolView';
 
 const KIND_TYPES: Record<MediaKind, Array<keyof SupportedTypes>> = {
   video: ['video'],
@@ -27,14 +35,24 @@ const searchableTag = (tag: string) => (tag.startsWith('color:') ? '' : tag.repl
 export const matchesQuery = (media: MediaRef, query: string, tags?: Array<string> | null) =>
   !query || mediaName(media).toLowerCase().includes(query) || !!tags?.some((tag) => searchableTag(tag).includes(query));
 
-export const firstUses = (project: VideoProject) => {
-  const uses = new Map<string, TimelineItem>();
-  for (const item of allItems(project)) {
-    if (!('media' in item)) continue;
-    const current = uses.get(item.media);
-    if (!current || item.start < current.start) uses.set(item.media, item);
-  }
-  return uses;
+export const timelineUses = (project: VideoProject, ids: Array<string>) => {
+  const wanted = new Set(ids);
+  return allItems(project)
+    .filter((item) => 'media' in item && wanted.has(item.media))
+    .sort((a, b) => a.start - b.start);
+};
+
+export const revealInTimeline = (ids: Array<string>) => {
+  const { project, playhead, selection } = getVideo();
+  if (!project) return;
+  const uses = timelineUses(project, ids);
+  const current = uses.findLastIndex((item) => selection.includes(item.id));
+  const ahead = uses.findIndex((item) => item.start >= playhead);
+  const from = current >= 0 ? current + 1 : Math.max(ahead, 0);
+  const next = [...uses.slice(from), ...uses.slice(0, from)].find((item) => !selection.includes(item.id)) ?? uses[0];
+  if (!next) return;
+  leavePool();
+  selectItems([next.id]);
 };
 
 const usedMedia = new WeakMap<VideoProject, ReadonlySet<string>>();
@@ -59,6 +77,17 @@ export const removeMedia = (project: VideoProject, id: string): VideoProject => 
   media: project.media.filter((media) => media.id !== id),
   sequences: Object.fromEntries(Object.entries(project.sequences ?? {}).filter(([key]) => key !== id)),
 });
+
+export const unusedMedia = (project: VideoProject, ids: Array<string>) => {
+  const used = usedMediaIds(project);
+  return ids.filter((id) => !used.has(id) && project.media.some((media) => media.id === id));
+};
+
+export const removeUnusedMedia = (ids: Array<string>) => {
+  const project = getVideo().project;
+  const removable = project ? unusedMedia(project, ids) : [];
+  if (removable.length > 0) editProject((next) => removable.reduce(removeMedia, next));
+};
 
 const relinkMedia = (project: VideoProject, id: string, path: string, immich?: ImmichMediaRef): VideoProject => {
   const existing = project.media.find((media) => media.path === path && media.id !== id);

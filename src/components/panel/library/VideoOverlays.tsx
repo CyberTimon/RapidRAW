@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Clapperboard, Video } from 'lucide-react';
+import { Clapperboard, Video, type LucideIcon } from 'lucide-react';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants } from '../../../types/typography';
 import { useLibraryStore } from '../../../store/useLibraryStore';
@@ -12,25 +12,34 @@ export const useVideoDuration = (path: string, enabled: boolean) =>
 
 export function VideoBadge({
   project = false,
+  icon,
   duration = '',
+  accent = false,
   className,
 }: {
   project?: boolean;
+  icon?: LucideIcon;
   duration?: string;
+  accent?: boolean;
   className?: string;
 }) {
-  const Icon = project ? Clapperboard : Video;
+  const Icon = icon ?? (project ? Clapperboard : Video);
   return (
     <div
       className={clsx(
-        'rounded-full h-5 flex items-center justify-center gap-1 bg-black/40 shadow-md',
+        'rounded-full h-5 flex items-center justify-center gap-1 shadow-md',
+        accent ? 'bg-accent' : 'bg-black/40',
         duration ? 'px-1.5' : 'w-5',
         className,
       )}
     >
-      <Icon size={12} className="text-white shrink-0" />
+      <Icon size={12} className={clsx('shrink-0', accent ? 'text-button-text' : 'text-white')} />
       {duration && (
-        <Text variant={TextVariants.small} color={TextColors.white} className="tabular-nums">
+        <Text
+          variant={TextVariants.small}
+          color={accent ? TextColors.button : TextColors.white}
+          className="tabular-nums"
+        >
           {duration}
         </Text>
       )}

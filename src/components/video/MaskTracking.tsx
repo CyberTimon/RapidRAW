@@ -12,11 +12,11 @@ import SegmentedControl from '../ui/SegmentedControl';
 import Text from '../ui/Text';
 import { TextColors, TextVariants } from '../../types/typography';
 import { AdjustmentItem, ClipItem, VideoProject } from '../../types/video';
-import { useEditorStore } from '../../store/useEditorStore';
+import { canvasToolState, useEditorStore } from '../../store/useEditorStore';
 import { editItemLook, isCancelled, useVideoStore } from '../../store/useVideoStore';
 import { errorText } from '../../utils/errors';
 import { sourceFpsOf } from '../../store/videoEditing';
-import { useMaskCutout } from '../../store/videoIntegration';
+import { useMaskCutout, useStillTarget } from '../../store/videoIntegration';
 import {
   ColorKey,
   DEFAULT_KEY,
@@ -28,7 +28,9 @@ import {
   isTrackable,
   sameCorners,
   SHAPE_ATTACH,
+  withoutCutout,
 } from '../../utils/video/maskTracking';
+import { useHoverPreview } from '../../hooks/useEditorActions';
 import { maskTrackCoverage, maskTrackSpan } from '../../utils/video/edit';
 import { formatDuration } from '../../utils/video/time';
 import { useShallow } from 'zustand/react/shallow';
@@ -101,21 +103,31 @@ type KeyMode = (typeof KEY_PRESETS)[number]['id'] | 'custom';
 
 type TrackArea = 'mask' | 'custom';
 
-const EyeDropperApi = (window as unknown as { EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> } })
-  .EyeDropper;
-
-function ColorKeyControls({ value, onChange }: { value: ColorKey; onChange(key: ColorKey): void }) {
+function ColorKeyControls({
+  containerId,
+  value,
+  onChange,
+}: {
+  containerId: string;
+  value: ColorKey;
+  onChange(key: ColorKey): void;
+}) {
   const { t } = useTranslation();
   const preset = KEY_PRESETS.find((entry) => entry.color === value.color)?.id;
   const [custom, setCustom] = useState(!preset);
   const mode: KeyMode = custom || !preset ? 'custom' : preset;
+  const look = useEditorStore((state) => (state.keyPickerMaskId === containerId ? state.adjustments : null));
+  const picking = look !== null;
+  const setEditor = useEditorStore((state) => state.setEditor);
+  const uncut = useHoverPreview();
   const set = (patch: Partial<ColorKey>) => onChange({ ...value, ...patch });
-  const pick = () =>
-    EyeDropperApi &&
-    new EyeDropperApi()
-      .open()
-      .then((result) => set({ color: result.sRGBHex }))
-      .catch(() => undefined);
+  useEffect(() => uncut.show(look ? withoutCutout : null), [look, uncut]);
+  useEffect(
+    () => () => {
+      if (useEditorStore.getState().keyPickerMaskId === containerId) setEditor({ keyPickerMaskId: null });
+    },
+    [containerId, setEditor],
+  );
   const slider = (id: 'tolerance' | 'softness' | 'spill', defaultValue: number) => (
     <Slider
       label={t(`video.masks.${id}`)}
@@ -130,29 +142,30 @@ function ColorKeyControls({ value, onChange }: { value: ColorKey; onChange(key: 
   );
   return (
     <div className="space-y-3">
-      <SegmentedControl<KeyMode>
-        options={[...KEY_PRESETS.map(({ id }) => id), 'custom' as const].map((id) => ({
-          id,
-          label: t(`video.masks.keyColors.${id}`),
-        }))}
-        value={mode}
-        onChange={(next) => {
-          setCustom(next === 'custom');
-          const color = KEY_PRESETS.find((entry) => entry.id === next)?.color;
-          if (color) set({ color });
-        }}
-      />
-      {mode === 'custom' && (
-        <ColorField
-          label={t('video.masks.keyColor')}
-          value={value.color}
-          onChange={(color) => set({ color })}
-          action={
-            EyeDropperApi && (
-              <IconToggle icon={Pipette} label={t('video.masks.pickColor')} isActive={false} onClick={pick} />
-            )
-          }
+      <div className="flex items-center gap-2">
+        <div className="flex-1 min-w-0">
+          <SegmentedControl<KeyMode>
+            options={[...KEY_PRESETS.map(({ id }) => id), 'custom' as const].map((id) => ({
+              id,
+              label: t(`video.masks.keyColors.${id}`),
+            }))}
+            value={mode}
+            onChange={(next) => {
+              setCustom(next === 'custom');
+              const color = KEY_PRESETS.find((entry) => entry.id === next)?.color;
+              if (color) set({ color });
+            }}
+          />
+        </div>
+        <IconToggle
+          icon={Pipette}
+          label={t('video.masks.pickColor')}
+          isActive={picking}
+          onClick={() => setEditor(canvasToolState({ keyPickerMaskId: picking ? null : containerId }))}
         />
+      </div>
+      {mode === 'custom' && (
+        <ColorField label={t('video.masks.keyColor')} value={value.color} onChange={(color) => set({ color })} />
       )}
       {slider('tolerance', DEFAULT_KEY.tolerance)}
       {slider('softness', DEFAULT_KEY.softness)}
@@ -188,7 +201,12 @@ export function MaskCutoutControls({
         />
       )}
       {container.cutout && container.key && (
-        <ColorKeyControls key={container.id} value={container.key} onChange={(key) => onChange('key', key)} />
+        <ColorKeyControls
+          key={container.id}
+          containerId={container.id}
+          value={container.key}
+          onChange={(key) => onChange('key', key)}
+        />
       )}
     </>
   );
@@ -255,6 +273,7 @@ export default function MaskTrackingControls<T extends Trackable>({
 }) {
   const { t } = useTranslation();
   const isVideo = useVideoStore((s) => s.session !== null);
+  const still = useStillTarget();
   const [isOpen, setIsOpen] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const jobKey = useVideoStore(() => maskTrackKey(container?.id ?? ''));
@@ -297,7 +316,7 @@ export default function MaskTrackingControls<T extends Trackable>({
       container?.track && updateContainer(container.id, { track: { ...container.track, attach: next } } as Partial<T>),
   );
   if (!isVideo || !container) return null;
-  const trackable = container.subMasks.some(isTrackable);
+  const trackable = !still && container.subMasks.some(isTrackable);
   const followsFrames =
     aiSubMasks.length > 0 &&
     aiSubMasks.every((subMask) => {
@@ -369,25 +388,28 @@ export default function MaskTrackingControls<T extends Trackable>({
           <AttachControl options={attach.options} value={attach.value} disabled={tracking} onChange={attach.choose} />
         )}
         {children}
-        <Tracker
-          jobs={[
-            {
-              key: jobKey,
-              label: jobs.length > 0 ? t('video.stampTracking.trackSpot') : undefined,
-              done: done
-                ? t(kind === 'stamp' ? 'video.stampTracking.spotDone' : 'video.tracking.done', {
-                    duration: formatDuration(span ? span[1] - span[0] : 0),
-                  })
-                : null,
-              disabled: !trackable,
-              onTrack: track,
-              onRemove: tracked ? () => updateContainer(container.id, { track: null } as Partial<T>) : undefined,
-            },
-            ...jobs,
-          ]}
-        />
+        {(!still || tracked) && (
+          <Tracker
+            jobs={[
+              {
+                key: jobKey,
+                label: jobs.length > 0 ? t('video.stampTracking.trackSpot') : undefined,
+                done: done
+                  ? t(kind === 'stamp' ? 'video.stampTracking.spotDone' : 'video.tracking.done', {
+                      duration: formatDuration(span ? span[1] - span[0] : 0),
+                    })
+                  : null,
+                disabled: !trackable,
+                onTrack: track,
+                onRemove: tracked ? () => updateContainer(container.id, { track: null } as Partial<T>) : undefined,
+              },
+              ...jobs,
+            ]}
+          />
+        )}
         {kind === 'mask' && <ShapeKeyframes containerId={container.id} />}
         {aiSubMasks.length > 0 &&
+          !still &&
           (followProgress !== null ? (
             <JobProgress
               label={t('video.tracking.progress', { percent: Math.round(followProgress * 100) })}

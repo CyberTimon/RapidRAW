@@ -17,7 +17,7 @@ export default function RenameFileModal({ filesToRename, isOpen, onClose, onSave
   const { t } = useTranslation();
   const [nameTemplate, setNameTemplate] = useState('');
   const [isMounted, setIsMounted] = useState(false);
-  useModalGate(isOpen);
+  useModalGate(isOpen, onClose);
   const [show, setShow] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -62,13 +62,9 @@ export default function RenameFileModal({ filesToRename, isOpen, onClose, onSave
         e.preventDefault();
         e.stopPropagation();
         handleSave();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
       }
     },
-    [handleSave, onClose],
+    [handleSave],
   );
 
   const handleVariableClick = (variable: string) => {

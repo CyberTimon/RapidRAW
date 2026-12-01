@@ -91,6 +91,7 @@ struct AudioEncoder {
     stream: *mut AVStream,
     mix: AudioMix,
     written: i64,
+    held: Option<*mut AVFrame>,
 }
 
 struct OutputFile(*mut AVFormatContext);
@@ -445,7 +446,7 @@ impl Muxer {
         }
         self.end_pts = self.end_pts.max(pts + 1);
         self.drain_video()?;
-        self.write_audio_until(self.end_pts)
+        self.write_audio_until(self.end_pts, false)
     }
 
     fn drain_video(&mut self) -> Result<(), String> {
@@ -506,7 +507,7 @@ impl Muxer {
         }
     }
 
-    fn write_audio_until(&mut self, end_pts: i64) -> Result<(), String> {
+    fn write_audio_until(&mut self, end_pts: i64, last: bool) -> Result<(), String> {
         let libav = self.libav;
         let (num, den) = self.time_base;
         loop {
@@ -514,13 +515,27 @@ impl Muxer {
                 return Ok(());
             };
             let sample_rate = unsafe { (*audio.codec.0).sample_rate } as i64;
-            if audio.written >= end_pts * sample_rate * num as i64 / den.max(1) as i64 {
+            let remaining = end_pts * sample_rate * num as i64 / den.max(1) as i64 - audio.written;
+            if remaining <= 0 {
                 return Ok(());
             }
-            let Some(frame) = audio.mix.pull()? else {
-                return Ok(());
+            let frame = match audio.held.take() {
+                Some(frame) => frame,
+                None => match audio.mix.pull()? {
+                    Some(frame) => frame,
+                    None => return Ok(()),
+                },
             };
             let sent = unsafe {
+                if (*frame).nb_samples as i64 > remaining {
+                    if !last {
+                        audio.held = Some(frame);
+                        return Ok(());
+                    }
+                    if (*audio.codec.0).frame_size == 0 {
+                        (*frame).nb_samples = remaining as c_int;
+                    }
+                }
                 (*frame).pts = audio.written;
                 audio.written += (*frame).nb_samples as i64;
                 libav.codec.avcodec_send_frame(audio.codec.0, frame)
@@ -544,7 +559,7 @@ impl Muxer {
                 .avcodec_send_frame(self.video.codec.0, ptr::null())
         };
         self.write_packets(true)?;
-        self.write_audio_until(self.end_pts)?;
+        self.write_audio_until(self.end_pts, true)?;
         if let Some(audio) = &self.audio {
             unsafe { libav.codec.avcodec_send_frame(audio.codec.0, ptr::null()) };
             self.write_packets(false)?;
@@ -684,6 +699,7 @@ fn open_audio(
         stream,
         mix,
         written: 0,
+        held: None,
     })
 }
 

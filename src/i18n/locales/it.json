@@ -244,6 +244,7 @@
       "roundness": "Rotondità",
       "size": "Dimensione",
       "spatial": "Spaziale",
+      "needsFootage": "I livelli di regolazione non hanno profondità. Aggiungilo invece al video sottostante.",
       "vignette": "Vignettatura",
       "motionBlurShutter": "Angolo otturatore",
       "analyzingClip": "Analisi della clip",
@@ -1557,6 +1558,12 @@
       "remaining": "{{time}} rimanenti",
       "cancelDownload": "Annulla download"
     },
+    "opened": {
+      "title": "File aperti",
+      "skipped_one": "Impossibile aprire {{count}} file",
+      "skipped_many": "Impossibile aprire {{count}} file",
+      "skipped_other": "Impossibile aprire {{count}} file"
+    },
     "reject": {
       "deleteConfirm": "Elimina Rifiutate",
       "deleteMessage_one": "Vuoi davvero eliminare {{count}} immagine rifiutata? Verrà spostata nel cestino.",
@@ -1763,34 +1770,62 @@
     },
     "culling": {
       "actionDelete": "Sposta nel Cestino",
-      "actionRateZero": "Imposta valutazione a 1 stella",
+      "actionRateOne": "Imposta valutazione a 1 stella",
       "actionReject": "Segna come Rifiutata",
-      "applyButton_one": "Applica a {{count}} immagine",
       "applyButton_many": "Applica a {{count}} immagini",
+      "applyButton_one": "Applica a {{count}} immagine",
       "applyButton_other": "Applica a {{count}} immagini",
-      "bestImage": "Migliore Immagine",
+      "bestImage": "Migliore",
+      "blurLevels": {
+        "high": "Segnala anche le foto leggermente morbide",
+        "low": "Solo foto chiaramente sfocate",
+        "medium": "Foto sfocate e fuori fuoco"
+      },
       "blurryImagesTab": "Immagini Sfocate",
-      "blurThreshold": "Soglia Sfocatura",
-      "blurThresholdDesc": "Contrassegna le immagini con un punteggio di nitidezza inferiore alla soglia",
       "cancel": "Annulla",
       "close": "Chiudi",
+      "closedEyesTab": "Occhi chiusi",
       "cullingFailed": "Selezione Fallita",
       "cullingSuggestions": "Suggerimenti di Selezione",
+      "detectClosedEyes": "Segnala occhi chiusi",
+      "detectClosedEyesDesc": "Trova le foto in cui qualcuno ha sbattuto le palpebre. Usa il modello IA dei volti, quindi la selezione richiede più tempo.",
       "done": "Fatto",
-      "duplicatesHeader": "Duplicati ({{count}})",
-      "duplicatesHeader_one": "Duplicato ({{count}})",
-      "duplicatesHeader_many": "Duplicati ({{count}})",
-      "duplicatesHeader_other": "Duplicati ({{count}})",
+      "downloadingModel": "Download del modello IA dei volti…",
+      "eyesClosed": "Occhi chiusi",
+      "failedNote_many": "{{count}} foto non sono state analizzate e sono state saltate.",
+      "failedNote_one": "{{count}} foto non è stata analizzata ed è stata saltata.",
+      "failedNote_other": "{{count}} foto non sono state analizzate e sono state saltate.",
       "filterBlurry": "Filtra Immagini Sfocate",
-      "groupHeader": "Gruppo {{index}}",
+      "filterBlurryDesc": "Trova le foto in cui nulla è a fuoco.",
+      "groupHeader_many": "Gruppo {{index}} · {{count}} foto",
+      "groupHeader_one": "Gruppo {{index}} · {{count}} foto",
+      "groupHeader_other": "Gruppo {{index}} · {{count}} foto",
       "groupSimilar": "Raggruppa Immagini Simili",
-      "noIssuesDesc": "Tutte le immagini sembrano essere uniche e nitide.",
+      "groupSimilarDesc": "Raggruppa raffiche e scatti ripetuti dello stesso momento e sceglie il migliore.",
+      "noIssuesDesc": "Niente da ripulire: nessun duplicato, foto sfocata o occhi chiusi.",
       "noIssuesFound": "Nessun problema trovato!",
+      "progressCount": "{{current}} di {{total}}",
+      "protected": "Valutata o scelta",
+      "protectedNote": "Le foto scelte e quelle con 2 o più stelle non vengono mai suggerite per la rimozione.",
       "score": "Punteggio: {{score}}",
+      "selectionHint": "Le foto attenuate verranno rimosse. Fai clic su una foto per tenerla o rimuoverla.",
+      "sensitivity": {
+        "high": "Alta",
+        "low": "Bassa",
+        "medium": "Media"
+      },
       "sharpness": "Nitidezza: {{sharpness}}",
       "similarGroupsTab": "Gruppi Simili",
-      "similarityThreshold": "Soglia Somiglianza",
-      "similarityThresholdDesc": "Una soglia bassa raggruppa solo i duplicati esatti, una alta anche i quasi duplicati",
+      "similarityLevels": {
+        "high": "Raggruppa anche scatti con piccole variazioni di inquadratura",
+        "low": "Solo scatti quasi identici",
+        "medium": "Scatti dello stesso momento"
+      },
+      "stage": {
+        "analyzing": "Analisi delle foto…",
+        "grouping": "Raggruppamento delle foto simili…",
+        "preparing": "Preparazione del rilevamento dei volti…"
+      },
       "startCulling": "Avvia Selezione",
       "starting": "Avvio in corso...",
       "title": "Selezione Immagini"
@@ -2896,6 +2931,7 @@
       "exported_one": "{{count}} video esportato",
       "exported_many": "{{count}} video esportati",
       "exported_other": "{{count}} video esportati",
+      "h264Limit": "H.264 arriva fino a {{size}} px, quindi questa esportazione viene ridotta. Scegli HEVC per la dimensione piena.",
       "hardwareEncoding": "Codifica GPU",
       "mixedNote_one": "{{count}} video viene esportato separatamente.",
       "mixedNote_many": "{{count}} video vengono esportati separatamente.",
@@ -3056,8 +3092,14 @@
       "detachAudio": "Separa audio",
       "direction": "Direzione",
       "directions": {
+        "bright": "Prima le luci",
+        "clockwise": "Senso orario",
+        "counterClockwise": "Senso antiorario",
+        "dark": "Prima le ombre",
         "down": "Giù",
+        "in": "Zoom avanti",
         "left": "Sinistra",
+        "out": "Zoom indietro",
         "right": "Destra",
         "up": "Su"
       },
@@ -3275,6 +3317,7 @@
       "search": "Cerca",
       "insertAtPlayhead": "Inserisci all'indicatore di riproduzione",
       "overwriteAtPlayhead": "Sovrascrivi all'indicatore di riproduzione",
+      "revealInTimeline": "Mostra nella timeline",
       "all": "Tutti",
       "unused": "Non utilizzati",
       "used": "Usato nella timeline",
@@ -3362,6 +3405,7 @@
       "name_other": "Sequenza nidificata {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Mostra nei media del progetto",
       "addTitle": "Aggiungi titolo",
       "adjustmentLayer": "Livello di regolazione",
       "clearRange": "Cancella attacco e stacco",
@@ -3433,7 +3477,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Grande e grassetto",
         "lowerThird": "Sottopancia",
+        "minimal": "Minimale",
         "title": "Titolo"
       },
       "text": "Testo"
@@ -3499,16 +3545,18 @@
     "transitions": {
       "blur": "Sfocatura",
       "dipToBlack": "Dissolvenza al nero",
-      "dipToWhite": "Dissolvenza al bianco",
       "dissolve": "Dissolvenza incrociata",
-      "iris": "Iride",
+      "flash": "Flash",
+      "glitch": "Glitch",
+      "lumaFade": "Dissolvenza luma",
       "none": "Nessuna",
       "push": "Spinta",
+      "shake": "Scossa",
       "slide": "Scorrimento",
       "spin": "Rotazione",
-      "whip": "Panoramica rapida",
       "wipe": "Tendina",
       "zoom": "Zoom",
+      "zoomBlur": "Sfocatura zoom",
       "fade": "Dissolvenza",
       "pop": "Pop",
       "typewriter": "Macchina da scrivere",
@@ -3615,7 +3663,7 @@
         "custom": "Personalizzato"
       },
       "keyColor": "Colore chiave",
-      "pickColor": "Preleva dallo schermo",
+      "pickColor": "Preleva dall'immagine",
       "tolerance": "Tolleranza",
       "softness": "Morbidezza",
       "spill": "Fuoriuscita"

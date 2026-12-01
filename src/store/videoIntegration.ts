@@ -7,7 +7,7 @@ import { ListPlus } from 'lucide-react';
 import type { Active } from '@dnd-kit/core';
 import { draggedPaths } from '../components/video/timeline/drop';
 import { flagMedia, rateMedia, toggleMediaFlag } from '../components/video/mediaPool/poolMetadata';
-import { selectedMediaPaths } from '../components/video/mediaPool/poolView';
+import { escapePoolSelection, selectedMediaPaths } from '../components/video/mediaPool/poolView';
 import { ImageFlag } from '../types/library';
 import { SelectedImage } from '../types/editor';
 import { Invokes } from '../types/invokes';
@@ -15,7 +15,8 @@ import { Mask, MaskType } from '../types/masks';
 import { OPTION_SEPARATOR, Option, Panel } from '../types/ui';
 import { Adjustments, MaskContainer } from '../utils/adjustments';
 import { KEYBIND_DEFINITIONS, comboMapFor } from '../utils/keyboardUtils';
-import { StampContainer, Trackable, VIDEO_AI_MASKS } from '../utils/video/maskTracking';
+import { StampContainer, Trackable, meanColor, withoutCutout } from '../utils/video/maskTracking';
+import { samplePreviewArea } from '../utils/backendPayload';
 import { fileName, locateItem, mediaOf, sequenceDuration } from '../utils/video/model';
 import { lookItemName } from '../utils/video/items';
 import { formatTimecode, fpsLabel, rateFromNumber, roundFps, sameRate } from '../utils/video/time';
@@ -85,7 +86,14 @@ export {
   useRecentProjects,
   useVideoAvailable,
 } from './useVideoStore';
-export { displayContent, isProgramView, programCanvas, shownContent, useProgramCanvas } from './videoView';
+export {
+  displayContent,
+  isProgramView,
+  programCanvas,
+  shownContent,
+  useCutoutView,
+  useProgramCanvas,
+} from './videoView';
 export { videoShortcutMatcher } from './videoShortcuts';
 export { clearPresetSource, usePresetSource } from './videoPresets';
 export { restoreAfterCacheClear } from './videoMotion';
@@ -333,6 +341,7 @@ export const shortcutReach = (
 export const videoEscape = () => {
   const { selection, project } = getVideo();
   if (videoKind() !== 'project') return false;
+  if (escapePoolSelection()) return true;
   if (!inProjectEditor()) returnToProject();
   else if (selection.length > 0) setVideo({ selection: [] });
   else if (project?.open?.length) leaveNested();
@@ -462,16 +471,15 @@ export const dropOnProject = (active: Pick<Active, 'id' | 'data'>, path: string)
 
 const FRAME_BOUND_MASKS: Array<Mask> = [Mask.MatchBrush];
 const FRAME_PICKED_MASKS: Array<Mask> = [Mask.Color, Mask.Luminance];
-const VIDEO_MASK_AI: Array<Mask> = [...VIDEO_AI_MASKS, Mask.AiDepth];
 
 export const useMaskTypes = (ai: Array<MaskType>, basic: Array<MaskType>, range: Array<MaskType>) => {
   const kind = useVideoKind();
-  const isAdjustmentLayer = useLookTargetType() === 'adjustment';
+  const isAdjustmentLayer = useAdjustmentLayerTarget();
+  const still = useStillTarget();
   if (kind === 'none') return { ai, basic, range };
-  const hidden = isAdjustmentLayer ? [...FRAME_BOUND_MASKS, ...FRAME_PICKED_MASKS] : FRAME_BOUND_MASKS;
-  const shown = (types: Array<MaskType>) => types.filter((maskType) => !hidden.includes(maskType.type));
+  const shown = (types: Array<MaskType>) => types.filter((maskType) => !FRAME_BOUND_MASKS.includes(maskType.type));
   return {
-    ai: isAdjustmentLayer ? [] : ai.filter((maskType) => VIDEO_MASK_AI.includes(maskType.type)),
+    ai: still && !isAdjustmentLayer ? ai : [],
     basic: shown(basic),
     range: shown(range),
   };
@@ -485,6 +493,11 @@ export const sampleMaskReference = (adjustments: Adjustments, x: number, y: numb
         x,
         y,
       }).catch(() => null);
+
+export const sampleKeyColor = (adjustments: Adjustments, x: number, y: number, radius: number) =>
+  samplePreviewArea(withoutCutout(adjustments), x, y, radius, false)
+    .then(meanColor)
+    .catch(() => null);
 
 type FrameFollower = Pick<Trackable, 'subMasks' | 'track'> & Pick<StampContainer, 'sourceTrack'>;
 
@@ -508,19 +521,27 @@ export const useFollowEpoch = () => useVideoMotion((state) => state.followEpoch)
 
 export const useMaskCutout = () => {
   const kind = useVideoKind();
-  const isAdjustmentLayer = useLookTargetType() === 'adjustment';
+  const isAdjustmentLayer = useAdjustmentLayerTarget();
   return kind === 'project' && !isAdjustmentLayer;
 };
 
 export type ShutterScope = 'footage' | 'animation' | 'both';
 
+const editorClipKind = ({ session, project, editorItemId }: VideoState) => {
+  const item = session && project ? locateItem(project, editorItemId)?.item : null;
+  return project && item?.type === 'clip' ? (mediaOf(project, item.media)?.kind ?? null) : undefined;
+};
+
+export const useAdjustmentLayerTarget = () => useLookTargetType() === 'adjustment';
+
+export const useStillTarget = () => useVideoStore((state) => editorClipKind(state) === 'image');
+
 export const useShutterScope = () =>
   useVideoStore((state): ShutterScope | null => {
-    const { session, project, editorItemId } = state;
-    if (session?.kind === 'clip') return isVideoPath(session.path) ? 'footage' : null;
-    const item = session && project ? locateItem(project, editorItemId)?.item : null;
-    if (!project || item?.type !== 'clip') return null;
-    return mediaOf(project, item.media)?.kind === 'video' ? 'both' : 'animation';
+    if (state.session?.kind === 'clip') return isVideoPath(state.session.path) ? 'footage' : null;
+    const kind = editorClipKind(state);
+    if (kind === undefined) return null;
+    return kind === 'video' ? 'both' : 'animation';
   });
 
 export type { VideoTask };

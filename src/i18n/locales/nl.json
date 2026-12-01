@@ -244,6 +244,7 @@
       "roundness": "Rondheid",
       "size": "Grootte",
       "spatial": "Ruimtelijk",
+      "needsFootage": "Aanpassingslagen hebben geen diepte. Voeg dit toe aan de video eronder.",
       "vignette": "Vignet",
       "motionBlurShutter": "Sluiterhoek",
       "analyzingClip": "Clip analyseren",
@@ -1502,6 +1503,11 @@
       "remaining": "nog {{time}}",
       "cancelDownload": "Download annuleren"
     },
+    "opened": {
+      "title": "Geopende bestanden",
+      "skipped_one": "{{count}} bestand kon niet worden geopend",
+      "skipped_other": "{{count}} bestanden konden niet worden geopend"
+    },
     "reject": {
       "deleteConfirm": "Afgewezen verwijderen",
       "deleteMessage_one": "Weet je zeker dat je {{count}} afgewezen afbeelding wilt verwijderen? Deze wordt naar de prullenbak verplaatst.",
@@ -1706,32 +1712,59 @@
     },
     "culling": {
       "actionDelete": "Naar prullenbak verplaatsen",
-      "actionRateZero": "Beoordeling instellen op 1 ster",
+      "actionRateOne": "Beoordeling instellen op 1 ster",
       "actionReject": "Markeren als afgewezen (rood label)",
       "applyButton_one": "Toepassen op {{count}} afbeelding",
       "applyButton_other": "Toepassen op {{count}} afbeeldingen",
-      "bestImage": "Beste afbeelding",
+      "bestImage": "Beste",
+      "blurLevels": {
+        "high": "Markeert ook licht zachte foto's",
+        "low": "Alleen duidelijk onscherpe foto's",
+        "medium": "Onscherpe en onjuist scherpgestelde foto's"
+      },
       "blurryImagesTab": "Onscherpe afbeeldingen",
-      "blurThreshold": "Onscherptedrempel",
-      "blurThresholdDesc": "Markeert afbeeldingen met een scherptewaarde onder de drempel",
       "cancel": "Annuleren",
       "close": "Sluiten",
+      "closedEyesTab": "Gesloten ogen",
       "cullingFailed": "Selectie mislukt",
       "cullingSuggestions": "Selectiesuggesties",
+      "detectClosedEyes": "Gesloten ogen markeren",
+      "detectClosedEyesDesc": "Vindt foto's waarop iemand knipperde. Gebruikt het AI-gezichtsmodel, waardoor het selecteren langer duurt.",
       "done": "Gereed",
-      "duplicatesHeader": "Duplicaten ({{count}})",
-      "duplicatesHeader_one": "Duplicaten ({{count}})",
-      "duplicatesHeader_other": "Duplicaten ({{count}})",
+      "downloadingModel": "AI-gezichtsmodel downloaden…",
+      "eyesClosed": "Ogen gesloten",
+      "failedNote_one": "{{count}} foto kon niet worden geanalyseerd en is overgeslagen.",
+      "failedNote_other": "{{count}} foto's konden niet worden geanalyseerd en zijn overgeslagen.",
       "filterBlurry": "Onscherpe afbeeldingen filteren",
-      "groupHeader": "Groep {{index}}",
+      "filterBlurryDesc": "Vindt foto's waarop niets scherp is.",
+      "groupHeader_one": "Groep {{index}} · {{count}} foto",
+      "groupHeader_other": "Groep {{index}} · {{count}} foto's",
       "groupSimilar": "Vergelijkbare afbeeldingen groeperen",
-      "noIssuesDesc": "Alle afbeeldingen lijken uniek en scherp te zijn.",
+      "groupSimilarDesc": "Groepeert reeksen en herhaalde opnamen van hetzelfde moment en kiest de beste.",
+      "noIssuesDesc": "Niets op te ruimen: geen duplicaten, onscherpe foto's of gesloten ogen gevonden.",
       "noIssuesFound": "Geen problemen gevonden!",
+      "progressCount": "{{current}} van {{total}}",
+      "protected": "Beoordeeld of gekozen",
+      "protectedNote": "Gekozen foto's en foto's met 2 of meer sterren worden nooit voorgesteld om te verwijderen.",
       "score": "Score: {{score}}",
+      "selectionHint": "Vervaagde foto's worden verwijderd. Klik op een foto om die te behouden of te verwijderen.",
+      "sensitivity": {
+        "high": "Hoog",
+        "low": "Laag",
+        "medium": "Gemiddeld"
+      },
       "sharpness": "Scherpte: {{sharpness}}",
       "similarGroupsTab": "Vergelijkbare groepen",
-      "similarityThreshold": "Gelijkheidsdrempel",
-      "similarityThresholdDesc": "Een lage drempel groepeert alleen exacte duplicaten, een hoge ook bijna-duplicaten",
+      "similarityLevels": {
+        "high": "Groepeert ook opnamen met kleine verschillen in kadrering",
+        "low": "Alleen vrijwel identieke opnamen",
+        "medium": "Opnamen van hetzelfde moment"
+      },
+      "stage": {
+        "analyzing": "Foto's analyseren…",
+        "grouping": "Vergelijkbare foto's groeperen…",
+        "preparing": "Gezichtsdetectie voorbereiden…"
+      },
       "startCulling": "Selectie starten",
       "starting": "Starten...",
       "title": "Afbeeldingen selecteren"
@@ -2822,6 +2855,7 @@
       "exportVideos": "Video's exporteren",
       "exported_one": "{{count}} video geëxporteerd",
       "exported_other": "{{count}} video's geëxporteerd",
+      "h264Limit": "H.264 gaat tot {{size}} px, dus deze export wordt verkleind. Kies HEVC voor het volledige formaat.",
       "hardwareEncoding": "GPU-codering",
       "mixedNote_one": "{{count}} video wordt apart geëxporteerd.",
       "mixedNote_other": "{{count}} video's worden apart geëxporteerd.",
@@ -2978,8 +3012,14 @@
       "detachAudio": "Audio loskoppelen",
       "direction": "Richting",
       "directions": {
+        "bright": "Hooglichten eerst",
+        "clockwise": "Met de klok mee",
+        "counterClockwise": "Tegen de klok in",
+        "dark": "Schaduwen eerst",
         "down": "Omlaag",
+        "in": "Inzoomen",
         "left": "Links",
+        "out": "Uitzoomen",
         "right": "Rechts",
         "up": "Omhoog"
       },
@@ -3194,6 +3234,7 @@
       "search": "Zoeken",
       "insertAtPlayhead": "Invoegen bij afspeelkop",
       "overwriteAtPlayhead": "Overschrijven bij afspeelkop",
+      "revealInTimeline": "Weergeven in tijdlijn",
       "all": "Alle",
       "unused": "Ongebruikt",
       "used": "Gebruikt in tijdlijn",
@@ -3279,6 +3320,7 @@
       "name_other": "Genest {{count}}"
     },
     "timeline": {
+      "revealInMedia": "Weergeven in projectmedia",
       "addTitle": "Titel toevoegen",
       "adjustmentLayer": "Aanpassingslaag",
       "clearRange": "In- en uit-punt wissen",
@@ -3350,7 +3392,9 @@
     },
     "titles": {
       "presets": {
+        "bigBold": "Groot en vet",
         "lowerThird": "Lower third",
+        "minimal": "Minimaal",
         "title": "Titel"
       },
       "text": "Tekst"
@@ -3415,16 +3459,18 @@
     "transitions": {
       "blur": "Vervagen",
       "dipToBlack": "Naar zwart",
-      "dipToWhite": "Naar wit",
       "dissolve": "Overvloeien",
-      "iris": "Iris",
+      "flash": "Flits",
+      "glitch": "Glitch",
+      "lumaFade": "Luma-overgang",
       "none": "Geen",
       "push": "Duwen",
+      "shake": "Schok",
       "slide": "Schuiven",
       "spin": "Draaien",
-      "whip": "Snelle pan",
       "wipe": "Vegen",
       "zoom": "Zoom",
+      "zoomBlur": "Zoomvervaging",
       "fade": "Fade",
       "pop": "Pop",
       "typewriter": "Typemachine",
@@ -3528,7 +3574,7 @@
         "custom": "Aangepast"
       },
       "keyColor": "Keykleur",
-      "pickColor": "Kiezen van scherm",
+      "pickColor": "Kiezen uit afbeelding",
       "tolerance": "Tolerantie",
       "softness": "Zachtheid",
       "spill": "Spill"
