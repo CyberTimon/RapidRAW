@@ -308,10 +308,96 @@ impl ParsedFace {
         self.center
     }
 
-    /// The detector's landmarks in image coordinates: right eye, left eye, nose, right
-    /// mouth corner, left mouth corner.
-    pub fn image_landmarks(&self) -> [[f32; 2]; 5] {
-        self.landmarks.map(|[u, v]| self.crop_to_image(u, v))
+    /// Right eye, left eye, nose, right mouth corner and left mouth corner in image
+    /// coordinates, with the eyes and the mouth corners measured on what the parsing
+    /// model sees. The detector finds its points on the whole photo
+    /// scaled down, where a face is a few dozen pixels wide, and its eye distance can be
+    /// off by more than a tenth; the parser looks at the face alone. A point it cannot
+    /// measure (closed or covered eyes, a hidden mouth) stays where the detector put it.
+    pub fn feature_landmarks(&self) -> [[f32; 2]; 5] {
+        let mut points = self.landmarks;
+        let [right_eye, left_eye, _, right_mouth, left_mouth] = points;
+        let eye_y = (right_eye[1] + left_eye[1]) * 0.5;
+        let mouth_y = (right_mouth[1] + left_mouth[1]) * 0.5;
+        let unit = (left_eye[0] - right_eye[0])
+            .abs()
+            .max((mouth_y - eye_y) * 0.8)
+            .max(8.0);
+        let smallest = (0.08 * unit) * (0.08 * unit);
+
+        // Both eyes or neither: one measured and one guessed would skew the eye line.
+        let mut sums = [[0.0_f32; 3]; 2];
+        let distance = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).hypot(p[1] - q[1]);
+        for (p, weight) in self.pixels_of(&[LEFT_EYE, RIGHT_EYE]) {
+            let side = usize::from(distance(p, left_eye) < distance(p, right_eye));
+            if distance(p, points[side]) < 0.6 * unit {
+                sums[side][0] += p[0] * weight;
+                sums[side][1] += p[1] * weight;
+                sums[side][2] += weight;
+            }
+        }
+        if sums.iter().all(|s| s[2] >= smallest) {
+            let eyes = sums.map(|s| [s[0] / s[2], s[1] / s[2]]);
+            let ratio = distance(eyes[0], eyes[1]) / distance(right_eye, left_eye).max(1.0);
+            if (0.7..=1.4).contains(&ratio) {
+                points[0] = eyes[0];
+                points[1] = eyes[1];
+            }
+        }
+
+        // The corners are the two ends of the lips along the eye line.
+        let line = [points[1][0] - points[0][0], points[1][1] - points[0][1]];
+        let length = line[0].hypot(line[1]).max(1.0);
+        let along = |p: [f32; 2]| (p[0] * line[0] + p[1] * line[1]) / length;
+        let down = |p: [f32; 2]| (p[1] * line[0] - p[0] * line[1]) / length;
+        let mean = |pixels: &[([f32; 2], f32)]| {
+            let n = pixels.len() as f32;
+            pixels
+                .iter()
+                .fold([0.0_f32; 2], |m, (p, _)| [m[0] + p[0] / n, m[1] + p[1] / n])
+        };
+
+        // The tip of the nose: the lowest quarter of what the parser sees as nose, square
+        // to the eye line, which follows the tip and the nostrils when the head turns.
+        // The detector tends to keep it near the middle of the face.
+        let mut nose: Vec<([f32; 2], f32)> = self
+            .pixels_of(&[NOSE])
+            .filter(|(p, _)| distance(*p, points[2]) < unit)
+            .collect();
+        if nose.len() as f32 >= smallest * 2.0 {
+            nose.sort_by(|a, b| down(b.0).total_cmp(&down(a.0)));
+            points[2] = mean(&nose[..(nose.len() / 4).max(1)]);
+        }
+
+        let mouth = [(right_mouth[0] + left_mouth[0]) * 0.5, mouth_y];
+        let mut lips: Vec<([f32; 2], f32)> = self
+            .pixels_of(&[MOUTH, UPPER_LIP, LOWER_LIP])
+            .filter(|(p, _)| distance(*p, mouth) < unit)
+            .collect();
+        if lips.len() as f32 >= smallest * 2.0 {
+            lips.sort_by(|a, b| along(a.0).total_cmp(&along(b.0)));
+            let ends = (lips.len() / 50).max(1);
+            points[3] = mean(&lips[..ends]);
+            points[4] = mean(&lips[lips.len() - ends..]);
+        }
+
+        points.map(|[u, v]| self.crop_to_image(u, v))
+    }
+
+    /// The crop pixels that are more likely than not one of `classes`, with that likelihood.
+    fn pixels_of(&self, classes: &[usize]) -> impl Iterator<Item = ([f32; 2], f32)> {
+        let area = PARSER_SIZE * PARSER_SIZE;
+        (0..area).filter_map(move |i| {
+            let p: u32 = classes
+                .iter()
+                .map(|&class| self.probs[class * area + i] as u32)
+                .sum();
+            let point = [
+                (i % PARSER_SIZE) as f32 + 0.5,
+                (i / PARSER_SIZE) as f32 + 0.5,
+            ];
+            (p >= 128).then_some((point, p.min(255) as f32 / 255.0))
+        })
     }
 
     /// Small upright portrait of the face, for listing it in the interface.
@@ -738,6 +824,57 @@ mod tests {
             bbox: [290.0, 250.0, 480.0, 680.0],
             landmarks,
         }
+    }
+
+    /// Eyes, the tip of the nose and mouth corners come from the masks where there are
+    /// any, and stay where the detector put them where there are none.
+    #[test]
+    fn feature_landmarks_follow_the_masks() {
+        let mut face = align_face(&detection([
+            [406.0, 493.0],
+            [634.0, 492.0],
+            [502.0, 644.0],
+            [415.0, 741.0],
+            [621.0, 741.0],
+        ]));
+        let detector = face.landmarks.map(|[u, v]| face.crop_to_image(u, v));
+        let area = PARSER_SIZE * PARSER_SIZE;
+        face.probs = vec![0; PARSER_CLASSES * area];
+        assert_eq!(face.feature_landmarks(), detector);
+
+        // Eyes wider apart than the detector says, a nose further right and a mouth wider
+        // than it says.
+        let [right_eye, left_eye, nose, right_mouth, left_mouth] = face.landmarks;
+        let nose_tip = [nose[0].round() + 10.0, nose[1].round()];
+        let wider_right = [right_eye[0].round() - 12.0, right_eye[1].round()];
+        let wider_left = [left_eye[0].round() + 12.0, left_eye[1].round()];
+        let mouth = [
+            ((right_mouth[0] + left_mouth[0]) * 0.5).round(),
+            right_mouth[1].round(),
+        ];
+        let mut paint = |class: usize, [cu, cv]: [f32; 2], half_u: f32, half_v: f32| {
+            for v in (cv - half_v) as usize..(cv + half_v) as usize {
+                for u in (cu - half_u) as usize..(cu + half_u) as usize {
+                    face.probs[class * area + v * PARSER_SIZE + u] = 255;
+                }
+            }
+        };
+        paint(RIGHT_EYE, wider_right, 14.0, 6.0);
+        paint(LEFT_EYE, wider_left, 14.0, 6.0);
+        paint(UPPER_LIP, mouth, 75.0, 8.0);
+        paint(NOSE, [nose_tip[0], nose_tip[1] - 30.0], 20.0, 40.0);
+
+        let measured = face.feature_landmarks().map(|p| face.image_to_crop(p));
+        let close = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).hypot(p[1] - q[1]) < 2.0;
+        assert!(close(measured[0], wider_right), "{:?}", measured[0]);
+        assert!(close(measured[1], wider_left), "{:?}", measured[1]);
+        assert!(
+            close(measured[2], nose_tip),
+            "{:?} {nose_tip:?}",
+            measured[2]
+        );
+        assert!((measured[3][0] - (mouth[0] - 75.0)).abs() < 3.0);
+        assert!((measured[4][0] - (mouth[0] + 75.0)).abs() < 3.0);
     }
 
     #[test]

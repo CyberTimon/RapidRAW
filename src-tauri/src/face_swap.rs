@@ -211,7 +211,7 @@ fn donor_face(
             "data:image/jpeg;base64,{}",
             general_purpose::STANDARD.encode(jpeg.get_ref())
         ),
-        landmarks: face.image_landmarks(),
+        landmarks: face.feature_landmarks(),
         x,
         y,
         w,
@@ -244,6 +244,9 @@ pub struct SwapControls {
     pub rotation: f32,
     /// Scale of the donor face, `1.0` as found.
     pub scale: f32,
+    /// How much the donor face is turned the way the target's head is turned,
+    /// `0.0..=1.0`. At `0.0` it is placed by its eyes alone.
+    pub pose: f32,
 }
 
 impl Default for SwapControls {
@@ -256,6 +259,7 @@ impl Default for SwapControls {
             offset: [0.0, 0.0],
             rotation: 0.0,
             scale: 1.0,
+            pose: 1.0,
         }
     }
 }
@@ -350,6 +354,412 @@ fn fit_eyes(from: &[[f32; 2]; 5], to: &[[f32; 2]; 5], controls: &SwapControls) -
         origin[0],
         origin[1],
     ]
+}
+
+/// Maps `p` with `m`.
+fn apply(m: &Affine, p: [f32; 2]) -> [f32; 2] {
+    [
+        m[0] * p[0] + m[1] * p[1] + m[4],
+        m[2] * p[0] + m[3] * p[1] + m[5],
+    ]
+}
+
+/// Half axes of the head, in eye distances, and how far below the eyes its center is.
+const HEAD_AXES: [f32; 3] = [1.15, 1.75, 1.3];
+const HEAD_CENTER_Y: f32 = 0.45;
+/// How far the tip of the nose stands out of the face, in eye distances.
+const NOSE_HEIGHT: f32 = 0.42;
+/// Largest turn of a head, either way, that the landmarks are read as (about 35°).
+const MAX_TURN: f32 = 0.6;
+/// Cells along the longer side of the grid the head turn is worked out on.
+const POSE_CELLS: usize = 128;
+
+/// A generic head, in eye distances: the origin between the eyes, `x` towards the
+/// subject's left eye, `y` down towards the chin and `z` out of the face, towards the
+/// camera. Only the front of the head is modeled, which is all a swap needs: a rounded
+/// face with a nose standing out of it, with the proportions of the faces being swapped.
+#[derive(Clone, Copy, Debug)]
+struct Head {
+    /// How far below the eyes the tip of the nose is.
+    nose: f32,
+    /// How far below the eyes the mouth is, and half its width.
+    mouth: f32,
+    mouth_half: f32,
+}
+
+impl Head {
+    /// The head both faces are seen as: their proportions, averaged. Both are the same
+    /// person, so only how each is turned tells them apart.
+    fn of(faces: [&[[f32; 2]; 5]; 2]) -> Self {
+        let mut sum = [0.0_f32; 3];
+        for landmarks in faces {
+            let frame = EyeFrame::new(landmarks);
+            let point = |p: [f32; 2]| frame.to_face(p).map(|v| v / frame.eyes);
+            let (right, left) = (point(landmarks[3]), point(landmarks[4]));
+            sum[0] += point(landmarks[2])[1];
+            sum[1] += (right[1] + left[1]) * 0.5;
+            sum[2] += (left[0] - right[0]).abs() * 0.5;
+        }
+        Self {
+            nose: (sum[0] * 0.5).clamp(0.3, 0.9),
+            mouth: (sum[1] * 0.5).clamp(0.6, 1.4),
+            mouth_half: (sum[2] * 0.5).clamp(0.2, 0.6),
+        }
+    }
+
+    /// How far the face stands out at (`x`, `y`), from the plane of the eyes, or `None`
+    /// off the modeled head.
+    fn depth(&self, x: f32, y: f32) -> Option<f32> {
+        let [a, b, c] = HEAD_AXES;
+        let round = |x: f32, y: f32| {
+            let t = 1.0 - (x / a).powi(2) - ((y - HEAD_CENTER_Y) / b).powi(2);
+            (t > 0.0).then(|| c * t.sqrt())
+        };
+        let face = round(x, y)? - round(0.5, 0.0)?;
+        // The nose rises from between the eyes to its tip and drops back under it.
+        let t = (y / self.nose).clamp(0.0, 1.0);
+        let height = NOSE_HEIGHT
+            * (0.3 + 0.7 * t)
+            * smoothstep(-0.15, 0.05, y)
+            * (1.0 - smoothstep(self.nose, self.nose + 0.18, y));
+        let width = 0.10 + 0.08 * t;
+        Some(face + height * (-(x / width).powi(2)).exp())
+    }
+
+    /// The landmarks of the head, in the order of the detector's.
+    fn landmarks(&self) -> [[f32; 3]; 5] {
+        let point = |x: f32, y: f32| [x, y, self.depth(x, y).unwrap_or(0.0)];
+        [
+            point(-0.5, 0.0),
+            point(0.5, 0.0),
+            point(0.0, self.nose),
+            point(-self.mouth_half, self.mouth),
+            point(self.mouth_half, self.mouth),
+        ]
+    }
+
+    /// The outward direction of the face at (`x`, `y`).
+    fn normal(&self, x: f32, y: f32) -> Option<[f32; 3]> {
+        let e = 0.01;
+        let dx = (self.depth(x + e, y)? - self.depth(x - e, y)?) / (2.0 * e);
+        let dy = (self.depth(x, y + e)? - self.depth(x, y - e)?) / (2.0 * e);
+        let length = (dx * dx + dy * dy + 1.0).sqrt();
+        Some([-dx / length, -dy / length, 1.0 / length])
+    }
+}
+
+/// How a head is turned and placed in a photo, seen from far enough that its depth only
+/// turns it (weak perspective).
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct HeadPose {
+    /// Pixels per eye distance.
+    scale: f32,
+    /// Turn to the side, nod and tilt, in radians.
+    yaw: f32,
+    pitch: f32,
+    roll: f32,
+    /// Where the point between the eyes is.
+    x: f32,
+    y: f32,
+}
+
+impl HeadPose {
+    fn rotation(&self) -> [[f32; 3]; 3] {
+        let (sy, cy) = self.yaw.sin_cos();
+        let (sp, cp) = self.pitch.sin_cos();
+        let (sr, cr) = self.roll.sin_cos();
+        // Tilt after nod after turn.
+        let turn = [[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]];
+        let nod = [[1.0, 0.0, 0.0], [0.0, cp, -sp], [0.0, sp, cp]];
+        let tilt = [[cr, -sr, 0.0], [sr, cr, 0.0], [0.0, 0.0, 1.0]];
+        let mul = |a: [[f32; 3]; 3], b: [[f32; 3]; 3]| {
+            let mut m = [[0.0_f32; 3]; 3];
+            for (i, row) in m.iter_mut().enumerate() {
+                for (j, value) in row.iter_mut().enumerate() {
+                    *value = (0..3).map(|k| a[i][k] * b[k][j]).sum();
+                }
+            }
+            m
+        };
+        mul(tilt, mul(nod, turn))
+    }
+
+    fn turn(rotation: &[[f32; 3]; 3], p: [f32; 3]) -> [f32; 3] {
+        rotation.map(|row| row[0] * p[0] + row[1] * p[1] + row[2] * p[2])
+    }
+
+    fn project(&self, rotation: &[[f32; 3]; 3], p: [f32; 3]) -> [f32; 2] {
+        let [x, y, _] = Self::turn(rotation, p);
+        [self.x + self.scale * x, self.y + self.scale * y]
+    }
+
+    /// The pose that puts the landmarks of `head` closest to `landmarks`. The eyes and the
+    /// nose decide it; the corners of the mouth move with the expression and count less.
+    fn fit(head: &Head, landmarks: &[[f32; 2]; 5]) -> Option<Self> {
+        let model = head.landmarks();
+        let [right_eye, left_eye, ..] = *landmarks;
+        let unit = (left_eye[0] - right_eye[0])
+            .hypot(left_eye[1] - right_eye[1])
+            .max(1.0);
+        let weights = [1.0, 1.0, 1.0, 0.3, 0.3];
+        let pose_of = |p: &[f32; 6]| Self {
+            scale: unit * p[0].exp(),
+            yaw: p[1],
+            pitch: p[2],
+            roll: p[3],
+            x: (right_eye[0] + left_eye[0]) * 0.5 + p[4] * unit,
+            y: (right_eye[1] + left_eye[1]) * 0.5 + p[5] * unit,
+        };
+        // Misfit in eye distances, and a slight pull towards a head facing the camera.
+        let residuals = |p: &[f32; 6]| -> [f32; 12] {
+            let pose = pose_of(p);
+            let rotation = pose.rotation();
+            let mut r = [0.0_f32; 12];
+            for k in 0..5 {
+                let [x, y] = pose.project(&rotation, model[k]);
+                r[k * 2] = weights[k] * (x - landmarks[k][0]) / unit;
+                r[k * 2 + 1] = weights[k] * (y - landmarks[k][1]) / unit;
+            }
+            r[10] = 0.1 * p[1];
+            r[11] = 0.1 * p[2];
+            r
+        };
+        let cost = |r: &[f32; 12]| r.iter().map(|v| v * v).sum::<f32>();
+
+        let roll = (left_eye[1] - right_eye[1]).atan2(left_eye[0] - right_eye[0]);
+        let mut p = [0.0, 0.0, 0.0, roll, 0.0, 0.0];
+        let mut r = residuals(&p);
+        let mut damping = 1e-3_f32;
+        for _ in 0..50 {
+            let mut jacobian = [[0.0_f32; 6]; 12];
+            for j in 0..6 {
+                let h = 1e-3;
+                let (mut up, mut down) = (p, p);
+                up[j] += h;
+                down[j] -= h;
+                let (a, b) = (residuals(&up), residuals(&down));
+                for i in 0..12 {
+                    jacobian[i][j] = (a[i] - b[i]) / (2.0 * h);
+                }
+            }
+            let mut normal = [[0.0_f32; 7]; 6];
+            for a in 0..6 {
+                for b in 0..6 {
+                    normal[a][b] = (0..12).map(|i| jacobian[i][a] * jacobian[i][b]).sum();
+                }
+                normal[a][a] *= 1.0 + damping;
+                normal[a][6] = -(0..12).map(|i| jacobian[i][a] * r[i]).sum::<f32>();
+            }
+            let Some(step) = solve_6(normal) else { break };
+            let mut next = p;
+            for j in 0..6 {
+                next[j] += step[j];
+            }
+            next[1] = next[1].clamp(-MAX_TURN, MAX_TURN);
+            next[2] = next[2].clamp(-MAX_TURN, MAX_TURN);
+            let next_r = residuals(&next);
+            if cost(&next_r) < cost(&r) {
+                let done = cost(&r) - cost(&next_r) < 1e-9;
+                (p, r) = (next, next_r);
+                damping = (damping * 0.3).max(1e-6);
+                if done {
+                    break;
+                }
+            } else {
+                damping *= 10.0;
+            }
+        }
+        let pose = pose_of(&p);
+        [pose.scale, pose.yaw, pose.pitch, pose.roll, pose.x, pose.y]
+            .iter()
+            .all(|v| v.is_finite())
+            .then_some(pose)
+    }
+}
+
+/// Solves a 6 by 6 linear system given as its augmented matrix.
+fn solve_6(mut m: [[f32; 7]; 6]) -> Option<[f32; 6]> {
+    for col in 0..6 {
+        let pivot = (col..6).max_by(|&a, &b| m[a][col].abs().total_cmp(&m[b][col].abs()))?;
+        if m[pivot][col].abs() < 1e-12 {
+            return None;
+        }
+        m.swap(col, pivot);
+        for row in 0..6 {
+            if row != col {
+                let f = m[row][col] / m[col][col];
+                let pivot_row = m[col];
+                for (value, p) in m[row][col..].iter_mut().zip(&pivot_row[col..]) {
+                    *value -= f * p;
+                }
+            }
+        }
+    }
+    Some([0, 1, 2, 3, 4, 5].map(|i| m[i][6] / m[i][i]))
+}
+
+/// The donor's head turned the way the target's head is, over the target crop: for each
+/// cell, how far from where the eye fit takes the donor the same point of the face is,
+/// and how squarely the donor saw that point (`1.0` facing the camera, `0.0` edge on).
+struct PoseWarp {
+    x: f32,
+    y: f32,
+    cell: usize,
+    gw: usize,
+    gh: usize,
+    grid: Vec<[f32; 3]>,
+}
+
+impl PoseWarp {
+    /// `base` maps target pixels onto the donor the way the eyes alone place it.
+    fn new(target: &SwapTarget, donor: &DonorFace, base: &Affine) -> Option<Self> {
+        let head = Head::of([&donor.landmarks, &target.landmarks]);
+        let to = HeadPose::fit(&head, &target.landmarks)?;
+        let from = HeadPose::fit(&head, &donor.landmarks)?;
+        let (to_rotation, from_rotation) = (to.rotation(), from.rotation());
+        let (w, h) = (target.w as usize, target.h as usize);
+        let cell = w.max(h).div_ceil(POSE_CELLS).max(1);
+        let (gw, gh) = (w.div_ceil(cell), h.div_ceil(cell));
+
+        // Points all over the face, a few to each cell, as both photos see them.
+        let step = (0.4 * cell as f32 / to.scale).max(0.006);
+        let mut samples = Vec::new();
+        let mut y = -1.4;
+        while y < 2.4 {
+            let mut x = -1.3;
+            while x < 1.3 {
+                if let (Some(z), Some(normal)) = (head.depth(x, y), head.normal(x, y)) {
+                    let toward = HeadPose::turn(&to_rotation, normal)[2];
+                    let at = to.project(&to_rotation, [x, y, z]);
+                    let (gx, gy) = (
+                        (at[0] - target.x as f32) / cell as f32,
+                        (at[1] - target.y as f32) / cell as f32,
+                    );
+                    if toward > 0.05
+                        && gx >= 0.0
+                        && gy >= 0.0
+                        && (gx as usize) < gw
+                        && (gy as usize) < gh
+                    {
+                        let g = gy as usize * gw + gx as usize;
+                        let near = HeadPose::turn(&to_rotation, [x, y, z])[2];
+                        let seen = from.project(&from_rotation, [x, y, z]);
+                        let expected = apply(base, at);
+                        let facing = HeadPose::turn(&from_rotation, normal)[2];
+                        samples.push((
+                            g,
+                            near,
+                            [seen[0] - expected[0], seen[1] - expected[1], facing],
+                        ));
+                    }
+                }
+                x += step;
+            }
+            y += step;
+        }
+        if samples.is_empty() {
+            return None;
+        }
+        // The nose hides the cheek behind it on a turned head: each cell keeps what is
+        // nearest to the camera.
+        let mut nearest = vec![f32::MIN; gw * gh];
+        for &(g, near, _) in &samples {
+            nearest[g] = nearest[g].max(near);
+        }
+        let mut sums = vec![[0.0_f32; 4]; gw * gh];
+        for &(g, near, value) in &samples {
+            if near > nearest[g] - 0.1 {
+                for c in 0..3 {
+                    sums[g][c] += value[c];
+                }
+                sums[g][3] += 1.0;
+            }
+        }
+        let known: Vec<bool> = sums.iter().map(|s| s[3] > 0.0).collect();
+        let mut grid: Vec<[f32; 3]> = sums
+            .iter()
+            .map(|s| {
+                if s[3] > 0.0 {
+                    [s[0] / s[3], s[1] / s[3], s[2] / s[3]]
+                } else {
+                    [0.0, 0.0, 1.0]
+                }
+            })
+            .collect();
+        solve_laplace(&mut grid, &known, gw, gh);
+        let mut warp = Self {
+            x: target.x as f32,
+            y: target.y as f32,
+            cell,
+            gw,
+            gh,
+            grid,
+        };
+
+        // The generic head never fits a face exactly: what is left at the landmarks is
+        // taken out with an affine correction, so the eyes and the nose still land on the
+        // target's. The mouth counts less, since it moves with the expression.
+        let weights = [4.0, 4.0, 4.0, 0.3, 0.3];
+        let origin = EyeFrame::new(&target.landmarks).origin;
+        let mut normal = [[0.0_f32; 3]; 3];
+        let mut right = [[0.0_f32; 2]; 3];
+        for ((&p, &q), &weight) in target.landmarks.iter().zip(&donor.landmarks).zip(&weights) {
+            let [dx, dy, _] = warp.at(p);
+            let expected = apply(base, p);
+            let residual = [q[0] - expected[0] - dx, q[1] - expected[1] - dy];
+            let row = [p[0] - origin[0], p[1] - origin[1], 1.0];
+            for a in 0..3 {
+                for b in 0..3 {
+                    normal[a][b] += weight * row[a] * row[b];
+                }
+                for c in 0..2 {
+                    right[a][c] += weight * row[a] * residual[c];
+                }
+            }
+        }
+        let correction = [0, 1].map(|c| {
+            let mut m = [[0.0_f32; 7]; 6];
+            for a in 0..3 {
+                for b in 0..3 {
+                    m[a][b] = normal[a][b];
+                }
+                m[a][6] = right[a][c];
+            }
+            // The unused half of the system stays the identity.
+            for (a, row) in m.iter_mut().enumerate().skip(3) {
+                row[a] = 1.0;
+            }
+            solve_6(m).map(|s| [s[0], s[1], s[2]])
+        });
+        if let [Some(cx), Some(cy)] = correction {
+            for gy in 0..gh {
+                for gx in 0..gw {
+                    let px = warp.x + (gx as f32 + 0.5) * cell as f32 - origin[0];
+                    let py = warp.y + (gy as f32 + 0.5) * cell as f32 - origin[1];
+                    let value = &mut warp.grid[gy * gw + gx];
+                    value[0] += cx[0] * px + cx[1] * py + cx[2];
+                    value[1] += cy[0] * px + cy[1] * py + cy[2];
+                }
+            }
+        }
+        Some(warp)
+    }
+
+    /// The offset and facing at image point `p`.
+    fn at(&self, p: [f32; 2]) -> [f32; 3] {
+        let cell = self.cell as f32;
+        let gx = ((p[0] - self.x) / cell - 0.5).clamp(0.0, self.gw as f32 - 1.0);
+        let gy = ((p[1] - self.y) / cell - 0.5).clamp(0.0, self.gh as f32 - 1.0);
+        let (x0, y0) = (gx as usize, gy as usize);
+        let (x1, y1) = ((x0 + 1).min(self.gw - 1), (y0 + 1).min(self.gh - 1));
+        let (fx, fy) = (gx - x0 as f32, gy - y0 as f32);
+        let at = |x: usize, y: usize| self.grid[y * self.gw + x];
+        [0, 1, 2].map(|c| {
+            let top = at(x0, y0)[c] * (1.0 - fx) + at(x1, y0)[c] * fx;
+            let bottom = at(x0, y1)[c] * (1.0 - fx) + at(x1, y1)[c] * fx;
+            top * (1.0 - fy) + bottom * fy
+        })
+    }
 }
 
 /// The oval that is replaced, around the features of the target face: from above the
@@ -620,7 +1030,26 @@ pub fn swap_face(target: &SwapTarget, donor: &DonorFace) -> SwapResult {
     let (w, h) = (target.w as usize, target.h as usize);
     let n = w * h;
     let controls = target.controls;
-    let to_donor = invert(&fit_eyes(&donor.landmarks, &target.landmarks, &controls));
+    // The eyes place the donor; the placement controls then move it in the target's own
+    // axes, and the head turn reshapes it the way the target's head is turned.
+    let placed_by_eyes = SwapControls {
+        offset: [0.0, 0.0],
+        rotation: 0.0,
+        scale: 1.0,
+        ..controls
+    };
+    let to_donor = invert(&fit_eyes(
+        &donor.landmarks,
+        &target.landmarks,
+        &placed_by_eyes,
+    ));
+    let placement = invert(&fit_eyes(&target.landmarks, &target.landmarks, &controls));
+    let pose = controls.pose.clamp(0.0, 1.0);
+    let warp = if pose > 0.0 {
+        PoseWarp::new(target, donor, &to_donor)
+    } else {
+        None
+    };
     let (dw, dh) = (donor.w as usize, donor.h as usize);
 
     let to_linear = |v: f32| if target.is_raw { v } else { srgb_decode(v) };
@@ -630,15 +1059,27 @@ pub fn swap_face(target: &SwapTarget, donor: &DonorFace) -> SwapResult {
     let warped: Vec<([f32; 3], f32, f32)> = (0..n)
         .into_par_iter()
         .map(|i| {
-            let px = target.x as f32 + (i % w) as f32 + 0.5;
-            let py = target.y as f32 + (i / w) as f32 + 0.5;
-            let [a, b, c, d, tx, ty] = to_donor;
-            let qx = a * px + b * py + tx - donor.x as f32 - 0.5;
-            let qy = c * px + d * py + ty - donor.y as f32 - 0.5;
+            let p = apply(
+                &placement,
+                [
+                    target.x as f32 + (i % w) as f32 + 0.5,
+                    target.y as f32 + (i / w) as f32 + 0.5,
+                ],
+            );
+            let mut q = apply(&to_donor, p);
+            // What the donor saw edge on cannot be turned to face the camera.
+            let mut facing = 1.0;
+            if let Some(warp) = &warp {
+                let [dx, dy, seen] = warp.at(p);
+                q = [q[0] + pose * dx, q[1] + pose * dy];
+                facing = 1.0 - pose * (1.0 - smoothstep(0.0, 0.25, seen));
+            }
+            let qx = q[0] - donor.x as f32 - 0.5;
+            let qy = q[1] - donor.y as f32 - 0.5;
             match sample::<3>(&donor.linear, dw, dh, qx, qy) {
                 Some(color) => (
                     color.map(|v| v.max(0.0)),
-                    sample::<1>(&donor.zone, dw, dh, qx, qy).unwrap()[0],
+                    sample::<1>(&donor.zone, dw, dh, qx, qy).unwrap()[0] * facing,
                     sample::<1>(&donor.features, dw, dh, qx, qy).unwrap()[0],
                 ),
                 None => ([0.0; 3], 0.0, 0.0),
@@ -824,13 +1265,6 @@ mod tests {
 
     use super::*;
 
-    fn apply(m: &Affine, p: [f32; 2]) -> [f32; 2] {
-        [
-            m[0] * p[0] + m[1] * p[1] + m[4],
-            m[2] * p[0] + m[3] * p[1] + m[5],
-        ]
-    }
-
     const FACE: [[f32; 2]; 5] = [
         [100.0, 100.0],
         [160.0, 100.0],
@@ -900,6 +1334,115 @@ mod tests {
             (x - 130.0).abs() < 0.05 && (y - 130.0).abs() < 0.05,
             "{x},{y}"
         );
+    }
+
+    const HEAD: Head = Head {
+        nose: 0.55,
+        mouth: 0.95,
+        mouth_half: 0.4,
+    };
+
+    fn seen(pose: &HeadPose, [x, y]: [f32; 2]) -> [f32; 2] {
+        pose.project(&pose.rotation(), [x, y, HEAD.depth(x, y).unwrap()])
+    }
+
+    /// A head turned to the side, nodding and tilted is read back from its landmarks.
+    #[test]
+    fn head_pose_is_read_from_the_landmarks() {
+        let truth = HeadPose {
+            scale: 150.0,
+            yaw: 0.25,
+            pitch: -0.1,
+            roll: 0.15,
+            x: 400.0,
+            y: 300.0,
+        };
+        let rotation = truth.rotation();
+        let landmarks = HEAD.landmarks().map(|p| truth.project(&rotation, p));
+        let pose = HeadPose::fit(&HEAD, &landmarks).unwrap();
+        for (found, expected) in [
+            (pose.yaw, truth.yaw),
+            (pose.pitch, truth.pitch),
+            (pose.roll, truth.roll),
+        ] {
+            assert!((found - expected).abs() < 0.03, "{pose:?}");
+        }
+        assert!((pose.scale / truth.scale - 1.0).abs() < 0.02, "{pose:?}");
+    }
+
+    /// The donor's head turned one way and the target's the other: every point of the
+    /// target's face takes the donor's pixels from the same point of the donor's face,
+    /// where the eyes alone put the cheeks and the nose well off.
+    #[test]
+    fn pose_warp_turns_the_donor_like_the_target() {
+        let to = HeadPose {
+            scale: 100.0,
+            yaw: 0.2,
+            pitch: 0.05,
+            roll: 0.1,
+            x: 200.0,
+            y: 170.0,
+        };
+        let from = HeadPose {
+            scale: 120.0,
+            yaw: -0.15,
+            pitch: -0.05,
+            roll: -0.05,
+            x: 250.0,
+            y: 220.0,
+        };
+        let landmarks =
+            |pose: &HeadPose| HEAD.landmarks().map(|p| pose.project(&pose.rotation(), p));
+        let donor = DonorFace {
+            center: [250.0, 250.0],
+            width: 280.0,
+            thumbnail: String::new(),
+            landmarks: landmarks(&from),
+            x: 0,
+            y: 0,
+            w: 500,
+            h: 500,
+            linear: Vec::new(),
+            zone: Vec::new(),
+            features: Vec::new(),
+        };
+        let target = SwapTarget {
+            x: 0,
+            y: 0,
+            w: 400,
+            h: 400,
+            width: 230.0,
+            landmarks: landmarks(&to),
+            base: &[],
+            is_raw: true,
+            zone: &[],
+            features: &[],
+            controls: SwapControls::default(),
+        };
+        let base = invert(&fit_eyes(
+            &donor.landmarks,
+            &target.landmarks,
+            &SwapControls::default(),
+        ));
+        let warp = PoseWarp::new(&target, &donor, &base).unwrap();
+        let distance = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).hypot(p[1] - q[1]) / from.scale;
+        let mut eyes_only = 0.0_f32;
+        for point in [
+            [-0.75, 0.4],
+            [0.75, 0.4],
+            [0.0, -0.6],
+            [0.0, 1.3],
+            [0.0, 0.5],
+        ] {
+            let (at, expected) = (seen(&to, point), seen(&from, point));
+            let by_eyes = apply(&base, at);
+            let [dx, dy, facing] = warp.at(at);
+            let error = distance([by_eyes[0] + dx, by_eyes[1] + dy], expected);
+            assert!(error < 0.04, "{point:?}: {error}");
+            assert!(facing > 0.5);
+            eyes_only = eyes_only.max(distance(by_eyes, expected));
+        }
+        assert!(eyes_only > 0.1, "{eyes_only}");
     }
 
     /// A donor shot two stops darker and warmer comes out with the target's exposure and
@@ -1010,6 +1553,70 @@ mod tests {
         let red = srgb_decode(decoded.as_raw()[0]) * 2.0;
         assert!((red - 0.25).abs() < 1e-3);
     }
+    /// Writes each face of the photos in `FACE_DUMP` (comma separated, in `FACE_TEST_DIR`)
+    /// with its landmarks and masks, for experiments outside of Rust.
+    #[test]
+    #[ignore]
+    fn dump_faces() {
+        use crate::face_parsing::load_face_parser_session;
+        use ort::session::Session;
+        let dir = std::path::PathBuf::from(std::env::var("FACE_TEST_DIR").unwrap());
+        let _ = ort::init().with_name("face-dump").commit();
+        let models = FaceModels {
+            detector: Mutex::new(
+                Session::builder()
+                    .unwrap()
+                    .commit_from_file(dir.join("yunet.onnx"))
+                    .unwrap(),
+            ),
+            parser: Mutex::new(load_face_parser_session(&dir.join("parsing.onnx")).unwrap()),
+        };
+        let mut log = String::new();
+        for name in std::env::var("FACE_DUMP").unwrap().split(',') {
+            let rgb = image::open(dir.join(format!("{name}.jpg")))
+                .unwrap()
+                .to_rgb8();
+            let mut faces = analyze_faces(&rgb, &models).unwrap();
+            faces.sort_by(|a, b| a.center()[0].total_cmp(&b.center()[0]));
+            for (n, face) in faces.iter().enumerate() {
+                let [a, b, c, d] = face.bounds();
+                let (x, y) = (a.max(0.0) as u32, b.max(0.0) as u32);
+                let w = (c.min(rgb.width() as f32) as u32) - x;
+                let h = (d.min(rgb.height() as f32) as u32) - y;
+                let slice = std::slice::from_ref(face);
+                for (tag, region) in [
+                    ("zone", FaceRegion::SwapZone),
+                    ("features", FaceRegion::Features),
+                    ("skin", FaceRegion::Skin),
+                ] {
+                    let plane = render_region(slice, region, (x, y), w, h);
+                    GrayImage::from_raw(
+                        w,
+                        h,
+                        plane
+                            .iter()
+                            .map(|v| (v.clamp(0.0, 1.0) * 255.0) as u8)
+                            .collect(),
+                    )
+                    .unwrap()
+                    .save(dir.join(format!("{name}_{n}_{tag}.png")))
+                    .unwrap();
+                }
+                image::imageops::crop_imm(&rgb, x, y, w, h)
+                    .to_image()
+                    .save(dir.join(format!("{name}_{n}_crop.png")))
+                    .unwrap();
+                log.push_str(&format!(
+                    "{{\"photo\":\"{name}\",\"n\":{n},\"x\":{x},\"y\":{y},\"w\":{w},\"h\":{h},\"width\":{},\"landmarks\":{:?}}}
+",
+                    face.width,
+                    face.feature_landmarks()
+                ));
+            }
+        }
+        std::fs::write(dir.join("faces.jsonl"), log).unwrap();
+    }
+
     /// Runs the real models on two photos. `FACE_TEST_DIR` holds `yunet.onnx` and
     /// `parsing.onnx`; `FACE_SWAP_TARGET` and `FACE_SWAP_DONOR` are the photos. The crops
     /// before and after are written to `FACE_TEST_DIR`.
@@ -1058,15 +1665,44 @@ mod tests {
         assert!(!donors.is_empty());
         let display = display_rgb8(&target_image, is_raw);
         let faces = analyze_faces(&display, &models).unwrap();
-        let face = faces
-            .iter()
-            .max_by(|a, b| a.width.total_cmp(&b.width))
-            .unwrap();
-        let donor = donors
-            .iter()
-            .max_by(|a, b| a.width.total_cmp(&b.width))
-            .unwrap();
+        // `FACE_SWAP_TARGET_FACE` and `FACE_SWAP_DONOR_FACE` pick a face, left to right;
+        // the largest face otherwise.
+        let pick = |name: &str| {
+            std::env::var(name)
+                .ok()
+                .and_then(|v| v.parse::<usize>().ok())
+        };
+        let mut faces = faces;
+        faces.sort_by(|a, b| a.center()[0].total_cmp(&b.center()[0]));
+        let face = match pick("FACE_SWAP_TARGET_FACE") {
+            Some(n) => &faces[n],
+            None => faces
+                .iter()
+                .max_by(|a, b| a.width.total_cmp(&b.width))
+                .unwrap(),
+        };
+        let donor = match pick("FACE_SWAP_DONOR_FACE") {
+            Some(n) => &donors[n],
+            None => donors
+                .iter()
+                .max_by(|a, b| a.width.total_cmp(&b.width))
+                .unwrap(),
+        };
 
+        let head = Head::of([&donor.landmarks, &face.feature_landmarks()]);
+        for (name, landmarks) in [
+            ("target", face.feature_landmarks()),
+            ("donor", donor.landmarks),
+        ] {
+            let pose = HeadPose::fit(&head, &landmarks).unwrap();
+            println!(
+                "POSE {name} yaw {:.1} pitch {:.1} roll {:.1} eyes {:.0}",
+                pose.yaw.to_degrees(),
+                pose.pitch.to_degrees(),
+                pose.roll.to_degrees(),
+                pose.scale
+            );
+        }
         let [min_x, min_y, max_x, max_y] = face.bounds();
         let x = min_x.max(0.0) as u32;
         let y = min_y.max(0.0) as u32;
@@ -1090,7 +1726,7 @@ mod tests {
                 w,
                 h,
                 width: face.width,
-                landmarks: face.image_landmarks(),
+                landmarks: face.feature_landmarks(),
                 base: &base,
                 is_raw,
                 zone: &zone,
@@ -1113,6 +1749,7 @@ mod tests {
                         ],
                         rotation: var("FACE_SWAP_ROTATION", 0.0).to_radians(),
                         scale: var("FACE_SWAP_SCALE", 1.0),
+                        pose: var("FACE_SWAP_POSE", 1.0),
                     }
                 },
             },
@@ -1144,8 +1781,9 @@ mod tests {
             .enumerate()
             .map(|(i, &t)| t * (1.0 - result.mask[i / 3]) + result.face[i] * result.mask[i / 3])
             .collect();
-        save("swap_before.png", &base);
-        save("swap_after.png", &composite);
+        let prefix = std::env::var("FACE_SWAP_OUT").unwrap_or_else(|_| "swap".into());
+        save(&format!("{prefix}_before.png"), &base);
+        save(&format!("{prefix}_after.png"), &composite);
         let mask_rgb: Vec<f32> = result
             .mask
             .iter()
@@ -1154,6 +1792,6 @@ mod tests {
                 [m, m, m]
             })
             .collect();
-        save("swap_mask.png", &mask_rgb);
+        save(&format!("{prefix}_mask.png"), &mask_rgb);
     }
 }

@@ -318,7 +318,7 @@ fn build_face_crop(face: &ParsedFace, source: &RgbImage, base: &DynamicImage) ->
             general_purpose::STANDARD.encode(jpeg.get_ref())
         ),
         base: base.crop_imm(x, y, w, h).to_rgb32f().into_raw(),
-        landmarks: face.image_landmarks(),
+        landmarks: face.feature_landmarks(),
         swap_zone: to_u8(&render_region(
             face_slice,
             FaceRegion::SwapZone,
@@ -585,6 +585,7 @@ fn swap_source(parameters: &Value) -> Option<SwapSource> {
         ],
         rotation: slider("rotation", -20.0, 20.0).map_or(0.0, |v| v.to_radians()),
         scale: slider("scale", -20.0, 20.0).map_or(1.0, |v| 1.0 + v / 100.0),
+        pose: slider("pose", 0.0, 100.0).map_or(defaults.pose, |v| v / 100.0),
     };
     Some(SwapSource {
         path: swap.get("path")?.as_str()?.to_string(),

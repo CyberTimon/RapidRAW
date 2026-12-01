@@ -9,10 +9,12 @@ import { Loader2, Replace, ScanFace, X } from 'lucide-react';
 import Slider from '../ui/Slider';
 import Switch from '../ui/Switch';
 import Text from '../ui/Text';
+import FaceSwapPicker from './FaceSwapPicker';
 import { TextVariants } from '../../types/typography';
 import { Adjustments, AiPatch, FACIAL_REFINE_TEMPLATE_KEY } from '../../utils/adjustments';
 import { Mask, SubMaskMode } from '../../types/masks';
 import { useEditorStore } from '../../store/useEditorStore';
+import { useLibraryStore } from '../../store/useLibraryStore';
 import { selectAiModelDownloadStatus, useProcessStore } from '../../store/useProcessStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 
@@ -40,7 +42,7 @@ const FACE_SLIDERS = [
 
 type FaceSliderKey = (typeof FACE_SLIDERS)[number]['key'];
 
-type SwapSliderKey = 'feather' | 'light' | 'offsetX' | 'offsetY' | 'opacity' | 'rotation' | 'scale' | 'size';
+type SwapSliderKey = 'feather' | 'light' | 'offsetX' | 'offsetY' | 'opacity' | 'pose' | 'rotation' | 'scale' | 'size';
 
 // The face of another photo that replaces this face, by its place among that photo's
 // faces from left to right, with the slider values that place and mix it.
@@ -59,12 +61,14 @@ interface SwapSlider {
   suffix?: string;
 }
 
-// Placement moves the other face from where its eyes put it, in the face's own axes.
+// Placement moves the other face from where its eyes put it, in the face's own axes, and
+// turns it the way this face's head is turned.
 const SWAP_PLACEMENT_SLIDERS: SwapSlider[] = [
   { key: 'offsetX', defaultValue: 0, min: -25, max: 25 },
   { key: 'offsetY', defaultValue: 0, min: -25, max: 25 },
   { key: 'rotation', defaultValue: 0, min: -20, max: 20, suffix: '°' },
   { key: 'scale', defaultValue: 0, min: -20, max: 20, suffix: '%' },
+  { key: 'pose', defaultValue: 100, min: 0, max: 100, fillOrigin: 'min', suffix: '%' },
 ];
 
 const SWAP_BLEND_SLIDERS: SwapSlider[] = [
@@ -83,7 +87,8 @@ interface DonorChoice {
 }
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
-const folderOf = (path: string) => path.replace(/[\\/][^\\/]*$/, '');
+// A full file path makes the dialog open in that folder with the file name filled in.
+const physicalPathOf = (path: string) => path.split('?vc=')[0];
 
 const REFINE_DEBOUNCE_MS = 40;
 
@@ -130,6 +135,7 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
   const [drafts, setDrafts] = useState<Record<string, FaceSettings>>({});
   const [donorChoice, setDonorChoice] = useState<DonorChoice | null>(null);
   const [loadingDonorFor, setLoadingDonorFor] = useState<string | null>(null);
+  const [pickerFaceId, setPickerFaceId] = useState<string | null>(null);
   const aiModelDownloadStatus = useProcessStore(selectAiModelDownloadStatus);
   const supportedTypes = useSettingsStore((state) => state.supportedTypes);
 
@@ -316,11 +322,33 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
     else requestRefine(face.id);
   };
 
-  const handleChooseDonor = async (face: AiPatch) => {
+  const currentPath = () => {
+    const path = useEditorStore.getState().selectedImage?.path;
+    return path ? physicalPathOf(path) : null;
+  };
+
+  const loadDonor = async (face: AiPatch, path: string) => {
+    setLoadingDonorFor(face.id);
+    try {
+      const donorFaces = await invoke<DetectedFace[]>('detect_swap_faces', { path });
+      if (donorFaces.length === 0) {
+        toast.info(t('adjustments.effects.facialRefineSwapNoFaces'));
+      } else if (donorFaces.length === 1) {
+        applySwap(face, { face: 0, path, thumbnail: donorFaces[0].thumbnail });
+      } else {
+        setDonorChoice({ faceId: face.id, faces: donorFaces, path });
+      }
+    } catch (err) {
+      reportFailure(err);
+    } finally {
+      setLoadingDonorFor(null);
+    }
+  };
+
+  const browseForDonor = async (face: AiPatch) => {
     const extensions = [...(supportedTypes?.raw ?? []), ...(supportedTypes?.nonRaw ?? [])];
-    const openPath = useEditorStore.getState().selectedImage?.path;
     const picked = await open({
-      defaultPath: openPath ? folderOf(openPath) : undefined,
+      defaultPath: currentPath() ?? undefined,
       directory: false,
       filters:
         extensions.length > 0
@@ -333,24 +361,21 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
           : [],
       multiple: false,
     });
-    if (typeof picked !== 'string') return;
-
-    setLoadingDonorFor(face.id);
-    try {
-      const donorFaces = await invoke<DetectedFace[]>('detect_swap_faces', { path: picked });
-      if (donorFaces.length === 0) {
-        toast.info(t('adjustments.effects.facialRefineSwapNoFaces'));
-      } else if (donorFaces.length === 1) {
-        applySwap(face, { face: 0, path: picked, thumbnail: donorFaces[0].thumbnail });
-      } else {
-        setDonorChoice({ faceId: face.id, faces: donorFaces, path: picked });
-      }
-    } catch (err) {
-      reportFailure(err);
-    } finally {
-      setLoadingDonorFor(null);
-    }
+    if (typeof picked === 'string') await loadDonor(face, picked);
   };
+
+  // The other photo is usually one taken around this one, so the photos of the open
+  // folder come first; the system dialog stays for photos elsewhere.
+  const handleChooseDonor = (face: AiPatch) => {
+    const current = currentPath();
+    const hasOtherPhotos = useLibraryStore
+      .getState()
+      .imageList.some((image) => !image.is_virtual_copy && !image.is_cloud_placeholder && image.path !== current);
+    if (hasOtherPhotos) setPickerFaceId(face.id);
+    else browseForDonor(face);
+  };
+
+  const pickerFace = faces.find((face) => face.id === pickerFaceId) ?? null;
 
   const settingOf = (face: AiPatch, key: FaceSliderKey, defaultValue: number): number =>
     drafts[face.id]?.[key] ?? faceParameters(face)[key] ?? defaultValue;
@@ -479,7 +504,9 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
                 label={t(`adjustments.effects.facialRefineParams.${slider.key}`)}
                 max={100}
                 min={0}
-                onChange={(e: any) => handleSliderChange(selectedFace, slider.key, parseInt(e.target.value, 10))}
+                onChange={(e: { target: { value: string } }) =>
+                  handleSliderChange(selectedFace, slider.key, parseInt(e.target.value, 10))
+                }
                 onDragStateChange={onDragStateChange}
                 step={1}
                 value={settingOf(selectedFace, slider.key, slider.defaultValue)}
@@ -497,6 +524,21 @@ export default function FacialRefine({ adjustments, setAdjustments, onDragStateC
           )}
         </>
       )}
+
+      <FaceSwapPicker
+        currentPath={pickerFace ? currentPath() : null}
+        isOpen={!!pickerFace}
+        onBrowse={() => {
+          setPickerFaceId(null);
+          if (pickerFace) browseForDonor(pickerFace);
+        }}
+        onClose={() => setPickerFaceId(null)}
+        onPick={(path) => {
+          setPickerFaceId(null);
+          if (pickerFace) loadDonor(pickerFace, path);
+        }}
+        selectedPath={pickerFace ? (swapOf(pickerFace)?.path ?? null) : null}
+      />
     </div>
   );
 }
