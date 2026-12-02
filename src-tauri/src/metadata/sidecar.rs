@@ -4,7 +4,7 @@ use crate::decode::formats::is_video_file;
 use crate::library::{file_ops, sidecars};
 use crate::metadata::exif_cache::{get_file_stamp, save_exif_to_rrcache};
 use crate::metadata::exif_processing::{
-    read_exif_data_from_bytes, read_rrexif_sidecar, truncate_large_exif,
+    read_exif_data_from_bytes, read_rrexif_sidecar, read_rrexif_snapshot, truncate_large_exif,
 };
 use crate::metadata::history;
 use crate::render::adjustment_utils::{
@@ -280,6 +280,7 @@ impl Default for ImageMetadata {
             meta: Meta::default(),
             adjustments: Value::Null,
             exif: None,
+            exif_stamp: None,
             snapshots: Vec::new(),
             blobs: history::Blobs::new(),
             extra: serde_json::Map::new(),
@@ -532,7 +533,8 @@ pub fn fill_missing_exif(meta: &mut ImageMetadata, source_path: &Path) {
         return;
     }
 
-    let exif = read_rrexif_sidecar(source_path).or_else(|| {
+    // Runs inside update_sidecar closures, so it must not refresh (and lock) the primary.
+    let exif = read_rrexif_snapshot(source_path).or_else(|| {
         let source_path_str = source_path.to_string_lossy();
         let extracted = if let Ok(mmap) = file_ops::read_file_mapped(source_path) {
             read_exif_data_from_bytes(&source_path_str, &mmap)

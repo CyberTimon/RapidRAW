@@ -804,15 +804,26 @@ pub fn get_creation_date_from_bytes(path_hint: &str, file_bytes: &[u8]) -> DateT
 }
 
 pub fn read_rrexif_sidecar(image_path: &Path) -> Option<HashMap<String, String>> {
+    read_rrexif(image_path, true)
+}
+
+/// Like `read_rrexif_sidecar`, but never refreshes a stale snapshot, so it takes no sidecar
+/// lock and is safe to call while one is held.
+pub fn read_rrexif_snapshot(image_path: &Path) -> Option<HashMap<String, String>> {
+    read_rrexif(image_path, false)
+}
+
+fn read_rrexif(image_path: &Path, refresh: bool) -> Option<HashMap<String, String>> {
     let primary = get_primary_sidecar_path(image_path);
 
     if primary.exists() {
         let metadata = load_primary_metadata(image_path);
         if let Some(exif) = metadata.exif {
-            let stale = match metadata.exif_stamp {
-                Some(stamp) => get_file_stamp(image_path).is_some_and(|s| s != stamp),
-                None => modified_after(image_path, &primary),
-            };
+            let stale = refresh
+                && match metadata.exif_stamp {
+                    Some(stamp) => get_file_stamp(image_path).is_some_and(|s| s != stamp),
+                    None => modified_after(image_path, &primary),
+                };
             return Some(if stale {
                 refresh_exif_snapshot(image_path, exif)
             } else {
