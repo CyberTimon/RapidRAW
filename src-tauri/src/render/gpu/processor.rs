@@ -1604,7 +1604,12 @@ impl GpuProcessor {
         output_to_display: bool,
         output_precision: RenderOutputPrecision,
     ) -> Result<(RenderedPixels, u32, u32, u32, u32), String> {
-        if request.lut.is_none() {
+        if let Some(lut) = &request.lut {
+            [
+                request.adjustments.global.lut_domain_min,
+                request.adjustments.global.lut_domain_max,
+            ] = lut.domain_uniforms();
+        } else {
             request.adjustments.global.has_lut = 0;
         }
         let input_texture_view = &input.texture_view;

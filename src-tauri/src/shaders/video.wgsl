@@ -13,6 +13,8 @@ struct Params {
     log_curve: vec4<f32>,
     log_toe: vec4<f32>,
     log_code: vec4<f32>,
+    lut_domain_min: vec4<f32>,
+    lut_domain_max: vec4<f32>,
 }
 
 @group(0) @binding(7) var<uniform> params: Params;
@@ -119,7 +121,7 @@ fn vd_to_working(@builtin(global_invocation_id) id: vec3<u32>) {
     } else if (params.mode.x == TRANSFER_HLG) {
         linear = hlg_to_relative(encoded);
     } else if (params.mode.x == TRANSFER_LUT) {
-        linear = srgb_to_linear(clamp(sample_lut_tetrahedral(encoded), vec3<f32>(0.0), vec3<f32>(1.0)));
+        linear = srgb_to_linear(clamp(sample_lut_tetrahedral(rgb, params.lut_domain_min.xyz, params.lut_domain_max.xyz), vec3<f32>(0.0), vec3<f32>(1.0)));
     } else {
         linear = log_to_relative(rgb);
     }

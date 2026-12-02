@@ -35,6 +35,8 @@ use crate::render::uniforms::{AllAdjustments, get_all_adjustments_from_json};
 pub struct Lut {
     pub size: u32,
     pub data: Vec<f32>,
+    pub domain_min: [f32; 3],
+    pub domain_max: [f32; 3],
 }
 
 impl Lut {
@@ -48,7 +50,22 @@ impl Lut {
         [self.data[i], self.data[i + 1], self.data[i + 2]]
     }
 
+    pub fn domain_uniforms(&self) -> [[f32; 4]; 2] {
+        [self.domain_min, self.domain_max].map(|[r, g, b]| [r, g, b, 0.0])
+    }
+
     pub fn sample_tetrahedral(&self, rgb: [f32; 3]) -> [f32; 3] {
+        let rgb = if self.domain_min == [0.0; 3] && self.domain_max == [1.0; 3] {
+            rgb
+        } else {
+            std::array::from_fn(|c| {
+                (rgb[c] - self.domain_min[c]) / (self.domain_max[c] - self.domain_min[c])
+            })
+        };
+        self.sample_normalized(rgb)
+    }
+
+    fn sample_normalized(&self, rgb: [f32; 3]) -> [f32; 3] {
         let max = (self.size - 1) as f32;
         let mut base = [0usize; 3];
         let mut next = [0usize; 3];
@@ -121,7 +138,7 @@ impl Lut {
         for b in 0..size {
             for g in 0..size {
                 for r in 0..size {
-                    data.extend(self.sample_tetrahedral([
+                    data.extend(self.sample_normalized([
                         r as f32 * step,
                         g as f32 * step,
                         b as f32 * step,
@@ -129,7 +146,12 @@ impl Lut {
                 }
             }
         }
-        Lut { size, data }
+        Lut {
+            size,
+            data,
+            domain_min: self.domain_min,
+            domain_max: self.domain_max,
+        }
     }
 }
 
@@ -408,13 +430,15 @@ fn parse_cube(reader: impl BufRead) -> anyhow::Result<Lut> {
     let mut size: Option<u32> = None;
     let mut data: Vec<f32> = Vec::new();
     let mut line_num = 0;
+    let mut domain_min = None;
+    let mut domain_max = None;
 
     for line in reader.lines() {
         line_num += 1;
         let line = line?;
-        let trimmed = line.trim();
+        let trimmed = line.split('#').next().unwrap_or_default().trim();
 
-        if trimmed.is_empty() || trimmed.starts_with('#') {
+        if trimmed.is_empty() {
             continue;
         }
 
@@ -424,7 +448,37 @@ fn parse_cube(reader: impl BufRead) -> anyhow::Result<Lut> {
         }
 
         match parts[0].to_uppercase().as_str() {
-            "TITLE" | "DOMAIN_MIN" | "DOMAIN_MAX" => continue,
+            "TITLE" => continue,
+            "DOMAIN_MIN" | "DOMAIN_MAX" => {
+                if parts.len() != 4 {
+                    return Err(anyhow!(
+                        "{} requires exactly three components on line {}",
+                        parts[0],
+                        line_num
+                    ));
+                }
+                let mut values = [0.0; 3];
+                for (value, part) in values.iter_mut().zip(&parts[1..]) {
+                    *value = part
+                        .parse::<f32>()
+                        .map_err(|_| anyhow!("Invalid domain component on line {}", line_num))?;
+                    if !value.is_finite() {
+                        return Err(anyhow!("Non-finite domain component on line {}", line_num));
+                    }
+                }
+                let target = if parts[0].eq_ignore_ascii_case("DOMAIN_MIN") {
+                    &mut domain_min
+                } else {
+                    &mut domain_max
+                };
+                if target.replace(values).is_some() {
+                    return Err(anyhow!(
+                        "Duplicate {} header on line {}",
+                        parts[0],
+                        line_num
+                    ));
+                }
+            }
 
             "LUT_3D_SIZE" => {
                 if parts.len() < 2 {
@@ -486,7 +540,27 @@ fn parse_cube(reader: impl BufRead) -> anyhow::Result<Lut> {
     }
 
     let lut_size = size.ok_or(anyhow!("LUT_3D_SIZE not found in .cube file"))?;
-    let expected_len = (lut_size * lut_size * lut_size * 3) as usize;
+    if lut_size < 2 {
+        return Err(anyhow!("3D LUT size must be at least 2"));
+    }
+    let domain_min = domain_min.unwrap_or([0.0; 3]);
+    let domain_max = domain_max.unwrap_or([1.0; 3]);
+    for channel in 0..3 {
+        let span = domain_max[channel] - domain_min[channel];
+        if domain_min[channel] >= domain_max[channel]
+            || !span.is_finite()
+            || !(1.0 / span).is_finite()
+        {
+            return Err(anyhow!(
+                "LUT domain bounds must be finite, strictly ordered and have a representable span (component {})",
+                channel
+            ));
+        }
+    }
+    let expected_len = (lut_size as usize)
+        .checked_pow(3)
+        .and_then(|n| n.checked_mul(3))
+        .ok_or_else(|| anyhow!("LUT size exceeds supported bounds"))?;
     if data.len() != expected_len {
         return Err(anyhow!(
             "LUT data size mismatch. Expected {} float values (for size {}), but found {}. The file may be corrupt or incomplete.",
@@ -499,6 +573,8 @@ fn parse_cube(reader: impl BufRead) -> anyhow::Result<Lut> {
     Ok(Lut {
         size: lut_size,
         data,
+        domain_min,
+        domain_max,
     })
 }
 
@@ -536,7 +612,12 @@ fn parse_3dl(reader: impl BufRead) -> anyhow::Result<Lut> {
         ));
     }
 
-    Ok(Lut { size, data })
+    Ok(Lut {
+        size,
+        data,
+        domain_min: [0.0; 3],
+        domain_max: [1.0; 3],
+    })
 }
 
 fn parse_hald(image: DynamicImage) -> anyhow::Result<Lut> {
@@ -568,7 +649,12 @@ fn parse_hald(image: DynamicImage) -> anyhow::Result<Lut> {
         data.push(pixel[2] as f32 / 255.0);
     }
 
-    Ok(Lut { size, data })
+    Ok(Lut {
+        size,
+        data,
+        domain_min: [0.0; 3],
+        domain_max: [1.0; 3],
+    })
 }
 
 pub fn parse_lut_file(path_str: &str) -> anyhow::Result<Lut> {

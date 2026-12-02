@@ -1,7 +1,11 @@
-fn sample_lut_tetrahedral(uv: vec3<f32>) -> vec3<f32> {
+fn sample_lut_tetrahedral(uv: vec3<f32>, domain_min: vec3<f32>, domain_max: vec3<f32>) -> vec3<f32> {
+    var normalized = uv;
+    if (any(domain_min != vec3<f32>(0.0)) || any(domain_max != vec3<f32>(1.0))) {
+        normalized = (uv - domain_min) / (domain_max - domain_min);
+    }
     let dims = vec3<f32>(textureDimensions(lut_texture));
     let size = dims - vec3<f32>(1.0);
-    let scaled = clamp(uv, vec3<f32>(0.0), vec3<f32>(1.0)) * size;
+    let scaled = clamp(normalized, vec3<f32>(0.0), vec3<f32>(1.0)) * size;
     let i_base = floor(scaled);
     let f = scaled - i_base;
     let coord0 = vec3<i32>(i_base);
