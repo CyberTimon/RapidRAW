@@ -809,11 +809,14 @@ pub fn read_rrexif_sidecar(image_path: &Path) -> Option<HashMap<String, String>>
     if primary.exists() {
         let metadata = load_primary_metadata(image_path);
         if let Some(exif) = metadata.exif {
-            return Some(match metadata.exif_stamp {
-                Some(stamp) if get_file_stamp(image_path).is_some_and(|s| s != stamp) => {
-                    refresh_exif_snapshot(image_path, exif)
-                }
-                _ => exif,
+            let stale = match metadata.exif_stamp {
+                Some(stamp) => get_file_stamp(image_path).is_some_and(|s| s != stamp),
+                None => modified_after(image_path, &primary),
+            };
+            return Some(if stale {
+                refresh_exif_snapshot(image_path, exif)
+            } else {
+                exif
             });
         }
     }
@@ -835,6 +838,11 @@ pub fn read_rrexif_sidecar(image_path: &Path) -> Option<HashMap<String, String>>
     None
 }
 
+fn modified_after(path: &Path, other: &Path) -> bool {
+    let modified = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
+    matches!((modified(path), modified(other)), (Some(a), Some(b)) if a > b)
+}
+
 const USER_EXIF_KEYS: [&str; 4] = ["ImageDescription", "Artist", "Copyright", "UserComment"];
 
 fn refresh_exif_snapshot(
@@ -850,14 +858,14 @@ fn refresh_exif_snapshot(
     };
     let mut exif = read_exif_data_from_bytes(&image_path.to_string_lossy(), &mmap);
     if exif.is_empty() {
-        return snapshot;
-    }
-
-    for key in USER_EXIF_KEYS {
-        match snapshot.get(key) {
-            Some(value) => exif.insert(key.to_string(), value.clone()),
-            None => exif.remove(key),
-        };
+        exif = snapshot;
+    } else {
+        for key in USER_EXIF_KEYS {
+            match snapshot.get(key) {
+                Some(value) => exif.insert(key.to_string(), value.clone()),
+                None => exif.remove(key),
+            };
+        }
     }
 
     let _ = update_primary_metadata(image_path, false, |metadata| {
