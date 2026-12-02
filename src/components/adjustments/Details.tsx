@@ -65,7 +65,7 @@ function DetailsPanel({
   const toolOrder = getAdjustmentToolOrder('details', appSettings?.adjustmentLayout?.toolOrder);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       {!hiddenTools.includes('sharpening') && (
         <AdjustmentSubSection
           id="sharpening"
