@@ -111,11 +111,17 @@ fn apply_exif_from_rawler(metadata: &mut Metadata, meta: &RawMetadata) {
     if let Some(copyright) = &exif.copyright {
         metadata.set_tag(ExifTag::Copyright(copyright.clone()));
     }
+    if let Some(dt) = &exif.modify_date {
+        metadata.set_tag(ExifTag::ModifyDate(dt.clone()));
+    }
     if let Some(dt) = &exif.date_time_original {
         metadata.set_tag(ExifTag::DateTimeOriginal(dt.clone()));
     }
     if let Some(dt) = &exif.create_date {
         metadata.set_tag(ExifTag::CreateDate(dt.clone()));
+    }
+    if let Some(offset) = &exif.offset_time {
+        metadata.set_tag(ExifTag::OffsetTime(offset.clone()));
     }
     if let Some(offset) = &exif.offset_time_original {
         metadata.set_tag(ExifTag::OffsetTimeOriginal(offset.clone()));
@@ -123,8 +129,14 @@ fn apply_exif_from_rawler(metadata: &mut Metadata, meta: &RawMetadata) {
     if let Some(offset) = &exif.offset_time_digitized {
         metadata.set_tag(ExifTag::OffsetTimeDigitized(offset.clone()));
     }
+    if let Some(sub_sec) = &exif.sub_sec_time {
+        metadata.set_tag(ExifTag::SubSecTime(sub_sec.clone()));
+    }
     if let Some(sub_sec) = &exif.sub_sec_time_original {
         metadata.set_tag(ExifTag::SubSecTimeOriginal(sub_sec.clone()));
+    }
+    if let Some(sub_sec) = &exif.sub_sec_time_digitized {
+        metadata.set_tag(ExifTag::SubSecTimeDigitized(sub_sec.clone()));
     }
     if let Some(lens_make) = &exif.lens_make {
         metadata.set_tag(ExifTag::LensMake(lens_make.clone()));
