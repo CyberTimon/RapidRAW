@@ -353,7 +353,7 @@ export default function MetadataPanel() {
       }
     }
 
-    const handledKeys = [...cameraGridKeys, 'LensModel', ...EDITABLE_FIELDS.map((f) => f.key)];
+    const handledKeys = [...cameraGridKeys, 'LensModel', 'FocusDistance', ...EDITABLE_FIELDS.map((f) => f.key)];
     const otherExifEntries = Object.entries(exif)
       .filter(([key]) => !handledKeys.includes(key))
       .sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
@@ -375,6 +375,9 @@ export default function MetadataPanel() {
       .sort((a, b) => a.tag.localeCompare(b.tag));
   }, [tags]);
 
+  const focusValue = selectedImage?.exif?.FocusDistance;
+  const focusText = focusValue !== undefined && focusValue !== null && focusValue !== '' ? String(focusValue) : null;
+  const focusDistance = focusText === 'inf' ? '∞' : focusText;
   const hasGps = gpsData.lat !== null && gpsData.lon !== null;
   const videoFacts = useVideoFacts(selectedImage?.path ?? null);
   const hidesEmpty = !!selectedImage && !isPhotoFile(selectedImage.path);
@@ -500,7 +503,7 @@ export default function MetadataPanel() {
               </div>
             </div>
 
-            {(shownGridSettings.length > 0 || showsModel || showsLens) && (
+            {(shownGridSettings.length > 0 || showsModel || showsLens || focusDistance) && (
               <div>
                 <Text variant={TextVariants.heading} className="mb-3">
                   {t('editor.metadata.camera.title')}
@@ -574,6 +577,31 @@ export default function MetadataPanel() {
                         className="truncate"
                       >
                         {lensSetting.value}
+                      </Text>
+                    </div>
+                  )}
+                  {focusDistance && (
+                    <div
+                      className="flex items-center justify-between gap-2 bg-surface border border-surface px-3 py-2 rounded-xl cursor-default"
+                      data-tooltip={t('editor.metadata.camera.focusDistance')}
+                    >
+                      <Text
+                        as="span"
+                        variant={TextVariants.small}
+                        color={TextColors.secondary}
+                        weight={TextWeights.medium}
+                        className="shrink-0"
+                      >
+                        {t('editor.metadata.camera.focusDistance')}
+                      </Text>
+                      <Text
+                        as="span"
+                        variant={TextVariants.small}
+                        weight={TextWeights.medium}
+                        color={TextColors.primary}
+                        className="truncate"
+                      >
+                        {focusDistance}
                       </Text>
                     </div>
                   )}
