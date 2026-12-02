@@ -601,6 +601,7 @@ export function comboCandidates(event: KeyboardEvent, osPlatform?: string): stri
   if (event.isComposing || event.key === 'Dead' || event.key === 'Process') return [];
   const isMacDelete = osPlatform === 'macos' && event.code === 'Backspace' && (event.ctrlKey || event.metaKey);
   const modifiers = modifierParts(event, isMacDelete);
+  if (modifiers.length === 0 && /^Digit[0-9]$/.test(event.code)) return [[event.code]];
   const code = keyCode(event, osPlatform, isMacDelete);
   const combo = isValidShortcutKey(code) ? [...modifiers, code] : modifiers;
   if (event.key !== '+') return [combo];
