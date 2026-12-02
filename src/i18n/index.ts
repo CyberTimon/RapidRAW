@@ -4,6 +4,7 @@ import { platform } from '@tauri-apps/plugin-os';
 import { formatKeyCode } from '../utils/keyboardUtils';
 
 import en from './locales/en.json';
+import gb from './locales/gb.json';
 import de from './locales/de.json';
 import zhCN from './locales/zh-CN.json';
 import zhTW from './locales/zh-TW.json';
@@ -34,6 +35,7 @@ const osPlatform = (() => {
 i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
+    gb: { translation: gb },
     de: { translation: de },
     'zh-CN': { translation: zhCN },
     'zh-TW': { translation: zhTW },
