@@ -13,6 +13,7 @@ import ConfirmModal from './ConfirmModal';
 import ImportSettingsModal from './ImportSettingsModal';
 import CullingModal from './CullingModal';
 import CollageModal from './CollageModal';
+import FileDropTransferModal, { type FileDropTransferGroup, type FileDropTransferMode } from './FileDropTransferModal';
 import { ProjectSwitcher, TimelapseModal } from '../../store/videoIntegration';
 import { AppSettings } from '../../types/settings';
 import { ImageFlag, AlbumItem, AlbumGroup, MergeSettings } from '../../types/library';
@@ -33,6 +34,11 @@ export interface AppModalsProps {
   handleSaveCollage: (base64Data: string, firstPath: string) => Promise<string>;
   handleCreateAlbumItem: (name: string, type: 'album' | 'group') => Promise<void>;
   handleRenameAlbumItem: (newName: string) => Promise<void>;
+  handleFileDropTransfer: (
+    mode: FileDropTransferMode,
+    destinationFolder: string,
+    groups: FileDropTransferGroup[],
+  ) => Promise<void>;
 }
 
 export default function AppModals(props: AppModalsProps) {
@@ -61,6 +67,7 @@ export default function AppModals(props: AppModalsProps) {
     mergeModalState,
     cullingModalState,
     collageModalState,
+    fileDropTransferModalState,
     setUI,
   } = useUIStore(
     useShallow((state) => ({
@@ -80,6 +87,7 @@ export default function AppModals(props: AppModalsProps) {
       mergeModalState: state.mergeModalState,
       cullingModalState: state.cullingModalState,
       collageModalState: state.collageModalState,
+      fileDropTransferModalState: state.fileDropTransferModalState,
       setUI: state.setUI,
     })),
   );
@@ -201,6 +209,13 @@ export default function AppModals(props: AppModalsProps) {
         onClose={() => setUI({ collageModalState: { isOpen: false, sourceImages: [] } })}
         onSave={props.handleSaveCollage}
         sourceImages={collageModalState.sourceImages}
+      />
+      <FileDropTransferModal
+        state={fileDropTransferModalState}
+        onClose={() =>
+          setUI({ fileDropTransferModalState: { isOpen: false, sourcePaths: [], destinationFolder: '' } })
+        }
+        onTransfer={props.handleFileDropTransfer}
       />
       <TimelapseModal />
       <ProjectSwitcher />

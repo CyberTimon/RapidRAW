@@ -1882,6 +1882,22 @@
     "renameAlbum": {
       "placeholder": "Enter new album name..."
     },
+    "fileDropTransfer": {
+      "action": "Action",
+      "cancel": "Cancel",
+      "confirm": "Start",
+      "copy": "Copy",
+      "invalidSubdirectory": "The template must resolve to a relative subdirectory without empty, '.' or '..' path segments.",
+      "move": "Move",
+      "preview": "What will happen",
+      "previewGroup_one": "{{count}} file will be {{action}} to subdir {{subdirectory}}",
+      "previewGroup_other": "{{count}} files will be {{action}} to subdir {{subdirectory}}",
+      "previewLoading": "Analyzing dropped files...",
+      "recentTemplates": "Recent values",
+      "subdirectory": "Subdirectory template",
+      "title": "Move or Copy Dropped Files",
+      "transferring": "Working..."
+    },
     "renameFile": {
       "cancel": "Cancel",
       "fileNamingTemplate": "File Naming Template",
