@@ -3,9 +3,9 @@ use std::fs;
 use std::io::Cursor;
 use std::path::Path;
 
-use crate::decode::formats::is_raw_file;
+use crate::decode::formats::{is_raw_file, is_video_file};
 use crate::library::file_ops;
-use crate::metadata::exif_cache::{get_exif_from_rrcache, save_exif_to_rrcache};
+use crate::metadata::exif_cache::{get_exif_from_rrcache, get_file_stamp, save_exif_to_rrcache};
 use crate::metadata::sidecar::{
     get_primary_sidecar_path, load_primary_metadata, update_primary_metadata,
 };
@@ -804,12 +804,31 @@ pub fn get_creation_date_from_bytes(path_hint: &str, file_bytes: &[u8]) -> DateT
 }
 
 pub fn read_rrexif_sidecar(image_path: &Path) -> Option<HashMap<String, String>> {
+    read_rrexif(image_path, true)
+}
+
+/// Like `read_rrexif_sidecar`, but never refreshes a stale snapshot, so it takes no sidecar
+/// lock and is safe to call while one is held.
+pub fn read_rrexif_snapshot(image_path: &Path) -> Option<HashMap<String, String>> {
+    read_rrexif(image_path, false)
+}
+
+fn read_rrexif(image_path: &Path, refresh: bool) -> Option<HashMap<String, String>> {
     let primary = get_primary_sidecar_path(image_path);
 
     if primary.exists() {
         let metadata = load_primary_metadata(image_path);
         if let Some(exif) = metadata.exif {
-            return Some(exif);
+            let stale = refresh
+                && match metadata.exif_stamp {
+                    Some(stamp) => get_file_stamp(image_path).is_some_and(|s| s != stamp),
+                    None => modified_after(image_path, &primary),
+                };
+            return Some(if stale {
+                refresh_exif_snapshot(image_path, exif)
+            } else {
+                exif
+            });
         }
     }
 
@@ -828,6 +847,54 @@ pub fn read_rrexif_sidecar(image_path: &Path) -> Option<HashMap<String, String>>
     }
 
     None
+}
+
+fn modified_after(path: &Path, other: &Path) -> bool {
+    let modified = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
+    matches!((modified(path), modified(other)), (Some(a), Some(b)) if a > b)
+}
+
+const USER_EXIF_KEYS: [&str; 4] = ["ImageDescription", "Artist", "Copyright", "UserComment"];
+
+fn refresh_exif_snapshot(
+    image_path: &Path,
+    snapshot: HashMap<String, String>,
+) -> HashMap<String, String> {
+    if is_video_file(image_path) || file_ops::is_cloud_placeholder(image_path) {
+        return snapshot;
+    }
+    let stamp = get_file_stamp(image_path);
+    let Ok(mmap) = file_ops::read_file_mapped(image_path) else {
+        return snapshot;
+    };
+    let fresh = read_exif_data_from_bytes(&image_path.to_string_lossy(), &mmap);
+    let merge = |current: &HashMap<String, String>| {
+        if fresh.is_empty() {
+            return current.clone();
+        }
+        let mut exif = fresh.clone();
+        for key in USER_EXIF_KEYS {
+            if let Some(value) = current.get(key) {
+                exif.insert(key.to_string(), value.clone());
+            }
+        }
+        exif
+    };
+
+    // Merge under the sidecar lock so a concurrent metadata edit or refresh is not lost.
+    let mut refreshed = None;
+    let _ = update_primary_metadata(image_path, false, |metadata| {
+        let current = metadata.exif.as_ref().unwrap_or(&snapshot);
+        let exif = if stamp.is_some() && metadata.exif_stamp == stamp {
+            current.clone()
+        } else {
+            merge(current)
+        };
+        metadata.exif = Some(exif.clone());
+        metadata.exif_stamp = stamp;
+        refreshed = Some(exif);
+    });
+    refreshed.unwrap_or_else(|| merge(&snapshot))
 }
 
 pub fn read_exif_data_from_bytes(path: &str, file_bytes: &[u8]) -> HashMap<String, String> {
@@ -867,15 +934,31 @@ pub fn write_rrexif_sidecar(source_path_str: &str, target_image_path: &Path) -> 
     } else if let Ok(bytes) = fs::read(source_path) {
         read_exif_data_from_bytes(source_path_str, &bytes)
     } else {
-        return Ok(());
+        return clear_exif_stamp(target_image_path);
     };
 
     if exif_data.is_empty() {
-        return Ok(());
+        return clear_exif_stamp(target_image_path);
     }
 
     update_primary_metadata(target_image_path, true, |metadata| {
         metadata.exif = Some(exif_data);
+        metadata.exif_stamp = None;
+    })
+    .map(|_| ())
+    .map_err(|e| format!("Failed to write sidecar: {}", e))
+}
+
+// A sidecar copied from the source carries a stamp that never matches the target.
+fn clear_exif_stamp(target_image_path: &Path) -> Result<(), String> {
+    if load_primary_metadata(target_image_path)
+        .exif_stamp
+        .is_none()
+    {
+        return Ok(());
+    }
+    update_primary_metadata(target_image_path, false, |metadata| {
+        metadata.exif_stamp = None
     })
     .map(|_| ())
     .map_err(|e| format!("Failed to write sidecar: {}", e))

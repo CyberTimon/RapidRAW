@@ -219,11 +219,6 @@ fn finish_original(
     fs::rename(output, &output_path)
         .map_err(|e| format!("Failed to rename {} output: {}", app.name, e))?;
 
-    let _ = crate::metadata::exif_processing::write_rrexif_sidecar(
-        &source_path.to_string_lossy(),
-        &output_path,
-    );
-
     if source_sidecar.exists() {
         let (_, dest_sidecar) = parse_virtual_path(&output_path.to_string_lossy());
         let drop_crop = was_resized(source_path, &output_path);
@@ -231,6 +226,11 @@ fn finish_original(
             log::warn!("Failed to copy sidecar file for {} output: {}", app.name, e);
         }
     }
+
+    let _ = crate::metadata::exif_processing::write_rrexif_sidecar(
+        &source_path.to_string_lossy(),
+        &output_path,
+    );
 
     Ok(output_path)
 }
