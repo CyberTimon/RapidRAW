@@ -51,6 +51,8 @@ pub struct Asset {
     #[serde(default)]
     pub visibility: Option<String>,
     #[serde(default)]
+    pub original_path: Option<String>,
+    #[serde(default)]
     pub checksum: Option<String>,
 }
 
