@@ -308,15 +308,52 @@ fn box_overlap(a: &[f32; 4], b: &[f32; 4]) -> f32 {
     w * h / smaller.max(f32::EPSILON)
 }
 
-pub fn analyze_faces(
-    image: &DynamicImage,
+pub struct FittedFace {
+    landmarks: Vec<[f32; 2]>,
+    center: [f32; 2],
+    angle: f32,
+    size: f32,
+}
+
+fn eye_aspect(landmarks: &[[f32; 2]], corners: [usize; 2], lids: [[usize; 2]; 2]) -> f32 {
+    let distance = |a: usize, b: usize| {
+        (landmarks[a][0] - landmarks[b][0]).hypot(landmarks[a][1] - landmarks[b][1])
+    };
+    let height: f32 = lids
+        .iter()
+        .map(|&[upper, lower]| distance(upper, lower))
+        .sum();
+    height / (2.0 * distance(corners[0], corners[1])).max(f32::EPSILON)
+}
+
+impl FittedFace {
+    pub fn eye_openness(&self) -> f32 {
+        let right = eye_aspect(&self.landmarks, [33, 133], [[160, 144], [158, 153]]);
+        let left = eye_aspect(&self.landmarks, [362, 263], [[385, 380], [387, 373]]);
+        right.max(left)
+    }
+
+    pub fn size(&self) -> f32 {
+        self.size
+    }
+
+    pub fn eye_bounds(&self) -> ([f32; 2], [f32; 2]) {
+        let eyes: Vec<[f32; 2]> = RIGHT_EYE
+            .iter()
+            .chain(&LEFT_EYE)
+            .map(|&i| self.landmarks[i])
+            .collect();
+        bounds(&eyes)
+    }
+}
+
+pub fn fit_faces(
+    rgb: &RgbImage,
     detections: &[(f32, [f32; 4])],
     landmark_session: &Mutex<Session>,
-    segmenter_session: &Mutex<Session>,
     base_angle: f32,
-    path_hash: String,
-) -> Result<FaceAnalysis> {
-    let (width, height) = image.dimensions();
+) -> Result<Vec<FittedFace>> {
+    let (width, height) = rgb.dimensions();
     let mut boxes: Vec<[f32; 4]> = Vec::new();
     for (_, b) in detections {
         let b = [
@@ -332,22 +369,13 @@ pub fn analyze_faces(
             boxes.push(b);
         }
     }
-    let mut analysis = FaceAnalysis {
-        path_hash,
-        faces: Vec::new(),
-        body: Vec::new(),
-    };
-    if boxes.is_empty() {
-        return Ok(analysis);
-    }
 
-    let rgb = image.to_rgb8();
-    let faces = &mut analysis.faces;
+    let mut faces: Vec<FittedFace> = Vec::new();
     for face_box in boxes {
         let mut fitted = None;
         for quarter in 0..4 {
             let angle = base_angle + quarter as f32 * FRAC_PI_2;
-            let (landmarks, score, angle) = fit_landmarks(landmark_session, &rgb, face_box, angle)?;
+            let (landmarks, score, angle) = fit_landmarks(landmark_session, rgb, face_box, angle)?;
             if score >= FACE_PRESENCE_THRESHOLD {
                 fitted = Some((landmarks, angle));
                 break;
@@ -364,7 +392,42 @@ pub fn analyze_faces(
         }) {
             continue;
         }
+        faces.push(FittedFace {
+            landmarks,
+            center,
+            angle,
+            size,
+        });
+    }
+    Ok(faces)
+}
 
+pub fn analyze_faces(
+    image: &DynamicImage,
+    detections: &[(f32, [f32; 4])],
+    landmark_session: &Mutex<Session>,
+    segmenter_session: &Mutex<Session>,
+    base_angle: f32,
+    path_hash: String,
+) -> Result<FaceAnalysis> {
+    let (width, height) = image.dimensions();
+    let mut analysis = FaceAnalysis {
+        path_hash,
+        faces: Vec::new(),
+        body: Vec::new(),
+    };
+    if detections.is_empty() {
+        return Ok(analysis);
+    }
+    let rgb = image.to_rgb8();
+
+    for FittedFace {
+        landmarks,
+        center,
+        angle,
+        size,
+    } in fit_faces(&rgb, detections, landmark_session, base_angle)?
+    {
         let [dx, dy] = rotate([0.0, SEGMENTER_OFFSET * size], angle);
         let segment_frame = FaceFrame {
             center: [center[0] + dx, center[1] + dy],
@@ -380,7 +443,7 @@ pub fn analyze_faces(
         };
         let [_, _, body] = run_segmenter(segmenter_session, &rgb, &body_frame)?;
         analysis.body.push((body_frame, body));
-        faces.push(DetectedFace {
+        analysis.faces.push(DetectedFace {
             landmarks,
             center,
             angle,

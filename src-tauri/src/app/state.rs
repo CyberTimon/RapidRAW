@@ -167,6 +167,15 @@ pub struct LoadedImage {
     pub is_raw: bool,
     pub as_shot: AsShot,
     pub has_gain_map: bool,
+    pub source_time: Option<f64>,
+    pub footage: bool,
+    pub lens_source: Option<String>,
+}
+
+impl LoadedImage {
+    pub fn lens_path(&self) -> &str {
+        self.lens_source.as_deref().unwrap_or(&self.path)
+    }
 }
 
 #[derive(Clone)]
@@ -226,6 +235,8 @@ pub struct GpuImageEntry {
     pub haze_view: TextureView,
     pub airlight_view: TextureView,
     pub is_raw: u32,
+    pub footage: bool,
+    pub needs: crate::render::gpu::processor::GuidedNeeds,
     pub width: u32,
     pub height: u32,
     pub transform_key: u64,
@@ -253,6 +264,7 @@ pub struct PreviewJob {
 pub enum PreviewTask {
     Editor(PreviewJob),
     Viewer,
+    InstallFrame(LoadedImage, usize, tokio::sync::oneshot::Sender<bool>),
 }
 
 pub struct AnalyticsJob {
@@ -343,7 +355,8 @@ pub struct AppState {
     pub indexing_task_handle: Mutex<Option<JoinHandle<()>>>,
     pub lut_cache: Mutex<LutCache>,
     pub swatch_lut_cache: Mutex<LutCache>,
-    pub initial_file_path: Mutex<Option<String>>,
+    pub pending_open_paths: Mutex<Vec<String>>,
+    pub open_generation: AtomicUsize,
     pub pending_edit_session: Mutex<Option<ExternalEditSession>>,
     pub thumbnail_cancellation_token: Arc<AtomicBool>,
     pub thumbnail_progress: Mutex<ThumbnailProgressTracker>,
@@ -355,6 +368,7 @@ pub struct AppState {
     pub uncropped_source_cache: Mutex<HashMap<u64, Arc<DynamicImage>>>,
     pub thumbnail_source_cache: Mutex<HashMap<String, Arc<ThumbnailSource>>>,
     pub load_image_generation: Arc<AtomicUsize>,
+    pub image_load_epoch: AtomicUsize,
     pub wgpu_presented_generation: AtomicUsize,
     pub full_warped_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
     pub full_warped_build_lock: Mutex<()>,

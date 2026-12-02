@@ -12,6 +12,7 @@ use crate::render::image_processing::downscale_f32_image;
 use crate::render::options::RenderOptions;
 use crate::render::source::{Frame, SourceTransform};
 use crate::render::uniforms::{AllAdjustments, get_all_adjustments_from_json};
+use crate::video::engine::look::{Cutout, cutout_of};
 use image::{DynamicImage, GenericImageView};
 use std::borrow::Cow;
 use std::collections::hash_map::DefaultHasher;
@@ -96,7 +97,7 @@ pub fn prepare_preview_source(
     let target_w = ((full_w_px as f64 * target_scale).round() as u32).max(1);
     let target_h = ((full_h_px as f64 * target_scale).round() as u32).max(1);
 
-    let geometry = get_geometry_params_from_json(&loaded_image.path, adjustments);
+    let geometry = get_geometry_params_from_json(loaded_image.lens_path(), adjustments);
     let warp = (!is_geometry_identity(&geometry)).then_some(geometry);
     let texture_scale =
         context.limits.max_texture_dimension_2d as f64 / full_w_px.max(full_h_px).max(1) as f64;
@@ -306,7 +307,7 @@ pub fn get_cached_full_warped_image_for_path(
     let warped_arc = Arc::new(build_ai_source_image(
         &loaded_image.image,
         loaded_image.is_raw,
-        &loaded_image.path,
+        loaded_image.lens_path(),
         js_adjustments,
     ));
     *state
@@ -319,6 +320,8 @@ pub fn get_cached_full_warped_image_for_path(
 
 pub struct EditorRender {
     adjustments: AllAdjustments,
+    size: (u32, u32),
+    mask_definitions: Vec<MaskDefinition>,
     masks: crate::masks::generation::GeneratedMasks,
     mask_cache_key: u64,
     lut: Option<Arc<crate::adjustments::lut_processing::Lut>>,
@@ -363,13 +366,15 @@ impl EditorRender {
                 loaded_image.as_shot,
                 render,
             ),
+            size: (width, height),
+            mask_definitions,
             mask_cache_key: masks.cache_key ^ image_generation as u64,
             masks,
             lut: adjustments["lutPath"]
                 .as_str()
                 .and_then(|p| crate::adjustments::lut_processing::get_or_load_lut(state, p).ok()),
             motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                &loaded_image.path,
+                loaded_image.lens_path(),
                 adjustments,
                 (width, height),
                 crop_offset,
@@ -392,5 +397,19 @@ impl EditorRender {
             hsl_probe,
             motion_blur: self.motion_blur.clone(),
         }
+    }
+
+    pub fn cutout(&self, context: &GpuContext, adjustments: &serde_json::Value) -> Option<Cutout> {
+        let containers = adjustments["masks"].as_array()?;
+        cutout_of(
+            context,
+            self.size,
+            self.mask_definitions
+                .iter()
+                .zip(containers)
+                .enumerate()
+                .map(|(index, (definition, json))| (definition, json, self.masks.bitmap_of(index))),
+            None,
+        )
     }
 }

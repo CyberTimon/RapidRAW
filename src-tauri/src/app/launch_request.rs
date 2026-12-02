@@ -1,9 +1,16 @@
+use crate::app::state::AppState;
+use crate::decode::formats::is_supported_media_file;
 use crate::export::settings::{ConflictAction, OriginalExportOptions, TiffBitDepth};
 use crate::render::color_space::OutputColorSpace;
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::cell::LazyCell;
+use std::collections::HashSet;
+use std::path::Path;
 use std::sync::atomic::{AtomicI32, Ordering};
-use tauri::Emitter;
+use std::time::Duration;
+use tauri::{Emitter, Manager};
+
+const OPEN_MERGE: Duration = Duration::from_millis(300);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,7 +40,7 @@ pub struct HeadlessExportSession {
 #[derive(Clone, Debug)]
 pub enum LaunchRequest {
     None,
-    OpenFile(String),
+    OpenFiles(Vec<String>),
     EditSession(ExternalEditSession),
     HeadlessExport(HeadlessExportSession),
     InvalidHeadless(String),
@@ -58,8 +65,15 @@ pub fn resolve_exit_code(requested: Option<i32>, recorded: i32) -> i32 {
 
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
+pub struct OpenedFiles {
+    pub paths: Vec<String>,
+    pub skipped: usize,
+}
+
+#[derive(Serialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct LaunchPayload {
-    pub open_with_file: Option<String>,
+    pub open_with_files: OpenedFiles,
     pub edit_session: Option<ExternalEditSession>,
 }
 
@@ -227,7 +241,7 @@ pub fn parse_launch_args(args: &[String]) -> LaunchRequest {
     let mut output: Option<String> = None;
     let mut format: Option<String> = None;
     let mut quality: Option<u8> = None;
-    let mut plain: Option<String> = None;
+    let mut plain: Vec<String> = Vec::new();
 
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
@@ -236,7 +250,7 @@ pub fn parse_launch_args(args: &[String]) -> LaunchRequest {
             "--output" => output = iter.next().cloned(),
             "--format" => format = iter.next().cloned(),
             "--quality" => quality = iter.next().and_then(|q| q.parse().ok()),
-            s if !s.starts_with('-') && plain.is_none() => plain = Some(s.to_string()),
+            s if !s.starts_with('-') => plain.push(s.to_string()),
             _ => {}
         }
     }
@@ -261,11 +275,9 @@ pub fn parse_launch_args(args: &[String]) -> LaunchRequest {
                 jpeg_quality: quality.unwrap_or(90),
             })
         }
-        (Some(source), None) => LaunchRequest::OpenFile(source),
-        _ => match plain {
-            Some(path) => LaunchRequest::OpenFile(path),
-            None => LaunchRequest::None,
-        },
+        (Some(source), None) => LaunchRequest::OpenFiles(vec![source]),
+        _ if plain.is_empty() => LaunchRequest::None,
+        _ => LaunchRequest::OpenFiles(plain),
     }
 }
 
@@ -281,20 +293,14 @@ pub fn resolve_gui_launch_paths(request: LaunchRequest, cwd: &Path) -> LaunchReq
             .into_owned()
     };
     match request {
-        LaunchRequest::OpenFile(path) => LaunchRequest::OpenFile(resolve(path)),
+        LaunchRequest::OpenFiles(paths) => {
+            LaunchRequest::OpenFiles(paths.into_iter().map(resolve).collect())
+        }
         LaunchRequest::EditSession(mut session) => {
             session.source = resolve(session.source);
             LaunchRequest::EditSession(session)
         }
         other => other,
-    }
-}
-
-fn handle_file_open(app_handle: &tauri::AppHandle, path: PathBuf) {
-    if let Some(path_str) = path.to_str()
-        && let Err(e) = app_handle.emit("open-with-file", path_str)
-    {
-        log::error!("Failed to emit open-with-file event: {}", e);
     }
 }
 
@@ -305,9 +311,7 @@ pub fn emit_launch_request(app_handle: &tauri::AppHandle, request: LaunchRequest
                 log::error!("Failed to emit external-edit-session event: {}", e);
             }
         }
-        LaunchRequest::OpenFile(path) => {
-            handle_file_open(app_handle, PathBuf::from(path));
-        }
+        LaunchRequest::OpenFiles(paths) => open_paths(app_handle, paths),
         LaunchRequest::HeadlessExport(_) => {
             cli_println!(
                 "Error: Headless export cannot be attached to an already running GUI instance."
@@ -317,5 +321,61 @@ pub fn emit_launch_request(app_handle: &tauri::AppHandle, request: LaunchRequest
             log::error!("Invalid headless export request: {}", error);
         }
         LaunchRequest::None => {}
+    }
+}
+
+pub fn open_paths(app_handle: &tauri::AppHandle, paths: Vec<String>) {
+    if paths.is_empty() {
+        return;
+    }
+    let state = app_handle.state::<AppState>();
+    let mut pending = state.pending_open_paths.lock().unwrap();
+    pending.extend(paths);
+    let generation = state.open_generation.fetch_add(1, Ordering::Relaxed) + 1;
+    let ready = state.window_setup_complete.load(Ordering::Relaxed);
+    drop(pending);
+    if ready {
+        let app_handle = app_handle.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(OPEN_MERGE).await;
+            let state = app_handle.state::<AppState>();
+            if state.open_generation.load(Ordering::Relaxed) != generation {
+                return;
+            }
+            let opened = take_opened(&state);
+            if opened.paths.is_empty() && opened.skipped == 0 {
+                return;
+            }
+            if let Some(window) = app_handle.get_webview_window("main") {
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+            if let Err(e) = app_handle.emit("open-with-files", &opened) {
+                log::error!("Failed to emit open-with-files event: {}", e);
+            }
+        });
+    }
+}
+
+pub fn take_opened(state: &AppState) -> OpenedFiles {
+    let requested = std::mem::take(&mut *state.pending_open_paths.lock().unwrap());
+    let videos_supported = LazyCell::new(|| crate::video::libav::get().is_some());
+    let mut seen = HashSet::new();
+    let unique: Vec<String> = requested
+        .into_iter()
+        .filter(|path| seen.insert(path.clone()))
+        .collect();
+    let total = unique.len();
+    let paths: Vec<String> = unique
+        .into_iter()
+        .filter(|path| {
+            Path::new(path).is_file() && is_supported_media_file(path, || *videos_supported)
+        })
+        .collect();
+    OpenedFiles {
+        skipped: total - paths.len(),
+        paths,
     }
 }

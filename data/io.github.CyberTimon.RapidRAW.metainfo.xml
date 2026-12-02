@@ -38,6 +38,31 @@
   <url type="homepage">https://github.com/CyberTimon/RapidRAW</url>
 
   <releases>
+    <release version="v1.7.2" date="2026-11-30">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.2</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>Video Editing: Make a project from your clips and photos, cut them on a timeline and grade every clip with the same adjustments, masks and presets as your photos. Add titles, music and automatic captions, and export for YouTube, Instagram or TikTok. On Linux, video editing needs a Wayland session with WGPU Direct Rendering turned on.</li>
+                <li>Long Exposure &amp; Burst Denoise: Two new merges turn a burst of up to 64 photos into a silky long exposure or one clean low-light shot.</li>
+                <li>Capture Sharpening: Brings back the fine detail every RAW file loses in the lens and sensor, and replaces Base Pre-Sharpening.</li>
+                <li>Rectangle &amp; Pen Masks and Pixelate: Two new mask types, and a Pixelate effect to hide faces or license plates.</li>
+                <li>Text Watermarks: Use text with any installed font as a watermark, and place it by dragging it on the photo.</li>
+                <li>Smarter Auto Cull: Adjustable sensitivity for similar and blurry photos, and a new check for closed eyes.</li>
+                <li>AI on the GPU: The built-in AI features now run on your graphics card through WebGPU, with an automatic fallback to the CPU.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Better RAW Support: RAW files are read with the official dnglab project, and the corrections stored in DNG files, like lens shading, are applied.</li>
+                <li>Cleaner HDR Merges: HDR deghosting uses optical flow to line up moving parts.</li>
+                <li>Redesigned Settings: Every setting is a row with a short description.</li>
+                <li>Immich Downloads: Downloads show their progress and can be cancelled.</li>
+                <li>Fixes: Fixed the black preview on graphics cards with little video memory, masks on the OpenGL backend, thumbnails of new virtual copies and panoramas, and import date folders that used UTC.</li>
+                <li>Stability &amp; Bug Fixes: General bug fixes and performance improvements.</li>
+            </ul>
+            <p>Capture Sharpening replaces Base Pre-Sharpening, so RAW photos look a little sharper after updating. Your edits and slider values are not changed.</p>
+        </description>
+    </release>
     <release version="v1.7.1" date="2026-11-22">
         <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.1</url>
         <description translate="no">

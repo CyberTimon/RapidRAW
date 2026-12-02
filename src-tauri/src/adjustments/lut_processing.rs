@@ -48,7 +48,7 @@ impl Lut {
         [self.data[i], self.data[i + 1], self.data[i + 2]]
     }
 
-    fn sample_tetrahedral(&self, rgb: [f32; 3]) -> [f32; 3] {
+    pub fn sample_tetrahedral(&self, rgb: [f32; 3]) -> [f32; 3] {
         let max = (self.size - 1) as f32;
         let mut base = [0usize; 3];
         let mut next = [0usize; 3];
@@ -187,6 +187,12 @@ impl LutCache {
             if let Some((evicted, _)) = self.entries.remove(&oldest) {
                 self.bytes -= evicted.byte_size();
             }
+        }
+    }
+
+    fn remove(&mut self, path: &str) {
+        if let Some((lut, _)) = self.entries.remove(path) {
+            self.bytes -= lut.byte_size();
         }
     }
 
@@ -832,6 +838,13 @@ pub fn remove_lut(app_handle: AppHandle, path: String) -> Result<Vec<LutEntry>, 
     } else {
         return Err("LUT file not found".to_string());
     }
+    let state = app_handle.state::<AppState>();
+    for cache in [&state.lut_cache, &state.swatch_lut_cache] {
+        cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&path);
+    }
 
     list_luts(app_handle)
 }
@@ -980,6 +993,7 @@ pub fn export_adjustments_as_lut(
     all_adjustments.global.structure = 0.0;
     all_adjustments.global.centré = 0.0;
     all_adjustments.global.glow_amount = 0.0;
+    all_adjustments.global.pixelate = 0.0;
     all_adjustments.global.halation_amount = 0.0;
     all_adjustments.global.flare_amount = 0.0;
     all_adjustments.global.luma_noise_reduction = 0.0;

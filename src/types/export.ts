@@ -34,6 +34,8 @@ export const FILENAME_VARIABLES: Array<string> = [
 
 const UNIQUE_FILENAME_VARIABLES: Array<string> = ['{original_filename}', '{original_filename_number}', '{sequence}'];
 
+export const DEFAULT_FILENAME_TEMPLATE = '{original_filename}_edited';
+
 export const isUniqueFilenameTemplate = (template: string): boolean =>
   UNIQUE_FILENAME_VARIABLES.some((variable) => template.includes(variable));
 
@@ -68,6 +70,8 @@ export const DEFAULT_HDR_HEADROOM = 2;
 
 export const DEFAULT_EXPORT_DPI = 96;
 export const MAX_EXPORT_DPI = 65535;
+
+export const LAST_USED_PRESET_ID = '__last_used__';
 
 export enum ConflictAction {
   CreateUnique = 'createUnique',
@@ -133,11 +137,27 @@ export enum WatermarkAnchor {
   BottomRight = 'bottomRight',
 }
 
-interface WatermarkSettings {
-  path: string;
+export enum WatermarkSourceKind {
+  Image = 'image',
+  Text = 'text',
+}
+
+export interface TextWatermark {
+  text: string;
+  font: string | null;
+  weight: number;
+  color: string;
+}
+
+export type WatermarkSource =
+  { kind: WatermarkSourceKind.Image; path: string } | ({ kind: WatermarkSourceKind.Text } & TextWatermark);
+
+export interface WatermarkSettings {
+  source: WatermarkSource;
   anchor: WatermarkAnchor;
   scale: number;
-  spacing: number;
+  offsetX: number;
+  offsetY: number;
   opacity: number;
 }
 
@@ -212,7 +232,14 @@ export interface ExportPreset {
   watermarkAnchor: string;
   watermarkScale: number;
   watermarkSpacing: number;
+  watermarkOffsetX?: number;
+  watermarkOffsetY?: number;
   watermarkOpacity: number;
+  watermarkSource?: WatermarkSourceKind;
+  watermarkText?: string;
+  watermarkFont?: string | null;
+  watermarkFontWeight?: number;
+  watermarkColor?: string;
   lastExportPath?: string;
   destinationType?: string;
   subfolder?: string;

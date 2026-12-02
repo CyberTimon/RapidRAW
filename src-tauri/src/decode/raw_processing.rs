@@ -1,21 +1,21 @@
+use crate::adjustments::capture_sharpening::Capture;
 use crate::decode::as_shot::AsShot;
-use crate::decode::demosaic::{Mosaic, white_level};
+use crate::decode::demosaic::{Mosaic, black_levels, mosaic_domain};
 use crate::decode::develop::{self, Camera, Finish};
 use crate::decode::hot_pixels::repair_hot_pixels;
 use crate::decode::white_balance::WhiteBalance;
 use crate::render::color_space::{GamutCompression, fit_gamut, gamut_limits, srgb_to_working};
 use crate::render::geometry::apply_orientation;
+use crate::render::image_processing::smoothstep;
 use anyhow::{Result, anyhow};
 use glam::Vec3;
 use image::{DynamicImage, ImageBuffer, Rgb};
 use rawler::{
     decoders::{Decoder, Orientation, RawDecodeParams},
+    dng::opcodes::OpcodeStage,
     imgop::{
-        Dim2, Point, Rect,
-        develop::{DemosaicAlgorithm, Intermediate, ProcessingStep, RawDevelop},
-        xyz::{FlatColorMatrix, Illuminant},
+        Dim2, Point, Rect, matrix::FlatMatrix, raw::apply_linearization_table, xyz::Illuminant,
     },
-    pixarray::Color2D,
     rawimage::{RawImage, RawImageData, RawPhotometricInterpretation},
     rawsource::RawSource,
 };
@@ -33,7 +33,7 @@ fn metadata_orientation(decoder: &dyn Decoder, source: &RawSource) -> Result<Ori
     Ok(metadata
         .exif
         .orientation
-        .map(Orientation::from_u16)
+        .and_then(Orientation::from_u16)
         .unwrap_or(Orientation::Normal))
 }
 
@@ -94,32 +94,10 @@ pub fn extract_embedded_preview(file_bytes: &[u8]) -> Option<DynamicImage> {
     })
 }
 
-fn is_linear_raw_format(raw_image: &RawImage) -> bool {
-    matches!(
-        raw_image.photometric,
-        RawPhotometricInterpretation::LinearRaw
-    )
-}
-
-#[inline]
-fn srgb_to_linear(value: f32) -> f32 {
-    if value <= 0.04045 {
-        value / 12.92
-    } else {
-        ((value + 0.055) / 1.055).powf(3.0)
-    }
-}
-
 #[inline]
 fn smootherstep(edge0: f32, edge1: f32, x: f32) -> f32 {
     let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
     t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
-}
-
-#[inline]
-fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
-    let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 #[inline]
@@ -172,11 +150,13 @@ fn recover_clipped_pixel(r: f32, g: f32, b: f32) -> (f32, f32, f32) {
     (cur_r, cur_g, cur_b)
 }
 
-fn primary_color_matrix(raw_image: &RawImage) -> Option<&FlatColorMatrix> {
-    let matrices = &raw_image.color_matrix;
-    matrices
-        .get(&Illuminant::D65)
-        .or_else(|| matrices.values().next())
+fn primary_color_matrix(raw_image: &RawImage) -> Option<&FlatMatrix> {
+    raw_image.best_color_matrix().map(|(_, matrix)| matrix)
+}
+
+fn illuminant_color_matrix(raw_image: &RawImage, illuminant: Illuminant) -> Option<&FlatMatrix> {
+    let profile = raw_image.as_shot_camera_profile()?;
+    profile.color_matrix[profile.slot_of(illuminant)?].as_ref()
 }
 
 struct CameraToWorking {
@@ -211,7 +191,7 @@ impl CameraToWorking {
     }
 
     #[inline]
-    fn pixel<const N: usize>(&self, camera: &[f32; N]) -> [f32; 3] {
+    fn pixel(&self, camera: &[f32]) -> [f32; 3] {
         let rgb = self
             .matrix
             .map(|row| row.iter().zip(camera).map(|(m, c)| m * c).sum::<f32>());
@@ -226,39 +206,16 @@ impl CameraToWorking {
             clamp_limit,
         }
     }
-
-    fn convert_pixels<const N: usize>(&self, pixels: &Color2D<f32, N>) -> Color2D<f32, 3> {
-        Color2D::new_with(
-            pixels.data.par_iter().map(|p| self.pixel(p)).collect(),
-            pixels.width,
-            pixels.height,
-        )
-    }
-
-    fn apply(&self, intermediate: Intermediate) -> Intermediate {
-        match intermediate {
-            Intermediate::ThreeColor(pixels) => {
-                Intermediate::ThreeColor(self.convert_pixels(&pixels))
-            }
-            Intermediate::FourColor(pixels) => {
-                Intermediate::ThreeColor(self.convert_pixels(&pixels))
-            }
-            monochrome => monochrome,
-        }
-    }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub fn develop_raw_image(
     file_bytes: &[u8],
     fast_demosaic: bool,
     _highlight_compression: f32,
-    linear_mode: String,
     denoise: f32,
-    sharpen: f32,
     remove_hot_pixels: bool,
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
-) -> Result<DynamicImage> {
+) -> Result<(DynamicImage, Capture)> {
     let check_cancel = || -> Result<()> {
         if let Some((tracker, generation)) = &cancel_token
             && tracker.load(Ordering::SeqCst) != *generation
@@ -275,6 +232,9 @@ pub fn develop_raw_image(
 
     check_cancel()?;
     let mut raw_image: RawImage = decoder.raw_image(&source, &RawDecodeParams::default(), false)?;
+    let is_floating_point = matches!(raw_image.data, RawImageData::Float(_));
+    apply_opcodes(&mut raw_image, OpcodeStage::List1);
+    linearize_samples(&mut raw_image);
     if remove_hot_pixels {
         check_cancel()?;
         repair_hot_pixels(&mut raw_image);
@@ -282,64 +242,54 @@ pub fn develop_raw_image(
 
     let orientation = metadata_orientation(decoder.as_ref(), &source)?;
 
-    let is_linear_format = is_linear_raw_format(&raw_image);
-    let is_floating_point = matches!(raw_image.data, RawImageData::Float(_));
-
-    let (apply_ungamma, apply_calibration) = match linear_mode.as_str() {
-        "gamma" => (true, true),
-        "skip_calib" => (false, false),
-        "gamma_skip_calib" => (true, false),
-        _ => (false, true),
-    };
-
-    let original_white_level = white_level(&raw_image);
-    let original_black_level = raw_image
-        .blacklevel
-        .levels
-        .first()
-        .map(|r| r.as_f32())
-        .unwrap_or(0.0);
-
     raw_image.wb_coeffs = crate::decode::multi_exposure::neutralize_wb_if_multiexposure(
         raw_image.wb_coeffs,
         file_bytes,
     );
 
-    let camera_to_working = (apply_calibration || !is_linear_format)
-        .then(|| CameraToWorking::new(&raw_image))
-        .flatten();
-    let cfa_balance = (!is_linear_format && camera_to_working.is_some())
+    let camera_to_working = CameraToWorking::new(&raw_image);
+    let cfa_balance = camera_to_working
+        .is_some()
         .then(|| cfa_white_balance(&raw_image))
         .flatten();
-    let (clamp_limit, denoise, sharpen) = if fast_demosaic {
-        (1.0, 0.0, 0.0)
+    let (clamp_limit, denoise) = if fast_demosaic {
+        (1.0, 0.0)
     } else {
-        (HIGHLIGHT_HEADROOM, denoise, sharpen)
+        (HIGHLIGHT_HEADROOM, denoise)
     };
     let finish = |camera: Option<Camera>| Finish {
         camera,
         orientation,
         denoise,
-        sharpen,
     };
 
+    if cfa_balance.is_some() {
+        check_cancel()?;
+        scale_mosaic(&mut raw_image)?;
+    }
     if let (Some(wb), Some(camera_to_working)) = (cfa_balance, &camera_to_working)
         && let Some(mosaic) = Mosaic::new(&raw_image, wb)
     {
         check_cancel()?;
-        let finish = finish(Some(camera_to_working.camera(wb, clamp_limit)));
-        let crop = |dim| {
-            default_crop(
+        let camera = camera_to_working.camera(wb, clamp_limit);
+        let capture = Capture {
+            radius: if fast_demosaic {
+                None
+            } else {
+                mosaic.blur_radius()
+            },
+            camera: Some(camera.matrix),
+        };
+        let finish = finish(Some(camera));
+        let image = if fast_demosaic {
+            let (data, dim) = mosaic.bin();
+            check_cancel()?;
+            let crop = default_crop(
                 raw_image.crop_area,
                 raw_image.active_area,
                 raw_image.dim(),
                 dim,
-            )
-        };
-        let image = if fast_demosaic {
-            let (data, dim) = mosaic.bin();
-            check_cancel()?;
-            let crop = crop(dim);
+            );
             develop::finish_rgb(
                 &crop_rows(&data, dim.w, crop),
                 crop.d.w as u32,
@@ -347,150 +297,144 @@ pub fn develop_raw_image(
                 &finish,
             )
         } else {
-            let domain = mosaic.domain();
-            let crop = crop(domain.d);
-            let crop = Rect::new(
-                Point::new(domain.p.x + crop.p.x, domain.p.y + crop.p.y),
-                crop.d,
-            );
-            mosaic.develop(crop, &finish, check_cancel)?
+            mosaic.develop(
+                mosaic_crop(&raw_image, mosaic.domain()),
+                &finish,
+                check_cancel,
+            )?
         };
-        return Ok(DynamicImage::ImageRgb32F(image));
-    }
-
-    for level in raw_image.whitelevel.0.iter_mut() {
-        *level = u32::MAX;
-    }
-
-    let mut developer = RawDevelop::default();
-    developer
-        .steps
-        .retain(|&step| step != ProcessingStep::SRgb && step != ProcessingStep::Calibrate);
-
-    if is_linear_format {
-        developer
-            .steps
-            .retain(|&step| step != ProcessingStep::Demosaic);
-    } else if fast_demosaic {
-        developer.demosaic_algorithm = DemosaicAlgorithm::Speed;
-    }
-
-    if cfa_balance.is_some() {
-        developer
-            .steps
-            .retain(|&step| step != ProcessingStep::CropDefault);
+        return Ok((DynamicImage::ImageRgb32F(image), capture));
     }
 
     check_cancel()?;
-    let mut developed_intermediate = developer.develop_intermediate(&raw_image)?;
-
-    let (crop_area, active_area, raw_dim) =
-        (raw_image.crop_area, raw_image.active_area, raw_image.dim());
-    drop(raw_image);
-
-    if cfa_balance.is_none()
-        && let Some(camera_to_working) = &camera_to_working
-    {
-        check_cancel()?;
-        developed_intermediate = camera_to_working.apply(developed_intermediate);
+    if matches!(raw_image.photometric, RawPhotometricInterpretation::Cfa(_)) {
+        raw_image = raw_image.linearize()?;
+    } else {
+        scale_linear(&mut raw_image)?;
     }
+    check_cancel()?;
 
-    let denominator = (original_white_level - original_black_level).max(1.0);
-    let rescale_factor = (u32::MAX as f32 - original_black_level) / denominator;
-
-    let (width, height) = {
-        let dim = developed_intermediate.dim();
-        (dim.w as u32, dim.h as u32)
+    let RawImageData::Float(data) = &raw_image.data else {
+        return Err(anyhow!("Raw image data was not scaled"));
     };
+    let (width, channels) = (raw_image.width, raw_image.cpp);
+    let crop = linear_crop(&raw_image);
 
-    check_cancel()?;
+    if let (Some(wb), Some(camera_to_working), 3) = (cfa_balance, &camera_to_working, channels) {
+        let camera = camera_to_working.camera(wb, clamp_limit);
+        let data = map_crop(data, width, channels, crop, |p| {
+            std::array::from_fn(|c| p[c].max(0.0) * wb[c])
+        });
+        check_cancel()?;
+        let capture = Capture {
+            radius: None,
+            camera: Some(camera.matrix),
+        };
+        let image = develop::finish_rgb(
+            &data,
+            crop.d.w as u32,
+            crop.d.h as u32,
+            &finish(Some(camera)),
+        );
+        return Ok((DynamicImage::ImageRgb32F(image), capture));
+    }
 
-    match &mut developed_intermediate {
-        Intermediate::Monochrome(pixels) => {
-            pixels.data.par_iter_mut().for_each(|p| {
-                let mut linear_val = *p * rescale_factor;
-                if is_linear_format && apply_ungamma {
-                    linear_val = srgb_to_linear(linear_val.max(0.0));
-                }
-                *p = linear_val.clamp(0.0, clamp_limit);
-            });
-        }
-        Intermediate::ThreeColor(pixels) if cfa_balance.is_some() => {
-            let wb = cfa_balance.unwrap();
-            let camera = camera_to_working.as_ref().unwrap().camera(wb, clamp_limit);
-            let crop = default_crop(crop_area, active_area, raw_dim, pixels.dim());
-            let mut data = crop_rows(&pixels.data, pixels.width, crop).into_owned();
-            data.par_iter_mut().for_each(|p| {
-                for c in 0..3 {
-                    p[c] = (p[c] * rescale_factor).max(0.0) * wb[c];
-                }
-            });
-            check_cancel()?;
-
-            let image = develop::finish_rgb(
-                &data,
-                crop.d.w as u32,
-                crop.d.h as u32,
-                &finish(Some(camera)),
-            );
-            return Ok(DynamicImage::ImageRgb32F(image));
-        }
-        Intermediate::ThreeColor(pixels) => {
+    let data = match (channels, &camera_to_working) {
+        (1, _) => map_crop(data, width, channels, crop, |p| {
+            [p[0].clamp(0.0, clamp_limit); 3]
+        }),
+        (3, _) | (4, Some(_)) => {
             let uncalibrated_to_working = camera_to_working.is_none().then(srgb_to_working);
-            pixels.data.par_iter_mut().for_each(|p| {
-                let mut r = (p[0] * rescale_factor).max(0.0);
-                let mut g = (p[1] * rescale_factor).max(0.0);
-                let mut b = (p[2] * rescale_factor).max(0.0);
-
-                if is_linear_format && apply_ungamma {
-                    r = srgb_to_linear(r.max(0.0));
-                    g = srgb_to_linear(g.max(0.0));
-                    b = srgb_to_linear(b.max(0.0));
-                }
-
-                let (rec_r, rec_g, rec_b) = if is_floating_point {
+            map_crop(data, width, channels, crop, |p| {
+                let camera = camera_to_working
+                    .as_ref()
+                    .map_or([p[0], p[1], p[2]], |camera_to_working| {
+                        camera_to_working.pixel(p)
+                    });
+                let [r, g, b] = camera.map(|c| c.max(0.0));
+                let (r, g, b) = if is_floating_point {
                     (r, g, b)
                 } else {
                     recover_clipped_pixel(r, g, b)
                 };
-                let recovered = Vec3::new(rec_r, rec_g, rec_b);
+                let recovered = Vec3::new(r, g, b);
                 let rgb = uncalibrated_to_working.map_or(recovered, |matrix| matrix * recovered);
-
-                *p = rgb.clamp(Vec3::ZERO, Vec3::splat(clamp_limit)).to_array();
-            });
+                rgb.clamp(Vec3::ZERO, Vec3::splat(clamp_limit)).to_array()
+            })
         }
-        Intermediate::FourColor(pixels) => {
-            pixels.data.par_iter_mut().for_each(|p| {
-                p.iter_mut().for_each(|c| {
-                    let mut linear_val = *c * rescale_factor;
-                    if is_linear_format && apply_ungamma {
-                        linear_val = srgb_to_linear(linear_val.max(0.0));
-                    }
-                    *c = linear_val.clamp(0.0, clamp_limit);
-                });
-            });
-        }
-    }
-
+        _ => return Err(anyhow!("Unsupported raw image with {} channels", channels)),
+    };
+    drop(raw_image);
     check_cancel()?;
 
-    let dynamic_image = match developed_intermediate {
-        Intermediate::ThreeColor(pixels) => {
-            DynamicImage::ImageRgb32F(rgb_pixels_to_rgb(pixels.data, width, height)?)
-        }
-        Intermediate::Monochrome(pixels) => {
-            DynamicImage::ImageRgb32F(mono_pixels_to_rgb(&pixels.data, width, height)?)
-        }
-        _ => {
-            return Err(anyhow!("Unsupported intermediate format for conversion"));
-        }
-    };
-
-    Ok(develop::enhance(
-        apply_orientation(dynamic_image, orientation),
-        denoise,
-        sharpen,
+    let image = rgb_pixels_to_rgb(data, crop.d.w as u32, crop.d.h as u32)?;
+    Ok((
+        develop::enhance(
+            apply_orientation(DynamicImage::ImageRgb32F(image), orientation),
+            denoise,
+        ),
+        Capture::default(),
     ))
+}
+
+fn apply_opcodes(raw_image: &mut RawImage, stage: OpcodeStage) {
+    if let Err(e) = raw_image.apply_opcode_list(stage) {
+        log::warn!("DNG {} was not applied: {}", stage, e);
+    }
+}
+
+fn linearize_samples(raw_image: &mut RawImage) {
+    let row = raw_image.width * raw_image.cpp;
+    if let Some(table) = raw_image.linearization_table.take()
+        && let RawImageData::Integer(samples) = &mut raw_image.data
+    {
+        apply_linearization_table(samples, row, &table);
+    }
+}
+
+fn scale_linear(raw_image: &mut RawImage) -> Result<()> {
+    raw_image.apply_scaling()?;
+    apply_opcodes(raw_image, OpcodeStage::List2);
+    Ok(())
+}
+
+fn scale_mosaic(raw_image: &mut RawImage) -> Result<()> {
+    let stored = matches!(raw_image.data, RawImageData::Integer(_))
+        && black_levels(raw_image).is_some()
+        && raw_image.dng_opcodes_2.is_none();
+    if stored {
+        return Ok(());
+    }
+    scale_linear(raw_image)
+}
+
+fn linear_crop(raw_image: &RawImage) -> Rect {
+    let full = Rect::new(Point::zero(), raw_image.dim());
+    raw_image
+        .crop_area
+        .or(raw_image.active_area)
+        .filter(|crop| !crop.is_empty())
+        .and_then(|crop| crop.intersect(&full))
+        .unwrap_or(full)
+}
+
+fn map_crop(
+    data: &[f32],
+    width: usize,
+    channels: usize,
+    crop: Rect,
+    map: impl Fn(&[f32]) -> [f32; 3] + Sync,
+) -> Vec<[f32; 3]> {
+    let mut out = vec![[0.0; 3]; crop.d.w * crop.d.h];
+    out.par_chunks_exact_mut(crop.d.w)
+        .enumerate()
+        .for_each(|(y, row)| {
+            let start = ((crop.p.y + y) * width + crop.p.x) * channels;
+            for (pixel, samples) in row.iter_mut().zip(data[start..].chunks_exact(channels)) {
+                *pixel = map(samples);
+            }
+        });
+    out
 }
 
 fn crop_rows(data: &[[f32; 3]], stride: usize, crop: Rect) -> Cow<'_, [[f32; 3]]> {
@@ -505,6 +449,39 @@ fn crop_rows(data: &[[f32; 3]], stride: usize, crop: Rect) -> Cow<'_, [[f32; 3]]
     )
 }
 
+fn mosaic_crop(raw_image: &RawImage, domain: Rect) -> Rect {
+    let crop = default_crop(
+        raw_image.crop_area,
+        raw_image.active_area,
+        raw_image.dim(),
+        domain.d,
+    );
+    Rect::new(
+        Point::new(domain.p.x + crop.p.x, domain.p.y + crop.p.y),
+        crop.d,
+    )
+}
+
+pub fn developed_dimensions(file_bytes: &[u8]) -> Option<(u32, u32)> {
+    let source = RawSource::new_from_slice(file_bytes);
+    let decoder = rawler::get_decoder(&source).ok()?;
+    let raw_image = decoder
+        .raw_image(&source, &RawDecodeParams::default(), true)
+        .ok()?;
+    let crop = match raw_image.photometric {
+        RawPhotometricInterpretation::Cfa(_) => mosaic_crop(&raw_image, mosaic_domain(&raw_image)?),
+        _ => linear_crop(&raw_image),
+    };
+    let (width, height) = (crop.d.w as u32, crop.d.h as u32);
+    Some(
+        if develop::swaps_axes(metadata_orientation(decoder.as_ref(), &source).ok()?) {
+            (height, width)
+        } else {
+            (width, height)
+        },
+    )
+}
+
 fn default_crop(
     crop_area: Option<Rect>,
     active_area: Option<Rect>,
@@ -516,7 +493,10 @@ fn default_crop(
         return full;
     };
     if let Some(active_area) = active_area {
-        crop = crop.intersection(&active_area).adapt(&active_area);
+        let Some(inside) = crop.intersect(&active_area) else {
+            return full;
+        };
+        crop = inside.adapt(&active_area);
     }
     let original_width = active_area.map(|area| area.d.w).unwrap_or(raw_dim.w);
     if original_width > 0 {
@@ -587,13 +567,13 @@ fn camera_neutral(raw_image: &RawImage) -> [f32; 4] {
     }
 }
 
-fn as_shot_color(raw_image: &RawImage) -> Option<(WhiteBalance, FlatColorMatrix)> {
+fn as_shot_color(raw_image: &RawImage) -> Option<(WhiteBalance, FlatMatrix)> {
     let neutral = camera_neutral(raw_image);
 
-    let matrices = &raw_image.color_matrix;
-    if let (Some(matrix_a), Some(matrix_d65)) =
-        (matrices.get(&Illuminant::A), matrices.get(&Illuminant::D65))
-    {
+    if let (Some(matrix_a), Some(matrix_d65)) = (
+        illuminant_color_matrix(raw_image, Illuminant::A),
+        illuminant_color_matrix(raw_image, Illuminant::D65),
+    ) {
         return WhiteBalance::from_dual_illuminant_camera_neutral(matrix_a, matrix_d65, &neutral);
     }
 
@@ -608,19 +588,6 @@ fn rgb_pixels_to_rgb(
     height: u32,
 ) -> Result<ImageBuffer<Rgb<f32>, Vec<f32>>> {
     ImageBuffer::from_raw(width, height, data.into_flattened())
-        .ok_or_else(|| anyhow!("Developed image size does not match its dimensions"))
-}
-
-fn mono_pixels_to_rgb(
-    data: &[f32],
-    width: u32,
-    height: u32,
-) -> Result<ImageBuffer<Rgb<f32>, Vec<f32>>> {
-    let mut rgb = vec![0.0f32; data.len() * 3];
-    rgb.par_chunks_exact_mut(3)
-        .zip(data.par_iter())
-        .for_each(|(dst, &p)| dst.fill(p));
-    ImageBuffer::from_raw(width, height, rgb)
         .ok_or_else(|| anyhow!("Developed image size does not match its dimensions"))
 }
 
