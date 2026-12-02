@@ -4,6 +4,9 @@ import { useEditorStore } from '../../../store/useEditorStore';
 import { useUIStore } from '../../../store/useUIStore';
 import { useHistoryList, useVideoKind } from '../../../store/videoIntegration';
 
+// History stores display labels. Keep grouped edits and named actions together.
+const valueSuffix = /^((?!(?:Added|Deleted|Renamed) Mask:)[^,]+?) ([+-]?\d+(?:\.\d+)?|On|Off|\d+:\d+|\d+ × \d+)$/;
+
 export default function HistoryPanel() {
   const { t } = useTranslation();
   const isEditor = useUIStore((state) => state.activeView === 'editor');
@@ -20,16 +23,19 @@ export default function HistoryPanel() {
       ) : (
         <ol className="custom-scrollbar min-h-0 space-y-1 overflow-y-auto" reversed>
           {labels
-            .map((label, step) => ({ label, step }))
+            .map((label, step) => {
+              const [, name = label, value] = valueSuffix.exec(label) ?? [];
+              return { name, step, value };
+            })
             .reverse()
-            .map(({ label, step }) => (
+            .map(({ name, step, value }) => (
               <li key={step}>
                 <button
                   type="button"
                   aria-current={step === index ? 'step' : undefined}
                   onClick={() => goTo(step)}
                   className={clsx(
-                    'w-full break-words rounded-md border-s-2 px-2.5 py-2 text-start text-sm transition-colors',
+                    'flex w-full items-baseline justify-between gap-3 rounded-md border-s-2 px-2.5 py-2 text-start text-sm transition-colors',
                     'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
                     step === index
                       ? 'border-accent bg-card-active font-medium text-text-primary'
@@ -37,7 +43,8 @@ export default function HistoryPanel() {
                     step > index && 'opacity-70 hover:opacity-100',
                   )}
                 >
-                  {label || t('editor.toolbar.historyInitial')}
+                  <span className="min-w-0 break-words">{name || t('editor.toolbar.historyInitial')}</span>
+                  {value && <span className="shrink-0 tabular-nums">{value}</span>}
                 </button>
               </li>
             ))}
