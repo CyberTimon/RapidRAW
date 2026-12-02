@@ -580,7 +580,7 @@ const EditorToolbar = memo(
                   detail={i > 0 ? i : undefined}
                   isDimmed={i > history.index}
                   isSelected={i === history.index}
-                  label={label || 'Initial State'}
+                  label={label || t('editor.toolbar.historyInitial')}
                   onClick={() => history.goTo(i)}
                   onKeyDown={handleButtonKeyDown}
                   tooltip={label}

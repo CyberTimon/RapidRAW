@@ -261,6 +261,12 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
     section: 'panels',
   },
   {
+    action: 'toggle_history_panel',
+    description: 'settings.keybinds.actions.toggle_history_panel',
+    defaultCombo: ['KeyH'],
+    section: 'panels',
+  },
+  {
     action: 'toggle_metadata',
     description: 'settings.keybinds.actions.toggle_metadata',
     defaultCombo: ['KeyI'],
