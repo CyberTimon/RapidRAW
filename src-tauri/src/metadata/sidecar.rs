@@ -2,7 +2,7 @@ use crate::adjustments::lens_correction::{has_lens_selection, same_lens_selectio
 use crate::decode::as_shot::AsShot;
 use crate::decode::formats::is_video_file;
 use crate::library::{file_ops, sidecars};
-use crate::metadata::exif_cache::save_exif_to_rrcache;
+use crate::metadata::exif_cache::{get_file_stamp, save_exif_to_rrcache};
 use crate::metadata::exif_processing::{
     read_exif_data_from_bytes, read_rrexif_sidecar, truncate_large_exif,
 };
@@ -61,6 +61,8 @@ pub struct ImageMetadata {
     pub tags: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exif: Option<std::collections::HashMap<String, String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exif_stamp: Option<(u128, u64)>,
 }
 
 impl Default for ImageMetadata {
@@ -72,6 +74,7 @@ impl Default for ImageMetadata {
             adjustments: Value::Null,
             tags: None,
             exif: None,
+            exif_stamp: None,
         }
     }
 }
@@ -311,6 +314,7 @@ pub fn fill_missing_exif(meta: &mut ImageMetadata, source_path: &Path) {
         (!extracted.is_empty()).then_some(extracted)
     });
 
+    meta.exif_stamp = exif.as_ref().and_then(|_| get_file_stamp(source_path));
     meta.exif = exif;
 }
 
@@ -460,6 +464,7 @@ pub fn read_exif_data(path: &str, file_bytes: &[u8]) -> HashMap<String, String> 
     if !exif_map.is_empty()
         && let Ok(false) = update_primary_metadata(source_path, false, |metadata| {
             metadata.exif = Some(exif_map.clone());
+            metadata.exif_stamp = get_file_stamp(source_path);
         })
     {
         save_exif_to_rrcache(source_path, exif_map.clone());
@@ -479,7 +484,10 @@ pub fn persist_exif_if_missing(source_path: &Path, source_path_str: &str, file_b
     }
 
     if let Ok(false) = update_primary_metadata(source_path, false, |metadata| {
-        metadata.exif.get_or_insert_with(|| exif_map.clone());
+        if metadata.exif.is_none() {
+            metadata.exif = Some(exif_map.clone());
+            metadata.exif_stamp = get_file_stamp(source_path);
+        }
     }) {
         save_exif_to_rrcache(source_path, exif_map);
     }

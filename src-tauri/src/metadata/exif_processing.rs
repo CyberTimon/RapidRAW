@@ -3,9 +3,9 @@ use std::fs;
 use std::io::Cursor;
 use std::path::Path;
 
-use crate::decode::formats::is_raw_file;
+use crate::decode::formats::{is_raw_file, is_video_file};
 use crate::library::file_ops;
-use crate::metadata::exif_cache::{get_exif_from_rrcache, save_exif_to_rrcache};
+use crate::metadata::exif_cache::{get_exif_from_rrcache, get_file_stamp, save_exif_to_rrcache};
 use crate::metadata::sidecar::{
     get_primary_sidecar_path, load_primary_metadata, update_primary_metadata,
 };
@@ -809,7 +809,12 @@ pub fn read_rrexif_sidecar(image_path: &Path) -> Option<HashMap<String, String>>
     if primary.exists() {
         let metadata = load_primary_metadata(image_path);
         if let Some(exif) = metadata.exif {
-            return Some(exif);
+            return Some(match metadata.exif_stamp {
+                Some(stamp) if get_file_stamp(image_path).is_some_and(|s| s != stamp) => {
+                    refresh_exif_snapshot(image_path, exif)
+                }
+                _ => exif,
+            });
         }
     }
 
@@ -828,6 +833,38 @@ pub fn read_rrexif_sidecar(image_path: &Path) -> Option<HashMap<String, String>>
     }
 
     None
+}
+
+const USER_EXIF_KEYS: [&str; 4] = ["ImageDescription", "Artist", "Copyright", "UserComment"];
+
+fn refresh_exif_snapshot(
+    image_path: &Path,
+    snapshot: HashMap<String, String>,
+) -> HashMap<String, String> {
+    if is_video_file(image_path) || file_ops::is_cloud_placeholder(image_path) {
+        return snapshot;
+    }
+    let stamp = get_file_stamp(image_path);
+    let Ok(mmap) = file_ops::read_file_mapped(image_path) else {
+        return snapshot;
+    };
+    let mut exif = read_exif_data_from_bytes(&image_path.to_string_lossy(), &mmap);
+    if exif.is_empty() {
+        return snapshot;
+    }
+
+    for key in USER_EXIF_KEYS {
+        match snapshot.get(key) {
+            Some(value) => exif.insert(key.to_string(), value.clone()),
+            None => exif.remove(key),
+        };
+    }
+
+    let _ = update_primary_metadata(image_path, false, |metadata| {
+        metadata.exif = Some(exif.clone());
+        metadata.exif_stamp = stamp;
+    });
+    exif
 }
 
 pub fn read_exif_data_from_bytes(path: &str, file_bytes: &[u8]) -> HashMap<String, String> {
@@ -876,6 +913,7 @@ pub fn write_rrexif_sidecar(source_path_str: &str, target_image_path: &Path) -> 
 
     update_primary_metadata(target_image_path, true, |metadata| {
         metadata.exif = Some(exif_data);
+        metadata.exif_stamp = None;
     })
     .map(|_| ())
     .map_err(|e| format!("Failed to write sidecar: {}", e))
