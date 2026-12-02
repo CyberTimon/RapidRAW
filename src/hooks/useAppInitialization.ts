@@ -113,6 +113,7 @@ export const useAppInitialization = ({
     expandedFolders,
     activeAlbumId,
     expandedAlbumGroups,
+    libraryActivePath,
     setSortCriteria,
     setFilterCriteria,
     setLibrary,
@@ -124,17 +125,20 @@ export const useAppInitialization = ({
       expandedFolders: state.expandedFolders,
       activeAlbumId: state.activeAlbumId,
       expandedAlbumGroups: state.expandedAlbumGroups,
+      libraryActivePath: state.libraryActivePath,
       setSortCriteria: state.setSortCriteria,
       setFilterCriteria: state.setFilterCriteria,
       setLibrary: state.setLibrary,
     })),
   );
 
-  const { setEditor } = useEditorStore(
+  const { setEditor, editorImagePath } = useEditorStore(
     useShallow((state) => ({
       setEditor: state.setEditor,
+      editorImagePath: state.selectedImage?.path ?? null,
     })),
   );
+  const isEditorView = useUIStore((state) => state.activeView === 'editor');
 
   const isAndroid = osPlatform === 'android';
   const defaultThumbnailSize = isAndroid ? ThumbnailSize.Small : ThumbnailSize.Medium;
@@ -413,6 +417,7 @@ export const useAppInitialization = ({
       handleSettingsChange({
         ...appSettings,
         lastFolderState: {
+          ...prevFolderState,
           currentFolderPath,
           expandedFolders: currentExpanded,
           activeAlbumId,
@@ -421,6 +426,29 @@ export const useAppInitialization = ({
       });
     }
   }, [currentFolderPath, expandedFolders, activeAlbumId, expandedAlbumGroups, appSettings, handleSettingsChange]);
+
+  // The last image worked on, and whether it was open in the editor, so Continue Session can go
+  // back to it. Moving through images with the arrow keys changes it quickly, so it is only saved
+  // once it settles. Going back to the start screen clears the selection, which is not saved.
+  const sessionEditorPath = isEditorView ? editorImagePath : null;
+  const sessionImagePath = sessionEditorPath || libraryActivePath;
+  const sessionInEditor = !!sessionEditorPath;
+  useEffect(() => {
+    if (isInitialMount.current || !appSettings || !sessionImagePath) return;
+    const saved = appSettings.lastFolderState;
+    if (saved?.activeImagePath === sessionImagePath && !!saved?.inEditor === sessionInEditor) return;
+
+    const timeoutId = setTimeout(() => {
+      const latest = useSettingsStore.getState().appSettings;
+      if (!latest) return;
+      handleSettingsChange({
+        ...latest,
+        lastFolderState: { ...latest.lastFolderState, activeImagePath: sessionImagePath, inEditor: sessionInEditor },
+      });
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
+  }, [sessionImagePath, sessionInEditor, appSettings, handleSettingsChange]);
 
   useEffect(() => {
     if (!appSettings) return;
