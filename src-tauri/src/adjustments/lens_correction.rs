@@ -905,4 +905,3 @@ pub fn get_lens_correction_info(path: String, selection: Value) -> Option<LensCo
     let reference = crate::video::timelapse::frame_path(&parse_virtual_path(&path).0, None);
     resolve(reference.as_deref().unwrap_or(&path), &selection).map(|r| r.info.clone())
 }
-
