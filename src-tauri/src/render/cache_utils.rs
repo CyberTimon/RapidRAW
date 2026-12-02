@@ -52,33 +52,18 @@ fn hash_ai_patches(adjustments: &serde_json::Value, hasher: &mut DefaultHasher) 
             is_visible.hash(hasher);
 
             let mask_from_sub_masks = if let Some(patch_data) = patch.get("patchData") {
-                let color = patch_data
+                patch_data.to_string().hash(hasher);
+                let has_color = patch_data
                     .get("color")
                     .and_then(|v| v.as_str())
-                    .unwrap_or("");
-                let color_len = color.len();
-                color_len.hash(hasher);
-                color
-                    .as_bytes()
-                    .iter()
-                    .step_by((color_len / 256).max(1))
-                    .for_each(|b| b.hash(hasher));
-
-                let mask_len = patch_data
+                    .is_some_and(|s| !s.is_empty());
+                let has_mask = patch_data
                     .get("mask")
                     .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .len();
-                mask_len.hash(hasher);
-
-                color_len > 0 && mask_len == 0
+                    .is_some_and(|s| !s.is_empty());
+                has_color && !has_mask
             } else {
-                let data_len = patch
-                    .get("patchDataBase64")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .len();
-                data_len.hash(hasher);
+                patch["patchDataBase64"].as_str().unwrap_or("").hash(hasher);
                 true
             };
 
