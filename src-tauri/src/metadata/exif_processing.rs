@@ -172,8 +172,20 @@ pub fn read_exif_from_path(path: &Path) -> Option<Exif> {
 }
 
 pub fn read_raw_metadata(file_bytes: &[u8]) -> Option<RawMetadata> {
-    crate::decode::raw_processing::read_from_prefix(file_bytes, |bytes, _| {
-        raw_metadata_from_source(&rawler::rawsource::RawSource::new_from_slice(bytes))
+    crate::decode::raw_processing::read_from_prefix(file_bytes, |bytes, whole_file| {
+        let raw_source = rawler::rawsource::RawSource::new_from_slice(bytes);
+        let decoder = rawler::get_decoder(&raw_source).ok()?;
+        let mut metadata = decoder
+            .raw_metadata(&raw_source, &Default::default())
+            .ok()?;
+        if metadata.lens.is_none() && metadata.exif.lens_model.is_none() {
+            match rw2_panasonic_lens_type(decoder.as_ref(), &raw_source) {
+                Some(lens) => metadata.exif.lens_model = lens,
+                None if !whole_file => return None,
+                None => {}
+            }
+        }
+        Some(metadata)
     })
 }
 
@@ -184,9 +196,67 @@ pub fn read_raw_metadata_from_path(path_str: &str) -> Option<RawMetadata> {
     }
 }
 
-fn raw_metadata_from_source(raw_source: &rawler::rawsource::RawSource) -> Option<RawMetadata> {
-    let decoder = rawler::get_decoder(raw_source).ok()?;
-    decoder.raw_metadata(raw_source, &Default::default()).ok()
+fn panasonic_lens_type(exif: &Exif) -> Option<String> {
+    let field = exif.get_field(exif::Tag::MakerNote, In::PRIMARY)?;
+    let Value::Undefined(note, _) = &field.value else {
+        return None;
+    };
+    let little_endian = exif.little_endian();
+    let read_u16 = |b: &[u8]| {
+        let b = [b[0], b[1]];
+        if little_endian {
+            u16::from_le_bytes(b)
+        } else {
+            u16::from_be_bytes(b)
+        }
+    };
+    let read_u32 = |b: &[u8]| {
+        let b = [b[0], b[1], b[2], b[3]];
+        if little_endian {
+            u32::from_le_bytes(b)
+        } else {
+            u32::from_be_bytes(b)
+        }
+    };
+
+    let ifd = note.strip_prefix(b"Panasonic\0\0\0")?;
+    let count = read_u16(ifd.get(..2)?) as usize;
+    let entry = (0..count)
+        .filter_map(|i| ifd.get(2 + i * 12..14 + i * 12))
+        .find(|entry| read_u16(&entry[..2]) == 0x0051 && read_u16(&entry[2..4]) == 2)?;
+    let len = read_u32(&entry[4..8]) as usize;
+    let value = if len <= 4 {
+        entry.get(8..8 + len)?
+    } else {
+        let start = read_u32(&entry[8..12]) as usize;
+        exif.buf().get(start..start.checked_add(len)?)?
+    };
+    let value = value.split(|&byte| byte == 0).next()?;
+    let lens = String::from_utf8_lossy(value).trim().replace("/F", "mm F");
+    (!lens.is_empty()).then_some(lens)
+}
+
+/// Older Panasonic bodies name the lens only in the MakerNote of their embedded JPEG.
+/// `None` when that JPEG is not in `raw_source`, for example past the end of a prefix.
+fn rw2_panasonic_lens_type(
+    decoder: &dyn rawler::decoders::Decoder,
+    raw_source: &rawler::rawsource::RawSource,
+) -> Option<Option<String>> {
+    if decoder.format_hint() != rawler::decoders::FormatHint::RW2 {
+        return Some(None);
+    }
+    let root = decoder
+        .ifd(
+            raw_source,
+            &Default::default(),
+            rawler::decoders::WellKnownIFD::Root,
+        )
+        .ok()??;
+    let jpeg = root.entries.get(&0x002e)?.value.get_data().ok()?;
+    let exif = exif::Reader::new()
+        .read_from_container(&mut Cursor::new(jpeg))
+        .ok()?;
+    Some(panasonic_lens_type(&exif))
 }
 
 fn insert_missing_lens_fields(map: &mut HashMap<String, String>, lens: &LensDescription) {
@@ -854,6 +924,11 @@ pub fn read_exif_data_from_bytes(path: &str, file_bytes: &[u8]) -> HashMap<Strin
                 _ => field.display_value().with_unit(&exif).to_string(),
             };
             exif_data.insert(field.tag.to_string(), truncate_large_exif(&raw_val));
+        }
+        if !exif_data.contains_key("LensModel")
+            && let Some(lens) = panasonic_lens_type(&exif)
+        {
+            exif_data.insert("LensModel".to_string(), lens);
         }
     }
     exif_data
