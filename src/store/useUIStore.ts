@@ -79,6 +79,7 @@ const PHOTO_PANELS: Panel[] = [
   Panel.Masks,
   Panel.Ai,
   Panel.Presets,
+  Panel.History,
 ];
 
 export const VIDEO_ONLY_PANELS: Panel[] = [
@@ -100,6 +101,7 @@ const VIDEO_PANELS: Panel[] = [
   Panel.Masks,
   Panel.Ai,
   Panel.Presets,
+  Panel.History,
   Panel.Effects,
   Panel.Captions,
   Panel.Mixer,
@@ -126,6 +128,7 @@ const DEFAULT_PANEL_DEFAULT_REGIONS: Partial<Record<Panel, PanelRegion>> = {
   [Panel.Masks]: 'rightTop',
   [Panel.Ai]: 'rightTop',
   [Panel.Presets]: 'rightTop',
+  [Panel.History]: 'rightTop',
   [Panel.Inspector]: 'rightTop',
   [Panel.Effects]: 'rightTop',
   [Panel.Mixer]: 'rightTop',
@@ -178,6 +181,7 @@ const defaultLayout = (mode: WorkspaceMode, isTetheringSupported: boolean) =>
             Panel.Masks,
             Panel.Ai,
             Panel.Presets,
+            Panel.History,
             Panel.Effects,
             Panel.Mixer,
           ],
@@ -189,7 +193,7 @@ const defaultLayout = (mode: WorkspaceMode, isTetheringSupported: boolean) =>
         panelLayout: {
           leftTop: [Panel.Metadata, Panel.FolderTree, Panel.Export, ...(isTetheringSupported ? [Panel.Tethering] : [])],
           leftBottom: [],
-          rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets],
+          rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets, Panel.History],
           rightBottom: [],
         },
         activePanels: { leftTop: Panel.FolderTree, leftBottom: null, rightTop: Panel.Adjustments, rightBottom: null },
@@ -579,7 +583,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   panelLayout: {
     leftTop: [Panel.Metadata, Panel.FolderTree, Panel.Export],
     leftBottom: [],
-    rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets],
+    rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets, Panel.History],
     rightBottom: [],
   },
   activePanels: {

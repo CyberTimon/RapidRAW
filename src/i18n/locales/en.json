@@ -1030,6 +1030,8 @@
     },
     "toolbar": {
       "history": "History",
+      "historyEmpty": "No edits yet",
+      "historyInitial": "Initial State",
       "switchToVariant": "Switch to {{label}}",
       "tooltips": {
         "aperture": "Aperture",
@@ -2168,6 +2170,7 @@
         "toggle_export": "Toggle Export Panel",
         "toggle_folder_tree": "Toggle Folder Tree Panel",
         "toggle_fullscreen": "Toggle Fullscreen",
+        "toggle_history_panel": "Toggle History Panel",
         "toggle_left_panel": "Toggle Left Panel",
         "toggle_library_exif": "Toggle EXIF Overlay",
         "toggle_masks": "Toggle Masks Panel",
