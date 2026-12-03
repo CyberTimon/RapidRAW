@@ -570,7 +570,7 @@ function App() {
       const action = mode === 'copy' ? JobKind.Copy : JobKind.Move;
       for (const group of groups) {
         let destinationFolder = baseFolder;
-        for (const segment of group.subdirectory.split('/')) {
+        for (const segment of group.subdirectory ? group.subdirectory.split('/') : []) {
           const children = await invoke<Array<{ name: string; path: string; isDir: boolean }>>(
             Invokes.GetFolderChildren,
             { path: destinationFolder, showImageCounts: false },

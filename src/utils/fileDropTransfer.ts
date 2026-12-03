@@ -5,8 +5,6 @@ const RECENT_TEMPLATES_KEY = 'fileDropTransfer.recentTemplates';
 const CONFLICT_ACTION_KEY = 'fileDropTransfer.conflictAction';
 const MAX_RECENT_TEMPLATES = 8;
 
-export const DEFAULT_FILE_DROP_TEMPLATE = '{YYYY}/{MM}/{DD}';
-
 export type FileDropTransferMode = 'move' | 'copy';
 export type FileTransferConflictAction = 'replace' | 'ignore';
 
@@ -59,17 +57,21 @@ const getDestinationPath = (destinationFolder: string, subdirectory: string): st
   return `${prefix}${subdirectory.replace(/\//g, separator)}`;
 };
 
-export const resolveFileDropTransferGroups = async (
-  sourcePaths: string[],
-  template: string,
-): Promise<FileDropTransferGroup[]> => {
+export const getUniqueFileDropPaths = (sourcePaths: string[]): string[] => {
   const seenPaths = new Set<string>();
-  const uniqueSourcePaths = sourcePaths.filter((path) => {
+  return sourcePaths.filter((path) => {
     const sourcePath = path.split('?vc=')[0];
     if (seenPaths.has(sourcePath)) return false;
     seenPaths.add(sourcePath);
     return true;
   });
+};
+
+export const resolveFileDropTransferGroups = async (
+  sourcePaths: string[],
+  template: string,
+): Promise<FileDropTransferGroup[]> => {
+  const uniqueSourcePaths = getUniqueFileDropPaths(sourcePaths);
 
   const resolvedPaths = await Promise.all(
     uniqueSourcePaths.map(async (path, index) => {

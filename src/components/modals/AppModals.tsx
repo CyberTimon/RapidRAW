@@ -24,10 +24,10 @@ import FileDropTransferModal, {
 import { ProjectSwitcher, TimelapseModal } from '../../store/videoIntegration';
 import { AppSettings } from '../../types/settings';
 import { ImageFlag, AlbumItem, AlbumGroup, MergeSettings } from '../../types/library';
-import type { Option } from '../../types/ui';
+import { OPTION_INFO, OPTION_SEPARATOR, type Option } from '../../types/ui';
 import { CopyPasteSettings } from '../../utils/adjustments';
 import {
-  DEFAULT_FILE_DROP_TEMPLATE,
+  getUniqueFileDropPaths,
   InvalidFileDropTransferPathError,
   readFileDropConflictAction,
   readRecentFileDropTemplates,
@@ -110,15 +110,26 @@ export default function AppModals(props: AppModalsProps) {
     })),
   );
 
-  const { showMenuAt } = useContextMenu();
+  const { showMenuAt, updateMenuOptions } = useContextMenu();
 
   useEffect(() => {
     if (!fileDropTransferMenuState.isOpen) return;
     const menuState = fileDropTransferMenuState;
-    const template = readRecentFileDropTemplates()[0] || DEFAULT_FILE_DROP_TEMPLATE;
+    const template = readRecentFileDropTemplates()[0] || '';
+    const uniquePaths = getUniqueFileDropPaths(menuState.sourcePaths);
     const conflictAction = readFileDropConflictAction();
+    let transferSelected = false;
+    let groupsPromise: Promise<FileDropTransferGroup[]> | null = null;
+    const getGroups = () => {
+      if (!template) {
+        return Promise.resolve([{ subdirectory: '', paths: uniquePaths, conflictPaths: [] }]);
+      }
+      groupsPromise ??= resolveFileDropTransferGroups(menuState.sourcePaths, template);
+      return groupsPromise;
+    };
     const quickTransfer = (mode: FileDropTransferMode) => {
-      void resolveFileDropTransferGroups(menuState.sourcePaths, template)
+      transferSelected = true;
+      void getGroups()
         .then((groups) => props.handleFileDropTransfer(mode, menuState.destinationFolder, conflictAction, groups))
         .catch((error: unknown) => {
           const message =
@@ -133,30 +144,64 @@ export default function AppModals(props: AppModalsProps) {
           );
         });
     };
-    const options: Option[] = [
-      {
-        label: t('modals.fileDropTransfer.quickMove', { template }),
-        onClick: () => quickTransfer('move'),
-      },
-      {
-        label: t('modals.fileDropTransfer.quickCopy', { template }),
-        onClick: () => quickTransfer('copy'),
-      },
-      {
-        label: t('modals.fileDropTransfer.configure'),
-        onClick: () =>
-          setUI({
-            fileDropTransferModalState: {
-              isOpen: true,
-              sourcePaths: menuState.sourcePaths,
-              destinationFolder: menuState.destinationFolder,
-            },
-          }),
-      },
-    ];
-    showMenuAt(new DOMRect(menuState.x, menuState.y, 0, 0), options);
+    const getOptions = (subfolderCount?: number): Option[] => {
+      const moveLabel = !template
+        ? t('modals.fileDropTransfer.quickMoveHere', { count: uniquePaths.length })
+        : subfolderCount === undefined
+          ? t('modals.fileDropTransfer.quickMovePending')
+          : t('modals.fileDropTransfer.quickMoveFolders', { count: subfolderCount });
+      const copyLabel = !template
+        ? t('modals.fileDropTransfer.quickCopyHere', { count: uniquePaths.length })
+        : subfolderCount === undefined
+          ? t('modals.fileDropTransfer.quickCopyPending')
+          : t('modals.fileDropTransfer.quickCopyFolders', { count: subfolderCount });
+      const options: Option[] = [
+        {
+          label: moveLabel,
+          onClick: () => quickTransfer('move'),
+        },
+        {
+          label: copyLabel,
+          onClick: () => quickTransfer('copy'),
+        },
+        {
+          label: t('modals.fileDropTransfer.configure'),
+          onClick: () =>
+            setUI({
+              fileDropTransferModalState: {
+                isOpen: true,
+                sourcePaths: menuState.sourcePaths,
+                destinationFolder: menuState.destinationFolder,
+              },
+            }),
+        },
+      ];
+      if (template) {
+        options.push(
+          { type: OPTION_SEPARATOR },
+          {
+            type: OPTION_INFO,
+            label: t('modals.fileDropTransfer.subdirectoryPattern', { template }),
+          },
+        );
+      }
+      return options;
+    };
+    const menuRequestId = showMenuAt(new DOMRect(menuState.x, menuState.y, 0, 0), getOptions());
+    if (template) {
+      void getGroups()
+        .then((groups) => updateMenuOptions(menuRequestId, getOptions(groups.length)))
+        .catch((error: unknown) => {
+          if (transferSelected) return;
+          const message =
+            error instanceof InvalidFileDropTransferPathError
+              ? t('modals.fileDropTransfer.invalidSubdirectory')
+              : String(error);
+          toast.error(t('modals.fileDropTransfer.previewFailed', { error: message }));
+        });
+    }
     setUI({ fileDropTransferMenuState: CLOSED_FILE_DROP_TRANSFER_MENU_STATE });
-  }, [fileDropTransferMenuState, props.handleFileDropTransfer, setUI, showMenuAt, t]);
+  }, [fileDropTransferMenuState, props.handleFileDropTransfer, setUI, showMenuAt, t, updateMenuOptions]);
 
   const mergeSourcePaths = mergeModalState.sourcePaths;
   const mergeLoadingPath =

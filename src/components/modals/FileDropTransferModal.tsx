@@ -4,7 +4,6 @@ import { useModalGate, type FileDropTransferModalState } from '../../store/useUI
 import { FILENAME_VARIABLES } from '../../types/export';
 import { TextColors, TextVariants } from '../../types/typography';
 import {
-  DEFAULT_FILE_DROP_TEMPLATE,
   InvalidFileDropTransferPathError,
   readFileDropConflictAction,
   readRecentFileDropTemplates,
@@ -42,7 +41,7 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
   const { isOpen, sourcePaths, destinationFolder } = state;
   const [mode, setMode] = useState<FileDropTransferMode>('move');
   const [conflictAction, setConflictAction] = useState<FileTransferConflictAction>('ignore');
-  const [template, setTemplate] = useState(DEFAULT_FILE_DROP_TEMPLATE);
+  const [template, setTemplate] = useState('');
   const [recentTemplates, setRecentTemplates] = useState<string[]>([]);
   const [groups, setGroups] = useState<FileDropTransferGroup[] | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -58,7 +57,7 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
     if (!isOpen) return;
     const recent = readRecentFileDropTemplates();
     setRecentTemplates(recent);
-    setTemplate(recent[0] || DEFAULT_FILE_DROP_TEMPLATE);
+    setTemplate(recent[0] || '');
     setMode('move');
     setConflictAction(readFileDropConflictAction());
     setTransferError(null);
@@ -208,7 +207,9 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
             <Text variant={TextVariants.heading} className="mb-2">
               {t('modals.fileDropTransfer.preview')}
             </Text>
-            {groups ? (
+            {!template.trim() ? (
+              <Text variant={TextVariants.small}>{t('modals.fileDropTransfer.enterPattern')}</Text>
+            ) : groups ? (
               <>
                 {groups.some((group) => group.conflictPaths.length > 0) && (
                   <label className="flex items-center justify-between gap-3 mb-3 text-sm text-text-primary">
