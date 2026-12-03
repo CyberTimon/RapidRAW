@@ -1,23 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
 import { useTranslation } from 'react-i18next';
 import { useModalGate, type FileDropTransferModalState } from '../../store/useUIStore';
 import { FILENAME_VARIABLES } from '../../types/export';
-import { Invokes } from '../../types/invokes';
 import { TextColors, TextVariants } from '../../types/typography';
+import {
+  DEFAULT_FILE_DROP_TEMPLATE,
+  InvalidFileDropTransferPathError,
+  readFileDropConflictAction,
+  readRecentFileDropTemplates,
+  rememberFileDropConflictAction,
+  rememberFileDropTemplate,
+  resolveFileDropTransferConflicts,
+  resolveFileDropTransferGroups,
+} from '../../utils/fileDropTransfer';
+import type {
+  FileDropTransferGroup,
+  FileDropTransferMode,
+  FileTransferConflictAction,
+} from '../../utils/fileDropTransfer';
 import Text from '../ui/Text';
 
-const RECENT_TEMPLATES_KEY = 'fileDropTransfer.recentTemplates';
-const MAX_RECENT_TEMPLATES = 8;
-
-export type FileDropTransferMode = 'move' | 'copy';
-export type FileTransferConflictAction = 'replace' | 'ignore';
-
-export interface FileDropTransferGroup {
-  subdirectory: string;
-  paths: string[];
-  conflictPaths: string[];
-}
+export type {
+  FileDropTransferGroup,
+  FileDropTransferMode,
+  FileTransferConflictAction,
+} from '../../utils/fileDropTransfer';
 
 interface FileDropTransferModalProps {
   state: FileDropTransferModalState;
@@ -30,30 +37,12 @@ interface FileDropTransferModalProps {
   ): Promise<void>;
 }
 
-const getSafeSubdirectory = (value: string): string | null => {
-  const normalized = value.replace(/\\/g, '/');
-  if (!normalized || normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) return null;
-
-  const segments = normalized.split('/');
-  if (segments.some((segment) => !segment || segment === '.' || segment === '..' || segment.includes(':'))) {
-    return null;
-  }
-  return segments.join('/');
-};
-
-const readRecentTemplates = (): string[] => {
-  const stored = localStorage.getItem(RECENT_TEMPLATES_KEY);
-  if (!stored) return [];
-  const parsed: unknown = JSON.parse(stored);
-  return Array.isArray(parsed) && parsed.every((value) => typeof value === 'string') ? parsed : [];
-};
-
 export default function FileDropTransferModal({ state, onClose, onTransfer }: FileDropTransferModalProps) {
   const { t } = useTranslation();
   const { isOpen, sourcePaths, destinationFolder } = state;
   const [mode, setMode] = useState<FileDropTransferMode>('move');
   const [conflictAction, setConflictAction] = useState<FileTransferConflictAction>('ignore');
-  const [template, setTemplate] = useState('{YYYY}/{MM}/{DD}');
+  const [template, setTemplate] = useState(DEFAULT_FILE_DROP_TEMPLATE);
   const [recentTemplates, setRecentTemplates] = useState<string[]>([]);
   const [groups, setGroups] = useState<FileDropTransferGroup[] | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -67,11 +56,11 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
 
   useEffect(() => {
     if (!isOpen) return;
-    const recent = readRecentTemplates();
+    const recent = readRecentFileDropTemplates();
     setRecentTemplates(recent);
-    setTemplate(recent[0] || '{YYYY}/{MM}/{DD}');
+    setTemplate(recent[0] || DEFAULT_FILE_DROP_TEMPLATE);
     setMode('move');
-    setConflictAction('ignore');
+    setConflictAction(readFileDropConflictAction());
     setTransferError(null);
   }, [isOpen]);
 
@@ -85,52 +74,19 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
     let cancelled = false;
     setGroups(null);
     setPreviewError(null);
-    const seenPaths = new Set<string>();
-    const uniqueSourcePaths = sourcePaths.filter((path) => {
-      const sourcePath = path.split('?vc=')[0];
-      if (seenPaths.has(sourcePath)) return false;
-      seenPaths.add(sourcePath);
-      return true;
-    });
-    Promise.all(
-      uniqueSourcePaths.map(async (path, index) => {
-        const sequence = String(index + 1).padStart(String(uniqueSourcePaths.length).length, '0');
-        const resolved = await invoke<string>(Invokes.ResolveExportFileStem, {
-          path: path.split('?vc=')[0],
-          filenameTemplate: template.replaceAll('{sequence}', sequence),
-        });
-        const subdirectory = getSafeSubdirectory(resolved);
-        if (!subdirectory) {
-          throw new Error(t('modals.fileDropTransfer.invalidSubdirectory'));
-        }
-        return { path, subdirectory };
-      }),
-    )
-      .then(async (resolvedPaths) => {
-        if (cancelled) return;
-        const grouped = new Map<string, string[]>();
-        resolvedPaths.forEach(({ path, subdirectory }) => {
-          const paths = grouped.get(subdirectory) || [];
-          paths.push(path);
-          grouped.set(subdirectory, paths);
-        });
-        const groupedPaths = Array.from(grouped, ([subdirectory, paths]) => ({ subdirectory, paths }));
-        const resolvedGroups = await Promise.all(
-          groupedPaths.map(async (group) => {
-            const separator = destinationFolder.includes('\\') ? '\\' : '/';
-            const relativePath = group.subdirectory.replace(/\//g, separator);
-            const folder = `${destinationFolder.replace(/[\\/]+$/, '')}${separator}${relativePath}`;
-            const conflictPaths = await invoke<string[]>(Invokes.GetFileTransferConflicts, {
-              sourcePaths: group.paths,
-              destinationFolder: folder,
-            });
-            return { ...group, conflictPaths };
-          }),
-        );
+    resolveFileDropTransferGroups(sourcePaths, template)
+      .then((resolvedGroups) => resolveFileDropTransferConflicts(resolvedGroups, destinationFolder))
+      .then((resolvedGroups) => {
         if (!cancelled) setGroups(resolvedGroups);
       })
       .catch((error: unknown) => {
-        if (!cancelled) setPreviewError(String(error));
+        if (!cancelled) {
+          setPreviewError(
+            error instanceof InvalidFileDropTransferPathError
+              ? t('modals.fileDropTransfer.invalidSubdirectory')
+              : String(error),
+          );
+        }
       });
 
     return () => {
@@ -157,13 +113,10 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
     setIsTransferring(true);
     setTransferError(null);
     try {
-      const nextRecent = [template.trim(), ...recentTemplates.filter((item) => item !== template.trim())].slice(
-        0,
-        MAX_RECENT_TEMPLATES,
-      );
-      localStorage.setItem(RECENT_TEMPLATES_KEY, JSON.stringify(nextRecent));
-      setRecentTemplates(nextRecent);
       await onTransfer(mode, destinationFolder, conflictAction, groups);
+      rememberFileDropTemplate(template);
+      rememberFileDropConflictAction(conflictAction);
+      setRecentTemplates(readRecentFileDropTemplates());
       onClose();
     } catch (error) {
       setTransferError(String(error));

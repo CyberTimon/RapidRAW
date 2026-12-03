@@ -1891,6 +1891,7 @@
       "conflictGroup_other": "{{count}} files will be {{action}} in subdir {{subdirectory}}",
       "conflictSummary_one": "{{count}} file will be {{action}} in total",
       "conflictSummary_other": "{{count}} files will be {{action}} in total",
+      "configure": "Configure...",
       "confirm": "Start",
       "copy": "Copy",
       "copyPast": "copied",
@@ -1903,11 +1904,14 @@
       "previewGroup_one": "{{count}} file will be {{action}} to subdir {{subdirectory}}",
       "previewGroup_other": "{{count}} files will be {{action}} to subdir {{subdirectory}}",
       "previewLoading": "Analyzing dropped files...",
+      "quickCopy": "Copy to {{template}}",
+      "quickMove": "Move to {{template}}",
       "recentTemplates": "Recent values",
       "replace": "Replace",
       "replacePast": "replaced",
       "subdirectory": "Subdirectory template",
       "title": "Move or Copy Dropped Files",
+      "transferFailed": "Failed to {{action}} dropped files: {{error}}",
       "transferring": "Working..."
     },
     "renameFile": {

@@ -39,10 +39,26 @@ export interface FileDropTransferModalState {
   destinationFolder: string;
 }
 
+export interface FileDropTransferMenuState {
+  isOpen: boolean;
+  sourcePaths: string[];
+  destinationFolder: string;
+  x: number;
+  y: number;
+}
+
 export const CLOSED_FILE_DROP_TRANSFER_MODAL_STATE: FileDropTransferModalState = {
   isOpen: false,
   sourcePaths: [],
   destinationFolder: '',
+};
+
+export const CLOSED_FILE_DROP_TRANSFER_MENU_STATE: FileDropTransferMenuState = {
+  isOpen: false,
+  sourcePaths: [],
+  destinationFolder: '',
+  x: 0,
+  y: 0,
 };
 
 export interface MergeModalState {
@@ -543,6 +559,7 @@ export interface UIState {
   mergeModalState: MergeModalState;
   cullingModalState: CullingModalState;
   collageModalState: CollageModalState;
+  fileDropTransferMenuState: FileDropTransferMenuState;
   fileDropTransferModalState: FileDropTransferModalState;
   openModals: number;
 
@@ -636,6 +653,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   mergeModalState: CLOSED_MERGE_MODAL_STATE,
   cullingModalState: { isOpen: false, pathsToCull: [] },
   collageModalState: { isOpen: false, sourceImages: [] },
+  fileDropTransferMenuState: CLOSED_FILE_DROP_TRANSFER_MENU_STATE,
   fileDropTransferModalState: CLOSED_FILE_DROP_TRANSFER_MODAL_STATE,
   openModals: 0,
 

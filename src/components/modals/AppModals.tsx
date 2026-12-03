@@ -1,6 +1,9 @@
+import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
-import { closeMergeModal, useUIStore } from '../../store/useUIStore';
+import { toast } from 'react-toastify';
+import { useContextMenu } from '../../context/ContextMenuContext';
+import { CLOSED_FILE_DROP_TRANSFER_MENU_STATE, closeMergeModal, useUIStore } from '../../store/useUIStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useProcessStore } from '../../store/useProcessStore';
@@ -21,7 +24,15 @@ import FileDropTransferModal, {
 import { ProjectSwitcher, TimelapseModal } from '../../store/videoIntegration';
 import { AppSettings } from '../../types/settings';
 import { ImageFlag, AlbumItem, AlbumGroup, MergeSettings } from '../../types/library';
+import type { Option } from '../../types/ui';
 import { CopyPasteSettings } from '../../utils/adjustments';
+import {
+  DEFAULT_FILE_DROP_TEMPLATE,
+  InvalidFileDropTransferPathError,
+  readFileDropConflictAction,
+  readRecentFileDropTemplates,
+  resolveFileDropTransferGroups,
+} from '../../utils/fileDropTransfer';
 
 export interface AppModalsProps {
   handleImageSelect: (path: string) => void;
@@ -72,6 +83,7 @@ export default function AppModals(props: AppModalsProps) {
     mergeModalState,
     cullingModalState,
     collageModalState,
+    fileDropTransferMenuState,
     fileDropTransferModalState,
     setUI,
   } = useUIStore(
@@ -92,10 +104,59 @@ export default function AppModals(props: AppModalsProps) {
       mergeModalState: state.mergeModalState,
       cullingModalState: state.cullingModalState,
       collageModalState: state.collageModalState,
+      fileDropTransferMenuState: state.fileDropTransferMenuState,
       fileDropTransferModalState: state.fileDropTransferModalState,
       setUI: state.setUI,
     })),
   );
+
+  const { showMenuAt } = useContextMenu();
+
+  useEffect(() => {
+    if (!fileDropTransferMenuState.isOpen) return;
+    const menuState = fileDropTransferMenuState;
+    const template = readRecentFileDropTemplates()[0] || DEFAULT_FILE_DROP_TEMPLATE;
+    const conflictAction = readFileDropConflictAction();
+    const quickTransfer = (mode: FileDropTransferMode) => {
+      void resolveFileDropTransferGroups(menuState.sourcePaths, template)
+        .then((groups) => props.handleFileDropTransfer(mode, menuState.destinationFolder, conflictAction, groups))
+        .catch((error: unknown) => {
+          const message =
+            error instanceof InvalidFileDropTransferPathError
+              ? t('modals.fileDropTransfer.invalidSubdirectory')
+              : String(error);
+          toast.error(
+            t('modals.fileDropTransfer.transferFailed', {
+              action: t(`modals.fileDropTransfer.${mode}`),
+              error: message,
+            }),
+          );
+        });
+    };
+    const options: Option[] = [
+      {
+        label: t('modals.fileDropTransfer.quickMove', { template }),
+        onClick: () => quickTransfer('move'),
+      },
+      {
+        label: t('modals.fileDropTransfer.quickCopy', { template }),
+        onClick: () => quickTransfer('copy'),
+      },
+      {
+        label: t('modals.fileDropTransfer.configure'),
+        onClick: () =>
+          setUI({
+            fileDropTransferModalState: {
+              isOpen: true,
+              sourcePaths: menuState.sourcePaths,
+              destinationFolder: menuState.destinationFolder,
+            },
+          }),
+      },
+    ];
+    showMenuAt(new DOMRect(menuState.x, menuState.y, 0, 0), options);
+    setUI({ fileDropTransferMenuState: CLOSED_FILE_DROP_TRANSFER_MENU_STATE });
+  }, [fileDropTransferMenuState, props.handleFileDropTransfer, setUI, showMenuAt, t]);
 
   const mergeSourcePaths = mergeModalState.sourcePaths;
   const mergeLoadingPath =

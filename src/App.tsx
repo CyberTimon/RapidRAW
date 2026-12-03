@@ -1134,15 +1134,16 @@ function App() {
           },
         });
       } else {
-        transferFiles(JobKind.Move, sourcePaths, targetFolder)
-          .then(() => {
-            refreshAllFolderTrees();
-            handleLibraryRefresh();
-            useLibraryStore.getState().setLibrary({ multiSelectedPaths: [] });
-          })
-          .catch((err) => {
-            toast.error(`Failed to move files: ${err}`);
-          });
+        const point = dropPoint(e);
+        setUI({
+          fileDropTransferMenuState: {
+            isOpen: true,
+            sourcePaths,
+            destinationFolder: targetFolder,
+            x: point.x,
+            y: point.y,
+          },
+        });
       }
     }
 
