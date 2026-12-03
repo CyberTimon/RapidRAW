@@ -105,6 +105,8 @@ export interface AppSettings {
   aiConnectorAddress?: string;
   aiGpuAcceleration?: boolean;
   aiProvider?: string;
+  aiDenoiseModel?: string;
+  clearDenoiseCacheOnDisable?: boolean;
   decorations?: any;
   editorPreviewResolution?: number;
   smallThumbnailResolution?: number;

@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
+import { invoke } from '@tauri-apps/api/core';
 import Slider, { SliderChangeEvent } from '../ui/Slider';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
@@ -15,6 +16,7 @@ import {
   areSectionPropsEqual,
 } from '../../utils/adjustments';
 import { AppSettings } from '../../types/settings';
+import { Invokes } from '../../types/invokes';
 import AdjustmentSubSection from './AdjustmentSubSection';
 import { canvasToolState, useEditorStore } from '../../store/useEditorStore';
 import { selectAiModelDownloadStatus, useProcessStore } from '../../store/useProcessStore';
@@ -37,6 +39,7 @@ function DetailsPanel({
 }: DetailsPanelProps) {
   const { t } = useTranslation();
   const setEditor = useEditorStore((state) => state.setEditor);
+  const selectedImagePath = useEditorStore((state) => state.selectedImage?.path);
   const aiDenoiseProgress = useEditorStore((state) =>
     state.selectedImage ? state.aiDenoiseProgress[state.selectedImage.path] : undefined,
   );
@@ -193,12 +196,15 @@ function DetailsPanel({
                     ? t('adjustments.details.aiDenoise')
                     : t('adjustments.details.classicDenoise')
                 }
-                onToggle={(enabled: boolean) =>
+                onToggle={(enabled: boolean) => {
                   setAdjustments((prev: Partial<Adjustments>) => ({
                     ...prev,
                     ...(enabled ? getAiDenoiseEnablePatch(appSettings?.aiProvider) : { aiDenoiseEnabled: false }),
-                  }))
-                }
+                  }));
+                  if (!enabled && appSettings?.clearDenoiseCacheOnDisable && selectedImagePath) {
+                    invoke(Invokes.ClearAiDenoiseCacheForPath, { path: selectedImagePath }).catch(console.error);
+                  }
+                }}
               >
                 {aiDenoiseProgress !== undefined ? (
                   <div className="flex flex-col items-center justify-center gap-1 p-4 text-text-secondary text-center">
