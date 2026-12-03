@@ -1,6 +1,6 @@
 import { open } from '@tauri-apps/plugin-dialog';
-import { invoke } from '@tauri-apps/api/core';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Channel, invoke } from '@tauri-apps/api/core';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ImageOff, Upload, X, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -9,12 +9,9 @@ import { toast } from 'react-toastify';
 import Slider from '../ui/Slider';
 import { useEditorStore } from '../../store/useEditorStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
-
-interface LutEntry {
-  name: string;
-  path: string;
-  isBuiltIn: boolean;
-}
+import { useHoverPreview, withLut } from '../../hooks/useEditorActions';
+import { LutEntry, isCameraLut, useLutStore } from '../../store/useLutStore';
+import { forgetCameraLut, useInstalledFrame, useVideoKind } from '../../store/videoIntegration';
 
 interface LutPreview {
   path: string;
@@ -26,13 +23,13 @@ interface LUTControlProps {
   lutName: string | null;
   lutIntensity: number;
   onLutSelect: (path: string, isBuiltIn: boolean) => void;
-  onLutHover?: (path: string | null, isBuiltIn?: boolean) => void;
   onIntensityChange: (intensity: number) => void;
   onClear: () => void;
   onDragStateChange?: (isDragging: boolean) => void;
 }
 
 const PREVIEW_SIZE = 112;
+const PREVIEW_CACHE_IMAGES = 8;
 const SUPPORTED_EXTENSIONS = ['cube', '3dl', 'png', 'jpg', 'jpeg', 'tiff'];
 
 export default function LUTControl({
@@ -40,7 +37,6 @@ export default function LUTControl({
   lutName,
   lutIntensity,
   onLutSelect,
-  onLutHover,
   onIntensityChange,
   onClear,
   onDragStateChange,
@@ -51,10 +47,15 @@ export default function LUTControl({
   const isImageReady = useEditorStore((state) => state.selectedImage?.isReady ?? false);
 
   const [isExpanded, setIsExpanded] = useState(false);
-  const [entries, setEntries] = useState<LutEntry[]>([]);
+  const entries = useLutStore((state) => state.entries);
+  const setEntries = useLutStore((state) => state.setEntries);
   const [previews, setPreviews] = useState<Record<string, string | null>>({});
   const [isLoadingPreviews, setIsLoadingPreviews] = useState(false);
   const previewCache = useRef<Map<string, Record<string, string | null>>>(new Map());
+  const hoverPreview = useHoverPreview();
+  const inProject = useVideoKind() === 'project';
+  const installedFrame = useInstalledFrame();
+  const isLocked = (entry: LutEntry) => inProject && isCameraLut(entry) && entry.path !== lutPath;
 
   const handleContextMenu = (event: React.MouseEvent, entry: LutEntry) => {
     if (entry.isBuiltIn) return;
@@ -71,6 +72,7 @@ export default function LUTControl({
           try {
             const updatedList = await invoke<LutEntry[]>('remove_lut', { path: entry.path });
             setEntries(updatedList);
+            forgetCameraLut(entry.path);
             setPreviews((prev) => {
               const next = { ...prev };
               delete next[entry.path];
@@ -89,55 +91,70 @@ export default function LUTControl({
     ]);
   };
 
-  const refreshList = useCallback(async () => {
-    try {
-      const list = await invoke<LutEntry[]>('list_luts');
-      setEntries(list);
-    } catch (err) {
-      console.error('Failed to list LUTs:', err);
-    }
-  }, []);
-
   useEffect(() => {
-    refreshList();
-  }, [refreshList]);
+    void useLutStore.getState().refresh();
+  }, []);
 
   useEffect(() => {
     if (!isExpanded || !selectedImagePath || !isImageReady || entries.length === 0) {
       return;
     }
-    const cacheKey = `${selectedImagePath}|${entries
+    const cacheKey = `${selectedImagePath}#${installedFrame ?? ''}|${entries
       .map((entry) => `${entry.path}:${entry.isBuiltIn ? 1 : 0}`)
       .join(',')}`;
     const cached = previewCache.current.get(cacheKey);
     if (cached) {
+      previewCache.current.delete(cacheKey);
+      previewCache.current.set(cacheKey, cached);
       setPreviews(cached);
+      setIsLoadingPreviews(false);
       return;
     }
 
     let isActive = true;
+    let frame = 0;
+    const results: Record<string, string | null> = {};
+    const onPreview = new Channel<LutPreview>();
+    onPreview.onmessage = ({ path, thumb }) => {
+      results[path] = thumb;
+      if (Object.keys(results).length === entries.length) {
+        previewCache.current.set(cacheKey, results);
+        while (previewCache.current.size > PREVIEW_CACHE_IMAGES) {
+          previewCache.current.delete(previewCache.current.keys().next().value!);
+        }
+        if (!isActive) return;
+        cancelAnimationFrame(frame);
+        setPreviews({ ...results });
+        setIsLoadingPreviews(false);
+      } else if (isActive && !frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (isActive) setPreviews({ ...results });
+        });
+      }
+    };
+
+    setPreviews({});
     setIsLoadingPreviews(true);
-    invoke<LutPreview[]>('generate_lut_previews', {
+    invoke('generate_lut_previews', {
       luts: entries.map((entry) => ({ path: entry.path, isBuiltIn: entry.isBuiltIn })),
       size: PREVIEW_SIZE,
-    })
-      .then((results) => {
-        if (!isActive) return;
-        const map: Record<string, string | null> = {};
-        results.forEach((result) => {
-          map[result.path] = result.thumb;
-        });
-        previewCache.current.set(cacheKey, map);
-        setPreviews(map);
-      })
-      .catch((err) => console.error('Failed to generate LUT previews:', err))
-      .finally(() => {
-        if (isActive) setIsLoadingPreviews(false);
-      });
+      onPreview,
+    }).catch((err) => {
+      if (!isActive) return;
+      console.error('Failed to generate LUT previews:', err);
+      setIsLoadingPreviews(false);
+    });
     return () => {
       isActive = false;
+      cancelAnimationFrame(frame);
     };
-  }, [isExpanded, selectedImagePath, isImageReady, entries]);
+  }, [isExpanded, selectedImagePath, isImageReady, entries, installedFrame]);
+
+  useEffect(() => {
+    useLutStore.setState({ browsing: isExpanded });
+    return () => useLutStore.setState({ browsing: false });
+  }, [isExpanded]);
 
   const handleImport = async () => {
     try {
@@ -196,8 +213,17 @@ export default function LUTControl({
     }
   };
 
+  const handleSwatchHover = (entry: LutEntry) => {
+    if (entry.path === lutPath || isLocked(entry)) {
+      hoverPreview.show(null);
+      return;
+    }
+    hoverPreview.show((adjustments) => withLut(adjustments, entry));
+  };
+
   const handleSwatchClick = (entry: LutEntry) => {
-    onLutHover?.(null);
+    if (isLocked(entry)) return;
+    hoverPreview.show(null);
     if (entry.path === lutPath) {
       onClear();
     } else {
@@ -211,17 +237,23 @@ export default function LUTControl({
   const renderSwatch = (entry: LutEntry) => {
     const thumb = previews[entry.path];
     const isSelected = entry.path === lutPath;
+    const locked = isLocked(entry);
     return (
       <button
         key={entry.path}
-        onMouseEnter={() => onLutHover?.(entry.path, entry.isBuiltIn)}
-        onMouseLeave={() => onLutHover?.(null)}
+        onMouseEnter={() => handleSwatchHover(entry)}
+        onMouseLeave={hoverPreview.leave}
         onClick={() => handleSwatchClick(entry)}
         onContextMenu={entry.isBuiltIn ? undefined : (e) => handleContextMenu(e, entry)}
+        aria-disabled={locked}
         className={`relative aspect-square rounded-md overflow-hidden bg-bg-tertiary border-2 transition-colors ${
-          isSelected ? 'border-accent' : 'border-transparent hover:border-surface'
+          isSelected
+            ? 'border-accent'
+            : locked
+              ? 'border-transparent opacity-40 cursor-not-allowed'
+              : 'border-transparent hover:border-surface'
         }`}
-        data-tooltip={entry.name}
+        data-tooltip={locked ? t('ui.lut.cameraLut') : entry.name}
       >
         {isLoadingPreviews && thumb === undefined ? (
           <div className="w-full h-full animate-pulse bg-surface" />

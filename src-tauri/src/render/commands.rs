@@ -1,7 +1,7 @@
 use crate::app::settings::load_settings;
 use crate::app::state::{AppState, PreviewJob, PreviewTarget, PreviewTask};
 use crate::decode::formats::is_raw_file;
-use crate::decode::image_loader::prepare_base_image_cow;
+use crate::decode::image_loader::prepare_base_image;
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::{
     MaskDefinition, build_warped_image_for_masks, generate_mask_bitmap,
@@ -57,6 +57,8 @@ pub struct WgpuTransformPayload {
     pub bg_primary: [f32; 4],
     pub bg_secondary: [f32; 4],
     pub pixelated: bool,
+    #[serde(default)]
+    pub checker: f32,
     pub split_origin: [f32; 2],
     pub split_normal: [f32; 2],
     pub split_offset: [f32; 2],
@@ -96,6 +98,7 @@ pub async fn update_wgpu_transform(
             .as_deref()
             .map(crate::render::gpu::display::display_content_key);
         let rect_applied = display.place_editor_rect(
+            &context.device,
             content,
             [payload.x, payload.y, payload.width, payload.height],
         );
@@ -106,9 +109,9 @@ pub async fn update_wgpu_transform(
             payload.clip_height,
         ];
         display.latest_transform.window = [payload.window_width, payload.window_height];
-        display.latest_transform.bg_primary = payload.bg_primary;
-        display.latest_transform.bg_secondary = payload.bg_secondary;
+        display.set_backgrounds(payload.bg_primary, payload.bg_secondary);
         display.latest_transform.pixelated = if payload.pixelated { 1.0 } else { 0.0 };
+        display.latest_transform.checker = payload.checker;
         display.latest_transform.split_origin = payload.split_origin;
         display.latest_transform.split_normal = payload.split_normal;
         display.latest_transform.split_offset = payload.split_offset;
@@ -153,11 +156,12 @@ pub async fn release_original_preview(state: tauri::State<'_, AppState>) -> Resu
 }
 
 #[tauri::command]
-pub async fn sample_hsl_mixer_area(
+pub async fn sample_preview_area(
     js_adjustments: serde_json::Value,
     x: f32,
     y: f32,
     radius: f32,
+    hsl: bool,
     app_handle: tauri::AppHandle,
 ) -> Result<Response, String> {
     tokio::task::spawn_blocking(move || {
@@ -171,6 +175,7 @@ pub async fn sample_hsl_mixer_area(
             .ok_or("No original image loaded")?;
         let mut adjustments = js_adjustments;
         hydrate_adjustments(&state, &mut adjustments);
+        crate::video::frame_adjustments(&app_handle, &loaded_image, &mut adjustments);
 
         let transform_hash = calculate_transform_hash(&adjustments);
         let preview = state
@@ -210,8 +215,8 @@ pub async fn sample_hsl_mixer_area(
             &context,
             &state,
             &source,
-            editor_render.request(Some(roi), true),
-            "sample_hsl_mixer_area",
+            editor_render.request(Some(roi), hsl),
+            "sample_preview_area",
         )?;
         Ok(Response::new(probe.into_bytes()))
     })
@@ -334,7 +339,7 @@ pub async fn generate_uncropped_preview(
             1.0
         };
 
-        let geometry = get_geometry_params_from_json(&path, &adjustments_clone);
+        let geometry = get_geometry_params_from_json(loaded_image.lens_path(), &adjustments_clone);
         let has_geometry = !is_geometry_identity(&geometry);
         let source = RenderSource::new(
             &source_image,
@@ -390,7 +395,7 @@ pub async fn generate_uncropped_preview(
                 roi: None,
                 hsl_probe: false,
                 motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                    &path,
+                    loaded_image.lens_path(),
                     &adjustments_clone,
                     (preview_width, preview_height),
                     (0.0, 0.0),
@@ -436,7 +441,7 @@ pub async fn generate_preview_for_path(
             &settings,
             None,
         )?;
-        let base_image = prepare_base_image_cow(&pristine, &source_path_str, &js_adjustments)
+        let base_image = prepare_base_image(&pristine, &source_path_str, &js_adjustments)
             .map_err(|e| e.to_string())?;
         let base_scale = crate::ai::upscale::scale_between(&pristine, &base_image);
         let (fitted, fit_scale) = crate::render::source::fit_to_gpu(&context, &base_image);

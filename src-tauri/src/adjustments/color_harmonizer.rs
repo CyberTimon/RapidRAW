@@ -1,6 +1,8 @@
 use super::white_balance_picker::read_linear_rgb;
 use crate::app::state::{AppState, PreviewTarget};
+use crate::render::color_space::working_to_oklab;
 use image::{DynamicImage, GenericImageView};
+use std::sync::Arc;
 
 #[tauri::command]
 pub async fn sample_color_harmony_histogram(
@@ -24,7 +26,7 @@ pub async fn sample_color_harmony_histogram(
         .as_ref()
         .cloned()
         .ok_or("Preview not ready")?;
-    if preview.source_path != image_path {
+    if preview.source != Arc::as_ptr(&loaded.image) as usize {
         return Err("Preview for requested image is not ready yet".into());
     }
     let image = preview.preview.image;
@@ -46,14 +48,7 @@ fn color_harmony_histogram(image: &DynamicImage, is_raw: bool) -> Result<Vec<f32
             let Some(rgb) = read_linear_rgb(image, x, y, is_raw) else {
                 continue;
             };
-            let r = rgb[0].max(0.0);
-            let g = rgb[1].max(0.0);
-            let b = rgb[2].max(0.0);
-            let l = (0.412_221_46 * r + 0.536_332_55 * g + 0.051_445_995 * b).cbrt();
-            let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
-            let s = (0.088_302_46 * r + 0.281_718_85 * g + 0.629_978_7 * b).cbrt();
-            let a = 1.977_998_5 * l - 2.428_592_2 * m + 0.450_593_7 * s;
-            let b2 = 0.025_904_037 * l + 0.782_771_77 * m - 0.808_675_77 * s;
+            let [_, a, b2] = working_to_oklab(rgb);
             let chroma = a.hypot(b2);
             if chroma <= 0.01 {
                 continue;
@@ -70,4 +65,46 @@ fn color_harmony_histogram(image: &DynamicImage, is_raw: bool) -> Result<Vec<f32
             .for_each(|value| *value = (*value / max).sqrt());
     }
     Ok(histogram)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::render::color_space::{srgb_encode, srgb_to_working};
+    use glam::Vec3;
+    use image::{ImageBuffer, Rgb};
+
+    #[test]
+    fn histogram_matches_source_hues_in_the_working_space() {
+        for (srgb, expected_bin) in [
+            ([1.0, 0.0, 0.0], 5),
+            ([0.0, 1.0, 0.0], 28),
+            ([0.0, 0.0, 1.0], 52),
+        ] {
+            let working = (srgb_to_working() * Vec3::from_array(srgb)).to_array();
+            let linear = DynamicImage::ImageRgb32F(ImageBuffer::from_pixel(1, 1, Rgb(working)));
+            let encoded = DynamicImage::ImageRgb32F(ImageBuffer::from_pixel(
+                1,
+                1,
+                Rgb(working.map(srgb_encode)),
+            ));
+            let linear_bins = color_harmony_histogram(&linear, true).unwrap();
+            let encoded_bins = color_harmony_histogram(&encoded, false).unwrap();
+
+            assert_eq!(linear_bins[expected_bin], 1.0);
+            assert_eq!(linear_bins.iter().sum::<f32>(), 1.0);
+            assert_eq!(linear_bins, encoded_bins);
+        }
+    }
+
+    #[test]
+    fn neutral_working_colors_have_no_dominant_hue() {
+        let image = DynamicImage::ImageRgb32F(ImageBuffer::from_pixel(1, 1, Rgb([0.5; 3])));
+        assert!(
+            color_harmony_histogram(&image, true)
+                .unwrap()
+                .iter()
+                .all(|&bin| bin == 0.0)
+        );
+    }
 }

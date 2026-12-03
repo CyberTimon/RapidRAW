@@ -1,32 +1,32 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Ban,
+  Clapperboard,
   Flag,
   Image as ImageIcon,
   Folder,
   FolderOpen,
   Star as StarIcon,
-  SlidersHorizontal,
   CloudOff,
-  Layers,
-  Loader2,
-  Pause,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useDraggable } from '@dnd-kit/core';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
-import FlagBadges from './FlagBadges';
+import { ThumbnailBadges, ThumbnailRing } from './ThumbnailParts';
 import { ThumbnailAspectRatio, ExifOverlay } from '../../../types/settings';
 import { ImageFile, ImageFlag, ColumnWidths } from '../../../types/library';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights, TEXT_COLOR_KEYS } from '../../../types/typography';
+import { formatAperture, formatFocalLength, videoFacts } from '../../../utils/exif';
 import { useProcessStore } from '../../../store/useProcessStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
+import { libraryName } from '../../../store/videoIntegration';
 import { isImmichAlbumId } from '../../../utils/immichApi';
-import { IconAperture, IconFocalLength, IconIso, IconShutter } from '../editor/ExifIcons';
+import { photoItems, videoFactItems } from '../editor/ExifIcons';
 import { useCtrlClickMenuGuard } from '../../../hooks/useCtrlClickMenuGuard';
+import { VideoBadge, VideoSkim } from './VideoOverlays';
 
 const LIST_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 const LIST_TIME_FORMAT = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
@@ -53,6 +53,8 @@ const ThumbnailComponent = ({
   aspectRatio: thumbnailAspectRatio,
   isEdited,
   isCloudPlaceholder,
+  isVideo,
+  isVideoProject,
   groupBadgeLabel,
   onAspectRatioLoaded,
   showFileInfo = true,
@@ -104,26 +106,17 @@ const ThumbnailComponent = ({
     data: { type: 'library-image', path },
   });
 
-  const { baseName, isVirtualCopy } = useMemo(() => {
-    const fullFileName = path.split(/[\\/]/).pop() || '';
-    const parts = fullFileName.split('?vc=');
-    return {
-      baseName: parts[0],
-      isVirtualCopy: parts.length > 1,
-    };
-  }, [path]);
+  const baseName = useMemo(() => libraryName(path), [path]);
+  const isVirtualCopy = path.includes('?vc=');
 
-  const { shutter, fNumber, iso, focal } = useMemo(() => {
-    const e = exif || {};
-    let fNum = e.FNumber ? String(e.FNumber) : '';
-    if (fNum && !fNum.toLowerCase().startsWith('f')) fNum = `f/${fNum}`;
+  const { items, duration } = useMemo(() => {
+    const facts = videoFacts(exif);
     return {
-      shutter: e.ExposureTime || '',
-      fNumber: fNum,
-      iso: e.PhotographicSensitivity || e.ISOSpeedRatings || '',
-      focal: e.FocalLengthIn35mmFilm || e.FocalLength || '',
+      items: facts ? videoFactItems(facts, t, 'duration') : photoItems(exif, t),
+      duration: facts?.duration ?? '',
     };
-  }, [exif]);
+  }, [exif, t]);
+  const hidesExif = (isVideo || isVideoProject) && items.every((item) => !item.value);
 
   useEffect(() => {
     if (data) {
@@ -175,27 +168,12 @@ const ThumbnailComponent = ({
     });
   }, []);
 
-  const ringClass = isActive
-    ? 'ring-2 ring-inset ring-accent'
-    : isSelected
-      ? 'ring-2 ring-inset ring-gray-400'
-      : isForcedHover
-        ? 'ring-2 ring-inset ring-hover-color'
-        : 'group-hover:ring-2 group-hover:ring-inset group-hover:ring-hover-color';
-
   const colorTag = tags?.find((t: string) => t.startsWith('color:'))?.substring(6);
-  const colorLabel = COLOR_LABELS.find((c: Color) => c.name === colorTag);
 
   const isAlways = exifOverlay === ExifOverlay.Always;
   const isHover = exifOverlay === ExifOverlay.Hover;
 
-  const hasEditIcon = !!showEditIcon;
-  const hasColorLabel = !!colorLabel;
   const isRejected = flag === ImageFlag.Reject;
-  const hasRating = rating > 0 && !isRejected;
-  const hasGroupBadge = !!groupBadgeLabel;
-  const hasOtherBadge = hasEditIcon || hasColorLabel || hasRating || !!flag || hasGroupBadge;
-  const hasAnyOverlay = hasOtherBadge || isAiPending;
 
   return (
     <div
@@ -278,6 +256,10 @@ const ThumbnailComponent = ({
           </div>
         )}
 
+        {isVideo && !isCloudPlaceholder && layers.length > 0 && (
+          <VideoSkim path={path} fit={thumbnailAspectRatio === ThumbnailAspectRatio.Contain ? 'contain' : 'cover'} />
+        )}
+
         {layers.length === 0 &&
           showPlaceholder &&
           (isCloudPlaceholder ? (
@@ -289,98 +271,38 @@ const ThumbnailComponent = ({
             </div>
           ) : (
             <div className="absolute inset-0 w-full h-full flex items-center justify-center bg-surface">
-              <ImageIcon className="text-text-secondary animate-pulse" />
+              {isVideoProject ? (
+                <Clapperboard className="text-text-secondary" />
+              ) : (
+                <ImageIcon className="text-text-secondary animate-pulse" />
+              )}
             </div>
           ))}
 
-        {isCloudPlaceholder && layers.length > 0 && (
-          <div
-            className="absolute top-1.5 left-1.5 z-10 rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md pointer-events-none"
-            data-tooltip={t(cloudTooltip)}
-          >
-            <CloudOff size={12} className="text-white" />
+        {layers.length > 0 && (isVideo || isVideoProject || isCloudPlaceholder) && (
+          <div className="absolute top-1.5 left-1.5 z-10 flex items-center gap-1 pointer-events-none">
+            {(isVideo || isVideoProject) && <VideoBadge project={isVideoProject} duration={duration} />}
+            {isCloudPlaceholder && (
+              <div
+                className="rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md"
+                data-tooltip={t(cloudTooltip)}
+              >
+                <CloudOff size={12} className="text-white" />
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      <div
-        className={clsx(
-          'absolute top-0 right-0 w-1/2 h-1/2 bg-linear-to-bl from-black/20 via-black/0 to-transparent pointer-events-none z-0 transition-opacity duration-200 ease-in-out',
-          hasAnyOverlay ? 'opacity-100' : 'opacity-0',
-        )}
+      <ThumbnailBadges
+        rating={rating}
+        flag={flag}
+        color={colorTag}
+        isEdited={!!showEditIcon}
+        groupLabel={groupBadgeLabel}
+        aiPending={isAiPending}
+        aiPaused={isAiPaused}
       />
-
-      <div className="absolute top-1.5 right-1.5 flex items-center justify-end z-10 pointer-events-none">
-        <div
-          className={clsx(
-            'rounded-full h-5 px-1.5 flex items-center justify-center gap-0 shadow-md bg-black/30 pointer-events-auto transition-all duration-200 ease-out origin-top-right',
-            hasAnyOverlay ? 'opacity-100 scale-100' : 'opacity-0 scale-90 pointer-events-none',
-          )}
-        >
-          <div
-            className={clsx(
-              'text-white flex items-center transition-all duration-200 ease-out overflow-hidden',
-              hasEditIcon ? 'max-w-3 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-            )}
-          >
-            <SlidersHorizontal size={12} />
-          </div>
-
-          <div
-            className={clsx(
-              'flex items-center justify-center shrink-0 transition-all duration-200 ease-out overflow-hidden',
-              hasColorLabel ? 'max-w-3 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-              hasColorLabel && hasEditIcon ? 'ml-1.5' : 'ml-0',
-            )}
-          >
-            <div
-              className="w-3 h-3 rounded-full transition-colors duration-200"
-              style={{ backgroundColor: colorLabel ? colorLabel.color : 'transparent' }}
-            />
-          </div>
-
-          <div
-            className={clsx(
-              'flex items-center gap-0.5 shrink-0 transition-all duration-200 ease-out overflow-hidden',
-              hasRating ? 'max-w-7 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-              hasRating && (hasEditIcon || hasColorLabel) ? 'ml-1.5' : 'ml-0',
-            )}
-          >
-            <Text variant={TextVariants.small} color={TextColors.white}>
-              {rating}
-            </Text>
-            <StarIcon size={12} className="text-white fill-white" />
-          </div>
-
-          <FlagBadges flag={flag} hasPrecedingBadge={hasEditIcon || hasColorLabel || hasRating} />
-
-          <div
-            className={clsx(
-              'flex items-center shrink-0 transition-all duration-200 ease-out overflow-hidden',
-              hasGroupBadge ? 'max-w-4 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-              hasGroupBadge && (hasEditIcon || hasColorLabel || hasRating || !!flag) ? 'ml-1.5' : 'ml-0',
-            )}
-            data-tooltip={groupBadgeLabel}
-          >
-            <Layers size={12} className="text-white" />
-          </div>
-
-          <div
-            className={clsx(
-              'flex items-center shrink-0 transition-all duration-200 ease-out overflow-hidden',
-              isAiPending ? 'max-w-4 opacity-100 scale-100' : 'max-w-0 opacity-0 scale-75 pointer-events-none',
-              isAiPending && hasOtherBadge ? 'ml-1.5' : 'ml-0',
-            )}
-            data-tooltip={t(isAiPaused ? 'library.aiJobs.thumbnailPaused' : 'library.aiJobs.thumbnailPending')}
-          >
-            {isAiPaused ? (
-              <Pause size={12} className="text-white" />
-            ) : (
-              <Loader2 size={12} className="text-white animate-spin" />
-            )}
-          </div>
-        </div>
-      </div>
 
       <div
         className={clsx(
@@ -410,30 +332,14 @@ const ThumbnailComponent = ({
               )}
             </div>
             <div className="pt-1.5 pb-0.5 flex flex-wrap items-center gap-x-2.5 shrink-0">
-              <div className="flex items-center gap-1">
-                <IconShutter className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {shutter || '-'}
-                </Text>
-              </div>
-              <div className="flex items-center gap-1">
-                <IconAperture className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {fNumber || '-'}
-                </Text>
-              </div>
-              <div className="flex items-center gap-1">
-                <IconIso className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {iso || '-'}
-                </Text>
-              </div>
-              <div className="flex items-center gap-1">
-                <IconFocalLength className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {focal ? (String(focal).endsWith('mm') ? focal : `${focal}mm`) : '-'}
-                </Text>
-              </div>
+              {items.map(({ key, icon: Icon, value }) => (
+                <div key={key} className="flex items-center gap-1">
+                  <Icon className="w-2.5 h-2.5" />
+                  <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
+                    {value || '-'}
+                  </Text>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -454,10 +360,8 @@ const ThumbnailComponent = ({
         <div className="flex items-end justify-between shrink-0">
           <Text
             variant={TextVariants.small}
-            className={clsx(
-              'truncate pr-2 transition-colors duration-300',
-              isAlways ? 'text-white' : isHover ? 'text-white group-hover:text-white' : 'text-white',
-            )}
+            color={isAlways ? TextColors.primary : TextColors.white}
+            className={clsx('truncate pr-2 transition-colors duration-300', isHover && 'group-hover:text-text-primary')}
           >
             {baseName}
           </Text>
@@ -496,41 +400,17 @@ const ThumbnailComponent = ({
               className={clsx(
                 'pt-1.5 pb-0.5 flex flex-wrap items-center gap-x-2.5 shrink-0 transition-transform duration-300 ease-in-out',
                 isAlways ? 'translate-y-0' : isHover ? 'translate-y-3 group-hover:translate-y-0' : 'translate-y-3',
+                hidesExif && 'invisible',
               )}
             >
-              <div
-                className="flex items-center gap-1 text-text-secondary"
-                data-tooltip={t('library.items.tooltipShutterSpeed')}
-              >
-                <IconShutter className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {shutter || '-'}
-                </Text>
-              </div>
-              <div
-                className="flex items-center gap-1 text-text-secondary"
-                data-tooltip={t('library.items.tooltipAperture')}
-              >
-                <IconAperture className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {fNumber || '-'}
-                </Text>
-              </div>
-              <div className="flex items-center gap-1 text-text-secondary" data-tooltip={t('library.items.tooltipIso')}>
-                <IconIso className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {iso || '-'}
-                </Text>
-              </div>
-              <div
-                className="flex items-center gap-1 text-text-secondary"
-                data-tooltip={t('library.items.tooltipFocalLength')}
-              >
-                <IconFocalLength className="w-2.5 h-2.5" />
-                <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                  {focal ? (String(focal).endsWith('mm') ? focal : `${focal}mm`) : '-'}
-                </Text>
-              </div>
+              {items.map(({ key, icon: Icon, value, tooltip }) => (
+                <div key={key} className="flex items-center gap-1 text-text-secondary" data-tooltip={tooltip}>
+                  <Icon className="w-2.5 h-2.5" />
+                  <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
+                    {value || '-'}
+                  </Text>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -551,9 +431,7 @@ const ThumbnailComponent = ({
         </Text>
       )}
 
-      <div
-        className={clsx('absolute inset-0 rounded-md pointer-events-none z-30 transition-all duration-150', ringClass)}
-      />
+      <ThumbnailRing isActive={isActive} isSelected={isSelected} isForcedHover={isForcedHover} />
     </div>
   );
 };
@@ -620,22 +498,14 @@ const ListItemComponent = ({
     data: { type: 'library-image', path },
   });
 
-  const { baseName, isVirtualCopy } = useMemo(() => {
-    const fullFileName = path.split(/[\\/]/).pop() || '';
-    const parts = fullFileName.split('?vc=');
-    return {
-      baseName: parts[0],
-      isVirtualCopy: parts.length > 1,
-    };
-  }, [path]);
+  const baseName = useMemo(() => libraryName(path), [path]);
+  const isVirtualCopy = path.includes('?vc=');
 
   const { shutter, fNumber, iso, focal } = useMemo(() => {
     const e = exif || {};
-    let fNum = e.FNumber ? String(e.FNumber) : '';
-    if (fNum && !fNum.toLowerCase().startsWith('f')) fNum = `f/${fNum}`;
     return {
       shutter: e.ExposureTime || '',
-      fNumber: fNum,
+      fNumber: formatAperture(e.FNumber),
       iso: e.PhotographicSensitivity || e.ISOSpeedRatings || '',
       focal: e.FocalLengthIn35mmFilm || e.FocalLength || '',
     };
@@ -910,7 +780,7 @@ const ListItemComponent = ({
           </div>
           <div style={{ width: getW('focal') }} className="flex items-center px-3 h-full overflow-hidden">
             <Text variant={TextVariants.small} color={TextColors.secondary} className="truncate">
-              {focal ? (String(focal).endsWith('mm') ? focal : `${focal}mm`) : ''}
+              {formatFocalLength(focal)}
             </Text>
           </div>
         </>
@@ -1108,6 +978,8 @@ export const Row = ({
                 isEdited={imageFile.is_edited}
                 aspectRatio={thumbnailAspectRatio}
                 isCloudPlaceholder={imageFile.is_cloud_placeholder}
+                isVideo={imageFile.is_video}
+                isVideoProject={imageFile.is_video_project}
                 groupBadgeLabel={imageFile.group_id && groupBadgeInfo?.get(imageFile.group_id)?.label}
                 onAspectRatioLoaded={onAspectRatioLoaded}
                 showFileInfo={showFileInfo}

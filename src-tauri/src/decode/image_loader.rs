@@ -1,7 +1,10 @@
+use crate::adjustments::capture_sharpening::Capture;
 use crate::app::settings::{AppSettings, load_settings};
-use crate::app::state::{AppState, LoadedImage, PreviewTarget};
+use crate::app::state::{AppState, LoadedImage};
+use crate::decode::avif::ContainerColor;
 use crate::decode::baseline_exposure::BaselineOptions;
-use crate::decode::formats::is_raw_file;
+use crate::decode::formats::{is_raw_file, is_video_file};
+use crate::decode::hdr_source::{self, GainMap, HdrTransfer};
 use crate::decode::white_balance::WhiteBalance;
 
 use crate::library::file_ops::read_file_mapped;
@@ -10,16 +13,25 @@ use crate::masks::generation::{MaskDefinition, SubMask, generate_mask_bitmap};
 use crate::metadata::sidecar::ImageMetadata;
 use crate::metadata::{exif_processing, sidecar};
 use crate::render::adjustment_utils::effective_baseline_exposure;
-use crate::render::cache_utils::{DecodeFingerprint, FlightRole, clear_preview_slot};
+use crate::render::cache_utils::{DecodeFingerprint, FlightRole, clear_source_caches};
+use crate::render::color_space::{
+    OutputColorSpace, fit_gamut, srgb_decode, srgb_encode, srgb_to_working, srgb_transfer,
+    working_profile,
+};
 use crate::render::geometry::{apply_orientation, inverse_transform_mask};
-use crate::render::image_processing::{apply_srgb_to_linear, linear_channel_to_srgb};
+use crate::render::hdr::Headroom;
+use crate::render::image_processing::apply_working_display_to_srgb;
 use anyhow::{Context, Result, anyhow};
 use base64::{Engine as _, engine::general_purpose};
 use exif::{Reader as ExifReader, Tag};
 use glam::{DMat3, Mat3, Vec3};
-use image::{DynamicImage, GenericImageView, ImageDecoder, ImageReader, Rgb32FImage, imageops};
+use image::{
+    DynamicImage, GenericImageView, ImageBuffer, ImageDecoder, ImageReader, Luma, Rgb32FImage,
+    imageops,
+};
 use moxcms::{
-    ColorProfile, DataColorSpace, Layout, RenderingIntent, ToneReprCurve, TransformOptions,
+    CicpColorPrimaries, CmsError, ColorProfile, DataColorSpace, Layout, RenderingIntent,
+    ToneReprCurve, TransformF32Executor, TransformOptions,
 };
 use rawler::Orientation;
 use rayon::prelude::*;
@@ -30,7 +42,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::Cursor;
 use std::panic;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{
     Arc, Mutex, OnceLock,
     atomic::{AtomicUsize, Ordering},
@@ -59,59 +71,74 @@ struct PatchMaskInfo {
     sub_masks: Vec<SubMask>,
 }
 
+pub const PATCH_PRIMARIES: &str = "rec2020";
+
 fn srgb_to_linear_lut() -> &'static [f32; 256] {
     static LUT: OnceLock<[f32; 256]> = OnceLock::new();
-    LUT.get_or_init(|| {
-        let mut lut = [0.0f32; 256];
-        for (i, v) in lut.iter_mut().enumerate() {
-            let x = i as f32 / 255.0;
-            *v = if x <= 0.04045 {
-                x / 12.92
-            } else {
-                ((x + 0.055) / 1.055).powf(2.4)
-            };
-        }
-        lut
-    })
+    LUT.get_or_init(|| std::array::from_fn(|i| srgb_decode(i as f32 / 255.0)))
 }
 
 pub fn load_and_composite(
-    base_image: &[u8],
+    bytes: &[u8],
     path: &str,
     adjustments: &Value,
     use_fast_raw_dev: bool,
     settings: &AppSettings,
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
 ) -> Result<(DynamicImage, f32)> {
-    let base_image =
-        load_base_image_from_bytes(base_image, path, use_fast_raw_dev, settings, cancel_token)?;
-    let prepared = match prepare_base_image_cow(&base_image, path, adjustments)? {
+    let base_image = if is_video_file(path) {
+        crate::video::poster_frame(Path::new(path), adjustments["video"]["thumbnail"].as_f64())
+            .map_err(|e| anyhow!(e))?
+    } else {
+        load_base_image_from_bytes(bytes, path, use_fast_raw_dev, settings, cancel_token)?
+    };
+    let (base_w, base_h) = base_image.dimensions();
+    let decode_scale = if use_fast_raw_dev && is_raw_file(path) {
+        crate::decode::raw_processing::get_fast_demosaic_scale_factor(bytes, base_w, base_h)
+    } else {
+        1.0
+    };
+    let full_dims = (
+        (base_w as f32 / decode_scale).round() as u32,
+        (base_h as f32 / decode_scale).round() as u32,
+    );
+    let prepared = match prepare_reduced_base_image(&base_image, full_dims, path, adjustments)? {
         Cow::Owned(img) => Some(img),
         Cow::Borrowed(_) => None,
     };
     let scale = prepared.as_ref().map_or(1.0, |img| {
         crate::ai::upscale::scale_between(&base_image, img)
     });
-    Ok((prepared.unwrap_or(base_image), scale))
+    Ok((prepared.unwrap_or(base_image), scale * decode_scale))
 }
 
-pub fn prepare_base_image_cow<'a>(
+pub fn prepare_base_image<'a>(
     base_image: &'a DynamicImage,
     path: &str,
     adjustments: &Value,
 ) -> Result<Cow<'a, DynamicImage>> {
-    let has_patches = adjustments
-        .get("aiPatches")
-        .and_then(|v| v.as_array())
-        .is_some_and(|a| !a.is_empty());
+    prepare_reduced_base_image(base_image, base_image.dimensions(), path, adjustments)
+}
 
-    let denoised = crate::ai::denoise::apply_ai_denoise(base_image, path, adjustments);
-    let upscaled = crate::ai::upscale::apply_ai_upscale(base_image, denoised, path, adjustments);
-    match crate::adjustments::negative_conversion::apply_negative_conversion(upscaled, adjustments)
-    {
-        Cow::Owned(prepared) if !has_patches => Ok(Cow::Owned(prepared)),
-        prepared => composite_patches_cow(prepared, base_image.dimensions(), path, adjustments),
-    }
+fn prepare_reduced_base_image<'a>(
+    base_image: &'a DynamicImage,
+    full_dims: (u32, u32),
+    path: &str,
+    adjustments: &Value,
+) -> Result<Cow<'a, DynamicImage>> {
+    let upscaled = if is_video_file(path) {
+        Cow::Borrowed(base_image)
+    } else {
+        let denoised = crate::ai::denoise::apply_ai_denoise(base_image, path, adjustments);
+        crate::ai::upscale::apply_ai_upscale(base_image, denoised, path, adjustments)
+    };
+    let sharpened = crate::adjustments::capture_sharpening::apply(upscaled, path, adjustments);
+    let prepared = crate::adjustments::negative_conversion::apply_negative_conversion(
+        sharpened,
+        is_raw_file(path),
+        adjustments,
+    );
+    composite_patches_cow(prepared, full_dims, path, adjustments)
 }
 
 pub fn load_base_image_from_bytes(
@@ -121,14 +148,44 @@ pub fn load_base_image_from_bytes(
     settings: &AppSettings,
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
 ) -> Result<DynamicImage> {
+    let (image, capture) = decode_base_image(
+        bytes,
+        path_for_ext_check,
+        use_fast_raw_dev,
+        settings,
+        cancel_token,
+    )?;
+    if !use_fast_raw_dev {
+        crate::adjustments::capture_sharpening::remember(
+            path_for_ext_check,
+            image.dimensions(),
+            capture,
+            settings,
+        );
+    }
+    Ok(image)
+}
+
+fn decode_base_image(
+    bytes: &[u8],
+    path_for_ext_check: &str,
+    use_fast_raw_dev: bool,
+    settings: &AppSettings,
+    cancel_token: Option<(Arc<AtomicUsize>, usize)>,
+) -> Result<(DynamicImage, Option<Capture>)> {
     let highlight_compression = settings.raw_highlight_compression.unwrap_or(2.5);
-    let linear_mode = settings.linear_raw_mode.clone();
     let color_nr_amount = settings
         .raw_preprocessing_color_nr
         .unwrap_or(0.5)
         .clamp(0.0, 1.0);
-    let sharpening_amount = settings.raw_preprocessing_sharpening.unwrap_or(0.35);
     let apply_to_non_raws = settings.apply_preprocessing_to_non_raws.unwrap_or(false);
+    let remove_hot_pixels = settings.remove_hot_pixels.unwrap_or(true);
+
+    if is_video_file(path_for_ext_check) {
+        return crate::video::poster_frame(Path::new(path_for_ext_check), None)
+            .map(|image| (image, None))
+            .map_err(|e| anyhow!(e));
+    }
 
     crate::metadata::sidecar::persist_exif_if_missing(
         Path::new(path_for_ext_check),
@@ -155,7 +212,7 @@ pub fn load_base_image_from_bytes(
         match crate::decode::apple_raw::develop_raw9(bytes, path_for_ext_check) {
             Ok(image) => {
                 record_embedded_preview(false);
-                return Ok(image);
+                return Ok((image, None));
             }
             Err(e) => log::warn!(
                 "Apple RAW 9 unavailable for '{}', falling back to rawler: {}",
@@ -171,15 +228,14 @@ pub fn load_base_image_from_bytes(
                 bytes,
                 use_fast_raw_dev,
                 highlight_compression,
-                linear_mode,
                 color_nr_amount,
-                sharpening_amount,
+                remove_hot_pixels,
                 cancel_token,
             )
         }) {
-            Ok(Ok(image)) => {
+            Ok(Ok((image, capture))) => {
                 record_embedded_preview(false);
-                Ok(image)
+                Ok((image, Some(capture)))
             }
             Ok(Err(e)) => {
                 let classified = classify_raw_develop_error(path_for_ext_check, e);
@@ -195,22 +251,28 @@ pub fn load_base_image_from_bytes(
                 );
                 embedded_preview_instead(bytes, path_for_ext_check)
                     .inspect(|_| record_embedded_preview(true))
+                    .map(|image| (image, None))
                     .ok_or(classified)
             }
             Err(_) => {
                 log::error!("Panic while processing RAW file: {}", path_for_ext_check);
                 embedded_preview_instead(bytes, path_for_ext_check)
                     .inspect(|_| record_embedded_preview(true))
+                    .map(|image| (image, None))
                     .ok_or_else(|| anyhow!("Failed to process RAW file: {}", path_for_ext_check))
             }
         }
     } else {
-        let image = load_image_with_orientation(bytes, cancel_token)?;
-        if apply_to_non_raws && !use_fast_raw_dev {
-            crate::decode::develop::enhance(image, color_nr_amount, sharpening_amount)
-        } else {
-            Ok(image)
+        let (image, linear_peak) = load_image_with_orientation(bytes, cancel_token)?;
+        if let Some(peak) = linear_peak {
+            crate::decode::as_shot::record_source_peak(path_for_ext_check, peak);
         }
+        let image = if apply_to_non_raws && !use_fast_raw_dev {
+            crate::decode::develop::enhance(image, color_nr_amount)
+        } else {
+            image
+        };
+        Ok((image, None))
     }
 }
 
@@ -327,16 +389,12 @@ fn largest_tiff_jpeg_preview(buf: &[u8]) -> Option<DynamicImage> {
 pub fn tiff_embedded_preview(bytes: &[u8]) -> Option<DynamicImage> {
     let img = largest_tiff_jpeg_preview(bytes)?;
 
-    let orientation = exif_processing::read_exif(bytes).and_then(|exif| {
-        exif.get_field(Tag::Orientation, exif::In::PRIMARY)?
-            .value
-            .get_uint(0)
-    });
-
-    Some(match orientation {
-        Some(o) if o > 1 => apply_orientation(img, Orientation::from_u16(o as u16)),
-        _ => img,
-    })
+    Some(
+        match exif_orientation(exif_processing::read_exif(bytes).as_ref()) {
+            Some(orientation) => apply_orientation(img, orientation),
+            None => img,
+        },
+    )
 }
 
 fn embedded_preview_fallback(bytes: &[u8]) -> Option<DynamicImage> {
@@ -389,28 +447,179 @@ fn embedded_preview_instead(bytes: &[u8], path: &str) -> Option<DynamicImage> {
 }
 
 fn linearize_embedded_preview(preview: DynamicImage) -> DynamicImage {
-    let preview = DynamicImage::ImageRgb32F(preview.to_rgb32f());
-    let mut linear_preview = apply_srgb_to_linear(preview).into_rgb32f();
+    const PREVIEW_GAIN: f32 = 0.4;
+    let mut linear_preview = preview.to_rgb32f();
+    let matrix = srgb_to_working() * PREVIEW_GAIN;
     for pixel in linear_preview.pixels_mut() {
-        pixel[0] *= 0.4;
-        pixel[1] *= 0.4;
-        pixel[2] *= 0.4;
+        pixel.0 = (matrix * Vec3::from_array(pixel.0.map(|c| srgb_decode(c.max(0.0))))).to_array();
     }
     DynamicImage::ImageRgb32F(linear_preview)
 }
 
-pub fn load_image_with_orientation(
+enum HdrSource {
+    Transfer {
+        transfer: HdrTransfer,
+        to_working: Mat3,
+    },
+    Linear {
+        to_working: Mat3,
+    },
+}
+
+struct Decoded {
+    rgb: Rgb32FImage,
+    profile: Option<ProfileToWorking>,
+    hdr: Option<HdrSource>,
+}
+
+fn hdr_to_working(profile: &ColorProfile) -> Mat3 {
+    match profile.cicp.as_ref().map(|cicp| cicp.color_primaries) {
+        Some(CicpColorPrimaries::Bt709) => srgb_to_working(),
+        Some(CicpColorPrimaries::Smpte432) => {
+            OutputColorSpace::DisplayP3.working_matrix().inverse()
+        }
+        Some(CicpColorPrimaries::Bt2020) => OutputColorSpace::Rec2020.working_matrix().inverse(),
+        _ if profile.is_matrix_shaper() => {
+            (colorants(&working_profile()).inverse() * colorants(profile)).as_mat3()
+        }
+        _ => OutputColorSpace::Rec2020.working_matrix().inverse(),
+    }
+}
+
+fn primaries_profile(primaries: zenavif::ColorPrimaries) -> Option<ColorProfile> {
+    match primaries {
+        zenavif::ColorPrimaries::SMPTE432 => Some(ColorProfile::new_display_p3()),
+        zenavif::ColorPrimaries::BT2020 => Some(ColorProfile::new_bt2020()),
+        _ => None,
+    }
+}
+
+pub(crate) fn primaries_to_working(primaries: zenavif::ColorPrimaries) -> Mat3 {
+    match primaries {
+        zenavif::ColorPrimaries::SMPTE432 => OutputColorSpace::DisplayP3.working_matrix().inverse(),
+        zenavif::ColorPrimaries::BT2020 => OutputColorSpace::Rec2020.working_matrix().inverse(),
+        _ => srgb_to_working(),
+    }
+}
+
+fn decode_container(rgb: Rgb32FImage, color: ContainerColor) -> Decoded {
+    let (profile, transfer) = match color {
+        ContainerColor::Icc {
+            icc,
+            transfer: container_transfer,
+        } => {
+            let profile = ColorProfile::new_from_slice(&icc).ok();
+            let transfer = profile
+                .as_ref()
+                .and_then(hdr_source::hdr_transfer)
+                .or(container_transfer);
+            let to_working = profile.as_ref().map(hdr_to_working);
+            (
+                profile.as_ref().and_then(ProfileToWorking::new),
+                transfer.zip(to_working),
+            )
+        }
+        ContainerColor::Cicp {
+            primaries,
+            transfer,
+        } => (
+            primaries_profile(primaries)
+                .as_ref()
+                .and_then(ProfileToWorking::new),
+            transfer.map(|transfer| (transfer, primaries_to_working(primaries))),
+        ),
+    };
+    match transfer {
+        Some((transfer, to_working)) => Decoded {
+            rgb,
+            profile: None,
+            hdr: Some(HdrSource::Transfer {
+                transfer,
+                to_working,
+            }),
+        },
+        None => Decoded {
+            rgb,
+            profile,
+            hdr: None,
+        },
+    }
+}
+
+fn exif_orientation(exif: Option<&exif::Exif>) -> Option<Orientation> {
+    exif.and_then(|exif| {
+        exif.get_field(Tag::Orientation, exif::In::PRIMARY)?
+            .value
+            .get_uint(0)
+    })
+    .and_then(|orientation| Orientation::from_u16(orientation as u16))
+}
+
+pub fn still_dimensions(source_path: &Path, settings: &AppSettings) -> Option<(u32, u32)> {
+    if crate::library::file_ops::is_cloud_placeholder(source_path) {
+        return None;
+    }
+    let bytes = read_file_mapped(source_path).ok()?;
+    if is_raw_file(source_path) {
+        if settings.use_apple_raw9.unwrap_or(false) {
+            return None;
+        }
+        return panic::catch_unwind(|| crate::decode::raw_processing::developed_dimensions(&bytes))
+            .ok()
+            .flatten();
+    }
+    if crate::decode::avif::is_avif(&bytes) || crate::decode::heic::is_heif(&bytes) {
+        return None;
+    }
+    let mut reader = ImageReader::new(Cursor::new(&bytes[..]))
+        .with_guessed_format()
+        .ok()?;
+    reader.no_limits();
+    let (width, height) = reader.into_dimensions().ok()?;
+    let exif = ExifReader::new()
+        .read_from_container(&mut Cursor::new(&bytes[..]))
+        .ok();
+    Some(match exif_orientation(exif.as_ref()) {
+        Some(orientation) if crate::decode::develop::swaps_axes(orientation) => (height, width),
+        _ => (width, height),
+    })
+}
+
+fn source_profile(icc: Option<Vec<u8>>, exif: Option<&exif::Exif>) -> Option<ColorProfile> {
+    match icc {
+        Some(icc) => ColorProfile::new_from_slice(&icc).ok(),
+        None => exif
+            .is_some_and(is_exif_adobe_rgb)
+            .then(ColorProfile::new_adobe_rgb),
+    }
+}
+
+fn decode_with_orientation(
     bytes: &[u8],
-    cancel_token: Option<(Arc<AtomicUsize>, usize)>,
-) -> Result<DynamicImage> {
+    cancel_token: &Option<(Arc<AtomicUsize>, usize)>,
+) -> Result<Decoded> {
     let check_cancel = || -> Result<()> {
-        if let Some((tracker, generation)) = &cancel_token
+        if let Some((tracker, generation)) = cancel_token
             && tracker.load(Ordering::SeqCst) != *generation
         {
             return Err(anyhow!("Load cancelled"));
         }
         Ok(())
     };
+
+    if crate::decode::avif::is_avif(bytes) {
+        check_cancel()?;
+        let avif = crate::decode::avif::decode(bytes)?;
+        check_cancel()?;
+        return Ok(decode_container(avif.rgb, avif.color));
+    }
+
+    if crate::decode::heic::is_heif(bytes) {
+        check_cancel()?;
+        let heif = crate::decode::heic::decode(bytes)?;
+        check_cancel()?;
+        return Ok(decode_container(heif.rgb, heif.color));
+    }
 
     let cursor = Cursor::new(bytes);
     let mut reader = ImageReader::new(cursor.clone())
@@ -423,36 +632,346 @@ pub fn load_image_with_orientation(
 
     let mut decoder = reader.into_decoder().context("Failed to decode image")?;
     let icc_profile = decoder.icc_profile().ok().flatten();
+    let source_color = decoder.color_type();
     let image = DynamicImage::from_decoder(decoder).context("Failed to decode image")?;
     check_cancel()?;
 
     let exif = ExifReader::new()
         .read_from_container(&mut cursor.clone())
         .ok();
-    let orientation = exif.as_ref().and_then(|exif| {
-        exif.get_field(Tag::Orientation, exif::In::PRIMARY)?
-            .value
-            .get_uint(0)
-    });
-    let oriented_image = match orientation {
-        Some(orientation) => apply_orientation(image, Orientation::from_u16(orientation as u16)),
+    let oriented_image = match exif_orientation(exif.as_ref()) {
+        Some(orientation) => apply_orientation(image, orientation),
         None => image,
     };
 
-    let mut rgb = oriented_image.to_rgb32f();
-    let source_profile = match icc_profile {
-        Some(icc) => ColorProfile::new_from_slice(&icc).ok(),
-        None => exif
-            .as_ref()
-            .is_some_and(is_exif_adobe_rgb)
-            .then(ColorProfile::new_adobe_rgb),
+    let rgb = oriented_image.to_rgb32f();
+    let source_profile = source_profile(icc_profile, exif.as_ref());
+    check_cancel()?;
+
+    let transfer = source_profile.as_ref().and_then(hdr_source::hdr_transfer);
+    let hdr = if let (Some(transfer), Some(profile)) = (transfer, &source_profile) {
+        Some(HdrSource::Transfer {
+            transfer,
+            to_working: hdr_to_working(profile),
+        })
+    } else if hdr_source::is_linear_float(source_color, source_profile.as_ref()) {
+        Some(HdrSource::Linear {
+            to_working: source_profile
+                .as_ref()
+                .map_or_else(srgb_to_working, hdr_to_working),
+        })
+    } else {
+        None
     };
-    if let Some(profile) = source_profile {
-        check_cancel()?;
-        convert_profile_to_srgb(&mut rgb, &profile);
+    let profile = match hdr {
+        Some(_) => None,
+        None => source_profile.as_ref().and_then(ProfileToWorking::new),
+    };
+
+    Ok(Decoded { rgb, profile, hdr })
+}
+
+fn convert_hdr_to_working(image: &mut Rgb32FImage, hdr: &HdrSource) {
+    let row_len = image.width() as usize * 3;
+    if row_len == 0 {
+        return;
+    }
+    let transfer = srgb_transfer();
+    let (HdrSource::Transfer { to_working, .. } | HdrSource::Linear { to_working }) = hdr;
+
+    image.par_chunks_mut(row_len).for_each_init(
+        || vec![0.0f32; row_len],
+        |linear, row| {
+            match hdr {
+                HdrSource::Transfer { transfer, .. } => {
+                    for (linear, encoded) in linear
+                        .as_chunks_mut::<3>()
+                        .0
+                        .iter_mut()
+                        .zip(row.as_chunks::<3>().0)
+                    {
+                        *linear = transfer.to_relative(*encoded);
+                    }
+                }
+                HdrSource::Linear { .. } => {
+                    for (linear, value) in linear.iter_mut().zip(row.iter()) {
+                        *linear = if value.is_finite() {
+                            value.max(0.0)
+                        } else {
+                            0.0
+                        };
+                    }
+                }
+            }
+            for (out, rgb) in row
+                .as_chunks_mut::<3>()
+                .0
+                .iter_mut()
+                .zip(linear.as_chunks::<3>().0)
+            {
+                let working = (*to_working * Vec3::from_array(*rgb)).to_array();
+                *out = fit_gamut(working, &[None; 3]).map(|c| transfer.encode(c.max(0.0)));
+            }
+        },
+    );
+}
+
+fn working_image(
+    Decoded {
+        mut rgb,
+        profile,
+        hdr,
+    }: Decoded,
+) -> (DynamicImage, Option<f32>) {
+    let linear_peak = matches!(hdr, Some(HdrSource::Linear { .. }))
+        .then(|| hdr_source::linear_peak(rgb.as_raw()));
+    match &hdr {
+        Some(hdr) => convert_hdr_to_working(&mut rgb, hdr),
+        None => convert_to_working(&mut rgb, profile.as_ref()),
+    }
+    (DynamicImage::ImageRgb32F(rgb), linear_peak)
+}
+
+pub fn container_image_to_working(rgb: Rgb32FImage, color: ContainerColor) -> DynamicImage {
+    working_image(decode_container(rgb, color)).0
+}
+
+pub fn load_image_with_orientation(
+    bytes: &[u8],
+    cancel_token: Option<(Arc<AtomicUsize>, usize)>,
+) -> Result<(DynamicImage, Option<f32>)> {
+    Ok(working_image(decode_with_orientation(
+        bytes,
+        &cancel_token,
+    )?))
+}
+
+pub fn decode_alpha(bytes: &[u8]) -> Option<ImageBuffer<Luma<f32>, Vec<f32>>> {
+    let mut reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    reader.no_limits();
+    let decoder = reader.into_decoder().ok()?;
+    if !decoder.color_type().has_alpha() {
+        return None;
+    }
+    let image = DynamicImage::from_decoder(decoder).ok()?;
+    let exif = ExifReader::new()
+        .read_from_container(&mut Cursor::new(bytes))
+        .ok();
+    let image = match exif_orientation(exif.as_ref()) {
+        Some(orientation) => apply_orientation(image, orientation),
+        None => image,
+    };
+    let (width, height) = image.dimensions();
+    let mut alpha = vec![0.0f32; width as usize * height as usize];
+    alpha
+        .par_chunks_exact_mut(width.max(1) as usize)
+        .enumerate()
+        .for_each(|(y, line)| {
+            let row = image.crop_imm(0, y as u32, width, 1).to_luma_alpha32f();
+            for (value, pixel) in line.iter_mut().zip(row.pixels()) {
+                *value = pixel[1].clamp(0.0, 1.0);
+            }
+        });
+    if alpha.iter().all(|value| *value >= 1.0) {
+        return None;
+    }
+    ImageBuffer::from_raw(width, height, alpha)
+}
+
+pub struct GainLayer {
+    gain_map: GainMap,
+    to_working: Mat3,
+}
+
+impl GainLayer {
+    pub fn weight(&self, headroom: Headroom) -> f32 {
+        self.gain_map.weight(headroom.ratio())
     }
 
-    Ok(DynamicImage::ImageRgb32F(rgb))
+    pub fn apply(&self, image: &DynamicImage, weight: f32) -> Option<DynamicImage> {
+        if weight <= 0.0 {
+            return None;
+        }
+        if !self.gain_map.fits(image.dimensions()) {
+            log::warn!("Ignoring a gain map whose shape does not match the image");
+            return None;
+        }
+        let mut rgb = image.to_rgb32f();
+        let (width, height) = rgb.dimensions();
+        let row_len = width as usize * 3;
+        let transfer = srgb_transfer();
+        let from_working = self.to_working.inverse();
+        let apply_gain = self.gain_map.row_applier(width, height, weight);
+        rgb.par_chunks_mut(row_len.max(1))
+            .enumerate()
+            .for_each_init(
+                || vec![0.0f32; row_len],
+                |linear, (y, row)| {
+                    for (linear, encoded) in linear
+                        .as_chunks_mut::<3>()
+                        .0
+                        .iter_mut()
+                        .zip(row.as_chunks::<3>().0)
+                    {
+                        let decoded = encoded.map(|c| transfer.decode(c.max(0.0)));
+                        *linear = (from_working * Vec3::from_array(decoded)).to_array();
+                    }
+                    apply_gain(y as u32, linear);
+                    for (out, linear) in row
+                        .as_chunks_mut::<3>()
+                        .0
+                        .iter_mut()
+                        .zip(linear.as_chunks::<3>().0)
+                    {
+                        let working = (self.to_working * Vec3::from_array(*linear)).to_array();
+                        *out = fit_gamut(working, &[None; 3]).map(|c| transfer.encode(c.max(0.0)));
+                    }
+                },
+            );
+        Some(DynamicImage::ImageRgb32F(rgb))
+    }
+}
+
+fn profile_to_working(profile: Option<&ColorProfile>) -> Mat3 {
+    profile
+        .and_then(ProfileToWorking::new)
+        .map_or_else(srgb_to_working, |profile| profile.matrix)
+}
+
+fn container_to_working(color: &ContainerColor) -> Mat3 {
+    match color {
+        ContainerColor::Icc { icc, .. } => {
+            profile_to_working(ColorProfile::new_from_slice(icc).ok().as_ref())
+        }
+        ContainerColor::Cicp { primaries, .. } => {
+            profile_to_working(primaries_profile(*primaries).as_ref())
+        }
+    }
+}
+
+fn read_gain_layer(bytes: &[u8]) -> Option<GainLayer> {
+    let (gain_map, to_working) = if crate::decode::avif::is_avif(bytes) {
+        let (gain_map, color) = crate::decode::avif::gain_map(bytes)?;
+        (gain_map, container_to_working(&color))
+    } else if crate::decode::heic::is_heif(bytes) {
+        let (gain_map, color) = crate::decode::heic::gain_map(bytes)?;
+        (gain_map, container_to_working(&color))
+    } else if bytes.starts_with(&[0xFF, 0xD8]) {
+        let mut decoder = ImageReader::with_format(Cursor::new(bytes), image::ImageFormat::Jpeg)
+            .into_decoder()
+            .ok()?;
+        let base_size = decoder.dimensions();
+        let icc = decoder.icc_profile().ok().flatten();
+        let exif = ExifReader::new()
+            .read_from_container(&mut Cursor::new(bytes))
+            .ok();
+        let profile = source_profile(icc, exif.as_ref());
+        if profile
+            .as_ref()
+            .and_then(hdr_source::hdr_transfer)
+            .is_some()
+        {
+            return None;
+        }
+        let gain_map =
+            hdr_source::read_gain_map(bytes, base_size)?.oriented(exif_orientation(exif.as_ref()));
+        (gain_map, profile_to_working(profile.as_ref()))
+    } else {
+        return None;
+    };
+    Some(GainLayer {
+        gain_map,
+        to_working,
+    })
+}
+
+fn gain_layer(source_path: &Path) -> Option<Arc<GainLayer>> {
+    type Key = (PathBuf, u64, Option<std::time::SystemTime>);
+    type Entries = Vec<(Key, Option<Arc<GainLayer>>)>;
+    const CAPACITY: usize = 4;
+    static CACHE: OnceLock<Mutex<Entries>> = OnceLock::new();
+    if is_raw_file(source_path) {
+        return None;
+    }
+    let metadata = fs::metadata(source_path).ok()?;
+    let key = (
+        source_path.to_path_buf(),
+        metadata.len(),
+        metadata.modified().ok(),
+    );
+    let cache = CACHE.get_or_init(|| Mutex::new(Vec::new()));
+    if let Some((_, layer)) = cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .find(|(cached, _)| *cached == key)
+    {
+        return layer.clone();
+    }
+    let layer = read_file_mapped(source_path)
+        .ok()
+        .and_then(|bytes| read_gain_layer(&bytes))
+        .map(Arc::new);
+    let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
+    cache.retain(|(cached, _)| cached.0 != key.0);
+    cache.push((key, layer.clone()));
+    if cache.len() > CAPACITY {
+        cache.remove(0);
+    }
+    layer
+}
+
+pub fn gain_layer_for(
+    path: &str,
+    settings: &AppSettings,
+    headroom: Headroom,
+) -> Option<(Arc<GainLayer>, f32)> {
+    if !settings.use_gain_maps() || !headroom.is_hdr() {
+        return None;
+    }
+    let layer = gain_layer(&parse_virtual_path(path).0)?;
+    let weight = layer.weight(headroom);
+    (weight > 0.0).then_some((layer, weight))
+}
+
+pub fn load_display_image(bytes: &[u8], path: &str) -> Result<DynamicImage> {
+    if is_video_file(path) {
+        let mut image =
+            crate::video::poster_frame(Path::new(path), None).map_err(|e| anyhow!(e))?;
+        apply_working_display_to_srgb(&mut image, false);
+        return Ok(image);
+    }
+    crate::metadata::sidecar::persist_exif_if_missing(Path::new(path), path, bytes);
+    let Decoded {
+        mut rgb,
+        profile,
+        hdr,
+    } = decode_with_orientation(bytes, &None)?;
+    let mut image = match &hdr {
+        Some(hdr) => {
+            let peak = match hdr {
+                HdrSource::Linear { .. } => {
+                    let peak = hdr_source::linear_peak(rgb.as_raw());
+                    crate::decode::as_shot::record_source_peak(path, peak);
+                    peak
+                }
+                _ => hdr_source::source_peak(bytes),
+            };
+            convert_hdr_to_working(&mut rgb, hdr);
+            let mut image = DynamicImage::ImageRgb32F(rgb);
+            hdr_source::roll_off_encoded(&mut image, peak);
+            image
+        }
+        None if profile.is_none() => return Ok(DynamicImage::ImageRgb32F(rgb)),
+        None => {
+            convert_to_working(&mut rgb, profile.as_ref());
+            DynamicImage::ImageRgb32F(rgb)
+        }
+    };
+    apply_working_display_to_srgb(&mut image, false);
+    Ok(image)
 }
 
 fn is_exif_adobe_rgb(exif: &exif::Exif) -> bool {
@@ -479,89 +998,109 @@ fn colorants(profile: &ColorProfile) -> DMat3 {
     DMat3::from_cols_array_2d(&profile.colorant_matrix().v).transpose()
 }
 
-fn convert_profile_to_srgb(image: &mut Rgb32FImage, source: &ColorProfile) {
-    if source.color_space != DataColorSpace::Rgb || image.width() == 0 {
-        return;
+fn srgb_to_linear_working(src: &[f32], dst: &mut [f32]) {
+    let transfer = srgb_transfer();
+    let matrix = srgb_to_working();
+    for (out, rgb) in dst
+        .as_chunks_mut::<3>()
+        .0
+        .iter_mut()
+        .zip(src.as_chunks::<3>().0)
+    {
+        *out = (matrix * Vec3::from_array(rgb.map(|c| transfer.decode(c.max(0.0))))).to_array();
     }
-    let srgb = ColorProfile::new_srgb();
-    let (target, to_srgb) = if source.is_matrix_shaper() {
-        let matrix = (colorants(&srgb).inverse() * colorants(source)).as_mat3();
-        (with_linear_trc(source.clone()), matrix)
-    } else {
-        (with_linear_trc(srgb), Mat3::IDENTITY)
-    };
+}
 
-    let options = TransformOptions {
-        rendering_intent: RenderingIntent::RelativeColorimetric,
-        ..TransformOptions::default()
-    };
-    let Ok(transform) = source.create_transform_f32(Layout::Rgb, &target, Layout::Rgb, options)
-    else {
-        log::warn!("Unsupported embedded color profile, assuming sRGB");
-        return;
-    };
-    let to_linear_srgb = |src: &[f32], dst: &mut [f32]| {
-        transform.transform(src, dst)?;
-        for rgb in dst.as_chunks_mut::<3>().0 {
-            *rgb = (to_srgb * Vec3::from_array(*rgb)).to_array();
+struct ProfileToWorking {
+    linearize: Arc<TransformF32Executor>,
+    matrix: Mat3,
+}
+
+impl ProfileToWorking {
+    fn new(source: &ColorProfile) -> Option<Self> {
+        if source.color_space != DataColorSpace::Rgb {
+            return None;
         }
-        Ok::<_, moxcms::CmsError>(())
-    };
+        let working = working_profile();
+        let (target, matrix) = if source.is_matrix_shaper() {
+            let matrix = (colorants(&working).inverse() * colorants(source)).as_mat3();
+            (with_linear_trc(source.clone()), matrix)
+        } else {
+            (with_linear_trc(working), Mat3::IDENTITY)
+        };
 
-    const STEPS: usize = 16;
-    let probe: Vec<f32> = (0..(STEPS + 1).pow(3))
-        .flat_map(|i| {
-            [
-                i % (STEPS + 1),
-                i / (STEPS + 1) % (STEPS + 1),
-                i / (STEPS + 1).pow(2),
-            ]
-            .map(|c| c as f32 / STEPS as f32)
-        })
-        .collect();
-    let mut probe_out = vec![0.0f32; probe.len()];
-    if to_linear_srgb(&probe, &mut probe_out).is_err() {
-        return;
-    }
-    let is_srgb = probe.iter().zip(&probe_out).all(|(input, linear)| {
-        (linear_channel_to_srgb(*linear).min(1.0) - input).abs() < 2.0 / 255.0
-    });
-    if is_srgb {
-        return;
+        let options = TransformOptions {
+            rendering_intent: RenderingIntent::RelativeColorimetric,
+            ..TransformOptions::default()
+        };
+        let Ok(linearize) = source.create_transform_f32(Layout::Rgb, &target, Layout::Rgb, options)
+        else {
+            log::warn!("Unsupported embedded color profile, assuming sRGB");
+            return None;
+        };
+        let transform = Self { linearize, matrix };
+
+        const STEPS: usize = 16;
+        let probe: Vec<f32> = (0..(STEPS + 1).pow(3))
+            .flat_map(|i| {
+                [
+                    i % (STEPS + 1),
+                    i / (STEPS + 1) % (STEPS + 1),
+                    i / (STEPS + 1).pow(2),
+                ]
+                .map(|c| c as f32 / STEPS as f32)
+            })
+            .collect();
+        let mut from_profile = vec![0.0f32; probe.len()];
+        if transform.apply(&probe, &mut from_profile).is_err() {
+            log::warn!("Failed to apply embedded color profile, assuming sRGB");
+            return None;
+        }
+        let mut from_srgb = vec![0.0f32; probe.len()];
+        srgb_to_linear_working(&probe, &mut from_srgb);
+        let is_srgb = from_profile
+            .iter()
+            .zip(&from_srgb)
+            .all(|(a, b)| (srgb_encode(*a) - srgb_encode(*b)).abs() < 2.0 / 255.0);
+        (!is_srgb).then_some(transform)
     }
 
+    fn apply(&self, src: &[f32], dst: &mut [f32]) -> Result<(), CmsError> {
+        self.linearize.transform(src, dst)?;
+        for rgb in dst.as_chunks_mut::<3>().0 {
+            *rgb = (self.matrix * Vec3::from_array(*rgb)).to_array();
+        }
+        Ok(())
+    }
+}
+
+fn convert_to_working(image: &mut Rgb32FImage, from_profile: Option<&ProfileToWorking>) {
     let row_len = image.width() as usize * 3;
-    let mut linear = vec![0.0f32; image.as_raw().len()];
-    let converted = linear
-        .par_chunks_mut(row_len)
-        .zip(image.as_raw().par_chunks(row_len))
-        .try_for_each(|(dst, src)| to_linear_srgb(src, dst));
-    if converted.is_err() {
-        log::warn!("Failed to apply embedded color profile, assuming sRGB");
+    if row_len == 0 {
         return;
     }
+    let transfer = srgb_transfer();
 
-    image
-        .as_mut()
-        .par_chunks_exact_mut(3)
-        .zip(linear.par_chunks_exact(3))
-        .for_each(|(out, rgb)| {
-            let peak = rgb[0].max(rgb[1]).max(rgb[2]);
-            if peak <= 0.0 {
-                out.fill(0.0);
-                return;
+    image.par_chunks_mut(row_len).for_each_init(
+        || vec![0.0f32; row_len],
+        |linear, row| {
+            let converted =
+                from_profile.is_some_and(|transform| transform.apply(row, linear).is_ok());
+            if !converted {
+                srgb_to_linear_working(row, linear);
             }
-            let floor = rgb[0].min(rgb[1]).min(rgb[2]);
-            let saturation = if floor < 0.0 {
-                peak / (peak - floor)
-            } else {
-                1.0
-            };
-            let scale = peak.max(1.0);
-            for (o, c) in out.iter_mut().zip(rgb) {
-                *o = linear_channel_to_srgb((peak - (peak - c) * saturation) / scale);
+            for (out, rgb) in row
+                .as_chunks_mut::<3>()
+                .0
+                .iter_mut()
+                .zip(linear.as_chunks::<3>().0)
+            {
+                let fitted = fit_gamut(*rgb, &[None; 3]);
+                let scale = fitted[0].max(fitted[1]).max(fitted[2]).max(1.0);
+                *out = fitted.map(|c| transfer.encode(c / scale));
             }
-        });
+        },
+    );
 }
 
 fn composite_patches_cow<'a>(
@@ -603,7 +1142,8 @@ fn composite_patches_cow<'a>(
     }
 
     let (base_w, base_h) = base_image.dimensions();
-    let scale = (base_w / canon_w.max(1)).max(1);
+    let scale = base_w as f64 / canon_w.max(1) as f64;
+    let scaled = |v: u32| (v as f64 * scale).round() as u32;
 
     struct DecodedPatch {
         offset_x: Option<u32>,
@@ -611,6 +1151,7 @@ fn composite_patches_cow<'a>(
         mask: image::GrayImage,
         color: image::RgbImage,
         is_srgb_encoded: bool,
+        is_working_space: bool,
     }
 
     let decoded_patches: Result<Vec<DecodedPatch>> = visible_patches
@@ -631,6 +1172,8 @@ fn composite_patches_cow<'a>(
                 .get("isSrgbEncoded")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false);
+            let is_working_space =
+                patch_data.get("primaries").and_then(|v| v.as_str()) == Some(PATCH_PRIMARIES);
 
             let mask_bitmap = if let Some(mask_b64) = patch_data
                 .get("mask")
@@ -711,11 +1254,11 @@ fn composite_patches_cow<'a>(
                 color_image_u8
             };
 
-            let (mask_bitmap, final_color) = if scale == 1 {
+            let (mask_bitmap, final_color) = if scale == 1.0 {
                 (mask_bitmap, final_color)
             } else {
                 let (w, h) = mask_bitmap.dimensions();
-                let (sw, sh) = (w * scale, h * scale);
+                let (sw, sh) = (scaled(w).max(1), scaled(h).max(1));
                 (
                     imageops::resize(&mask_bitmap, sw, sh, imageops::FilterType::Triangle),
                     imageops::resize(&final_color, sw, sh, imageops::FilterType::CatmullRom),
@@ -723,11 +1266,12 @@ fn composite_patches_cow<'a>(
             };
 
             Ok(DecodedPatch {
-                offset_x: offset_x.map(|v| v * scale),
-                offset_y: offset_y.map(|v| v * scale),
+                offset_x: offset_x.map(scaled),
+                offset_y: offset_y.map(scaled),
                 mask: mask_bitmap,
                 color: final_color,
                 is_srgb_encoded,
+                is_working_space,
             })
         })
         .collect();
@@ -737,11 +1281,15 @@ fn composite_patches_cow<'a>(
     let mut composited_image = base_image.into_owned();
     let lut = srgb_to_linear_lut();
 
+    let from_srgb = srgb_to_working();
+
     let get_color = |patch: &DecodedPatch, r: u8, g: u8, b: u8| -> (f32, f32, f32) {
-        if patch.is_srgb_encoded {
-            (lut[r as usize], lut[g as usize], lut[b as usize])
-        } else {
-            (r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0)
+        let linear = || Vec3::new(lut[r as usize], lut[g as usize], lut[b as usize]);
+        match (patch.is_working_space, patch.is_srgb_encoded) {
+            (true, true) => linear().into(),
+            (true, false) => (r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0),
+            (false, true) => (from_srgb * linear()).into(),
+            (false, false) => (from_srgb * linear()).map(srgb_encode).into(),
         }
     };
 
@@ -1020,6 +1568,9 @@ pub fn decode_pristine(
             path_str
         ));
     }
+    if is_video_file(source_path) {
+        return crate::video::decode_pristine(source_path);
+    }
     let decode = |bytes: &[u8]| -> Result<(DynamicImage, HashMap<String, String>), String> {
         if is_cancelled(&cancel_token) {
             return Err("Load cancelled".to_string());
@@ -1118,6 +1669,10 @@ pub fn is_image_cached(
         .contains(&source_path.to_string_lossy(), &fingerprint)
 }
 
+fn file_has_gain_map(source_path: &Path) -> bool {
+    read_file_mapped(source_path).is_ok_and(|bytes| hdr_source::has_gain_map(&bytes))
+}
+
 #[tauri::command]
 pub async fn load_image(
     path: String,
@@ -1128,6 +1683,7 @@ pub async fn load_image(
     let source_path_str = source_path.to_string_lossy().to_string();
     let _preload_guard = state.image_preloader.begin_load(&source_path_str);
 
+    state.image_load_epoch.fetch_add(1, Ordering::SeqCst);
     let my_generation = state.load_image_generation.fetch_add(1, Ordering::SeqCst) + 1;
     let cancel_token = Some((state.load_image_generation.clone(), my_generation));
 
@@ -1136,36 +1692,12 @@ pub async fn load_image(
             .original_image
             .lock()
             .unwrap_or_else(|e| e.into_inner()) = None;
-        for target in PreviewTarget::ALL {
-            clear_preview_slot(&state, target);
-        }
-        *state
-            .full_warped_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = None;
-        crate::render::cache_utils::clear_preview_stage_caches(&state);
-
-        state
-            .mask_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clear();
+        clear_source_caches(&state);
         state
             .patch_cache
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clear();
-        state
-            .uncropped_source_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clear();
-
-        *state.hdr_result.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        *state
-            .panorama_result
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = None;
     }
 
     crate::integrations::immich::ensure_local(&app_handle, &source_path).await?;
@@ -1219,6 +1751,10 @@ pub async fn load_image(
         image: pristine_arc,
         is_raw,
         as_shot,
+        has_gain_map: !is_raw && file_has_gain_map(&source_path),
+        source_time: None,
+        footage: false,
+        lens_source: None,
     });
 
     crate::ai::jobs::prioritize(&app_handle, &path);

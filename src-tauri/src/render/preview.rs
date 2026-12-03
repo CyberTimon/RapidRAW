@@ -1,5 +1,5 @@
 use crate::app::state::{AppState, LoadedImage, PreviewSource};
-use crate::decode::image_loader::prepare_base_image_cow;
+use crate::decode::image_loader::{GainLayer, prepare_base_image};
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::{
     MaskDefinition, build_full_warped_image_rgb8, get_cached_or_generate_masks,
@@ -12,6 +12,7 @@ use crate::render::image_processing::downscale_f32_image;
 use crate::render::options::RenderOptions;
 use crate::render::source::{Frame, SourceTransform};
 use crate::render::uniforms::{AllAdjustments, get_all_adjustments_from_json};
+use crate::video::engine::look::{Cutout, cutout_of};
 use image::{DynamicImage, GenericImageView};
 use std::borrow::Cow;
 use std::collections::hash_map::DefaultHasher;
@@ -57,8 +58,10 @@ pub fn prepare_preview_source(
     loaded_image: &LoadedImage,
     adjustments: &serde_json::Value,
     preview_dim: u32,
+    gain: Option<&(Arc<GainLayer>, f32)>,
 ) -> Result<PreviewSource, String> {
     let patched_key = patched_cache_key(&loaded_image.path, adjustments);
+    let gain_weight = gain.map_or(0.0, |(_, weight)| *weight).to_bits();
 
     let patched = get_or_compute_stage(&state.patched_cache, patched_key, || {
         compute_patched(loaded_image, adjustments)
@@ -94,7 +97,7 @@ pub fn prepare_preview_source(
     let target_w = ((full_w_px as f64 * target_scale).round() as u32).max(1);
     let target_h = ((full_h_px as f64 * target_scale).round() as u32).max(1);
 
-    let geometry = get_geometry_params_from_json(&loaded_image.path, adjustments);
+    let geometry = get_geometry_params_from_json(loaded_image.lens_path(), adjustments);
     let warp = (!is_geometry_identity(&geometry)).then_some(geometry);
     let texture_scale =
         context.limits.max_texture_dimension_2d as f64 / full_w_px.max(full_h_px).max(1) as f64;
@@ -107,18 +110,32 @@ pub fn prepare_preview_source(
         .min(budget_scale.max(working_scale_step(target_scale)))
         .min(texture_scale);
 
-    let working = if working_target_scale < 1.0 {
-        let working_w = ((full_w_px as f64 * working_target_scale).round() as u32).max(1);
-        let working_h = ((full_h_px as f64 * working_target_scale).round() as u32).max(1);
+    let working = if working_target_scale < 1.0 || gain.is_some() {
+        let (working_w, working_h) = if working_target_scale < 1.0 {
+            (
+                ((full_w_px as f64 * working_target_scale).round() as u32).max(1),
+                ((full_h_px as f64 * working_target_scale).round() as u32).max(1),
+            )
+        } else {
+            (full_w_px, full_h_px)
+        };
 
         let mut hasher = DefaultHasher::new();
         patched_key.hash(&mut hasher);
-        (working_w, working_h).hash(&mut hasher);
+        (working_w, working_h, gain_weight).hash(&mut hasher);
 
         get_or_compute_stage(&state.working_cache, hasher.finish(), || {
-            Ok(Arc::new(downscale_f32_image(
-                &patched, working_w, working_h,
-            )))
+            let scaled = if working_target_scale < 1.0 {
+                Cow::Owned(downscale_f32_image(&patched, working_w, working_h))
+            } else {
+                Cow::Borrowed(&*patched)
+            };
+            Ok(Arc::new(
+                match gain.and_then(|(layer, weight)| layer.apply(&scaled, *weight)) {
+                    Some(gained) => gained,
+                    None => scaled.into_owned(),
+                },
+            ))
         })?
     } else {
         *state
@@ -155,7 +172,7 @@ pub fn prepare_preview_source(
     };
 
     let mut hasher = DefaultHasher::new();
-    (patched_key, working_size).hash(&mut hasher);
+    (patched_key, working_size, gain_weight).hash(&mut hasher);
 
     Ok(PreviewSource {
         image: working,
@@ -202,7 +219,7 @@ pub fn compute_patched(
     loaded_image: &LoadedImage,
     adjustments: &serde_json::Value,
 ) -> Result<Arc<DynamicImage>, String> {
-    match prepare_base_image_cow(&loaded_image.image, &loaded_image.path, adjustments)
+    match prepare_base_image(&loaded_image.image, &loaded_image.path, adjustments)
         .map_err(|e| format!("Failed to composite AI patches: {}", e))?
     {
         Cow::Owned(img) => Ok(Arc::new(img)),
@@ -218,6 +235,7 @@ pub fn build_ai_source_image(
 ) -> DynamicImage {
     let source = crate::adjustments::negative_conversion::apply_negative_conversion(
         Cow::Borrowed(image),
+        is_raw,
         js_adjustments,
     );
     build_full_warped_image_rgb8(
@@ -289,7 +307,7 @@ pub fn get_cached_full_warped_image_for_path(
     let warped_arc = Arc::new(build_ai_source_image(
         &loaded_image.image,
         loaded_image.is_raw,
-        &loaded_image.path,
+        loaded_image.lens_path(),
         js_adjustments,
     ));
     *state
@@ -302,6 +320,8 @@ pub fn get_cached_full_warped_image_for_path(
 
 pub struct EditorRender {
     adjustments: AllAdjustments,
+    size: (u32, u32),
+    mask_definitions: Vec<MaskDefinition>,
     masks: crate::masks::generation::GeneratedMasks,
     mask_cache_key: u64,
     lut: Option<Arc<crate::adjustments::lut_processing::Lut>>,
@@ -346,13 +366,15 @@ impl EditorRender {
                 loaded_image.as_shot,
                 render,
             ),
+            size: (width, height),
+            mask_definitions,
             mask_cache_key: masks.cache_key ^ image_generation as u64,
             masks,
             lut: adjustments["lutPath"]
                 .as_str()
                 .and_then(|p| crate::adjustments::lut_processing::get_or_load_lut(state, p).ok()),
             motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                &loaded_image.path,
+                loaded_image.lens_path(),
                 adjustments,
                 (width, height),
                 crop_offset,
@@ -375,5 +397,19 @@ impl EditorRender {
             hsl_probe,
             motion_blur: self.motion_blur.clone(),
         }
+    }
+
+    pub fn cutout(&self, context: &GpuContext, adjustments: &serde_json::Value) -> Option<Cutout> {
+        let containers = adjustments["masks"].as_array()?;
+        cutout_of(
+            context,
+            self.size,
+            self.mask_definitions
+                .iter()
+                .zip(containers)
+                .enumerate()
+                .map(|(index, (definition, json))| (definition, json, self.masks.bitmap_of(index))),
+            None,
+        )
     }
 }

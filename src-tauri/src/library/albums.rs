@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use tauri::{AppHandle, Manager};
 
+const OPENED_ALBUM_ID: &str = "opened-files";
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum AlbumItem {
@@ -103,34 +105,49 @@ pub fn add_to_album(
     }
     let _albums = lock_albums();
     let mut tree = get_albums(app_handle.clone())?;
-
-    fn add_recursive(items: &mut [AlbumItem], target_id: &str, paths_to_add: &Vec<String>) -> bool {
-        for item in items.iter_mut() {
-            #[allow(clippy::collapsible_match)]
-            match item {
-                AlbumItem::Album { id, images, .. } if id == target_id => {
-                    for p in paths_to_add {
-                        if !images.contains(p) {
-                            images.push(p.clone());
-                        }
-                    }
-                    return true;
-                }
-                AlbumItem::Group { children, .. } => {
-                    if add_recursive(children, target_id, paths_to_add) {
-                        return true;
-                    }
-                }
-                _ => {}
+    if let Some(AlbumItem::Album { images, .. }) = find_album(&mut tree, &album_id) {
+        for path in paths {
+            if !images.contains(&path) {
+                images.push(path);
             }
         }
-        false
-    }
-
-    if add_recursive(&mut tree, &album_id, &paths) {
         write_albums(tree, &app_handle)?;
     }
     Ok(())
+}
+
+fn find_album<'a>(items: &'a mut [AlbumItem], target: &str) -> Option<&'a mut AlbumItem> {
+    items.iter_mut().find_map(|item| match item {
+        AlbumItem::Album { id, .. } if id == target => Some(item),
+        AlbumItem::Group { children, .. } => find_album(children, target),
+        AlbumItem::Album { .. } => None,
+    })
+}
+
+#[tauri::command]
+pub fn set_opened_album(
+    name: String,
+    paths: Vec<String>,
+    app_handle: AppHandle,
+) -> Result<AlbumItem, String> {
+    let _albums = lock_albums();
+    let mut tree = get_albums(app_handle.clone())?;
+    let album = match find_album(&mut tree, OPENED_ALBUM_ID) {
+        Some(AlbumItem::Album { images, .. }) => {
+            *images = paths;
+            None
+        }
+        _ => Some(AlbumItem::Album {
+            id: OPENED_ALBUM_ID.to_string(),
+            name,
+            icon: None,
+            images: paths,
+        }),
+    };
+    tree.extend(album);
+    let opened = find_album(&mut tree, OPENED_ALBUM_ID).cloned();
+    write_albums(tree, &app_handle)?;
+    opened.ok_or_else(|| "Opened files album is missing".to_string())
 }
 
 pub fn sync_album_path_changes(
@@ -139,6 +156,7 @@ pub fn sync_album_path_changes(
     deletions: Option<&HashSet<String>>,
     folder_rename: Option<(&str, &str)>,
 ) {
+    crate::video::project_files::follow_moved_projects(app_handle, renames, folder_rename);
     let _albums = lock_albums();
     if let Ok(mut tree) = get_albums(app_handle.clone()) {
         let mut changed = false;

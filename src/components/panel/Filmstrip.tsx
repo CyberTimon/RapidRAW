@@ -7,12 +7,14 @@ import { ImageFile, ImageFlag } from '../../types/library';
 import { SelectedImage } from '../../types/editor';
 import { ThumbnailAspectRatio, GroupingMode } from '../../types/settings';
 import FlagBadges from './library/FlagBadges';
+import { VideoBadge, VideoSkim, useVideoDuration } from './library/VideoOverlays';
 import { Color, COLOR_LABELS } from '../../utils/adjustments';
 import Text from '../ui/Text';
 import { TextColors, TextVariants, TextWeights } from '../../types/typography';
 import { useProcessStore } from '../../store/useProcessStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
+import { libraryName } from '../../store/videoIntegration';
 import { useDraggable } from '@dnd-kit/core';
 import { useCtrlClickMenuGuard } from '../../hooks/useCtrlClickMenuGuard';
 
@@ -84,7 +86,8 @@ const FilmstripThumbnail = memo(
 
     const isInitialLoad = useRef(true);
 
-    const { path, tags, is_edited: isEdited, flag } = imageFile;
+    const { path, tags, is_edited: isEdited, flag, is_video: isVideo, is_video_project: isVideoProject } = imageFile;
+    const duration = useVideoDuration(path, isVideo);
 
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
       id: `filmstrip-image-${path}`,
@@ -104,8 +107,7 @@ const FilmstripThumbnail = memo(
     const hasOtherBadge = hasEditIcon || hasColorLabel || hasRating || !!flag;
     const hasAnyOverlay = hasOtherBadge || isAiPending;
 
-    const cleanPath = path.split('?')[0];
-    const filename = cleanPath.split(/[\\/]/).pop() || '';
+    const filename = libraryName(path);
 
     const truncatedTitle =
       filename.length > 40 ? filename.substring(0, 20) + '...' + filename.substring(filename.length - 17) : filename;
@@ -239,6 +241,18 @@ const FilmstripThumbnail = memo(
           <div className="w-full h-full flex items-center justify-center bg-surface">
             <ImageIcon size={24} className="text-text-secondary animate-pulse" />
           </div>
+        )}
+
+        {isVideo && !imageFile.is_cloud_placeholder && layers.length > 0 && (
+          <VideoSkim path={path} fit={thumbnailAspectRatio === ThumbnailAspectRatio.Cover ? 'cover' : 'contain'} />
+        )}
+
+        {(isVideo || isVideoProject) && layers.length > 0 && (
+          <VideoBadge
+            project={isVideoProject}
+            duration={duration}
+            className="absolute top-1 left-1 z-10 pointer-events-none"
+          />
         )}
 
         <div
@@ -385,7 +399,6 @@ const FilmstripList = ({
   height: number;
   width: number;
   data: Omit<ItemData, 'itemHeight' | 'setRatio'> & {
-    clickTriggeredScroll: React.RefObject<boolean>;
     multiSelectedSet: Set<string>;
   };
 }) => {
@@ -393,6 +406,7 @@ const FilmstripList = ({
   const ratioMapRef = useRef<Record<string, number>>({});
   const [ratioMapVersion, setRatioMapVersion] = useState(0);
   const visibleRange = useRef({ start: 0, stop: 0 });
+  const renderedRange = useRef<{ start: number; stop: number } | null>(null);
   const prevSelectedPath = useRef<string | null>(null);
   const isReadyForSmooth = useRef(false);
   const resizeEndTimer = useRef<number | null>(null);
@@ -511,6 +525,26 @@ const FilmstripList = ({
     setRatioMapVersion((v) => v + 1);
   }, [data.thumbnailAspectRatio]);
 
+  const requestRenderedThumbnails = useCallback(() => {
+    const { onRequestThumbnails, imageList } = currentDataRef.current;
+    const range = renderedRange.current;
+    if (!onRequestThumbnails || !range) return;
+
+    const cached = useProcessStore.getState().thumbnails;
+    const pathsToRequest: string[] = [];
+
+    for (let i = range.start; i <= range.stop; i++) {
+      const img = imageList[i];
+      if (img && !cached[img.path]) {
+        pathsToRequest.push(img.path);
+      }
+    }
+
+    if (pathsToRequest.length > 0) {
+      onRequestThumbnails(pathsToRequest);
+    }
+  }, []);
+
   const onCellsRendered = useCallback(
     (
       visibleCells: { columnStartIndex: number; columnStopIndex: number; rowStartIndex: number; rowStopIndex: number },
@@ -520,26 +554,18 @@ const FilmstripList = ({
         start: visibleCells.columnStartIndex,
         stop: visibleCells.columnStopIndex,
       };
-
-      const currentData = currentDataRef.current;
-      if (!currentData.onRequestThumbnails) return;
-
-      const cached = useProcessStore.getState().thumbnails;
-      const pathsToRequest: string[] = [];
-
-      for (let i = allCells.columnStartIndex; i <= allCells.columnStopIndex; i++) {
-        const img = currentData.imageList[i];
-        if (img && !cached[img.path]) {
-          pathsToRequest.push(img.path);
-        }
-      }
-
-      if (pathsToRequest.length > 0) {
-        currentData.onRequestThumbnails(pathsToRequest);
-      }
+      renderedRange.current = {
+        start: allCells.columnStartIndex,
+        stop: allCells.columnStopIndex,
+      };
+      requestRenderedThumbnails();
     },
-    [],
+    [requestRenderedThumbnails],
   );
+
+  useEffect(() => {
+    requestRenderedThumbnails();
+  }, [data.imageList, requestRenderedThumbnails]);
 
   const isItemVisible = useCallback((index: number) => {
     const { start, stop } = visibleRange.current;
@@ -590,12 +616,7 @@ const FilmstripList = ({
 
       if (index !== -1) {
         if (currentPath !== prevSelectedPath.current) {
-          const isVisible = isItemVisible(index);
-
-          if (data.clickTriggeredScroll.current) {
-            data.clickTriggeredScroll.current = false;
-            performSafeScroll(index, true);
-          } else if (!isVisible) {
+          if (!isItemVisible(index)) {
             performSafeScroll(index);
           }
           prevSelectedPath.current = currentPath;
@@ -607,7 +628,7 @@ const FilmstripList = ({
         }
       }
     }
-  }, [data.selectedPath, data.imageList, isItemVisible, data.clickTriggeredScroll, performSafeScroll, gridHandle]);
+  }, [data.selectedPath, data.imageList, isItemVisible, performSafeScroll, gridHandle]);
 
   const setRatio = useCallback((path: string, ratio: number) => {
     if (Math.abs((ratioMapRef.current[path] || 0) - ratio) > 0.01) {
@@ -706,7 +727,6 @@ export default function Filmstrip({
   selectedImage,
   thumbnailAspectRatio,
 }: FilmStripProps) {
-  const clickTriggeredScroll = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ height: 0, width: 0 });
 
@@ -726,17 +746,10 @@ export default function Filmstrip({
 
   const filmstripActivePath = useFilmstripActivePath(selectedImage?.path, imageList);
 
-  const selectedPathRef = useRef(selectedImage?.path);
-  selectedPathRef.current = selectedImage?.path;
   const onImageSelectRef = useRef(onImageSelect);
   onImageSelectRef.current = onImageSelect;
 
-  const handleImageSelect = useCallback((path: string, event: any) => {
-    if (path !== selectedPathRef.current) {
-      clickTriggeredScroll.current = true;
-    }
-    onImageSelectRef.current?.(path, event);
-  }, []);
+  const handleImageSelect = useCallback((path: string, event: any) => onImageSelectRef.current?.(path, event), []);
 
   const multiSelectedSet = useMemo(() => new Set(multiSelectedPaths), [multiSelectedPaths]);
 
@@ -751,7 +764,6 @@ export default function Filmstrip({
       onContextMenu,
       onRequestThumbnails,
       onImageSelect: handleImageSelect,
-      clickTriggeredScroll,
     }),
     [
       imageList,

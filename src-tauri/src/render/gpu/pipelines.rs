@@ -1,3 +1,6 @@
+use crate::render::agx::agx;
+use crate::render::color_space::with_shader_prelude;
+use crate::render::gpu::processor::{GuidedNeeds, RenderOutputPrecision};
 use crate::render::uniforms::{AllAdjustments, HslColor, MAX_MASKS, MaskAdjustments};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -10,9 +13,27 @@ pub struct HighPrecisionPipeline {
 }
 
 type SpecializedPipelines =
-    Arc<std::sync::Mutex<HashMap<(bool, u32), Option<wgpu::ComputePipeline>>>>;
+    Arc<std::sync::Mutex<HashMap<(RenderOutputPrecision, u32), Option<wgpu::ComputePipeline>>>>;
 
 pub const ALL_SHADER_FEATURES: u32 = u32::MAX;
+#[cfg(test)]
+pub const SHADER_FEATURES: [u32; 15] = [
+    F_NOISE_REDUCTION,
+    F_HSL,
+    F_MASKS,
+    F_SHARPEN,
+    F_DEHAZE,
+    F_GLOW_HALATION_FLARE,
+    F_GRAIN,
+    F_VIGNETTE,
+    F_LUT,
+    F_CA,
+    F_AGX,
+    F_MONOCHROME,
+    F_FRAME_VIEW,
+    F_GRAIN_SHIFT,
+    F_COLOR_HARMONY,
+];
 
 const F_NOISE_REDUCTION: u32 = 1;
 
@@ -37,7 +58,20 @@ const F_CA: u32 = 512;
 const F_AGX: u32 = 1024;
 
 const F_MONOCHROME: u32 = 2048;
-const F_COLOR_HARMONY: u32 = 4096;
+
+const F_FRAME_VIEW: u32 = 4096;
+
+const F_GRAIN_SHIFT: u32 = 8192;
+
+const F_COLOR_HARMONY: u32 = 16384;
+
+pub fn guided_needs(adjustments: &AllAdjustments) -> GuidedNeeds {
+    let features = shader_features(adjustments);
+    GuidedNeeds {
+        sharpen: features & F_SHARPEN != 0,
+        dehaze: features & F_DEHAZE != 0,
+    }
+}
 
 pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
     let g = &adjustments.global;
@@ -80,11 +114,18 @@ pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
     set(F_LUT, g.has_lut == 1);
     set(
         F_CA,
-        g.chromatic_aberration_red_cyan.abs() > 0.000001
-            || g.chromatic_aberration_blue_yellow.abs() > 0.000001,
+        g.chromatic_aberration_red_cyan != 0.0 || g.chromatic_aberration_blue_yellow != 0.0,
     );
     set(F_AGX, g.tonemapper_mode == 1);
     set(F_MONOCHROME, g.monochrome.enabled == 1);
+    set(
+        F_FRAME_VIEW,
+        g.frame_view[0][3] != 0.0 && (g.vignette_amount != 0.0 || g.centré != 0.0),
+    );
+    set(
+        F_GRAIN_SHIFT,
+        g.grain_amount > 0.0 && (g.grain_shift_x != 0.0 || g.grain_shift_y != 0.0),
+    );
     let harmony_active = |h: &crate::render::uniforms::ColorHarmonyGpu| {
         h.params[3] > 0.5
             && (h.params[0] > 0.00001
@@ -99,8 +140,24 @@ pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
     features
 }
 
-pub fn high_precision_shader_source() -> String {
-    include_str!("../../shaders/shader.wgsl").replace("rgba8unorm, write>", "rgba16float, write>")
+pub fn output_shader_source(precision: RenderOutputPrecision) -> String {
+    let source = with_shader_prelude(&format!(
+        "{}{}{}\n{}",
+        agx().shader_constants(),
+        crate::render::hdr::shader_constants(),
+        include_str!("../../shaders/shader.wgsl"),
+        include_str!("../../shaders/lut.wgsl")
+    ));
+    match precision {
+        RenderOutputPrecision::EightBit => source,
+        RenderOutputPrecision::SixteenBit => source
+            .replace("rgba8unorm, write>", "rgba16uint, write>")
+            .replace(
+                "textureStore(output_texture, coords, color);",
+                "textureStore(output_texture, coords, vec4<u32>(round(saturate(color) * 65535.0)));",
+            ),
+        RenderOutputPrecision::Float => source.replace("rgba8unorm, write>", "rgba16float, write>"),
+    }
 }
 
 pub struct GpuPipelines {
@@ -137,19 +194,19 @@ pub struct GpuPipelines {
     pub hz_max_h_pipeline: wgpu::ComputePipeline,
     pub hz_max_v_pipeline: wgpu::ComputePipeline,
     pub hz_coeffs_pipeline: wgpu::ComputePipeline,
-    pub motion_blur: std::sync::OnceLock<crate::effects::motion_blur::MotionBlurPipelines>,
 
     pub main_bgl: wgpu::BindGroupLayout,
     pub main_pipeline: wgpu::ComputePipeline,
     pub main_shader_module: wgpu::ShaderModule,
     pub main_pipeline_layout: wgpu::PipelineLayout,
     pub specialized_pipelines: SpecializedPipelines,
-    pub high_precision_entries: Vec<wgpu::BindGroupLayoutEntry>,
-    pub high_precision_pipeline: std::sync::OnceLock<HighPrecisionPipeline>,
+    pub main_bgl_entries: Vec<wgpu::BindGroupLayoutEntry>,
+    pub sixteen_bit_pipeline: std::sync::OnceLock<HighPrecisionPipeline>,
+    pub float_pipeline: std::sync::OnceLock<HighPrecisionPipeline>,
     pub hsl_probe_pipeline: std::sync::OnceLock<wgpu::ComputePipeline>,
     pub dummy_blur_view: wgpu::TextureView,
     pub dummy_lut_view: wgpu::TextureView,
-    pub dummy_lut_sampler: wgpu::Sampler,
+    pub lut_sampler: wgpu::Sampler,
     pub dummy_mask_view: wgpu::TextureView,
 }
 
@@ -253,7 +310,9 @@ impl GpuPipelines {
 
         let gf_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Guided Filter Shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("../../shaders/guided.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(
+                with_shader_prelude(include_str!("../../shaders/guided.wgsl")).into(),
+            ),
         });
 
         let gf_texture_entry = |binding: u32| wgpu::BindGroupLayoutEntry {
@@ -339,7 +398,9 @@ impl GpuPipelines {
 
         let shader_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Image Processing Shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("../../shaders/shader.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(
+                output_shader_source(RenderOutputPrecision::EightBit).into(),
+            ),
         });
 
         let mut bind_group_layout_entries = vec![
@@ -487,11 +548,6 @@ impl GpuPipelines {
             cache: None,
         });
 
-        bind_group_layout_entries[1].ty = wgpu::BindingType::StorageTexture {
-            access: wgpu::StorageTextureAccess::WriteOnly,
-            format: wgpu::TextureFormat::Rgba16Float,
-            view_dimension: wgpu::TextureViewDimension::D2,
-        };
         let dummy_texture_desc = wgpu::TextureDescriptor {
             label: Some("Dummy Texture"),
             size: wgpu::Extent3d {
@@ -514,7 +570,7 @@ impl GpuPipelines {
             ..dummy_texture_desc
         });
         let dummy_lut_view = dummy_lut_texture.create_view(&Default::default());
-        let dummy_lut_sampler = device.create_sampler(&wgpu::SamplerDescriptor::default());
+        let lut_sampler = device.create_sampler(&wgpu::SamplerDescriptor::default());
         let dummy_mask_view = device
             .create_texture(&wgpu::TextureDescriptor {
                 label: Some("Dummy Mask Texture Array"),
@@ -563,19 +619,60 @@ impl GpuPipelines {
             hz_max_h_pipeline,
             hz_max_v_pipeline,
             hz_coeffs_pipeline,
-            motion_blur: std::sync::OnceLock::new(),
             main_bgl,
             main_pipeline,
             main_shader_module,
             main_pipeline_layout,
             specialized_pipelines: Arc::new(std::sync::Mutex::new(HashMap::new())),
-            high_precision_entries: bind_group_layout_entries,
-            high_precision_pipeline: std::sync::OnceLock::new(),
+            main_bgl_entries: bind_group_layout_entries,
+            sixteen_bit_pipeline: std::sync::OnceLock::new(),
+            float_pipeline: std::sync::OnceLock::new(),
             hsl_probe_pipeline: std::sync::OnceLock::new(),
             dummy_blur_view,
             dummy_lut_view,
-            dummy_lut_sampler,
+            lut_sampler,
             dummy_mask_view,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::render::uniforms::ColorHarmonyGpu;
+
+    #[test]
+    fn shader_feature_flags_are_independent() {
+        let mut used = 0;
+        for feature in SHADER_FEATURES {
+            assert!(feature.is_power_of_two());
+            assert_eq!(used & feature, 0);
+            used |= feature;
+        }
+    }
+
+    #[test]
+    fn color_harmony_specialization_handles_neutral_global_and_mask_settings() {
+        let mut adjustments = AllAdjustments::default();
+        let harmony = ColorHarmonyGpu {
+            saturation: [1.0; 4],
+            params: [0.0, 1.0, 0.5, 1.0],
+            count: 2,
+            ..Default::default()
+        };
+        adjustments.global.color_harmony = harmony;
+        assert_eq!(shader_features(&adjustments), 0);
+
+        adjustments.global.color_harmony.params[0] = 0.5;
+        assert_eq!(shader_features(&adjustments), F_COLOR_HARMONY);
+
+        adjustments.global.color_harmony = ColorHarmonyGpu::default();
+        adjustments.mask_count = 1;
+        adjustments.mask_adjustments[0].color_harmony = harmony;
+        adjustments.mask_adjustments[0].color_harmony.saturation[0] = 1.5;
+        assert_eq!(shader_features(&adjustments), F_MASKS | F_COLOR_HARMONY);
+
+        adjustments.mask_adjustments[0].color_harmony.params[3] = 0.0;
+        assert_eq!(shader_features(&adjustments), F_MASKS);
     }
 }

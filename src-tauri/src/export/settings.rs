@@ -1,4 +1,8 @@
+use crate::app::settings::AppSettings;
+use crate::render::color_space::OutputColorSpace;
 use crate::render::gpu::processor::RenderOutputPrecision;
+use crate::render::hdr::Headroom;
+use crate::render::options::{RenderOptions, resolve_render_options};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -76,12 +80,28 @@ pub struct PadOptions {
     pub color: String,
 }
 
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ConflictAction {
+    #[default]
+    CreateUnique,
+    Overwrite,
+    OverwriteIfChanged,
+    Skip,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportSettings {
     pub jpeg_quality: u8,
     #[serde(default)]
     pub tiff_bit_depth: TiffBitDepth,
+    #[serde(default)]
+    pub color_space: OutputColorSpace,
+    #[serde(default)]
+    pub hdr: bool,
+    #[serde(default = "default_hdr_headroom")]
+    pub hdr_headroom: f32,
     pub resize: Option<ResizeOptions>,
     #[serde(default)]
     pub border: Option<BorderOptions>,
@@ -104,7 +124,68 @@ pub struct ExportSettings {
     #[serde(default)]
     pub dpi: Option<u16>,
     #[serde(default)]
+    pub on_conflict: Option<ConflictAction>,
+    #[serde(default)]
     pub export_original: Option<OriginalExportOptions>,
+}
+
+fn default_hdr_headroom() -> f32 {
+    Headroom::DEFAULT_STOPS
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HdrOutput {
+    Pq,
+    GainMap,
+}
+
+impl ExportSettings {
+    pub fn hdr_output(&self, output_format: &str) -> Option<HdrOutput> {
+        match output_format.to_lowercase().as_str() {
+            "jxl" if self.hdr => Some(HdrOutput::Pq),
+            "jpg" | "jpeg" if self.hdr => Some(HdrOutput::GainMap),
+            _ => None,
+        }
+    }
+
+    pub fn color_space_for(&self, output_format: &str) -> OutputColorSpace {
+        if self.hdr_output(output_format) == Some(HdrOutput::Pq) {
+            return OutputColorSpace::Rec2020;
+        }
+        match output_format.to_lowercase().as_str() {
+            "jpg" | "jpeg" | "png" | "tif" | "tiff" | "webp" | "jxl" => self.color_space,
+            _ => OutputColorSpace::Srgb,
+        }
+    }
+
+    pub fn render_options(
+        &self,
+        output_format: &str,
+        settings: &AppSettings,
+        is_raw: bool,
+    ) -> RenderOptions {
+        RenderOptions {
+            output_space: self.color_space_for(output_format),
+            headroom: if self.hdr_output(output_format) == Some(HdrOutput::Pq) {
+                Headroom::from_stops(self.hdr_headroom)
+            } else {
+                Headroom::SDR
+            },
+            ..resolve_render_options(settings, is_raw)
+        }
+    }
+
+    pub fn gain_map_render_options(
+        &self,
+        output_format: &str,
+        settings: &AppSettings,
+        is_raw: bool,
+    ) -> Option<RenderOptions> {
+        (self.hdr_output(output_format) == Some(HdrOutput::GainMap)).then(|| RenderOptions {
+            headroom: Headroom::from_stops(self.hdr_headroom),
+            ..self.render_options(output_format, settings, is_raw)
+        })
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy)]
@@ -123,7 +204,7 @@ pub(crate) enum ExportAdjustmentsMode {
     GlobalOverride(Value),
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, Copy)]
 #[serde(rename_all = "camelCase")]
 pub enum WatermarkAnchor {
     TopLeft,
@@ -137,13 +218,54 @@ pub enum WatermarkAnchor {
     BottomRight,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WatermarkAlign {
+    Start,
+    Center,
+    End,
+}
+
+impl WatermarkAnchor {
+    pub fn alignment(self) -> (WatermarkAlign, WatermarkAlign) {
+        use WatermarkAlign::{Center, End, Start};
+        match self {
+            Self::TopLeft => (Start, Start),
+            Self::TopCenter => (Center, Start),
+            Self::TopRight => (End, Start),
+            Self::CenterLeft => (Start, Center),
+            Self::Center => (Center, Center),
+            Self::CenterRight => (End, Center),
+            Self::BottomLeft => (Start, End),
+            Self::BottomCenter => (Center, End),
+            Self::BottomRight => (End, End),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct TextWatermark {
+    pub text: String,
+    pub font: Option<String>,
+    pub weight: u16,
+    pub color: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum WatermarkSource {
+    Image { path: String },
+    Text(TextWatermark),
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct WatermarkSettings {
-    pub path: String,
+    pub source: WatermarkSource,
     pub anchor: WatermarkAnchor,
     pub scale: f32,
-    pub spacing: f32,
+    pub offset_x: f32,
+    pub offset_y: f32,
     pub opacity: f32,
 }
 
@@ -151,7 +273,9 @@ pub fn render_output_precision(
     output_format: &str,
     export_settings: &ExportSettings,
 ) -> RenderOutputPrecision {
-    if matches!(output_format.to_lowercase().as_str(), "tif" | "tiff")
+    if export_settings.hdr_output(output_format) == Some(HdrOutput::Pq) {
+        RenderOutputPrecision::Float
+    } else if matches!(output_format.to_lowercase().as_str(), "tif" | "tiff")
         && export_settings.tiff_bit_depth == TiffBitDepth::Sixteen
     {
         RenderOutputPrecision::SixteenBit

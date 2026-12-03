@@ -61,7 +61,9 @@ fn raw_size(path: &Path) -> Option<(usize, usize)> {
     let source = RawSource::new(path).ok()?;
     let decoder = rawler::get_decoder(&source).ok()?;
     if is_dng(path) {
-        let ifd = decoder.ifd(WellKnownIFD::Raw).ok()??;
+        let ifd = decoder
+            .ifd(&source, &RawDecodeParams::default(), WellKnownIFD::Raw)
+            .ok()??;
         return Some(match ifd.get_entry(DngTag::DefaultCropSize) {
             Some(size) => (size.force_usize(0), size.force_usize(1)),
             None => (
@@ -243,6 +245,9 @@ async fn render_tiff(
     let export_settings = ExportSettings {
         jpeg_quality: 100,
         tiff_bit_depth: TiffBitDepth::Sixteen,
+        color_space: Default::default(),
+        hdr: false,
+        hdr_headroom: crate::render::hdr::Headroom::DEFAULT_STOPS,
         resize: None,
         border: None,
         pad: None,
@@ -256,6 +261,7 @@ async fn render_tiff(
         destination_type: None,
         subfolder: None,
         dpi: None,
+        on_conflict: None,
         export_original: None,
     };
     export_images_and_wait(
@@ -275,6 +281,7 @@ async fn render_tiff(
         app_handle,
     )
     .await
+    .map(|_| ())
 }
 
 #[tauri::command]

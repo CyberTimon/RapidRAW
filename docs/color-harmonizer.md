@@ -32,6 +32,8 @@ post-adjustment vectorscope. Grayscale images may have no dominant hue to match.
   before evaluating the Gaussian, requiring one exponential per affected pixel.
 - The GPU specialization bit stays off when all settings are neutral. The shader
   also bypasses inactive adjustments on the generic processing path.
+- Histogram analysis and shader processing use the current Rec. 2020 working
+  space and matching OKLab transforms.
 - Pull Width adapts to the largest gap between nodes, keeping the slider useful
   for both evenly spaced and clustered palettes. Existing larger saved widths
   are preserved.
@@ -57,16 +59,24 @@ npm run build
 npm run i18n:runtime-check
 cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 cargo check --locked --manifest-path src-tauri/Cargo.toml
+cargo test --lib --manifest-path src-tauri/Cargo.toml color_harmony
+cargo test --lib --manifest-path src-tauri/Cargo.toml adjustments::color_harmonizer::tests
+cargo test --lib --manifest-path src-tauri/Cargo.toml shader_feature_flags_are_independent
+cargo test --lib --manifest-path src-tauri/Cargo.toml shaders_compile_on_gpu_backends
 ```
 
 Additional behavior checks and WGSL validation live on the fork's
 `test/color-harmonizer-v1.7.0` branch. They cover adaptive width, circular hues,
 distinct peaks, neutral histograms, both output formats and the 64-byte
 ColorHarmony layout. Validation tooling is separate from the feature commit.
+Current unit tests cover working-space source hues, neutral histograms,
+independent shader feature flags and global/mask specialization. The upstream
+shader check also compiles the Harmonizer specialization for all output formats.
 
 The photographer tested the v1.7.0 integration on Ubuntu 26.04 with Intel Iris Xe
 and confirmed that the Harmonizer workflow and responsiveness work well with
-Furka. This port targets release **v1.7.0** (`00379017`). Further review of RAW
+Furka. The PR now incorporates upstream `main` through `38903c1`; the human test
+described above predates this integration. Further review of RAW
 color accuracy, mask/history/export parity and other GPU backends is welcome;
 automated checks do not replace that coverage.
 

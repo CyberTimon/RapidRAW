@@ -6,19 +6,26 @@ use std::time::Instant;
 use anyhow::{Result, anyhow};
 use image::Rgb32FImage;
 use rawler::RawImageData;
+use rawler::cfa::CFALayout;
 use rawler::imgop::{Dim2, Point, Rect};
 use rawler::rawimage::{RawImage, RawPhotometricInterpretation};
 use rayon::prelude::*;
 use wgpu::util::DeviceExt;
 
-use crate::decode::develop::{Finish, release, scoped, storage, upload, whole};
+use crate::decode::develop::{Finish, finish_rgb, release, storage, upload, whole};
+use crate::decode::gpu_fallback::{Load, on_gpu, scoped};
 use crate::render::gpu::context::DecodeGpu;
+
+mod cpu;
 
 const SHADER: &str = include_str!("../shaders/demosaic.wgsl");
 const WORKGROUP: u32 = 8;
 const TILE_BUDGET: u64 = 320 << 20;
 const MAX_TILE: u32 = 2048;
 const RAW_ROW_SLACK: usize = 8;
+const BLUR_FLOOR: f32 = 1000.0 / 65535.0;
+const BLUR_CLIP: f32 = 0.98;
+const BLUR_LONE_RATIO: f32 = 4.0;
 
 const BAYER_STAGES: &[&str] = &[
     "unpack",
@@ -108,7 +115,7 @@ impl Pattern {
 type Hexagons = [[[[i32; 2]; 8]; 3]; 3];
 
 pub struct Mosaic<'a> {
-    data: &'a [u16],
+    data: &'a RawImageData,
     stride: usize,
     domain: Rect,
     pattern: Pattern,
@@ -175,17 +182,16 @@ fn markesteijn_hexagons(colors: &[[u8; 6]; 6]) -> Option<(Hexagons, [usize; 2])>
 }
 
 struct Kernels {
-    device: Arc<wgpu::Device>,
     bind_layout: wgpu::BindGroupLayout,
-    pipeline_layout: wgpu::PipelineLayout,
-    module: wgpu::ShaderModule,
     pipelines: HashMap<&'static str, wgpu::ComputePipeline>,
 }
 
-static KERNELS: Mutex<Option<Kernels>> = Mutex::new(None);
+type Built = (Arc<wgpu::Device>, Result<Kernels, String>);
+
+static KERNELS: Mutex<Option<Built>> = Mutex::new(None);
 
 impl Kernels {
-    fn new(device: &Arc<wgpu::Device>) -> Self {
+    fn new(device: &wgpu::Device) -> Self {
         let buffer = |binding, ty| wgpu::BindGroupLayoutEntry {
             binding,
             visibility: wgpu::ShaderStages::COMPUTE,
@@ -219,48 +225,88 @@ impl Kernels {
             label: Some("Demosaic Shader"),
             source: wgpu::ShaderSource::Wgsl(SHADER.into()),
         });
-        Self {
-            device: Arc::clone(device),
-            bind_layout,
-            pipeline_layout,
-            module,
-            pipelines: HashMap::new(),
-        }
-    }
-
-    fn prepare(&mut self, pattern: Pattern) {
-        for entry in pattern.stages().iter().copied().chain([pattern.output()]) {
-            self.pipelines.entry(entry).or_insert_with(|| {
-                self.device
-                    .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        let mut pipelines = HashMap::new();
+        for pattern in [Pattern::Bayer, Pattern::XTrans] {
+            for entry in pattern.stages().iter().copied().chain([pattern.output()]) {
+                pipelines.entry(entry).or_insert_with(|| {
+                    device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                         label: Some(entry),
-                        layout: Some(&self.pipeline_layout),
-                        module: &self.module,
+                        layout: Some(&pipeline_layout),
+                        module: &module,
                         entry_point: Some(entry),
                         compilation_options: Default::default(),
                         cache: None,
                     })
-            });
+                });
+            }
+        }
+        Self {
+            bind_layout,
+            pipelines,
         }
     }
 }
 
-fn with_kernels<T>(device: &Arc<wgpu::Device>, f: impl FnOnce(&mut Kernels) -> T) -> T {
+fn with_kernels<T>(device: &Arc<wgpu::Device>, f: impl FnOnce(&Kernels) -> Result<T>) -> Result<T> {
     let mut guard = KERNELS.lock().unwrap_or_else(|e| e.into_inner());
     if guard
         .as_ref()
-        .is_some_and(|kernels| !Arc::ptr_eq(&kernels.device, device))
+        .is_some_and(|(owner, _)| !Arc::ptr_eq(owner, device))
     {
         *guard = None;
     }
-    f(guard.get_or_insert_with(|| Kernels::new(device)))
+    let (_, kernels) = guard.get_or_insert_with(|| {
+        let kernels = scoped(device, || Ok(Kernels::new(device)));
+        (Arc::clone(device), kernels.map_err(|e| e.to_string()))
+    });
+    f(kernels.as_ref().map_err(|e| anyhow!("{}", e))?)
 }
 
-pub fn warm(device: &Arc<wgpu::Device>) {
-    with_kernels(device, |kernels| {
-        kernels.prepare(Pattern::Bayer);
-        kernels.prepare(Pattern::XTrans);
-    });
+pub(crate) fn mosaic_domain(raw_image: &RawImage) -> Option<Rect> {
+    active_domain(raw_image, 64)
+}
+
+pub(crate) fn active_domain(raw_image: &RawImage, min_size: usize) -> Option<Rect> {
+    let domain = raw_image
+        .active_area
+        .unwrap_or(Rect::new(Point::zero(), raw_image.dim()));
+    (domain.p.x + domain.d.w <= raw_image.width
+        && domain.p.y + domain.d.h <= raw_image.height
+        && domain.d.w >= min_size
+        && domain.d.h >= min_size)
+        .then_some(domain)
+}
+
+pub(crate) fn black_levels(raw_image: &RawImage) -> Option<[f32; 4]> {
+    let black = &raw_image.blacklevel;
+    if black.cpp != 1 || black.delta_h.iter().chain(&black.delta_v).any(|d| d.n != 0) {
+        return None;
+    }
+    let area = Rect::new(Point::zero(), raw_image.dim());
+    let levels: [f32; 4] = std::array::from_fn(|i| black.level(i / 2, i % 2, 0, area));
+    (0..2 * black.height)
+        .all(|row| {
+            (0..2 * black.width)
+                .all(|col| black.level(row, col, 0, area) == levels[(row & 1) * 2 + (col & 1)])
+        })
+        .then_some(levels)
+}
+
+pub(crate) fn white_level(raw_image: &RawImage) -> f32 {
+    raw_image
+        .whitelevel
+        .0
+        .first()
+        .copied()
+        .unwrap_or(u16::MAX as u32) as f32
+}
+
+pub fn forget() {
+    *KERNELS.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+pub fn warm(device: &Arc<wgpu::Device>) -> Result<()> {
+    with_kernels(device, |_| Ok(()))
 }
 
 impl<'a> Mosaic<'a> {
@@ -268,12 +314,13 @@ impl<'a> Mosaic<'a> {
         let RawPhotometricInterpretation::Cfa(config) = &raw_image.photometric else {
             return None;
         };
-        let RawImageData::Integer(data) = &raw_image.data else {
-            return None;
+        let len = match &raw_image.data {
+            RawImageData::Integer(data) => data.len(),
+            RawImageData::Float(data) => data.len(),
         };
         if raw_image.cpp != 1
-            || raw_image.fuji_rotation_width.is_some()
-            || data.len() < raw_image.width * raw_image.height
+            || config.layout != CFALayout::Rectangular
+            || len < raw_image.width * raw_image.height
             || wb.iter().any(|c| !c.is_finite() || *c <= 0.0)
         {
             return None;
@@ -295,26 +342,12 @@ impl<'a> Mosaic<'a> {
             Pattern::XTrans => return None,
         };
 
-        let full = Rect::new(Point::zero(), raw_image.dim());
-        let domain = raw_image.active_area.unwrap_or(full);
-        if domain.p.x + domain.d.w > raw_image.width
-            || domain.p.y + domain.d.h > raw_image.height
-            || domain.d.w < 64
-            || domain.d.h < 64
-        {
-            return None;
-        }
-
-        let black = raw_image.blacklevel.as_bayer_array();
-        let white = raw_image
-            .whitelevel
-            .0
-            .first()
-            .copied()
-            .unwrap_or(u16::MAX as u32) as f32;
+        let domain = mosaic_domain(raw_image)?;
+        let black = black_levels(raw_image)?;
+        let white = white_level(raw_image);
 
         Some(Self {
-            data,
+            data: &raw_image.data,
             stride: raw_image.width,
             domain,
             pattern,
@@ -327,8 +360,78 @@ impl<'a> Mosaic<'a> {
         })
     }
 
+    #[inline]
+    pub(super) fn sample(&self, i: usize) -> f32 {
+        match self.data {
+            RawImageData::Integer(data) => data[i] as f32,
+            RawImageData::Float(data) => data[i],
+        }
+    }
+
+    fn sample_bytes(&self) -> usize {
+        match self.data {
+            RawImageData::Integer(_) => 2,
+            RawImageData::Float(_) => 4,
+        }
+    }
+
     pub fn domain(&self) -> Rect {
         self.domain
+    }
+
+    pub fn blur_radius(&self) -> Option<f32> {
+        let Rect { p, d } = self.domain;
+        let (x0, x1) = (p.x + 3, (p.x + d.w).saturating_sub(3));
+        let (y0, y1) = (p.y + 2, (p.y + d.h).saturating_sub(3));
+        if x1 <= x0 || y1 <= y0 {
+            return None;
+        }
+        let green = |y: usize, x: usize| self.colors[y % 6][x % 6] == 1;
+        let value = |y: usize, x: usize| {
+            (self.sample(y * self.stride + x) - self.black[(y & 1) * 2 + (x & 1)]) * self.scale
+        };
+        let unreliable = |(by, bx): (usize, usize), (py, px): (usize, usize), bright: f32| {
+            let mut lone = true;
+            for y in by - 2..=by + 2 {
+                for x in bx - 2..=bx + 2 {
+                    if !green(y, x) || (y, x) == (by, bx) || (y, x) == (py, px) {
+                        continue;
+                    }
+                    let v = value(y, x);
+                    if v >= BLUR_CLIP {
+                        return true;
+                    }
+                    lone &= v * BLUR_LONE_RATIO < bright;
+                }
+            }
+            lone
+        };
+        let ratio = (y0..y1)
+            .into_par_iter()
+            .map(|y| {
+                let mut best = 1.0f32;
+                for x in (x0..x1).filter(|&x| green(y, x)) {
+                    let here = value(y, x);
+                    for nx in [x - 1, x + 1].into_iter().filter(|&nx| green(y + 1, nx)) {
+                        let there = value(y + 1, nx);
+                        let (bright, dim, at, other) = if here > there {
+                            (here, there, (y, x), (y + 1, nx))
+                        } else {
+                            (there, here, (y + 1, nx), (y, x))
+                        };
+                        if dim > BLUR_FLOOR
+                            && bright < BLUR_CLIP
+                            && bright > best * dim
+                            && !unreliable(at, other, bright)
+                        {
+                            best = bright / dim;
+                        }
+                    }
+                }
+                best
+            })
+            .reduce(|| 1.0, f32::max);
+        (ratio > 1.0).then(|| (1.0 / ratio.ln()).sqrt())
     }
 
     pub fn bin(&self) -> (Vec<[f32; 3]>, Dim2) {
@@ -369,11 +472,11 @@ impl<'a> Mosaic<'a> {
                     let left = x0 + bx * size;
                     let mut sum = [0.0f32; 3];
                     for y in top..top + size {
-                        let line = &self.data[y * self.stride..];
+                        let line = y * self.stride;
                         let lut = &gain[y % 6];
                         for x in left..left + size {
                             let (c, black, mul) = lut[x % 6];
-                            sum[c] += (line[x] as f32 - black).max(0.0) * mul;
+                            sum[c] += (self.sample(line + x) - black).max(0.0) * mul;
                         }
                     }
                     *px = std::array::from_fn(|c| sum[c] * norm[c]);
@@ -382,23 +485,39 @@ impl<'a> Mosaic<'a> {
         (out, Dim2::new(width, height))
     }
 
-    pub fn develop(&self, context: &DecodeGpu, crop: Rect, finish: &Finish) -> Result<Rgb32FImage> {
+    pub fn develop(
+        &self,
+        crop: Rect,
+        finish: &Finish,
+        check_cancel: impl Fn() -> Result<()>,
+    ) -> Result<Rgb32FImage> {
         let started = Instant::now();
-        let result = scoped(&context.device, || {
+        let load = Load {
+            pixels: crop.d.w * crop.d.h,
+            demosaic: true,
+        };
+        let gpu = on_gpu(load, |context| {
             with_kernels(&context.device, |kernels| {
-                kernels.prepare(self.pattern);
                 self.run(kernels, context, crop, finish)
             })
         });
-        if result.is_ok() {
-            log::info!(
-                "GPU develop of {}x{} took {:?}",
-                crop.d.w,
-                crop.d.h,
-                started.elapsed()
-            );
-        }
-        result
+        let (processor, image) = match gpu {
+            Some(image) => ("GPU", image),
+            None => {
+                let demosaiced = self.demosaic(crop);
+                check_cancel()?;
+                let (width, height) = (crop.d.w as u32, crop.d.h as u32);
+                ("CPU", finish_rgb(&demosaiced, width, height, finish))
+            }
+        };
+        log::info!(
+            "{} develop of {}x{} took {:?}",
+            processor,
+            crop.d.w,
+            crop.d.h,
+            started.elapsed()
+        );
+        Ok(image)
     }
 
     fn params(&self) -> Params {
@@ -431,7 +550,7 @@ impl<'a> Mosaic<'a> {
                 self.pattern.period() as i32,
                 self.solitary[1] as i32,
                 self.solitary[0] as i32,
-                0,
+                (self.sample_bytes() == 4) as i32,
             ],
             black: self.black,
             wb: [self.wb[0], self.wb[1], self.wb[2], self.scale],
@@ -490,9 +609,12 @@ impl<'a> Mosaic<'a> {
         );
 
         let first_row = self.domain.p.y;
-        let raw_rows =
-            &self.data[first_row * self.stride..(first_row + self.domain.d.h) * self.stride];
-        let raw_data: &[u8] = bytemuck::cast_slice(raw_rows);
+        let rows = first_row * self.stride..(first_row + self.domain.d.h) * self.stride;
+        let raw_data: &[u8] = match self.data {
+            RawImageData::Integer(data) => bytemuck::cast_slice(&data[rows]),
+            RawImageData::Float(data) => bytemuck::cast_slice(&data[rows]),
+        };
+        let bytes = self.sample_bytes();
         let raw_bytes = raw_data.len().div_ceil(4) * 4;
         let raw = storage(
             device,
@@ -510,9 +632,9 @@ impl<'a> Mosaic<'a> {
             let row_hi = ((top + (rows + 2 * margin) as i32) as usize + RAW_ROW_SLACK)
                 .min(first_row + self.domain.d.h)
                 - first_row;
-            let start = row_lo * self.stride * 2 / alignment * alignment;
-            let end = ((row_hi * self.stride * 2).div_ceil(4) * 4).min(raw_bytes);
-            let raw_base = first_row * self.stride + start / 2;
+            let start = row_lo * self.stride * bytes / alignment * alignment;
+            let end = ((row_hi * self.stride * bytes).div_ceil(4) * 4).min(raw_bytes);
+            let raw_base = first_row * self.stride + start / bytes;
             if end > uploaded {
                 upload(
                     queue,
@@ -538,7 +660,7 @@ impl<'a> Mosaic<'a> {
                         self.stride as u32,
                         raw_base as u32,
                         crop_w,
-                        y0 * crop_w + x0,
+                        (y0 * crop_w + x0) * 3,
                     ],
                     ..base
                 };
