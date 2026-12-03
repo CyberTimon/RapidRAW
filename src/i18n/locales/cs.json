@@ -2885,6 +2885,7 @@
     },
     "errors": {
       "retry": "Zkusit znovu",
+      "xmpWrite": "Soubor XMP se nepodařilo zapsat. Podrobnosti najdete v protokolu.",
       "causes": {
         "gpuMemory": "Nedostatek paměti GPU.",
         "permission": "Přístup odepřen.",

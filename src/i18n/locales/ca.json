@@ -2811,6 +2811,7 @@
     },
     "errors": {
       "retry": "Torna-ho a provar",
+      "xmpWrite": "No s'ha pogut escriure el fitxer XMP. Consulteu el registre per als detalls.",
       "causes": {
         "gpuMemory": "Memòria de GPU insuficient.",
         "permission": "Permís denegat.",

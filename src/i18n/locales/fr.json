@@ -2811,6 +2811,7 @@
     },
     "errors": {
       "retry": "Réessayer",
+      "xmpWrite": "Impossible d'écrire le fichier XMP. Consultez le journal pour plus de détails.",
       "causes": {
         "gpuMemory": "Mémoire GPU insuffisante.",
         "permission": "Autorisation refusée.",

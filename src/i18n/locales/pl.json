@@ -2885,6 +2885,7 @@
     },
     "errors": {
       "retry": "Ponów próbę",
+      "xmpWrite": "Nie można zapisać pliku XMP. Szczegóły znajdziesz w logach.",
       "causes": {
         "gpuMemory": "Brak pamięci GPU.",
         "permission": "Brak uprawnień.",
