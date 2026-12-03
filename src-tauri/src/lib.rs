@@ -740,6 +740,7 @@ pub fn run() {
             library::thumbnails::update_thumbnail_queue,
             library::folders::create_folder,
             library::folders::delete_folder,
+            library::file_ops::get_file_transfer_conflicts,
             library::file_ops::copy_files,
             library::file_ops::move_files,
             library::folders::rename_folder,

@@ -11,16 +11,23 @@ const RECENT_TEMPLATES_KEY = 'fileDropTransfer.recentTemplates';
 const MAX_RECENT_TEMPLATES = 8;
 
 export type FileDropTransferMode = 'move' | 'copy';
+export type FileTransferConflictAction = 'replace' | 'ignore';
 
 export interface FileDropTransferGroup {
   subdirectory: string;
   paths: string[];
+  conflictPaths: string[];
 }
 
 interface FileDropTransferModalProps {
   state: FileDropTransferModalState;
   onClose(): void;
-  onTransfer(mode: FileDropTransferMode, destinationFolder: string, groups: FileDropTransferGroup[]): Promise<void>;
+  onTransfer(
+    mode: FileDropTransferMode,
+    destinationFolder: string,
+    conflictAction: FileTransferConflictAction,
+    groups: FileDropTransferGroup[],
+  ): Promise<void>;
 }
 
 const getSafeSubdirectory = (value: string): string | null => {
@@ -45,6 +52,7 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
   const { t } = useTranslation();
   const { isOpen, sourcePaths, destinationFolder } = state;
   const [mode, setMode] = useState<FileDropTransferMode>('move');
+  const [conflictAction, setConflictAction] = useState<FileTransferConflictAction>('ignore');
   const [template, setTemplate] = useState('{YYYY}/{MM}/{DD}');
   const [recentTemplates, setRecentTemplates] = useState<string[]>([]);
   const [groups, setGroups] = useState<FileDropTransferGroup[] | null>(null);
@@ -63,6 +71,7 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
     setRecentTemplates(recent);
     setTemplate(recent[0] || '{YYYY}/{MM}/{DD}');
     setMode('move');
+    setConflictAction('ignore');
     setTransferError(null);
   }, [isOpen]);
 
@@ -97,7 +106,7 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
         return { path, subdirectory };
       }),
     )
-      .then((resolvedPaths) => {
+      .then(async (resolvedPaths) => {
         if (cancelled) return;
         const grouped = new Map<string, string[]>();
         resolvedPaths.forEach(({ path, subdirectory }) => {
@@ -105,12 +114,20 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
           paths.push(path);
           grouped.set(subdirectory, paths);
         });
-        setGroups(
-          Array.from(grouped, ([subdirectory, paths]) => ({
-            subdirectory,
-            paths,
-          })),
+        const groupedPaths = Array.from(grouped, ([subdirectory, paths]) => ({ subdirectory, paths }));
+        const resolvedGroups = await Promise.all(
+          groupedPaths.map(async (group) => {
+            const separator = destinationFolder.includes('\\') ? '\\' : '/';
+            const relativePath = group.subdirectory.replace(/\//g, separator);
+            const folder = `${destinationFolder.replace(/[\\/]+$/, '')}${separator}${relativePath}`;
+            const conflictPaths = await invoke<string[]>(Invokes.GetFileTransferConflicts, {
+              sourcePaths: group.paths,
+              destinationFolder: folder,
+            });
+            return { ...group, conflictPaths };
+          }),
         );
+        if (!cancelled) setGroups(resolvedGroups);
       })
       .catch((error: unknown) => {
         if (!cancelled) setPreviewError(String(error));
@@ -146,14 +163,14 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
       );
       localStorage.setItem(RECENT_TEMPLATES_KEY, JSON.stringify(nextRecent));
       setRecentTemplates(nextRecent);
-      await onTransfer(mode, destinationFolder, groups);
+      await onTransfer(mode, destinationFolder, conflictAction, groups);
       onClose();
     } catch (error) {
       setTransferError(String(error));
     } finally {
       setIsTransferring(false);
     }
-  }, [destinationFolder, groups, isTransferring, mode, onClose, onTransfer, recentTemplates, template]);
+  }, [conflictAction, destinationFolder, groups, isTransferring, mode, onClose, onTransfer, recentTemplates, template]);
 
   if (!isOpen) return null;
 
@@ -167,6 +184,9 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
       <div className="bg-surface rounded-lg shadow-xl p-6 w-full max-w-lg" onClick={(event) => event.stopPropagation()}>
         <Text variant={TextVariants.title} className="mb-5">
           {t('modals.fileDropTransfer.title')}
+        </Text>
+        <Text variant={TextVariants.small} className="mb-4 text-text-secondary">
+          {t('modals.fileDropTransfer.altDropHint')}
         </Text>
 
         <div className="space-y-5">
@@ -236,17 +256,57 @@ export default function FileDropTransferModal({ state, onClose, onTransfer }: Fi
               {t('modals.fileDropTransfer.preview')}
             </Text>
             {groups ? (
-              <ul className="space-y-1">
-                {groups.map(({ subdirectory, paths }) => (
-                  <li className="text-sm text-text-primary" key={subdirectory}>
-                    {t('modals.fileDropTransfer.previewGroup', {
-                      count: paths.length,
-                      action: t(`modals.fileDropTransfer.${mode}`).toLowerCase(),
-                      subdirectory,
+              <>
+                {groups.some((group) => group.conflictPaths.length > 0) && (
+                  <label className="flex items-center justify-between gap-3 mb-3 text-sm text-text-primary">
+                    <span>{t('modals.fileDropTransfer.conflictAction')}</span>
+                    <select
+                      className="bg-surface border border-border-color rounded-md px-2 py-1 text-sm"
+                      onChange={(event) => {
+                        if (event.target.value === 'replace' || event.target.value === 'ignore') {
+                          setConflictAction(event.target.value);
+                        }
+                      }}
+                      value={conflictAction}
+                    >
+                      <option value="replace">{t('modals.fileDropTransfer.replace')}</option>
+                      <option value="ignore">{t('modals.fileDropTransfer.ignore')}</option>
+                    </select>
+                  </label>
+                )}
+                <ul className="space-y-2">
+                  {groups.map(({ subdirectory, paths, conflictPaths }) => {
+                    const nonConflictingCount = paths.length - conflictPaths.length;
+                    return (
+                      <li className="text-sm text-text-primary" key={subdirectory}>
+                        {nonConflictingCount > 0 &&
+                          t('modals.fileDropTransfer.previewGroup', {
+                            count: nonConflictingCount,
+                            action: t(`modals.fileDropTransfer.${mode}Past`),
+                            subdirectory,
+                          })}
+                        {conflictPaths.length > 0 && (
+                          <div className="text-text-secondary">
+                            {t('modals.fileDropTransfer.conflictGroup', {
+                              count: conflictPaths.length,
+                              action: t(`modals.fileDropTransfer.${conflictAction}Past`),
+                              subdirectory,
+                            })}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {groups.some((group) => group.conflictPaths.length > 0) && (
+                  <Text variant={TextVariants.small} className="mt-2">
+                    {t('modals.fileDropTransfer.conflictSummary', {
+                      count: groups.reduce((total, group) => total + group.conflictPaths.length, 0),
+                      action: t(`modals.fileDropTransfer.${conflictAction}Past`),
                     })}
-                  </li>
-                ))}
-              </ul>
+                  </Text>
+                )}
+              </>
             ) : previewError ? (
               <Text variant={TextVariants.small} color={TextColors.error}>
                 {previewError}

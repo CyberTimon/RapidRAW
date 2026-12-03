@@ -20,14 +20,21 @@ import { ImageFlag } from '../types/library';
 import { Invokes } from '../types/invokes';
 import { Status } from '../types/export';
 
-export const transferFiles = (kind: JobKind.Copy | JobKind.Move, sourcePaths: string[], destinationFolder: string) =>
+export const transferFiles = (
+  kind: JobKind.Copy | JobKind.Move,
+  sourcePaths: string[],
+  destinationFolder: string,
+  conflictAction: 'abort' | 'replace' | 'ignore' = 'abort',
+) =>
   useProcessStore
     .getState()
     .runJob(kind, { progress: { total: sourcePaths.length }, detail: destinationFolder }, () =>
       kind === JobKind.Copy
-        ? followProjectCopy(sourcePaths, () => invoke(Invokes.CopyFiles, { sourcePaths, destinationFolder }))
+        ? followProjectCopy(sourcePaths, () =>
+            invoke(Invokes.CopyFiles, { sourcePaths, destinationFolder, conflictAction }),
+          )
         : followProjectMove(sourcePaths, () =>
-            invoke<Record<string, string>>(Invokes.MoveFiles, { sourcePaths, destinationFolder }),
+            invoke<Record<string, string>>(Invokes.MoveFiles, { sourcePaths, destinationFolder, conflictAction }),
           ),
     );
 

@@ -24,7 +24,11 @@ import SettingsPanel from './components/panel/SettingsPanel';
 import ExportPanel from './components/panel/right/ExportPanel';
 import GlobalTooltip from './components/ui/GlobalTooltip';
 import AppModals from './components/modals/AppModals';
-import type { FileDropTransferGroup, FileDropTransferMode } from './components/modals/FileDropTransferModal';
+import type {
+  FileDropTransferGroup,
+  FileDropTransferMode,
+  FileTransferConflictAction,
+} from './components/modals/FileDropTransferModal';
 
 import SidePanelArea from './components/panel/SidePanelArea';
 import { PANEL_ICONS } from './components/panel/PanelSwitcher';
@@ -557,7 +561,12 @@ function App() {
   );
 
   const handleFileDropTransfer = useCallback(
-    async (mode: FileDropTransferMode, baseFolder: string, groups: FileDropTransferGroup[]) => {
+    async (
+      mode: FileDropTransferMode,
+      baseFolder: string,
+      conflictAction: FileTransferConflictAction,
+      groups: FileDropTransferGroup[],
+    ) => {
       const action = mode === 'copy' ? JobKind.Copy : JobKind.Move;
       for (const group of groups) {
         let destinationFolder = baseFolder;
@@ -575,7 +584,7 @@ function App() {
             await invoke(Invokes.CreateFolder, { path: destinationFolder });
           }
         }
-        await transferFiles(action, group.paths, destinationFolder);
+        await transferFiles(action, group.paths, destinationFolder, conflictAction);
       }
 
       await refreshAllFolderTrees();

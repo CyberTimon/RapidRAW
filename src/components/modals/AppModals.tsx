@@ -13,7 +13,11 @@ import ConfirmModal from './ConfirmModal';
 import ImportSettingsModal from './ImportSettingsModal';
 import CullingModal from './CullingModal';
 import CollageModal from './CollageModal';
-import FileDropTransferModal, { type FileDropTransferGroup, type FileDropTransferMode } from './FileDropTransferModal';
+import FileDropTransferModal, {
+  type FileDropTransferGroup,
+  type FileDropTransferMode,
+  type FileTransferConflictAction,
+} from './FileDropTransferModal';
 import { ProjectSwitcher, TimelapseModal } from '../../store/videoIntegration';
 import { AppSettings } from '../../types/settings';
 import { ImageFlag, AlbumItem, AlbumGroup, MergeSettings } from '../../types/library';
@@ -37,6 +41,7 @@ export interface AppModalsProps {
   handleFileDropTransfer: (
     mode: FileDropTransferMode,
     destinationFolder: string,
+    conflictAction: FileTransferConflictAction,
     groups: FileDropTransferGroup[],
   ) => Promise<void>;
 }
@@ -212,9 +217,7 @@ export default function AppModals(props: AppModalsProps) {
       />
       <FileDropTransferModal
         state={fileDropTransferModalState}
-        onClose={() =>
-          setUI({ fileDropTransferModalState: { isOpen: false, sourcePaths: [], destinationFolder: '' } })
-        }
+        onClose={() => setUI({ fileDropTransferModalState: { isOpen: false, sourcePaths: [], destinationFolder: '' } })}
         onTransfer={props.handleFileDropTransfer}
       />
       <TimelapseModal />
