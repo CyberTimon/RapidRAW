@@ -17,7 +17,7 @@ type SpecializedPipelines =
 
 pub const ALL_SHADER_FEATURES: u32 = u32::MAX;
 #[cfg(test)]
-pub const SHADER_FEATURES: [u32; 14] = [
+pub const SHADER_FEATURES: [u32; 15] = [
     F_NOISE_REDUCTION,
     F_HSL,
     F_MASKS,
@@ -32,6 +32,7 @@ pub const SHADER_FEATURES: [u32; 14] = [
     F_MONOCHROME,
     F_FRAME_VIEW,
     F_GRAIN_SHIFT,
+    F_COLOR_HARMONY,
 ];
 
 const F_NOISE_REDUCTION: u32 = 1;
@@ -61,6 +62,8 @@ const F_MONOCHROME: u32 = 2048;
 const F_FRAME_VIEW: u32 = 4096;
 
 const F_GRAIN_SHIFT: u32 = 8192;
+
+const F_COLOR_HARMONY: u32 = 16384;
 
 pub fn guided_needs(adjustments: &AllAdjustments) -> GuidedNeeds {
     let features = shader_features(adjustments);
@@ -122,6 +125,17 @@ pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
     set(
         F_GRAIN_SHIFT,
         g.grain_amount > 0.0 && (g.grain_shift_x != 0.0 || g.grain_shift_y != 0.0),
+    );
+    let harmony_active = |h: &crate::render::uniforms::ColorHarmonyGpu| {
+        h.params[3] > 0.5
+            && (h.params[0] > 0.00001
+                || h.saturation[..(h.count as usize).min(4)]
+                    .iter()
+                    .any(|v| (v - 1.0).abs() > 0.0001))
+    };
+    set(
+        F_COLOR_HARMONY,
+        harmony_active(&g.color_harmony) || masks.iter().any(|m| harmony_active(&m.color_harmony)),
     );
     features
 }
@@ -619,5 +633,46 @@ impl GpuPipelines {
             lut_sampler,
             dummy_mask_view,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::render::uniforms::ColorHarmonyGpu;
+
+    #[test]
+    fn shader_feature_flags_are_independent() {
+        let mut used = 0;
+        for feature in SHADER_FEATURES {
+            assert!(feature.is_power_of_two());
+            assert_eq!(used & feature, 0);
+            used |= feature;
+        }
+    }
+
+    #[test]
+    fn color_harmony_specialization_handles_neutral_global_and_mask_settings() {
+        let mut adjustments = AllAdjustments::default();
+        let harmony = ColorHarmonyGpu {
+            saturation: [1.0; 4],
+            params: [0.0, 1.0, 0.5, 1.0],
+            count: 2,
+            ..Default::default()
+        };
+        adjustments.global.color_harmony = harmony;
+        assert_eq!(shader_features(&adjustments), 0);
+
+        adjustments.global.color_harmony.params[0] = 0.5;
+        assert_eq!(shader_features(&adjustments), F_COLOR_HARMONY);
+
+        adjustments.global.color_harmony = ColorHarmonyGpu::default();
+        adjustments.mask_count = 1;
+        adjustments.mask_adjustments[0].color_harmony = harmony;
+        adjustments.mask_adjustments[0].color_harmony.saturation[0] = 1.5;
+        assert_eq!(shader_features(&adjustments), F_MASKS | F_COLOR_HARMONY);
+
+        adjustments.mask_adjustments[0].color_harmony.params[3] = 0.0;
+        assert_eq!(shader_features(&adjustments), F_MASKS);
     }
 }

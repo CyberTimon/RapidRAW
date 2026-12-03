@@ -152,6 +152,17 @@ pub fn srgb_to_working() -> Mat3 {
     WORKING_SPACE.from_srgb
 }
 
+pub fn working_to_oklab(rgb: [f32; 3]) -> [f32; 3] {
+    let [l, m, s] = (WORKING_SPACE.to_oklab_lms * Vec3::from_array(rgb))
+        .to_array()
+        .map(f32::cbrt);
+    [
+        0.210_454_26 * l + 0.793_617_8 * m - 0.004_072_047 * s,
+        1.977_998_5 * l - 2.428_592_2 * m + 0.450_593_7 * s,
+        0.025_904_037 * l + 0.782_771_77 * m - 0.808_675_77 * s,
+    ]
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TransferCurve {
     power: f32,

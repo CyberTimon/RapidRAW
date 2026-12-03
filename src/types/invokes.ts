@@ -6,6 +6,7 @@ export enum Invokes {
   ApplyAutoStraightenToPaths = 'apply_auto_straighten_to_paths',
   CalculateAutoAdjustments = 'calculate_auto_adjustments',
   SampleWhiteBalance = 'sample_white_balance',
+  SampleColorHarmonyHistogram = 'sample_color_harmony_histogram',
   SampleMaskReference = 'sample_mask_reference',
   FindCloneSource = 'find_clone_source',
   CalculateAutoStraighten = 'calculate_auto_straighten',

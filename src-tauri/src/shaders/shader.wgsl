@@ -137,6 +137,7 @@ struct GlobalAdjustments {
 
     monochrome: MonochromeSettings,
     frame_view: array<vec4<f32>, 2>,
+    color_harmony: ColorHarmony,
 }
 
 struct MaskAdjustments {
@@ -189,6 +190,16 @@ struct MaskAdjustments {
     _pad_end5: f32,
     _pad_end6: f32,
     _pad_end7: f32,
+    color_harmony: ColorHarmony,
+}
+
+// Binary-identical to Rust ColorHarmonyGpu (64 bytes).
+struct ColorHarmony {
+    nodes: vec4<f32>,
+    saturation: vec4<f32>,
+    params: vec4<f32>,
+    count: u32,
+    _padding: array<u32, 3>,
 }
 
 struct AllAdjustments {
@@ -347,6 +358,7 @@ const F_AGX: u32 = 1024u;
 const F_MONOCHROME: u32 = 2048u;
 const F_FRAME_VIEW: u32 = 4096u;
 const F_GRAIN_SHIFT: u32 = 8192u;
+const F_COLOR_HARMONY: u32 = 16384u;
 
 fn has_feature(f: u32) -> bool {
     return (FEATURES & f) != 0u;
@@ -392,6 +404,52 @@ fn hsv_to_rgb(c: vec3<f32>) -> vec3<f32> {
     else if (h < 300.0) { rgb_prime = vec3<f32>(X, 0.0, C); }
     else { rgb_prime = vec3<f32>(C, 0.0, X); }
     return rgb_prime + vec3<f32>(m, m, m);
+}
+
+// Nearest-node Gaussian attraction in OKLCH; see docs/color-harmonizer.md.
+fn apply_color_harmonizer(color: vec3<f32>, h: ColorHarmony) -> vec3<f32> {
+    if (h.params.w < 0.5 || h.count == 0u) { return color; }
+    let count = min(h.count, 4u);
+    let strength = h.params.x;
+    var has_chroma = false;
+    for (var i = 0u; i < count; i = i + 1u) {
+        if (abs(h.saturation[i] - 1.0) > 0.0001) { has_chroma = true; }
+    }
+    if (strength < 0.00001 && !has_chroma) { return color; }
+
+    let lab = working_to_oklab(max(color, vec3<f32>(0.0)));
+    let chroma = length(lab.yz);
+    if (chroma < 0.00001) { return color; }
+
+    let hue = fract(atan2(lab.z, lab.y) / 6.28318530718 + 1.0);
+    let sigma = max(0.001, h.params.y * 0.5 / f32(count));
+    let inv2sigma = 0.5 / (sigma * sigma);
+    var nearest_distance = 1.0;
+    var winning_delta = 0.0;
+    var nearest = 0u;
+
+    for (var i = 0u; i < count; i = i + 1u) {
+        let difference = h.nodes[i] - hue;
+        let wrapped = difference - floor(difference + 0.5);
+        let distance = abs(wrapped);
+        if (distance < nearest_distance) {
+            nearest_distance = distance;
+            winning_delta = wrapped;
+            nearest = i;
+        }
+    }
+
+    let winning_weight = exp(-(winning_delta * winning_delta) * inv2sigma);
+    let np = h.params.z;
+    let chroma_cutoff = np * np * np * 0.03;
+    let protection = chroma / (chroma + chroma_cutoff + 0.00001);
+    let angle = (hue + winning_delta * winning_weight * strength * protection) * 6.28318530718;
+    let new_chroma = max(0.0, chroma * (1.0 + (h.saturation[nearest] - 1.0) * winning_weight * protection));
+    return max(oklab_to_working(vec3<f32>(
+        lab.x,
+        cos(angle) * new_chroma,
+        sin(angle) * new_chroma
+    )), vec3<f32>(0.0));
 }
 
 fn working_to_extended_srgb(c: vec3<f32>) -> vec3<f32> {
@@ -2287,6 +2345,9 @@ fn main(
         }
         composite_rgb_linear = apply_hue_shift(composite_rgb_linear, t_hue);
         composite_rgb_linear = apply_creative_color(composite_rgb_linear, t_saturation, t_vibrance);
+        if (has_feature(F_COLOR_HARMONY)) {
+            composite_rgb_linear = apply_color_harmonizer(composite_rgb_linear, adjustments.global.color_harmony);
+        }
     }
 
     composite_rgb_linear = apply_color_grading(
@@ -2308,6 +2369,10 @@ fn main(
                 m.color_grading_shadows, m.color_grading_midtones, m.color_grading_highlights, m.color_grading_global, m.color_grading_blending, m.color_grading_balance
             );
             composite_rgb_linear = mix(composite_rgb_linear, mask_graded, influence);
+            if (has_feature(F_COLOR_HARMONY)) {
+                let harmonized = apply_color_harmonizer(composite_rgb_linear, m.color_harmony);
+                composite_rgb_linear = mix(composite_rgb_linear, harmonized, influence);
+            }
         }
     }
 
