@@ -249,7 +249,10 @@ function MenuItem({ option, path, hideContextMenu, iconSlot }: MenuItemProps) {
   }
   if (option.type === OPTION_INFO) {
     return (
-      <div className="px-3 py-1 text-xs leading-4 text-text-secondary break-words max-w-72" role="presentation">
+      <div
+        className="px-3 py-1 text-xs leading-4 text-text-secondary break-words whitespace-pre-line max-w-72"
+        role="presentation"
+      >
         {option.label}
       </div>
     );

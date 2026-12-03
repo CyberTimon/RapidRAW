@@ -144,7 +144,8 @@ export default function AppModals(props: AppModalsProps) {
           );
         });
     };
-    const getOptions = (subfolderCount?: number): Option[] => {
+    const getOptions = (groups?: FileDropTransferGroup[]): Option[] => {
+      const subfolderCount = groups?.length;
       const moveLabel = !template
         ? t('modals.fileDropTransfer.quickMoveHere', { count: uniquePaths.length })
         : subfolderCount === undefined
@@ -176,12 +177,14 @@ export default function AppModals(props: AppModalsProps) {
             }),
         },
       ];
-      if (template) {
+      if (template && groups?.length) {
+        const examples = groups.slice(0, 5).map((group) => group.subdirectory);
+        if (groups.length > examples.length) examples.push('...');
         options.push(
           { type: OPTION_SEPARATOR },
           {
             type: OPTION_INFO,
-            label: t('modals.fileDropTransfer.subdirectoryPattern', { template }),
+            label: [t('modals.fileDropTransfer.subfolders', { count: groups.length }), ...examples].join('\n'),
           },
         );
       }
@@ -190,7 +193,7 @@ export default function AppModals(props: AppModalsProps) {
     const menuRequestId = showMenuAt(new DOMRect(menuState.x, menuState.y, 0, 0), getOptions());
     if (template) {
       void getGroups()
-        .then((groups) => updateMenuOptions(menuRequestId, getOptions(groups.length)))
+        .then((groups) => updateMenuOptions(menuRequestId, getOptions(groups)))
         .catch((error: unknown) => {
           if (transferSelected) return;
           const message =
