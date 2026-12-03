@@ -427,7 +427,8 @@ mod transfer_conflict_tests {
 
         let source_path = source_path.to_string_lossy().into_owned();
         let conflicts =
-            find_file_transfer_conflicts(&[source_path.clone()], &destination_folder).unwrap();
+            find_file_transfer_conflicts(std::slice::from_ref(&source_path), &destination_folder)
+                .unwrap();
 
         assert_eq!(conflicts, vec![source_path]);
     }
