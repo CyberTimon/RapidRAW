@@ -832,10 +832,20 @@ fn load_lensfun_db(app_handle: &tauri::AppHandle) -> LensDatabase {
     }
     #[cfg(not(target_os = "android"))]
     {
-        let resource_path = app_handle
+        // BEGIN PATCH
+        // let resource_path = app_handle
+        //    .path()
+        //    .resolve("lensfun_db", tauri::path::BaseDirectory::Resource)
+        //    .expect("failed to resolve lensfun_db directory");
+        let resource_path = if cfg!(debug_assertions) {
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lensfun_db")
+        } else {
+            app_handle
             .path()
             .resolve("lensfun_db", tauri::path::BaseDirectory::Resource)
-            .expect("failed to resolve lensfun_db directory");
+            .expect("failed to resolve lensfun_db directory")
+        };
+        // END OF PATCH
 
         if !resource_path.exists() {
             log::error!("Lensfun DB directory not found at: {:?}", resource_path);

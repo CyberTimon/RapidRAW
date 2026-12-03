@@ -497,6 +497,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                             {t('library.splash.contribute')}
                           </a>
                         </p>
+                        <p className="opacity-80">with Nikon NEF HE/HE★ support</p>
                       </div>
                     )}
                   </Text>
