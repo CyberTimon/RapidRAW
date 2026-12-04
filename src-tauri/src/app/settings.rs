@@ -384,6 +384,8 @@ pub struct ExportPreset {
     #[serde(default)]
     pub destination_type: Option<String>,
     #[serde(default)]
+    pub destination_folder: Option<String>,
+    #[serde(default)]
     pub subfolder: Option<String>,
     #[serde(default)]
     pub tiff_bit_depth: Option<u8>,
@@ -444,6 +446,7 @@ pub fn default_export_presets() -> Vec<ExportPreset> {
             border_color: Some("#ffffff".to_string()),
             last_export_path: None,
             destination_type: Some("customFolder".to_string()),
+            destination_folder: None,
             subfolder: Some("".to_string()),
             tiff_bit_depth: Some(16),
             color_space: Some(OutputColorSpace::Srgb),
@@ -494,6 +497,7 @@ pub fn default_export_presets() -> Vec<ExportPreset> {
             border_color: Some("#ffffff".to_string()),
             last_export_path: None,
             destination_type: Some("customFolder".to_string()),
+            destination_folder: None,
             subfolder: Some("".to_string()),
             tiff_bit_depth: Some(16),
             color_space: Some(OutputColorSpace::Srgb),
@@ -1345,4 +1349,37 @@ pub fn save_settings(mut settings: AppSettings, app_handle: AppHandle) -> Result
     }
     crate::adjustments::develop_defaults::refresh(&app_handle);
     Ok(())
+}
+
+#[cfg(test)]
+mod export_preset_tests {
+    use super::{ExportPreset, default_export_presets};
+
+    #[test]
+    fn destination_folder_round_trips_with_export_presets() {
+        let folder = r"C:\Photos\Export";
+        let mut preset = default_export_presets().into_iter().next().unwrap();
+        preset.destination_type = Some("selectedFolder".to_string());
+        preset.destination_folder = Some(folder.to_string());
+
+        let serialized = serde_json::to_value(&preset).unwrap();
+        assert_eq!(serialized["destinationFolder"].as_str(), Some(folder));
+
+        let restored: ExportPreset = serde_json::from_value(serialized).unwrap();
+        assert_eq!(restored.destination_type.as_deref(), Some("selectedFolder"));
+        assert_eq!(restored.destination_folder.as_deref(), Some(folder));
+    }
+
+    #[test]
+    fn older_export_presets_default_destination_folder_to_none() {
+        let mut serialized =
+            serde_json::to_value(default_export_presets().into_iter().next().unwrap()).unwrap();
+        serialized
+            .as_object_mut()
+            .unwrap()
+            .remove("destinationFolder");
+
+        let restored: ExportPreset = serde_json::from_value(serialized).unwrap();
+        assert!(restored.destination_folder.is_none());
+    }
 }

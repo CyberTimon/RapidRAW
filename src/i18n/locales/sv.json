@@ -1090,6 +1090,8 @@
     },
     "destination": {
       "customFolder": "Valfri mapp",
+      "chooseEachTime": "Välj varje gång",
+      "selectFolder": "Välj mapp...",
       "originalFolder": "Originalbildens mapp",
       "subfolder": "Undermapp",
       "subfolderPlaceholder": "t.ex. färdiga, WebP"
