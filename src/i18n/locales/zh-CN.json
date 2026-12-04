@@ -1097,6 +1097,8 @@
     },
     "destination": {
       "customFolder": "自定义文件夹",
+      "chooseEachTime": "每次选择",
+      "selectFolder": "选择文件夹...",
       "originalFolder": "原始图像文件夹",
       "subfolder": "子文件夹",
       "subfolderPlaceholder": "例如：final, WebP"

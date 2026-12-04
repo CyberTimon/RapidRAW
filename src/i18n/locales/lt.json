@@ -1195,6 +1195,8 @@
     },
     "destination": {
       "customFolder": "Pasirinktas aplankas",
+      "chooseEachTime": "Kaskart pasirinkti",
+      "selectFolder": "Pasirinkti aplanką...",
       "originalFolder": "Originalios nuotraukos aplankas",
       "subfolder": "Poaplankis",
       "subfolderPlaceholder": "pvz., galutiniai, WebP"

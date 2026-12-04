@@ -1146,6 +1146,8 @@
     },
     "destination": {
       "customFolder": "Pasta personalizada",
+      "chooseEachTime": "Escolher a cada vez",
+      "selectFolder": "Selecionar pasta...",
       "originalFolder": "Pasta da imagem original",
       "subfolder": "Subpasta",
       "subfolderPlaceholder": "ex. final, WebP"

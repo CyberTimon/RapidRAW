@@ -1195,6 +1195,8 @@
     },
     "destination": {
       "customFolder": "Власна папка",
+      "chooseEachTime": "Вибирати щоразу",
+      "selectFolder": "Вибрати папку...",
       "originalFolder": "Папка оригінального зображення",
       "subfolder": "Вкладена папка",
       "subfolderPlaceholder": "напр. final, WebP"

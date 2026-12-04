@@ -1097,6 +1097,8 @@
     },
     "destination": {
       "customFolder": "Custom folder",
+      "chooseEachTime": "Choose each time",
+      "selectFolder": "Select folder...",
       "originalFolder": "Original image folder",
       "subfolder": "Subfolder",
       "subfolderPlaceholder": "e.g. final, WebP"

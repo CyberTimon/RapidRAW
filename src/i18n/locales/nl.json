@@ -1097,6 +1097,8 @@
     },
     "destination": {
       "customFolder": "Aangepaste map",
+      "chooseEachTime": "Elke keer kiezen",
+      "selectFolder": "Map selecteren...",
       "originalFolder": "Originele afbeeldingsmap",
       "subfolder": "Submap",
       "subfolderPlaceholder": "bijv. definitief, WebP"
