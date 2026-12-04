@@ -102,14 +102,49 @@ pub struct AiPatchDefinition {
     pub sub_masks: Vec<SubMask>,
 }
 
-const AI_MASK_TYPES: [&str; 6] = [
+const AI_MASK_TYPES: [&str; 7] = [
     "ai-subject",
     "ai-foreground",
     "ai-sky",
     "ai-text",
     "ai-face",
     "ai-depth",
+    "ai-skin",
 ];
+
+/// The id of the mask the Skin Tone tool renders through. It is not one of the image's masks:
+/// it is added after them so the shader can read it, and carries no adjustments of its own.
+pub const SKIN_TONE_MASK_ID: &str = "__skinTone";
+
+/// Whether the Skin Tone tool has a skin mask to work through. The mask is rendered even while
+/// every slider is at zero, so the vectorscope can show the skin before it is corrected.
+pub fn skin_tone_is_active(adjustments: &Value) -> bool {
+    let has_mask = adjustments["skinTone"]["subMasks"]
+        .as_array()
+        .is_some_and(|sub_masks| {
+            sub_masks
+                .iter()
+                .any(|sm| sm["visible"] != false && sm["parameters"]["maskDataBase64"].is_string())
+        });
+    has_mask && crate::render::adjustment_utils::is_tool_active(adjustments, "skinTone")
+}
+
+fn skin_tone_definition(adjustments: &Value) -> Option<MaskDefinition> {
+    if !skin_tone_is_active(adjustments) {
+        return None;
+    }
+    let sub_masks: Vec<SubMask> =
+        serde_json::from_value(adjustments["skinTone"]["subMasks"].clone()).ok()?;
+    Some(MaskDefinition {
+        id: SKIN_TONE_MASK_ID.to_string(),
+        name: SKIN_TONE_MASK_ID.to_string(),
+        visible: true,
+        invert: false,
+        opacity: 100.0,
+        adjustments: Value::Object(Default::default()),
+        sub_masks,
+    })
+}
 
 /// An AI mask is kept in the unrotated image, so it is placed with the image's own rotation
 /// and flips, not the ones it was made under: those go stale when the image is straightened
@@ -157,15 +192,23 @@ pub fn align_ai_sub_masks(sub_masks: &mut [SubMask], adjustments: &Value) {
     }
 }
 
-/// The image's masks, ready to render.
+/// The image's masks, ready to render, followed by the Skin Tone tool's mask when it is on.
 pub fn mask_definitions_from(adjustments: &Value) -> Vec<MaskDefinition> {
     let mut definitions: Vec<MaskDefinition> = adjustments
         .get("masks")
         .and_then(|m| serde_json::from_value(m.clone()).ok())
         .unwrap_or_default();
+    definitions.extend(skin_tone_definition(adjustments));
     for definition in &mut definitions {
         align_ai_sub_masks(&mut definition.sub_masks, adjustments);
     }
+    definitions
+}
+
+/// The image's own masks, without the one the Skin Tone tool adds.
+pub fn image_mask_definitions_from(adjustments: &Value) -> Vec<MaskDefinition> {
+    let mut definitions = mask_definitions_from(adjustments);
+    definitions.retain(|definition| definition.id != SKIN_TONE_MASK_ID);
     definitions
 }
 
@@ -255,7 +298,7 @@ pub fn generate_sub_mask_bitmap(
         "ai-subject" => {
             generate_ai_subject_bitmap(&sub_mask.parameters, width, height, scale, crop_offset)
         }
-        "ai-foreground" => {
+        "ai-foreground" | "ai-skin" => {
             generate_ai_foreground_bitmap(&sub_mask.parameters, width, height, scale, crop_offset)
         }
         "ai-sky" | "ai-text" | "ai-face" => {

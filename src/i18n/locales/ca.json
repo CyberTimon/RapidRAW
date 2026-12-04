@@ -115,7 +115,26 @@
       "vibrance": "Intensitat",
       "wbPickerTooltip": "Comptagotes de balanç de blancs",
       "wbPickerWgpuDisabled": "Comptagotes BB: Desactiva WGPU a Configuració.",
-      "whiteBalance": "Balanç de blancs"
+      "whiteBalance": "Balanç de blancs",
+      "skinTone": {
+        "title": "To de pell",
+        "detect": "Detectar la pell",
+        "detecting": "Detectant la pell…",
+        "redetect": "Tornar a detectar la pell",
+        "reference": "Referència de pell",
+        "referenceTooltip": "Color mitjà de la pell, mesurat on actua l'eina To de pell",
+        "scopePending": "Mesurant la pell…",
+        "alignToLine": "Alinear amb la línia de pell",
+        "showMask": "Mostrar la màscara de pell",
+        "color": "Color",
+        "hue": "To",
+        "saturation": "Saturació",
+        "luminance": "Luminància",
+        "uniformity": "Uniformitat",
+        "needsReference": "Mesura la referència de pell per unificar la pell.",
+        "correction": "Correcció",
+        "redness": "Vermellors"
+      }
     },
     "curves": {
       "channels": {
@@ -1689,7 +1708,8 @@
       "subject": "Subjecte",
       "text": "Text",
       "rectangle": "Rectangle",
-      "pen": "Ploma"
+      "pen": "Ploma",
+      "skin": "Pell"
     }
   },
   "menus": {
@@ -1773,7 +1793,8 @@
         "sharpness": "Nitidesa",
         "transformRotation": "Transformació i Rotació",
         "vignette": "Vinyetatge",
-        "whiteBalance": "Balanç de blancs"
+        "whiteBalance": "Balanç de blancs",
+        "skinTone": "To de pell"
       },
       "includedAdjustments": "Ajustaments inclosos",
       "modeMerge": "Fusionar",
@@ -2818,7 +2839,16 @@
         "parade": "Parada (Parade)",
         "rgb": "Superposició RGB",
         "showClipping": "Mostrar advertiments de retall",
-        "vectorscope": "Vectorscopi"
+        "vectorscope": "Vectorscopi",
+        "skinTone": "Tons de pell"
+      },
+      "skin": {
+        "label": "Pell",
+        "guessed": "per color (sense màscara de pell)",
+        "none": "No s'ha trobat pell",
+        "onLine": "A la línia de pell",
+        "towardYellow": "{{degrees}} cap al groc",
+        "towardRed": "{{degrees}} cap al vermell"
       }
     },
     "fontPicker": {

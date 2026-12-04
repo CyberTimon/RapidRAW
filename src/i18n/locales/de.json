@@ -115,7 +115,26 @@
       "vibrance": "Dynamik",
       "wbPickerTooltip": "Weißabgleich-Pipette",
       "wbPickerWgpuDisabled": "WA-Pipette: WGPU in den Einstellungen deaktivieren.",
-      "whiteBalance": "Weißabgleich"
+      "whiteBalance": "Weißabgleich",
+      "skinTone": {
+        "title": "Hautton",
+        "detect": "Haut erkennen",
+        "detecting": "Haut wird erkannt…",
+        "redetect": "Haut erneut erkennen",
+        "reference": "Hautreferenz",
+        "referenceTooltip": "Durchschnittliche Hautfarbe, gemessen dort, wo das Hautton-Werkzeug wirkt",
+        "scopePending": "Haut wird gemessen…",
+        "alignToLine": "Auf Hauttonlinie ausrichten",
+        "showMask": "Hautmaske anzeigen",
+        "color": "Farbe",
+        "hue": "Farbton",
+        "saturation": "Sättigung",
+        "luminance": "Luminanz",
+        "uniformity": "Angleichung",
+        "needsReference": "Miss die Hautreferenz, um die Haut anzugleichen.",
+        "correction": "Korrektur",
+        "redness": "Rötungen"
+      }
     },
     "curves": {
       "channels": {
@@ -1631,7 +1650,8 @@
       "subject": "Motiv",
       "text": "Text",
       "rectangle": "Rechteck",
-      "pen": "Zeichenstift"
+      "pen": "Zeichenstift",
+      "skin": "Haut"
     }
   },
   "menus": {
@@ -1715,7 +1735,8 @@
         "sharpness": "Schärfe",
         "transformRotation": "Transformieren & Drehen",
         "vignette": "Vignettierung",
-        "whiteBalance": "Weißabgleich"
+        "whiteBalance": "Weißabgleich",
+        "skinTone": "Hautton"
       },
       "includedAdjustments": "Einbezogene Anpassungen",
       "modeMerge": "Zusammenführen",
@@ -2744,7 +2765,16 @@
         "parade": "Parade",
         "rgb": "RGB-Überlagerung",
         "showClipping": "Clipping-Warnungen anzeigen",
-        "vectorscope": "Vektorskop"
+        "vectorscope": "Vektorskop",
+        "skinTone": "Hauttöne"
+      },
+      "skin": {
+        "label": "Haut",
+        "guessed": "nach Farbe (ohne Hautmaske)",
+        "none": "Keine Haut gefunden",
+        "onLine": "Auf der Hauttonlinie",
+        "towardYellow": "{{degrees}} Richtung Gelb",
+        "towardRed": "{{degrees}} Richtung Rot"
       }
     },
     "fontPicker": {

@@ -11,6 +11,7 @@ const AI_MASK_TYPES = new Set<string>([
   Mask.AiSubject,
   Mask.AiText,
   Mask.AiFace,
+  Mask.AiSkin,
 ]);
 
 const isAiSubMask = (subMask: SubMask) => AI_MASK_TYPES.has(subMask.type);
@@ -119,6 +120,7 @@ export const createSubMask = (
     case Mask.AiSubject:
       return { ...common, parameters: { maskDataBase64: null, grow: 0, feather: 0 } };
     case Mask.AiForeground:
+    case Mask.AiSkin:
       return { ...common, parameters: { maskDataBase64: null, grow: 0, feather: 0 } };
     case Mask.AiText:
       return { ...common, name: '', parameters: { maskDataBase64: null, prompt: '', grow: 0, feather: 0 } };

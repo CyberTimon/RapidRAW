@@ -115,7 +115,26 @@
       "vibrance": "Красочность",
       "wbPickerTooltip": "Пипетка баланса белого",
       "wbPickerWgpuDisabled": "Пипетка ББ: отключите WGPU в настройках.",
-      "whiteBalance": "Баланс белого"
+      "whiteBalance": "Баланс белого",
+      "skinTone": {
+        "title": "Тон кожи",
+        "detect": "Найти кожу",
+        "detecting": "Поиск кожи…",
+        "redetect": "Найти кожу заново",
+        "reference": "Эталон кожи",
+        "referenceTooltip": "Средний цвет кожи, измеренный там, где работает инструмент «Тон кожи»",
+        "scopePending": "Измерение кожи…",
+        "alignToLine": "Выровнять по линии тона кожи",
+        "showMask": "Показать маску кожи",
+        "color": "Цвет",
+        "hue": "Оттенок",
+        "saturation": "Насыщенность",
+        "luminance": "Яркость",
+        "uniformity": "Выравнивание",
+        "needsReference": "Измерьте эталон кожи, чтобы выровнять кожу.",
+        "correction": "Коррекция",
+        "redness": "Покраснения"
+      }
     },
     "curves": {
       "channels": {
@@ -1747,7 +1766,8 @@
       "subject": "Объект",
       "text": "Текст",
       "rectangle": "Прямоугольник",
-      "pen": "Перо"
+      "pen": "Перо",
+      "skin": "Кожа"
     }
   },
   "menus": {
@@ -1831,7 +1851,8 @@
         "sharpness": "Резкость",
         "transformRotation": "Трансформация и поворот",
         "vignette": "Виньетка",
-        "whiteBalance": "Баланс белого"
+        "whiteBalance": "Баланс белого",
+        "skinTone": "Тон кожи"
       },
       "includedAdjustments": "Включаемые настройки",
       "modeMerge": "Объединить",
@@ -2892,7 +2913,16 @@
         "parade": "RGB-парад",
         "rgb": "RGB-наложение",
         "showClipping": "Показать предупреждения о переэкспозиции",
-        "vectorscope": "Вектороскоп"
+        "vectorscope": "Вектороскоп",
+        "skinTone": "Тона кожи"
+      },
+      "skin": {
+        "label": "Кожа",
+        "guessed": "по цвету (без маски кожи)",
+        "none": "Кожа не найдена",
+        "onLine": "На линии тона кожи",
+        "towardYellow": "{{degrees}} к жёлтому",
+        "towardRed": "{{degrees}} к красному"
       }
     },
     "fontPicker": {

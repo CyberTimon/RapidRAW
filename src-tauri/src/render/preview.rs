@@ -13,7 +13,7 @@ use crate::render::options::RenderOptions;
 use crate::render::source::{Frame, SourceTransform};
 use crate::render::uniforms::{AllAdjustments, get_all_adjustments_from_json};
 use crate::video::engine::look::{Cutout, cutout_of};
-use image::{DynamicImage, GenericImageView};
+use image::{DynamicImage, GenericImageView, GrayImage};
 use std::borrow::Cow;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -395,6 +395,15 @@ impl EditorRender {
             hsl_probe,
             motion_blur: self.motion_blur.clone(),
         }
+    }
+
+    /// The Skin Tone tool's mask at the size of this render, when the tool has one.
+    pub fn skin_tone_mask(&self) -> Option<Arc<GrayImage>> {
+        let index = self
+            .mask_definitions
+            .iter()
+            .position(|definition| definition.id == crate::masks::generation::SKIN_TONE_MASK_ID)?;
+        self.masks.bitmap_of(index).cloned().map(Arc::new)
     }
 
     pub fn cutout(&self, context: &GpuContext, adjustments: &serde_json::Value) -> Option<Cutout> {

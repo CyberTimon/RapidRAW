@@ -5,6 +5,7 @@ import { SubMask, SubMaskMode } from '../types/masks';
 import type { AdjustmentLayout, AppSettings } from '../types/settings';
 import type { WhiteBalance } from './whiteBalance';
 import defaultAdjustments from './defaultAdjustments.json';
+import { SkinTone, normalizeSkinTone, withoutSkinToneMask } from './skinTone';
 import type { ParseKeys } from 'i18next';
 
 export enum ActiveChannel {
@@ -424,6 +425,7 @@ export interface Adjustments {
   sharpness: number;
   sharpnessThreshold: number;
   showClipping: boolean;
+  skinTone: SkinTone;
   structure: number;
   temperature: number;
   tint: number;
@@ -939,6 +941,7 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
     transformXOffset: loadedAdjustments.transformXOffset ?? INITIAL_ADJUSTMENTS.transformXOffset,
     transformYOffset: loadedAdjustments.transformYOffset ?? INITIAL_ADJUSTMENTS.transformYOffset,
     colorCalibration: { ...INITIAL_ADJUSTMENTS.colorCalibration, ...(loadedAdjustments.colorCalibration || {}) },
+    skinTone: normalizeSkinTone(loadedAdjustments.skinTone),
     colorGrading: { ...INITIAL_ADJUSTMENTS.colorGrading, ...(loadedAdjustments.colorGrading || {}) },
     hsl: { ...INITIAL_ADJUSTMENTS.hsl, ...(loadedAdjustments.hsl || {}) },
     monochromeMix: { ...INITIAL_ADJUSTMENTS.monochromeMix, ...(loadedAdjustments.monochromeMix || {}) },
@@ -999,6 +1002,7 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
     { label: 'modals.copyPaste.groups.colorGrading', keys: [ColorAdjustment.ColorGrading] },
     { label: 'modals.copyPaste.groups.colorMixer', keys: [ColorAdjustment.Hsl] },
     { label: 'modals.copyPaste.groups.colorCalibration', keys: ['colorCalibration'] },
+    { label: 'modals.copyPaste.groups.skinTone', keys: ['skinTone'] },
     {
       label: 'modals.copyPaste.groups.blackWhite',
       keys: [...MONOCHROME_ADJUSTMENT_KEYS],
@@ -1232,7 +1236,9 @@ export const copyableAdjustments = (source: Adjustments): Adjustments =>
   Object.fromEntries(
     COPYABLE_ADJUSTMENT_KEYS.filter((key) => hasKey(source, key)).map((key) => [
       key,
-      structuredClone(source[key as keyof Adjustments]),
+      key === 'skinTone'
+        ? withoutSkinToneMask(normalizeSkinTone(structuredClone(source.skinTone)))
+        : structuredClone(source[key as keyof Adjustments]),
     ]),
   ) as Adjustments;
 
@@ -1278,6 +1284,7 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     ColorAdjustment.Hsl,
     ColorAdjustment.ColorGrading,
     'colorCalibration',
+    'skinTone',
     ColorAdjustment.Hue,
     ...MONOCHROME_ADJUSTMENT_KEYS,
   ],
@@ -1451,6 +1458,7 @@ export const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionToo
     { id: 'colorGrading', label: 'adjustments.color.colorGrading' },
     { id: 'colorMixer', label: 'adjustments.color.colorMixer' },
     { id: 'colorCalibration', label: 'adjustments.color.calibration.title' },
+    { id: 'skinTone', label: 'adjustments.color.skinTone.title' },
   ],
   details: [
     { id: 'sharpening', label: 'adjustments.details.sharpening' },

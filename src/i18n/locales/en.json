@@ -115,7 +115,26 @@
       "vibrance": "Vibrance",
       "wbPickerTooltip": "White Balance Picker",
       "wbPickerWgpuDisabled": "WB Picker: Disable WGPU in Settings.",
-      "whiteBalance": "White Balance"
+      "whiteBalance": "White Balance",
+      "skinTone": {
+        "title": "Skin Tone",
+        "detect": "Detect Skin",
+        "detecting": "Detecting skin…",
+        "redetect": "Detect skin again",
+        "reference": "Skin reference",
+        "referenceTooltip": "Average skin colour, measured where the Skin Tone tool works",
+        "scopePending": "Measuring the skin…",
+        "alignToLine": "Align to skin tone line",
+        "showMask": "Show skin mask",
+        "color": "Color",
+        "hue": "Hue",
+        "saturation": "Saturation",
+        "luminance": "Luminance",
+        "uniformity": "Uniformity",
+        "needsReference": "Measure the skin reference to even out the skin.",
+        "correction": "Correction",
+        "redness": "Redness"
+      }
     },
     "curves": {
       "channels": {
@@ -1677,7 +1696,8 @@
       "subject": "Subject",
       "text": "Text",
       "rectangle": "Rectangle",
-      "pen": "Pen"
+      "pen": "Pen",
+      "skin": "Skin"
     }
   },
   "menus": {
@@ -1761,7 +1781,8 @@
         "sharpness": "Sharpness",
         "transformRotation": "Transform & Rotation",
         "vignette": "Vignette",
-        "whiteBalance": "White Balance"
+        "whiteBalance": "White Balance",
+        "skinTone": "Skin Tone"
       },
       "includedAdjustments": "Included Adjustments",
       "modeMerge": "Merge",
@@ -2790,7 +2811,16 @@
         "parade": "Parade",
         "rgb": "RGB Overlay",
         "showClipping": "Show Clipping Warnings",
-        "vectorscope": "Vectorscope"
+        "vectorscope": "Vectorscope",
+        "skinTone": "Skin Tones"
+      },
+      "skin": {
+        "label": "Skin",
+        "guessed": "by colour (no skin mask)",
+        "none": "No skin found",
+        "onLine": "On the skin tone line",
+        "towardYellow": "{{degrees}} toward yellow",
+        "towardRed": "{{degrees}} toward red"
       }
     },
     "fontPicker": {

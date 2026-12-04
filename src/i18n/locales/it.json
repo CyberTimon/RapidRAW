@@ -115,7 +115,26 @@
       "vibrance": "Vividezza",
       "wbPickerTooltip": "Selettore Bilanciamento del Bianco",
       "wbPickerWgpuDisabled": "Selettore BB: Disabilita WGPU nelle Impostazioni.",
-      "whiteBalance": "Bilanciamento del Bianco"
+      "whiteBalance": "Bilanciamento del Bianco",
+      "skinTone": {
+        "title": "Incarnato",
+        "detect": "Rileva pelle",
+        "detecting": "Rilevamento pelle…",
+        "redetect": "Rileva di nuovo la pelle",
+        "reference": "Riferimento pelle",
+        "referenceTooltip": "Colore medio della pelle, misurato dove agisce lo strumento Incarnato",
+        "scopePending": "Misurazione della pelle…",
+        "alignToLine": "Allinea alla linea dell'incarnato",
+        "showMask": "Mostra maschera pelle",
+        "color": "Colore",
+        "hue": "Tinta",
+        "saturation": "Saturazione",
+        "luminance": "Luminanza",
+        "uniformity": "Uniformità",
+        "needsReference": "Misura il riferimento pelle per uniformare la pelle.",
+        "correction": "Correzione",
+        "redness": "Rossori"
+      }
     },
     "curves": {
       "channels": {
@@ -1689,7 +1708,8 @@
       "subject": "Soggetto",
       "text": "Testo",
       "rectangle": "Rettangolo",
-      "pen": "Penna"
+      "pen": "Penna",
+      "skin": "Pelle"
     }
   },
   "menus": {
@@ -1773,7 +1793,8 @@
         "sharpness": "Nitidezza",
         "transformRotation": "Trasformazione e Rotazione",
         "vignette": "Vignettatura",
-        "whiteBalance": "Bilanciamento del Bianco"
+        "whiteBalance": "Bilanciamento del Bianco",
+        "skinTone": "Incarnato"
       },
       "includedAdjustments": "Regolazioni Incluse",
       "modeMerge": "Unisci",
@@ -2818,7 +2839,16 @@
         "parade": "Parata",
         "rgb": "Sovrapposizione RGB",
         "showClipping": "Mostra Avvisi di Ritaglio",
-        "vectorscope": "Vettorscopio"
+        "vectorscope": "Vettorscopio",
+        "skinTone": "Incarnati"
+      },
+      "skin": {
+        "label": "Pelle",
+        "guessed": "per colore (senza maschera pelle)",
+        "none": "Nessuna pelle trovata",
+        "onLine": "Sulla linea dell'incarnato",
+        "towardYellow": "{{degrees}} verso il giallo",
+        "towardRed": "{{degrees}} verso il rosso"
       }
     },
     "fontPicker": {

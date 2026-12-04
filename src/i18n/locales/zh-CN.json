@@ -115,7 +115,26 @@
       "vibrance": "鲜艳度",
       "wbPickerTooltip": "白平衡选取器",
       "wbPickerWgpuDisabled": "白平衡选取器：请在设置中禁用 WGPU。",
-      "whiteBalance": "白平衡"
+      "whiteBalance": "白平衡",
+      "skinTone": {
+        "title": "肤色",
+        "detect": "检测皮肤",
+        "detecting": "正在检测皮肤…",
+        "redetect": "重新检测皮肤",
+        "reference": "皮肤参考色",
+        "referenceTooltip": "在肤色工具作用处测得的平均肤色",
+        "scopePending": "正在测量皮肤…",
+        "alignToLine": "对齐肤色线",
+        "showMask": "显示皮肤蒙版",
+        "color": "颜色",
+        "hue": "色相",
+        "saturation": "饱和度",
+        "luminance": "明亮度",
+        "uniformity": "统一",
+        "needsReference": "测量皮肤参考色后即可统一肤色。",
+        "correction": "校正",
+        "redness": "泛红"
+      }
     },
     "curves": {
       "channels": {
@@ -1631,7 +1650,8 @@
       "subject": "主体",
       "text": "文本",
       "rectangle": "矩形",
-      "pen": "钢笔"
+      "pen": "钢笔",
+      "skin": "皮肤"
     }
   },
   "menus": {
@@ -1715,7 +1735,8 @@
         "sharpness": "锐度",
         "transformRotation": "变换与旋转",
         "vignette": "暗角",
-        "whiteBalance": "白平衡"
+        "whiteBalance": "白平衡",
+        "skinTone": "肤色"
       },
       "includedAdjustments": "包含的调整",
       "modeMerge": "合并",
@@ -2744,7 +2765,16 @@
         "parade": "分量",
         "rgb": "RGB 叠加",
         "showClipping": "显示裁剪警告",
-        "vectorscope": "矢量示波器"
+        "vectorscope": "矢量示波器",
+        "skinTone": "肤色"
+      },
+      "skin": {
+        "label": "皮肤",
+        "guessed": "按颜色估计（无皮肤蒙版）",
+        "none": "未找到皮肤",
+        "onLine": "在肤色线上",
+        "towardYellow": "偏黄 {{degrees}}",
+        "towardRed": "偏红 {{degrees}}"
       }
     },
     "fontPicker": {

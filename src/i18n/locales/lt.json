@@ -115,7 +115,26 @@
       "vibrance": "Gyvumas",
       "wbPickerTooltip": "Baltos spalvos balanso pipetė",
       "wbPickerWgpuDisabled": "Baltos spalvos balanso pipetė: išjunkite WGPU nustatymuose.",
-      "whiteBalance": "Baltos spalvos balansas"
+      "whiteBalance": "Baltos spalvos balansas",
+      "skinTone": {
+        "title": "Odos tonas",
+        "detect": "Aptikti odą",
+        "detecting": "Aptinkama oda…",
+        "redetect": "Aptikti odą iš naujo",
+        "reference": "Odos etalonas",
+        "referenceTooltip": "Vidutinė odos spalva, išmatuota ten, kur veikia odos tono įrankis",
+        "scopePending": "Matuojama oda…",
+        "alignToLine": "Lygiuoti su odos tono linija",
+        "showMask": "Rodyti odos kaukę",
+        "color": "Spalva",
+        "hue": "Atspalvis",
+        "saturation": "Sodrumas",
+        "luminance": "Šviesis",
+        "uniformity": "Suvienodinimas",
+        "needsReference": "Išmatuokite odos etaloną, kad suvienodintumėte odą.",
+        "correction": "Korekcija",
+        "redness": "Paraudimas"
+      }
     },
     "curves": {
       "channels": {
@@ -1738,7 +1757,8 @@
       "subject": "Pagrindinis objektas",
       "text": "Tekstas",
       "rectangle": "Stačiakampis",
-      "pen": "Plunksna"
+      "pen": "Plunksna",
+      "skin": "Oda"
     }
   },
   "menus": {
@@ -1822,7 +1842,8 @@
         "sharpness": "Ryškumas",
         "transformRotation": "Transformacija ir pasukimas",
         "vignette": "Vinjetė",
-        "whiteBalance": "Baltos spalvos balansas"
+        "whiteBalance": "Baltos spalvos balansas",
+        "skinTone": "Odos tonas"
       },
       "includedAdjustments": "Įtraukti koregavimai",
       "modeMerge": "Sulieti",
@@ -2883,7 +2904,16 @@
         "parade": "Spalvų paradas (Parade)",
         "rgb": "RGB persidengimas",
         "showClipping": "Rodyti persišvietimo/nukirpimo įspėjimus",
-        "vectorscope": "Vektorskopas"
+        "vectorscope": "Vektorskopas",
+        "skinTone": "Odos tonai"
+      },
+      "skin": {
+        "label": "Oda",
+        "guessed": "pagal spalvą (be odos kaukės)",
+        "none": "Oda nerasta",
+        "onLine": "Ant odos tono linijos",
+        "towardYellow": "{{degrees}} link geltonos",
+        "towardRed": "{{degrees}} link raudonos"
       }
     },
     "fontPicker": {

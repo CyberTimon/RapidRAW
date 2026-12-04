@@ -115,7 +115,26 @@
       "vibrance": "Levendigheid",
       "wbPickerTooltip": "Witbalans pipet",
       "wbPickerWgpuDisabled": "WB-pipet: Schakel WGPU uit in instellingen.",
-      "whiteBalance": "Witbalans"
+      "whiteBalance": "Witbalans",
+      "skinTone": {
+        "title": "Huidtint",
+        "detect": "Huid detecteren",
+        "detecting": "Huid wordt gedetecteerd…",
+        "redetect": "Huid opnieuw detecteren",
+        "reference": "Huidreferentie",
+        "referenceTooltip": "Gemiddelde huidkleur, gemeten waar het huidtint-gereedschap werkt",
+        "scopePending": "Huid wordt gemeten…",
+        "alignToLine": "Uitlijnen op huidtintlijn",
+        "showMask": "Huidmasker tonen",
+        "color": "Kleur",
+        "hue": "Tint",
+        "saturation": "Verzadiging",
+        "luminance": "Luminantie",
+        "uniformity": "Egalisatie",
+        "needsReference": "Meet de huidreferentie om de huid te egaliseren.",
+        "correction": "Correctie",
+        "redness": "Roodheid"
+      }
     },
     "curves": {
       "channels": {
@@ -1631,7 +1650,8 @@
       "subject": "Onderwerp",
       "text": "Tekst",
       "rectangle": "Rechthoek",
-      "pen": "Pen"
+      "pen": "Pen",
+      "skin": "Huid"
     }
   },
   "menus": {
@@ -1715,7 +1735,8 @@
         "sharpness": "Scherpte",
         "transformRotation": "Transformeren & rotatie",
         "vignette": "Vignet",
-        "whiteBalance": "Witbalans"
+        "whiteBalance": "Witbalans",
+        "skinTone": "Huidtint"
       },
       "includedAdjustments": "Opgenomen aanpassingen",
       "modeMerge": "Samenvoegen",
@@ -2744,7 +2765,16 @@
         "parade": "Parade",
         "rgb": "RGB-overlay",
         "showClipping": "Uitknipwaarschuwingen weergeven",
-        "vectorscope": "Vectoroscoop"
+        "vectorscope": "Vectoroscoop",
+        "skinTone": "Huidtinten"
+      },
+      "skin": {
+        "label": "Huid",
+        "guessed": "op kleur (geen huidmasker)",
+        "none": "Geen huid gevonden",
+        "onLine": "Op de huidtintlijn",
+        "towardYellow": "{{degrees}} richting geel",
+        "towardRed": "{{degrees}} richting rood"
       }
     },
     "fontPicker": {

@@ -115,7 +115,26 @@
       "vibrance": "Lyster",
       "wbPickerTooltip": "Vitbalanspipett",
       "wbPickerWgpuDisabled": "Vitbalanspipett: inaktivera WGPU i inställningarna.",
-      "whiteBalance": "Vitbalans"
+      "whiteBalance": "Vitbalans",
+      "skinTone": {
+        "title": "Hudton",
+        "detect": "Identifiera hud",
+        "detecting": "Identifierar hud…",
+        "redetect": "Identifiera huden igen",
+        "reference": "Hudreferens",
+        "referenceTooltip": "Genomsnittlig hudfärg, mätt där hudtonsverktyget verkar",
+        "scopePending": "Mäter huden…",
+        "alignToLine": "Justera mot hudtonslinjen",
+        "showMask": "Visa hudmask",
+        "color": "Färg",
+        "hue": "Nyans",
+        "saturation": "Mättnad",
+        "luminance": "Luminans",
+        "uniformity": "Utjämning",
+        "needsReference": "Mät hudreferensen för att jämna ut huden.",
+        "correction": "Korrigering",
+        "redness": "Rodnad"
+      }
     },
     "curves": {
       "channels": {
@@ -1622,7 +1641,8 @@
       "subject": "Motiv",
       "text": "Text",
       "rectangle": "Rektangel",
-      "pen": "Penna"
+      "pen": "Penna",
+      "skin": "Hud"
     }
   },
   "menus": {
@@ -1706,7 +1726,8 @@
         "sharpness": "Skärpa",
         "transformRotation": "Transformering och rotation",
         "vignette": "Vinjettering",
-        "whiteBalance": "Vitbalans"
+        "whiteBalance": "Vitbalans",
+        "skinTone": "Hudton"
       },
       "includedAdjustments": "Inkluderade justeringar",
       "modeMerge": "Sammanfoga",
@@ -2735,7 +2756,16 @@
         "parade": "Paraddiagram",
         "rgb": "RGB-överlagring",
         "showClipping": "Visa klippningsvarningar",
-        "vectorscope": "Vektorskop"
+        "vectorscope": "Vektorskop",
+        "skinTone": "Hudtoner"
+      },
+      "skin": {
+        "label": "Hud",
+        "guessed": "efter färg (ingen hudmask)",
+        "none": "Ingen hud hittades",
+        "onLine": "På hudtonslinjen",
+        "towardYellow": "{{degrees}} mot gult",
+        "towardRed": "{{degrees}} mot rött"
       }
     },
     "fontPicker": {

@@ -115,7 +115,26 @@
       "vibrance": "Соковитість",
       "wbPickerTooltip": "Піпетка балансу білого",
       "wbPickerWgpuDisabled": "Піпетка ББ: вимкніть WGPU у налаштуваннях.",
-      "whiteBalance": "Баланс білого"
+      "whiteBalance": "Баланс білого",
+      "skinTone": {
+        "title": "Тон шкіри",
+        "detect": "Знайти шкіру",
+        "detecting": "Пошук шкіри…",
+        "redetect": "Знайти шкіру знову",
+        "reference": "Еталон шкіри",
+        "referenceTooltip": "Середній колір шкіри, виміряний там, де працює інструмент «Тон шкіри»",
+        "scopePending": "Вимірювання шкіри…",
+        "alignToLine": "Вирівняти за лінією тону шкіри",
+        "showMask": "Показати маску шкіри",
+        "color": "Колір",
+        "hue": "Відтінок",
+        "saturation": "Насиченість",
+        "luminance": "Яскравість",
+        "uniformity": "Вирівнювання",
+        "needsReference": "Виміряйте еталон шкіри, щоб вирівняти шкіру.",
+        "correction": "Корекція",
+        "redness": "Почервоніння"
+      }
     },
     "curves": {
       "channels": {
@@ -1747,7 +1766,8 @@
       "subject": "Об'єкт",
       "text": "Текст",
       "rectangle": "Прямокутник",
-      "pen": "Перо"
+      "pen": "Перо",
+      "skin": "Шкіра"
     }
   },
   "menus": {
@@ -1831,7 +1851,8 @@
         "sharpness": "Різкість",
         "transformRotation": "Трансформація і поворот",
         "vignette": "Віньєтка",
-        "whiteBalance": "Баланс білого"
+        "whiteBalance": "Баланс білого",
+        "skinTone": "Тон шкіри"
       },
       "includedAdjustments": "Включені коригування",
       "modeMerge": "Об'єднати",
@@ -2892,7 +2913,16 @@
         "parade": "Парад",
         "rgb": "Накладання RGB",
         "showClipping": "Показати попередження про відсічення",
-        "vectorscope": "Вектороскоп"
+        "vectorscope": "Вектороскоп",
+        "skinTone": "Тони шкіри"
+      },
+      "skin": {
+        "label": "Шкіра",
+        "guessed": "за кольором (без маски шкіри)",
+        "none": "Шкіру не знайдено",
+        "onLine": "На лінії тону шкіри",
+        "towardYellow": "{{degrees}} до жовтого",
+        "towardRed": "{{degrees}} до червоного"
       }
     },
     "fontPicker": {

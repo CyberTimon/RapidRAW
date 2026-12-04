@@ -115,7 +115,26 @@
       "vibrance": "Intensidad",
       "wbPickerTooltip": "Selector de balance de blancos",
       "wbPickerWgpuDisabled": "Selector BB: Desactiva WGPU en los Ajustes.",
-      "whiteBalance": "Balance de blancos"
+      "whiteBalance": "Balance de blancos",
+      "skinTone": {
+        "title": "Tono de piel",
+        "detect": "Detectar piel",
+        "detecting": "Detectando piel…",
+        "redetect": "Volver a detectar la piel",
+        "reference": "Referencia de piel",
+        "referenceTooltip": "Color medio de la piel, medido donde actúa la herramienta Tono de piel",
+        "scopePending": "Midiendo la piel…",
+        "alignToLine": "Alinear con la línea de piel",
+        "showMask": "Mostrar máscara de piel",
+        "color": "Color",
+        "hue": "Tono",
+        "saturation": "Saturación",
+        "luminance": "Luminancia",
+        "uniformity": "Uniformidad",
+        "needsReference": "Mide la referencia de piel para unificar la piel.",
+        "correction": "Corrección",
+        "redness": "Rojeces"
+      }
     },
     "curves": {
       "channels": {
@@ -1735,7 +1754,8 @@
       "subject": "Sujeto",
       "text": "Texto",
       "rectangle": "Rectángulo",
-      "pen": "Pluma"
+      "pen": "Pluma",
+      "skin": "Piel"
     }
   },
   "menus": {
@@ -1819,7 +1839,8 @@
         "sharpness": "Nitidez",
         "transformRotation": "Transformación y Rotación",
         "vignette": "Viñeteado",
-        "whiteBalance": "Balance de blancos"
+        "whiteBalance": "Balance de blancos",
+        "skinTone": "Tono de piel"
       },
       "includedAdjustments": "Ajustes incluidos",
       "modeMerge": "Fusionar",
@@ -2864,7 +2885,16 @@
         "parade": "Parada",
         "rgb": "Superposición RGB",
         "showClipping": "Mostrar advertencias de recorte",
-        "vectorscope": "Vectorescopio"
+        "vectorscope": "Vectorescopio",
+        "skinTone": "Tonos de piel"
+      },
+      "skin": {
+        "label": "Piel",
+        "guessed": "por color (sin máscara de piel)",
+        "none": "No se encontró piel",
+        "onLine": "En la línea de piel",
+        "towardYellow": "{{degrees}} hacia amarillo",
+        "towardRed": "{{degrees}} hacia rojo"
       }
     },
     "fontPicker": {

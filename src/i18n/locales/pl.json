@@ -115,7 +115,26 @@
       "vibrance": "Jaskrawość",
       "wbPickerTooltip": "Próbnik balansu bieli",
       "wbPickerWgpuDisabled": "Próbnik BB: Wyłącz WGPU w Ustawieniach.",
-      "whiteBalance": "Balans bieli"
+      "whiteBalance": "Balans bieli",
+      "skinTone": {
+        "title": "Odcień skóry",
+        "detect": "Wykryj skórę",
+        "detecting": "Wykrywanie skóry…",
+        "redetect": "Wykryj skórę ponownie",
+        "reference": "Wzorzec skóry",
+        "referenceTooltip": "Średni kolor skóry, mierzony tam, gdzie działa narzędzie Odcień skóry",
+        "scopePending": "Pomiar skóry…",
+        "alignToLine": "Wyrównaj do linii skóry",
+        "showMask": "Pokaż maskę skóry",
+        "color": "Kolor",
+        "hue": "Odcień",
+        "saturation": "Nasycenie",
+        "luminance": "Luminancja",
+        "uniformity": "Ujednolicenie",
+        "needsReference": "Zmierz wzorzec skóry, aby ujednolicić skórę.",
+        "correction": "Korekcja",
+        "redness": "Zaczerwienienia"
+      }
     },
     "curves": {
       "channels": {
@@ -1747,7 +1766,8 @@
       "subject": "Temat",
       "text": "Tekst",
       "rectangle": "Prostokąt",
-      "pen": "Pióro"
+      "pen": "Pióro",
+      "skin": "Skóra"
     }
   },
   "menus": {
@@ -1831,7 +1851,8 @@
         "sharpness": "Ostrość",
         "transformRotation": "Przekształcanie i Obrót",
         "vignette": "Winieta",
-        "whiteBalance": "Balans bieli"
+        "whiteBalance": "Balans bieli",
+        "skinTone": "Odcień skóry"
       },
       "includedAdjustments": "Uwzględnione ustawienia",
       "modeMerge": "Scal",
@@ -2892,7 +2913,16 @@
         "parade": "Parada (Parade)",
         "rgb": "Nakładka RGB",
         "showClipping": "Pokaż ostrzeżenia przed przycięciem",
-        "vectorscope": "Wektroskop"
+        "vectorscope": "Wektroskop",
+        "skinTone": "Odcienie skóry"
+      },
+      "skin": {
+        "label": "Skóra",
+        "guessed": "według koloru (bez maski skóry)",
+        "none": "Nie znaleziono skóry",
+        "onLine": "Na linii skóry",
+        "towardYellow": "{{degrees}} w stronę żółci",
+        "towardRed": "{{degrees}} w stronę czerwieni"
       }
     },
     "fontPicker": {

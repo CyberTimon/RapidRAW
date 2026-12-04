@@ -233,6 +233,136 @@ pub async fn sample_preview_area(
     .map_err(|e| format!("Task panicked: {}", e))?
 }
 
+/// The average colour of the skin under the Skin Tone tool's mask, read where the tool works
+/// (after white balance and calibration, before the colour mixer), as HSV in degrees and 0..1.
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct SkinReference {
+    hue: f32,
+    saturation: f32,
+    value: f32,
+}
+
+const SKIN_REFERENCE_CORE: u8 = 128;
+
+/// Averages HSV probe pixels (hue / 360, saturation, value in RGBA8) where `mask` is skin.
+/// Hues are averaged as angles, weighted by saturation so greyish pixels don't steer them.
+fn average_skin_reference(probe: &[u8], mask: &[u8]) -> Option<SkinReference> {
+    let (mut x, mut y, mut sat, mut value, mut weight) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    for (px, &m) in probe.as_chunks::<4>().0.iter().zip(mask) {
+        if m < SKIN_REFERENCE_CORE || px[..3] == [0, 0, 0] {
+            continue;
+        }
+        let w = m as f64 / 255.0;
+        let (h, s, v) = (
+            px[0] as f64 / 255.0 * std::f64::consts::TAU,
+            px[1] as f64 / 255.0,
+            px[2] as f64 / 255.0,
+        );
+        x += w * s * h.cos();
+        y += w * s * h.sin();
+        sat += w * s;
+        value += w * v;
+        weight += w;
+    }
+    if weight <= 0.0 || x.hypot(y) <= f64::EPSILON {
+        return None;
+    }
+    Some(SkinReference {
+        hue: y.atan2(x).to_degrees().rem_euclid(360.0) as f32,
+        saturation: (sat / weight) as f32,
+        value: (value / weight) as f32,
+    })
+}
+
+#[tauri::command]
+pub async fn sample_skin_reference(
+    js_adjustments: serde_json::Value,
+    app_handle: tauri::AppHandle,
+) -> Result<Option<SkinReference>, String> {
+    tokio::task::spawn_blocking(move || {
+        let state = app_handle.state::<AppState>();
+        let context = get_or_init_gpu_context(&state, &app_handle)?;
+        let loaded_image = state
+            .original_image
+            .lock()
+            .unwrap()
+            .clone()
+            .ok_or("No original image loaded")?;
+        let mut adjustments = js_adjustments;
+        hydrate_adjustments(&state, &mut adjustments);
+        crate::video::frame_adjustments(&app_handle, &loaded_image, &mut adjustments);
+
+        let transform_hash = calculate_transform_hash(&adjustments);
+        let preview = state
+            .cached_preview_for(PreviewTarget::Editor)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .filter(|cached| cached.transform_hash == transform_hash)
+            .map(|cached| cached.preview.clone())
+            .ok_or("Editor preview is not ready")?;
+        let source = preview.render_source(&adjustments);
+
+        let editor_render = EditorRender::prepare(
+            &state,
+            &loaded_image,
+            &adjustments,
+            source.size(),
+            preview.scale,
+            preview.unscaled_crop_offset,
+            resolve_render_options_from_handle(&app_handle, loaded_image.is_raw),
+            state.load_image_generation.load(Ordering::SeqCst),
+        );
+        let Some(mask) = editor_render.skin_tone_mask() else {
+            return Ok(None);
+        };
+        let probe = process_and_get_dynamic_image(
+            &context,
+            &state,
+            &source,
+            editor_render.request(None, true),
+            "sample_skin_reference",
+        )?
+        .to_rgba8();
+        if probe.dimensions() != mask.dimensions() {
+            return Err("Skin mask and probe sizes differ".to_string());
+        }
+        Ok(average_skin_reference(probe.as_raw(), mask.as_raw()))
+    })
+    .await
+    .map_err(|e| format!("Task panicked: {}", e))?
+}
+
+#[cfg(test)]
+mod skin_reference_tests {
+    use super::*;
+
+    #[test]
+    fn averages_hues_across_zero_and_ignores_the_background() {
+        let hue = |degrees: f32| ((degrees / 360.0).rem_euclid(1.0) * 255.0).round() as u8;
+        let probe = [
+            [hue(350.0), 128, 200, 255],
+            [hue(10.0), 128, 200, 255],
+            [hue(180.0), 255, 255, 255],
+            [0, 0, 0, 255],
+        ]
+        .concat();
+        let mask = [255, 255, 0, 255];
+        let reference = average_skin_reference(&probe, &mask).unwrap();
+        assert!(
+            reference.hue < 1.5 || reference.hue > 358.5,
+            "{reference:?}"
+        );
+        assert!((reference.saturation - 128.0 / 255.0).abs() < 1e-3);
+        assert!((reference.value - 200.0 / 255.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn no_skin_gives_no_reference() {
+        assert_eq!(average_skin_reference(&[10, 200, 200, 255], &[0]), None);
+    }
+}
+
 #[tauri::command]
 pub fn subscribe_analytics(channel: Channel, state: tauri::State<AppState>) {
     *state.analytics_channel.lock().unwrap() = Some(channel);
@@ -249,6 +379,7 @@ pub async fn apply_adjustments(
     request_analytics: bool,
     compute_waveform: bool,
     active_waveform_channel: Option<String>,
+    skin_scope: Option<bool>,
     state: tauri::State<'_, AppState>,
 ) -> Result<Response, String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
@@ -269,6 +400,7 @@ pub async fn apply_adjustments(
                 request_analytics,
                 compute_waveform,
                 active_waveform_channel,
+                skin_scope: skin_scope.unwrap_or(false),
                 responder: tx,
             };
             worker_tx

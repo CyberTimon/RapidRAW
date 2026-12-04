@@ -5,7 +5,7 @@ import { toast } from 'react-toastify';
 import { Status } from '../types/export';
 import { Invokes } from '../types/invokes';
 import { Progress } from '../types/library';
-import { ImageDefaults, WaveformData } from '../types/editor';
+import { ImageDefaults, SkinScopeStats, WaveformData } from '../types/editor';
 import { Adjustments, AiPatch, FACIAL_REFINE_TEMPLATE_KEY, MaskContainer } from '../utils/adjustments';
 import { AiJobsStatus, JobKind, JobStatus, OpenedFiles, useProcessStore } from '../store/useProcessStore';
 import { useEditorStore } from '../store/useEditorStore';
@@ -69,7 +69,17 @@ const parseAnalyticsPacket = async (buffer: ArrayBuffer) => {
     waveform = { width, height, rgb, luma, parade, vectorscope };
   }
 
-  return { path, sdrWhite, histogram, waveform };
+  let skinStats: SkinScopeStats | null = null;
+  if (offset + 4 <= buffer.byteLength) {
+    const source = readU32();
+    if (source > 0 && offset + 16 <= buffer.byteLength) {
+      const [degrees, deviation, saturation, coverage] = [0, 1, 2, 3].map((i) => view.getFloat32(offset + i * 4, true));
+      offset += 16;
+      skinStats = { degrees, deviation, saturation, coverage, fromMask: source === 2 };
+    }
+  }
+
+  return { path, sdrWhite, histogram, waveform, skinStats };
 };
 
 interface TauriListenerProps {
@@ -582,11 +592,16 @@ export function useTauriListeners({
     const analyticsChannel = new Channel<ArrayBuffer>();
     analyticsChannel.onmessage = async (buffer) => {
       const sequence = ++analyticsSequence;
-      const { path, sdrWhite, histogram, waveform } = await parseAnalyticsPacket(buffer);
+      const { path, sdrWhite, histogram, waveform, skinStats } = await parseAnalyticsPacket(buffer);
       if (!isEffectActive || sequence < latestAppliedAnalytics) return;
       if (path !== useEditorStore.getState().selectedImage?.path && path !== getVideo().session?.path) return;
       latestAppliedAnalytics = sequence;
-      const update: { histogram?: any; waveform?: WaveformData; scopeWhite: number } = { scopeWhite: sdrWhite };
+      const update: {
+        histogram?: any;
+        waveform?: WaveformData;
+        scopeWhite: number;
+        skinScopeStats: SkinScopeStats | null;
+      } = { scopeWhite: sdrWhite, skinScopeStats: skinStats };
       if (histogram) update.histogram = histogram;
       if (waveform) update.waveform = waveform;
       useEditorStore.getState().setEditor(update);

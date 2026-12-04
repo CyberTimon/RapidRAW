@@ -13,7 +13,7 @@ import {
   routeProgramRender,
   saveVideoLook,
 } from '../store/videoIntegration';
-import { Adjustments, COPYABLE_ADJUSTMENT_KEYS } from '../utils/adjustments';
+import { Adjustments, COPYABLE_ADJUSTMENT_KEYS, DisplayMode } from '../utils/adjustments';
 import { Invokes } from '../types/invokes';
 import { Panel } from '../types/ui';
 import { debouncedSave, getCompareAdjustments } from './useEditorActions';
@@ -49,6 +49,10 @@ export function useImageProcessing(
   const isWaveformVisible = useEditorStore((state) => state.isWaveformVisible);
   const displayRevision = useEditorStore((state) => state.displayRevision);
   const activeWaveformChannel = useEditorStore((state) => state.activeWaveformChannel);
+  const isSkinScope = useEditorStore(
+    (state) => state.isVectorscopeSkin && state.activeWaveformChannel === DisplayMode.Vectorscope,
+  );
+  const showSkinMask = useEditorStore((state) => state.showSkinMask);
   const displaySize = useEditorStore((state) => state.displaySize);
   const baseRenderSize = useEditorStore((state) => state.baseRenderSize);
   const originalSize = useEditorStore((state) => state.originalSize);
@@ -182,6 +186,9 @@ export function useImageProcessing(
       if (!currentPath) return;
 
       const { payload, markSent } = prepareAdjustmentsPayload(currentAdjustments);
+      const editorState = useEditorStore.getState();
+      if (editorState.showSkinMask) payload.showSkinMask = true;
+      const skinScope = editorState.isVectorscopeSkin && editorState.activeWaveformChannel === DisplayMode.Vectorscope;
 
       const jobId = ++previewJobIdRef.current;
       const roi = calculateROI();
@@ -196,6 +203,7 @@ export function useImageProcessing(
           requestAnalytics: true,
           computeWaveform: !!isWaveformVisible,
           activeWaveformChannel: activeWaveformChannelRef.current || null,
+          skinScope,
         });
         if (!dragging) renderOriginal(targetRes);
         const buffer = await request;
@@ -619,6 +627,8 @@ export function useImageProcessing(
     appSettings?.copyPasteSettings?.includedAdjustments,
     appSettings?.copyPasteSettings?.autoSync,
     isWaveformVisible,
+    isSkinScope,
+    showSkinMask,
     displayRevision,
   ]);
 

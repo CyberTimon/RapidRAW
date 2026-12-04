@@ -8,6 +8,7 @@ import { Adjustments, INITIAL_ADJUSTMENTS, MaskContainer, CropGeometry, pickCrop
 import {
   SelectedImage,
   WaveformData,
+  SkinScopeStats,
   BrushSettings,
   ChannelConfig,
   OverlayMode,
@@ -94,6 +95,11 @@ interface EditorState {
   displayRevision: number;
   activeWaveformChannel: string;
   waveformHeight: number;
+  /** The vectorscope plots only skin, zoomed in, with the skin tone line drawn bright. */
+  isVectorscopeSkin: boolean;
+  skinScopeStats: SkinScopeStats | null;
+  /** The Skin Tone tool shows its mask: skin in colour, the rest dimmed. Not saved. */
+  showSkinMask: boolean;
 
   // Interaction State
   isSliderDragging: boolean;
@@ -250,6 +256,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   displayRevision: 0,
   activeWaveformChannel: 'luma',
   waveformHeight: 220,
+  isVectorscopeSkin: false,
+  skinScopeStats: null,
+  showSkinMask: false,
 
   isSliderDragging: false,
   speedEditTarget: null,

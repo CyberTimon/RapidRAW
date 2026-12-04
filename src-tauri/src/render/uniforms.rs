@@ -50,6 +50,85 @@ pub struct ColorCalibrationSettings {
     _pad1: f32,
 }
 
+/// The Skin Tone tool. `mask_index` names the mask texture layer that holds the skin mask,
+/// `SKIN_TONE_NO_MASK` when there is none. Hues are in degrees, the rest in -1..1 or 0..1.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, Pod, Zeroable)]
+#[repr(C)]
+pub struct SkinToneSettings {
+    pub mask_index: u32,
+    pub has_reference: u32,
+    pub show_mask: u32,
+    _pad0: u32,
+    pub hue_shift: f32,
+    pub saturation: f32,
+    pub luminance: f32,
+    pub redness: f32,
+    pub hue_uniformity: f32,
+    pub saturation_uniformity: f32,
+    pub luminance_uniformity: f32,
+    _pad1: f32,
+    pub reference_hue: f32,
+    pub reference_saturation: f32,
+    pub reference_value: f32,
+    _pad2: f32,
+}
+
+pub const SKIN_TONE_NO_MASK: u32 = u32::MAX;
+
+/// Degrees of hue the Skin Tone hue slider reaches at either end.
+const SKIN_TONE_HUE_RANGE: f32 = 30.0;
+
+/// The most the luminance uniformity flattens skin, so faces keep their shape.
+const SKIN_TONE_LUMINANCE_UNIFORMITY: f32 = 0.7;
+
+impl Default for SkinToneSettings {
+    fn default() -> Self {
+        Self {
+            mask_index: SKIN_TONE_NO_MASK,
+            ..Zeroable::zeroed()
+        }
+    }
+}
+
+impl SkinToneSettings {
+    pub fn from_json(js_adjustments: &serde_json::Value, mask_index: Option<usize>) -> Self {
+        let Some(mask_index) = mask_index else {
+            return Self::default();
+        };
+        let skin = &js_adjustments["skinTone"];
+        let value = |key: &str| skin[key].as_f64().unwrap_or(0.0) as f32 / 100.0;
+        let reference = &skin["reference"];
+        let reference_part = |key: &str| reference[key].as_f64().map(|v| v as f32);
+        let (reference_hue, reference_saturation, reference_value) = match (
+            reference_part("hue"),
+            reference_part("saturation"),
+            reference_part("value"),
+        ) {
+            (Some(h), Some(s), Some(v)) => (Some(h), s, v),
+            _ => (None, 0.0, 0.0),
+        };
+        Self {
+            mask_index: mask_index as u32,
+            has_reference: reference_hue.is_some() as u32,
+            show_mask: js_adjustments["showSkinMask"].as_bool().unwrap_or(false) as u32,
+            _pad0: 0,
+            hue_shift: value("hue") * SKIN_TONE_HUE_RANGE,
+            saturation: value("saturation"),
+            luminance: value("luminance"),
+            redness: value("redness"),
+            hue_uniformity: value("hueUniformity").clamp(0.0, 1.0),
+            saturation_uniformity: value("saturationUniformity").clamp(0.0, 1.0),
+            luminance_uniformity: value("luminanceUniformity").clamp(0.0, 1.0)
+                * SKIN_TONE_LUMINANCE_UNIFORMITY,
+            _pad1: 0.0,
+            reference_hue: reference_hue.unwrap_or(0.0),
+            reference_saturation,
+            reference_value,
+            _pad2: 0.0,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Pod, Zeroable, Default)]
 #[repr(C)]
 pub struct MonochromeSettings {
@@ -179,6 +258,7 @@ pub struct GlobalAdjustments {
 
     pub monochrome: MonochromeSettings,
     pub frame_view: [[f32; 4]; 2],
+    pub skin_tone: SkinToneSettings,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Pod, Zeroable, Default)]
@@ -246,6 +326,20 @@ pub struct AllAdjustments {
     pub tile_offset_x: u32,
     pub tile_offset_y: u32,
     pub mask_atlas_cols: u32,
+}
+
+impl AllAdjustments {
+    /// Drops the Skin Tone tool and its mask, which is always the last one, for renders that
+    /// only bring the image's own masks.
+    pub fn without_skin_tone(mut self) -> Self {
+        let index = self.global.skin_tone.mask_index;
+        if index != SKIN_TONE_NO_MASK && index < self.mask_count {
+            self.mask_count = index;
+            self.mask_adjustments[index as usize] = MaskAdjustments::default();
+        }
+        self.global.skin_tone = SkinToneSettings::default();
+        self
+    }
 }
 
 struct AdjustmentScales {
@@ -870,6 +964,7 @@ fn get_global_adjustments_from_json(
             MonochromeSettings::default()
         },
         frame_view: [[0.0; 4]; 2],
+        skin_tone: SkinToneSettings::default(),
     }
 }
 
@@ -1066,6 +1161,7 @@ pub fn get_all_adjustments_from_json(
     let mask_definitions: Vec<MaskDefinition> =
         crate::masks::generation::mask_definitions_from(js_adjustments);
 
+    let mut skin_tone_index = None;
     for (i, mask_def) in mask_definitions
         .iter()
         .filter(|m| m.visible && !m.sub_masks.is_empty())
@@ -1075,7 +1171,12 @@ pub fn get_all_adjustments_from_json(
         mask_adjustments[i] =
             get_mask_adjustments_from_json(&mask_def.adjustments, target_white_balance);
         mask_count += 1;
+        if mask_def.id == crate::masks::generation::SKIN_TONE_MASK_ID {
+            skin_tone_index = Some(i);
+        }
     }
+    let mut global = global;
+    global.skin_tone = SkinToneSettings::from_json(js_adjustments, skin_tone_index);
 
     AllAdjustments {
         global,

@@ -177,6 +177,12 @@ const SUB_MASK_CONFIG: Record<Mask, any> = {
       { key: 'feather', min: 0, max: 100, step: 1, defaultValue: 0 },
     ],
   },
+  [Mask.AiSkin]: {
+    parameters: [
+      { key: 'grow', min: -100, max: 100, step: 1, defaultValue: 0 },
+      { key: 'feather', min: 0, max: 100, step: 1, defaultValue: 0 },
+    ],
+  },
   [Mask.QuickEraser]: { parameters: [] },
   [Mask.Clone]: {},
   [Mask.Heal]: {},
@@ -299,6 +305,7 @@ export default function MasksPanel() {
     handleGenerateAiSkyMask,
     handleGenerateAiTextMask,
     handleGenerateAiFaceMask,
+    handleGenerateAiSkinMask,
     handleCancelAiTask,
   } = useAiMasking();
 
@@ -538,6 +545,7 @@ export default function MasksPanel() {
     if (type === Mask.AiForeground) handleGenerateAiForegroundMask(subMask.id);
     else if (type === Mask.AiSky) handleGenerateAiSkyMask(subMask.id);
     else if (type === Mask.AiFace) handleGenerateAiFaceMask(subMask.id, subMask.parameters?.parts ?? []);
+    else if (type === Mask.AiSkin) handleGenerateAiSkinMask(subMask.id);
     else if (type === Mask.AiDepth) handleGenerateAiDepthMask(subMask.id, subMask.parameters);
   };
 
@@ -570,6 +578,7 @@ export default function MasksPanel() {
     if (type === Mask.AiForeground) handleGenerateAiForegroundMask(subMask.id);
     else if (type === Mask.AiSky) handleGenerateAiSkyMask(subMask.id);
     else if (type === Mask.AiFace) handleGenerateAiFaceMask(subMask.id, subMask.parameters?.parts ?? []);
+    else if (type === Mask.AiSkin) handleGenerateAiSkinMask(subMask.id);
     else if (type === Mask.AiDepth) handleGenerateAiDepthMask(subMask.id, subMask.parameters);
   };
 
@@ -2077,7 +2086,7 @@ function SettingsPanel({
   const subMaskConfig = activeSubMask ? SUB_MASK_CONFIG[activeSubMask.type as Mask] || {} : {};
   const isAiMask =
     activeSubMask &&
-    [Mask.AiSubject, Mask.AiForeground, Mask.AiSky, Mask.AiDepth, Mask.AiText, Mask.AiFace].includes(
+    [Mask.AiSubject, Mask.AiForeground, Mask.AiSky, Mask.AiDepth, Mask.AiText, Mask.AiFace, Mask.AiSkin].includes(
       activeSubMask.type,
     );
   const isComponentMode = !!activeSubMask;

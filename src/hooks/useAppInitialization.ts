@@ -232,6 +232,7 @@ export const useAppInitialization = ({
 
         if (settings?.isWaveformVisible !== undefined) setEditor({ isWaveformVisible: settings.isWaveformVisible });
         if (settings?.activeWaveformChannel) setEditor({ activeWaveformChannel: settings.activeWaveformChannel });
+        if (settings?.vectorscopeSkin) setEditor({ isVectorscopeSkin: true });
         if (typeof settings?.waveformHeight === 'number') setEditor({ waveformHeight: settings.waveformHeight });
 
         setLibraryViewMode(settings?.libraryViewMode ?? defaultLibraryViewMode);

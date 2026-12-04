@@ -115,7 +115,26 @@
       "vibrance": "Vibrance",
       "wbPickerTooltip": "Pipette de balance des blancs",
       "wbPickerWgpuDisabled": "Pipette BB : Désactivez WGPU dans les paramètres.",
-      "whiteBalance": "Balance des blancs"
+      "whiteBalance": "Balance des blancs",
+      "skinTone": {
+        "title": "Teint",
+        "detect": "Détecter la peau",
+        "detecting": "Détection de la peau…",
+        "redetect": "Redétecter la peau",
+        "reference": "Référence de peau",
+        "referenceTooltip": "Couleur moyenne de la peau, mesurée là où agit l'outil Teint",
+        "scopePending": "Mesure de la peau…",
+        "alignToLine": "Aligner sur la ligne des tons chair",
+        "showMask": "Afficher le masque de peau",
+        "color": "Couleur",
+        "hue": "Teinte",
+        "saturation": "Saturation",
+        "luminance": "Luminance",
+        "uniformity": "Uniformité",
+        "needsReference": "Mesurez la référence de peau pour uniformiser la peau.",
+        "correction": "Correction",
+        "redness": "Rougeurs"
+      }
     },
     "curves": {
       "channels": {
@@ -1689,7 +1708,8 @@
       "subject": "Sujet",
       "text": "Texte",
       "rectangle": "Rectangle",
-      "pen": "Plume"
+      "pen": "Plume",
+      "skin": "Peau"
     }
   },
   "menus": {
@@ -1773,7 +1793,8 @@
         "sharpness": "Netteté",
         "transformRotation": "Transformation & Rotation",
         "vignette": "Vignettage",
-        "whiteBalance": "Balance des blancs"
+        "whiteBalance": "Balance des blancs",
+        "skinTone": "Teint"
       },
       "includedAdjustments": "Ajustements inclus",
       "modeMerge": "Fusionner",
@@ -2818,7 +2839,16 @@
         "parade": "Parade",
         "rgb": "Superposition RVB",
         "showClipping": "Afficher les avertissements d'écrêtage",
-        "vectorscope": "Vecteurscope"
+        "vectorscope": "Vecteurscope",
+        "skinTone": "Tons chair"
+      },
+      "skin": {
+        "label": "Peau",
+        "guessed": "par couleur (sans masque de peau)",
+        "none": "Aucune peau trouvée",
+        "onLine": "Sur la ligne des tons chair",
+        "towardYellow": "{{degrees}} vers le jaune",
+        "towardRed": "{{degrees}} vers le rouge"
       }
     },
     "fontPicker": {

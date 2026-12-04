@@ -115,7 +115,26 @@
       "vibrance": "Živost",
       "wbPickerTooltip": "Výběr vyvážení bílé",
       "wbPickerWgpuDisabled": "Výběr vyvážení bílé: zakažte WGPU v nastavení.",
-      "whiteBalance": "Vyvážení bílé"
+      "whiteBalance": "Vyvážení bílé",
+      "skinTone": {
+        "title": "Tón pleti",
+        "detect": "Detekovat pleť",
+        "detecting": "Detekuji pleť…",
+        "redetect": "Znovu detekovat pleť",
+        "reference": "Reference pleti",
+        "referenceTooltip": "Průměrná barva pleti, měřená tam, kde působí nástroj Tón pleti",
+        "scopePending": "Měřím pleť…",
+        "alignToLine": "Zarovnat na linii pleti",
+        "showMask": "Zobrazit masku pleti",
+        "color": "Barva",
+        "hue": "Odstín",
+        "saturation": "Sytost",
+        "luminance": "Jas",
+        "uniformity": "Sjednocení",
+        "needsReference": "Změřte referenci pleti, abyste ji mohli sjednotit.",
+        "correction": "Korekce",
+        "redness": "Zarudnutí"
+      }
     },
     "curves": {
       "channels": {
@@ -1747,7 +1766,8 @@
       "subject": "Objekt",
       "text": "Text",
       "rectangle": "Obdélník",
-      "pen": "Pero"
+      "pen": "Pero",
+      "skin": "Pleť"
     }
   },
   "menus": {
@@ -1831,7 +1851,8 @@
         "sharpness": "Ostrost",
         "transformRotation": "Transformace a rotace",
         "vignette": "Viněta",
-        "whiteBalance": "Vyvážení bílé"
+        "whiteBalance": "Vyvážení bílé",
+        "skinTone": "Tón pleti"
       },
       "includedAdjustments": "Zahrnuté úpravy",
       "modeMerge": "Sloučit",
@@ -2892,7 +2913,16 @@
         "parade": "Parade*",
         "rgb": "Překrytí RGB",
         "showClipping": "Zobrazit upozornění na oříznutí",
-        "vectorscope": "Vektoroskop"
+        "vectorscope": "Vektoroskop",
+        "skinTone": "Tóny pleti"
+      },
+      "skin": {
+        "label": "Pleť",
+        "guessed": "podle barvy (bez masky pleti)",
+        "none": "Pleť nenalezena",
+        "onLine": "Na linii pleti",
+        "towardYellow": "{{degrees}} ke žluté",
+        "towardRed": "{{degrees}} k červené"
       }
     },
     "fontPicker": {

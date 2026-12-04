@@ -115,7 +115,26 @@
       "vibrance": "自然な彩度",
       "wbPickerTooltip": "ホワイトバランススポイト",
       "wbPickerWgpuDisabled": "WBスポイト: 設定でWGPUを無効にしてください。",
-      "whiteBalance": "ホワイトバランス"
+      "whiteBalance": "ホワイトバランス",
+      "skinTone": {
+        "title": "肌のトーン",
+        "detect": "肌を検出",
+        "detecting": "肌を検出中…",
+        "redetect": "肌を再検出",
+        "reference": "肌の基準色",
+        "referenceTooltip": "肌のトーンツールが作用する段階で測定した平均的な肌の色",
+        "scopePending": "肌を測定中…",
+        "alignToLine": "スキントーンラインに合わせる",
+        "showMask": "肌マスクを表示",
+        "color": "カラー",
+        "hue": "色相",
+        "saturation": "彩度",
+        "luminance": "輝度",
+        "uniformity": "均一化",
+        "needsReference": "肌を均一にするには肌の基準色を測定してください。",
+        "correction": "補正",
+        "redness": "赤み"
+      }
     },
     "curves": {
       "channels": {
@@ -1631,7 +1650,8 @@
       "subject": "被写体",
       "text": "テキスト",
       "rectangle": "長方形",
-      "pen": "ペン"
+      "pen": "ペン",
+      "skin": "肌"
     }
   },
   "menus": {
@@ -1715,7 +1735,8 @@
         "sharpness": "シャープネス",
         "transformRotation": "変形と回転",
         "vignette": "周辺光量補正",
-        "whiteBalance": "ホワイトバランス"
+        "whiteBalance": "ホワイトバランス",
+        "skinTone": "肌のトーン"
       },
       "includedAdjustments": "対象の補正項目",
       "modeMerge": "マージ",
@@ -2744,7 +2765,16 @@
         "parade": "パレード",
         "rgb": "RGB重ね合わせ",
         "showClipping": "白とび・黒つぶれ警告を表示",
-        "vectorscope": "ベクトルスコープ"
+        "vectorscope": "ベクトルスコープ",
+        "skinTone": "スキントーン"
+      },
+      "skin": {
+        "label": "肌",
+        "guessed": "色で推定（肌マスクなし）",
+        "none": "肌が見つかりません",
+        "onLine": "スキントーンライン上",
+        "towardYellow": "黄色寄り {{degrees}}",
+        "towardRed": "赤寄り {{degrees}}"
       }
     },
     "fontPicker": {
