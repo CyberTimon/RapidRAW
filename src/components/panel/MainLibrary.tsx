@@ -32,6 +32,7 @@ import {
   THUMBNAIL_SIZE_STEPS,
 } from '../../types/settings';
 import { ImageFile, ImageFlag, RawStatus, EditedStatus, FlagStatus } from '../../types/library';
+import { colorOfView } from '../../utils/imageFlags';
 import { GroupBadgeInfo, GroupId } from '../../utils/imageGrouping';
 import { ImportState, Status } from '../../types/export';
 import Text from '../ui/Text';
@@ -185,6 +186,12 @@ export default function MainLibrary(props: MainLibraryProps) {
 
   const searchCriteria = useLibraryStore((state) => state.searchCriteria);
   const flagView = useLibraryStore((state) => state.flagView);
+  const flagViewColor = colorOfView(flagView);
+  const flagViewLabel = flagViewColor
+    ? t(`contextMenus.colors.${flagViewColor}`, {
+        defaultValue: flagViewColor.charAt(0).toUpperCase() + flagViewColor.slice(1),
+      })
+    : t(flagView === ImageFlag.Pick ? 'library.folders.flagViews.picked' : 'library.folders.flagViews.rejected');
   const activeAlbumId = useLibraryStore((state) => state.activeAlbumId);
   const isViewLoading = useLibraryStore((state) => state.isViewLoading);
   const setLibrary = useLibraryStore((state) => state.setLibrary);
@@ -563,12 +570,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                   {props.currentFolderPath ? (
                     <Text className="truncate" data-tooltip={props.currentFolderPath}>
                       {props.currentFolderPath}
-                      {flagView &&
-                        ` · ${t(
-                          flagView === ImageFlag.Pick
-                            ? 'library.folders.flagViews.picked'
-                            : 'library.folders.flagViews.rejected',
-                        )}`}
+                      {flagView && ` · ${flagViewLabel}`}
                     </Text>
                   ) : (
                     <p className="text-sm invisible select-none pointer-events-none h-5 overflow-hidden"></p>
@@ -713,7 +715,7 @@ export default function MainLibrary(props: MainLibraryProps) {
           )}
           <Text>
             {flagView
-              ? t('library.folders.flagViews.empty')
+              ? t(colorOfView(flagView) ? 'library.folders.flagViews.colorEmpty' : 'library.folders.flagViews.empty')
               : hasUnfilteredImages
                 ? t('library.filters.noMatch')
                 : isAlbumOpen

@@ -1373,6 +1373,7 @@
       "collapseSection": "折叠 {{section}}",
       "expandSection": "展开 {{section}}",
       "flagViews": {
+        "colorEmpty": "此文件夹及其子文件夹中没有带此颜色标签的图像。",
         "empty": "此文件夹及其子文件夹中没有带此旗标的图像。",
         "picked": "已选",
         "rejected": "已拒绝"
@@ -1383,6 +1384,7 @@
       "searchPlaceholder": "搜索文件夹...",
       "sections": {
         "albums": "相册",
+        "colorLabels": "颜色标签",
         "flags": "旗标",
         "folders": "文件夹",
         "pinned": "已固定",

@@ -1471,6 +1471,7 @@
       "collapseSection": "Contraer {{section}}",
       "expandSection": "Expandir {{section}}",
       "flagViews": {
+        "colorEmpty": "No hay imágenes con esta etiqueta de color en esta carpeta ni en sus subcarpetas.",
         "empty": "No hay imágenes con esta marca en esta carpeta ni en sus subcarpetas.",
         "picked": "Elegidas",
         "rejected": "Rechazadas"
@@ -1481,6 +1482,7 @@
       "searchPlaceholder": "Buscar carpetas...",
       "sections": {
         "albums": "Álbumes",
+        "colorLabels": "Etiquetas de color",
         "flags": "Marcas",
         "folders": "Carpetas",
         "pinned": "Fijadas",

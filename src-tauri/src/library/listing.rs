@@ -628,12 +628,29 @@ pub async fn list_images_in_dir(
     .map_err(|e| format!("Task failed: {}", e))?
 }
 
+/// What the sources panel counts for one image: its pick/reject flag and its color label.
+#[derive(Serialize, Debug, Clone, PartialEq, Eq)]
+pub struct ScopeMark {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flag: Option<ImageFlag>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+}
+
+fn color_label_of(tags: Option<&Vec<String>>) -> Option<String> {
+    tags?
+        .iter()
+        .find_map(|tag| tag.strip_prefix("color:"))
+        .filter(|color| !color.is_empty())
+        .map(str::to_string)
+}
+
 // Cloud placeholders are skipped so a background count never forces downloads.
 fn collect_flagged_paths(
     root_path: &Path,
     settings: &AppSettings,
     is_cancelled: &(dyn Fn() -> bool + Sync),
-) -> HashMap<String, ImageFlag> {
+) -> HashMap<String, ScopeMark> {
     let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
     let videos_supported = std::cell::LazyCell::new(|| crate::video::libav::get().is_some());
     let mut images = Vec::new();
@@ -664,7 +681,7 @@ fn collect_flagged_paths(
         .into_iter()
         .filter_map(|image_path| {
             let sidecars = sidecars_by_path.remove(&image_path);
-            // Without a sidecar only an XMP file can hold a flag.
+            // Without a sidecar only an XMP file can hold a flag or a color label.
             (sidecars.is_some() || enable_xmp_sync).then_some((image_path, sidecars))
         })
         .collect();
@@ -708,8 +725,15 @@ fn collect_flagged_paths(
                     enable_xmp_sync,
                     settings,
                 );
-                if let Some(flag) = metadata.flag {
-                    flagged.push((virtual_path, flag));
+                let color = color_label_of(metadata.tags.as_ref());
+                if metadata.flag.is_some() || color.is_some() {
+                    flagged.push((
+                        virtual_path,
+                        ScopeMark {
+                            flag: metadata.flag,
+                            color,
+                        },
+                    ));
                 }
             }
 
@@ -725,7 +749,7 @@ static FLAG_SCAN_GENERATION: AtomicU64 = AtomicU64::new(0);
 pub async fn get_flagged_paths(
     path: String,
     app_handle: AppHandle,
-) -> Result<HashMap<String, ImageFlag>, String> {
+) -> Result<HashMap<String, ScopeMark>, String> {
     let generation = FLAG_SCAN_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
 
     tauri::async_runtime::spawn_blocking(move || {
@@ -811,11 +835,20 @@ mod flagged_paths_tests {
     use super::*;
 
     fn write_sidecar(path: &Path, flag: Option<ImageFlag>) {
+        write_sidecar_with_tags(path, flag, None);
+    }
+
+    fn write_sidecar_with_tags(path: &Path, flag: Option<ImageFlag>, tags: Option<Vec<String>>) {
         let metadata = ImageMetadata {
             flag,
+            tags,
             ..Default::default()
         };
         fs::write(path, serde_json::to_string(&metadata).unwrap()).unwrap();
+    }
+
+    fn flag_of(marks: &HashMap<String, ScopeMark>, path: &str) -> Option<ImageFlag> {
+        marks.get(path).and_then(|mark| mark.flag)
     }
 
     fn create_library(root: &Path) {
@@ -857,11 +890,47 @@ mod flagged_paths_tests {
             .into_owned();
 
         assert_eq!(flagged.len(), 3);
-        assert_eq!(flagged.get(&picked), Some(&ImageFlag::Pick));
-        assert_eq!(flagged.get(&rejected), Some(&ImageFlag::Reject));
+        assert_eq!(flag_of(&flagged, &picked), Some(ImageFlag::Pick));
+        assert_eq!(flag_of(&flagged, &rejected), Some(ImageFlag::Reject));
         assert_eq!(
-            flagged.get(&format!("{}?vc=abc123", picked)),
-            Some(&ImageFlag::Reject)
+            flag_of(&flagged, &format!("{}?vc=abc123", picked)),
+            Some(ImageFlag::Reject)
+        );
+    }
+
+    #[test]
+    fn finds_color_labels_with_or_without_a_flag() {
+        let dir = tempfile::tempdir().unwrap();
+        create_library(dir.path());
+        fs::write(dir.path().join("red.jpg"), b"").unwrap();
+        write_sidecar_with_tags(
+            &dir.path().join("red.jpg.rrdata"),
+            None,
+            Some(vec!["portrait".to_string(), "color:red".to_string()]),
+        );
+        write_sidecar_with_tags(
+            &dir.path().join("picked.jpg.rrdata"),
+            Some(ImageFlag::Pick),
+            Some(vec!["color:blue".to_string()]),
+        );
+
+        let marks = collect_flagged_paths(dir.path(), &AppSettings::default(), &|| false);
+
+        let red = dir.path().join("red.jpg").to_string_lossy().into_owned();
+        let picked = dir.path().join("picked.jpg").to_string_lossy().into_owned();
+        assert_eq!(
+            marks.get(&red),
+            Some(&ScopeMark {
+                flag: None,
+                color: Some("red".to_string())
+            })
+        );
+        assert_eq!(
+            marks.get(&picked),
+            Some(&ScopeMark {
+                flag: Some(ImageFlag::Pick),
+                color: Some("blue".to_string())
+            })
         );
     }
 

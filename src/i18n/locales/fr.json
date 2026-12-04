@@ -1425,6 +1425,7 @@
       "collapseSection": "Réduire {{section}}",
       "expandSection": "Développer {{section}}",
       "flagViews": {
+        "colorEmpty": "Aucune image avec cette étiquette de couleur dans ce dossier ou ses sous-dossiers.",
         "empty": "Aucune image avec ce marqueur dans ce dossier ou ses sous-dossiers.",
         "picked": "Retenues",
         "rejected": "Rejetées"
@@ -1435,6 +1436,7 @@
       "searchPlaceholder": "Rechercher des dossiers...",
       "sections": {
         "albums": "Albums",
+        "colorLabels": "Étiquettes de couleur",
         "flags": "Marqueurs",
         "folders": "Dossiers",
         "pinned": "Épinglés",

@@ -1425,6 +1425,7 @@
       "collapseSection": "Recolher {{section}}",
       "expandSection": "Expandir {{section}}",
       "flagViews": {
+        "colorEmpty": "Nenhuma imagem com esta etiqueta de cor nesta pasta ou nas suas subpastas.",
         "empty": "Não há imagens com esta marca nesta pasta nem nas suas subpastas.",
         "picked": "Escolhidas",
         "rejected": "Rejeitadas"
@@ -1435,6 +1436,7 @@
       "searchPlaceholder": "Pesquisar pastas...",
       "sections": {
         "albums": "Álbuns",
+        "colorLabels": "Etiquetas de cor",
         "flags": "Marcas",
         "folders": "Pastas",
         "pinned": "Fixados",

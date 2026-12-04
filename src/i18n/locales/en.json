@@ -1419,6 +1419,7 @@
       "collapseSection": "Collapse {{section}}",
       "expandSection": "Expand {{section}}",
       "flagViews": {
+        "colorEmpty": "No images with this color label in this folder or its subfolders.",
         "empty": "No images with this flag in this folder or its subfolders.",
         "picked": "Picked",
         "rejected": "Rejected"
@@ -1429,6 +1430,7 @@
       "searchPlaceholder": "Search folders...",
       "sections": {
         "albums": "Albums",
+        "colorLabels": "Color Labels",
         "flags": "Flags",
         "folders": "Folders",
         "pinned": "Pinned",

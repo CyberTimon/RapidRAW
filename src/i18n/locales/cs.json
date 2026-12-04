@@ -1477,6 +1477,7 @@
       "collapseSection": "Sbalit {{section}}",
       "expandSection": "Rozbalit {{section}}",
       "flagViews": {
+        "colorEmpty": "V této složce ani v jejích podsložkách nejsou žádné obrázky s tímto barevným štítkem.",
         "empty": "V této složce ani jejích podsložkách nejsou žádné obrázky s tímto příznakem.",
         "picked": "Vybrané",
         "rejected": "Odmítnuté"
@@ -1487,6 +1488,7 @@
       "searchPlaceholder": "Prohledat složky...",
       "sections": {
         "albums": "Alba",
+        "colorLabels": "Barevné štítky",
         "flags": "Příznaky",
         "folders": "Složky",
         "pinned": "Připnuto",

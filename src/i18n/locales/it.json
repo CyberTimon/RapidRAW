@@ -1425,6 +1425,7 @@
       "collapseSection": "Comprimi {{section}}",
       "expandSection": "Espandi {{section}}",
       "flagViews": {
+        "colorEmpty": "Nessuna immagine con questa etichetta colore in questa cartella o nelle sue sottocartelle.",
         "empty": "Nessuna immagine con questo contrassegno in questa cartella o nelle sue sottocartelle.",
         "picked": "Scelte",
         "rejected": "Rifiutate"
@@ -1435,6 +1436,7 @@
       "searchPlaceholder": "Cerca cartelle...",
       "sections": {
         "albums": "Album",
+        "colorLabels": "Etichette colore",
         "flags": "Contrassegni",
         "folders": "Cartelle",
         "pinned": "Fissate",

@@ -1477,6 +1477,7 @@
       "collapseSection": "Свернуть {{section}}",
       "expandSection": "Развернуть {{section}}",
       "flagViews": {
+        "colorEmpty": "В этой папке и её подпапках нет изображений с этой цветовой меткой.",
         "empty": "В этой папке и её подпапках нет изображений с этим флагом.",
         "picked": "Выбранные",
         "rejected": "Отклонённые"
@@ -1487,6 +1488,7 @@
       "searchPlaceholder": "Поиск папок...",
       "sections": {
         "albums": "Альбомы",
+        "colorLabels": "Цветовые метки",
         "flags": "Флаги",
         "folders": "Папки",
         "pinned": "Закрепленные",

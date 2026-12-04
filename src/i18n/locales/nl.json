@@ -1373,6 +1373,7 @@
       "collapseSection": "{{section}} inklappen",
       "expandSection": "{{section}} uitklappen",
       "flagViews": {
+        "colorEmpty": "Geen afbeeldingen met dit kleurlabel in deze map of de submappen.",
         "empty": "Geen afbeeldingen met deze markering in deze map of submappen.",
         "picked": "Gekozen",
         "rejected": "Afgewezen"
@@ -1383,6 +1384,7 @@
       "searchPlaceholder": "Mappen zoeken...",
       "sections": {
         "albums": "Albums",
+        "colorLabels": "Kleurlabels",
         "flags": "Markeringen",
         "folders": "Mappen",
         "pinned": "Vastgezet",

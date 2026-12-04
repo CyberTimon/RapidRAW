@@ -12,6 +12,7 @@ import {
 } from '../types/library';
 import { GroupingMode } from '../types/settings';
 import { buildImageGroups, GroupBadgeInfo, GroupId } from '../utils/imageGrouping';
+import { matchesSourceView } from '../utils/imageFlags';
 
 export const ADVANCED_QUERY_REGEX =
   /^(iso|aperture|f|shutter|s|focal|mm|rating|color|camera|make|model|lens)(?=\s*[:<>=])\s*(?::)?\s*(>=|<=|>|<|=)?\s*(.+)$/i;
@@ -129,7 +130,7 @@ function computeGroupedLibrary(
     }
 
     if (flagView) {
-      if (image.flag !== flagView) return false;
+      if (!matchesSourceView(flagView, image.flag, image.tags)) return false;
     } else if (!matchesFlagFilter(image.flag, filterCriteria.flagStatus)) return false;
 
     return matchesColorFilter(image.tags, filterCriteria.colors);

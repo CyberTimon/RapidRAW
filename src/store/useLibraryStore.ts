@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import {
   FilterCriteria,
   ImageFile,
-  ImageFlag,
   RawStatus,
   SortCriteria,
   SortDirection,
@@ -11,14 +10,14 @@ import {
   ColumnWidths,
 } from '../types/library';
 import { Adjustments, INITIAL_ADJUSTMENTS } from '../utils/adjustments';
-import { ScopeFlags } from '../utils/imageFlags';
+import { ScopeFlags, SourceView } from '../utils/imageFlags';
 
 export interface NavHistoryItem {
   type: 'folder' | 'album';
   path: string;
   albumName?: string;
   images?: string[];
-  flagView?: ImageFlag | null;
+  flagView?: SourceView | null;
 }
 
 interface SearchCriteria {
@@ -49,9 +48,10 @@ interface LibraryState {
   libraryActivePath: string | null;
   libraryActiveAdjustments: Adjustments;
 
-  // Sidebar flag view: shows only images with this flag from the current folder and its subfolders, or album.
-  flagView: ImageFlag | null;
-  // Flagged images in the current folder and its subfolders; null until they have been scanned.
+  // Sidebar source view: shows only images with this flag or color label from the current folder and its
+  // subfolders, or album.
+  flagView: SourceView | null;
+  // Flagged and color-labelled images in the current folder and its subfolders; null until they have been scanned.
   scopeFlags: ScopeFlags | null;
 
   // Sorting & Filtering

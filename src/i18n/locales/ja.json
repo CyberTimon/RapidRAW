@@ -1373,6 +1373,7 @@
       "collapseSection": "{{section}}をたたむ",
       "expandSection": "{{section}}を展開",
       "flagViews": {
+        "colorEmpty": "このフォルダーとそのサブフォルダーに、このカラーラベルの画像はありません。",
         "empty": "このフォルダとサブフォルダに、このフラグの画像はありません。",
         "picked": "採用",
         "rejected": "不採用"
@@ -1383,6 +1384,7 @@
       "searchPlaceholder": "フォルダを検索...",
       "sections": {
         "albums": "アルバム",
+        "colorLabels": "カラーラベル",
         "flags": "フラグ",
         "folders": "フォルダ",
         "pinned": "ピン留め",

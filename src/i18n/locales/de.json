@@ -1373,6 +1373,7 @@
       "collapseSection": "{{section}} minimieren",
       "expandSection": "{{section}} erweitern",
       "flagViews": {
+        "colorEmpty": "Keine Bilder mit dieser Farbmarkierung in diesem Ordner oder seinen Unterordnern.",
         "empty": "Keine Bilder mit dieser Markierung in diesem Ordner oder seinen Unterordnern.",
         "picked": "Ausgewählt",
         "rejected": "Abgelehnt"
@@ -1383,6 +1384,7 @@
       "searchPlaceholder": "Ordner durchsuchen...",
       "sections": {
         "albums": "Alben",
+        "colorLabels": "Farbmarkierungen",
         "flags": "Markierungen",
         "folders": "Ordner",
         "pinned": "Angeheftet",

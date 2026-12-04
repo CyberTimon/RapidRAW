@@ -1373,6 +1373,7 @@
       "collapseSection": "摺疊 {{section}}",
       "expandSection": "展開 {{section}}",
       "flagViews": {
+        "colorEmpty": "此資料夾及其子資料夾中沒有帶此顏色標籤的影像。",
         "empty": "此資料夾及其子資料夾中沒有帶此旗標的影像。",
         "picked": "已選",
         "rejected": "已拒絕"
@@ -1383,6 +1384,7 @@
       "searchPlaceholder": "搜尋資料夾...",
       "sections": {
         "albums": "相簿",
+        "colorLabels": "顏色標籤",
         "flags": "旗標",
         "folders": "資料夾",
         "pinned": "已固定",

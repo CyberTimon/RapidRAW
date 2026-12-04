@@ -1477,6 +1477,7 @@
       "collapseSection": "Zwiń {{section}}",
       "expandSection": "Rozwiń {{section}}",
       "flagViews": {
+        "colorEmpty": "Brak zdjęć z tą etykietą koloru w tym folderze ani jego podfolderach.",
         "empty": "Brak obrazów z tą flagą w tym folderze i jego podfolderach.",
         "picked": "Wybrane",
         "rejected": "Odrzucone"
@@ -1487,6 +1488,7 @@
       "searchPlaceholder": "Szukaj folderów...",
       "sections": {
         "albums": "Albumy",
+        "colorLabels": "Etykiety kolorów",
         "flags": "Flagi",
         "folders": "Foldery",
         "pinned": "Przypięte",

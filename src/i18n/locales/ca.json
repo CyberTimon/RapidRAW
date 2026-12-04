@@ -1425,6 +1425,7 @@
       "collapseSection": "Contraure {{section}}",
       "expandSection": "Expandir {{section}}",
       "flagViews": {
+        "colorEmpty": "No hi ha imatges amb aquesta etiqueta de color en aquesta carpeta ni a les seves subcarpetes.",
         "empty": "No hi ha imatges amb aquesta marca en aquesta carpeta ni a les seves subcarpetes.",
         "picked": "Triades",
         "rejected": "Rebutjades"
@@ -1435,6 +1436,7 @@
       "searchPlaceholder": "Cercar carpetes...",
       "sections": {
         "albums": "Àlbums",
+        "colorLabels": "Etiquetes de color",
         "flags": "Marques",
         "folders": "Carpetes",
         "pinned": "Fixades",
