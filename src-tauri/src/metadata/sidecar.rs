@@ -61,6 +61,21 @@ pub struct ImageMetadata {
     pub tags: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exif: Option<std::collections::HashMap<String, String>>,
+    #[serde(
+        rename = "editVersions",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub edit_versions: Option<EditVersions>,
+}
+
+/// Other edits of the same photo, kept in its own sidecar. The live edit is always
+/// `ImageMetadata::adjustments`; `slots[active]` stays null while it is live.
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
+#[serde(default)]
+pub struct EditVersions {
+    pub active: usize,
+    pub slots: Vec<Value>,
 }
 
 impl Default for ImageMetadata {
@@ -72,6 +87,7 @@ impl Default for ImageMetadata {
             adjustments: Value::Null,
             tags: None,
             exif: None,
+            edit_versions: None,
         }
     }
 }
@@ -392,6 +408,7 @@ fn is_default_sidecar(sidecar_path: &Path, source_path: &Path, metadata: &ImageM
     if metadata.rating != 0
         || metadata.flag.is_some()
         || metadata.tags.as_ref().is_some_and(|tags| !tags.is_empty())
+        || metadata.edit_versions.is_some()
         || !is_default_adjustments(&metadata.adjustments, source_path)
     {
         return false;

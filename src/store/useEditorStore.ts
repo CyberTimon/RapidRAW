@@ -47,6 +47,19 @@ interface BaseRenderSize extends ImageDimensions {
 
 export type WgpuPhase = 'hidden' | 'arming' | 'live';
 
+export interface CompareReference {
+  path: string;
+  name: string;
+  blob: Blob;
+}
+
+/** The edit versions of the open photo; `versions[active]` is a snapshot, `adjustments` is live. */
+export interface EditVersionsState {
+  path: string;
+  active: number;
+  versions: Adjustments[];
+}
+
 interface EditorState {
   // Core Image & Adjustments
   selectedImage: SelectedImage | null;
@@ -65,7 +78,13 @@ interface EditorState {
   showOriginal: boolean;
   compareView: CompareView;
   splitPosition: number;
-  originalPreview: { path: string; url: string | null } | null;
+  originalPreview: { path: string; url: string | null; isReference?: boolean } | null;
+  /** The version shown as "before" when comparing; null compares with the unedited photo. */
+  compareVersion: number | null;
+  /** Another picture chosen to compare with; it stays for the session, across photos. */
+  compareReference: CompareReference | null;
+  isComparingReference: boolean;
+  editVersions: EditVersionsState | null;
 
   // Analytics
   histogram: ChannelConfig | null;
@@ -220,6 +239,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   compareView: 'off',
   splitPosition: 0.5,
   originalPreview: null,
+  compareVersion: null,
+  compareReference: null,
+  isComparingReference: false,
+  editVersions: null,
   histogram: null,
   waveform: null,
   isWaveformVisible: false,

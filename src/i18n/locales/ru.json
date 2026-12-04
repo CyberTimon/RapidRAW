@@ -1142,6 +1142,23 @@
       },
       "vc": "ВК"
     },
+    "versions": {
+      "compareImage": "Другое изображение…",
+      "compareImageFailed": "Не удалось открыть изображение: {{error}}",
+      "compareImageFilter": "Изображения",
+      "compareWith": "Сравнить с",
+      "delete": "Удалить версию {{number}}",
+      "deleteConfirm": "Удалить",
+      "deleteMessage": "Версия {{number}} и все её настройки будут удалены. Это действие нельзя отменить.",
+      "deleteTitle": "Удалить версию обработки",
+      "duplicate": "Дублировать эту версию",
+      "exitCompare": "Выйти из сравнения",
+      "failed": "Не удалось сменить версию обработки: {{error}}",
+      "new": "Новая версия (с нуля)",
+      "original": "Оригинал",
+      "tooltip": "Версия обработки {{number}} из {{total}}",
+      "version": "Версия {{number}}"
+    },
     "viewer": {
       "openFailed": "Не удалось открыть второе окно: {{error}}",
       "windowTitle": "Просмотр RapidRAW"

@@ -1141,6 +1141,23 @@
       },
       "vc": "VK"
     },
+    "versions": {
+      "compareImage": "Kitas vaizdas…",
+      "compareImageFailed": "Nepavyko atidaryti vaizdo: {{error}}",
+      "compareImageFilter": "Vaizdai",
+      "compareWith": "Palyginti su",
+      "delete": "Ištrinti versiją {{number}}",
+      "deleteConfirm": "Ištrinti",
+      "deleteMessage": "Versija {{number}} ir visi jos koregavimai bus ištrinti. To negalima atšaukti.",
+      "deleteTitle": "Ištrinti redagavimo versiją",
+      "duplicate": "Dubliuoti šią versiją",
+      "exitCompare": "Baigti palyginimą",
+      "failed": "Nepavyko pakeisti redagavimo versijos: {{error}}",
+      "new": "Nauja versija (nuo nulio)",
+      "original": "Originalas",
+      "tooltip": "Redagavimo versija {{number}} iš {{total}}",
+      "version": "Versija {{number}}"
+    },
     "viewer": {
       "openFailed": "Nepavyko atidaryti antrojo lango: {{error}}",
       "windowTitle": "RapidRAW žiūryklė"

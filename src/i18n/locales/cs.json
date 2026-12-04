@@ -1142,6 +1142,23 @@
       },
       "vc": "VC"
     },
+    "versions": {
+      "compareImage": "Jiný obrázek…",
+      "compareImageFailed": "Obrázek nelze otevřít: {{error}}",
+      "compareImageFilter": "Obrázky",
+      "compareWith": "Porovnat s",
+      "delete": "Smazat verzi {{number}}",
+      "deleteConfirm": "Smazat",
+      "deleteMessage": "Verze {{number}} a všechny její úpravy budou smazány. Tuto akci nelze vrátit.",
+      "deleteTitle": "Smazat verzi úprav",
+      "duplicate": "Duplikovat tuto verzi",
+      "exitCompare": "Ukončit porovnání",
+      "failed": "Verzi úprav nelze změnit: {{error}}",
+      "new": "Nová verze (od začátku)",
+      "original": "Originál",
+      "tooltip": "Verze úprav {{number}} z {{total}}",
+      "version": "Verze {{number}}"
+    },
     "viewer": {
       "openFailed": "Druhé okno nelze otevřít: {{error}}",
       "windowTitle": "Prohlížeč RapidRAW"

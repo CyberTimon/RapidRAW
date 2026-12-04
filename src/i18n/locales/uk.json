@@ -1142,6 +1142,23 @@
       },
       "vc": "ВК"
     },
+    "versions": {
+      "compareImage": "Інше зображення…",
+      "compareImageFailed": "Не вдалося відкрити зображення: {{error}}",
+      "compareImageFilter": "Зображення",
+      "compareWith": "Порівняти з",
+      "delete": "Видалити версію {{number}}",
+      "deleteConfirm": "Видалити",
+      "deleteMessage": "Версію {{number}} і всі її налаштування буде видалено. Цю дію неможливо скасувати.",
+      "deleteTitle": "Видалити версію обробки",
+      "duplicate": "Дублювати цю версію",
+      "exitCompare": "Вийти з порівняння",
+      "failed": "Не вдалося змінити версію обробки: {{error}}",
+      "new": "Нова версія (з нуля)",
+      "original": "Оригінал",
+      "tooltip": "Версія обробки {{number}} з {{total}}",
+      "version": "Версія {{number}}"
+    },
     "viewer": {
       "openFailed": "Не вдалося відкрити друге вікно: {{error}}",
       "windowTitle": "Переглядач RapidRAW"

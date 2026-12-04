@@ -1046,6 +1046,23 @@
       },
       "vc": "VK"
     },
+    "versions": {
+      "compareImage": "Anderes Bild…",
+      "compareImageFailed": "Bild konnte nicht geöffnet werden: {{error}}",
+      "compareImageFilter": "Bilder",
+      "compareWith": "Vergleichen mit",
+      "delete": "Version {{number}} löschen",
+      "deleteConfirm": "Löschen",
+      "deleteMessage": "Version {{number}} wird mit allen Anpassungen gelöscht. Dies kann nicht rückgängig gemacht werden.",
+      "deleteTitle": "Bearbeitungsversion löschen",
+      "duplicate": "Diese Version duplizieren",
+      "exitCompare": "Vergleich beenden",
+      "failed": "Bearbeitungsversion konnte nicht gewechselt werden: {{error}}",
+      "new": "Neue Version (von Grund auf)",
+      "original": "Original",
+      "tooltip": "Bearbeitungsversion {{number}} von {{total}}",
+      "version": "Version {{number}}"
+    },
     "viewer": {
       "openFailed": "Das zweite Fenster konnte nicht geöffnet werden: {{error}}",
       "windowTitle": "RapidRAW-Betrachter"

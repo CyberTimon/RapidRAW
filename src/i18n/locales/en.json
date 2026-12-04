@@ -1092,6 +1092,23 @@
       },
       "vc": "VC"
     },
+    "versions": {
+      "compareImage": "Other image…",
+      "compareImageFailed": "Could not open the image: {{error}}",
+      "compareImageFilter": "Images",
+      "compareWith": "Compare with",
+      "delete": "Delete version {{number}}",
+      "deleteConfirm": "Delete",
+      "deleteMessage": "Version {{number}} and all of its edits will be deleted. This cannot be undone.",
+      "deleteTitle": "Delete edit version",
+      "duplicate": "Duplicate this version",
+      "exitCompare": "Exit compare",
+      "failed": "Could not change the edit version: {{error}}",
+      "new": "New version (from scratch)",
+      "original": "Original",
+      "tooltip": "Edit version {{number}} of {{total}}",
+      "version": "Version {{number}}"
+    },
     "viewer": {
       "openFailed": "Could not open the second window: {{error}}",
       "windowTitle": "RapidRAW Viewer"

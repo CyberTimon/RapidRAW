@@ -63,6 +63,12 @@ pub struct WgpuTransformPayload {
     pub split_normal: [f32; 2],
     pub split_offset: [f32; 2],
     #[serde(default)]
+    pub split_line: f32,
+    #[serde(default)]
+    pub split_handle: f32,
+    #[serde(default)]
+    pub split_color: [f32; 4],
+    #[serde(default)]
     pub path: Option<String>,
     #[serde(default)]
     pub await_present: bool,
@@ -115,6 +121,9 @@ pub async fn update_wgpu_transform(
         display.latest_transform.split_origin = payload.split_origin;
         display.latest_transform.split_normal = payload.split_normal;
         display.latest_transform.split_offset = payload.split_offset;
+        display.latest_transform.split_line = payload.split_line;
+        display.latest_transform.split_handle = payload.split_handle;
+        display.latest_transform.split_color = payload.split_color;
         let presented = display.flush(&context.device, &context.queue);
         drop(display_lock);
         if presented && payload.await_present {

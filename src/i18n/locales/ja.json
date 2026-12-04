@@ -1046,6 +1046,23 @@
       },
       "vc": "仮想"
     },
+    "versions": {
+      "compareImage": "別の画像…",
+      "compareImageFailed": "画像を開けませんでした: {{error}}",
+      "compareImageFilter": "画像",
+      "compareWith": "比較対象",
+      "delete": "バージョン {{number}} を削除",
+      "deleteConfirm": "削除",
+      "deleteMessage": "バージョン {{number}} とそのすべての調整が削除されます。この操作は元に戻せません。",
+      "deleteTitle": "編集バージョンを削除",
+      "duplicate": "このバージョンを複製",
+      "exitCompare": "比較を終了",
+      "failed": "編集バージョンを変更できませんでした: {{error}}",
+      "new": "新しいバージョン（最初から）",
+      "original": "オリジナル",
+      "tooltip": "編集バージョン {{number}} / {{total}}",
+      "version": "バージョン {{number}}"
+    },
     "viewer": {
       "openFailed": "セカンドウィンドウを開けませんでした: {{error}}",
       "windowTitle": "RapidRAW ビューアー"

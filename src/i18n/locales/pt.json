@@ -1094,6 +1094,23 @@
       },
       "vc": "CV"
     },
+    "versions": {
+      "compareImage": "Outra imagem…",
+      "compareImageFailed": "Não foi possível abrir a imagem: {{error}}",
+      "compareImageFilter": "Imagens",
+      "compareWith": "Comparar com",
+      "delete": "Excluir versão {{number}}",
+      "deleteConfirm": "Excluir",
+      "deleteMessage": "A versão {{number}} e todos os seus ajustes serão excluídos. Isso não pode ser desfeito.",
+      "deleteTitle": "Excluir versão de edição",
+      "duplicate": "Duplicar esta versão",
+      "exitCompare": "Sair da comparação",
+      "failed": "Não foi possível mudar a versão de edição: {{error}}",
+      "new": "Nova versão (do zero)",
+      "original": "Original",
+      "tooltip": "Versão de edição {{number}} de {{total}}",
+      "version": "Versão {{number}}"
+    },
     "viewer": {
       "openFailed": "Não foi possível abrir a segunda janela: {{error}}",
       "windowTitle": "Visualizador do RapidRAW"

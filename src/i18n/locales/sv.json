@@ -1045,6 +1045,23 @@
       },
       "vc": "VK"
     },
+    "versions": {
+      "compareImage": "Annan bild…",
+      "compareImageFailed": "Kunde inte öppna bilden: {{error}}",
+      "compareImageFilter": "Bilder",
+      "compareWith": "Jämför med",
+      "delete": "Ta bort version {{number}}",
+      "deleteConfirm": "Ta bort",
+      "deleteMessage": "Version {{number}} och alla dess justeringar tas bort. Detta kan inte ångras.",
+      "deleteTitle": "Ta bort redigeringsversion",
+      "duplicate": "Duplicera den här versionen",
+      "exitCompare": "Avsluta jämförelse",
+      "failed": "Kunde inte byta redigeringsversion: {{error}}",
+      "new": "Ny version (från början)",
+      "original": "Original",
+      "tooltip": "Redigeringsversion {{number}} av {{total}}",
+      "version": "Version {{number}}"
+    },
     "viewer": {
       "openFailed": "Kunde inte öppna det andra fönstret: {{error}}",
       "windowTitle": "RapidRAW-bildvisare"

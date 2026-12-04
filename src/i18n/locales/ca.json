@@ -1094,6 +1094,23 @@
       },
       "vc": "CV"
     },
+    "versions": {
+      "compareImage": "Imatge externa…",
+      "compareImageFailed": "No s'ha pogut obrir la imatge: {{error}}",
+      "compareImageFilter": "Imatges",
+      "compareWith": "Compara amb",
+      "delete": "Elimina la versió {{number}}",
+      "deleteConfirm": "Elimina",
+      "deleteMessage": "S'eliminarà la versió {{number}} amb tots els seus ajustos. No es pot desfer.",
+      "deleteTitle": "Elimina la versió d'edició",
+      "duplicate": "Duplica aquesta versió",
+      "exitCompare": "Surt de la comparació",
+      "failed": "No s'ha pogut canviar la versió d'edició: {{error}}",
+      "new": "Nova versió (des de zero)",
+      "original": "Original",
+      "tooltip": "Versió d'edició {{number}} de {{total}}",
+      "version": "Versió {{number}}"
+    },
     "viewer": {
       "openFailed": "No s'ha pogut obrir la segona finestra: {{error}}",
       "windowTitle": "Visor del RapidRAW"

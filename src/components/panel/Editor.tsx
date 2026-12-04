@@ -38,6 +38,7 @@ import {
   normalizeCropChange,
 } from '../../utils/cropUtils';
 import EditorToolbar from './editor/EditorToolbar';
+import CompareExitButton from './editor/CompareExitButton';
 import ImageCanvas, { ImageRegion, MaskOverlayImage } from './editor/ImageCanvas';
 import SpeedEditOverlay from './editor/overlays/SpeedEditOverlay';
 import WatermarkCanvasOverlay, { useWatermarkFitFrame } from './editor/overlays/WatermarkPlacer';
@@ -77,7 +78,8 @@ const parseRgb = (rgbStr: string): [number, number, number, number] => {
 
 const NEUTRAL_GREY_RGB: [number, number, number, number] = [128 / 255, 128 / 255, 128 / 255, 1.0];
 
-const NO_SPLIT = { splitOrigin: [0, 0], splitNormal: [0, 0], splitOffset: [0, 0] };
+const NO_DIVIDER = { splitLine: 0, splitHandle: 0, splitColor: [0, 0, 0, 0] };
+const NO_SPLIT = { splitOrigin: [0, 0], splitNormal: [0, 0], splitOffset: [0, 0], ...NO_DIVIDER };
 
 const CHECKER_CELL = 8;
 
@@ -134,12 +136,14 @@ const checkCropValid = (pixelCrop: Partial<Crop>, imageW: number, imageH: number
 
 interface SplitDividerProps {
   boundsRef: React.Ref<HTMLDivElement>;
+  /** The GPU draws the line in the same frame as the split; this one then only takes the drag. */
+  isDrawnNatively: boolean;
   isVertical: boolean;
   position: number;
   onPositionChange(position: number): void;
 }
 
-function SplitDivider({ boundsRef, isVertical, position, onPositionChange }: SplitDividerProps) {
+function SplitDivider({ boundsRef, isDrawnNatively, isVertical, position, onPositionChange }: SplitDividerProps) {
   const updatePosition = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const rect = e.currentTarget.parentElement!.getBoundingClientRect();
@@ -173,9 +177,15 @@ function SplitDivider({ boundsRef, isVertical, position, onPositionChange }: Spl
           className={clsx(
             'absolute bg-accent/80 shadow-[0_0_3px_rgba(0,0,0,0.5)]',
             isVertical ? 'inset-y-0 w-0.5' : 'inset-x-0 h-0.5',
+            isDrawnNatively && 'opacity-0',
           )}
         />
-        <div className="relative shrink-0 w-4 h-4 rounded-full bg-accent shadow-md transition-transform group-hover:scale-110 group-active:scale-125" />
+        <div
+          className={clsx(
+            'relative shrink-0 w-4 h-4 rounded-full bg-accent shadow-md transition-transform group-hover:scale-110 group-active:scale-125',
+            isDrawnNatively && 'opacity-0',
+          )}
+        />
       </div>
     </div>
   );
@@ -191,6 +201,8 @@ interface WgpuRenderState {
   showOriginal: boolean;
   compareView: CompareView;
   splitPosition: number;
+  isReferenceCompare: boolean;
+  accent: [number, number, number, number];
   bgPrimary: [number, number, number, number];
   bgSecondary: [number, number, number, number];
   checker: boolean;
@@ -1748,6 +1760,8 @@ export default function Editor({
     showOriginal,
     compareView: activeCompareView,
     splitPosition,
+    isReferenceCompare: !!originalPreview?.isReference,
+    accent: [1, 1, 1, 1],
     bgPrimary: [24 / 255, 24 / 255, 24 / 255, 1.0],
     bgSecondary: [35 / 255, 35 / 255, 35 / 255, 1.0],
     checker: cutoutView,
@@ -1770,6 +1784,8 @@ export default function Editor({
       showOriginal,
       compareView: activeCompareView,
       splitPosition,
+      isReferenceCompare: !!originalPreview?.isReference,
+      accent: parseRgb(rootStyle.getPropertyValue('--app-accent') || 'rgb(255, 255, 255)'),
       bgPrimary: parseRgb(bgPrimaryStr),
       bgSecondary: isNeutralGrey ? NEUTRAL_GREY_RGB : parseRgb(bgSecondaryStr),
       checker: cutoutView,
@@ -1785,6 +1801,7 @@ export default function Editor({
     showOriginal,
     activeCompareView,
     splitPosition,
+    originalPreview?.isReference,
     appSettings?.theme,
     finalPreviewUrl,
     cutoutView,
@@ -1803,6 +1820,7 @@ export default function Editor({
     showOriginal,
     activeCompareView,
     splitPosition,
+    originalPreview?.isReference,
     appSettings?.theme,
     finalPreviewUrl,
     imageRenderSize,
@@ -1928,21 +1946,27 @@ export default function Editor({
       const originalPaneLeft = originalPaneRef.current?.getBoundingClientRect().left;
       const visibleRect =
         state.compareView === 'vertical' || state.compareView === 'horizontal' ? getVisibleImageRect() : null;
-      const split =
-        visibleRect && state.compareView === 'vertical'
+      // Another picture is laid over the photo in the page, so the GPU only shows the edit.
+      const divider = (handle: number) => ({ splitLine: 2 * dpr, splitHandle: handle * dpr, splitColor: state.accent });
+      const split = state.isReferenceCompare
+        ? NO_SPLIT
+        : visibleRect && state.compareView === 'vertical'
           ? {
               ...NO_SPLIT,
               splitOrigin: [(currentRect.left + visibleRect.left + visibleRect.width * state.splitPosition) * dpr, 0],
               splitNormal: [1, 0],
+              ...divider(currentRect.top + visibleRect.top + visibleRect.height / 2),
             }
           : visibleRect
             ? {
                 ...NO_SPLIT,
                 splitOrigin: [0, (currentRect.top + visibleRect.top + visibleRect.height * state.splitPosition) * dpr],
                 splitNormal: [0, 1],
+                ...divider(currentRect.left + visibleRect.left + visibleRect.width / 2),
               }
             : state.compareView === 'sideBySide' && originalPaneLeft !== undefined
               ? {
+                  ...NO_SPLIT,
                   splitOrigin: [currentRect.left * dpr, 0],
                   splitNormal: [1, 0],
                   splitOffset: [(currentRect.left - originalPaneLeft) * dpr, 0],
@@ -1951,7 +1975,7 @@ export default function Editor({
 
       const isArming = state.wgpuPhase === 'arming';
       const checker = state.checker ? CHECKER_CELL * dpr : 0;
-      const currentTransform = `${state.path},${isArming},${windowWidth},${windowHeight},${screenX},${screenY},${screenW},${screenH},${clipX},${clipY},${clipW},${clipH},${state.bgPrimary?.join(',')},${state.bgSecondary?.join(',')},${split.splitOrigin},${split.splitNormal},${split.splitOffset},${checker}`;
+      const currentTransform = `${state.path},${isArming},${windowWidth},${windowHeight},${screenX},${screenY},${screenW},${screenH},${clipX},${clipY},${clipW},${clipH},${state.bgPrimary?.join(',')},${state.bgSecondary?.join(',')},${split.splitOrigin},${split.splitNormal},${split.splitOffset},${split.splitLine},${split.splitHandle},${split.splitColor},${checker}`;
 
       if (lastWgpuTransformRef.current !== currentTransform && !isInvoking) {
         lastWgpuTransformRef.current = currentTransform;
@@ -2732,6 +2756,11 @@ export default function Editor({
           width: imageRenderSize.width,
           height: imageRenderSize.height,
           imageRendering: isMaxZoom ? 'pixelated' : 'auto',
+          // Another picture keeps its own shape inside the photo's frame.
+          ...(originalPreview.isReference && {
+            objectFit: 'contain',
+            backgroundColor: appSettings?.editorNeutralGreyBg ? '#808080' : 'var(--app-bg-secondary)',
+          }),
         }}
       />
     </div>
@@ -2901,12 +2930,14 @@ export default function Editor({
               </div>
               <SplitDivider
                 boundsRef={splitBoundsRef}
+                isDrawnNatively={isWgpuActive && !originalPreview?.isReference}
                 isVertical={activeCompareView === 'vertical'}
                 position={splitPosition}
                 onPositionChange={handleSplitPositionChange}
               />
             </>
           )}
+          {activeCompareView !== 'off' && <CompareExitButton />}
           {straightenOverlay}
         </div>
         <WatermarkCanvasOverlay

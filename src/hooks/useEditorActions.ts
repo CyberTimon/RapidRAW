@@ -4,7 +4,13 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { TFunction } from 'i18next';
 import { SignalHigh, SignalLow, SignalMedium } from 'lucide-react';
-import { useEditorStore, debouncedSave, debouncedSetHistory, getZoomContentSize } from '../store/useEditorStore';
+import {
+  useEditorStore,
+  debouncedSave,
+  debouncedSetHistory,
+  getZoomContentSize,
+  type EditVersionsState,
+} from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { adjustmentsFromMetadata, getDefaultAdjustmentsFor } from '../utils/developDefaults';
@@ -165,10 +171,35 @@ export function useHoverPreview() {
   return useMemo(() => ({ show, leave }), [show, leave]);
 }
 
-const getCompareState = (mode: CompareMode, adjustments: Adjustments) =>
-  mode === 'toggle'
-    ? { showOriginal: true, previewOverride: getOriginalAdjustments(adjustments), compareView: 'off' as const }
-    : { showOriginal: false, previewOverride: null, compareView: mode };
+interface CompareSource {
+  adjustments: Adjustments;
+  compareVersion: number | null;
+  editVersions: EditVersionsState | null;
+  selectedImage: SelectedImage | null;
+}
+
+/** What "before" shows: another edit version of the photo, framed like the live one, or the unedited photo. */
+export const getCompareAdjustments = ({
+  adjustments,
+  compareVersion,
+  editVersions,
+  selectedImage,
+}: CompareSource): Adjustments => {
+  const version =
+    editVersions &&
+    compareVersion !== null &&
+    editVersions.path === selectedImage?.path &&
+    compareVersion !== editVersions.active
+      ? editVersions.versions[compareVersion]
+      : undefined;
+  return version ? withFrameOf(version, adjustments) : getOriginalAdjustments(adjustments);
+};
+
+/** Another picture cannot replace the photo in the viewer, so it is always compared split. */
+export const getCompareState = (mode: CompareMode, state: CompareSource & { isComparingReference?: boolean }) =>
+  mode === 'toggle' && !state.isComparingReference
+    ? { showOriginal: true, previewOverride: getCompareAdjustments(state), compareView: 'off' as const }
+    : { showOriginal: false, previewOverride: null, compareView: mode === 'toggle' ? ('vertical' as const) : mode };
 
 export const reloadAdjustmentsForPaths = async (paths: string[]) => {
   const { setEditor, resetHistory } = useEditorStore.getState();
@@ -318,7 +349,7 @@ export function useEditorActions() {
     setEditor((state) =>
       state.showOriginal || state.compareView !== 'off'
         ? { showOriginal: false, previewOverride: null, compareView: 'off' }
-        : getCompareState(mode, state.adjustments),
+        : getCompareState(mode, state),
     );
   }, [setEditor]);
 
@@ -326,7 +357,7 @@ export function useEditorActions() {
     (mode: CompareMode) => {
       const { appSettings, handleSettingsChange } = useSettingsStore.getState();
       if (appSettings) handleSettingsChange({ ...appSettings, compareMode: mode });
-      setEditor((state) => getCompareState(mode, state.adjustments));
+      setEditor((state) => getCompareState(mode, state));
     },
     [setEditor],
   );

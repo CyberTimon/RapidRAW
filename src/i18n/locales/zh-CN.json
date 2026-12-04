@@ -1046,6 +1046,23 @@
       },
       "vc": "VC"
     },
+    "versions": {
+      "compareImage": "其他图片…",
+      "compareImageFailed": "无法打开图片：{{error}}",
+      "compareImageFilter": "图片",
+      "compareWith": "比较对象",
+      "delete": "删除版本 {{number}}",
+      "deleteConfirm": "删除",
+      "deleteMessage": "版本 {{number}} 及其所有调整将被删除。此操作无法撤销。",
+      "deleteTitle": "删除编辑版本",
+      "duplicate": "复制此版本",
+      "exitCompare": "退出比较",
+      "failed": "无法切换编辑版本：{{error}}",
+      "new": "新版本（从头开始）",
+      "original": "原图",
+      "tooltip": "编辑版本 {{number}} / {{total}}",
+      "version": "版本 {{number}}"
+    },
     "viewer": {
       "openFailed": "无法打开第二窗口：{{error}}",
       "windowTitle": "RapidRAW 查看器"
