@@ -546,9 +546,8 @@ pub fn read_as_shot(file_bytes: &[u8]) -> Option<AsShot> {
 
     Some(AsShot {
         white_balance: (!is_monochrome)
-            .then(|| as_shot_color(&raw_image))
+            .then(|| as_shot_white_balance(&raw_image))
             .flatten()
-            .map(|(white_balance, _)| white_balance)
             .unwrap_or_else(WhiteBalance::reference),
         exposure: crate::decode::baseline_exposure::read(
             decoder.as_ref(),
@@ -557,6 +556,22 @@ pub fn read_as_shot(file_bytes: &[u8]) -> Option<AsShot> {
         ),
         source_peak: 1.0,
     })
+}
+
+fn as_shot_white_balance(raw_image: &RawImage) -> Option<WhiteBalance> {
+    // Sony lossless M/S RGB is already balanced; unity gains are not a camera neutral.
+    if raw_image.make.eq_ignore_ascii_case("SONY")
+        && raw_image.cpp == 3
+        && matches!(
+            raw_image.photometric,
+            RawPhotometricInterpretation::LinearRaw
+        )
+        && raw_image.wb_coeffs[..3] == [1.0; 3]
+    {
+        return None;
+    }
+
+    as_shot_color(raw_image).map(|(white_balance, _)| white_balance)
 }
 
 fn camera_neutral(raw_image: &RawImage) -> [f32; 4] {
