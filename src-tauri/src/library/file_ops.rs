@@ -17,6 +17,14 @@ use std::{fmt, fs, thread};
 use tauri::{AppHandle, Emitter};
 use tempfile::NamedTempFile;
 
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TransferConflictAction {
+    Abort,
+    Replace,
+    Ignore,
+}
+
 #[tauri::command]
 pub async fn save_temp_file(bytes: Vec<u8>) -> Result<String, String> {
     let mut temp_file = NamedTempFile::new().map_err(|e| e.to_string())?;
@@ -372,10 +380,80 @@ fn find_all_associated_files(source_image_path: &Path) -> Result<Vec<PathBuf>, S
     Ok(associated_files)
 }
 
+fn find_file_transfer_conflicts(
+    source_paths: &[String],
+    destination: &Path,
+) -> Result<Vec<String>, String> {
+    let mut seen_sources = HashSet::new();
+    let mut conflicts = Vec::new();
+
+    for source_path in source_paths {
+        let source_image_path = parse_virtual_path(source_path).0;
+        if !seen_sources.insert(source_image_path.clone()) {
+            continue;
+        }
+
+        let has_conflict = find_all_associated_files(&source_image_path)?
+            .iter()
+            .filter_map(|path| path.file_name())
+            .any(|file_name| destination.join(file_name).exists());
+        if has_conflict {
+            conflicts.push(source_path.clone());
+        }
+    }
+
+    Ok(conflicts)
+}
+
+#[cfg(test)]
+mod transfer_conflict_tests {
+    use super::*;
+
+    #[test]
+    fn associated_sidecar_conflict_counts_once_for_the_media_file() {
+        let temporary = tempfile::tempdir().unwrap();
+        let source_folder = temporary.path().join("source");
+        let destination_folder = temporary.path().join("destination");
+        fs::create_dir_all(&source_folder).unwrap();
+        fs::create_dir_all(&destination_folder).unwrap();
+        let source_path = source_folder.join("IMG_001.ORF");
+        fs::write(&source_path, b"raw").unwrap();
+        fs::write(source_folder.join("IMG_001.ORF.rrdata"), b"sidecar").unwrap();
+        fs::write(
+            destination_folder.join("IMG_001.ORF.rrdata"),
+            b"existing sidecar",
+        )
+        .unwrap();
+
+        let source_path = source_path.to_string_lossy().into_owned();
+        let conflicts =
+            find_file_transfer_conflicts(std::slice::from_ref(&source_path), &destination_folder)
+                .unwrap();
+
+        assert_eq!(conflicts, vec![source_path]);
+    }
+}
+
+#[tauri::command]
+pub async fn get_file_transfer_conflicts(
+    source_paths: Vec<String>,
+    destination_folder: String,
+) -> Result<Vec<String>, String> {
+    match tauri::async_runtime::spawn_blocking(move || {
+        find_file_transfer_conflicts(&source_paths, Path::new(&destination_folder))
+    })
+    .await
+    {
+        Ok(result) => result,
+        Err(error) => Err(format!("Task failed: {}", error)),
+    }
+}
+
 #[tauri::command]
 pub async fn copy_files(
     source_paths: Vec<String>,
     destination_folder: String,
+    conflict_action: TransferConflictAction,
     app_handle: AppHandle,
 ) -> Result<(), String> {
     let dest_path = Path::new(&destination_folder);
@@ -404,7 +482,33 @@ pub async fn copy_files(
             .parent()
             .ok_or("Could not get parent directory")?;
 
+        if source_parent != dest_path
+            && let Some(conflict_path) = all_files_to_copy.iter().find(|source| {
+                source
+                    .file_name()
+                    .is_some_and(|file_name| dest_path.join(file_name).exists())
+            })
+        {
+            match conflict_action {
+                TransferConflictAction::Abort => {
+                    return Err(format!(
+                        "Copy aborted: File already exists at destination: {}",
+                        dest_path.join(conflict_path.file_name().unwrap()).display()
+                    ));
+                }
+                TransferConflictAction::Ignore => continue,
+                TransferConflictAction::Replace => {}
+            }
+        }
+
         if source_parent == dest_path {
+            if matches!(
+                conflict_action,
+                TransferConflictAction::Replace | TransferConflictAction::Ignore
+            ) {
+                continue;
+            }
+
             let stem = source_image_path
                 .file_stem()
                 .and_then(|s| s.to_str())
@@ -439,13 +543,12 @@ pub async fn copy_files(
                 if let Some(file_name) = file_to_copy.file_name() {
                     let dest_file_path = dest_path.join(file_name);
 
-                    if dest_file_path.exists()
-                        || operations_to_perform
-                            .iter()
-                            .any(|(_, dest)| *dest == dest_file_path)
+                    if operations_to_perform
+                        .iter()
+                        .any(|(_, dest)| *dest == dest_file_path)
                     {
                         return Err(format!(
-                            "Copy aborted: File already exists at destination: {}",
+                            "Copy aborted: Multiple source files map to destination: {}",
                             dest_file_path.display()
                         ));
                     }
@@ -468,6 +571,7 @@ pub async fn copy_files(
 pub async fn move_files(
     source_paths: Vec<String>,
     destination_folder: String,
+    conflict_action: TransferConflictAction,
     app_handle: AppHandle,
 ) -> Result<HashMap<String, String>, String> {
     let dest_path = Path::new(&destination_folder);
@@ -495,24 +599,47 @@ pub async fn move_files(
             .parent()
             .ok_or("Could not get parent directory")?;
 
+        let all_files_to_move = find_all_associated_files(source_image_path)?;
         if source_parent == dest_path {
-            return Err("Cannot move files into the same folder they are already in.".to_string());
+            match conflict_action {
+                TransferConflictAction::Abort => {
+                    return Err(
+                        "Cannot move files into the same folder they are already in.".to_string(),
+                    );
+                }
+                TransferConflictAction::Replace | TransferConflictAction::Ignore => continue,
+            }
         }
 
-        let all_files_to_move = find_all_associated_files(source_image_path)?;
+        if let Some(conflict_path) = all_files_to_move.iter().find(|source| {
+            source
+                .file_name()
+                .is_some_and(|file_name| dest_path.join(file_name).exists())
+        }) {
+            match conflict_action {
+                TransferConflictAction::Abort => {
+                    return Err(format!(
+                        "Move aborted: File already exists at destination: {}",
+                        dest_path.join(conflict_path.file_name().unwrap()).display()
+                    ));
+                }
+                TransferConflictAction::Ignore => continue,
+                TransferConflictAction::Replace => {}
+            }
+        }
+
         let is_remote = crate::integrations::immich::is_remote(source_image_path);
 
         for file_to_move in &all_files_to_move {
             if let Some(file_name) = file_to_move.file_name() {
                 let dest_file_path = dest_path.join(file_name);
 
-                if dest_file_path.exists()
-                    || operations_to_perform
-                        .iter()
-                        .any(|(_, dest, _)| *dest == dest_file_path)
+                if operations_to_perform
+                    .iter()
+                    .any(|(_, dest, _)| *dest == dest_file_path)
                 {
                     return Err(format!(
-                        "Move aborted: File already exists at destination: {}",
+                        "Move aborted: Multiple source files map to destination: {}",
                         dest_file_path.display()
                     ));
                 }
