@@ -242,6 +242,8 @@
       },
       "roughness": "Szorstkość",
       "roundness": "Zaokrąglenie",
+      "oval": "Owal",
+      "ovalAngle": "Kąt owalu",
       "size": "Rozmiar",
       "spatial": "Przestrzenne",
       "needsFootage": "Warstwy dopasowania nie mają głębi. Dodaj to do wideo poniżej.",

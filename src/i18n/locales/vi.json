@@ -242,6 +242,8 @@
       },
       "roughness": "Độ thô",
       "roundness": "Độ tròn",
+      "oval": "Hình bầu dục",
+      "ovalAngle": "Góc hình bầu dục",
       "size": "Kích thước",
       "spatial": "Không gian",
       "needsFootage": "Lớp chỉnh sửa không có độ sâu để dùng. Hãy thêm hiệu ứng này vào video bên dưới.",

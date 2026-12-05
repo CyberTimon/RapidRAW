@@ -242,6 +242,8 @@
       },
       "roughness": "Rugosidade",
       "roundness": "Arredondamento",
+      "oval": "Oval",
+      "ovalAngle": "Ângulo do oval",
       "size": "Tamanho",
       "spatial": "Espacial",
       "needsFootage": "As camadas de ajuste não têm profundidade. Adicione isto ao vídeo abaixo.",

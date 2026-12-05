@@ -242,6 +242,8 @@
       },
       "roughness": "Rugosité",
       "roundness": "Arrondi",
+      "oval": "Ovale",
+      "ovalAngle": "Angle de l'ovale",
       "size": "Taille",
       "spatial": "Spatial",
       "needsFootage": "Les calques de réglage n'ont pas de profondeur. Ajoutez plutôt cet effet à la vidéo en dessous.",

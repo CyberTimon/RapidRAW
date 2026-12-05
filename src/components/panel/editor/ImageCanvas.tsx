@@ -4208,6 +4208,15 @@ const ImageCanvas = memo(
                                 zoomScale={effectiveZoomScale}
                                 onMove={setCenterMarker}
                                 onReset={() => setCenterMarker(null)}
+                                onReshape={
+                                  centerMarkerConfig.toAdjustments
+                                    ? (patch) =>
+                                        setAdjustments((prev: Adjustments) => ({
+                                          ...prev,
+                                          ...centerMarkerConfig.toAdjustments!(patch),
+                                        }))
+                                    : undefined
+                                }
                                 onDragStateChange={(isDragging) => setEditor({ isSliderDragging: isDragging })}
                                 onHoverChange={setIsMaskHovered}
                                 onTouchInteraction={() => setIsMaskTouchInteracting(true)}

@@ -242,6 +242,8 @@
       },
       "roughness": "粗糙度",
       "roundness": "圆度",
+      "oval": "椭圆",
+      "ovalAngle": "椭圆角度",
       "size": "大小",
       "spatial": "空间",
       "needsFootage": "调整图层没有深度信息。请改为添加到下方的视频上。",
