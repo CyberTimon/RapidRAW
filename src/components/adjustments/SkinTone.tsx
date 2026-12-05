@@ -86,7 +86,9 @@ export default function SkinTonePanel({ adjustments, setAdjustments, onDragState
    * before that stage, so it is kept out of the undo history and simply measured again.
    */
   const sampleReference = async () => {
-    const path = useEditorStore.getState().selectedImage?.path;
+    const { selectedImage } = useEditorStore.getState();
+    if (!selectedImage?.isReady) return;
+    const path = selectedImage.path;
     try {
       const reference = await sampleSkinReference(useEditorStore.getState().adjustments);
       if (!reference) return;
@@ -123,7 +125,7 @@ export default function SkinTonePanel({ adjustments, setAdjustments, onDragState
 
   // Exposure, white balance, calibration and the rest change the skin before this tool sees it.
   useEffect(() => {
-    if (!hasMask) return;
+    if (!hasMask || !isImageReady) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
       clearTimeout(timer);
@@ -143,7 +145,7 @@ export default function SkinTonePanel({ adjustments, setAdjustments, onDragState
       clearTimeout(timer);
       unsubscribe();
     };
-  }, [hasMask, selectedPath]);
+  }, [hasMask, isImageReady, selectedPath]);
 
   const stopAligning = () => {
     clearTimeout(alignRef.current?.timeout);
