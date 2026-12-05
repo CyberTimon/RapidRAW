@@ -2,6 +2,7 @@ use image::Rgb32FImage;
 use rayon::prelude::*;
 
 use super::{Camera, FILL_SUPPORT_DIVISOR, Finish, PLATEAU_SHARE, SAMPLE_BAND_PX};
+use crate::ai::denoise::{block_means, restore_means};
 use crate::render::color_space::{fit_gamut, working_luma};
 use crate::render::geometry::oriented_rgb32f;
 use crate::render::image_processing::smoothstep;
@@ -22,6 +23,7 @@ const LEVEL_HIGH: f32 = 1.25;
 const PLATEAU_RATIO: f32 = 8.0;
 const BLOWN: u8 = 8;
 const FLOOR: f32 = 0.002;
+const DARK_SPAN: f32 = 8.0;
 const PAD: usize = 2;
 const CHUNK: usize = 64;
 
@@ -31,9 +33,10 @@ pub(super) fn finish(
     height: usize,
     finish: &Finish,
 ) -> Rgb32FImage {
+    let shift = finish.shift();
     let highlights = finish
         .camera
-        .map(|camera| Highlights::new(data, width, height, camera));
+        .map(|camera| Highlights::new(data, width, height, camera, shift));
     let mut image = oriented_rgb32f(width, height, finish.orientation, |x, y| {
         let observed = data[y * width + x];
         highlights
@@ -42,7 +45,12 @@ pub(super) fn finish(
     });
 
     if finish.denoise > 0.0 {
-        reduce_chroma_noise(&mut image, finish.denoise.min(1.0));
+        let (w, h) = (image.width() as usize, image.height() as usize);
+        let before = (shift > 0.0).then(|| block_means(&image, w, h));
+        reduce_chroma_noise(&mut image, finish.denoise.min(1.0), shift);
+        if let Some(before) = before {
+            restore_means(&mut image, w, h, before, |px| darkness(px, shift));
+        }
     }
     image
 }
@@ -99,6 +107,7 @@ struct Highlights<'a> {
     height: usize,
     camera: Camera,
     neutral: [f32; 3],
+    shift: f32,
     clips: [f32; 3],
     thresholds: [f32; 3],
     softs: [f32; 3],
@@ -108,7 +117,7 @@ struct Highlights<'a> {
 }
 
 impl<'a> Highlights<'a> {
-    fn new(data: &'a [[f32; 3]], width: usize, height: usize, camera: Camera) -> Self {
+    fn new(data: &'a [[f32; 3]], width: usize, height: usize, camera: Camera, shift: f32) -> Self {
         let neutral = camera.wb.map(|c| 1.0 / c);
         let levels = clip_levels(
             data,
@@ -123,6 +132,7 @@ impl<'a> Highlights<'a> {
             height,
             camera,
             neutral,
+            shift,
             clips,
             thresholds: clips.map(|c| c * CLIP_THRESHOLD),
             softs: clips.map(|c| c * SOFT_THRESHOLD),
@@ -339,7 +349,9 @@ impl<'a> Highlights<'a> {
             .camera
             .matrix
             .map(|row| row[0] * camera[0] + row[1] * camera[1] + row[2] * camera[2]);
-        fit_gamut(rgb, &self.camera.compression).map(|v| v.min(self.camera.clamp_limit))
+        let s = lift(rgb, self.shift);
+        fit_gamut(rgb.map(|v| v + s), &self.camera.compression)
+            .map(|v| (v - s).min(self.camera.clamp_limit))
     }
 }
 
@@ -491,14 +503,37 @@ fn push_pull(base: Vec<Cell>, width: usize, height: usize, full_weight: f32) -> 
     filled
 }
 
+pub(super) fn darkness(rgb: &[f32], shift: f32) -> f32 {
+    let t = rgb[0].max(rgb[1]).max(rgb[2]).max(0.0) / shift.max(1e-20);
+    let x = (1.0 - t * t / DARK_SPAN).max(0.0);
+    let x2 = x * x;
+    x2 * x2 * x2 * x2
+}
+
+fn lift(rgb: [f32; 3], shift: f32) -> f32 {
+    shift * darkness(&rgb, shift)
+}
+
+fn stab(x: f32) -> f32 {
+    if x >= 0.0 {
+        (x + FLOOR).sqrt()
+    } else {
+        2.0 * FLOOR.sqrt() - (FLOOR - x).sqrt()
+    }
+}
+
+fn unstab(v: f32) -> f32 {
+    let r = FLOOR.sqrt();
+    if v >= r {
+        v * v - FLOOR
+    } else {
+        FLOOR - (2.0 * r - v) * (2.0 * r - v)
+    }
+}
+
 fn stabilize(rgb: [f32; 3], luma: [f32; 3]) -> (f32, f32, f32) {
-    let l = luma[0] * rgb[0] + luma[1] * rgb[1] + luma[2] * rgb[2];
-    let s = (l.max(0.0) + FLOOR).sqrt();
-    (
-        s,
-        (rgb[0].max(0.0) + FLOOR).sqrt() - s,
-        (rgb[2].max(0.0) + FLOOR).sqrt() - s,
-    )
+    let s = stab(luma[0] * rgb[0] + luma[1] * rgb[1] + luma[2] * rgb[2]);
+    (s, stab(rgb[0]) - s, stab(rgb[2]) - s)
 }
 
 struct ChromaPlanes {
@@ -893,7 +928,7 @@ fn upsample_taps(v: usize, n: usize) -> [(usize, f32); 2] {
     }
 }
 
-fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32) {
+fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32, shift: f32) {
     let w = buffer.width() as usize;
     let h = buffer.height() as usize;
     let luma = working_luma();
@@ -940,11 +975,11 @@ fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32) {
                 let mut cb = [0.0f32; CHUNK];
                 for k in 0..n {
                     let lk = luma[0] * rgb[0][k] + luma[1] * rgb[1][k] + luma[2] * rgb[2][k];
-                    let s = (lk.max(0.0) + FLOOR).sqrt();
+                    let s = stab(lk);
                     l[k] = lk;
                     qc[k] = s;
-                    cr[k] = (rgb[0][k].max(0.0) + FLOOR).sqrt() - s;
-                    cb[k] = (rgb[2][k].max(0.0) + FLOOR).sqrt() - s;
+                    cr[k] = stab(rgb[0][k]) - s;
+                    cb[k] = stab(rgb[2][k]) - s;
                 }
 
                 let up = upsample_chunk(low_rows, &qc[..n], x0, hw, eps);
@@ -959,15 +994,18 @@ fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32) {
                         / (1.0 + edge * edge);
                     let nr = (up.r[k] + er * keep).max(up.r_min[k]).min(up.r_max[k]);
                     let nb = (up.b[k] + eb * keep).max(up.b_min[k]).min(up.b_max[k]);
-                    let vr = (qc[k] + nr).max(0.0);
-                    let vb = (qc[k] + nb).max(0.0);
                     let lk = l[k];
-                    let dr = vr * vr - FLOOR - lk;
-                    let db = vb * vb - FLOOR - lk;
+                    let dr = unstab(qc[k] + nr) - lk;
+                    let db = unstab(qc[k] + nb) - lk;
                     let dg = -(luma[0] * dr + luma[2] * db) / luma[1];
+                    let low = lift([rgb[0][k], rgb[1][k], rgb[2][k]], shift);
                     let m = dr.min(dg).min(db);
-                    let s = if lk + m < 0.0 { -lk / m } else { 1.0 };
-                    let apply = |v: f32, orig: f32| if lk > 0.0 { v.max(0.0) } else { orig };
+                    let s = if lk + low + m < 0.0 {
+                        -(lk + low) / m
+                    } else {
+                        1.0
+                    };
+                    let apply = |v: f32, orig: f32| if lk + low > 0.0 { v.max(-low) } else { orig };
                     rgb[0][k] = apply(lk + dr * s, rgb[0][k]);
                     rgb[1][k] = apply(lk + dg * s, rgb[1][k]);
                     rgb[2][k] = apply(lk + db * s, rgb[2][k]);

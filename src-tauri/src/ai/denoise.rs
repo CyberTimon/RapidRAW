@@ -338,52 +338,103 @@ fn remove_tile_grid(image: &mut Rgb32FImage) {
     }
 }
 
-fn restore_low_frequencies(denoised: &mut Rgb32FImage, source: &Rgb32FImage) {
-    const FACTOR: usize = 16;
-    let (w, h) = (source.width() as usize, source.height() as usize);
-    let (sw, sh) = (w.div_ceil(FACTOR), h.div_ceil(FACTOR));
-    if sw < 2 || sh < 2 {
-        return;
-    }
+pub(crate) const LOW_BLOCK: usize = 16;
 
-    let src = source.as_raw();
-    let dn = denoised.as_raw();
-    let planes: Vec<Vec<f32>> = (0..3)
+fn restore_low_frequencies(denoised: &mut Rgb32FImage, source: &Rgb32FImage) {
+    let (w, h) = (source.width() as usize, source.height() as usize);
+    restore_means(denoised, w, h, block_means(source, w, h), |_| 1.0);
+}
+
+pub(crate) fn block_means(image: &[f32], w: usize, h: usize) -> Vec<Vec<f32>> {
+    let (sw, sh) = (w.div_ceil(LOW_BLOCK), h.div_ceil(LOW_BLOCK));
+    (0..3)
         .map(|c| {
             let mut plane = vec![0.0f32; sw * sh];
             plane
                 .par_chunks_exact_mut(sw)
                 .enumerate()
                 .for_each(|(sy, row)| {
-                    let y_range = sy * FACTOR..((sy + 1) * FACTOR).min(h);
+                    let y_range = sy * LOW_BLOCK..((sy + 1) * LOW_BLOCK).min(h);
                     for (sx, out) in row.iter_mut().enumerate() {
-                        let x_range = sx * FACTOR..((sx + 1) * FACTOR).min(w);
+                        let x_range = sx * LOW_BLOCK..((sx + 1) * LOW_BLOCK).min(w);
                         let mut acc = 0.0f32;
                         for y in y_range.clone() {
                             for x in x_range.clone() {
-                                let i = (y * w + x) * 3 + c;
-                                acc += src[i] - dn[i];
+                                acc += image[(y * w + x) * 3 + c];
                             }
                         }
                         *out = acc / (y_range.len() * x_range.len()) as f32;
                     }
                 });
-            for _ in 0..3 {
-                box_filter(&mut plane, sw, sh, 1, 1, 1);
-            }
             plane
         })
-        .collect();
+        .collect()
+}
 
-    denoised
+pub(crate) fn restore_means(
+    image: &mut [f32],
+    w: usize,
+    h: usize,
+    before: Vec<Vec<f32>>,
+    weight: impl Fn(&[f32]) -> f32 + Sync,
+) {
+    let after = block_means(image, w, h);
+    let drift = before
+        .into_iter()
+        .zip(after)
+        .map(|(mut b, a)| {
+            b.iter_mut().zip(a).for_each(|(b, a)| *b -= a);
+            b
+        })
+        .collect();
+    add_low_frequencies(image, w, h, drift, weight);
+}
+
+pub(crate) fn add_low_frequencies(
+    image: &mut [f32],
+    w: usize,
+    h: usize,
+    mut planes: Vec<Vec<f32>>,
+    weight: impl Fn(&[f32]) -> f32 + Sync,
+) {
+    let (sw, sh) = (w.div_ceil(LOW_BLOCK), h.div_ceil(LOW_BLOCK));
+    if sw < 2 || sh < 2 {
+        return;
+    }
+    for plane in &mut planes {
+        for _ in 0..3 {
+            box_filter(plane, sw, sh, 1, 1, 1);
+        }
+    }
+    let taps = |n: usize, cells: usize| {
+        (0..n)
+            .map(|i| {
+                let f = ((i as f32 + 0.5) / n as f32 * cells as f32 - 0.5)
+                    .clamp(0.0, (cells - 1) as f32);
+                let lo = f as usize;
+                (lo, (lo + 1).min(cells - 1), f - lo as f32)
+            })
+            .collect::<Vec<_>>()
+    };
+    let (columns, rows) = (taps(w, sw), taps(h, sh));
+    image
         .par_chunks_exact_mut(w * 3)
-        .enumerate()
-        .for_each(|(y, row)| {
-            let v = (y as f32 + 0.5) / h as f32;
-            for x in 0..w {
-                let tap = BilinearTap::new((x as f32 + 0.5) / w as f32, v, sw, sh);
-                for (c, plane) in planes.iter().enumerate() {
-                    row[x * 3 + c] += tap.sample(plane);
+        .zip(rows)
+        .for_each(|(row, (y0, y1, wy))| {
+            let lines: Vec<Vec<f32>> = planes
+                .iter()
+                .map(|p| {
+                    let (a, b) = (&p[y0 * sw..(y0 + 1) * sw], &p[y1 * sw..(y1 + 1) * sw]);
+                    a.iter().zip(b).map(|(a, b)| a + (b - a) * wy).collect()
+                })
+                .collect();
+            for (px, &(x0, x1, wx)) in row.as_chunks_mut::<3>().0.iter_mut().zip(&columns) {
+                let k = weight(px);
+                if k <= 0.0 {
+                    continue;
+                }
+                for (v, line) in px.iter_mut().zip(&lines) {
+                    *v += (line[x0] + (line[x1] - line[x0]) * wx) * k;
                 }
             }
         });
@@ -409,7 +460,7 @@ fn run_denoiser(
     output
         .par_iter_mut()
         .zip(source.as_raw().par_iter())
-        .for_each(|(dn, &src)| *dn += src - src.clamp(0.0, 1.0));
+        .for_each(|(dn, &src)| *dn += (src - 1.0).max(0.0));
 
     restore_low_frequencies(&mut output, &source);
     Ok(output)

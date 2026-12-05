@@ -6,6 +6,7 @@ struct Params {
     pattern: vec4<i32>,
     black: vec4<f32>,
     wb: vec4<f32>,
+    lift: vec4<f32>,
     colors: array<vec4<u32>, 9>,
     hex: array<vec4<i32>, 36>,
 }
@@ -52,7 +53,7 @@ fn in_inner(id: vec3<u32>) -> bool {
 
 fn emit(id: vec3<u32>, c: vec3<f32>) {
     let o = P.strides.w + id.y * (P.strides.z * 3u) + id.x * 3u;
-    let value = max(c, vec3<f32>(0.0));
+    let value = max(c, vec3<f32>(0.0)) - P.lift.xyz;
     dst[o] = value.x;
     dst[o + 1u] = value.y;
     dst[o + 2u] = value.z;
@@ -93,7 +94,7 @@ fn unpack(@builtin(global_invocation_id) id: vec3<u32>) {
         value = f32((raw[e >> 1u] >> ((e & 1u) * 16u)) & 0xffffu);
     }
     let black = P.black[u32((ay & 1) * 2 + (ax & 1))];
-    cfa[at(x, y)] = max(value - black, 0.0) * P.wb.w * P.wb[color(x, y)];
+    cfa[at(x, y)] = max((value - black) * P.wb.w + P.lift.w, 0.0) * P.wb[color(x, y)];
 }
 
 const EPS: f32 = 1e-5;
