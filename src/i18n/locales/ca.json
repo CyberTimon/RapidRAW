@@ -1127,6 +1127,8 @@
       "failed": "No s'ha pogut canviar la versió d'edició: {{error}}",
       "new": "Nova versió (des de zero)",
       "original": "Original",
+      "renameFailed": "No s'ha pogut canviar el nom de la versió: {{error}}",
+      "renameHint": "Fes doble clic per canviar el nom",
       "tooltip": "Versió d'edició {{number}} de {{total}}",
       "version": "Versió {{number}}"
     },

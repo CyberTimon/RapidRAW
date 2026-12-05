@@ -16,13 +16,27 @@ export type EditVersionAction =
 interface EditVersionsView {
   active: number;
   versions: unknown[];
+  names: string[];
 }
 
 const toState = (path: string, view: EditVersionsView): EditVersionsState => ({
   path,
   active: view.active,
   versions: view.versions.map(adjustmentsFromMetadata),
+  names: view.names,
 });
+
+export const MAX_VERSION_NAME_LENGTH = 64;
+
+export const defaultVersionName = (index: number) => i18n.t('editor.versions.version', { number: index + 1 });
+
+/** The name the user gave version `index`, or its numbered default. */
+export const versionName = (editVersions: EditVersionsState | null, index: number) =>
+  editVersions?.names[index] || defaultVersionName(index);
+
+/** The version's number, a vertical divider and its name, for menus that only take text. */
+export const numberedVersionName = (editVersions: EditVersionsState | null, index: number) =>
+  `${index + 1} | ${versionName(editVersions, index)}`;
 
 export const loadEditVersions = async (path: string) => {
   try {
@@ -106,11 +120,35 @@ const runAction = async (action: EditVersionAction) => {
   }
 };
 
+const runRename = async (index: number, name: string) => {
+  const image = photoEditorImage();
+  if (!image) return;
+  const { path } = image;
+  try {
+    const view = await invoke<EditVersionsView>(Invokes.RenameEditVersion, { path, index, name });
+    const editor = useEditorStore.getState();
+    if (editor.selectedImage?.path !== path) return;
+    // Only the names change: the edit and its history stay as they are.
+    editor.setEditor((state) => ({
+      editVersions:
+        state.editVersions?.path === path ? { ...state.editVersions, names: view.names } : toState(path, view),
+    }));
+  } catch (err) {
+    toast.error(i18n.t('editor.versions.renameFailed', { error: String(err) }));
+  }
+};
+
 let queue: Promise<void> = Promise.resolve();
 
 /** Runs one action at a time, so each one sends the edit the previous one left. */
 export const changeEditVersion = (action: EditVersionAction) => {
   queue = queue.then(() => runAction(action));
+  return queue;
+};
+
+/** A blank name brings back the numbered default. */
+export const renameEditVersion = (index: number, name: string) => {
+  queue = queue.then(() => runRename(index, name));
   return queue;
 };
 

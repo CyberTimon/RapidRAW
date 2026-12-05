@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import type { ShortcutAction } from '../utils/keyboardUtils';
 
 export const GLOBAL_KEYS = [
@@ -50,6 +51,9 @@ export type PanelRegion = 'leftTop' | 'leftBottom' | 'rightTop' | 'rightBottom';
 
 export interface Option {
   color?: string;
+  /** Drawn in place of the usual row; it gets `hideContextMenu` along with `customProps`. */
+  customComponent?: ComponentType<never>;
+  customProps?: Record<string, unknown>;
   disabled?: boolean;
   icon?: any;
   isDestructive?: boolean;

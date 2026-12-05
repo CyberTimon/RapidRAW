@@ -1,4 +1,4 @@
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { Circle, CircleDot, Columns2, CopyPlus, Eye, Image as ImageIcon, ImagePlus, Plus, Trash2 } from 'lucide-react';
@@ -7,7 +7,110 @@ import { useEditorStore } from '../../store/useEditorStore';
 import { useUIStore } from '../../store/useUIStore';
 import { isPhotoFile, useVideoKind } from '../../store/videoIntegration';
 import { OPTION_SEPARATOR, Option } from '../../types/ui';
-import { changeEditVersion, compareWith, loadEditVersions, pickCompareImage } from '../../utils/editVersions';
+import {
+  changeEditVersion,
+  compareWith,
+  defaultVersionName,
+  loadEditVersions,
+  MAX_VERSION_NAME_LENGTH,
+  numberedVersionName,
+  pickCompareImage,
+  renameEditVersion,
+  versionName,
+} from '../../utils/editVersions';
+
+/** Long enough to tell a double click from a click, short enough not to feel slow. */
+const DOUBLE_CLICK_MS = 300;
+
+/** The version's number and a vertical divider, so a renamed version still says which one it is. */
+function VersionNumber({ index }: { index: number }) {
+  return (
+    <>
+      <span className="shrink-0 min-w-[1ch] text-right tabular-nums font-semibold">{index + 1}</span>
+      <span aria-hidden className="shrink-0 self-stretch w-px bg-text-secondary/40" />
+    </>
+  );
+}
+
+interface VersionRowProps {
+  hideContextMenu(): void;
+  index: number;
+}
+
+/** One version in the menu: a click selects it and closes the menu, a double click renames it in place. */
+function VersionRow({ hideContextMenu, index }: VersionRowProps) {
+  const { t } = useTranslation();
+  const editVersions = useEditorStore((s) => (s.editVersions?.path === s.selectedImage?.path ? s.editVersions : null));
+  const [isEditing, setIsEditing] = useState(false);
+  const clickTimer = useRef<number | undefined>(undefined);
+  const isClosed = useRef(false);
+
+  useEffect(() => () => window.clearTimeout(clickTimer.current), []);
+
+  const isActive = (editVersions?.active ?? 0) === index;
+  const Icon = isActive ? CircleDot : Circle;
+  const name = versionName(editVersions, index);
+
+  const finish = (value: string | null) => {
+    if (isClosed.current) return;
+    isClosed.current = true;
+    setIsEditing(false);
+    if (value === null) return;
+    const trimmed = value.trim();
+    const current = editVersions?.names[index] ?? '';
+    // Keeping the numbered default as it is must not freeze it into a name.
+    const next = !current && trimmed === defaultVersionName(index) ? '' : trimmed;
+    if (next !== current) renameEditVersion(index, next);
+  };
+
+  if (isEditing) {
+    return (
+      <div className="px-3 py-1.5 flex items-center gap-3 text-sm text-text-primary">
+        <Icon size={16} className="shrink-0" />
+        <VersionNumber index={index} />
+        <input
+          autoFocus
+          className="flex-1 min-w-0 bg-bg-primary text-sm rounded-sm px-1.5 py-0.5 outline-hidden border border-accent"
+          defaultValue={name}
+          maxLength={MAX_VERSION_NAME_LENGTH}
+          placeholder={defaultVersionName(index)}
+          onBlur={(e) => finish(e.currentTarget.value)}
+          onFocus={(e) => e.currentTarget.select()}
+          onKeyDown={(e) => {
+            // Keeps Escape for the field, so the menu stays open.
+            e.stopPropagation();
+            if (e.key === 'Enter') finish(e.currentTarget.value);
+            else if (e.key === 'Escape') finish(null);
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <button
+      className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 text-text-primary hover:bg-menu-hover transition-colors duration-150"
+      data-tooltip={t('editor.versions.renameHint')}
+      role="menuitem"
+      onClick={() => {
+        window.clearTimeout(clickTimer.current);
+        clickTimer.current = window.setTimeout(() => {
+          hideContextMenu();
+          if (!isActive) changeEditVersion({ kind: 'select', index });
+        }, DOUBLE_CLICK_MS);
+      }}
+      onDoubleClick={() => {
+        window.clearTimeout(clickTimer.current);
+        isClosed.current = false;
+        setIsEditing(true);
+      }}
+    >
+      <Icon size={16} className="shrink-0" />
+      <VersionNumber index={index} />
+      <span className="truncate">{name}</span>
+    </button>
+  );
+}
 
 /** Shows which edit version of the open photo is selected; its menu creates, switches, compares and deletes them. */
 function EditVersionsButton() {
@@ -30,7 +133,6 @@ function EditVersionsButton() {
 
   const active = editVersions?.active ?? 0;
   const count = editVersions?.versions.length ?? 1;
-  const versionName = (index: number) => t('editor.versions.version', { number: index + 1 });
 
   const confirmDelete = () =>
     useUIStore.getState().setUI({
@@ -50,11 +152,9 @@ function EditVersionsButton() {
     const others = Array.from({ length: count }, (_, index) => index).filter((index) => index !== active);
     const options: Option[] = [
       ...Array.from({ length: count }, (_, index) => ({
-        label: versionName(index),
         icon: index === active ? CircleDot : Circle,
-        onClick: () => {
-          if (index !== active) changeEditVersion({ kind: 'select', index });
-        },
+        customComponent: VersionRow,
+        customProps: { index },
       })),
       { type: OPTION_SEPARATOR },
       { label: t('editor.versions.new'), icon: Plus, onClick: () => changeEditVersion({ kind: 'create' }) },
@@ -70,7 +170,7 @@ function EditVersionsButton() {
         submenu: [
           { label: t('editor.versions.original'), icon: Eye, onClick: () => compareWith({ kind: 'original' }) },
           ...others.map((index) => ({
-            label: versionName(index),
+            label: numberedVersionName(editVersions, index),
             icon: Circle,
             onClick: () => compareWith({ kind: 'version', index }),
           })),

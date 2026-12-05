@@ -1079,6 +1079,8 @@
       "failed": "无法切换编辑版本：{{error}}",
       "new": "新版本（从头开始）",
       "original": "原图",
+      "renameFailed": "无法重命名版本：{{error}}",
+      "renameHint": "双击重命名",
       "tooltip": "编辑版本 {{number}} / {{total}}",
       "version": "版本 {{number}}"
     },

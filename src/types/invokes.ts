@@ -83,6 +83,7 @@ export enum Invokes {
   ReadCompareImage = 'read_compare_image',
   ReadExifForPaths = 'read_exif_for_paths',
   RemoveTagForPaths = 'remove_tag_for_paths',
+  RenameEditVersion = 'rename_edit_version',
   RenameFiles = 'rename_files',
   RenameFolder = 'rename_folder',
   PauseAiJobs = 'pause_ai_jobs',

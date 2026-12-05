@@ -1127,6 +1127,8 @@
       "failed": "Impossibile cambiare la versione di modifica: {{error}}",
       "new": "Nuova versione (da zero)",
       "original": "Originale",
+      "renameFailed": "Impossibile rinominare la versione: {{error}}",
+      "renameHint": "Doppio clic per rinominare",
       "tooltip": "Versione di modifica {{number}} di {{total}}",
       "version": "Versione {{number}}"
     },

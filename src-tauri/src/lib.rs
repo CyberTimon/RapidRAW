@@ -788,6 +788,7 @@ pub fn run() {
             library::sidecars::create_virtual_copy,
             library::edit_versions::get_edit_versions,
             library::edit_versions::change_edit_version,
+            library::edit_versions::rename_edit_version,
             library::edit_versions::read_compare_image,
             library::albums::get_albums,
             library::albums::save_albums,

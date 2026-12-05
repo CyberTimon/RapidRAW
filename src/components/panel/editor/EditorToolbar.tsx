@@ -35,7 +35,13 @@ import { useShortcut, useShortcuts } from '../../../hooks/useShortcuts';
 import { findGroupVariants, getVariantLabel } from '../../../utils/imageGrouping';
 import { captureMoment } from '../../../utils/exif';
 import { useEditorStore } from '../../../store/useEditorStore';
-import { compareWith, exitCompare, pickCompareImage, type CompareTarget } from '../../../utils/editVersions';
+import {
+  compareWith,
+  exitCompare,
+  numberedVersionName,
+  pickCompareImage,
+  type CompareTarget,
+} from '../../../utils/editVersions';
 
 const COMPARE_MODES = [
   { mode: 'toggle', icon: Eye, label: 'editor.compare.toggle' },
@@ -107,7 +113,7 @@ function CompareButton({ compareMode, isComparing, onKeyDown, onSelectMode, onTo
       key: `version-${index}`,
       target: { kind: 'version', index } as CompareTarget,
       icon: Layers,
-      label: t('editor.versions.version', { number: index + 1 }),
+      label: numberedVersionName(editVersions, index),
       isSelected: !isComparingReference && compareVersion === index,
     })),
     ...(compareReference

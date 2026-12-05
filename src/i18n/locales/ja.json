@@ -1079,6 +1079,8 @@
       "failed": "編集バージョンを変更できませんでした: {{error}}",
       "new": "新しいバージョン（最初から）",
       "original": "オリジナル",
+      "renameFailed": "バージョンの名前を変更できませんでした: {{error}}",
+      "renameHint": "ダブルクリックで名前を変更",
       "tooltip": "編集バージョン {{number}} / {{total}}",
       "version": "バージョン {{number}}"
     },

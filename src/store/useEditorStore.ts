@@ -59,6 +59,8 @@ export interface EditVersionsState {
   path: string;
   active: number;
   versions: Adjustments[];
+  /** The name the user gave each version; empty for the numbered default. */
+  names: string[];
 }
 
 interface EditorState {

@@ -1175,6 +1175,8 @@
       "failed": "Verzi úprav nelze změnit: {{error}}",
       "new": "Nová verze (od začátku)",
       "original": "Originál",
+      "renameFailed": "Verzi se nepodařilo přejmenovat: {{error}}",
+      "renameHint": "Dvojklikem přejmenujete",
       "tooltip": "Verze úprav {{number}} z {{total}}",
       "version": "Verze {{number}}"
     },

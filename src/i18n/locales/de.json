@@ -1079,6 +1079,8 @@
       "failed": "Bearbeitungsversion konnte nicht gewechselt werden: {{error}}",
       "new": "Neue Version (von Grund auf)",
       "original": "Original",
+      "renameFailed": "Die Version konnte nicht umbenannt werden: {{error}}",
+      "renameHint": "Zum Umbenennen doppelklicken",
       "tooltip": "Bearbeitungsversion {{number}} von {{total}}",
       "version": "Version {{number}}"
     },

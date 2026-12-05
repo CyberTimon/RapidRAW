@@ -1173,6 +1173,8 @@
       "failed": "No se pudo cambiar la versión de edición: {{error}}",
       "new": "Nueva versión (desde cero)",
       "original": "Original",
+      "renameFailed": "No se pudo renombrar la versión: {{error}}",
+      "renameHint": "Doble clic para renombrar",
       "tooltip": "Versión de edición {{number}} de {{total}}",
       "version": "Versión {{number}}"
     },

@@ -1079,6 +1079,8 @@
       "failed": "Kon de bewerkingsversie niet wijzigen: {{error}}",
       "new": "Nieuwe versie (vanaf nul)",
       "original": "Origineel",
+      "renameFailed": "Kan de versie niet hernoemen: {{error}}",
+      "renameHint": "Dubbelklik om te hernoemen",
       "tooltip": "Bewerkingsversie {{number}} van {{total}}",
       "version": "Versie {{number}}"
     },

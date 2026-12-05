@@ -1078,6 +1078,8 @@
       "failed": "Kunde inte byta redigeringsversion: {{error}}",
       "new": "Ny version (från början)",
       "original": "Original",
+      "renameFailed": "Det gick inte att byta namn på versionen: {{error}}",
+      "renameHint": "Dubbelklicka för att byta namn",
       "tooltip": "Redigeringsversion {{number}} av {{total}}",
       "version": "Version {{number}}"
     },

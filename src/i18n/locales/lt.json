@@ -1174,6 +1174,8 @@
       "failed": "Nepavyko pakeisti redagavimo versijos: {{error}}",
       "new": "Nauja versija (nuo nulio)",
       "original": "Originalas",
+      "renameFailed": "Nepavyko pervadinti versijos: {{error}}",
+      "renameHint": "Dukart spustelėkite, kad pervadintumėte",
       "tooltip": "Redagavimo versija {{number}} iš {{total}}",
       "version": "Versija {{number}}"
     },

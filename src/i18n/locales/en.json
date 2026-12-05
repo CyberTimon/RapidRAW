@@ -1125,6 +1125,8 @@
       "failed": "Could not change the edit version: {{error}}",
       "new": "New version (from scratch)",
       "original": "Original",
+      "renameFailed": "Could not rename the version: {{error}}",
+      "renameHint": "Double-click to rename",
       "tooltip": "Edit version {{number}} of {{total}}",
       "version": "Version {{number}}"
     },

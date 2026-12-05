@@ -76,6 +76,9 @@ pub struct ImageMetadata {
 pub struct EditVersions {
     pub active: usize,
     pub slots: Vec<Value>,
+    /// Names the user gave the versions, by slot; empty means the numbered default.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
 }
 
 impl Default for ImageMetadata {
