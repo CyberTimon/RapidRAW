@@ -14,6 +14,7 @@ pub struct RemoteImage {
 pub struct AssetDetails {
     pub modified: Option<String>,
     pub checksum: Option<String>,
+    pub original_path: Option<String>,
 }
 
 static ENTRIES: Lazy<RwLock<HashMap<PathBuf, RemoteImage>>> =

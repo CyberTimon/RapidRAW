@@ -182,6 +182,7 @@ pub async fn listing(
             AssetDetails {
                 modified: source.file_modified_at.clone(),
                 checksum: source.checksum.clone(),
+                original_path: source.original_path.clone(),
             },
         );
         resolved.push(Resolved {
