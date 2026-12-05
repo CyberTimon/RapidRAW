@@ -798,6 +798,7 @@ const DA_BLUR = vec4<f32>(0.39905028, 0.24203623, 0.05400558, 0.00443305);
 const DA_ROW: u32 = 33u;
 const DA_HALF: f32 = 0.70710678;
 const DA_RUN: u32 = 8u;
+const DA_TAU: f32 = 0.19634954;
 
 var<workgroup> fre: array<f32, 1056>;
 var<workgroup> fim: array<f32, 1056>;
@@ -958,6 +959,14 @@ fn da_psd(u: u32, v: u32) -> f32 {
     return mix(mix(c[0], c[1], w.y), mix(c[2], c[3], w.y), w.x);
 }
 
+fn da_window(t: f32) -> f32 {
+    return 0.5 - 0.5 * cos(DA_TAU * (t + 15.5));
+}
+
+fn da_window4(t: vec4<f32>) -> vec4<f32> {
+    return 0.5 - 0.5 * cos(DA_TAU * (t + 15.5));
+}
+
 fn da_slot(f: u32) -> u32 {
     return 8u * (f & 3u) + (f >> 2u);
 }
@@ -1076,7 +1085,8 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
     var est = vec4<f32>(o.a.x, o.b.x, o.c.x, o.d.x) / 1024.0 - (1.0 - k) * ym + pl * k;
     if (wsum < DA_SMALL) { est = (g + pl) * k; }
     workgroupBarrier();
-    return Spread(est * k, k * k);
+    let win = da_window(oy) * da_window4(ox);
+    return Spread(est * k * win, k * k * win);
 }
 
 @compute @workgroup_size(256, 1, 1)
