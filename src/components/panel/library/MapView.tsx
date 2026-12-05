@@ -55,6 +55,8 @@ import {
   CheckCircle2,
   GripVertical,
   Undo2,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -1852,6 +1854,8 @@ function UnlocatedDockRow(props: any) {
 
 interface MapControlsProps {
   onFitBounds: () => void;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
   tileStyle: MapStyle;
   onTileStyleChange: (style: MapStyle) => void;
   showThumbnailCards: boolean;
@@ -1865,6 +1869,8 @@ interface MapControlsProps {
 
 const MapControls: React.FC<MapControlsProps> = ({
   onFitBounds,
+  onZoomIn,
+  onZoomOut,
   tileStyle,
   onTileStyleChange,
   showThumbnailCards,
@@ -1922,6 +1928,22 @@ const MapControls: React.FC<MapControlsProps> = ({
         title={t('library.map.fitBounds', { defaultValue: 'Fit all photos in view' })}
       >
         <Maximize2 className="w-4 h-4" />
+      </button>
+
+      <button
+        onClick={onZoomIn}
+        className="w-9 h-9 rounded-lg bg-surface/90 hover:bg-surface border border-border-color/30 text-text-secondary hover:text-text-primary flex items-center justify-center shadow-lg backdrop-blur-sm transition active:scale-95"
+        title={t('library.map.zoomIn', { defaultValue: 'Zoom in' })}
+      >
+        <Plus className="w-4 h-4" />
+      </button>
+
+      <button
+        onClick={onZoomOut}
+        className="w-9 h-9 rounded-lg bg-surface/90 hover:bg-surface border border-border-color/30 text-text-secondary hover:text-text-primary flex items-center justify-center shadow-lg backdrop-blur-sm transition active:scale-95"
+        title={t('library.map.zoomOut', { defaultValue: 'Zoom out' })}
+      >
+        <Minus className="w-4 h-4" />
       </button>
 
       <button
@@ -3162,6 +3184,14 @@ export default function MapView(props: MapViewProps) {
     }
   }, [geotaggedPhotos]);
 
+  const handleZoomIn = useCallback(() => {
+    mapRef.current?.zoomIn();
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    mapRef.current?.zoomOut();
+  }, []);
+
   const initialSelectedPhoto = useMemo(() => {
     if (!effectiveSelectedPath) return null;
     return geotaggedPhotos.find((p) => p.path === effectiveSelectedPath) || null;
@@ -3322,6 +3352,7 @@ export default function MapView(props: MapViewProps) {
           zoom={initialZoom}
           className="w-full h-full"
           ref={mapRef}
+          zoomControl={false}
           attributionControl={true}
         >
           <TileLayer
@@ -3356,6 +3387,8 @@ export default function MapView(props: MapViewProps) {
 
         <MapControls
           onFitBounds={handleFitBounds}
+          onZoomIn={handleZoomIn}
+          onZoomOut={handleZoomOut}
           tileStyle={tileStyle}
           onTileStyleChange={handleTileStyleChange}
           showThumbnailCards={showThumbnailCards}

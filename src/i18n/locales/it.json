@@ -1655,6 +1655,8 @@
       "toggleDock": "Pannello foto non geolocalizzate",
       "dropToGeotag": "Rilascia sulla mappa per posizionare",
       "dropToRemoveGps": "Rilascia qui per rimuovere il GPS",
+      "zoomIn": "Ingrandisci",
+      "zoomOut": "Riduci",
       "geotagSelectedHere": "Posiziona {{count}} foto qui",
       "repositionSelectedHere": "Riposiziona {{count}} foto qui",
       "removeGps": "Rimuovi GPS",
