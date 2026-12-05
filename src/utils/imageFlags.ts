@@ -39,6 +39,8 @@ export const matchesSourceView = (
 export interface ScopeMark {
   flag?: ImageFlag;
   color?: string;
+  // The RAW+JPEG group the image belongs to (its `group_id`), so a grouped pair counts once.
+  group?: string;
 }
 
 export type ScopeFlags = Record<string, ScopeMark>;
@@ -46,7 +48,11 @@ export type ScopeFlags = Record<string, ScopeMark>;
 const scopeMarkOf = (image: ImageFile): ScopeMark | null => {
   const color = colorTagOf(image.tags);
   if (!image.flag && !color) return null;
-  return { ...(image.flag ? { flag: image.flag } : {}), ...(color ? { color } : {}) };
+  return {
+    ...(image.flag ? { flag: image.flag } : {}),
+    ...(color ? { color } : {}),
+    ...(image.group_id ? { group: image.group_id } : {}),
+  };
 };
 
 export const getScopeFlags = (files: ImageFile[]): ScopeFlags => {
@@ -63,6 +69,7 @@ export const countFlaggedImages = (
   scopeFlags: ScopeFlags | null,
   imageList: ImageFile[],
   view: SourceView,
+  countGroupsOnce = false,
 ): number | null => {
   if (!scopeFlags) return null;
 
@@ -73,11 +80,14 @@ export const countFlaggedImages = (
     else marks.delete(image.path);
   }
 
-  let count = 0;
-  for (const mark of marks.values()) {
-    if (matchesSourceView(view, mark.flag, mark.color ? [`${COLOR_VIEW_PREFIX}${mark.color}`] : null)) count += 1;
+  // With grouping on, the RAW and JPEG of one shot show as one image, so they count as one.
+  const counted = new Set<string>();
+  for (const [path, mark] of marks) {
+    if (matchesSourceView(view, mark.flag, mark.color ? [`${COLOR_VIEW_PREFIX}${mark.color}`] : null)) {
+      counted.add(countGroupsOnce && mark.group ? `group:${mark.group}` : path);
+    }
   }
-  return count;
+  return counted.size;
 };
 
 export const getImageFlag = (imageList: ImageFile[], path?: string | null): ImageFlag | null =>

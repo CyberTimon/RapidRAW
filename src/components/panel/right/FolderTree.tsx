@@ -373,7 +373,11 @@ function SectionHeader({
 function FlagViewCount({ view }: { view: SourceView }) {
   const imageList = useLibraryStore((state) => state.imageList);
   const scopeFlags = useLibraryStore((state) => state.scopeFlags);
-  const count = useMemo(() => countFlaggedImages(scopeFlags, imageList, view), [scopeFlags, imageList, view]);
+  const isGroupingActive = useSettingsStore((state) => (state.appSettings?.grouping ?? 'off') !== 'off');
+  const count = useMemo(
+    () => countFlaggedImages(scopeFlags, imageList, view, isGroupingActive),
+    [scopeFlags, imageList, view, isGroupingActive],
+  );
 
   return (
     <>
