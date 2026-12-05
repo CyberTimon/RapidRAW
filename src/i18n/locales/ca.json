@@ -1138,6 +1138,8 @@
     },
     "destination": {
       "customFolder": "Carpeta personalitzada",
+      "chooseEachTime": "Tria cada vegada",
+      "selectFolder": "Selecciona una carpeta...",
       "originalFolder": "Carpeta de la imatge original",
       "subfolder": "Subcarpeta",
       "subfolderPlaceholder": "p. ex. final, WebP"

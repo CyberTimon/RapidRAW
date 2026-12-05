@@ -1090,6 +1090,8 @@
     },
     "destination": {
       "customFolder": "カスタムフォルダー",
+      "chooseEachTime": "毎回選択",
+      "selectFolder": "フォルダーを選択...",
       "originalFolder": "元の画像フォルダー",
       "subfolder": "サブフォルダー",
       "subfolderPlaceholder": "例：final, WebP"

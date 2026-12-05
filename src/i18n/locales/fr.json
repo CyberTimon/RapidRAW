@@ -1138,6 +1138,8 @@
     },
     "destination": {
       "customFolder": "Dossier personnalisé",
+      "chooseEachTime": "Choisir à chaque fois",
+      "selectFolder": "Sélectionner un dossier...",
       "originalFolder": "Dossier de l'image d'origine",
       "subfolder": "Sous-dossier",
       "subfolderPlaceholder": "ex. final, WebP"
