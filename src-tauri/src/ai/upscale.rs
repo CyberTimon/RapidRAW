@@ -501,7 +501,7 @@ pub fn apply_ai_upscale<'a>(
     let upscaled = match denoise_input(adjustments).filter(|_| strength.0 > 0.0) {
         None => load(None).map(|entry| entry.to_rgb32f()),
         Some(method) => load(Some(method)).and_then(|denoised| {
-            if strength.0 >= 1.0 && strength.1 <= 0.0 {
+            if strength.0 >= 1.0 && strength.1 <= 0.0 && strength.2 >= 1.0 {
                 return Some(denoised.to_rgb32f());
             }
             let mut out = load(None)?.to_rgb32f();

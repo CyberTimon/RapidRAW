@@ -34,6 +34,7 @@ fn build_single_mask_adjustments(all: &AllAdjustments, mask_index: usize) -> All
         mask_atlas_cols: all.mask_atlas_cols,
     };
     single.mask_adjustments[0] = all.mask_adjustments[mask_index];
+    single.global.skin_tone = Default::default();
     for i in 1..single.mask_adjustments.len() {
         single.mask_adjustments[i] = Default::default();
     }
@@ -76,10 +77,8 @@ pub fn export_masks_for_image(
     .scaled(scale);
     let crop_offset = source.crop_offset();
     let (img_w, img_h) = source.size();
-    let mask_definitions: Vec<MaskDefinition> = js_adjustments
-        .get("masks")
-        .and_then(|m| serde_json::from_value(m.clone()).ok())
-        .unwrap_or_default();
+    let mask_definitions: Vec<MaskDefinition> =
+        crate::masks::generation::image_mask_definitions_from(js_adjustments);
 
     let warped_image = build_warped_image_for_masks(
         base_image,

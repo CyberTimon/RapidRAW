@@ -102,6 +102,116 @@ pub struct AiPatchDefinition {
     pub sub_masks: Vec<SubMask>,
 }
 
+const AI_MASK_TYPES: [&str; 7] = [
+    "ai-subject",
+    "ai-foreground",
+    "ai-sky",
+    "ai-text",
+    "ai-face",
+    "ai-depth",
+    "ai-skin",
+];
+
+/// The id of the mask the Skin Tone tool renders through. It is not one of the image's masks:
+/// it is added after them so the shader can read it, and carries no adjustments of its own.
+pub const SKIN_TONE_MASK_ID: &str = "__skinTone";
+
+/// Whether the Skin Tone tool has a skin mask to work through. The mask is rendered even while
+/// every slider is at zero, so the vectorscope can show the skin before it is corrected.
+pub fn skin_tone_is_active(adjustments: &Value) -> bool {
+    let has_mask = adjustments["skinTone"]["subMasks"]
+        .as_array()
+        .is_some_and(|sub_masks| {
+            sub_masks
+                .iter()
+                .any(|sm| sm["visible"] != false && sm["parameters"]["maskDataBase64"].is_string())
+        });
+    has_mask && crate::render::adjustment_utils::is_tool_active(adjustments, "skinTone")
+}
+
+fn skin_tone_definition(adjustments: &Value) -> Option<MaskDefinition> {
+    if !skin_tone_is_active(adjustments) {
+        return None;
+    }
+    let sub_masks: Vec<SubMask> =
+        serde_json::from_value(adjustments["skinTone"]["subMasks"].clone()).ok()?;
+    Some(MaskDefinition {
+        id: SKIN_TONE_MASK_ID.to_string(),
+        name: SKIN_TONE_MASK_ID.to_string(),
+        visible: true,
+        invert: false,
+        opacity: 100.0,
+        adjustments: Value::Object(Default::default()),
+        sub_masks,
+    })
+}
+
+/// An AI mask is kept in the unrotated image, so it is placed with the image's own rotation
+/// and flips, not the ones it was made under: those go stale when the image is straightened
+/// or the mask is pasted onto an image with another crop.
+pub fn align_ai_sub_masks(sub_masks: &mut [SubMask], adjustments: &Value) {
+    let transform = [
+        (
+            "rotation",
+            adjustments
+                .get("rotation")
+                .cloned()
+                .unwrap_or(Value::from(0.0)),
+        ),
+        (
+            "flipHorizontal",
+            adjustments
+                .get("flipHorizontal")
+                .cloned()
+                .unwrap_or(Value::from(false)),
+        ),
+        (
+            "flipVertical",
+            adjustments
+                .get("flipVertical")
+                .cloned()
+                .unwrap_or(Value::from(false)),
+        ),
+        (
+            "orientationSteps",
+            adjustments
+                .get("orientationSteps")
+                .cloned()
+                .unwrap_or(Value::from(0)),
+        ),
+    ];
+    for sub_mask in sub_masks {
+        if !AI_MASK_TYPES.contains(&sub_mask.mask_type.as_str()) {
+            continue;
+        }
+        if let Some(params) = sub_mask.parameters.as_object_mut() {
+            for (key, value) in &transform {
+                params.insert(key.to_string(), value.clone());
+            }
+        }
+    }
+}
+
+/// The image's masks, ready to render, followed by the Skin Tone tool's mask when it is on.
+pub fn mask_definitions_from(adjustments: &Value) -> Vec<MaskDefinition> {
+    let mut definitions: Vec<MaskDefinition> = adjustments
+        .get("masks")
+        .and_then(|m| serde_json::from_value(m.clone()).ok())
+        .unwrap_or_default();
+    definitions.extend(skin_tone_definition(adjustments));
+    for definition in &mut definitions {
+        align_ai_sub_masks(&mut definition.sub_masks, adjustments);
+    }
+    definitions
+}
+
+/// The image's own masks, without the one the Skin Tone tool adds.
+pub fn image_mask_definitions_from(adjustments: &Value) -> Vec<MaskDefinition> {
+    let mut definitions = mask_definitions_from(adjustments);
+    definitions.retain(|definition| definition.id != SKIN_TONE_MASK_ID);
+    definitions
+}
+
 fn generate_all_bitmap(width: u32, height: u32) -> GrayImage {
     GrayImage::from_pixel(width, height, Luma([255]))
 }
@@ -188,7 +298,7 @@ pub fn generate_sub_mask_bitmap(
         "ai-subject" => {
             generate_ai_subject_bitmap(&sub_mask.parameters, width, height, scale, crop_offset)
         }
-        "ai-foreground" => {
+        "ai-foreground" | "ai-skin" => {
             generate_ai_foreground_bitmap(&sub_mask.parameters, width, height, scale, crop_offset)
         }
         "ai-sky" | "ai-text" | "ai-face" => {
@@ -321,8 +431,18 @@ pub fn generate_mask_overlay(
         mask_def = mask_at_frame(&app_handle, &state, mask_def, orientation, frame);
     }
 
-    let parsed_mask_def: MaskDefinition = serde_json::from_value(mask_def)
+    let mut parsed_mask_def: MaskDefinition = serde_json::from_value(mask_def)
         .map_err(|e| format!("Failed to parse hydrated mask_def: {}", e))?;
+    if let Some(adj) = &js_adjustments {
+        let is_image_mask = adj["masks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|mask| mask["id"].as_str() == Some(parsed_mask_def.id.as_str()));
+        if is_image_mask {
+            align_ai_sub_masks(&mut parsed_mask_def.sub_masks, adj);
+        }
+    }
 
     let scaled_crop_offset = (crop_offset.0 * scale, crop_offset.1 * scale);
 
@@ -574,5 +694,40 @@ pub fn get_cached_or_generate_masks(
         bitmaps,
         owners,
         cache_key: combined_hasher.finish(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn ai_masks_follow_the_image_rotation() {
+        let adjustments = json!({
+            "rotation": 3.5,
+            "flipHorizontal": true,
+            "orientationSteps": 1,
+            "masks": [{
+                "id": "m", "name": "Mask", "visible": true, "invert": false, "adjustments": {},
+                "subMasks": [
+                    { "id": "a", "type": "ai-foreground", "visible": true, "mode": "additive",
+                      "parameters": { "maskDataBase64": "x", "rotation": 0.0, "flipHorizontal": false,
+                                      "flipVertical": false, "orientationSteps": 0 } },
+                    { "id": "b", "type": "radial", "visible": true, "mode": "additive",
+                      "parameters": { "rotation": 10.0 } }
+                ]
+            }]
+        });
+        let definitions = mask_definitions_from(&adjustments);
+        let ai = &definitions[0].sub_masks[0].parameters;
+        assert_eq!(ai["rotation"], json!(3.5));
+        assert_eq!(ai["flipHorizontal"], json!(true));
+        assert_eq!(ai["flipVertical"], json!(false));
+        assert_eq!(ai["orientationSteps"], json!(1));
+        assert_eq!(
+            definitions[0].sub_masks[1].parameters["rotation"],
+            json!(10.0)
+        );
     }
 }

@@ -367,6 +367,7 @@ pub(crate) fn box_mean(src: &[f32], width: usize, height: usize, radius: usize) 
     out
 }
 
+#[allow(dead_code)]
 fn gaussian_blur(src: &[f32], width: usize, height: usize, sigma: f32) -> Vec<f32> {
     let radius = (sigma * 3.0).ceil() as i64;
     let kernel: Vec<f32> = (-radius..=radius)
@@ -400,6 +401,7 @@ fn gaussian_blur(src: &[f32], width: usize, height: usize, sigma: f32) -> Vec<f3
     convolve(&convolve(src, true), false)
 }
 
+#[allow(dead_code)]
 fn guided_smooth(src: &[f32], width: usize, height: usize, radius: usize, eps: f32) -> Vec<f32> {
     let (a, b): (Vec<f32>, Vec<f32>) = {
         let mean = box_mean(src, width, height, radius);
@@ -425,6 +427,7 @@ fn guided_smooth(src: &[f32], width: usize, height: usize, radius: usize, eps: f
         .collect()
 }
 
+#[allow(dead_code)]
 pub fn retouch_patch(
     image: &RgbImage,
     bounds: Bounds,

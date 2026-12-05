@@ -23,8 +23,12 @@ mod adjustments;
 mod ai;
 mod app;
 mod decode;
+mod depth_tiles;
 mod effects;
 mod export;
+mod face_parsing;
+mod face_refine;
+mod face_swap;
 mod integrations;
 mod library;
 mod masks;
@@ -33,6 +37,7 @@ mod metadata;
 mod platform;
 mod render;
 mod retouch;
+mod skin_retouch;
 mod video;
 
 use std::collections::HashMap;
@@ -675,6 +680,7 @@ pub fn run() {
             platform::viewer_window::get_viewer_frame,
             platform::viewer_window::release_viewer_video,
             render::commands::sample_preview_area,
+            render::commands::sample_skin_reference,
             platform::android::resolve_android_content_uri_name,
             render::cache_utils::clear_session_caches,
             render::cache_utils::clear_image_caches,
@@ -690,6 +696,7 @@ pub fn run() {
             ai::commands::generate_ai_sky_mask,
             ai::commands::generate_ai_text_mask,
             ai::commands::generate_ai_face_mask,
+            ai::commands::generate_ai_skin_mask,
             ai::commands::generate_ai_depth_mask,
             ai::commands::check_ai_connector_status,
             ai::commands::test_ai_connector_connection,
@@ -711,6 +718,9 @@ pub fn run() {
             retouch::inpainting::find_clone_source,
             retouch::inpainting::generate_liquify_patch,
             retouch::inpainting::generate_retouch_patch,
+            face_refine::detect_faces_for_refine,
+            face_refine::generate_face_refine_patch,
+            face_swap::detect_swap_faces,
             decode::image_loader::load_image,
             decode::image_loader::is_image_cached,
             decode::image_preload::preload_images,
@@ -734,6 +744,7 @@ pub fn run() {
             library::listing::read_exif_for_paths,
             library::listing::list_images_in_dir,
             library::listing::list_images_recursive,
+            library::listing::get_flagged_paths,
             library::folders::get_folder_tree,
             library::folders::get_folder_children,
             library::folders::get_pinned_folder_trees,
@@ -775,6 +786,10 @@ pub fn run() {
             library::sidecars::set_flag_for_paths,
             library::file_ops::import_files,
             library::sidecars::create_virtual_copy,
+            library::edit_versions::get_edit_versions,
+            library::edit_versions::change_edit_version,
+            library::edit_versions::rename_edit_version,
+            library::edit_versions::read_compare_image,
             library::albums::get_albums,
             library::albums::save_albums,
             library::albums::add_to_album,

@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useEditorStore } from '../store/useEditorStore';
 import { Invokes } from '../types/invokes';
 import { Adjustments } from './adjustments';
+import type { SkinToneReference } from './skinTone';
 
 const CACHED_EFFECT_MAP_PREFIX = '__cached__:';
 const EFFECT_MAP_KEYS = ['lensBlurDepthMap', 'fogDepthMap', 'motionBlurDepthMap', 'relightNormalMap'] as const;
@@ -125,6 +126,8 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
     });
   }
 
+  if (Array.isArray(payload.skinTone?.subMasks)) processSubMasks(payload.skinTone.subMasks);
+
   return {
     payload,
     markSent: () => {
@@ -146,4 +149,12 @@ export const samplePreviewArea = async (
   const probe = await invoke<ArrayBuffer>(Invokes.SamplePreviewArea, { jsAdjustments: payload, x, y, radius, hsl });
   markSent();
   return new Uint8Array(probe);
+};
+
+/** The skin's average colour under the Skin Tone mask, where the Skin Tone tool works. */
+export const sampleSkinReference = async (adjustments: Adjustments): Promise<SkinToneReference | null> => {
+  const { payload, markSent } = prepareAdjustmentsPayload(adjustments);
+  const reference = await invoke<SkinToneReference | null>(Invokes.SampleSkinReference, { jsAdjustments: payload });
+  markSent();
+  return reference;
 };

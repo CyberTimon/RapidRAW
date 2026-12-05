@@ -74,6 +74,12 @@ pub struct LastFolderState {
     pub active_album_id: Option<String>,
     #[serde(default)]
     pub expanded_album_groups: Vec<String>,
+    #[serde(default)]
+    pub active_image_path: Option<String>,
+    #[serde(default)]
+    pub in_editor: bool,
+    #[serde(default)]
+    pub flag_view: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -164,6 +170,7 @@ pub fn all_available_adjustments() -> HashSet<String> {
         "aiDenoiseEnabled",
         "aiDenoiseMethod",
         "aiDenoiseAmount",
+        "aiDenoiseColor",
         "aiDenoiseDetail",
         "aiUpscaleEnabled",
         "aiUpscaleDetail",
@@ -225,6 +232,7 @@ pub fn all_available_adjustments() -> HashSet<String> {
         "relightShine",
         "relightShadows",
         "relightShadowSoftness",
+        "facialRefine",
         "crop",
         "aspectRatio",
         "rotation",
@@ -731,6 +739,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub active_waveform_channel: Option<String>,
     #[serde(default)]
+    pub vectorscope_skin: Option<bool>,
+    #[serde(default)]
     pub use_wgpu_renderer: Option<bool>,
     #[serde(default)]
     pub editor_neutral_grey_bg: Option<bool>,
@@ -971,6 +981,7 @@ impl Default for AppSettings {
             is_waveform_visible: Some(false),
             waveform_height: Some(220),
             active_waveform_channel: Some("luma".to_string()),
+            vectorscope_skin: Some(false),
             #[cfg(any(target_os = "linux", target_os = "android"))]
             use_wgpu_renderer: Some(false),
             #[cfg(not(any(target_os = "linux", target_os = "android")))]

@@ -17,6 +17,7 @@ use crate::render::geometry::{Crop, inverse_transform_mask, inverse_transform_po
 use crate::render::image_processing::{apply_linear_to_srgb, apply_working_display_to_srgb};
 use crate::render::preview::{get_or_compute_stage, patched_cache_key};
 use crate::retouch::touch_up::{LiquifyMode, LiquifyPoint, LiquifyStroke};
+use crate::skin_retouch::SkinRetouchParams;
 
 const CLOUD_API_URL: &str = "https://www.getrapidraw.com/api";
 const CLOUD_MAX_SIDE: u32 = 2048;
@@ -37,7 +38,7 @@ fn adjustments_without_patch(patch_id: &str, current_adjustments: &Value) -> Val
     adjustments
 }
 
-fn prepare_source_image(
+pub(crate) fn prepare_source_image(
     patch_id: &str,
     current_adjustments: &Value,
     state: &tauri::State<'_, AppState>,
@@ -206,7 +207,7 @@ fn calculate_mask_bounds(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn encode_patch_result(
+pub(crate) fn encode_patch_result(
     color_image: &RgbImage,
     mask_image: &image::GrayImage,
     offset_x: u32,
@@ -1148,12 +1149,21 @@ pub async fn generate_retouch_patch(
         .iter()
         .find(|sm| sm.mask_type.eq_ignore_ascii_case("retouch"))
         .ok_or("No brush strokes found for Retouch.")?;
-    let intensity = retouch
-        .parameters
-        .get("intensity")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(50.0) as f32;
-    let brush_radius = retouch
+    let percent = |key: &str, default: f32| {
+        retouch
+            .parameters
+            .get(key)
+            .and_then(|v| v.as_f64())
+            .map_or(default, |v| (v as f32 / 100.0).clamp(0.0, 1.0))
+    };
+    let retouch_params = SkinRetouchParams {
+        smoothing: percent("intensity", 0.4),
+        texture: percent("texture", 0.75),
+        blemish: percent("blemish", 0.5),
+        shine: percent("shine", 0.4),
+        skin_protection: percent("skinProtection", 0.85),
+    };
+    let max_radius = retouch
         .parameters
         .get("lines")
         .and_then(|v| v.as_array())
@@ -1170,28 +1180,38 @@ pub async fn generate_retouch_patch(
         &state,
         transformed_dimensions(img_w, img_h, &current_adjustments),
     )?;
-    let bounds = calculate_mask_bounds(&mask_bitmap)
+    let (min_x, max_x, min_y, max_y) = calculate_mask_bounds(&mask_bitmap)
         .map_err(|_| "No brush strokes found for Retouch.".to_string())?;
-    let (min_x, max_x, min_y, max_y) = bounds;
 
-    let color_image = crate::retouch::touch_up::retouch_patch(
-        &source_image,
-        bounds,
-        brush_radius,
-        intensity / 100.0,
+    let painted_area: f32 = mask_bitmap.as_raw().iter().map(|&v| v as f32 / 255.0).sum();
+    let retouch_scale = painted_area.sqrt().max(max_radius * 6.0);
+    let pad = (max_radius + retouch_scale / 12.0 + 16.0).ceil() as u32;
+    let left = (min_x as u32).saturating_sub(pad);
+    let top = (min_y as u32).saturating_sub(pad);
+    let right = (max_x as u32 + pad).min(img_w - 1);
+    let bottom = (max_y as u32 + pad).min(img_h - 1);
+    let crop_w = right - left + 1;
+    let crop_h = bottom - top + 1;
+
+    let orig_crop = image::imageops::crop_imm(&*source_image, left, top, crop_w, crop_h).to_image();
+    let output_mask = image::imageops::crop_imm(&mask_bitmap, left, top, crop_w, crop_h).to_image();
+
+    let color_pixels = crate::skin_retouch::retouch_skin_scaled(
+        orig_crop.as_raw(),
+        output_mask.as_raw(),
+        crop_w as usize,
+        crop_h as usize,
+        retouch_scale,
+        &retouch_params,
+        None,
     );
-
-    let crop_w = (max_x - min_x + 1) as u32;
-    let crop_h = (max_y - min_y + 1) as u32;
-    let output_mask =
-        image::imageops::crop_imm(&mask_bitmap, min_x as u32, min_y as u32, crop_w, crop_h)
-            .to_image();
+    let color_image = RgbImage::from_raw(crop_w, crop_h, color_pixels).unwrap();
 
     encode_patch_result(
         &color_image,
         &output_mask,
-        min_x as u32,
-        min_y as u32,
+        left,
+        top,
         crop_w,
         crop_h,
         is_raw,

@@ -115,7 +115,26 @@
       "vibrance": "Dynamik",
       "wbPickerTooltip": "Weißabgleich-Pipette",
       "wbPickerWgpuDisabled": "WA-Pipette: WGPU in den Einstellungen deaktivieren.",
-      "whiteBalance": "Weißabgleich"
+      "whiteBalance": "Weißabgleich",
+      "skinTone": {
+        "title": "Hautton",
+        "detect": "Haut erkennen",
+        "detecting": "Haut wird erkannt…",
+        "redetect": "Haut erneut erkennen",
+        "reference": "Hautreferenz",
+        "referenceTooltip": "Durchschnittliche Hautfarbe, gemessen dort, wo das Hautton-Werkzeug wirkt",
+        "scopePending": "Haut wird gemessen…",
+        "alignToLine": "Auf Hauttonlinie ausrichten",
+        "showMask": "Hautmaske anzeigen",
+        "color": "Farbe",
+        "hue": "Farbton",
+        "saturation": "Sättigung",
+        "luminance": "Luminanz",
+        "uniformity": "Angleichung",
+        "needsReference": "Miss die Hautreferenz, um die Haut anzugleichen.",
+        "correction": "Korrektur",
+        "redness": "Rötungen"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "KI-Entrauschen",
+      "aiDenoiseColor": "Farbrauschen",
       "aiDenoiseDetail": "Details",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Details",
@@ -1045,6 +1065,25 @@
       },
       "vc": "VK"
     },
+    "versions": {
+      "compareImage": "Anderes Bild…",
+      "compareImageFailed": "Bild konnte nicht geöffnet werden: {{error}}",
+      "compareImageFilter": "Bilder",
+      "compareWith": "Vergleichen mit",
+      "delete": "Version {{number}} löschen",
+      "deleteConfirm": "Löschen",
+      "deleteMessage": "Version {{number}} wird mit allen Anpassungen gelöscht. Dies kann nicht rückgängig gemacht werden.",
+      "deleteTitle": "Bearbeitungsversion löschen",
+      "duplicate": "Diese Version duplizieren",
+      "exitCompare": "Vergleich beenden",
+      "failed": "Bearbeitungsversion konnte nicht gewechselt werden: {{error}}",
+      "new": "Neue Version (von Grund auf)",
+      "original": "Original",
+      "renameFailed": "Die Version konnte nicht umbenannt werden: {{error}}",
+      "renameHint": "Zum Umbenennen doppelklicken",
+      "tooltip": "Bearbeitungsversion {{number}} von {{total}}",
+      "version": "Version {{number}}"
+    },
     "viewer": {
       "openFailed": "Das zweite Fenster konnte nicht geöffnet werden: {{error}}",
       "windowTitle": "RapidRAW-Betrachter"
@@ -1268,6 +1307,7 @@
         "depthMap": "Tiefe wird analysiert",
         "depthMask": "Tiefenmaske wird erstellt",
         "faceMask": "Gesichtsmaske wird erstellt",
+        "facialRefine": "Facial Refine wird angewendet",
         "foregroundMask": "Vordergrundmaske wird erstellt",
         "normalMap": "Oberflächen werden analysiert",
         "skyMask": "Himmelsmaske wird erstellt",
@@ -1370,12 +1410,20 @@
       "addFolder": "Ordner hinzufügen",
       "collapseSection": "{{section}} minimieren",
       "expandSection": "{{section}} erweitern",
+      "flagViews": {
+        "colorEmpty": "Keine Bilder mit dieser Farbmarkierung in diesem Ordner oder seinen Unterordnern.",
+        "empty": "Keine Bilder mit dieser Markierung in diesem Ordner oder seinen Unterordnern.",
+        "picked": "Ausgewählt",
+        "rejected": "Abgelehnt"
+      },
       "loading": "Ordner werden geladen...",
       "noFoldersFound": "Keine Ordner gefunden.",
       "openFolderInstruction": "Einen Ordner öffnen, um die Struktur zu sehen.",
       "searchPlaceholder": "Ordner durchsuchen...",
       "sections": {
         "albums": "Alben",
+        "colorLabels": "Farbmarkierungen",
+        "flags": "Markierungen",
         "folders": "Ordner",
         "pinned": "Angeheftet",
         "recentProjects": "Letzte Projekte"
@@ -1604,7 +1652,8 @@
       "subject": "Motiv",
       "text": "Text",
       "rectangle": "Rechteck",
-      "pen": "Zeichenstift"
+      "pen": "Zeichenstift",
+      "skin": "Haut"
     }
   },
   "menus": {
@@ -1669,6 +1718,7 @@
         "colorMixer": "Farbmischer",
         "cropAspectRatio": "Zuschnitt & Seitenverhältnis",
         "curves": "Kurven",
+        "facialRefine": "Facial Refine",
         "fog": "Nebel",
         "grain": "Körnung",
         "guidedPerspective": "Geführte Perspektive",
@@ -1687,7 +1737,8 @@
         "sharpness": "Schärfe",
         "transformRotation": "Transformieren & Drehen",
         "vignette": "Vignettierung",
-        "whiteBalance": "Weißabgleich"
+        "whiteBalance": "Weißabgleich",
+        "skinTone": "Hautton"
       },
       "includedAdjustments": "Einbezogene Anpassungen",
       "modeMerge": "Zusammenführen",
@@ -2716,7 +2767,16 @@
         "parade": "Parade",
         "rgb": "RGB-Überlagerung",
         "showClipping": "Clipping-Warnungen anzeigen",
-        "vectorscope": "Vektorskop"
+        "vectorscope": "Vektorskop",
+        "skinTone": "Hauttöne"
+      },
+      "skin": {
+        "label": "Haut",
+        "guessed": "nach Farbe (ohne Hautmaske)",
+        "none": "Keine Haut gefunden",
+        "onLine": "Auf der Hauttonlinie",
+        "towardYellow": "{{degrees}} Richtung Gelb",
+        "towardRed": "{{degrees}} Richtung Rot"
       }
     },
     "fontPicker": {

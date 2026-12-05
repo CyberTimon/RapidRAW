@@ -20,6 +20,7 @@ import {
   TextSearch,
   ScanFace,
   Magnet,
+  Hand,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +36,7 @@ export const MASK_ICON_MAP: Record<Mask, any> = {
   [Mask.AiSubject]: SquareMousePointer,
   [Mask.AiText]: TextSearch,
   [Mask.AiFace]: ScanFace,
+  [Mask.AiSkin]: Hand,
   [Mask.All]: RectangleHorizontal,
   [Mask.Brush]: Brush,
   [Mask.Flow]: Droplets,
@@ -59,6 +61,7 @@ export const MASK_AI_TYPES: Array<MaskType> = [
   { disabled: false, icon: BringToFront, name: 'Depth', type: Mask.AiDepth },
   { disabled: false, icon: TextSearch, name: 'Text', type: Mask.AiText },
   { disabled: false, icon: ScanFace, name: 'Face', type: Mask.AiFace },
+  { disabled: false, icon: Hand, name: 'Skin', type: Mask.AiSkin },
 ];
 
 export const FACE_PARTS = [

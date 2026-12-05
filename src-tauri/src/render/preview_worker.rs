@@ -4,7 +4,10 @@ use crate::app::state::{
     PreviewTarget, PreviewTask,
 };
 use crate::render::adjustment_utils::hydrate_adjustments;
-use crate::render::analytics::{calculate_histogram, calculate_waveform, encode_analytics_packet};
+use crate::render::analytics::{
+    SkinScope, calculate_histogram, calculate_skin_stats, calculate_waveform,
+    encode_analytics_packet,
+};
 use crate::render::cache_utils::{
     calculate_full_job_hash, calculate_patch_hash, calculate_transform_hash,
 };
@@ -38,6 +41,7 @@ fn process_preview_job(
     request_analytics: bool,
     compute_waveform: bool,
     active_waveform_channel: Option<&str>,
+    skin_scope: bool,
     target: PreviewTarget,
 ) -> Result<Vec<u8>, String> {
     let fn_start = std::time::Instant::now();
@@ -256,18 +260,20 @@ fn process_preview_job(
     };
 
     let analytics_config = if wants_analytics {
-        state
-            .analytics_worker_tx
-            .lock()
-            .unwrap()
-            .clone()
-            .map(|tx| AnalyticsConfig {
+        state.analytics_worker_tx.lock().unwrap().clone().map(|tx| {
+            let skin_mask = editor_render.skin_tone_mask();
+            AnalyticsConfig {
                 path: loaded_image.path.clone(),
                 compute_waveform,
                 active_waveform_channel: channel_filter,
                 sender: tx,
                 space: render.output_space,
-            })
+                skin: (skin_scope || skin_mask.is_some()).then_some(SkinScope {
+                    mask: skin_mask,
+                    isolate: skin_scope,
+                }),
+            }
+        })
     } else {
         None
     };
@@ -451,10 +457,19 @@ pub fn start_analytics_worker(app_handle: tauri::AppHandle) {
             let histogram_data = calculate_histogram(&frame).ok();
 
             let waveform_data = if job.compute_waveform {
-                calculate_waveform(&frame, job.active_waveform_channel.as_deref()).ok()
+                calculate_waveform(
+                    &frame,
+                    job.active_waveform_channel.as_deref(),
+                    job.skin.as_ref(),
+                )
+                .ok()
             } else {
                 None
             };
+            let skin_stats = job
+                .skin
+                .as_ref()
+                .and_then(|scope| calculate_skin_stats(&frame, scope));
 
             if histogram_data.is_some() || waveform_data.is_some() {
                 let state = app_handle.state::<AppState>();
@@ -465,6 +480,7 @@ pub fn start_analytics_worker(app_handle: tauri::AppHandle) {
                         1.0 / frame.peak,
                         histogram_data.as_ref(),
                         waveform_data.as_ref(),
+                        skin_stats.as_ref(),
                     );
                     let _ = channel.send(InvokeResponseBody::Raw(packet));
                 }
@@ -505,6 +521,7 @@ fn run_editor_job(app_handle: &tauri::AppHandle, job: PreviewJob) {
             job.request_analytics,
             job.compute_waveform,
             job.active_waveform_channel.as_deref(),
+            job.skin_scope,
             PreviewTarget::Editor,
         )
     });
@@ -545,6 +562,7 @@ fn run_viewer_job(app_handle: &tauri::AppHandle) {
             false,
             false,
             None,
+            false,
             PreviewTarget::Viewer,
         )
     });

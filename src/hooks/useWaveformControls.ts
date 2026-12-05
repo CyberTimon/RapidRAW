@@ -22,6 +22,13 @@ export function useWaveformControls() {
     [setEditor],
   );
 
+  const toggleVectorscopeSkin = useCallback(() => {
+    const isVectorscopeSkin = !useEditorStore.getState().isVectorscopeSkin;
+    setEditor({ isVectorscopeSkin });
+    const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+    if (appSettings) handleSettingsChange({ ...appSettings, vectorscopeSkin: isVectorscopeSkin });
+  }, [setEditor]);
+
   const setWaveformHeight = useCallback(
     (height: number) => {
       setEditor({ waveformHeight: height });
@@ -85,6 +92,7 @@ export function useWaveformControls() {
     isResizingWaveform,
     onToggleWaveform,
     setActiveWaveformChannel,
+    toggleVectorscopeSkin,
     setWaveformHeight,
     handleWaveformResize,
   };

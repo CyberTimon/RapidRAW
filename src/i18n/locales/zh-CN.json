@@ -115,7 +115,26 @@
       "vibrance": "鲜艳度",
       "wbPickerTooltip": "白平衡选取器",
       "wbPickerWgpuDisabled": "白平衡选取器：请在设置中禁用 WGPU。",
-      "whiteBalance": "白平衡"
+      "whiteBalance": "白平衡",
+      "skinTone": {
+        "title": "肤色",
+        "detect": "检测皮肤",
+        "detecting": "正在检测皮肤…",
+        "redetect": "重新检测皮肤",
+        "reference": "皮肤参考色",
+        "referenceTooltip": "在肤色工具作用处测得的平均肤色",
+        "scopePending": "正在测量皮肤…",
+        "alignToLine": "对齐肤色线",
+        "showMask": "显示皮肤蒙版",
+        "color": "颜色",
+        "hue": "色相",
+        "saturation": "饱和度",
+        "luminance": "明亮度",
+        "uniformity": "统一",
+        "needsReference": "测量皮肤参考色后即可统一肤色。",
+        "correction": "校正",
+        "redness": "泛红"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "AI 降噪",
+      "aiDenoiseColor": "颜色噪点",
       "aiDenoiseDetail": "细节",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "细节",
@@ -1045,6 +1065,25 @@
       },
       "vc": "VC"
     },
+    "versions": {
+      "compareImage": "其他图片…",
+      "compareImageFailed": "无法打开图片：{{error}}",
+      "compareImageFilter": "图片",
+      "compareWith": "比较对象",
+      "delete": "删除版本 {{number}}",
+      "deleteConfirm": "删除",
+      "deleteMessage": "版本 {{number}} 及其所有调整将被删除。此操作无法撤销。",
+      "deleteTitle": "删除编辑版本",
+      "duplicate": "复制此版本",
+      "exitCompare": "退出比较",
+      "failed": "无法切换编辑版本：{{error}}",
+      "new": "新版本（从头开始）",
+      "original": "原图",
+      "renameFailed": "无法重命名版本：{{error}}",
+      "renameHint": "双击重命名",
+      "tooltip": "编辑版本 {{number}} / {{total}}",
+      "version": "版本 {{number}}"
+    },
     "viewer": {
       "openFailed": "无法打开第二窗口：{{error}}",
       "windowTitle": "RapidRAW 查看器"
@@ -1268,6 +1307,7 @@
         "depthMap": "正在分析深度",
         "depthMask": "正在生成深度蒙版",
         "faceMask": "正在生成面部蒙版",
+        "facialRefine": "正在应用 Facial Refine",
         "foregroundMask": "正在生成前景蒙版",
         "normalMap": "正在分析表面",
         "skyMask": "正在生成天空蒙版",
@@ -1370,12 +1410,20 @@
       "addFolder": "添加文件夹",
       "collapseSection": "折叠 {{section}}",
       "expandSection": "展开 {{section}}",
+      "flagViews": {
+        "colorEmpty": "此文件夹及其子文件夹中没有带此颜色标签的图像。",
+        "empty": "此文件夹及其子文件夹中没有带此旗标的图像。",
+        "picked": "已选",
+        "rejected": "已拒绝"
+      },
       "loading": "加载文件夹中...",
       "noFoldersFound": "未找到文件夹。",
       "openFolderInstruction": "打开一个文件夹以查看其结构。",
       "searchPlaceholder": "搜索文件夹...",
       "sections": {
         "albums": "相册",
+        "colorLabels": "颜色标签",
+        "flags": "旗标",
         "folders": "文件夹",
         "pinned": "已固定",
         "recentProjects": "最近项目"
@@ -1604,7 +1652,8 @@
       "subject": "主体",
       "text": "文本",
       "rectangle": "矩形",
-      "pen": "钢笔"
+      "pen": "钢笔",
+      "skin": "皮肤"
     }
   },
   "menus": {
@@ -1669,6 +1718,7 @@
         "colorMixer": "颜色混合器",
         "cropAspectRatio": "裁剪与宽高比",
         "curves": "曲线",
+        "facialRefine": "Facial Refine",
         "fog": "雾",
         "grain": "颗粒",
         "guidedPerspective": "引导透视",
@@ -1687,7 +1737,8 @@
         "sharpness": "锐度",
         "transformRotation": "变换与旋转",
         "vignette": "暗角",
-        "whiteBalance": "白平衡"
+        "whiteBalance": "白平衡",
+        "skinTone": "肤色"
       },
       "includedAdjustments": "包含的调整",
       "modeMerge": "合并",
@@ -2716,7 +2767,16 @@
         "parade": "分量",
         "rgb": "RGB 叠加",
         "showClipping": "显示裁剪警告",
-        "vectorscope": "矢量示波器"
+        "vectorscope": "矢量示波器",
+        "skinTone": "肤色"
+      },
+      "skin": {
+        "label": "皮肤",
+        "guessed": "按颜色估计（无皮肤蒙版）",
+        "none": "未找到皮肤",
+        "onLine": "在肤色线上",
+        "towardYellow": "偏黄 {{degrees}}",
+        "towardRed": "偏红 {{degrees}}"
       }
     },
     "fontPicker": {

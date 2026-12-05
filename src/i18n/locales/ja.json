@@ -115,7 +115,26 @@
       "vibrance": "自然な彩度",
       "wbPickerTooltip": "ホワイトバランススポイト",
       "wbPickerWgpuDisabled": "WBスポイト: 設定でWGPUを無効にしてください。",
-      "whiteBalance": "ホワイトバランス"
+      "whiteBalance": "ホワイトバランス",
+      "skinTone": {
+        "title": "肌のトーン",
+        "detect": "肌を検出",
+        "detecting": "肌を検出中…",
+        "redetect": "肌を再検出",
+        "reference": "肌の基準色",
+        "referenceTooltip": "肌のトーンツールが作用する段階で測定した平均的な肌の色",
+        "scopePending": "肌を測定中…",
+        "alignToLine": "スキントーンラインに合わせる",
+        "showMask": "肌マスクを表示",
+        "color": "カラー",
+        "hue": "色相",
+        "saturation": "彩度",
+        "luminance": "輝度",
+        "uniformity": "均一化",
+        "needsReference": "肌を均一にするには肌の基準色を測定してください。",
+        "correction": "補正",
+        "redness": "赤み"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "AIノイズ除去",
+      "aiDenoiseColor": "カラーノイズ",
       "aiDenoiseDetail": "ディテール",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "ディテール",
@@ -1045,6 +1065,25 @@
       },
       "vc": "仮想"
     },
+    "versions": {
+      "compareImage": "別の画像…",
+      "compareImageFailed": "画像を開けませんでした: {{error}}",
+      "compareImageFilter": "画像",
+      "compareWith": "比較対象",
+      "delete": "バージョン {{number}} を削除",
+      "deleteConfirm": "削除",
+      "deleteMessage": "バージョン {{number}} とそのすべての調整が削除されます。この操作は元に戻せません。",
+      "deleteTitle": "編集バージョンを削除",
+      "duplicate": "このバージョンを複製",
+      "exitCompare": "比較を終了",
+      "failed": "編集バージョンを変更できませんでした: {{error}}",
+      "new": "新しいバージョン（最初から）",
+      "original": "オリジナル",
+      "renameFailed": "バージョンの名前を変更できませんでした: {{error}}",
+      "renameHint": "ダブルクリックで名前を変更",
+      "tooltip": "編集バージョン {{number}} / {{total}}",
+      "version": "バージョン {{number}}"
+    },
     "viewer": {
       "openFailed": "セカンドウィンドウを開けませんでした: {{error}}",
       "windowTitle": "RapidRAW ビューアー"
@@ -1268,6 +1307,7 @@
         "depthMap": "深度を解析中",
         "depthMask": "深度マスクを生成中",
         "faceMask": "顔マスクを生成中",
+        "facialRefine": "Facial Refine を適用中",
         "foregroundMask": "前景マスクを生成中",
         "normalMap": "表面を解析中",
         "skyMask": "空マスクを生成中",
@@ -1370,12 +1410,20 @@
       "addFolder": "フォルダーを追加",
       "collapseSection": "{{section}}をたたむ",
       "expandSection": "{{section}}を展開",
+      "flagViews": {
+        "colorEmpty": "このフォルダーとそのサブフォルダーに、このカラーラベルの画像はありません。",
+        "empty": "このフォルダとサブフォルダに、このフラグの画像はありません。",
+        "picked": "採用",
+        "rejected": "不採用"
+      },
       "loading": "フォルダを読み込み中...",
       "noFoldersFound": "フォルダが見つかりません。",
       "openFolderInstruction": "フォルダを開くと、その構造が表示されます。",
       "searchPlaceholder": "フォルダを検索...",
       "sections": {
         "albums": "アルバム",
+        "colorLabels": "カラーラベル",
+        "flags": "フラグ",
         "folders": "フォルダ",
         "pinned": "ピン留め",
         "recentProjects": "最近のプロジェクト"
@@ -1604,7 +1652,8 @@
       "subject": "被写体",
       "text": "テキスト",
       "rectangle": "長方形",
-      "pen": "ペン"
+      "pen": "ペン",
+      "skin": "肌"
     }
   },
   "menus": {
@@ -1669,6 +1718,7 @@
         "colorMixer": "カラーミキサー",
         "cropAspectRatio": "切り抜きとアスペクト比",
         "curves": "トーンカーブ",
+        "facialRefine": "Facial Refine",
         "fog": "フォグ",
         "grain": "粒子",
         "guidedPerspective": "ガイド付きパースペクティブ",
@@ -1687,7 +1737,8 @@
         "sharpness": "シャープネス",
         "transformRotation": "変形と回転",
         "vignette": "周辺光量補正",
-        "whiteBalance": "ホワイトバランス"
+        "whiteBalance": "ホワイトバランス",
+        "skinTone": "肌のトーン"
       },
       "includedAdjustments": "対象の補正項目",
       "modeMerge": "マージ",
@@ -2716,7 +2767,16 @@
         "parade": "パレード",
         "rgb": "RGB重ね合わせ",
         "showClipping": "白とび・黒つぶれ警告を表示",
-        "vectorscope": "ベクトルスコープ"
+        "vectorscope": "ベクトルスコープ",
+        "skinTone": "スキントーン"
+      },
+      "skin": {
+        "label": "肌",
+        "guessed": "色で推定（肌マスクなし）",
+        "none": "肌が見つかりません",
+        "onLine": "スキントーンライン上",
+        "towardYellow": "黄色寄り {{degrees}}",
+        "towardRed": "赤寄り {{degrees}}"
       }
     },
     "fontPicker": {

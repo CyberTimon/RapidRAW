@@ -115,7 +115,26 @@
       "vibrance": "Živost",
       "wbPickerTooltip": "Výběr vyvážení bílé",
       "wbPickerWgpuDisabled": "Výběr vyvážení bílé: zakažte WGPU v nastavení.",
-      "whiteBalance": "Vyvážení bílé"
+      "whiteBalance": "Vyvážení bílé",
+      "skinTone": {
+        "title": "Tón pleti",
+        "detect": "Detekovat pleť",
+        "detecting": "Detekuji pleť…",
+        "redetect": "Znovu detekovat pleť",
+        "reference": "Reference pleti",
+        "referenceTooltip": "Průměrná barva pleti, měřená tam, kde působí nástroj Tón pleti",
+        "scopePending": "Měřím pleť…",
+        "alignToLine": "Zarovnat na linii pleti",
+        "showMask": "Zobrazit masku pleti",
+        "color": "Barva",
+        "hue": "Odstín",
+        "saturation": "Sytost",
+        "luminance": "Jas",
+        "uniformity": "Sjednocení",
+        "needsReference": "Změřte referenci pleti, abyste ji mohli sjednotit.",
+        "correction": "Korekce",
+        "redness": "Zarudnutí"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "AI odšumění",
+      "aiDenoiseColor": "Barevný šum",
       "aiDenoiseDetail": "Detail",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Detail",
@@ -1141,6 +1161,25 @@
       },
       "vc": "VC"
     },
+    "versions": {
+      "compareImage": "Jiný obrázek…",
+      "compareImageFailed": "Obrázek nelze otevřít: {{error}}",
+      "compareImageFilter": "Obrázky",
+      "compareWith": "Porovnat s",
+      "delete": "Smazat verzi {{number}}",
+      "deleteConfirm": "Smazat",
+      "deleteMessage": "Verze {{number}} a všechny její úpravy budou smazány. Tuto akci nelze vrátit.",
+      "deleteTitle": "Smazat verzi úprav",
+      "duplicate": "Duplikovat tuto verzi",
+      "exitCompare": "Ukončit porovnání",
+      "failed": "Verzi úprav nelze změnit: {{error}}",
+      "new": "Nová verze (od začátku)",
+      "original": "Originál",
+      "renameFailed": "Verzi se nepodařilo přejmenovat: {{error}}",
+      "renameHint": "Dvojklikem přejmenujete",
+      "tooltip": "Verze úprav {{number}} z {{total}}",
+      "version": "Verze {{number}}"
+    },
     "viewer": {
       "openFailed": "Druhé okno nelze otevřít: {{error}}",
       "windowTitle": "Prohlížeč RapidRAW"
@@ -1368,6 +1407,7 @@
         "depthMap": "Analýza hloubky",
         "depthMask": "Vytváření hloubkové masky",
         "faceMask": "Generování masky obličeje",
+        "facialRefine": "Použití Facial Refine",
         "foregroundMask": "Vytváření masky popředí",
         "normalMap": "Analýza povrchů",
         "skyMask": "Vytváření masky oblohy",
@@ -1474,12 +1514,20 @@
       "addFolder": "Přidat složku",
       "collapseSection": "Sbalit {{section}}",
       "expandSection": "Rozbalit {{section}}",
+      "flagViews": {
+        "colorEmpty": "V této složce ani v jejích podsložkách nejsou žádné obrázky s tímto barevným štítkem.",
+        "empty": "V této složce ani jejích podsložkách nejsou žádné obrázky s tímto příznakem.",
+        "picked": "Vybrané",
+        "rejected": "Odmítnuté"
+      },
       "loading": "Načítání složek...",
       "noFoldersFound": "Nebyly nalezeny žádné složky.",
       "openFolderInstruction": "Otevřete složku a zobrazte její strukturu.",
       "searchPlaceholder": "Prohledat složky...",
       "sections": {
         "albums": "Alba",
+        "colorLabels": "Barevné štítky",
+        "flags": "Příznaky",
         "folders": "Složky",
         "pinned": "Připnuto",
         "recentProjects": "Nedávné projekty"
@@ -1720,7 +1768,8 @@
       "subject": "Objekt",
       "text": "Text",
       "rectangle": "Obdélník",
-      "pen": "Pero"
+      "pen": "Pero",
+      "skin": "Pleť"
     }
   },
   "menus": {
@@ -1785,6 +1834,7 @@
         "colorMixer": "Míchání barev",
         "cropAspectRatio": "Oříznutí a poměr stran",
         "curves": "Křivky",
+        "facialRefine": "Facial Refine",
         "fog": "Mlha",
         "grain": "Zrno",
         "guidedPerspective": "Naváděná perspektiva",
@@ -1803,7 +1853,8 @@
         "sharpness": "Ostrost",
         "transformRotation": "Transformace a rotace",
         "vignette": "Viněta",
-        "whiteBalance": "Vyvážení bílé"
+        "whiteBalance": "Vyvážení bílé",
+        "skinTone": "Tón pleti"
       },
       "includedAdjustments": "Zahrnuté úpravy",
       "modeMerge": "Sloučit",
@@ -2864,7 +2915,16 @@
         "parade": "Parade*",
         "rgb": "Překrytí RGB",
         "showClipping": "Zobrazit upozornění na oříznutí",
-        "vectorscope": "Vektoroskop"
+        "vectorscope": "Vektoroskop",
+        "skinTone": "Tóny pleti"
+      },
+      "skin": {
+        "label": "Pleť",
+        "guessed": "podle barvy (bez masky pleti)",
+        "none": "Pleť nenalezena",
+        "onLine": "Na linii pleti",
+        "towardYellow": "{{degrees}} ke žluté",
+        "towardRed": "{{degrees}} k červené"
       }
     },
     "fontPicker": {

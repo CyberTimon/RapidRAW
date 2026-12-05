@@ -455,6 +455,7 @@ function App() {
     handleImageSelect,
     handleSelectSubfolder,
     handleSelectAlbum,
+    handleSelectFlagView,
     handleOpenFolder,
     handleOpenContainingFolder,
     handleNavBack,
@@ -854,6 +855,7 @@ function App() {
               onAlbumContextMenu={handleAlbumTreeContextMenu}
               onSelectAlbum={handleTreeSelectAlbum}
               onFolderSelect={handleTreeFolderSelect}
+              onSelectFlagView={handleSelectFlagView}
               onToggleFolder={handleToggleFolder}
               onOpenFolder={handleOpenFolder}
               onNavBack={handleNavBack}
@@ -949,6 +951,7 @@ function App() {
       handleAlbumTreeContextMenu,
       handleTreeSelectAlbum,
       handleTreeFolderSelect,
+      handleSelectFlagView,
       handleToggleFolder,
       handleOpenFolder,
       handleNavBack,

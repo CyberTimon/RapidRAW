@@ -22,6 +22,7 @@ import { debouncedSave, debouncedSetHistory } from './useEditorActions';
 import { notifyEmbeddedPreview } from './useImageLoader';
 import { clearLibrarySelection } from './useLibraryActions';
 import { computeSortedLibrary } from './useSortedLibrary';
+import { getScopeFlags, isSourceView, ScopeFlags, SourceView } from '../utils/imageFlags';
 import { getImmichAlbumImages, isImmichAlbumId } from '../utils/immichApi';
 
 export interface AppNavigationProps {
@@ -38,6 +39,18 @@ export interface AppNavigationProps {
     prevAdjustmentsRef: React.RefObject<any>;
   };
 }
+
+let latestScopeFlagsRequest = 0;
+
+const loadScopeFlags = (path: string) => {
+  const request = ++latestScopeFlagsRequest;
+  invoke<ScopeFlags>(Invokes.GetFlaggedPaths, { path })
+    .then((scopeFlags) => {
+      const { currentFolderPath, setLibrary } = useLibraryStore.getState();
+      if (request === latestScopeFlagsRequest && currentFolderPath === path) setLibrary({ scopeFlags });
+    })
+    .catch((err) => console.error('Failed to count flagged images:', err));
+};
 
 let exifLoadGeneration = 0;
 let imageSelectGeneration = 0;
@@ -135,6 +148,8 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
       multiSelectedPaths: [],
       libraryActivePath: null,
       expandedFolders: new Set(),
+      flagView: null,
+      scopeFlags: null,
     });
     useUIStore.getState().setUI({ isLibraryExportPanelVisible: false });
   }, []);
@@ -361,18 +376,21 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
       expandParents = true,
       preserveEditor = false,
       skipHistory = false,
+      flagView: SourceView | null = null,
     ) => {
       if (!preserveEditor && !(await confirmProjectLeave())) return;
       const { appSettings, handleSettingsChange } = useSettingsStore.getState();
       const { pinnedFolders } = appSettings || { pinnedFolders: [] };
-      const { setLibrary, sortCriteria } = useLibraryStore.getState();
+      const { setLibrary, sortCriteria, flagView: currentFlagView } = useLibraryStore.getState();
+      // A refresh (preserveEditor) keeps the active flag view; any other navigation sets it explicitly.
+      const effectiveFlagView = preserveEditor ? currentFlagView : flagView;
       const { setUI } = useUIStore.getState();
       const { setProcess } = useProcessStore.getState();
       const { selectedImage, resetHistory, stashHistory, setEditor } = useEditorStore.getState();
       const libraryViewMode = appSettings?.libraryViewMode;
 
       if (!skipHistory && path) {
-        useLibraryStore.getState().pushNavHistory({ type: 'folder', path });
+        useLibraryStore.getState().pushNavHistory({ type: 'folder', path, flagView: effectiveFlagView });
       }
 
       const projectPath = preserveEditor ? null : enterLibrary();
@@ -389,7 +407,11 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
       }
 
       try {
-        const { rootPaths, expandedFolders: currentExpandedFolders } = useLibraryStore.getState();
+        const {
+          rootPaths,
+          expandedFolders: currentExpandedFolders,
+          currentFolderPath: previousFolderPath,
+        } = useLibraryStore.getState();
         let newExpandedFolders = new Set(currentExpandedFolders);
 
         if (isNewRoot && path) {
@@ -424,6 +446,8 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
 
         setLibrary({
           currentFolderPath: path,
+          flagView: effectiveFlagView,
+          ...(path === previousFolderPath ? {} : { scopeFlags: null }),
           expandedFolders: newExpandedFolders,
           ...(preserveEditor ? {} : { imageList: [], multiSelectedPaths: [], libraryActivePath: null }),
         });
@@ -437,14 +461,18 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
         }
 
         const command =
-          libraryViewMode === LibraryViewMode.Recursive ? Invokes.ListImagesRecursive : Invokes.ListImagesInDir;
+          libraryViewMode === LibraryViewMode.Recursive || effectiveFlagView
+            ? Invokes.ListImagesRecursive
+            : Invokes.ListImagesInDir;
 
         let files: ImageFile[];
         if (preloadedImages) {
           files = preloadedImages;
         } else {
           files = await invoke(command, { path });
-          if (useLibraryStore.getState().currentFolderPath !== path) return;
+          // The user may have switched views while the (possibly recursive) listing was running.
+          const latest = useLibraryStore.getState();
+          if (latest.currentFolderPath !== path || latest.flagView !== effectiveFlagView) return;
         }
 
         const initialRatings: Record<string, number> = {};
@@ -454,6 +482,13 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
           }
         });
         setLibrary({ imageRatings: initialRatings });
+
+        if (command === Invokes.ListImagesRecursive) {
+          latestScopeFlagsRequest += 1;
+          setLibrary({ scopeFlags: getScopeFlags(files) });
+        } else if (path) {
+          loadScopeFlags(path);
+        }
 
         await loadExifForImages(files, path, sortCriteria.key, setLibrary);
 
@@ -475,13 +510,27 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
   );
 
   const handleSelectAlbum = useCallback(
-    async (albumId: string, albumName: string, imagePaths: string[], preserveEditor = false, skipHistory = false) => {
+    async (
+      albumId: string,
+      albumName: string,
+      imagePaths: string[],
+      preserveEditor = false,
+      skipHistory = false,
+      flagView: SourceView | null = null,
+    ) => {
       if (!preserveEditor && !(await confirmProjectLeave())) return;
-      const { setLibrary, sortCriteria } = useLibraryStore.getState();
+      const { setLibrary, sortCriteria, flagView: currentFlagView } = useLibraryStore.getState();
+      const effectiveFlagView = preserveEditor ? currentFlagView : flagView;
       const { setUI } = useUIStore.getState();
 
       if (!skipHistory) {
-        useLibraryStore.getState().pushNavHistory({ type: 'album', path: albumId, albumName, images: imagePaths });
+        useLibraryStore.getState().pushNavHistory({
+          type: 'album',
+          path: albumId,
+          albumName,
+          images: imagePaths,
+          flagView: effectiveFlagView,
+        });
       }
 
       if (!preserveEditor) {
@@ -503,7 +552,10 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
         isViewLoading: true,
         currentFolderPath: albumFolderPath,
         activeAlbumId: albumId,
+        flagView: effectiveFlagView,
+        ...(preserveEditor ? {} : { scopeFlags: null }),
       });
+      latestScopeFlagsRequest += 1;
 
       try {
         const files: ImageFile[] = isImmichAlbumId(albumId)
@@ -522,6 +574,8 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
         });
 
         await loadExifForImages(files, albumFolderPath, sortCriteria.key, setLibrary);
+        // An album has no subfolders to scan: the counts come straight from its image list.
+        setLibrary({ scopeFlags: {} });
         return true;
       } catch (err) {
         console.error('Failed to load album images:', err);
@@ -536,6 +590,53 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
     [clearThumbnailQueue],
   );
 
+  const handleSelectFlagView = useCallback(
+    async (flagView: SourceView | null) => {
+      const { currentFolderPath, activeAlbumId, albumTree, libraryActivePath } = useLibraryStore.getState();
+      if (!currentFolderPath) return;
+
+      // Remember what the user is working on, so switching between the folder and its flag views
+      // keeps that image selected (and scrolled into view) instead of making them look for it again.
+      const editedPath = useEditorStore.getState().selectedImage?.path ?? null;
+      const wasInEditor = useUIStore.getState().activeView === 'editor' && editedPath !== null;
+      const activePath = (wasInEditor ? editedPath : libraryActivePath) ?? editedPath;
+
+      if (activeAlbumId) {
+        const album = findAlbum(albumTree, activeAlbumId);
+        if (album) {
+          await handleSelectAlbum(album.id, album.name, album.images, false, false, flagView);
+        } else if (isImmichAlbumId(activeAlbumId)) {
+          await handleSelectAlbum(activeAlbumId, currentFolderPath.slice('Album: '.length), [], false, false, flagView);
+        } else {
+          return;
+        }
+      } else {
+        await handleSelectSubfolder(currentFolderPath, false, undefined, false, false, false, flagView);
+      }
+
+      const library = useLibraryStore.getState();
+      if (!activePath || library.currentFolderPath !== currentFolderPath || library.flagView !== flagView) return;
+
+      const visiblePaths = new Set(
+        computeSortedLibrary(library, useSettingsStore.getState()).map((img: ImageFile) => img.path),
+      );
+      if (!visiblePaths.has(activePath)) return;
+
+      if (wasInEditor) {
+        await handleImageSelect(activePath);
+        return;
+      }
+
+      // A single selection lets the grid scroll the image into view.
+      library.setLibrary({
+        multiSelectedPaths: [activePath],
+        libraryActivePath: activePath,
+        selectionAnchorPath: activePath,
+      });
+    },
+    [handleSelectSubfolder, handleSelectAlbum, handleImageSelect],
+  );
+
   const revisit = useCallback(
     (targetIndex: number) => {
       const { navHistory, albumTree, setLibrary } = useLibraryStore.getState();
@@ -544,10 +645,17 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
       setLibrary({ navIndex: targetIndex });
 
       if (target.type === 'folder') {
-        handleSelectSubfolder(target.path, false, undefined, true, false, true);
+        handleSelectSubfolder(target.path, false, undefined, true, false, true, target.flagView ?? null);
       } else {
         const album = findAlbum(albumTree, target.path);
-        handleSelectAlbum(target.path, album?.name ?? target.albumName!, album?.images ?? target.images!, false, true);
+        handleSelectAlbum(
+          target.path,
+          album?.name ?? target.albumName!,
+          album?.images ?? target.images!,
+          false,
+          true,
+          target.flagView ?? null,
+        );
       }
     },
     [handleSelectSubfolder, handleSelectAlbum],
@@ -629,6 +737,7 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
 
       const folderState = appSettings?.lastFolderState;
       const pathToSelect = folderState?.currentFolderPath || rootFolders[0];
+      const flagView: SourceView | null = isSourceView(folderState?.flagView) ? folderState.flagView : null;
 
       setLibrary({ rootPaths: rootFolders });
 
@@ -681,10 +790,17 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
 
             const album = findAlbum(albumTree, activeAlbumId);
             if (album) {
-              await handleSelectAlbum(album.id, album.name, album.images);
+              await handleSelectAlbum(album.id, album.name, album.images, false, false, flagView);
             } else if (
               !isImmichAlbumId(activeAlbumId) ||
-              !(await handleSelectAlbum(activeAlbumId, pathToSelect.slice('Album: '.length), []))
+              !(await handleSelectAlbum(
+                activeAlbumId,
+                pathToSelect.slice('Album: '.length),
+                [],
+                false,
+                false,
+                flagView,
+              ))
             ) {
               await handleSelectSubfolder(rootFolders[0], false, undefined, false);
             }
@@ -696,7 +812,22 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
           await handleSelectSubfolder(rootFolders[0], false, undefined, false);
         }
       } else {
-        await handleSelectSubfolder(pathToSelect, false, preloadedImages, false);
+        await handleSelectSubfolder(pathToSelect, false, preloadedImages, false, false, false, flagView);
+      }
+
+      // Back on the image last worked on: open it in the editor again when that is where the
+      // session ended, otherwise select it so the library scrolls to it.
+      const activeImagePath: string | undefined = folderState?.activeImagePath;
+      const library = useLibraryStore.getState();
+      if (activeImagePath && library.imageList.some((image) => image.path === activeImagePath)) {
+        library.setLibrary({
+          libraryActivePath: activeImagePath,
+          multiSelectedPaths: [activeImagePath],
+          selectionAnchorPath: activeImagePath,
+        });
+        if (folderState?.inEditor) {
+          await handleImageSelect(activeImagePath);
+        }
       }
     };
 
@@ -714,6 +845,7 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
     handleImageSelect,
     handleSelectSubfolder,
     handleSelectAlbum,
+    handleSelectFlagView,
     handleOpenFolder,
     handleOpenContainingFolder,
     handleNavBack,

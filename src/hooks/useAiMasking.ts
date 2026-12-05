@@ -49,6 +49,14 @@ export function useAiMasking() {
           ...p,
           subMasks: p.subMasks.map((sm: SubMask) => (sm.id === subMaskId ? { ...sm, ...updatedData } : sm)),
         })),
+        ...(prev.skinTone?.subMasks?.some((sm: SubMask) => sm.id === subMaskId) && {
+          skinTone: {
+            ...prev.skinTone,
+            subMasks: prev.skinTone.subMasks.map((sm: SubMask) =>
+              sm.id === subMaskId ? { ...sm, ...updatedData } : sm,
+            ),
+          },
+        }),
       }));
     },
     [setAdjustments],
@@ -535,6 +543,50 @@ export function useAiMasking() {
     }
   };
 
+  /** Generates a skin mask, for a mask of the Masks panel or for the Skin Tone tool. */
+  const handleGenerateAiSkinMask = async (subMaskId: string): Promise<boolean> => {
+    const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
+    if (!selectedImage?.path) return false;
+    registerAiTask(subMaskId, 'skin');
+
+    try {
+      const transformAdjustments = getTransformAdjustments(adjustments);
+      const { noResult, ...newParameters } = await invoke<Record<string, unknown>>(Invokes.GenerateAiSkinMask, {
+        jsAdjustments: transformAdjustments,
+        path: selectedImage.path,
+        flipHorizontal: adjustments.flipHorizontal,
+        flipVertical: adjustments.flipVertical,
+        orientationSteps: adjustments.orientationSteps,
+        rotation: adjustments.rotation,
+        taskId: subMaskId,
+      });
+
+      const latest = useEditorStore.getState().adjustments;
+      if (useEditorStore.getState().selectedImage?.path !== selectedImage.path) return false;
+      const subMask = [
+        ...(latest.masks || []).flatMap((m: MaskContainer) => m.subMasks),
+        ...(latest.aiPatches || []).flatMap((p: AiPatch) => p.subMasks),
+        ...(latest.skinTone?.subMasks || []),
+      ].find((sm: SubMask) => sm.id === subMaskId);
+      if (!subMask) return false;
+
+      patchesSentToBackend.delete(subMaskId);
+      updateSubMask(subMaskId, { parameters: { ...(subMask.parameters || {}), ...newParameters } });
+      if (noResult) {
+        toast.error(`AI Skin Mask Failed: ${noResult}`);
+        return false;
+      }
+      return true;
+    } catch (error) {
+      if (!String(error).includes('cancelled')) {
+        toast.error(`AI Skin Mask Failed: ${error}`);
+      }
+      return false;
+    } finally {
+      unregisterAiTask(subMaskId);
+    }
+  };
+
   const handleGenerateAiFaceMask = async (subMaskId: string, parts: Array<string>) => {
     const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
     if (!selectedImage?.path || parts.length === 0) return;
@@ -605,6 +657,7 @@ export function useAiMasking() {
     handleGenerateAiSkyMask,
     handleGenerateAiTextMask,
     handleGenerateAiFaceMask,
+    handleGenerateAiSkinMask,
     handleCancelAiTask,
   };
 }

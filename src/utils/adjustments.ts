@@ -5,6 +5,7 @@ import { SubMask, SubMaskMode } from '../types/masks';
 import type { AdjustmentLayout, AppSettings } from '../types/settings';
 import type { WhiteBalance } from './whiteBalance';
 import defaultAdjustments from './defaultAdjustments.json';
+import { SkinTone, normalizeSkinTone, withoutSkinToneMask } from './skinTone';
 import type { ParseKeys } from 'i18next';
 
 export enum ActiveChannel {
@@ -100,6 +101,7 @@ export const isLensCorrectionActive = (adjustments: Adjustments): boolean =>
 
 export enum DetailsAdjustment {
   AiDenoiseAmount = 'aiDenoiseAmount',
+  AiDenoiseColor = 'aiDenoiseColor',
   AiDenoiseDetail = 'aiDenoiseDetail',
   AiDenoiseEnabled = 'aiDenoiseEnabled',
   AiDenoiseMethod = 'aiDenoiseMethod',
@@ -308,6 +310,7 @@ export interface Adjustments {
   activeTools: ActiveTools;
   [index: string]: any;
   aiDenoiseAmount: number;
+  aiDenoiseColor: number;
   aiDenoiseDetail: number;
   aiDenoiseEnabled: boolean;
   aiDenoiseMethod: DenoiseMethod;
@@ -422,6 +425,7 @@ export interface Adjustments {
   sharpness: number;
   sharpnessThreshold: number;
   showClipping: boolean;
+  skinTone: SkinTone;
   structure: number;
   temperature: number;
   tint: number;
@@ -446,6 +450,8 @@ export interface Adjustments {
 }
 
 export interface AiPatch {
+  /** Set on the per-face patches that the Facial Refine effect creates and manages. */
+  faceRefine?: boolean;
   id: string;
   isLoading: boolean;
   invert: boolean;
@@ -455,6 +461,42 @@ export interface AiPatch {
   subMasks: Array<SubMask>;
   visible: boolean;
 }
+
+/** The copy and paste entry for Facial Refine, in place of an adjustments key. */
+export const FACIAL_REFINE_COPY_KEY = 'facialRefine';
+/**
+ * Holds pasted Facial Refine settings until the AI jobs have found the faces of the image
+ * and replaced them with retouched face patches.
+ */
+export const FACIAL_REFINE_TEMPLATE_KEY = 'facialRefineTemplate';
+export const FACIAL_REFINE_SLIDER_KEYS = ['intensity', 'blemish', 'shine', 'textureSmoothing', 'eyes', 'teeth'];
+
+export type FacialRefineTemplate = Array<Record<string, unknown>>;
+
+/** The settings of each Facial Refine face, left to right, as they are copied. */
+export const facialRefineTemplateOf = (adjustments: Partial<Adjustments>): FacialRefineTemplate => {
+  const pending = adjustments[FACIAL_REFINE_TEMPLATE_KEY];
+  if (Array.isArray(pending)) return structuredClone(pending);
+
+  const centerX = (patch: AiPatch) => patch.subMasks[0]?.parameters?.faceCenter?.x ?? 0;
+  return (adjustments.aiPatches || [])
+    .filter((patch) => patch.faceRefine)
+    .sort((a, b) => centerX(a) - centerX(b))
+    .map((patch) => {
+      const parameters = patch.subMasks[0]?.parameters ?? {};
+      const settings: Record<string, unknown> = { visible: patch.visible };
+      FACIAL_REFINE_SLIDER_KEYS.forEach((key) => (settings[key] = parameters[key] ?? 0));
+      return settings;
+    });
+};
+
+/** Inserts a patch at `index` (or last) among the regular patches, keeping Facial Refine patches at the end. */
+export const insertAiPatch = (patches: Array<AiPatch>, patch: AiPatch, index?: number): Array<AiPatch> => {
+  const regular = patches.filter((p) => !p.faceRefine);
+  const target = Math.max(0, Math.min(index ?? regular.length, regular.length));
+  regular.splice(target, 0, patch);
+  return [...regular, ...patches.filter((p) => p.faceRefine)];
+};
 
 export interface Color {
   color: string;
@@ -843,6 +885,10 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
     lensBlurDiffusion: loadedAdjustments.lensBlurDiffusion ?? INITIAL_ADJUSTMENTS.lensBlurDiffusion,
     lensBlurShape: loadedAdjustments.lensBlurShape ?? INITIAL_ADJUSTMENTS.lensBlurShape,
     lensBlurDepthMap: loadedAdjustments.lensBlurDepthMap ?? INITIAL_ADJUSTMENTS.lensBlurDepthMap,
+    aiDenoiseAmount: loadedAdjustments.aiDenoiseAmount ?? INITIAL_ADJUSTMENTS.aiDenoiseAmount,
+    aiDenoiseColor: loadedAdjustments.aiDenoiseColor ?? INITIAL_ADJUSTMENTS.aiDenoiseColor,
+    aiDenoiseDetail: loadedAdjustments.aiDenoiseDetail ?? INITIAL_ADJUSTMENTS.aiDenoiseDetail,
+    aiDenoiseEnabled: loadedAdjustments.aiDenoiseEnabled ?? INITIAL_ADJUSTMENTS.aiDenoiseEnabled,
     lensBlurEnabled: loadedAdjustments.lensBlurEnabled ?? INITIAL_ADJUSTMENTS.lensBlurEnabled,
     lensBlurMaxDepth: loadedAdjustments.lensBlurMaxDepth ?? INITIAL_ADJUSTMENTS.lensBlurMaxDepth,
     lensBlurMaxFade: loadedAdjustments.lensBlurMaxFade ?? INITIAL_ADJUSTMENTS.lensBlurMaxFade,
@@ -895,6 +941,7 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
     transformXOffset: loadedAdjustments.transformXOffset ?? INITIAL_ADJUSTMENTS.transformXOffset,
     transformYOffset: loadedAdjustments.transformYOffset ?? INITIAL_ADJUSTMENTS.transformYOffset,
     colorCalibration: { ...INITIAL_ADJUSTMENTS.colorCalibration, ...(loadedAdjustments.colorCalibration || {}) },
+    skinTone: normalizeSkinTone(loadedAdjustments.skinTone),
     colorGrading: { ...INITIAL_ADJUSTMENTS.colorGrading, ...(loadedAdjustments.colorGrading || {}) },
     hsl: { ...INITIAL_ADJUSTMENTS.hsl, ...(loadedAdjustments.hsl || {}) },
     monochromeMix: { ...INITIAL_ADJUSTMENTS.monochromeMix, ...(loadedAdjustments.monochromeMix || {}) },
@@ -955,6 +1002,7 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
     { label: 'modals.copyPaste.groups.colorGrading', keys: [ColorAdjustment.ColorGrading] },
     { label: 'modals.copyPaste.groups.colorMixer', keys: [ColorAdjustment.Hsl] },
     { label: 'modals.copyPaste.groups.colorCalibration', keys: ['colorCalibration'] },
+    { label: 'modals.copyPaste.groups.skinTone', keys: ['skinTone'] },
     {
       label: 'modals.copyPaste.groups.blackWhite',
       keys: [...MONOCHROME_ADJUSTMENT_KEYS],
@@ -986,6 +1034,7 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
         DetailsAdjustment.AiDenoiseEnabled,
         DetailsAdjustment.AiDenoiseMethod,
         DetailsAdjustment.AiDenoiseAmount,
+        DetailsAdjustment.AiDenoiseColor,
         DetailsAdjustment.AiDenoiseDetail,
       ],
     },
@@ -1091,6 +1140,9 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
         Effect.RelightShadowSoftness,
       ],
     },
+    // Not an adjustment of its own: it carries the settings of every Facial Refine face, and
+    // the faces of each image it is pasted onto are detected again.
+    { label: 'modals.copyPaste.groups.facialRefine', keys: [FACIAL_REFINE_COPY_KEY] },
   ],
   geometry: [
     { label: 'modals.copyPaste.groups.cropAspectRatio', keys: ['crop', 'aspectRatio'] },
@@ -1184,7 +1236,9 @@ export const copyableAdjustments = (source: Adjustments): Adjustments =>
   Object.fromEntries(
     COPYABLE_ADJUSTMENT_KEYS.filter((key) => hasKey(source, key)).map((key) => [
       key,
-      structuredClone(source[key as keyof Adjustments]),
+      key === 'skinTone'
+        ? withoutSkinToneMask(normalizeSkinTone(structuredClone(source.skinTone)))
+        : structuredClone(source[key as keyof Adjustments]),
     ]),
   ) as Adjustments;
 
@@ -1230,6 +1284,7 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     ColorAdjustment.Hsl,
     ColorAdjustment.ColorGrading,
     'colorCalibration',
+    'skinTone',
     ColorAdjustment.Hue,
     ...MONOCHROME_ADJUSTMENT_KEYS,
   ],
@@ -1247,6 +1302,7 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     DetailsAdjustment.AiDenoiseEnabled,
     DetailsAdjustment.AiDenoiseMethod,
     DetailsAdjustment.AiDenoiseAmount,
+    DetailsAdjustment.AiDenoiseColor,
     DetailsAdjustment.AiDenoiseDetail,
     DetailsAdjustment.AiUpscaleEnabled,
     DetailsAdjustment.AiUpscaleDetail,
@@ -1402,6 +1458,7 @@ export const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionToo
     { id: 'colorGrading', label: 'adjustments.color.colorGrading' },
     { id: 'colorMixer', label: 'adjustments.color.colorMixer' },
     { id: 'colorCalibration', label: 'adjustments.color.calibration.title' },
+    { id: 'skinTone', label: 'adjustments.color.skinTone.title' },
   ],
   details: [
     { id: 'sharpening', label: 'adjustments.details.sharpening' },
@@ -1414,6 +1471,7 @@ export const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionToo
   effects: [
     { id: 'creative', label: 'adjustments.effects.creative' },
     { id: 'spatial', label: 'adjustments.effects.spatial', subTools: ['lensBlur', 'relight', 'fog'] },
+    { id: 'facialRefine', label: 'adjustments.effects.facialRefine' },
     { id: 'lut', label: 'adjustments.effects.lut' },
     { id: 'vignette', label: 'adjustments.effects.vignette' },
     { id: 'motionBlur', label: 'adjustments.effects.motionBlur' },

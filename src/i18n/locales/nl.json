@@ -115,7 +115,26 @@
       "vibrance": "Levendigheid",
       "wbPickerTooltip": "Witbalans pipet",
       "wbPickerWgpuDisabled": "WB-pipet: Schakel WGPU uit in instellingen.",
-      "whiteBalance": "Witbalans"
+      "whiteBalance": "Witbalans",
+      "skinTone": {
+        "title": "Huidtint",
+        "detect": "Huid detecteren",
+        "detecting": "Huid wordt gedetecteerd…",
+        "redetect": "Huid opnieuw detecteren",
+        "reference": "Huidreferentie",
+        "referenceTooltip": "Gemiddelde huidkleur, gemeten waar het huidtint-gereedschap werkt",
+        "scopePending": "Huid wordt gemeten…",
+        "alignToLine": "Uitlijnen op huidtintlijn",
+        "showMask": "Huidmasker tonen",
+        "color": "Kleur",
+        "hue": "Tint",
+        "saturation": "Verzadiging",
+        "luminance": "Luminantie",
+        "uniformity": "Egalisatie",
+        "needsReference": "Meet de huidreferentie om de huid te egaliseren.",
+        "correction": "Correctie",
+        "redness": "Roodheid"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "AI-ruisonderdrukking",
+      "aiDenoiseColor": "Kleurruis",
       "aiDenoiseDetail": "Detail",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Detail",
@@ -1045,6 +1065,25 @@
       },
       "vc": "VK"
     },
+    "versions": {
+      "compareImage": "Andere afbeelding…",
+      "compareImageFailed": "Kon de afbeelding niet openen: {{error}}",
+      "compareImageFilter": "Afbeeldingen",
+      "compareWith": "Vergelijken met",
+      "delete": "Versie {{number}} verwijderen",
+      "deleteConfirm": "Verwijderen",
+      "deleteMessage": "Versie {{number}} en al haar aanpassingen worden verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "deleteTitle": "Bewerkingsversie verwijderen",
+      "duplicate": "Deze versie dupliceren",
+      "exitCompare": "Vergelijken afsluiten",
+      "failed": "Kon de bewerkingsversie niet wijzigen: {{error}}",
+      "new": "Nieuwe versie (vanaf nul)",
+      "original": "Origineel",
+      "renameFailed": "Kan de versie niet hernoemen: {{error}}",
+      "renameHint": "Dubbelklik om te hernoemen",
+      "tooltip": "Bewerkingsversie {{number}} van {{total}}",
+      "version": "Versie {{number}}"
+    },
     "viewer": {
       "openFailed": "Kan het tweede venster niet openen: {{error}}",
       "windowTitle": "RapidRAW-viewer"
@@ -1268,6 +1307,7 @@
         "depthMap": "Diepte analyseren",
         "depthMask": "Dieptemasker maken",
         "faceMask": "Gezichtsmasker maken",
+        "facialRefine": "Facial Refine toepassen",
         "foregroundMask": "Voorgrondmasker maken",
         "normalMap": "Oppervlakken analyseren",
         "skyMask": "Luchtmasker maken",
@@ -1370,12 +1410,20 @@
       "addFolder": "Map toevoegen",
       "collapseSection": "{{section}} inklappen",
       "expandSection": "{{section}} uitklappen",
+      "flagViews": {
+        "colorEmpty": "Geen afbeeldingen met dit kleurlabel in deze map of de submappen.",
+        "empty": "Geen afbeeldingen met deze markering in deze map of submappen.",
+        "picked": "Gekozen",
+        "rejected": "Afgewezen"
+      },
       "loading": "Mappen laden...",
       "noFoldersFound": "Geen mappen gevonden.",
       "openFolderInstruction": "Open een map om de structuur te zien.",
       "searchPlaceholder": "Mappen zoeken...",
       "sections": {
         "albums": "Albums",
+        "colorLabels": "Kleurlabels",
+        "flags": "Markeringen",
         "folders": "Mappen",
         "pinned": "Vastgezet",
         "recentProjects": "Recente projecten"
@@ -1604,7 +1652,8 @@
       "subject": "Onderwerp",
       "text": "Tekst",
       "rectangle": "Rechthoek",
-      "pen": "Pen"
+      "pen": "Pen",
+      "skin": "Huid"
     }
   },
   "menus": {
@@ -1669,6 +1718,7 @@
         "colorMixer": "Kleurenmixer",
         "cropAspectRatio": "Bijsnijden & beeldverhouding",
         "curves": "Curven",
+        "facialRefine": "Facial Refine",
         "fog": "Mist",
         "grain": "Korrel",
         "guidedPerspective": "Geleid perspectief",
@@ -1687,7 +1737,8 @@
         "sharpness": "Scherpte",
         "transformRotation": "Transformeren & rotatie",
         "vignette": "Vignet",
-        "whiteBalance": "Witbalans"
+        "whiteBalance": "Witbalans",
+        "skinTone": "Huidtint"
       },
       "includedAdjustments": "Opgenomen aanpassingen",
       "modeMerge": "Samenvoegen",
@@ -2716,7 +2767,16 @@
         "parade": "Parade",
         "rgb": "RGB-overlay",
         "showClipping": "Uitknipwaarschuwingen weergeven",
-        "vectorscope": "Vectoroscoop"
+        "vectorscope": "Vectoroscoop",
+        "skinTone": "Huidtinten"
+      },
+      "skin": {
+        "label": "Huid",
+        "guessed": "op kleur (geen huidmasker)",
+        "none": "Geen huid gevonden",
+        "onLine": "Op de huidtintlijn",
+        "towardYellow": "{{degrees}} richting geel",
+        "towardRed": "{{degrees}} richting rood"
       }
     },
     "fontPicker": {

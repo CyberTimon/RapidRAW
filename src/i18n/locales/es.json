@@ -115,7 +115,26 @@
       "vibrance": "Intensidad",
       "wbPickerTooltip": "Selector de balance de blancos",
       "wbPickerWgpuDisabled": "Selector BB: Desactiva WGPU en los Ajustes.",
-      "whiteBalance": "Balance de blancos"
+      "whiteBalance": "Balance de blancos",
+      "skinTone": {
+        "title": "Tono de piel",
+        "detect": "Detectar piel",
+        "detecting": "Detectando piel…",
+        "redetect": "Volver a detectar la piel",
+        "reference": "Referencia de piel",
+        "referenceTooltip": "Color medio de la piel, medido donde actúa la herramienta Tono de piel",
+        "scopePending": "Midiendo la piel…",
+        "alignToLine": "Alinear con la línea de piel",
+        "showMask": "Mostrar máscara de piel",
+        "color": "Color",
+        "hue": "Tono",
+        "saturation": "Saturación",
+        "luminance": "Luminancia",
+        "uniformity": "Uniformidad",
+        "needsReference": "Mide la referencia de piel para unificar la piel.",
+        "correction": "Corrección",
+        "redness": "Rojeces"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "Reducción de ruido IA",
+      "aiDenoiseColor": "Ruido de color",
       "aiDenoiseDetail": "Detalle",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Detalle",
@@ -183,6 +203,48 @@
       "bokehRing": "Burbuja (Anillo)",
       "bokehShape": "Forma del bokeh",
       "creative": "Creativo",
+      "facialRefine": "Facial Refine",
+      "facialRefineApplyToAll": "Aplicar estos ajustes a todas las caras",
+      "facialRefineDetect": "Detectar caras",
+      "facialRefineDetecting": "Detectando caras...",
+      "facialRefineFace": "Cara {{index}}",
+      "facialRefineFailed": "Facial Refine falló: {{error}}",
+      "facialRefineHint": "Detecta las caras de esta foto para retocar cada una con sus propios ajustes.",
+      "facialRefineNoFaces": "No se encontraron caras en esta foto.",
+      "facialRefineParams": {
+        "blemish": "Eliminar imperfecciones",
+        "eyes": "Realzar ojos",
+        "intensity": "Suavizar piel",
+        "shine": "Reducir brillos y sudor",
+        "teeth": "Blanquear dientes",
+        "textureSmoothing": "Suavizar textura (poros)"
+      },
+      "facialRefineRedetect": "Volver a detectar caras",
+      "facialRefineRemove": "Quitar esta cara",
+      "facialRefineSwap": "Cambiar cara",
+      "facialRefineSwapBlend": "Mezcla",
+      "facialRefineSwapBrowse": "Buscar en otra carpeta…",
+      "facialRefineSwapCancel": "Cancelar",
+      "facialRefineSwapChoose": "Elegir la foto de la que tomar esta cara",
+      "facialRefineSwapCurrent": "Esta foto",
+      "facialRefineSwapFiles": "Imágenes",
+      "facialRefineSwapHint": "Usa la cara de esta persona de otra foto",
+      "facialRefineSwapNoFaces": "No se encontraron caras en la otra foto.",
+      "facialRefineSwapParams": {
+        "feather": "Suavidad del borde",
+        "light": "Igualar iluminación",
+        "offsetX": "Mover a los lados",
+        "offsetY": "Mover arriba/abajo",
+        "opacity": "Opacidad",
+        "pose": "Seguir giro de la cabeza",
+        "rotation": "Rotación",
+        "scale": "Escala",
+        "size": "Tamaño de la zona"
+      },
+      "facialRefineSwapPick": "Elige la cara que quieres usar:",
+      "facialRefineSwapPickerTitle": "Elige la foto de la que tomar la cara",
+      "facialRefineSwapPlacement": "Posición",
+      "facialRefineSwapRemove": "Conservar la cara original",
       "feather": "Desvanecimiento",
       "fog": "Niebla",
       "fogDensity": "Densidad",
@@ -646,10 +708,14 @@
       "manualCleanupTitle": "Limpieza manual",
       "noImageSelected": "No hay imagen seleccionada.",
       "params": {
+        "blemish": "Eliminar imperfecciones",
         "feather": "Desvanecimiento",
         "grow": "Expandir",
         "intensity": "Intensidad",
-        "pressure": "Presión"
+        "pressure": "Presión",
+        "shine": "Reducir brillos y sudor",
+        "skinProtection": "Proteger ojos, labios y pelo",
+        "texture": "Textura de la piel"
       },
       "patches": {
         "aiEdit": "Edición IA {{count}}",
@@ -1093,6 +1159,25 @@
       },
       "vc": "CV"
     },
+    "versions": {
+      "compareImage": "Imagen externa…",
+      "compareImageFailed": "No se pudo abrir la imagen: {{error}}",
+      "compareImageFilter": "Imágenes",
+      "compareWith": "Comparar con",
+      "delete": "Eliminar versión {{number}}",
+      "deleteConfirm": "Eliminar",
+      "deleteMessage": "Se eliminará la versión {{number}} con todos sus ajustes. No se puede deshacer.",
+      "deleteTitle": "Eliminar versión de edición",
+      "duplicate": "Duplicar esta versión",
+      "exitCompare": "Salir de comparar",
+      "failed": "No se pudo cambiar la versión de edición: {{error}}",
+      "new": "Nueva versión (desde cero)",
+      "original": "Original",
+      "renameFailed": "No se pudo renombrar la versión: {{error}}",
+      "renameHint": "Doble clic para renombrar",
+      "tooltip": "Versión de edición {{number}} de {{total}}",
+      "version": "Versión {{number}}"
+    },
     "viewer": {
       "openFailed": "No se pudo abrir la segunda ventana: {{error}}",
       "windowTitle": "Visor de RapidRAW"
@@ -1318,6 +1403,7 @@
         "depthMap": "Analizando la profundidad",
         "depthMask": "Generando máscara de profundidad",
         "faceMask": "Generando máscara de rostro",
+        "facialRefine": "Aplicando Facial Refine",
         "foregroundMask": "Generando máscara de primer plano",
         "normalMap": "Analizando las superficies",
         "skyMask": "Generando máscara de cielo",
@@ -1422,12 +1508,20 @@
       "addFolder": "Añadir carpeta",
       "collapseSection": "Contraer {{section}}",
       "expandSection": "Expandir {{section}}",
+      "flagViews": {
+        "colorEmpty": "No hay imágenes con esta etiqueta de color en esta carpeta ni en sus subcarpetas.",
+        "empty": "No hay imágenes con esta marca en esta carpeta ni en sus subcarpetas.",
+        "picked": "Elegidas",
+        "rejected": "Rechazadas"
+      },
       "loading": "Cargando carpetas...",
       "noFoldersFound": "No se encontraron carpetas.",
       "openFolderInstruction": "Abre una carpeta para ver su estructura.",
       "searchPlaceholder": "Buscar carpetas...",
       "sections": {
         "albums": "Álbumes",
+        "colorLabels": "Etiquetas de color",
+        "flags": "Marcas",
         "folders": "Carpetas",
         "pinned": "Fijadas",
         "recentProjects": "Proyectos recientes"
@@ -1662,7 +1756,8 @@
       "subject": "Sujeto",
       "text": "Texto",
       "rectangle": "Rectángulo",
-      "pen": "Pluma"
+      "pen": "Pluma",
+      "skin": "Piel"
     }
   },
   "menus": {
@@ -1727,6 +1822,7 @@
         "colorMixer": "Mezclador de colores",
         "cropAspectRatio": "Recorte y relación de aspecto",
         "curves": "Curvas",
+        "facialRefine": "Facial Refine",
         "fog": "Niebla",
         "grain": "Grano",
         "guidedPerspective": "Perspectiva guiada",
@@ -1745,7 +1841,8 @@
         "sharpness": "Nitidez",
         "transformRotation": "Transformación y Rotación",
         "vignette": "Viñeteado",
-        "whiteBalance": "Balance de blancos"
+        "whiteBalance": "Balance de blancos",
+        "skinTone": "Tono de piel"
       },
       "includedAdjustments": "Ajustes incluidos",
       "modeMerge": "Fusionar",
@@ -2790,7 +2887,16 @@
         "parade": "Parada",
         "rgb": "Superposición RGB",
         "showClipping": "Mostrar advertencias de recorte",
-        "vectorscope": "Vectorescopio"
+        "vectorscope": "Vectorescopio",
+        "skinTone": "Tonos de piel"
+      },
+      "skin": {
+        "label": "Piel",
+        "guessed": "por color (sin máscara de piel)",
+        "none": "No se encontró piel",
+        "onLine": "En la línea de piel",
+        "towardYellow": "{{degrees}} hacia amarillo",
+        "towardRed": "{{degrees}} hacia rojo"
       }
     },
     "fontPicker": {
