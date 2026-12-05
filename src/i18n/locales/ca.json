@@ -242,6 +242,8 @@
       },
       "roughness": "Rugositat",
       "roundness": "Rodonesa",
+      "oval": "Oval",
+      "ovalAngle": "Angle de l'oval",
       "size": "Mida",
       "spatial": "Espacial",
       "needsFootage": "Les capes d'ajust no tenen profunditat. Afegeix-ho al vídeo de sota.",

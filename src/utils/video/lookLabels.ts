@@ -82,6 +82,8 @@ const LABELS: Record<string, Array<ParseKeys>> = {
   vignetteAmount: ['adjustments.effects.vignette'],
   vignetteMidpoint: ['adjustments.effects.vignette', 'adjustments.effects.midpoint'],
   vignetteRoundness: ['adjustments.effects.vignette', 'adjustments.effects.roundness'],
+  vignetteOval: ['adjustments.effects.vignette', 'adjustments.effects.oval'],
+  vignetteAngle: ['adjustments.effects.vignette', 'adjustments.effects.ovalAngle'],
   vignetteFeather: ['adjustments.effects.vignette', 'adjustments.effects.feather'],
   pixelateAmount: ['adjustments.effects.pixelate'],
   motionBlurAmount: ['adjustments.effects.motionBlur'],

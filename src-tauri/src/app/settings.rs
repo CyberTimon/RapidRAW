@@ -179,6 +179,8 @@ pub fn all_available_adjustments() -> HashSet<String> {
         "vignetteFeather",
         "vignetteMidpoint",
         "vignetteRoundness",
+        "vignetteOval",
+        "vignetteAngle",
         "vignetteCenterX",
         "vignetteCenterY",
         "grainAmount",

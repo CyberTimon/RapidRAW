@@ -242,6 +242,8 @@
       },
       "roughness": "Drsnost",
       "roundness": "Kulatost",
+      "oval": "Ovál",
+      "ovalAngle": "Úhel oválu",
       "size": "Velikost",
       "spatial": "Prostorové",
       "needsFootage": "Vrstvy úprav nemají hloubku. Přidejte to raději k videu pod nimi.",

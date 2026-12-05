@@ -242,6 +242,8 @@
       },
       "roughness": "粗糙度",
       "roundness": "圓度",
+      "oval": "橢圓",
+      "ovalAngle": "橢圓角度",
       "size": "大小",
       "spatial": "空間",
       "needsFootage": "調整圖層沒有深度資訊。請改為加到下方的影片上。",

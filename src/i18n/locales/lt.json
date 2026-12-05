@@ -242,6 +242,8 @@
       },
       "roughness": "Šiurkštumas",
       "roundness": "Apvalumas",
+      "oval": "Ovalas",
+      "ovalAngle": "Ovalo kampas",
       "size": "Dydis",
       "spatial": "Erdvinis",
       "needsFootage": "Koregavimo sluoksniai neturi gylio. Pridėkite tai prie vaizdo įrašo apačioje.",
