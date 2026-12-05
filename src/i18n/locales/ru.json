@@ -115,7 +115,26 @@
       "vibrance": "Красочность",
       "wbPickerTooltip": "Пипетка баланса белого",
       "wbPickerWgpuDisabled": "Пипетка ББ: отключите WGPU в настройках.",
-      "whiteBalance": "Баланс белого"
+      "whiteBalance": "Баланс белого",
+      "skinTone": {
+        "title": "Тон кожи",
+        "detect": "Найти кожу",
+        "detecting": "Поиск кожи…",
+        "redetect": "Найти кожу заново",
+        "reference": "Эталон кожи",
+        "referenceTooltip": "Средний цвет кожи, измеренный там, где работает инструмент «Тон кожи»",
+        "scopePending": "Измерение кожи…",
+        "alignToLine": "Выровнять по линии тона кожи",
+        "showMask": "Показать маску кожи",
+        "color": "Цвет",
+        "hue": "Оттенок",
+        "saturation": "Насыщенность",
+        "luminance": "Яркость",
+        "uniformity": "Выравнивание",
+        "needsReference": "Измерьте эталон кожи, чтобы выровнять кожу.",
+        "correction": "Коррекция",
+        "redness": "Покраснения"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "ИИ-шумоподавление",
+      "aiDenoiseColor": "Цветовой шум",
       "aiDenoiseDetail": "Детализация",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Детализация",
@@ -1141,6 +1161,25 @@
       },
       "vc": "ВК"
     },
+    "versions": {
+      "compareImage": "Другое изображение…",
+      "compareImageFailed": "Не удалось открыть изображение: {{error}}",
+      "compareImageFilter": "Изображения",
+      "compareWith": "Сравнить с",
+      "delete": "Удалить версию {{number}}",
+      "deleteConfirm": "Удалить",
+      "deleteMessage": "Версия {{number}} и все её настройки будут удалены. Это действие нельзя отменить.",
+      "deleteTitle": "Удалить версию обработки",
+      "duplicate": "Дублировать эту версию",
+      "exitCompare": "Выйти из сравнения",
+      "failed": "Не удалось сменить версию обработки: {{error}}",
+      "new": "Новая версия (с нуля)",
+      "original": "Оригинал",
+      "renameFailed": "Не удалось переименовать версию: {{error}}",
+      "renameHint": "Дважды щёлкните, чтобы переименовать",
+      "tooltip": "Версия обработки {{number}} из {{total}}",
+      "version": "Версия {{number}}"
+    },
     "viewer": {
       "openFailed": "Не удалось открыть второе окно: {{error}}",
       "windowTitle": "Просмотр RapidRAW"
@@ -1368,6 +1407,7 @@
         "depthMap": "Анализ глубины",
         "depthMask": "Создание маски глубины",
         "faceMask": "Создание маски лица",
+        "facialRefine": "Применение Facial Refine",
         "foregroundMask": "Создание маски переднего плана",
         "normalMap": "Анализ поверхностей",
         "skyMask": "Создание маски неба",
@@ -1474,12 +1514,20 @@
       "addFolder": "Добавить папку",
       "collapseSection": "Свернуть {{section}}",
       "expandSection": "Развернуть {{section}}",
+      "flagViews": {
+        "colorEmpty": "В этой папке и её подпапках нет изображений с этой цветовой меткой.",
+        "empty": "В этой папке и её подпапках нет изображений с этим флагом.",
+        "picked": "Выбранные",
+        "rejected": "Отклонённые"
+      },
       "loading": "Загрузка папок...",
       "noFoldersFound": "Папки не найдены.",
       "openFolderInstruction": "Откройте папку, чтобы просмотреть ее структуру.",
       "searchPlaceholder": "Поиск папок...",
       "sections": {
         "albums": "Альбомы",
+        "colorLabels": "Цветовые метки",
+        "flags": "Флаги",
         "folders": "Папки",
         "pinned": "Закрепленные",
         "recentProjects": "Недавние проекты"
@@ -1720,7 +1768,8 @@
       "subject": "Объект",
       "text": "Текст",
       "rectangle": "Прямоугольник",
-      "pen": "Перо"
+      "pen": "Перо",
+      "skin": "Кожа"
     }
   },
   "menus": {
@@ -1785,6 +1834,7 @@
         "colorMixer": "Цветовой микшер",
         "cropAspectRatio": "Обрезка и формат",
         "curves": "Кривые",
+        "facialRefine": "Facial Refine",
         "fog": "Туман",
         "grain": "Зернистость",
         "guidedPerspective": "Направляемая перспектива",
@@ -1803,7 +1853,8 @@
         "sharpness": "Резкость",
         "transformRotation": "Трансформация и поворот",
         "vignette": "Виньетка",
-        "whiteBalance": "Баланс белого"
+        "whiteBalance": "Баланс белого",
+        "skinTone": "Тон кожи"
       },
       "includedAdjustments": "Включаемые настройки",
       "modeMerge": "Объединить",
@@ -2864,7 +2915,16 @@
         "parade": "RGB-парад",
         "rgb": "RGB-наложение",
         "showClipping": "Показать предупреждения о переэкспозиции",
-        "vectorscope": "Вектороскоп"
+        "vectorscope": "Вектороскоп",
+        "skinTone": "Тона кожи"
+      },
+      "skin": {
+        "label": "Кожа",
+        "guessed": "по цвету (без маски кожи)",
+        "none": "Кожа не найдена",
+        "onLine": "На линии тона кожи",
+        "towardYellow": "{{degrees}} к жёлтому",
+        "towardRed": "{{degrees}} к красному"
       }
     },
     "fontPicker": {

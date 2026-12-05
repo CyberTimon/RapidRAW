@@ -98,6 +98,14 @@ pub fn hydrate_adjustments(state: &tauri::State<AppState>, adjustments: &mut ser
         }
     }
 
+    if let Some(sub_masks) = adjustments
+        .get_mut("skinTone")
+        .and_then(|skin| skin.get_mut("subMasks"))
+        .and_then(|v| v.as_array_mut())
+    {
+        hydrate_sub_masks(sub_masks, &mut cache);
+    }
+
     let effect_map_ids = adjustments
         .as_object_mut()
         .and_then(|obj| obj.remove("effectMapIds"));

@@ -115,7 +115,26 @@
       "vibrance": "Vibração",
       "wbPickerTooltip": "Seletor de Balanço de Branco",
       "wbPickerWgpuDisabled": "Seletor de BB: Desative o WGPU nas Configurações.",
-      "whiteBalance": "Balanço de Branco"
+      "whiteBalance": "Balanço de Branco",
+      "skinTone": {
+        "title": "Tom de pele",
+        "detect": "Detetar pele",
+        "detecting": "A detetar pele…",
+        "redetect": "Detetar a pele novamente",
+        "reference": "Referência de pele",
+        "referenceTooltip": "Cor média da pele, medida onde a ferramenta Tom de pele atua",
+        "scopePending": "A medir a pele…",
+        "alignToLine": "Alinhar com a linha de pele",
+        "showMask": "Mostrar máscara de pele",
+        "color": "Cor",
+        "hue": "Matiz",
+        "saturation": "Saturação",
+        "luminance": "Luminância",
+        "uniformity": "Uniformidade",
+        "needsReference": "Meça a referência de pele para uniformizar a pele.",
+        "correction": "Correção",
+        "redness": "Vermelhidão"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "Redução de ruído IA",
+      "aiDenoiseColor": "Ruído de cor",
       "aiDenoiseDetail": "Detalhe",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Detalhe",
@@ -1093,6 +1113,25 @@
       },
       "vc": "CV"
     },
+    "versions": {
+      "compareImage": "Outra imagem…",
+      "compareImageFailed": "Não foi possível abrir a imagem: {{error}}",
+      "compareImageFilter": "Imagens",
+      "compareWith": "Comparar com",
+      "delete": "Excluir versão {{number}}",
+      "deleteConfirm": "Excluir",
+      "deleteMessage": "A versão {{number}} e todos os seus ajustes serão excluídos. Isso não pode ser desfeito.",
+      "deleteTitle": "Excluir versão de edição",
+      "duplicate": "Duplicar esta versão",
+      "exitCompare": "Sair da comparação",
+      "failed": "Não foi possível mudar a versão de edição: {{error}}",
+      "new": "Nova versão (do zero)",
+      "original": "Original",
+      "renameFailed": "Não foi possível renomear a versão: {{error}}",
+      "renameHint": "Clique duas vezes para renomear",
+      "tooltip": "Versão de edição {{number}} de {{total}}",
+      "version": "Versão {{number}}"
+    },
     "viewer": {
       "openFailed": "Não foi possível abrir a segunda janela: {{error}}",
       "windowTitle": "Visualizador do RapidRAW"
@@ -1318,6 +1357,7 @@
         "depthMap": "Analisando a profundidade",
         "depthMask": "Gerando máscara de profundidade",
         "faceMask": "Gerando máscara de rosto",
+        "facialRefine": "Aplicando Facial Refine",
         "foregroundMask": "Gerando máscara de primeiro plano",
         "normalMap": "Analisando as superfícies",
         "skyMask": "Gerando máscara do céu",
@@ -1422,12 +1462,20 @@
       "addFolder": "Adicionar pasta",
       "collapseSection": "Recolher {{section}}",
       "expandSection": "Expandir {{section}}",
+      "flagViews": {
+        "colorEmpty": "Nenhuma imagem com esta etiqueta de cor nesta pasta ou nas suas subpastas.",
+        "empty": "Não há imagens com esta marca nesta pasta nem nas suas subpastas.",
+        "picked": "Escolhidas",
+        "rejected": "Rejeitadas"
+      },
       "loading": "Carregando pastas...",
       "noFoldersFound": "Nenhuma pasta encontrada.",
       "openFolderInstruction": "Abra uma pasta para ver sua estrutura.",
       "searchPlaceholder": "Pesquisar pastas...",
       "sections": {
         "albums": "Álbuns",
+        "colorLabels": "Etiquetas de cor",
+        "flags": "Marcas",
         "folders": "Pastas",
         "pinned": "Fixados",
         "recentProjects": "Projetos recentes"
@@ -1662,7 +1710,8 @@
       "subject": "Motivo",
       "text": "Texto",
       "rectangle": "Retângulo",
-      "pen": "Caneta"
+      "pen": "Caneta",
+      "skin": "Pele"
     }
   },
   "menus": {
@@ -1727,6 +1776,7 @@
         "colorMixer": "Misturador de Cores",
         "cropAspectRatio": "Corte e Proporção",
         "curves": "Curvas",
+        "facialRefine": "Facial Refine",
         "fog": "Névoa",
         "grain": "Granulação",
         "guidedPerspective": "Perspectiva guiada",
@@ -1745,7 +1795,8 @@
         "sharpness": "Nitidez",
         "transformRotation": "Transformação e Rotação",
         "vignette": "Vinheta",
-        "whiteBalance": "Balanço de Branco"
+        "whiteBalance": "Balanço de Branco",
+        "skinTone": "Tom de pele"
       },
       "includedAdjustments": "Ajustes Incluídos",
       "modeMerge": "Mesclar",
@@ -2790,7 +2841,16 @@
         "parade": "Desfile",
         "rgb": "Sobreposição RGB",
         "showClipping": "Mostrar Avisos de Clipping",
-        "vectorscope": "Vetorscópio"
+        "vectorscope": "Vetorscópio",
+        "skinTone": "Tons de pele"
+      },
+      "skin": {
+        "label": "Pele",
+        "guessed": "por cor (sem máscara de pele)",
+        "none": "Nenhuma pele encontrada",
+        "onLine": "Na linha de pele",
+        "towardYellow": "{{degrees}} para o amarelo",
+        "towardRed": "{{degrees}} para o vermelho"
       }
     },
     "fontPicker": {

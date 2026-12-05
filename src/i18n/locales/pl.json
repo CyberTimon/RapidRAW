@@ -115,7 +115,26 @@
       "vibrance": "Jaskrawość",
       "wbPickerTooltip": "Próbnik balansu bieli",
       "wbPickerWgpuDisabled": "Próbnik BB: Wyłącz WGPU w Ustawieniach.",
-      "whiteBalance": "Balans bieli"
+      "whiteBalance": "Balans bieli",
+      "skinTone": {
+        "title": "Odcień skóry",
+        "detect": "Wykryj skórę",
+        "detecting": "Wykrywanie skóry…",
+        "redetect": "Wykryj skórę ponownie",
+        "reference": "Wzorzec skóry",
+        "referenceTooltip": "Średni kolor skóry, mierzony tam, gdzie działa narzędzie Odcień skóry",
+        "scopePending": "Pomiar skóry…",
+        "alignToLine": "Wyrównaj do linii skóry",
+        "showMask": "Pokaż maskę skóry",
+        "color": "Kolor",
+        "hue": "Odcień",
+        "saturation": "Nasycenie",
+        "luminance": "Luminancja",
+        "uniformity": "Ujednolicenie",
+        "needsReference": "Zmierz wzorzec skóry, aby ujednolicić skórę.",
+        "correction": "Korekcja",
+        "redness": "Zaczerwienienia"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "Odszumianie AI",
+      "aiDenoiseColor": "Szum kolorów",
       "aiDenoiseDetail": "Szczegóły",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Szczegóły",
@@ -1141,6 +1161,25 @@
       },
       "vc": "VC"
     },
+    "versions": {
+      "compareImage": "Inny obraz…",
+      "compareImageFailed": "Nie można otworzyć obrazu: {{error}}",
+      "compareImageFilter": "Obrazy",
+      "compareWith": "Porównaj z",
+      "delete": "Usuń wersję {{number}}",
+      "deleteConfirm": "Usuń",
+      "deleteMessage": "Wersja {{number}} i wszystkie jej korekty zostaną usunięte. Tej operacji nie można cofnąć.",
+      "deleteTitle": "Usuń wersję edycji",
+      "duplicate": "Duplikuj tę wersję",
+      "exitCompare": "Zakończ porównanie",
+      "failed": "Nie można zmienić wersji edycji: {{error}}",
+      "new": "Nowa wersja (od zera)",
+      "original": "Oryginał",
+      "renameFailed": "Nie udało się zmienić nazwy wersji: {{error}}",
+      "renameHint": "Kliknij dwukrotnie, aby zmienić nazwę",
+      "tooltip": "Wersja edycji {{number}} z {{total}}",
+      "version": "Wersja {{number}}"
+    },
     "viewer": {
       "openFailed": "Nie można otworzyć drugiego okna: {{error}}",
       "windowTitle": "Przeglądarka RapidRAW"
@@ -1368,6 +1407,7 @@
         "depthMap": "Analiza głębi",
         "depthMask": "Generowanie maski głębi",
         "faceMask": "Generowanie maski twarzy",
+        "facialRefine": "Stosowanie Facial Refine",
         "foregroundMask": "Generowanie maski pierwszego planu",
         "normalMap": "Analiza powierzchni",
         "skyMask": "Generowanie maski nieba",
@@ -1474,12 +1514,20 @@
       "addFolder": "Dodaj folder",
       "collapseSection": "Zwiń {{section}}",
       "expandSection": "Rozwiń {{section}}",
+      "flagViews": {
+        "colorEmpty": "Brak zdjęć z tą etykietą koloru w tym folderze ani jego podfolderach.",
+        "empty": "Brak obrazów z tą flagą w tym folderze i jego podfolderach.",
+        "picked": "Wybrane",
+        "rejected": "Odrzucone"
+      },
       "loading": "Wczytywanie folderów...",
       "noFoldersFound": "Nie znaleziono folderów.",
       "openFolderInstruction": "Otwórz folder, aby zobaczyć jego strukturę.",
       "searchPlaceholder": "Szukaj folderów...",
       "sections": {
         "albums": "Albumy",
+        "colorLabels": "Etykiety kolorów",
+        "flags": "Flagi",
         "folders": "Foldery",
         "pinned": "Przypięte",
         "recentProjects": "Ostatnie projekty"
@@ -1720,7 +1768,8 @@
       "subject": "Temat",
       "text": "Tekst",
       "rectangle": "Prostokąt",
-      "pen": "Pióro"
+      "pen": "Pióro",
+      "skin": "Skóra"
     }
   },
   "menus": {
@@ -1785,6 +1834,7 @@
         "colorMixer": "Mikser kolorów",
         "cropAspectRatio": "Kadrowanie i Proporcje",
         "curves": "Krzywe",
+        "facialRefine": "Facial Refine",
         "fog": "Mgła",
         "grain": "Ziarno",
         "guidedPerspective": "Perspektywa z przewodnikiem",
@@ -1803,7 +1853,8 @@
         "sharpness": "Ostrość",
         "transformRotation": "Przekształcanie i Obrót",
         "vignette": "Winieta",
-        "whiteBalance": "Balans bieli"
+        "whiteBalance": "Balans bieli",
+        "skinTone": "Odcień skóry"
       },
       "includedAdjustments": "Uwzględnione ustawienia",
       "modeMerge": "Scal",
@@ -2864,7 +2915,16 @@
         "parade": "Parada (Parade)",
         "rgb": "Nakładka RGB",
         "showClipping": "Pokaż ostrzeżenia przed przycięciem",
-        "vectorscope": "Wektroskop"
+        "vectorscope": "Wektroskop",
+        "skinTone": "Odcienie skóry"
+      },
+      "skin": {
+        "label": "Skóra",
+        "guessed": "według koloru (bez maski skóry)",
+        "none": "Nie znaleziono skóry",
+        "onLine": "Na linii skóry",
+        "towardYellow": "{{degrees}} w stronę żółci",
+        "towardRed": "{{degrees}} w stronę czerwieni"
       }
     },
     "fontPicker": {

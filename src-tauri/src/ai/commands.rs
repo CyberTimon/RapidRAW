@@ -30,6 +30,7 @@ use crate::effects::maps::EffectMapKind;
 use crate::masks::face::{
     FaceAnalysis, FacePart, FittedFace, analyze_faces, compose_face_mask, fit_faces,
 };
+use crate::masks::skin::compose_skin_mask;
 use crate::render::cache_utils::GEOMETRY_KEYS;
 use crate::render::preview::get_cached_full_warped_image;
 
@@ -37,11 +38,13 @@ const NO_FOREGROUND_FOUND: &str = "No foreground found";
 const NO_SKY_FOUND: &str = "No sky found";
 const NO_MATCH_FOUND: &str = "No match found for";
 const NO_FACES_FOUND: &str = "No faces found";
-const NO_RESULT_ERRORS: [&str; 4] = [
+const NO_SKIN_FOUND: &str = "No skin found";
+const NO_RESULT_ERRORS: [&str; 5] = [
     NO_FOREGROUND_FOUND,
     NO_SKY_FOUND,
     NO_MATCH_FOUND,
     NO_FACES_FOUND,
+    NO_SKIN_FOUND,
 ];
 
 fn is_no_result_error(error: &str) -> bool {
@@ -386,6 +389,44 @@ pub fn generate_face_mask(
 
     Ok(AiFaceMaskParameters {
         parts: parts.to_vec(),
+        mask_data_base64: Some(encode_to_base64_png(&mask)?),
+        rotation: Some(transform.rotation),
+        flip_horizontal: Some(transform.flip_horizontal),
+        flip_vertical: Some(transform.flip_vertical),
+        orientation_steps: Some(transform.orientation_steps),
+        ai_source,
+    })
+}
+
+/// Skin of the people in the image: the foreground model finds them, the face models (when
+/// `with_faces`) find their faces, whose skin teaches the colour model what this skin looks like.
+pub fn generate_skin_mask(
+    ai_state: &Mutex<Option<AiState>>,
+    models: &AiModels,
+    with_faces: bool,
+    cache_key: &str,
+    warped_image: &DynamicImage,
+    transform: MaskTransform,
+    ai_source: Option<String>,
+) -> Result<AiForegroundMaskParameters, String> {
+    let foreground = run_birefnet_model(
+        warped_image,
+        &*models.birefnet().map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+    let analysis = with_faces
+        .then(|| cached_face_analysis(ai_state, models, cache_key, warped_image, transform))
+        .and_then(|result| {
+            result
+                .map_err(|e| log::warn!("Skin mask continues without faces: {}", e))
+                .ok()
+        });
+    let mask = compose_skin_mask(warped_image, &foreground, analysis.as_deref());
+    if mask.iter().all(|&v| v < 128) {
+        return Err(NO_SKIN_FOUND.to_string());
+    }
+
+    Ok(AiForegroundMaskParameters {
         mask_data_base64: Some(encode_to_base64_png(&mask)?),
         rotation: Some(transform.rotation),
         flip_horizontal: Some(transform.flip_horizontal),
@@ -794,6 +835,75 @@ pub async fn generate_ai_face_mask(
             &ai_cache_key(&path, &js_adjustments),
             &warped_image,
             &parts,
+            transform,
+            ai_source.clone(),
+        )
+        .and_then(to_json),
+        transform,
+        ai_source,
+    )?;
+    check_cancelled(&guard)?;
+    Ok(params)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn generate_ai_skin_mask(
+    js_adjustments: serde_json::Value,
+    path: String,
+    rotation: f32,
+    flip_horizontal: bool,
+    flip_vertical: bool,
+    orientation_steps: u8,
+    task_id: Option<String>,
+    state: tauri::State<'_, AppState>,
+    app_handle: tauri::AppHandle,
+) -> Result<Value, String> {
+    let guard = task_id.map(|id| AiTaskGuard::new(&state.active_ai_tasks, id));
+    check_cancelled(&guard)?;
+
+    let models = get_or_init_ai_models(
+        &app_handle,
+        &state.ai_state,
+        &state.ai_init_lock,
+        AiMaskModel::Foreground,
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    check_cancelled(&guard)?;
+    let with_faces = match get_or_init_ai_models(
+        &app_handle,
+        &state.ai_state,
+        &state.ai_init_lock,
+        AiMaskModel::Face,
+    )
+    .await
+    {
+        Ok(_) => true,
+        Err(e) => {
+            log::warn!("Skin mask without face models: {}", e);
+            false
+        }
+    };
+    check_cancelled(&guard)?;
+
+    let warped_image = get_cached_full_warped_image(&state, &js_adjustments)?;
+    check_cancelled(&guard)?;
+
+    let transform = MaskTransform {
+        rotation,
+        flip_horizontal,
+        flip_vertical,
+        orientation_steps,
+    };
+    let ai_source = loaded_source_id(&state);
+    let params = mask_command_result(
+        generate_skin_mask(
+            &state.ai_state,
+            &models,
+            with_faces,
+            &ai_cache_key(&path, &js_adjustments),
+            &warped_image,
             transform,
             ai_source.clone(),
         )

@@ -36,6 +36,7 @@ const KEY_NAMES: Record<string, string> = {
   transformYOffset: 'Transform Y Offset',
   colorGrading: 'Color Grading',
   colorCalibration: 'Color Calibration',
+  skinTone: 'Skin Tone',
   toneMapper: 'Tone Mapper',
   showClipping: 'Show Clipping',
   activeTools: 'Tool Visibility',

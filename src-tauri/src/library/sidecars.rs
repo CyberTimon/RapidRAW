@@ -117,6 +117,14 @@ pub fn save_metadata_and_update_thumbnail(
         sync_metadata_to_xmp(&source_path, &sidecar_path, &metadata, create_if_missing);
     }
 
+    refresh_thumbnail(&path, &app_handle, &state);
+
+    Ok(())
+}
+
+/// Renders the thumbnail of `path` again from its sidecar, in the background.
+pub fn refresh_thumbnail(path: &str, app_handle: &AppHandle, state: &tauri::State<AppState>) {
+    let (source_path, _) = parse_virtual_path(path);
     let loaded_image_lock = state.original_image.lock().unwrap();
     let preloaded_image_option = if let Some(loaded_image) = loaded_image_lock.as_ref() {
         if loaded_image.path == path && !crate::decode::formats::is_video_file(&source_path) {
@@ -129,11 +137,11 @@ pub fn save_metadata_and_update_thumbnail(
     };
     drop(loaded_image_lock);
 
-    let gpu_context = get_or_init_gpu_context(&state, &app_handle).ok();
+    let gpu_context = get_or_init_gpu_context(state, app_handle).ok();
     let app_handle_clone = app_handle.clone();
-    let path_clone = path.clone();
+    let path_clone = path.to_string();
 
-    add_to_thumbnail_queue(&state, 1, &app_handle);
+    add_to_thumbnail_queue(state, 1, app_handle);
 
     thread::spawn(move || {
         let state = app_handle_clone.state::<AppState>();
@@ -177,8 +185,6 @@ pub fn save_metadata_and_update_thumbnail(
 
         increment_thumbnail_progress(&state, &app_handle_clone);
     });
-
-    Ok(())
 }
 
 #[tauri::command]

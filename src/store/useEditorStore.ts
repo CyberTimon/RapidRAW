@@ -8,9 +8,11 @@ import { Adjustments, INITIAL_ADJUSTMENTS, MaskContainer, CropGeometry, pickCrop
 import {
   SelectedImage,
   WaveformData,
+  SkinScopeStats,
   BrushSettings,
   ChannelConfig,
   OverlayMode,
+  Preset,
   type SpeedEditTarget,
   type ImageDefaults,
 } from '../types/editor';
@@ -23,6 +25,11 @@ import { getCroppedDimensions } from '../utils/cropUtils';
 import { getDevicePixelRatio } from '../utils/displayScale';
 
 export type CenterMarker = 'vignette' | 'centre';
+
+export interface ActivePresetState {
+  preset: Preset;
+  intensity: number;
+}
 
 interface InteractivePatch {
   url: string;
@@ -40,6 +47,21 @@ interface BaseRenderSize extends ImageDimensions {
 }
 
 export type WgpuPhase = 'hidden' | 'arming' | 'live';
+
+export interface CompareReference {
+  path: string;
+  name: string;
+  blob: Blob;
+}
+
+/** The edit versions of the open photo; `versions[active]` is a snapshot, `adjustments` is live. */
+export interface EditVersionsState {
+  path: string;
+  active: number;
+  versions: Adjustments[];
+  /** The name the user gave each version; empty for the numbered default. */
+  names: string[];
+}
 
 interface EditorState {
   // Core Image & Adjustments
@@ -59,7 +81,13 @@ interface EditorState {
   showOriginal: boolean;
   compareView: CompareView;
   splitPosition: number;
-  originalPreview: { path: string; url: string | null } | null;
+  originalPreview: { path: string; url: string | null; isReference?: boolean } | null;
+  /** The version shown as "before" when comparing; null compares with the unedited photo. */
+  compareVersion: number | null;
+  /** Another picture chosen to compare with; it stays for the session, across photos. */
+  compareReference: CompareReference | null;
+  isComparingReference: boolean;
+  editVersions: EditVersionsState | null;
 
   // Analytics
   histogram: ChannelConfig | null;
@@ -69,6 +97,11 @@ interface EditorState {
   displayRevision: number;
   activeWaveformChannel: string;
   waveformHeight: number;
+  /** The vectorscope plots only skin, zoomed in, with the skin tone line drawn bright. */
+  isVectorscopeSkin: boolean;
+  skinScopeStats: SkinScopeStats | null;
+  /** The Skin Tone tool shows its mask: skin in colour, the rest dimmed. Not saved. */
+  showSkinMask: boolean;
 
   // Interaction State
   isSliderDragging: boolean;
@@ -116,6 +149,10 @@ interface EditorState {
   copiedAdjustments: Adjustments | null;
   copiedAdjustmentsDefaults: Adjustments | null;
   imageDefaults: ImageDefaults | null;
+
+  // Presets State
+  activePresets: ActivePresetState[];
+  presetBaseAdjustments: Adjustments | null;
 
   // Actions
   setEditor: (updater: Partial<EditorState> | ((state: EditorState) => Partial<EditorState>)) => void;
@@ -210,6 +247,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   compareView: 'off',
   splitPosition: 0.5,
   originalPreview: null,
+  compareVersion: null,
+  compareReference: null,
+  isComparingReference: false,
+  editVersions: null,
   histogram: null,
   waveform: null,
   isWaveformVisible: false,
@@ -217,6 +258,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   displayRevision: 0,
   activeWaveformChannel: 'luma',
   waveformHeight: 220,
+  isVectorscopeSkin: false,
+  skinScopeStats: null,
+  showSkinMask: false,
 
   isSliderDragging: false,
   speedEditTarget: null,
@@ -253,6 +297,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   copiedAdjustments: null,
   copiedAdjustmentsDefaults: null,
   imageDefaults: null,
+
+  activePresets: [],
+  presetBaseAdjustments: null,
 
   isGeneratingAiMask: false,
   isAIConnectorConnected: false,
@@ -306,6 +353,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => ({
       ...(restored ?? { history: [initialState], historyLabels: [''], historyIndex: 0 }),
       adjustments: initialState,
+      activePresets: [],
+      presetBaseAdjustments: null,
       ...(state.cropSessionSnapshot
         ? {
             cropSessionSnapshot: {

@@ -1,6 +1,7 @@
 {
   "activeTools": {},
   "aiDenoiseAmount": 100,
+  "aiDenoiseColor": 100,
   "aiDenoiseDetail": 15,
   "aiDenoiseEnabled": false,
   "aiDenoiseMethod": "ai",
@@ -333,6 +334,17 @@
   "sharpness": 0,
   "sharpnessThreshold": 15,
   "showClipping": false,
+  "skinTone": {
+    "subMasks": [],
+    "reference": null,
+    "hue": 0,
+    "saturation": 0,
+    "luminance": 0,
+    "hueUniformity": 0,
+    "saturationUniformity": 0,
+    "luminanceUniformity": 0,
+    "redness": 0
+  },
   "structure": 0,
   "temperature": 0,
   "tint": 0,

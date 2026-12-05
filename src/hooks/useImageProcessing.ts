@@ -13,10 +13,10 @@ import {
   routeProgramRender,
   saveVideoLook,
 } from '../store/videoIntegration';
-import { Adjustments, COPYABLE_ADJUSTMENT_KEYS } from '../utils/adjustments';
+import { Adjustments, COPYABLE_ADJUSTMENT_KEYS, DisplayMode } from '../utils/adjustments';
 import { Invokes } from '../types/invokes';
 import { Panel } from '../types/ui';
-import { debouncedSave, getOriginalAdjustments } from './useEditorActions';
+import { debouncedSave, getCompareAdjustments } from './useEditorActions';
 import { globalImageCache, releasePreviewUrl } from '../utils/ImageLRUCache';
 import { prepareAdjustmentsPayload } from '../utils/backendPayload';
 import { calculateTargetResolution, getVisibleImageRegion } from '../utils/previewResolution';
@@ -49,6 +49,10 @@ export function useImageProcessing(
   const isWaveformVisible = useEditorStore((state) => state.isWaveformVisible);
   const displayRevision = useEditorStore((state) => state.displayRevision);
   const activeWaveformChannel = useEditorStore((state) => state.activeWaveformChannel);
+  const isSkinScope = useEditorStore(
+    (state) => state.isVectorscopeSkin && state.activeWaveformChannel === DisplayMode.Vectorscope,
+  );
+  const showSkinMask = useEditorStore((state) => state.showSkinMask);
   const displaySize = useEditorStore((state) => state.displaySize);
   const baseRenderSize = useEditorStore((state) => state.baseRenderSize);
   const originalSize = useEditorStore((state) => state.originalSize);
@@ -106,7 +110,8 @@ export function useImageProcessing(
 
   const renderOriginal = useCallback(
     async (targetRes?: number) => {
-      const { selectedImage: image, adjustments: currentAdjustments, compareView: view } = useEditorStore.getState();
+      const editorState = useEditorStore.getState();
+      const { selectedImage: image, compareView: view, compareReference, isComparingReference } = editorState;
       const ui = useUIStore.getState();
       if (
         view === 'off' ||
@@ -117,7 +122,19 @@ export function useImageProcessing(
       )
         return;
 
-      const originalAdjustments = getOriginalAdjustments(currentAdjustments);
+      if (isComparingReference && compareReference) {
+        const referenceKey = JSON.stringify(['reference', image.path, compareReference.path]);
+        if (referenceKey === originalRequestKeyRef.current) return;
+        originalRequestKeyRef.current = referenceKey;
+        const url = URL.createObjectURL(compareReference.blob);
+        setEditor((state) => {
+          releasePreviewUrl(state.originalPreview?.url);
+          return { originalPreview: { path: image.path, url, isReference: true } };
+        });
+        return;
+      }
+
+      const originalAdjustments = getCompareAdjustments(editorState);
       const { useWgpuRenderer, hdrDisplay, gainMapMode, displayColorMode, displayIccProfile, wideGamutPreview } =
         useSettingsStore.getState().appSettings ?? {};
       const key = JSON.stringify([
@@ -169,6 +186,9 @@ export function useImageProcessing(
       if (!currentPath) return;
 
       const { payload, markSent } = prepareAdjustmentsPayload(currentAdjustments);
+      const editorState = useEditorStore.getState();
+      if (editorState.showSkinMask) payload.showSkinMask = true;
+      const skinScope = editorState.isVectorscopeSkin && editorState.activeWaveformChannel === DisplayMode.Vectorscope;
 
       const jobId = ++previewJobIdRef.current;
       const roi = calculateROI();
@@ -183,6 +203,7 @@ export function useImageProcessing(
           requestAnalytics: true,
           computeWaveform: !!isWaveformVisible,
           activeWaveformChannel: activeWaveformChannelRef.current || null,
+          skinScope,
         });
         if (!dragging) renderOriginal(targetRes);
         const buffer = await request;
@@ -476,10 +497,19 @@ export function useImageProcessing(
 
   const isComparing = compareView !== 'off';
 
+  const compareVersion = useEditorStore((state) => state.compareVersion);
+  const editVersions = useEditorStore((state) => state.editVersions);
+  const compareReference = useEditorStore((state) => state.compareReference);
+  const isComparingReference = useEditorStore((state) => state.isComparingReference);
+
   useEffect(() => {
     if (isComparing && currentResRef.current > 0) renderOriginal(currentResRef.current);
   }, [
     isComparing,
+    compareVersion,
+    editVersions,
+    compareReference,
+    isComparingReference,
     activeView,
     activePanel,
     selectedImage?.path,
@@ -597,6 +627,8 @@ export function useImageProcessing(
     appSettings?.copyPasteSettings?.includedAdjustments,
     appSettings?.copyPasteSettings?.autoSync,
     isWaveformVisible,
+    isSkinScope,
+    showSkinMask,
     displayRevision,
   ]);
 

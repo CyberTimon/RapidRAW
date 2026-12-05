@@ -1,9 +1,13 @@
 import { memo, useState, useEffect, useRef, useMemo } from 'react';
 import {
   ArrowLeft,
+  ChevronDown,
   Columns2,
+  ImagePlus,
+  Image as ImageIcon,
   Eye,
   EyeOff,
+  Layers,
   Loader2,
   LucideIcon,
   Maximize,
@@ -11,6 +15,7 @@ import {
   SquareSplitHorizontal,
   SquareSplitVertical,
   Undo,
+  X,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +34,14 @@ import { useDisplayStatus } from '../../../hooks/useDisplayStatus';
 import { useShortcut, useShortcuts } from '../../../hooks/useShortcuts';
 import { findGroupVariants, getVariantLabel } from '../../../utils/imageGrouping';
 import { captureMoment } from '../../../utils/exif';
+import { useEditorStore } from '../../../store/useEditorStore';
+import {
+  compareWith,
+  exitCompare,
+  numberedVersionName,
+  pickCompareImage,
+  type CompareTarget,
+} from '../../../utils/editVersions';
 
 const COMPARE_MODES = [
   { mode: 'toggle', icon: Eye, label: 'editor.compare.toggle' },
@@ -81,18 +94,56 @@ function CompareButton({ compareMode, isComparing, onKeyDown, onSelectMode, onTo
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   useMenuDismiss(containerRef, isMenuOpen, setIsMenuOpen);
+  const compareVersion = useEditorStore((s) => s.compareVersion);
+  const compareReference = useEditorStore((s) => s.compareReference);
+  const isComparingReference = useEditorStore((s) => s.isComparingReference);
+  const editVersions = useEditorStore((s) => (s.editVersions?.path === s.selectedImage?.path ? s.editVersions : null));
+  const otherVersions = editVersions
+    ? editVersions.versions.map((_, index) => index).filter((index) => index !== editVersions.active)
+    : [];
+  const targets: Array<{ key: string; target: CompareTarget; icon: LucideIcon; label: string; isSelected: boolean }> = [
+    {
+      key: 'original',
+      target: { kind: 'original' },
+      icon: Eye,
+      label: t('editor.versions.original'),
+      isSelected: !isComparingReference && compareVersion === null,
+    },
+    ...otherVersions.map((index) => ({
+      key: `version-${index}`,
+      target: { kind: 'version', index } as CompareTarget,
+      icon: Layers,
+      label: numberedVersionName(editVersions, index),
+      isSelected: !isComparingReference && compareVersion === index,
+    })),
+    ...(compareReference
+      ? [
+          {
+            key: 'reference',
+            target: { kind: 'reference' } as CompareTarget,
+            icon: ImageIcon,
+            label: compareReference.name,
+            isSelected: isComparingReference,
+          },
+        ]
+      : []),
+  ];
 
   const ModeIcon =
     compareMode === 'toggle' && isComparing ? EyeOff : COMPARE_MODES.find((m) => m.mode === compareMode)!.icon;
 
   return (
-    <div className="relative" ref={containerRef}>
+    <div
+      className={clsx(
+        'relative flex items-center rounded-full transition-colors',
+        isComparing ? 'bg-accent text-button-text' : 'bg-surface text-text-primary',
+      )}
+      ref={containerRef}
+    >
       <button
         className={clsx(
           'p-2 rounded-full transition-colors',
-          isComparing
-            ? 'bg-accent text-button-text hover:bg-accent/90 hover:text-button-text'
-            : 'bg-surface hover:bg-card-active text-text-primary',
+          isComparing ? 'hover:bg-accent/90 hover:text-button-text' : 'hover:bg-card-active',
         )}
         onClick={onToggle}
         onKeyDown={onKeyDown}
@@ -104,6 +155,17 @@ function CompareButton({ compareMode, isComparing, onKeyDown, onSelectMode, onTo
         {...shortcut}
       >
         <ModeIcon size={20} />
+      </button>
+      <button
+        className={clsx(
+          'pl-0.5 pr-1.5 py-2 rounded-r-full transition-colors',
+          isComparing ? 'hover:bg-accent/90' : 'hover:bg-card-active',
+        )}
+        onClick={() => setIsMenuOpen((prev) => !prev)}
+        onKeyDown={onKeyDown}
+        data-tooltip={t('editor.compare.title')}
+      >
+        <ChevronDown size={14} />
       </button>
 
       <ToolbarMenu isOpen={isMenuOpen} title={t('editor.compare.title')}>
@@ -120,6 +182,49 @@ function CompareButton({ compareMode, isComparing, onKeyDown, onSelectMode, onTo
             onKeyDown={onKeyDown}
           />
         ))}
+        <Text
+          as="div"
+          variant={TextVariants.small}
+          weight={TextWeights.semibold}
+          className="px-3 h-8 mt-1 flex items-center uppercase"
+        >
+          {t('editor.versions.compareWith')}
+        </Text>
+        {targets.map(({ key, target, icon, label, isSelected }) => (
+          <ToolbarMenuItem
+            key={key}
+            icon={icon}
+            isSelected={isSelected}
+            label={label}
+            onClick={() => {
+              compareWith(target);
+              setIsMenuOpen(false);
+            }}
+            onKeyDown={onKeyDown}
+          />
+        ))}
+        <ToolbarMenuItem
+          icon={ImagePlus}
+          isSelected={false}
+          label={t('editor.versions.compareImage')}
+          onClick={() => {
+            setIsMenuOpen(false);
+            pickCompareImage();
+          }}
+          onKeyDown={onKeyDown}
+        />
+        {isComparing && (
+          <ToolbarMenuItem
+            icon={X}
+            isSelected={false}
+            label={t('editor.versions.exitCompare')}
+            onClick={() => {
+              exitCompare();
+              setIsMenuOpen(false);
+            }}
+            onKeyDown={onKeyDown}
+          />
+        )}
       </ToolbarMenu>
     </div>
   );

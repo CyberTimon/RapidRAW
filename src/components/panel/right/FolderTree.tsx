@@ -40,10 +40,12 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
-import { AlbumItem, AlbumGroup, Album, SortDirection, type FolderNode } from '../../../types/library';
+import { AlbumItem, AlbumGroup, Album, ImageFlag, SortDirection, type FolderNode } from '../../../types/library';
 import { Invokes } from '../../../types/invokes';
 import { FolderTreeSort } from '../../../types/settings';
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
+import { colorView, countFlaggedImages, FLAG_ICONS, SourceView } from '../../../utils/imageFlags';
+import { COLOR_LABELS } from '../../../utils/adjustments';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import type { ShortcutAction } from '../../../utils/keyboardUtils';
@@ -67,6 +69,7 @@ interface FolderTreeProps {
   onAlbumContextMenu(event: any, item: AlbumItem | null): void;
   onFolderSelect(folder: string, skipHistory?: boolean): void;
   onSelectAlbum(albumId: string, albumName: string, images: string[], skipHistory?: boolean): void;
+  onSelectFlagView(flagView: SourceView | null): void;
   onToggleFolder(folder: string): void;
   onOpenFolder(): void;
   onNavBack(): void;
@@ -110,6 +113,10 @@ const ALBUM_ICONS: Record<string, React.ElementType> = {
   briefcase: Briefcase,
 };
 
+const FLAG_VIEWS = [
+  { flag: ImageFlag.Pick, labelKey: 'library.folders.flagViews.picked' },
+  { flag: ImageFlag.Reject, labelKey: 'library.folders.flagViews.rejected' },
+] as const;
 const NO_PINNED_FOLDERS: string[] = [];
 const NO_FOLDER_ICONS: Record<string, string> = {};
 const DEFAULT_OPEN_SECTIONS = ['current'];
@@ -360,6 +367,58 @@ function SectionHeader({
       </Text>
       {action}
     </div>
+  );
+}
+
+function FlagViewCount({ view }: { view: SourceView }) {
+  const imageList = useLibraryStore((state) => state.imageList);
+  const scopeFlags = useLibraryStore((state) => state.scopeFlags);
+  const count = useMemo(() => countFlaggedImages(scopeFlags, imageList, view), [scopeFlags, imageList, view]);
+
+  return (
+    <>
+      {count !== null && (
+        <Text
+          as="span"
+          variant={TextVariants.small}
+          color={TextColors.secondary}
+          className="ml-auto min-w-8 shrink-0 text-right tabular-nums"
+        >
+          {count}
+        </Text>
+      )}
+      <div className="w-5 h-5 shrink-0" aria-hidden="true" />
+    </>
+  );
+}
+
+function SourceViewRow({
+  view,
+  label,
+  icon,
+  isSelected,
+  onSelect,
+}: {
+  view: SourceView;
+  label: string;
+  icon: ReactNode;
+  isSelected: boolean;
+  onSelect(view: SourceView | null): void;
+}) {
+  return (
+    <Text as="div" color={TextColors.primary} weight={TextWeights.medium}>
+      <div
+        className={clsx('flex items-center gap-2 p-1.5 rounded-md transition-colors cursor-pointer', {
+          'bg-surface': isSelected,
+          'hover:bg-card-active': !isSelected,
+        })}
+        onClick={() => onSelect(isSelected ? null : view)}
+      >
+        <div className="w-5 h-5 flex items-center justify-center p-0.5 text-text-secondary shrink-0">{icon}</div>
+        <span className="min-w-0 flex-1 select-none truncate">{label}</span>
+        <FlagViewCount view={view} />
+      </div>
+    </Text>
   );
 }
 
@@ -792,6 +851,7 @@ function FolderTree({
   onAlbumContextMenu,
   onFolderSelect,
   onSelectAlbum,
+  onSelectFlagView,
   onToggleFolder,
   onOpenFolder,
   onNavBack,
@@ -816,6 +876,7 @@ function FolderTree({
     folderTrees,
     pinnedFolderTrees,
     currentFolderPath: selectedPath,
+    flagView: activeFlagView,
     expandedFolders,
     isTreeLoading: isLoading,
     albumTree,
@@ -828,6 +889,7 @@ function FolderTree({
       folderTrees: state.folderTrees,
       pinnedFolderTrees: state.pinnedFolderTrees,
       currentFolderPath: state.currentFolderPath,
+      flagView: state.flagView,
       expandedFolders: state.expandedFolders,
       isTreeLoading: state.isTreeLoading,
       albumTree: state.albumTree,
@@ -984,6 +1046,21 @@ function FolderTree({
   const isPinnedOpen = openSections.includes('pinned');
   const isCurrentOpen = openSections.includes('current');
   const isAlbumsOpen = openSections.includes('albums');
+  // Stored inverted so the section starts open for users whose saved settings predate it.
+  const isFlagsOpen = !openSections.includes('flagsCollapsed');
+
+  const visibleFlagViews = FLAG_VIEWS.filter(
+    ({ labelKey }) => !isSearching || t(labelKey).toLowerCase().includes(trimmedQuery.toLowerCase()),
+  );
+  const showFlagsSection = !!selectedPath && visibleFlagViews.length > 0;
+  const isColorsOpen = !openSections.includes('colorsCollapsed');
+  const visibleColorViews = COLOR_LABELS.map((label) => ({
+    ...label,
+    label: t(`contextMenus.colors.${label.name}`, {
+      defaultValue: label.name.charAt(0).toUpperCase() + label.name.slice(1),
+    }),
+  })).filter(({ label }) => !isSearching || label.toLowerCase().includes(trimmedQuery.toLowerCase()));
+  const showColorsSection = !!selectedPath && visibleColorViews.length > 0;
   const isProjectsOpen = openSections.includes(PROJECTS_SECTION);
 
   const hasVisiblePinnedTrees = filteredPinnedTrees && filteredPinnedTrees.length > 0;
@@ -1100,6 +1177,84 @@ function FolderTree({
                             </motion.div>
                           ))}
                         </AnimatePresence>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </>
+            )}
+
+            {showFlagsSection && (
+              <>
+                <div>
+                  <SectionHeader
+                    title={t('library.folders.sections.flags')}
+                    isOpen={isFlagsOpen}
+                    onToggle={() => toggleSection('flagsCollapsed')}
+                  />
+                </div>
+                <AnimatePresence initial={false}>
+                  {isFlagsOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: 'easeInOut' }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pt-1 pb-2">
+                        {visibleFlagViews.map(({ flag, labelKey }) => {
+                          const FlagIcon = FLAG_ICONS[flag];
+                          return (
+                            <SourceViewRow
+                              key={flag}
+                              view={flag}
+                              label={t(labelKey)}
+                              icon={<FlagIcon size={16} />}
+                              isSelected={activeFlagView === flag}
+                              onSelect={onSelectFlagView}
+                            />
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </>
+            )}
+
+            {showColorsSection && (
+              <>
+                <div>
+                  <SectionHeader
+                    title={t('library.folders.sections.colorLabels')}
+                    isOpen={isColorsOpen}
+                    onToggle={() => toggleSection('colorsCollapsed')}
+                  />
+                </div>
+                <AnimatePresence initial={false}>
+                  {isColorsOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: 'easeInOut' }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pt-1 pb-2">
+                        {visibleColorViews.map(({ name, color, label }) => {
+                          const view = colorView(name);
+                          return (
+                            <SourceViewRow
+                              key={view}
+                              view={view}
+                              label={label}
+                              icon={<span className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />}
+                              isSelected={activeFlagView === view}
+                              onSelect={onSelectFlagView}
+                            />
+                          );
+                        })}
                       </div>
                     </motion.div>
                   )}
@@ -1314,6 +1469,7 @@ function FolderTree({
             {!filteredTrees?.length &&
               !hasVisiblePinnedTrees &&
               !hasVisibleAlbums &&
+              !showFlagsSection &&
               !hasVisibleProjects &&
               isSearching && <Text className="p-2 text-center">{t('library.folders.noFoldersFound')}</Text>}
 

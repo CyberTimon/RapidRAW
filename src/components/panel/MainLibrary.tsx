@@ -31,7 +31,8 @@ import {
   LibraryDisplayMode,
   THUMBNAIL_SIZE_STEPS,
 } from '../../types/settings';
-import { ImageFile, RawStatus, EditedStatus, FlagStatus } from '../../types/library';
+import { ImageFile, ImageFlag, RawStatus, EditedStatus, FlagStatus } from '../../types/library';
+import { colorOfView } from '../../utils/imageFlags';
 import { GroupBadgeInfo, GroupId } from '../../utils/imageGrouping';
 import { ImportState, Status } from '../../types/export';
 import Text from '../ui/Text';
@@ -184,6 +185,15 @@ export default function MainLibrary(props: MainLibraryProps) {
   };
 
   const searchCriteria = useLibraryStore((state) => state.searchCriteria);
+  const flagView = useLibraryStore((state) => state.flagView);
+  const flagViewColor = colorOfView(flagView);
+  const flagViewLabel = flagViewColor
+    ? t(`contextMenus.colors.${flagViewColor}`, {
+        defaultValue: flagViewColor.charAt(0).toUpperCase() + flagViewColor.slice(1),
+      })
+    : t(flagView === ImageFlag.Pick ? 'library.folders.flagViews.picked' : 'library.folders.flagViews.rejected');
+  const activeAlbumId = useLibraryStore((state) => state.activeAlbumId);
+  const isViewLoading = useLibraryStore((state) => state.isViewLoading);
   const setLibrary = useLibraryStore((state) => state.setLibrary);
   const hasUnfilteredImages = useLibraryStore((state) => state.imageList.length > 0);
   const isAlbumOpen = useLibraryStore((state) => state.activeAlbumId !== null);
@@ -560,6 +570,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                   {props.currentFolderPath ? (
                     <Text className="truncate" data-tooltip={props.currentFolderPath}>
                       {props.currentFolderPath}
+                      {flagView && ` · ${flagViewLabel}`}
                     </Text>
                   ) : (
                     <p className="text-sm invisible select-none pointer-events-none h-5 overflow-hidden"></p>
@@ -647,6 +658,7 @@ export default function MainLibrary(props: MainLibraryProps) {
         ) : (
           <LibraryGrid
             {...props}
+            libraryViewMode={flagView && !activeAlbumId ? LibraryViewMode.Recursive : props.libraryViewMode}
             libraryDisplayMode={libraryDisplayMode}
             selectionModeActive={selectionModeActive}
             thumbnailSizeOptions={THUMBNAIL_SIZE_STEPS}
@@ -674,6 +686,10 @@ export default function MainLibrary(props: MainLibraryProps) {
           </Text>
           <Text className="mt-2">{t('library.status.moment')}</Text>
         </div>
+      ) : flagView && isViewLoading ? (
+        <div className="flex-1 flex items-center justify-center" onContextMenu={props.onEmptyAreaContextMenu}>
+          <Loader2 className="h-12 w-12 text-secondary animate-spin" />
+        </div>
       ) : props.isLoading ? (
         <div className="flex-1" onContextMenu={props.onEmptyAreaContextMenu} />
       ) : searchCriteria.tags.length > 0 || searchCriteria.text ? (
@@ -692,17 +708,19 @@ export default function MainLibrary(props: MainLibraryProps) {
         </div>
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center" onContextMenu={props.onEmptyAreaContextMenu}>
-          {hasUnfilteredImages ? (
+          {hasUnfilteredImages || flagView ? (
             <SlidersHorizontal className="h-12 w-12 mb-4 text-text-secondary" />
           ) : (
             <Images className="h-12 w-12 mb-4 text-text-secondary" />
           )}
           <Text>
-            {hasUnfilteredImages
-              ? t('library.filters.noMatch')
-              : isAlbumOpen
-                ? t('library.grid.emptyAlbum')
-                : t('library.grid.emptyFolder')}
+            {flagView
+              ? t(colorOfView(flagView) ? 'library.folders.flagViews.colorEmpty' : 'library.folders.flagViews.empty')
+              : hasUnfilteredImages
+                ? t('library.filters.noMatch')
+                : isAlbumOpen
+                  ? t('library.grid.emptyAlbum')
+                  : t('library.grid.emptyFolder')}
           </Text>
         </div>
       )}

@@ -4,7 +4,13 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { TFunction } from 'i18next';
 import { SignalHigh, SignalLow, SignalMedium } from 'lucide-react';
-import { useEditorStore, debouncedSave, debouncedSetHistory, getZoomContentSize } from '../store/useEditorStore';
+import {
+  useEditorStore,
+  debouncedSave,
+  debouncedSetHistory,
+  getZoomContentSize,
+  type EditVersionsState,
+} from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { adjustmentsFromMetadata, getDefaultAdjustmentsFor } from '../utils/developDefaults';
@@ -12,11 +18,17 @@ import { useProcessStore } from '../store/useProcessStore';
 import { useUIStore } from '../store/useUIStore';
 import {
   Adjustments,
+  AiPatch,
   AutoAdjustMode,
   CROP_GEOMETRY_KEYS,
   INITIAL_ADJUSTMENTS,
+  COPYABLE_ADJUSTMENT_KEYS,
+  FACIAL_REFINE_COPY_KEY,
+  FACIAL_REFINE_TEMPLATE_KEY,
   LENS_CORRECTION_AUTO,
+  PasteMode,
   copyableAdjustments,
+  facialRefineTemplateOf,
   isSameCropGeometry,
   pastePatch,
   getActiveTools,
@@ -159,10 +171,35 @@ export function useHoverPreview() {
   return useMemo(() => ({ show, leave }), [show, leave]);
 }
 
-const getCompareState = (mode: CompareMode, adjustments: Adjustments) =>
-  mode === 'toggle'
-    ? { showOriginal: true, previewOverride: getOriginalAdjustments(adjustments), compareView: 'off' as const }
-    : { showOriginal: false, previewOverride: null, compareView: mode };
+interface CompareSource {
+  adjustments: Adjustments;
+  compareVersion: number | null;
+  editVersions: EditVersionsState | null;
+  selectedImage: SelectedImage | null;
+}
+
+/** What "before" shows: another edit version of the photo, framed like the live one, or the unedited photo. */
+export const getCompareAdjustments = ({
+  adjustments,
+  compareVersion,
+  editVersions,
+  selectedImage,
+}: CompareSource): Adjustments => {
+  const version =
+    editVersions &&
+    compareVersion !== null &&
+    editVersions.path === selectedImage?.path &&
+    compareVersion !== editVersions.active
+      ? editVersions.versions[compareVersion]
+      : undefined;
+  return version ? withFrameOf(version, adjustments) : getOriginalAdjustments(adjustments);
+};
+
+/** Another picture cannot replace the photo in the viewer, so it is always compared split. */
+export const getCompareState = (mode: CompareMode, state: CompareSource & { isComparingReference?: boolean }) =>
+  mode === 'toggle' && !state.isComparingReference
+    ? { showOriginal: true, previewOverride: getCompareAdjustments(state), compareView: 'off' as const }
+    : { showOriginal: false, previewOverride: null, compareView: mode === 'toggle' ? ('vertical' as const) : mode };
 
 export const reloadAdjustmentsForPaths = async (paths: string[]) => {
   const { setEditor, resetHistory } = useEditorStore.getState();
@@ -312,7 +349,7 @@ export function useEditorActions() {
     setEditor((state) =>
       state.showOriginal || state.compareView !== 'off'
         ? { showOriginal: false, previewOverride: null, compareView: 'off' }
-        : getCompareState(mode, state.adjustments),
+        : getCompareState(mode, state),
     );
   }, [setEditor]);
 
@@ -320,7 +357,7 @@ export function useEditorActions() {
     (mode: CompareMode) => {
       const { appSettings, handleSettingsChange } = useSettingsStore.getState();
       if (appSettings) handleSettingsChange({ ...appSettings, compareMode: mode });
-      setEditor((state) => getCompareState(mode, state.adjustments));
+      setEditor((state) => getCompareState(mode, state));
     },
     [setEditor],
   );
@@ -463,7 +500,8 @@ export function useEditorActions() {
 
     if (!sourceAdjustments) return;
 
-    const adjustmentsToCopy = copyableAdjustments(sourceAdjustments);
+    const adjustmentsToCopy: any = copyableAdjustments(sourceAdjustments);
+    adjustmentsToCopy[FACIAL_REFINE_COPY_KEY] = facialRefineTemplateOf(sourceAdjustments);
     const copiedAdjustmentsDefaults = pathToCopyFrom
       ? await getDefaultAdjustmentsFor(pathToCopyFrom).catch(() => null)
       : null;
@@ -482,11 +520,22 @@ export function useEditorActions() {
 
       if (!copiedAdjustments || !appSettings) return;
 
-      const adjustmentsToApply = pastePatch(
-        copiedAdjustments,
-        copiedAdjustmentsDefaults,
-        appSettings.copyPasteSettings,
-      );
+      const { mode, includedAdjustments } = appSettings.copyPasteSettings ?? {
+        mode: PasteMode.Merge,
+        includedAdjustments: COPYABLE_ADJUSTMENT_KEYS,
+      };
+      const adjustmentsToApply: Partial<Adjustments> = pastePatch(copiedAdjustments, copiedAdjustmentsDefaults, {
+        mode,
+        includedAdjustments: includedAdjustments.filter((key) => key !== FACIAL_REFINE_COPY_KEY),
+      });
+
+      if (includedAdjustments.includes(FACIAL_REFINE_COPY_KEY)) {
+        // The faces of each image are found again, so only their settings travel.
+        const template = (copiedAdjustments as any)[FACIAL_REFINE_COPY_KEY];
+        if (Array.isArray(template) && (template.length > 0 || mode !== PasteMode.Merge)) {
+          adjustmentsToApply[FACIAL_REFINE_TEMPLATE_KEY] = template;
+        }
+      }
 
       if (Object.keys(adjustmentsToApply).length === 0) {
         setProcess({ isPasted: true });
@@ -511,7 +560,21 @@ export function useEditorActions() {
           if (!meta.adjustments || useEditorStore.getState().selectedImage?.path !== openPath) return;
 
           const pasted = Object.fromEntries(Object.keys(adjustmentsToApply).map((key) => [key, meta.adjustments[key]]));
-          setAdjustments((prev: any) => ({ ...prev, ...pasted }), t('contextMenus.editor.pasteAdjustments'));
+          // When the faces were already retouched, the patches made for them come along.
+          const facesDone =
+            FACIAL_REFINE_TEMPLATE_KEY in adjustmentsToApply &&
+            meta.adjustments[FACIAL_REFINE_TEMPLATE_KEY] === undefined;
+          setAdjustments((prev: any) => {
+            const next = { ...prev, ...pasted };
+            if (facesDone) {
+              delete next[FACIAL_REFINE_TEMPLATE_KEY];
+              next.aiPatches = [
+                ...(prev.aiPatches || []).filter((p: AiPatch) => !p.faceRefine),
+                ...(meta.adjustments.aiPatches || []).filter((p: AiPatch) => p.faceRefine),
+              ];
+            }
+            return next;
+          }, t('contextMenus.editor.pasteAdjustments'));
         })
         .catch((err) => toast.error(`Failed to paste adjustments: ${err}`));
 

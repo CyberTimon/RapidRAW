@@ -35,7 +35,7 @@ pub const ESAM3_SKY_REFINE_EPS: f32 = 0.001;
 pub const ESAM3_TEXT_REFINE_EPS: f32 = 0.01;
 const ESAM3_ZOOM_MIN_IOU: f32 = 0.3;
 
-const DEPTH_INPUT_SIZE: u32 = 518;
+const DEPTH_INPUT_SIZE: u32 = crate::depth_tiles::TILE;
 
 const NORMAL_MAX_SIZE: u32 = 768;
 const NORMAL_NUM_TOKENS: i64 = 2500;
@@ -743,31 +743,14 @@ pub fn run_depth_anything_model(
     image: &DynamicImage,
     depth_session: &Mutex<Session>,
 ) -> Result<GrayImage> {
-    let (width, height, values) =
-        run_depth_anything_raw(image, &mut depth_session.lock().unwrap())?;
-
-    let mut min_val = f32::MAX;
-    let mut max_val = f32::MIN;
-    for &val in &values {
-        min_val = min_val.min(val);
-        max_val = max_val.max(val);
-    }
-
-    let range = max_val - min_val;
-    let scale = if range > 1e-6 { 255.0 / range } else { 0.0 };
-    let depth_data = values
-        .iter()
-        .map(|&val| {
-            if range > 1e-6 {
-                ((val - min_val) * scale) as u8
-            } else {
-                0
-            }
-        })
-        .collect();
-
-    GrayImage::from_raw(width, height, depth_data)
-        .ok_or_else(|| anyhow::anyhow!("Failed to create mask from Depth output"))
+    let size = DEPTH_INPUT_SIZE as usize;
+    let mut session = depth_session.lock().unwrap();
+    crate::depth_tiles::estimate(image, |input| {
+        let t_input = Tensor::from_array(([1usize, 3, size, size], input))?;
+        let outputs = gpu_inference(session.run(ort::inputs![t_input]))?;
+        let (_, depth) = outputs[0].try_extract_tensor::<f32>()?;
+        Ok(depth.to_vec())
+    })
 }
 
 pub fn run_depth_anything_raw(

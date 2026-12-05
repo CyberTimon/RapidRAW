@@ -71,17 +71,19 @@ pub fn full_strength(path: &str, method: DenoiseMethod) -> Option<Arc<CachedBase
     CACHE.load(&entry_key(&source, method.tag()), &source)
 }
 
-pub fn blend_strength(adjustments: &serde_json::Value) -> (f32, f32) {
+pub fn blend_strength(adjustments: &serde_json::Value) -> (f32, f32, f32) {
     let amount =
         (adjustments["aiDenoiseAmount"].as_f64().unwrap_or(100.0) as f32 / 100.0).clamp(0.0, 1.0);
     let detail =
         (adjustments["aiDenoiseDetail"].as_f64().unwrap_or(15.0) as f32 / 100.0).clamp(0.0, 1.0);
-    (amount, detail)
+    let color =
+        (adjustments["aiDenoiseColor"].as_f64().unwrap_or(100.0) as f32 / 100.0).clamp(0.0, 1.0);
+    (amount, detail, color)
 }
 
-pub fn blend_into(out: &mut [f32], denoised: &[f16], (amount, detail): (f32, f32)) {
+pub fn blend_into(out: &mut [f32], denoised: &[f16], (amount, detail, color): (f32, f32, f32)) {
     let luma_keep = 1.0 - amount * (1.0 - detail);
-    let chroma_keep = 1.0 - amount;
+    let chroma_keep = 1.0 - amount * color;
     let [luma_r, luma_g, luma_b] = working_luma();
 
     out.par_chunks_mut(HALF_CHUNK)

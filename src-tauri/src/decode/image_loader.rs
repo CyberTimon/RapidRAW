@@ -1149,9 +1149,16 @@ fn composite_patches_cow<'a>(
         offset_x: Option<u32>,
         offset_y: Option<u32>,
         mask: image::GrayImage,
-        color: image::RgbImage,
+        color: PatchColor,
         is_srgb_encoded: bool,
         is_working_space: bool,
+    }
+
+    /// Patch pixels as they were stored: 8 bit, or (with `hdrScale`) already in the values
+    /// of the base image, which keeps highlights above white and smooth deep shadows.
+    enum PatchColor {
+        Bytes(image::RgbImage),
+        Base(Rgb32FImage),
     }
 
     let decoded_patches: Result<Vec<DecodedPatch>> = visible_patches
@@ -1240,18 +1247,40 @@ fn composite_patches_cow<'a>(
                 .and_then(|v| v.as_str())
                 .context("Missing color data")?;
             let color_bytes = general_purpose::STANDARD.decode(color_b64)?;
-            let color_image_u8 = image::load_from_memory(&color_bytes)?.into_rgb8();
+            let hdr_scale = patch_data
+                .get("hdrScale")
+                .and_then(|v| v.as_f64())
+                .map(|v| v as f32);
+            let color_image = image::load_from_memory(&color_bytes)?;
+            let color_image = match hdr_scale {
+                Some(scale) => {
+                    let mut values = color_image.into_rgb32f();
+                    values.par_iter_mut().for_each(|v| {
+                        let stored = if is_srgb_encoded { srgb_decode(*v) } else { *v };
+                        *v = stored * scale;
+                    });
+                    PatchColor::Base(values)
+                }
+                None => PatchColor::Bytes(color_image.into_rgb8()),
+            };
 
-            let (patch_w, patch_h) = color_image_u8.dimensions();
+            let resize_color = |color: PatchColor, w: u32, h: u32, filter| match color {
+                PatchColor::Bytes(img) => PatchColor::Bytes(imageops::resize(&img, w, h, filter)),
+                PatchColor::Base(img) => PatchColor::Base(imageops::resize(&img, w, h, filter)),
+            };
+            let (patch_w, patch_h) = match &color_image {
+                PatchColor::Bytes(img) => img.dimensions(),
+                PatchColor::Base(img) => img.dimensions(),
+            };
             let final_color = if !is_cropped && (canon_w != patch_w || canon_h != patch_h) {
-                imageops::resize(
-                    &color_image_u8,
+                resize_color(
+                    color_image,
                     canon_w,
                     canon_h,
                     imageops::FilterType::Lanczos3,
                 )
             } else {
-                color_image_u8
+                color_image
             };
 
             let (mask_bitmap, final_color) = if scale == 1.0 {
@@ -1261,7 +1290,7 @@ fn composite_patches_cow<'a>(
                 let (sw, sh) = (scaled(w).max(1), scaled(h).max(1));
                 (
                     imageops::resize(&mask_bitmap, sw, sh, imageops::FilterType::Triangle),
-                    imageops::resize(&final_color, sw, sh, imageops::FilterType::CatmullRom),
+                    resize_color(final_color, sw, sh, imageops::FilterType::CatmullRom),
                 )
             };
 
@@ -1292,12 +1321,23 @@ fn composite_patches_cow<'a>(
             (false, false) => (from_srgb * linear()).map(srgb_encode).into(),
         }
     };
+    let color_at = |patch: &DecodedPatch, i: usize| -> (f32, f32, f32) {
+        match &patch.color {
+            PatchColor::Bytes(img) => {
+                let raw = img.as_raw();
+                get_color(patch, raw[i], raw[i + 1], raw[i + 2])
+            }
+            PatchColor::Base(img) => {
+                let raw = img.as_raw();
+                (raw[i], raw[i + 1], raw[i + 2])
+            }
+        }
+    };
 
     match &mut composited_image {
         DynamicImage::ImageRgb32F(img_buf) => {
             for patch in decoded_patches {
                 let mask_raw = patch.mask.as_raw();
-                let color_raw = patch.color.as_raw();
                 let patch_w = patch.mask.width() as usize;
 
                 if let (Some(ox), Some(oy)) = (patch.offset_x, patch.offset_y) {
@@ -1330,12 +1370,7 @@ fn composite_patches_cow<'a>(
                                 let mask_value = mask_raw[mask_idx];
 
                                 if mask_value > 0 {
-                                    let color_idx = mask_idx * 3;
-                                    let pr_u8 = color_raw[color_idx];
-                                    let pg_u8 = color_raw[color_idx + 1];
-                                    let pb_u8 = color_raw[color_idx + 2];
-
-                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+                                    let (pr, pg, pb) = color_at(&patch, mask_idx * 3);
 
                                     let alpha = mask_value as f32 / 255.0;
                                     let one_minus_alpha = 1.0 - alpha;
@@ -1359,12 +1394,7 @@ fn composite_patches_cow<'a>(
                                 let mask_idx = patch_row_start + x;
                                 let mask_value = mask_raw[mask_idx];
                                 if mask_value > 0 {
-                                    let color_idx = mask_idx * 3;
-                                    let pr_u8 = color_raw[color_idx];
-                                    let pg_u8 = color_raw[color_idx + 1];
-                                    let pb_u8 = color_raw[color_idx + 2];
-
-                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+                                    let (pr, pg, pb) = color_at(&patch, mask_idx * 3);
 
                                     let alpha = mask_value as f32 / 255.0;
                                     let one_minus_alpha = 1.0 - alpha;
@@ -1381,7 +1411,6 @@ fn composite_patches_cow<'a>(
         DynamicImage::ImageRgba32F(img_buf) => {
             for patch in decoded_patches {
                 let mask_raw = patch.mask.as_raw();
-                let color_raw = patch.color.as_raw();
                 let patch_w = patch.mask.width() as usize;
 
                 if let (Some(ox), Some(oy)) = (patch.offset_x, patch.offset_y) {
@@ -1414,12 +1443,7 @@ fn composite_patches_cow<'a>(
                                 let mask_value = mask_raw[mask_idx];
 
                                 if mask_value > 0 {
-                                    let color_idx = mask_idx * 3;
-                                    let pr_u8 = color_raw[color_idx];
-                                    let pg_u8 = color_raw[color_idx + 1];
-                                    let pb_u8 = color_raw[color_idx + 2];
-
-                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+                                    let (pr, pg, pb) = color_at(&patch, mask_idx * 3);
                                     let alpha = mask_value as f32 / 255.0;
                                     let one_minus_alpha = 1.0 - alpha;
 
@@ -1442,12 +1466,7 @@ fn composite_patches_cow<'a>(
                                 let mask_idx = patch_row_start + x;
                                 let mask_value = mask_raw[mask_idx];
                                 if mask_value > 0 {
-                                    let color_idx = mask_idx * 3;
-                                    let pr_u8 = color_raw[color_idx];
-                                    let pg_u8 = color_raw[color_idx + 1];
-                                    let pb_u8 = color_raw[color_idx + 2];
-
-                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+                                    let (pr, pg, pb) = color_at(&patch, mask_idx * 3);
 
                                     let alpha = mask_value as f32 / 255.0;
                                     let one_minus_alpha = 1.0 - alpha;
@@ -1465,7 +1484,6 @@ fn composite_patches_cow<'a>(
             let mut rgba32_img = composited_image.to_rgba32f();
             for patch in decoded_patches {
                 let mask_raw = patch.mask.as_raw();
-                let color_raw = patch.color.as_raw();
                 let patch_w = patch.mask.width() as usize;
 
                 if let (Some(ox), Some(oy)) = (patch.offset_x, patch.offset_y) {
@@ -1498,12 +1516,7 @@ fn composite_patches_cow<'a>(
                                 let mask_value = mask_raw[mask_idx];
 
                                 if mask_value > 0 {
-                                    let color_idx = mask_idx * 3;
-                                    let pr_u8 = color_raw[color_idx];
-                                    let pg_u8 = color_raw[color_idx + 1];
-                                    let pb_u8 = color_raw[color_idx + 2];
-
-                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+                                    let (pr, pg, pb) = color_at(&patch, mask_idx * 3);
                                     let alpha = mask_value as f32 / 255.0;
                                     let one_minus_alpha = 1.0 - alpha;
 
@@ -1526,12 +1539,7 @@ fn composite_patches_cow<'a>(
                                 let mask_idx = patch_row_start + x;
                                 let mask_value = mask_raw[mask_idx];
                                 if mask_value > 0 {
-                                    let color_idx = mask_idx * 3;
-                                    let pr_u8 = color_raw[color_idx];
-                                    let pg_u8 = color_raw[color_idx + 1];
-                                    let pb_u8 = color_raw[color_idx + 2];
-
-                                    let (pr, pg, pb) = get_color(&patch, pr_u8, pg_u8, pb_u8);
+                                    let (pr, pg, pb) = color_at(&patch, mask_idx * 3);
                                     let alpha = mask_value as f32 / 255.0;
                                     let one_minus_alpha = 1.0 - alpha;
 

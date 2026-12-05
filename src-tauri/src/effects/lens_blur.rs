@@ -202,7 +202,9 @@ pub fn encode(enc: &mut ComputeEncoder, job: &LensBlur, src: &Slot, dst: &Slot) 
     let r32 = wgpu::TextureFormat::R32Float;
     let f32x4 = wgpu::TextureFormat::Rgba32Float;
 
-    let scale = (1024.0 / w.max(h) as f32).min(1.0);
+    let (dw, dh) = job.depth_map.dimensions();
+    let guide_long = dw.max(dh).clamp(1024, 1600) as f32;
+    let scale = (guide_long / w.max(h) as f32).min(1.0);
     let guide_size = (
         ((w as f32 * scale).round() as u32).clamp(4, w),
         ((h as f32 * scale).round() as u32).clamp(4, h),

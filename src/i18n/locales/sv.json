@@ -115,7 +115,26 @@
       "vibrance": "Lyster",
       "wbPickerTooltip": "Vitbalanspipett",
       "wbPickerWgpuDisabled": "Vitbalanspipett: inaktivera WGPU i inställningarna.",
-      "whiteBalance": "Vitbalans"
+      "whiteBalance": "Vitbalans",
+      "skinTone": {
+        "title": "Hudton",
+        "detect": "Identifiera hud",
+        "detecting": "Identifierar hud…",
+        "redetect": "Identifiera huden igen",
+        "reference": "Hudreferens",
+        "referenceTooltip": "Genomsnittlig hudfärg, mätt där hudtonsverktyget verkar",
+        "scopePending": "Mäter huden…",
+        "alignToLine": "Justera mot hudtonslinjen",
+        "showMask": "Visa hudmask",
+        "color": "Färg",
+        "hue": "Nyans",
+        "saturation": "Mättnad",
+        "luminance": "Luminans",
+        "uniformity": "Utjämning",
+        "needsReference": "Mät hudreferensen för att jämna ut huden.",
+        "correction": "Korrigering",
+        "redness": "Rodnad"
+      }
     },
     "curves": {
       "channels": {
@@ -1045,6 +1064,25 @@
       },
       "vc": "VK"
     },
+    "versions": {
+      "compareImage": "Annan bild…",
+      "compareImageFailed": "Kunde inte öppna bilden: {{error}}",
+      "compareImageFilter": "Bilder",
+      "compareWith": "Jämför med",
+      "delete": "Ta bort version {{number}}",
+      "deleteConfirm": "Ta bort",
+      "deleteMessage": "Version {{number}} och alla dess justeringar tas bort. Detta kan inte ångras.",
+      "deleteTitle": "Ta bort redigeringsversion",
+      "duplicate": "Duplicera den här versionen",
+      "exitCompare": "Avsluta jämförelse",
+      "failed": "Kunde inte byta redigeringsversion: {{error}}",
+      "new": "Ny version (från början)",
+      "original": "Original",
+      "renameFailed": "Det gick inte att byta namn på versionen: {{error}}",
+      "renameHint": "Dubbelklicka för att byta namn",
+      "tooltip": "Redigeringsversion {{number}} av {{total}}",
+      "version": "Version {{number}}"
+    },
     "viewer": {
       "openFailed": "Kunde inte öppna det andra fönstret: {{error}}",
       "windowTitle": "RapidRAW-bildvisare"
@@ -1268,6 +1306,7 @@
         "depthMap": "Analyserar djup",
         "depthMask": "Genererar djupmask",
         "faceMask": "Genererar ansiktsmask",
+        "facialRefine": "Tillämpar Facial Refine",
         "foregroundMask": "Genererar förgrundsmask",
         "normalMap": "Analyserar ytor",
         "skyMask": "Genererar himmelsmask",
@@ -1604,7 +1643,8 @@
       "subject": "Motiv",
       "text": "Text",
       "rectangle": "Rektangel",
-      "pen": "Penna"
+      "pen": "Penna",
+      "skin": "Hud"
     }
   },
   "menus": {
@@ -1669,6 +1709,7 @@
         "colorMixer": "Färgblandare",
         "cropAspectRatio": "Beskärning och bildförhållande",
         "curves": "Kurvor",
+        "facialRefine": "Facial Refine",
         "fog": "Dimma",
         "grain": "Korn",
         "guidedPerspective": "Guidad perspektivkorrigering",
@@ -1687,7 +1728,8 @@
         "sharpness": "Skärpa",
         "transformRotation": "Transformering och rotation",
         "vignette": "Vinjettering",
-        "whiteBalance": "Vitbalans"
+        "whiteBalance": "Vitbalans",
+        "skinTone": "Hudton"
       },
       "includedAdjustments": "Inkluderade justeringar",
       "modeMerge": "Sammanfoga",
@@ -2716,7 +2758,16 @@
         "parade": "Paraddiagram",
         "rgb": "RGB-överlagring",
         "showClipping": "Visa klippningsvarningar",
-        "vectorscope": "Vektorskop"
+        "vectorscope": "Vektorskop",
+        "skinTone": "Hudtoner"
+      },
+      "skin": {
+        "label": "Hud",
+        "guessed": "efter färg (ingen hudmask)",
+        "none": "Ingen hud hittades",
+        "onLine": "På hudtonslinjen",
+        "towardYellow": "{{degrees}} mot gult",
+        "towardRed": "{{degrees}} mot rött"
       }
     },
     "fontPicker": {

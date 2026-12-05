@@ -115,7 +115,26 @@
       "vibrance": "생동감",
       "wbPickerTooltip": "화이트 밸런스 피커",
       "wbPickerWgpuDisabled": "WB 피커: 설정에서 WGPU를 비활성화하세요.",
-      "whiteBalance": "화이트 밸런스"
+      "whiteBalance": "화이트 밸런스",
+      "skinTone": {
+        "title": "피부 톤",
+        "detect": "피부 감지",
+        "detecting": "피부 감지 중…",
+        "redetect": "피부 다시 감지",
+        "reference": "피부 기준색",
+        "referenceTooltip": "피부 톤 도구가 작동하는 단계에서 측정한 평균 피부색",
+        "scopePending": "피부 측정 중…",
+        "alignToLine": "스킨 톤 라인에 맞추기",
+        "showMask": "피부 마스크 표시",
+        "color": "색상",
+        "hue": "색조",
+        "saturation": "채도",
+        "luminance": "휘도",
+        "uniformity": "균일화",
+        "needsReference": "피부를 균일하게 하려면 피부 기준색을 측정하세요.",
+        "correction": "보정",
+        "redness": "붉은기"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "AI 노이즈 제거",
+      "aiDenoiseColor": "색상 노이즈",
       "aiDenoiseDetail": "디테일",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "디테일",
@@ -1045,6 +1065,25 @@
       },
       "vc": "VC"
     },
+    "versions": {
+      "compareImage": "다른 이미지…",
+      "compareImageFailed": "이미지를 열 수 없습니다: {{error}}",
+      "compareImageFilter": "이미지",
+      "compareWith": "비교 대상",
+      "delete": "버전 {{number}} 삭제",
+      "deleteConfirm": "삭제",
+      "deleteMessage": "버전 {{number}}과(와) 모든 조정이 삭제됩니다. 되돌릴 수 없습니다.",
+      "deleteTitle": "편집 버전 삭제",
+      "duplicate": "이 버전 복제",
+      "exitCompare": "비교 종료",
+      "failed": "편집 버전을 변경할 수 없습니다: {{error}}",
+      "new": "새 버전 (처음부터)",
+      "original": "원본",
+      "renameFailed": "버전 이름을 변경할 수 없습니다: {{error}}",
+      "renameHint": "두 번 클릭하여 이름 변경",
+      "tooltip": "편집 버전 {{number}} / {{total}}",
+      "version": "버전 {{number}}"
+    },
     "viewer": {
       "openFailed": "보조 창을 열 수 없습니다: {{error}}",
       "windowTitle": "RapidRAW 뷰어"
@@ -1268,6 +1307,7 @@
         "depthMap": "깊이 분석 중",
         "depthMask": "깊이 마스크 생성 중",
         "faceMask": "얼굴 마스크 생성 중",
+        "facialRefine": "Facial Refine 적용 중",
         "foregroundMask": "전경 마스크 생성 중",
         "normalMap": "표면 분석 중",
         "skyMask": "하늘 마스크 생성 중",
@@ -1370,12 +1410,20 @@
       "addFolder": "폴더 추가",
       "collapseSection": "{{section}} 접기",
       "expandSection": "{{section}} 펼치기",
+      "flagViews": {
+        "colorEmpty": "이 폴더와 하위 폴더에 이 색상 라벨이 지정된 이미지가 없습니다.",
+        "empty": "이 폴더와 하위 폴더에 이 플래그가 지정된 이미지가 없습니다.",
+        "picked": "선택됨",
+        "rejected": "거부됨"
+      },
       "loading": "폴더 로딩 중...",
       "noFoldersFound": "폴더를 찾을 수 없습니다.",
       "openFolderInstruction": "폴더를 열어 구조를 확인하세요.",
       "searchPlaceholder": "폴더 검색...",
       "sections": {
         "albums": "앨범",
+        "colorLabels": "색상 라벨",
+        "flags": "플래그",
         "folders": "폴더",
         "pinned": "고정됨",
         "recentProjects": "최근 프로젝트"
@@ -1604,7 +1652,8 @@
       "subject": "피사체",
       "text": "텍스트",
       "rectangle": "사각형",
-      "pen": "펜"
+      "pen": "펜",
+      "skin": "피부"
     }
   },
   "menus": {
@@ -1669,6 +1718,7 @@
         "colorMixer": "컬러 믹서",
         "cropAspectRatio": "자르기 및 종횡비",
         "curves": "커브",
+        "facialRefine": "Facial Refine",
         "fog": "안개",
         "grain": "그레인",
         "guidedPerspective": "유도된 원근 보정",
@@ -1687,7 +1737,8 @@
         "sharpness": "선명도",
         "transformRotation": "변형 및 회전",
         "vignette": "비네트",
-        "whiteBalance": "화이트 밸런스"
+        "whiteBalance": "화이트 밸런스",
+        "skinTone": "피부 톤"
       },
       "includedAdjustments": "포함된 조정값",
       "modeMerge": "병합",
@@ -2716,7 +2767,16 @@
         "parade": "퍼레이드",
         "rgb": "RGB 오버레이",
         "showClipping": "클리핑 경고 표시",
-        "vectorscope": "벡터스코프"
+        "vectorscope": "벡터스코프",
+        "skinTone": "스킨 톤"
+      },
+      "skin": {
+        "label": "피부",
+        "guessed": "색상으로 추정 (피부 마스크 없음)",
+        "none": "피부를 찾을 수 없음",
+        "onLine": "스킨 톤 라인 위",
+        "towardYellow": "노란색 쪽 {{degrees}}",
+        "towardRed": "빨간색 쪽 {{degrees}}"
       }
     },
     "fontPicker": {

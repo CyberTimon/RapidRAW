@@ -715,7 +715,8 @@ pub fn render_look(
     if let Some(white_balance) = target.white_balance {
         shot.white_balance = white_balance;
     }
-    let mut adjustments = get_all_adjustments_from_json(json, target.is_raw, shot, options);
+    let mut adjustments =
+        get_all_adjustments_from_json(json, target.is_raw, shot, options).without_skin_tone();
     adjustments.global.show_clipping = 0;
     adjustments.global.luma_noise_reduction *= target.noise_scale;
     adjustments.global.color_noise_reduction *= target.noise_scale;

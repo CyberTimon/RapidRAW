@@ -17,6 +17,9 @@ struct Transform {
     frame_to_srgb: mat3x3<f32>,
     linear_max: f32,
     checker: f32,
+    split_line: f32,
+    split_handle: f32,
+    split_color: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> transform: Transform;
@@ -115,6 +118,33 @@ fn over_checker(color: vec4<f32>, position: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(color.rgb + tile * (1.0 - color.a), 1.0);
 }
 
+// The compare divider is drawn in the same frame as the split, so the two never drift apart
+// while it is dragged.
+fn with_divider(color: vec4<f32>, position: vec2<f32>) -> vec4<f32> {
+    let width = transform.split_line;
+    if (width <= 0.0) {
+        return color;
+    }
+    let normal = transform.split_normal;
+    let tangent = vec2<f32>(abs(normal.y), abs(normal.x));
+    let across = abs(dot(position - transform.split_origin, normal));
+    let along = dot(position, tangent) - transform.split_handle;
+    let knob_distance = length(vec2<f32>(across, along));
+    let half_width = width * 0.5;
+    let radius = width * 4.0;
+
+    let line = 1.0 - smoothstep(half_width - 0.5, half_width + 0.5, across);
+    let knob = 1.0 - smoothstep(radius - 0.75, radius + 0.75, knob_distance);
+    let shadow = max(
+        1.0 - smoothstep(half_width, half_width + width * 1.5, across),
+        1.0 - smoothstep(radius, radius + width * 1.5, knob_distance),
+    );
+
+    var rgb = mix(color.rgb, vec3<f32>(0.0), shadow * 0.35);
+    rgb = mix(rgb, transform.split_color.rgb, max(line * 0.8, knob));
+    return vec4<f32>(rgb, max(color.a, max(shadow, max(line, knob))));
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let is_original = dot(in.pos.xy - transform.split_origin, transform.split_normal) < 0.0;
@@ -125,7 +155,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     if (is_original) {
-        return present(sample_layer(original_tex, uv, transform.original_size, transform.original_size));
+        return present(with_divider(sample_layer(original_tex, uv, transform.original_size, transform.original_size), in.pos.xy));
     }
-    return present(over_checker(sample_layer(tex, uv, transform.image_size, transform.texture_size), in.pos.xy));
+    return present(with_divider(over_checker(sample_layer(tex, uv, transform.image_size, transform.texture_size), in.pos.xy), in.pos.xy));
 }
