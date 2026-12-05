@@ -213,6 +213,7 @@ export default function Editor({
 }: EditorProps) {
   const appSettings = useSettingsStore((s) => s.appSettings);
   const osPlatform = useSettingsStore((s) => s.osPlatform);
+  const activeView = useUIStore((s) => s.activeView);
   const isFullScreen = useUIStore((s) => s.isFullScreen);
   const activePanel = useUIStore(usableActivePanel);
   const isInstantTransition = useUIStore((s) => s.isInstantTransition);
@@ -264,7 +265,7 @@ export default function Editor({
   const [isLoaderVisible, setIsLoaderVisible] = useState(false);
   const [showExifDateView, setShowExifDateView] = useState(false);
   const [maskOverlay, setMaskOverlay] = useState<MaskOverlayImage | null>(null);
-  const [transformScale, setTransformScale] = useState(1);
+  const [transformScale, setTransformScale] = useState(targetZoom);
 
   const [isShiftPressed, setIsShiftPressed] = useState(false);
   const [straightenDragLine, setStraightenDragLine] = useState<{
@@ -283,7 +284,7 @@ export default function Editor({
   const originalClipRef = useRef<HTMLDivElement>(null);
   const splitBoundsRef = useRef<HTMLDivElement>(null);
   const splitLayoutRef = useRef<{ view: CompareView; position: number }>({ view: 'off', position: 0.5 });
-  const transformStateRef = useRef<TransformState>({ scale: 1, positionX: 0, positionY: 0 });
+  const transformStateRef = useRef<TransformState>({ scale: targetZoom, positionX: 0, positionY: 0 });
   const viewTransformListenersRef = useRef(new Set<(state: TransformState) => void>());
   const [overlayRoot, setOverlayRoot] = useState<HTMLDivElement | null>(null);
   const [isPanningState, setIsPanningState] = useState(false);
@@ -688,6 +689,14 @@ export default function Editor({
       listeners.delete(listener);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (activeView !== 'editor') return;
+    const container = imageContainerRef.current;
+    if (!container) return;
+    const { scale } = transformStateRef.current;
+    applyTransform((container.clientWidth * (1 - scale)) / 2, (container.clientHeight * (1 - scale)) / 2, scale);
+  }, [activeView, applyTransform]);
 
   const animateTransform = useCallback(
     (targetX: number, targetY: number, targetScale: number, duration: number) => {
@@ -1537,6 +1546,12 @@ export default function Editor({
           imageRenderSize.containerHeight / 2 - (imageRenderSize.offsetY + imgY * imageRenderSize.height) * scaleNew;
         const bounded = clampToBounds(posNewX, posNewY, scaleNew);
         applyTransform(bounded.x, bounded.y, bounded.scale);
+      } else if (scaleOld < 1) {
+        const posNewX = (container.clientWidth * (1 - scaleOld)) / 2;
+        const posNewY = (container.clientHeight * (1 - scaleOld)) / 2;
+        if (Math.abs(posNewX - posOldX) > 0.5 || Math.abs(posNewY - posOldY) > 0.5) {
+          applyTransform(posNewX, posNewY, scaleOld);
+        }
       }
     }
 
