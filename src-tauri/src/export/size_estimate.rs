@@ -48,6 +48,7 @@ fn render_with_gain<T>(
                 transform: source.transform.clone(),
                 stamps: source.stamps.clone(),
                 footage: source.footage,
+                noise_key: source.noise_key,
             })
         }
         None => render(source),

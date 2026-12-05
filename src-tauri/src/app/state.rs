@@ -241,6 +241,7 @@ pub struct GpuImageEntry {
     pub height: u32,
     pub transform_key: u64,
     pub source_identity: u64,
+    pub noise_key: u64,
 }
 
 pub struct GpuProcessorState {

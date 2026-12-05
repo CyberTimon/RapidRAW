@@ -333,7 +333,6 @@ override HIGH_PRECISION_OUTPUT: u32 = 0u;
 override FEATURES: u32 = 0xFFFFFFFFu;
 override HSL_PROBE: u32 = 0u;
 
-const F_NOISE_REDUCTION: u32 = 1u;
 const F_HSL: u32 = 2u;
 const F_MASKS: u32 = 4u;
 const F_SHARPEN: u32 = 8u;
@@ -1449,292 +1448,8 @@ fn apply_dehaze(color: vec3<f32>, abs_coord: vec2<u32>, local_luma: f32, amount:
     return rejoin_srgb_excess(dehazed * (lift / (1.0 + (lift - 1.0) * rolloff)), srgb);
 }
 
-const NR_FLOOR: f32 = 0.002;
-const NR_GUIDE_VAR: f32 = 0.3;
-const NR_COARSE_VAR: f32 = 0.15;
-const NR_SPATIAL: f32 = 0.03;
-
-var<workgroup> nr_tile: array<u32, 676>;
-var<workgroup> nr_coarse: array<f32, 676>;
-
-fn nr_fetch(coord: vec2<i32>, max_idx: vec2<i32>, gain: f32, is_raw: u32) -> vec3<f32> {
-    var s = textureLoad(input_texture, vec2<u32>(clamp(coord, vec2<i32>(0), max_idx)), 0).rgb;
-    if (is_raw == 0u) { s = srgb_to_linear(s); }
-    return s * gain;
-}
-
-fn nr_halo(scale: f32) -> i32 {
-    return select(5, 9, scale > 1.5);
-}
-
-fn nr_p(k: i32) -> f32 {
-    return unpack2x16float(nr_tile[k]).x;
-}
-
-fn nr_g(k: i32) -> f32 {
-    return unpack2x16float(nr_tile[k]).y;
-}
-
-fn nr_lin(p: vec4<f32>) -> vec4<f32> {
-    let q = p + sqrt(NR_FLOOR);
-    return q * q - NR_FLOOR;
-}
-
-fn nr_load_tile(local_id: vec2<i32>, group_origin: vec2<i32>, exposure: f32, is_raw: u32, scale: f32) {
-    let max_idx = vec2<i32>(textureDimensions(input_texture)) - vec2<i32>(1);
-    let gain = exp2(clamp(exposure, -10.0, 10.0));
-    let halo = nr_halo(scale);
-    let t = 8 + 2 * halo;
-    for (var y = local_id.y; y < t; y = y + 8) {
-        for (var x = local_id.x; x < t; x = x + 8) {
-            let l = get_luma(nr_fetch(group_origin + vec2<i32>(x - halo, y - halo), max_idx, gain, is_raw));
-            nr_tile[y * t + x] = pack2x16float(vec2<f32>(sqrt(max(l, 0.0) + NR_FLOOR) - sqrt(NR_FLOOR), 0.0));
-        }
-    }
-}
-
-fn nr_build_guide(local_id: vec2<i32>, scale: f32) {
-    let r = 8 + 2 * nr_halo(scale);
-    for (var y = local_id.y + 1; y < r - 1; y = y + 8) {
-        for (var x = local_id.x + 1; x < r - 1; x = x + 8) {
-            let k = y * r + x;
-            let c = nr_p(k - r - 1) + 2.0 * nr_p(k - r) + nr_p(k - r + 1)
-                  + 2.0 * nr_p(k - 1) + 4.0 * nr_p(k) + 2.0 * nr_p(k + 1)
-                  + nr_p(k + r - 1) + 2.0 * nr_p(k + r) + nr_p(k + r + 1);
-            nr_coarse[k] = c * 0.0625;
-        }
-    }
-}
-
-fn nr_pack_guide(local_id: vec2<i32>, scale: f32) {
-    let r = 8 + 2 * nr_halo(scale);
-    for (var y = local_id.y + 1; y < r - 1; y = y + 8) {
-        for (var x = local_id.x + 1; x < r - 1; x = x + 8) {
-            let k = y * r + x;
-            nr_tile[k] = pack2x16float(vec2<f32>(nr_p(k), nr_coarse[k]));
-        }
-    }
-}
-
 fn luma_nr_sigma(amount: f32) -> f32 {
     return 0.002 + 0.06 * pow(amount, 1.3);
-}
-
-fn nr_enabled() -> bool {
-    var on = adjustments.global.luma_noise_reduction != 0.0 || adjustments.global.color_noise_reduction != 0.0;
-    for (var i = 0u; i < adjustments.mask_count; i = i + 1u) {
-        let m = adjustments.mask_adjustments[i];
-        on = on || m.luma_noise_reduction != 0.0 || m.color_noise_reduction != 0.0;
-    }
-    return on;
-}
-
-fn nr_build_coarse_guide(local_id: vec2<i32>, scale: f32) {
-    let halo = nr_halo(scale);
-    if (halo < 9) { return; }
-    let r = 8 + 2 * halo;
-    for (var y = local_id.y + 3; y < r - 3; y = y + 8) {
-        for (var x = local_id.x + 3; x < r - 3; x = x + 8) {
-            let k = y * r + x;
-            let c = nr_g(k - 2 * r - 2) + 2.0 * nr_g(k - 2 * r) + nr_g(k - 2 * r + 2)
-                  + 2.0 * nr_g(k - 2) + 4.0 * nr_g(k) + 2.0 * nr_g(k + 2)
-                  + nr_g(k + 2 * r - 2) + 2.0 * nr_g(k + 2 * r) + nr_g(k + 2 * r + 2);
-            nr_coarse[k] = c * 0.0625;
-        }
-    }
-}
-
-fn nr_fine_row(k: i32) -> array<vec4<f32>, 3> {
-    return array<vec4<f32>, 3>(
-        vec4<f32>(nr_g(k), nr_g(k + 1), nr_g(k + 2), nr_g(k + 3)),
-        vec4<f32>(nr_g(k + 4), nr_g(k + 5), nr_g(k + 6), nr_g(k + 7)),
-        vec4<f32>(nr_g(k + 8), 0.0, 0.0, 0.0)
-    );
-}
-
-fn nr_fine_d2(r: array<vec4<f32>, 3>, p: vec3<f32>) -> array<vec4<f32>, 2> {
-    let a = r[0];
-    let b = r[1];
-    let c = r[2];
-    let l0 = a - p.x;
-    let l1 = vec4<f32>(a.yzw, b.x) - p.y;
-    let l2 = vec4<f32>(a.zw, b.xy) - p.z;
-    let h0 = b - p.x;
-    let h1 = vec4<f32>(b.yzw, c.x) - p.y;
-    let h2 = vec4<f32>(b.zw, c.x, 0.0) - p.z;
-    return array<vec4<f32>, 2>(l0 * l0 + l1 * l1 + l2 * l2, h0 * h0 + h1 * h1 + h2 * h2);
-}
-
-fn nr_coarse_row(k: i32) -> array<vec4<f32>, 2> {
-    return array<vec4<f32>, 2>(
-        vec4<f32>(nr_coarse[k - 6], nr_coarse[k - 4], nr_coarse[k - 2], nr_coarse[k]),
-        vec4<f32>(nr_coarse[k + 2], nr_coarse[k + 4], nr_coarse[k + 6], 0.0)
-    );
-}
-
-fn nr_coarse_d2(r: array<vec4<f32>, 2>, p: vec3<f32>) -> vec4<f32> {
-    let a = r[0];
-    let b = r[1];
-    let e0 = a - p.x;
-    let e1 = vec4<f32>(a.yzw, b.x) - p.y;
-    let e2 = vec4<f32>(a.zw, b.xy) - p.z;
-    return e0 * e0 + e1 * e1 + e2 * e2;
-}
-
-fn nr_coarse_d2_last(r: array<vec4<f32>, 2>, p: vec3<f32>) -> f32 {
-    let f = r[1].xyz - p;
-    return dot(f, f);
-}
-
-fn nr_weight(d2: vec4<f32>, inv: f32, r2: vec4<f32>) -> vec4<f32> {
-    return exp(-max(d2 * inv - 1.0, vec4<f32>(0.0)) - r2 * NR_SPATIAL);
-}
-
-fn apply_noise_reduction(
-    center_linear: vec3<f32>,
-    coords_i: vec2<i32>,
-    local_i: vec2<i32>,
-    luma_amount: f32,
-    color_amount: f32,
-    scale: f32,
-    is_raw: u32,
-    exposure: f32,
-    tile_exposure: f32
-) -> vec3<f32> {
-    let luma_a  = clamp(luma_amount,  0.0, 1.0);
-    let color_a = clamp(color_amount, 0.0, 1.0);
-    if (luma_a < 0.001 && color_a < 0.001) {
-        return center_linear;
-    }
-
-    let max_idx = vec2<i32>(textureDimensions(input_texture)) - vec2<i32>(1);
-    let gain = exp2(clamp(exposure, -10.0, 10.0));
-    let tile_ratio = gain / exp2(clamp(tile_exposure, -10.0, 10.0));
-    let tile_ratio_sqrt = sqrt(tile_ratio);
-    let res = clamp(sqrt(scale), 0.75, 2.5);
-    let halo = nr_halo(scale);
-    let row = 8 + 2 * halo;
-    let base = (local_i.y + halo) * row + local_i.x + halo;
-
-    let center_l = center_linear * gain;
-    let center_yl = get_luma(center_l);
-    let sf = sqrt(NR_FLOOR);
-    let center_y = sqrt(max(center_yl, 0.0) + NR_FLOOR) - sf;
-    let center_t = unpack2x16float(nr_tile[base]);
-
-    let c_curve = sqrt(color_a);
-    let sigma = select(mix(0.012, 0.03, c_curve), luma_nr_sigma(luma_a), luma_a > 0.001);
-
-    var new_yl = center_yl;
-    var ref_y = center_y + (center_t.y - center_t.x) * tile_ratio_sqrt;
-    if (luma_a > 0.001) {
-        let inv_g = tile_ratio / (sigma * sigma * NR_GUIDE_VAR * 9.0);
-        let pa = vec3<f32>(nr_g(base - row - 1), nr_g(base - row), nr_g(base - row + 1));
-        let pb = vec3<f32>(nr_g(base - 1), center_t.y, nr_g(base + 1));
-        let pc = vec3<f32>(nr_g(base + row - 1), nr_g(base + row), nr_g(base + row + 1));
-        var acc = 0.0;
-        var acc_p = 0.0;
-        var wsum = 0.0;
-        for (var dj: i32 = -3; dj <= 3; dj = dj + 1) {
-            let k = base + dj * row - 4;
-            let d0 = nr_fine_d2(nr_fine_row(k - row), pa);
-            let d1 = nr_fine_d2(nr_fine_row(k), pb);
-            let d2 = nr_fine_d2(nr_fine_row(k + row), pc);
-            let dj2 = f32(dj * dj);
-            let wl = nr_weight(d0[0] + d1[0] + d2[0], inv_g, vec4<f32>(9.0, 4.0, 1.0, 0.0) + dj2);
-            var wh = nr_weight(d0[1] + d1[1] + d2[1], inv_g, vec4<f32>(1.0, 4.0, 9.0, 0.0) + dj2);
-            wh.w = 0.0;
-            let pl = vec4<f32>(nr_p(k + 1), nr_p(k + 2), nr_p(k + 3), nr_p(k + 4));
-            let ph = vec4<f32>(nr_p(k + 5), nr_p(k + 6), nr_p(k + 7), 0.0);
-            acc += dot(nr_lin(pl), wl) + dot(nr_lin(ph), wh);
-            acc_p += dot(pl, wl) + dot(ph, wh);
-            wsum += dot(wl, vec4<f32>(1.0)) + dot(wh, vec4<f32>(1.0));
-        }
-        if (halo == 9) {
-            let coarse_a = smoothstep(1.5, 2.5, scale);
-            let inv_c = tile_ratio / (sigma * sigma * NR_COARSE_VAR * 9.0);
-            let t2 = 2 * row;
-            let qa = vec3<f32>(nr_coarse[base - t2 - 2], nr_coarse[base - t2], nr_coarse[base - t2 + 2]);
-            let qb = vec3<f32>(nr_coarse[base - 2], nr_coarse[base], nr_coarse[base + 2]);
-            let qc = vec3<f32>(nr_coarse[base + t2 - 2], nr_coarse[base + t2], nr_coarse[base + t2 + 2]);
-            for (var dj: i32 = -2; dj <= 2; dj = dj + 1) {
-                let k = base + 2 * dj * row;
-                let r0 = nr_coarse_row(k - t2);
-                let r1 = nr_coarse_row(k);
-                let r2 = nr_coarse_row(k + t2);
-                let dj2 = f32(4 * dj * dj);
-                var wv = coarse_a * nr_weight(nr_coarse_d2(r0, qa) + nr_coarse_d2(r1, qb) + nr_coarse_d2(r2, qc), inv_c, vec4<f32>(16.0, 4.0, 0.0, 4.0) + dj2);
-                if (dj == 0) { wv.z = 0.0; }
-                let ws = coarse_a * nr_weight(vec4<f32>(nr_coarse_d2_last(r0, qa) + nr_coarse_d2_last(r1, qb) + nr_coarse_d2_last(r2, qc)), inv_c, vec4<f32>(16.0 + dj2)).x;
-                let pv = vec4<f32>(nr_p(k - 4), nr_p(k - 2), nr_p(k), nr_p(k + 2));
-                let pw = nr_p(k + 4);
-                acc += dot(nr_lin(pv), wv) + nr_lin(vec4<f32>(pw)).x * ws;
-                acc_p += dot(pv, wv) + pw * ws;
-                wsum += dot(wv, vec4<f32>(1.0)) + ws;
-            }
-        }
-        ref_y = center_y + (acc_p / wsum - center_t.x) * tile_ratio_sqrt;
-        new_yl = mix(center_yl, acc * tile_ratio / wsum, min(luma_a * 5.0, 1.0));
-    }
-
-    var new_c = center_l - vec3<f32>(center_yl);
-    if (color_a > 0.001) {
-        let ref_tol = -1.0 / (9.0 * sigma * sigma + 1e-4);
-        var cref = vec3<f32>(0.0);
-        var cref_w = 0.0;
-        for (var j: i32 = -2; j <= 2; j = j + 1) {
-            for (var i: i32 = -2; i <= 2; i = i + 1) {
-                let s = nr_fetch(coords_i + vec2<i32>(i, j), max_idx, gain, is_raw);
-                let sl = get_luma(s);
-                let q = sqrt(max(sl, 0.0) + NR_FLOOR);
-                let dy = q - sf - ref_y;
-                let w = exp(dy * dy * ref_tol);
-                cref += (s - vec3<f32>(sl)) * (0.5 / q) * w;
-                cref_w += w;
-            }
-        }
-        cref /= max(cref_w, 1e-6);
-
-        let ct = clamp(i32(round(mix(2.0, 5.5, c_curve) * res * res * 0.52)), 1, 16);
-        let y_tol = -1.0 / (2.0 * pow(mix(0.04, 0.1, c_curve) + 2.0 * sigma, 2.0));
-        let c_tol = -1.0 / (2.0 * pow(mix(0.03, 0.12, c_curve), 2.0));
-        var sw = 0.0;
-        var sy = 0.0;
-        var syy = 0.0;
-        var sc = vec3<f32>(0.0);
-        var syc = vec3<f32>(0.0);
-        for (var j: i32 = -3; j <= 3; j = j + 1) {
-            let span = select(select(1, 2, abs(j) == 2), 3, abs(j) <= 1);
-            for (var i: i32 = -span; i <= span; i = i + 1) {
-                let r2 = f32(i * i + j * j);
-                let o = coords_i + vec2<i32>(i, j) * ct;
-                let s = 0.25 * (nr_fetch(o, max_idx, gain, is_raw) + nr_fetch(o + vec2<i32>(1, 0), max_idx, gain, is_raw)
-                    + nr_fetch(o + vec2<i32>(0, 1), max_idx, gain, is_raw) + nr_fetch(o + vec2<i32>(1, 1), max_idx, gain, is_raw));
-                let sl = get_luma(s);
-                let q = sqrt(max(sl, 0.0) + NR_FLOOR);
-                let y = q - sf;
-                let dy = y - ref_y;
-                let c = (s - vec3<f32>(sl)) * (0.5 / q);
-                let dc = c - cref;
-                let w = exp(dy * dy * y_tol + dot(dc, dc) * c_tol - r2 * 0.06);
-                sw += w;
-                sy += y * w;
-                syy += y * y * w;
-                sc += c * w;
-                syc += c * (y * w);
-            }
-        }
-        if (sw > 1e-4) {
-            let my = sy / sw;
-            let mc = sc / sw;
-            let slope = (syc / sw - mc * my) / max(syy / sw - my * my + 0.0004, 1e-6);
-            let c_hat = mc + slope * (ref_y - my);
-            let c_lin = c_hat * (2.0 * sqrt(max(new_yl, 0.0) + NR_FLOOR));
-            new_c = mix(new_c, c_lin, min(color_a * 4.0, 1.0));
-        }
-    }
-
-    return (vec3<f32>(new_yl) + new_c) / gain;
 }
 
 fn ca_load_linear(coords: vec2<i32>, max_coords: vec2<i32>, is_raw: u32) -> vec3<f32> {
@@ -2041,28 +1756,11 @@ fn store_output(coords: vec2<u32>, color: vec4<f32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn main(
-    @builtin(global_invocation_id) id: vec3<u32>,
-    @builtin(local_invocation_id) local_id: vec3<u32>,
-    @builtin(workgroup_id) group_id: vec3<u32>
-) {
+fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     const REFERENCE_DIMENSION: f32 = 1080.0;
     let full_dims = vec2<f32>(textureDimensions(input_texture));
     let current_ref_dim = min(full_dims.x, full_dims.y);
     let scale = max(0.1, current_ref_dim / REFERENCE_DIMENSION);
-
-    if ((FEATURES & F_NOISE_REDUCTION) != 0u && nr_enabled()) {
-        let group_origin = group_id.xy * 8u + vec2<u32>(adjustments.tile_offset_x, adjustments.tile_offset_y);
-        let local_i = vec2<i32>(local_id.xy);
-        nr_load_tile(local_i, vec2<i32>(group_origin), adjustments.global.exposure, adjustments.global.is_raw_image, scale);
-        workgroupBarrier();
-        nr_build_guide(local_i, scale);
-        workgroupBarrier();
-        nr_pack_guide(local_i, scale);
-        workgroupBarrier();
-        nr_build_coarse_guide(local_i, scale);
-        workgroupBarrier();
-    }
 
     let out_dims = vec2<u32>(textureDimensions(output_texture));
     if (id.x >= out_dims.x || id.y >= out_dims.y) { return; }
@@ -2097,7 +1795,6 @@ fn main(
     var t_wb_log_gains = vec3<f32>(adjustments.global.wb_log_gain_l, adjustments.global.wb_log_gain_m, adjustments.global.wb_log_gain_s);
     var t_vibrance = adjustments.global.vibrance;
     var t_luma_nr = adjustments.global.luma_noise_reduction;
-    var t_color_nr = adjustments.global.color_noise_reduction;
     var t_clarity = adjustments.global.clarity;
     var t_dehaze = adjustments.global.dehaze;
     var t_structure = adjustments.global.structure;
@@ -2135,7 +1832,6 @@ fn main(
             t_vibrance += m.vibrance * influence;
 
             t_luma_nr += m.luma_noise_reduction * influence;
-            t_color_nr += m.color_noise_reduction * influence;
             t_clarity += m.clarity * influence;
             t_dehaze += m.dehaze * influence;
             t_structure += m.structure * influence;
@@ -2163,14 +1859,6 @@ fn main(
         HslColor(h4_h, h4_s, h4_l, 0.0), HslColor(h5_h, h5_s, h5_l, 0.0),
         HslColor(h6_h, h6_s, h6_l, 0.0), HslColor(h7_h, h7_s, h7_l, 0.0)
     );
-
-    if (has_feature(F_NOISE_REDUCTION)) {
-        initial_linear_rgb = apply_noise_reduction(
-            initial_linear_rgb, absolute_coord_i, vec2<i32>(local_id.xy),
-            t_luma_nr, t_color_nr, scale, is_raw,
-            t_exposure, adjustments.global.exposure
-        );
-    }
 
     let sharpness_blurred = textureLoad(sharpness_blur_texture, id.xy, 0).rgb;
 
