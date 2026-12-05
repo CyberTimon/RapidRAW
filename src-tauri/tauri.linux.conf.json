@@ -1,5 +1,9 @@
 {
   "bundle": {
+    "resources": {
+      "resources": "resources",
+      "lensfun_db": "lensfun_db"
+    },
     "linux": {
       "rpm": {
         "provides": ["rapid-raw"],

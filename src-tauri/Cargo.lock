@@ -5756,11 +5756,12 @@ dependencies = [
 [[package]]
 name = "rawler"
 version = "0.8.0"
-source = "git+https://github.com/dnglab/dnglab.git?rev=e3f7cded75f550efe4432ec99080464952d5bb16#e3f7cded75f550efe4432ec99080464952d5bb16"
+source = "git+https://github.com/VdueHub/dnglab.git?rev=6ff8f70713f85de89b03b2dec3e3f38e6dd0ebc0#6ff8f70713f85de89b03b2dec3e3f38e6dd0ebc0"
 dependencies = [
  "backtrace",
  "bitstream-io",
  "byteorder",
+ "cc",
  "chrono",
  "dirs 6.0.0",
  "enumn",

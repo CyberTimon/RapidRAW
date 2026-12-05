@@ -322,10 +322,22 @@ pub fn run() {
 
                 #[cfg(not(target_os = "android"))]
                 {
-                    let resource_path = app_handle
+                    // BEGIN PATCH
+                    // let resource_path = app_handle
+                    //     .path()
+                    //     .resolve("resources", tauri::path::BaseDirectory::Resource)
+                    //     .expect("failed to resolve resource directory");
+
+                    let resource_path = if cfg!(debug_assertions) {
+                        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                        .join("resources")
+                    } else {
+                        app_handle
                         .path()
                         .resolve("resources", tauri::path::BaseDirectory::Resource)
-                        .expect("failed to resolve resource directory");
+                        .expect("failed to resolve resource directory")
+                    };
+                    // END PATCH
 
                     let ort_library_name = {
                         #[cfg(target_os = "windows")]
