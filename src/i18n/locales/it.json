@@ -1654,6 +1654,7 @@
       "allGeotagged": "Tutte le foto sono geolocalizzate",
       "toggleDock": "Pannello foto non geolocalizzate",
       "dropToGeotag": "Rilascia sulla mappa per posizionare",
+      "dropToRemoveGps": "Rilascia qui per rimuovere il GPS",
       "geotagSelectedHere": "Posiziona {{count}} foto qui",
       "repositionSelectedHere": "Riposiziona {{count}} foto qui",
       "removeGps": "Rimuovi GPS",

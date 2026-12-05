@@ -575,6 +575,9 @@ interface PhotoClusterLayerProps {
   onContextMenuPhoto: (event: MouseEvent, path: string) => void;
   onRevertGps?: (path: string) => void;
   onMovePhoto?: (paths: string[] | string, lat: number, lon: number) => void;
+  onUnlocatePhoto?: (paths: string[]) => void;
+  unlocatedDockRef?: React.RefObject<HTMLDivElement | null>;
+  onDraggingOverUnlocatedDockChange?: (isOver: boolean) => void;
   onMapContextMenu?: (lat: number, lon: number, screenX: number, screenY: number) => void;
   showThumbnailCards: boolean;
   onRequestThumbnails?: (paths: string[]) => void;
@@ -593,6 +596,9 @@ const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = ({
   onContextMenuPhoto,
   onRevertGps,
   onMovePhoto,
+  onUnlocatePhoto,
+  unlocatedDockRef,
+  onDraggingOverUnlocatedDockChange,
   onMapContextMenu,
   showThumbnailCards,
   onRequestThumbnails,
@@ -699,6 +705,16 @@ const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = ({
   useEffect(() => {
     onMovePhotoRef.current = onMovePhoto;
   }, [onMovePhoto]);
+
+  const onUnlocatePhotoRef = useRef(onUnlocatePhoto);
+  useEffect(() => {
+    onUnlocatePhotoRef.current = onUnlocatePhoto;
+  }, [onUnlocatePhoto]);
+
+  const onDraggingOverUnlocatedDockChangeRef = useRef(onDraggingOverUnlocatedDockChange);
+  useEffect(() => {
+    onDraggingOverUnlocatedDockChangeRef.current = onDraggingOverUnlocatedDockChange;
+  }, [onDraggingOverUnlocatedDockChange]);
 
   const onStartRepositionRef = useRef(onStartReposition);
   useEffect(() => {
@@ -919,7 +935,21 @@ const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = ({
       const startX = e.clientX;
       const startY = e.clientY;
       let isDragging = false;
+      let isOverUnlocatedDock = false;
       let avatarEl: HTMLDivElement | null = null;
+
+      const isPointOverUnlocatedDock = (clientX: number, clientY: number): boolean => {
+        const dockEl = unlocatedDockRef?.current;
+        if (!dockEl) return false;
+        const dockRect = dockEl.getBoundingClientRect();
+        if (dockRect.width <= 0 || dockRect.height <= 0) return false;
+        return (
+          clientX >= dockRect.left &&
+          clientX <= dockRect.right &&
+          clientY >= dockRect.top &&
+          clientY <= dockRect.bottom
+        );
+      };
 
       const onMouseMove = (moveEv: MouseEvent) => {
         const dx = moveEv.clientX - startX;
@@ -1027,6 +1057,11 @@ const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = ({
         if (isDragging && avatarEl) {
           avatarEl.style.left = `${moveEv.clientX - grabOffsetX}px`;
           avatarEl.style.top = `${moveEv.clientY - grabOffsetY}px`;
+          const overDock = isPointOverUnlocatedDock(moveEv.clientX, moveEv.clientY);
+          if (overDock !== isOverUnlocatedDock) {
+            isOverUnlocatedDock = overDock;
+            onDraggingOverUnlocatedDockChangeRef.current?.(overDock);
+          }
         }
       };
 
@@ -1036,6 +1071,11 @@ const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = ({
 
         map.dragging.enable();
         pinEl.style.opacity = '1';
+
+        if (isOverUnlocatedDock) {
+          isOverUnlocatedDock = false;
+          onDraggingOverUnlocatedDockChangeRef.current?.(false);
+        }
 
         if (avatarEl && avatarEl.parentNode) {
           avatarEl.parentNode.removeChild(avatarEl);
@@ -1047,13 +1087,30 @@ const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = ({
           upEv.stopPropagation();
           ignoreNextClusterClickRef.current = true;
 
+          if (isPointOverUnlocatedDock(upEv.clientX, upEv.clientY)) {
+            if (onUnlocatePhotoRef.current) {
+              onUnlocatePhotoRef.current(pathsToMove);
+            }
+            return;
+          }
+
+          const mapContainer = map.getContainer();
+          const rect = mapContainer.getBoundingClientRect();
+          const isInsideMap =
+            upEv.clientX >= rect.left &&
+            upEv.clientX <= rect.right &&
+            upEv.clientY >= rect.top &&
+            upEv.clientY <= rect.bottom;
+
+          if (!isInsideMap) {
+            return;
+          }
+
           const avatarLeft = upEv.clientX - grabOffsetX;
           const avatarTop = upEv.clientY - grabOffsetY;
           const triangleTipX = avatarLeft + anchorX;
           const triangleTipY = avatarTop + anchorY;
 
-          const mapContainer = map.getContainer();
-          const rect = mapContainer.getBoundingClientRect();
           const pt = L.point(triangleTipX - rect.left, triangleTipY - rect.top);
           const dropLatLng = map.containerPointToLatLng(pt);
           const lat = dropLatLng.lat;
@@ -1944,6 +2001,8 @@ export default function MapView(props: MapViewProps) {
   const [selectedDockPaths, setSelectedDockPaths] = useState<Set<string>>(new Set());
   const [repositioningPhotoPath, setRepositioningPhotoPath] = useState<string | null>(null);
   const [isDraggingOverMap, setIsDraggingOverMap] = useState<boolean>(false);
+  const [isDraggingOverUnlocatedDock, setIsDraggingOverUnlocatedDock] = useState<boolean>(false);
+  const unlocatedDockRef = useRef<HTMLDivElement | null>(null);
   const [mapContextMenu, setMapContextMenu] = useState<{
     x: number;
     y: number;
@@ -2714,6 +2773,26 @@ export default function MapView(props: MapViewProps) {
   const isInternalDockSelectionRef = useRef(false);
   const dockSelectionAnchorRef = useRef<string | null>(null);
 
+  const handleUnlocatePhoto = useCallback(
+    async (draggedPaths: string[]) => {
+      if (draggedPaths.length === 0) return;
+      await applyGpsToPhotos(draggedPaths, null, null);
+      isInternalDockSelectionRef.current = true;
+      setSelectedDockPaths(new Set(draggedPaths));
+      dockSelectionAnchorRef.current = draggedPaths[0];
+      useLibraryStore.getState().setLibrary({
+        multiSelectedPaths: draggedPaths,
+        libraryActivePath: draggedPaths[0],
+        selectionAnchorPath: draggedPaths[0],
+      });
+      const photoObj = imageList.find((p) => p.path === draggedPaths[0]);
+      if (photoObj) {
+        useEditorStore.getState().setEditor({ selectedImage: photoObj as any });
+      }
+    },
+    [applyGpsToPhotos, imageList],
+  );
+
   const handleMapPhotoSelect = useCallback(
     (path: string, e?: MouseEvent | React.MouseEvent) => {
       setSelectedDockPaths(new Set());
@@ -3187,6 +3266,9 @@ export default function MapView(props: MapViewProps) {
             onContextMenuPhoto={onContextMenu}
             onRevertGps={handleRevertGps}
             onMovePhoto={handleMovePhoto}
+            onUnlocatePhoto={handleUnlocatePhoto}
+            unlocatedDockRef={unlocatedDockRef}
+            onDraggingOverUnlocatedDockChange={setIsDraggingOverUnlocatedDock}
             onMapContextMenu={handleMapRightClick}
             showThumbnailCards={showThumbnailCards}
             onRequestThumbnails={onRequestThumbnails}
@@ -3211,6 +3293,7 @@ export default function MapView(props: MapViewProps) {
       </div>
 
       <div
+        ref={unlocatedDockRef}
         style={{ width: isDockOpen ? dockWidth : 0 }}
         onDragOver={(e) => {
           e.preventDefault();
@@ -3255,6 +3338,17 @@ export default function MapView(props: MapViewProps) {
       >
         {isDockOpen && (
           <>
+            {isDraggingOverUnlocatedDock && (
+              <div className="absolute inset-0 z-50 pointer-events-none border-2 border-amber-500 border-dashed bg-amber-500/10 flex items-center justify-center p-4">
+                <div className="bg-surface/95 border border-amber-500 text-text-primary px-3 py-2 rounded-xl shadow-2xl flex items-center gap-2 text-center animate-in fade-in zoom-in-95 duration-150">
+                  <MapPinOff className="w-4 h-4 text-amber-500 shrink-0 animate-bounce" />
+                  <span className="text-xs font-semibold">
+                    {t('library.map.dropToRemoveGps', { defaultValue: 'Drop here to remove GPS' })}
+                  </span>
+                </div>
+              </div>
+            )}
+
             <div
               onMouseDown={startResizing}
               className="absolute top-0 bottom-0 -left-1 w-2.5 cursor-col-resize hover:bg-accent/50 active:bg-accent transition-colors z-40"

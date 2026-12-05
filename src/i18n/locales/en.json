@@ -1596,6 +1596,7 @@
       "allGeotagged": "All photos have GPS coordinates",
       "toggleDock": "Toggle unlocated photos panel",
       "dropToGeotag": "Drop onto map to geotag",
+      "dropToRemoveGps": "Drop here to remove GPS",
       "geotagSelectedHere": "Place {{count}} photo(s) here",
       "repositionSelectedHere": "Reposition {{count}} photo(s) here",
       "removeGps": "Remove GPS",
