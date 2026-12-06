@@ -481,6 +481,37 @@ export function useTauriListeners({
           };
         });
       }),
+      listen<{ path: string; progress: number }>('ai-shake-reduction-progress', (event) => {
+        if (!isEffectActive) return;
+        const { path, progress } = event.payload;
+        useEditorStore.getState().setEditor((state) => ({
+          aiShakeReductionProgress: { ...state.aiShakeReductionProgress, [path]: progress },
+        }));
+      }),
+      listen<string>('ai-shake-reduction-ready', (event) => {
+        if (!isEffectActive) return;
+        useEditorStore.getState().setEditor((state) => {
+          const { [event.payload]: _, ...aiShakeReductionProgress } = state.aiShakeReductionProgress;
+          return {
+            aiShakeReductionProgress,
+            ...(state.selectedImage?.path === event.payload ? { adjustments: { ...state.adjustments } } : {}),
+          };
+        });
+      }),
+      listen<{ path: string; error: string }>('ai-shake-reduction-error', (event) => {
+        if (!isEffectActive) return;
+        const { path, error } = event.payload;
+        toast.error(`Shake Reduction failed: ${error}`);
+        useEditorStore.getState().setEditor((state) => {
+          const { [path]: _, ...aiShakeReductionProgress } = state.aiShakeReductionProgress;
+          return {
+            aiShakeReductionProgress,
+            ...(state.selectedImage?.path === path
+              ? { adjustments: { ...state.adjustments, shakeReductionEnabled: false } }
+              : {}),
+          };
+        });
+      }),
       listen<AiJobsStatus>('ai-jobs-status', (event) => {
         if (!isEffectActive) return;
         const { aiJobs, setProcess } = useProcessStore.getState();

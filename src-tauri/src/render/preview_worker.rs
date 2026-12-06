@@ -97,6 +97,7 @@ fn process_preview_job(
     let adjustments_clone = adjustments_json;
 
     if !crate::decode::formats::is_video_file(&loaded_image.path) {
+        crate::ai::shake_reduction::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
         crate::ai::denoise::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
         crate::ai::upscale::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
     }

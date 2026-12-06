@@ -258,12 +258,17 @@ fn wait_for_ai_bases(
     cancellation_token: &AtomicBool,
 ) -> Result<(), String> {
     let generate = || -> Result<bool, String> {
+        let steady = crate::ai::shake_reduction::is_enabled(adjustments);
+        if steady && !crate::ai::shake_reduction::generate_for_base(app_handle, path, base)? {
+            return Ok(false);
+        }
         if crate::ai::denoise::is_enabled(adjustments)
             && !crate::ai::denoise::generate_for_base(
                 app_handle,
                 path,
                 base,
                 crate::ai::denoise::DenoiseMethod::from_adjustments(adjustments),
+                steady,
             )?
         {
             return Ok(false);

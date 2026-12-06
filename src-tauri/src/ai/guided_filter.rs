@@ -97,7 +97,7 @@ fn transpose(src: &[f32], dest: &mut [f32], w: usize, h: usize) {
         });
 }
 
-fn box_filter_opt(
+pub(crate) fn box_filter_opt(
     src: &[f32],
     dest: &mut [f32],
     temp1: &mut [f32],

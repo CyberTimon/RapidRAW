@@ -120,9 +120,12 @@ pub fn apply<'a>(
     let DynamicImage::ImageRgb32F(rgb) = image.as_ref() else {
         return image;
     };
-    let Some(develop) = develop(path).filter(|d| d.dims == rgb.dimensions()) else {
+    let Some(mut develop) = develop(path).filter(|d| d.dims == rgb.dimensions()) else {
         return image;
     };
+    if crate::ai::shake_reduction::is_enabled(adjustments) {
+        develop.radius = crate::ai::shake_reduction::SHARPEN_RADIUS;
+    }
     let Some(stops) = gains(rgb, path, develop) else {
         return image;
     };
@@ -167,7 +170,13 @@ pub fn apply<'a>(
 
 fn identity(rgb: &Rgb32FImage, path: &str, develop: Develop) -> u64 {
     let mut hasher = DefaultHasher::new();
-    (source_key(path), develop.generation, rgb.dimensions()).hash(&mut hasher);
+    (
+        source_key(path),
+        develop.generation,
+        develop.radius.to_bits(),
+        rgb.dimensions(),
+    )
+        .hash(&mut hasher);
     let raw = rgb.as_raw();
     for value in raw.iter().step_by((raw.len() / IDENTITY_SAMPLES).max(1)) {
         value.to_bits().hash(&mut hasher);

@@ -100,6 +100,7 @@ export interface AppSettings {
   aiCacheLimitGb?: number;
   aiMapsCacheLimitGb?: number;
   aiUpscaleCacheLimitGb?: number;
+  aiShakeReductionCacheLimitGb?: number;
   thumbnailCacheLimitGb?: number;
   videoCacheLimitGb?: number;
   aiConnectorAddress?: string;

@@ -330,6 +330,7 @@
   "rotation": 0,
   "saturation": 0,
   "shadows": 0,
+  "shakeReductionEnabled": false,
   "sharpness": 0,
   "sharpnessThreshold": 15,
   "showClipping": false,

@@ -129,8 +129,16 @@ fn prepare_reduced_base_image<'a>(
     let upscaled = if is_video_file(path) {
         Cow::Borrowed(base_image)
     } else {
-        let denoised = crate::ai::denoise::apply_ai_denoise(base_image, path, adjustments);
-        crate::ai::upscale::apply_ai_upscale(base_image, denoised, path, adjustments)
+        match crate::ai::shake_reduction::apply_shake_reduction(base_image, path, adjustments) {
+            Cow::Borrowed(base) => apply_ai_bases(base, path, adjustments),
+            Cow::Owned(steadied) => {
+                let staged = match apply_ai_bases(&steadied, path, adjustments) {
+                    Cow::Owned(image) => Some(image),
+                    Cow::Borrowed(_) => None,
+                };
+                Cow::Owned(staged.unwrap_or(steadied))
+            }
+        }
     };
     let sharpened = crate::adjustments::capture_sharpening::apply(upscaled, path, adjustments);
     let prepared = crate::adjustments::negative_conversion::apply_negative_conversion(
@@ -139,6 +147,15 @@ fn prepare_reduced_base_image<'a>(
         adjustments,
     );
     composite_patches_cow(prepared, full_dims, path, adjustments)
+}
+
+fn apply_ai_bases<'a>(
+    base: &'a DynamicImage,
+    path: &str,
+    adjustments: &Value,
+) -> Cow<'a, DynamicImage> {
+    let denoised = crate::ai::denoise::apply_ai_denoise(base, path, adjustments);
+    crate::ai::upscale::apply_ai_upscale(base, denoised, path, adjustments)
 }
 
 pub fn load_base_image_from_bytes(

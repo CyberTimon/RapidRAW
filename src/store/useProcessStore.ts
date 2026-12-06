@@ -20,6 +20,7 @@ export interface AiTask {
 }
 
 export type AiJobKind =
+  | 'shakeReduction'
   | 'denoise'
   | 'upscale'
   | 'depthMap'

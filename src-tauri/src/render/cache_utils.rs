@@ -95,7 +95,12 @@ fn hash_ai_patches(adjustments: &serde_json::Value, hasher: &mut DefaultHasher) 
     }
 }
 
-fn hash_ai_denoise(adjustments: &serde_json::Value, hasher: &mut DefaultHasher) {
+fn hash_ai_bases(adjustments: &serde_json::Value, hasher: &mut DefaultHasher) {
+    let steady = crate::ai::shake_reduction::is_enabled(adjustments);
+    steady.hash(hasher);
+    if steady {
+        crate::ai::shake_reduction::cache_epoch().hash(hasher);
+    }
     let enabled = crate::ai::denoise::is_enabled(adjustments);
     enabled.hash(hasher);
     if enabled {
@@ -162,7 +167,7 @@ pub fn calculate_patch_hash(adjustments: &serde_json::Value) -> u64 {
     let mut hasher = DefaultHasher::new();
 
     hash_ai_patches(adjustments, &mut hasher);
-    hash_ai_denoise(adjustments, &mut hasher);
+    hash_ai_bases(adjustments, &mut hasher);
     hash_negative_conversion(adjustments, &mut hasher);
 
     let uses_generated_masks = adjustments
@@ -386,7 +391,7 @@ pub fn calculate_transform_hash(adjustments: &serde_json::Value) -> u64 {
     }
 
     hash_ai_patches(adjustments, &mut hasher);
-    hash_ai_denoise(adjustments, &mut hasher);
+    hash_ai_bases(adjustments, &mut hasher);
     hash_negative_conversion(adjustments, &mut hasher);
 
     hasher.finish()

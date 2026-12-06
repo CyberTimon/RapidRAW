@@ -43,6 +43,9 @@ function DetailsPanel({
   const aiUpscaleProgress = useEditorStore((state) =>
     state.selectedImage ? state.aiUpscaleProgress[state.selectedImage.path] : undefined,
   );
+  const aiShakeReductionProgress = useEditorStore((state) =>
+    state.selectedImage ? state.aiShakeReductionProgress[state.selectedImage.path] : undefined,
+  );
   const aiModelDownloadStatus = useProcessStore(selectAiModelDownloadStatus);
   const isVideo = useVideoKind() !== 'none';
 
@@ -292,6 +295,42 @@ function DetailsPanel({
                 onDragStateChange={onDragStateChange}
                 fillOrigin="min"
               />
+            )}
+          </SpatialEffect>
+        </AdjustmentSubSection>
+      )}
+
+      {!isForMask && !isVideo && !isAiFree && !hiddenTools.includes('shakeReduction') && (
+        <AdjustmentSubSection
+          id="shakeReduction"
+          order={toolOrder.indexOf('shakeReduction')}
+          title={t('adjustments.details.shakeReduction')}
+        >
+          <SpatialEffect
+            enabled={!!adjustments.shakeReductionEnabled}
+            label={t('adjustments.details.reduceShake')}
+            onToggle={(enabled: boolean) =>
+              setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, shakeReductionEnabled: enabled }))
+            }
+          >
+            {aiShakeReductionProgress !== undefined ? (
+              <div className="flex flex-col items-center justify-center gap-1 p-4 text-text-secondary text-center">
+                <div className="flex items-center gap-2">
+                  <Loader2 size={16} className="animate-spin shrink-0" />
+                  <Text variant={TextVariants.label}>
+                    {aiModelDownloadStatus
+                      ? t('editor.masks.settings.aiModelDownloading')
+                      : t('editor.ai.reducingShake')}
+                  </Text>
+                </div>
+                <Text variant={TextVariants.small} className="text-accent">
+                  {aiModelDownloadStatus || `${Math.round(aiShakeReductionProgress * 100)}%`}
+                </Text>
+              </div>
+            ) : (
+              <Text variant={TextVariants.small} className="text-text-secondary">
+                {t('adjustments.details.shakeReductionHint')}
+              </Text>
             )}
           </SpatialEffect>
         </AdjustmentSubSection>
