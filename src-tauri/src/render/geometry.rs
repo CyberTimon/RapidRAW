@@ -464,6 +464,23 @@ impl WarpModel {
         (cx + dx * factor, cy + dy * factor)
     }
 
+    pub fn raw_point(&self, x: f64, y: f64) -> Option<(f64, f64)> {
+        let vec = self.inverse * NaVector3::new(x as f32, y as f32, 1.0);
+        (vec.z.abs() > 1e-6).then(|| {
+            let inv_z = 1.0 / vec.z as f64;
+            self.source_point(vec.x as f64 * inv_z, vec.y as f64 * inv_z)
+        })
+    }
+
+    pub fn warped_point(&self, x: f64, y: f64) -> Option<(f64, f64)> {
+        let (ox, oy) = self.output_point(x, y);
+        let vec = self.forward * NaVector3::new(ox as f32, oy as f32, 1.0);
+        (vec.z.abs() > 1e-6).then(|| {
+            let inv_z = 1.0 / vec.z as f64;
+            (vec.x as f64 * inv_z, vec.y as f64 * inv_z)
+        })
+    }
+
     fn output_point(&self, x: f64, y: f64) -> (f64, f64) {
         let (cx, cy) = (self.cx as f64, self.cy as f64);
         let (dx, dy) = (x - cx, y - cy);
@@ -595,16 +612,15 @@ pub fn unwarp_image_geometry(warped_image: &DynamicImage, params: GeometryParams
         .enumerate()
         .for_each(|(y, row_pixel_data)| {
             for (x, pixel) in row_pixel_data.as_chunks_mut::<3>().0.iter_mut().enumerate() {
-                let (ox, oy) = model.output_point(x as f64, y as f64);
-                let target_vec = model.forward * NaVector3::new(ox as f32, oy as f32, 1.0);
-
-                if target_vec.z.abs() > 1e-6 {
-                    let inv_z = 1.0 / target_vec.z;
-
-                    let src_x = target_vec.x * inv_z;
-                    let src_y = target_vec.y * inv_z;
-
-                    interpolate_pixel(src_raw, width_usize, height_usize, src_x, src_y, pixel);
+                if let Some((src_x, src_y)) = model.warped_point(x as f64, y as f64) {
+                    interpolate_pixel(
+                        src_raw,
+                        width_usize,
+                        height_usize,
+                        src_x as f32,
+                        src_y as f32,
+                        pixel,
+                    );
                 }
             }
         });
@@ -706,14 +722,9 @@ pub fn inverse_transform_point(
     }
 
     let params = get_geometry_params_from_json(path, adjustments);
-    let model = WarpModel::new(&params, curr_w as u32, curr_h as u32);
-    let vec = model.inverse * nalgebra::Vector3::new(x as f32, y as f32, 1.0);
-    if vec.z.abs() > 1e-6 {
-        let inv_z = 1.0 / (vec.z as f64);
-        return model.source_point(vec.x as f64 * inv_z, vec.y as f64 * inv_z);
-    }
-
-    (x, y)
+    WarpModel::new(&params, curr_w as u32, curr_h as u32)
+        .raw_point(x, y)
+        .unwrap_or((x, y))
 }
 
 pub fn apply_orientation(image: DynamicImage, orientation: Orientation) -> DynamicImage {

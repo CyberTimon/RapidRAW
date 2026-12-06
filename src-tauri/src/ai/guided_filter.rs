@@ -112,6 +112,13 @@ pub(crate) fn box_filter_opt(
     transpose(temp1, dest, h, w);
 }
 
+pub(crate) fn box_mean(plane: &[f32], w: usize, h: usize, radius: usize) -> Vec<f32> {
+    let mut out = vec![0.0f32; plane.len()];
+    let (mut a, mut b) = (vec![0.0f32; plane.len()], vec![0.0f32; plane.len()]);
+    box_filter_opt(plane, &mut out, &mut a, &mut b, w, h, radius);
+    out
+}
+
 pub fn fast_guided_filter(
     guide_hr: &GrayImage,
     mask_lr: &GrayImage,

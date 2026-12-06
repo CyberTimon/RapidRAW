@@ -1,4 +1,5 @@
 pub mod ai;
+pub mod anchor;
 pub mod face;
 pub mod generation;
 pub mod match_brush;

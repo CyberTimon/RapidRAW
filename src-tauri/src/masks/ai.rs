@@ -3,20 +3,25 @@ use crate::ai::processing::{
 };
 
 use crate::masks::morphology::{GrowFeatherParameters, apply_grow_and_feather, gaussian_blur_mask};
-use crate::masks::transform::{TransformParams, transform_full_mask};
+use crate::masks::transform::{Remap, TransformParams, transform_full_mask};
+use crate::render::geometry::{GeometryParams, WarpModel};
 use base64::{Engine as _, engine::general_purpose};
 use image::GrayImage;
 use rayon::prelude::*;
+use serde::Deserialize;
 use serde_json::Value;
 
-fn generate_ai_bitmap_from_full_mask(
-    full_mask_image: &GrayImage,
-    tf: &TransformParams,
-) -> GrayImage {
-    transform_full_mask(full_mask_image, tf, false)
+#[derive(Deserialize)]
+struct SourceWarp {
+    from: Option<GeometryParams>,
+    to: Option<GeometryParams>,
 }
 
-pub fn generate_ai_bitmap_from_base64(data_url: &str, tf: &TransformParams) -> Option<GrayImage> {
+fn generate_ai_bitmap(
+    params_value: &Value,
+    data_url: &str,
+    tf: &TransformParams,
+) -> Option<GrayImage> {
     let b64_data = if let Some(idx) = data_url.find(',') {
         &data_url[idx + 1..]
     } else {
@@ -25,8 +30,25 @@ pub fn generate_ai_bitmap_from_base64(data_url: &str, tf: &TransformParams) -> O
 
     let decoded_bytes = general_purpose::STANDARD.decode(b64_data).ok()?;
     let full_mask_image = image::load_from_memory(&decoded_bytes).ok()?.to_luma8();
+    let dims = full_mask_image.dimensions();
+    let remap = params_value
+        .get("sourceWarp")
+        .and_then(|warp| SourceWarp::deserialize(warp).ok())
+        .map(|warp| {
+            let model = |params: &Option<GeometryParams>| {
+                params
+                    .as_ref()
+                    .map(|params| WarpModel::new(params, dims.0, dims.1))
+            };
+            Remap::new(model(&warp.from).as_ref(), model(&warp.to).as_ref(), dims)
+        });
 
-    Some(generate_ai_bitmap_from_full_mask(&full_mask_image, tf))
+    Some(transform_full_mask(
+        &full_mask_image,
+        tf,
+        false,
+        remap.as_ref(),
+    ))
 }
 
 pub fn generate_ai_sky_bitmap(
@@ -51,7 +73,7 @@ pub fn generate_ai_sky_bitmap(
         scale,
         crop_offset,
     };
-    let mut mask = generate_ai_bitmap_from_base64(&data_url, &tf)?;
+    let mut mask = generate_ai_bitmap(params_value, &data_url, &tf)?;
 
     apply_grow_and_feather(
         &mut mask,
@@ -90,7 +112,7 @@ pub fn generate_ai_depth_bitmap(
         crop_offset,
     };
 
-    let mut depth_map = generate_ai_bitmap_from_base64(&data_url, &tf)?;
+    let mut depth_map = generate_ai_bitmap(params_value, &data_url, &tf)?;
     if mask_scale < 1.0 {
         depth_map = gaussian_blur_mask(&depth_map, tf.scale * UPSAMPLED_DEPTH_SMOOTHING);
     }
@@ -161,7 +183,7 @@ pub fn generate_ai_foreground_bitmap(
         scale,
         crop_offset,
     };
-    let mut mask = generate_ai_bitmap_from_base64(&data_url, &tf)?;
+    let mut mask = generate_ai_bitmap(params_value, &data_url, &tf)?;
 
     apply_grow_and_feather(
         &mut mask,
@@ -196,7 +218,7 @@ pub fn generate_ai_subject_bitmap(
         scale,
         crop_offset,
     };
-    let mut mask = generate_ai_bitmap_from_base64(&data_url, &tf)?;
+    let mut mask = generate_ai_bitmap(params_value, &data_url, &tf)?;
 
     apply_grow_and_feather(
         &mut mask,

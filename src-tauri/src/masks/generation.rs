@@ -24,6 +24,7 @@ use crate::render::image_processing::{
     apply_cpu_default_raw_processing, working_display_image_to_srgb8,
 };
 use crate::render::preview::{get_cached_full_warped_image, get_cached_full_warped_image_for_path};
+use crate::retouch::live::{LiveSpace, live_key, live_retouch, patches_of};
 
 const MASK_CACHE_LIMIT_BYTES: usize = 128 * 1024 * 1024;
 
@@ -76,6 +77,38 @@ impl MaskDefinition {
             .iter()
             .any(|sm| matches!(sm.mask_type.as_str(), "color" | "luminance" | "match-brush"))
     }
+
+    pub fn follows_content(&self) -> bool {
+        self.sub_masks
+            .iter()
+            .any(|sm| sm.visible && follows_content(&sm.mask_type))
+    }
+}
+
+fn follows_content(mask_type: &str) -> bool {
+    matches!(mask_type, "color" | "luminance" | "match-brush") || mask_type.starts_with("ai-")
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct MaskSpace {
+    pub size: (u32, u32),
+    pub scale: f32,
+    pub crop_offset: (f32, f32),
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct MaskContent<'a> {
+    pub image: Option<&'a DynamicImage>,
+    pub patches: &'a [Value],
+}
+
+impl<'a> MaskContent<'a> {
+    pub fn of(adjustments: &'a Value, image: Option<&'a DynamicImage>) -> Self {
+        Self {
+            image,
+            patches: patches_of(adjustments),
+        }
+    }
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone)]
@@ -112,12 +145,33 @@ pub fn generate_sub_mask_bitmap(
     height: u32,
     scale: f32,
     crop_offset: (f32, f32),
-    warped_image: Option<&DynamicImage>,
+    content: MaskContent,
 ) -> Option<GrayImage> {
     if !sub_mask.visible {
         return None;
     }
+    let mut bitmap = sub_mask_bitmap(sub_mask, width, height, scale, crop_offset, content.image)?;
+    if follows_content(&sub_mask.mask_type) {
+        let space = LiveSpace::mask(MaskSpace {
+            size: (width, height),
+            scale,
+            crop_offset,
+        });
+        if let Some(retouch) = live_retouch(content.patches, &space) {
+            retouch.apply_to_mask(&mut bitmap);
+        }
+    }
+    Some(bitmap)
+}
 
+fn sub_mask_bitmap(
+    sub_mask: &SubMask,
+    width: u32,
+    height: u32,
+    scale: f32,
+    crop_offset: (f32, f32),
+    warped_image: Option<&DynamicImage>,
+) -> Option<GrayImage> {
     match sub_mask.mask_type.as_str() {
         "radial" => Some(generate_radial_bitmap(
             &sub_mask.parameters,
@@ -211,7 +265,7 @@ pub fn generate_mask_bitmap(
     height: u32,
     scale: f32,
     crop_offset: (f32, f32),
-    warped_image: Option<&DynamicImage>,
+    content: MaskContent,
 ) -> Option<GrayImage> {
     if !mask_def.visible || mask_def.sub_masks.is_empty() {
         return None;
@@ -221,7 +275,7 @@ pub fn generate_mask_bitmap(
 
     for sub_mask in &mask_def.sub_masks {
         if let Some(mut sub_bitmap) =
-            generate_sub_mask_bitmap(sub_mask, width, height, scale, crop_offset, warped_image)
+            generate_sub_mask_bitmap(sub_mask, width, height, scale, crop_offset, content)
         {
             let invert = sub_mask.invert;
             let opacity_multiplier = (sub_mask.opacity / 100.0).clamp(0.0, 1.0);
@@ -314,6 +368,16 @@ pub fn generate_mask_overlay(
         crate::render::adjustment_utils::hydrate_sub_masks(sub_masks, &mut cache);
     }
 
+    let loaded_image = state
+        .original_image
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    if let (Some(adjustments), Some(loaded_image)) = (js_adjustments.as_mut(), loaded_image) {
+        crate::masks::anchor::resolve_loaded_container(&mut mask_def, adjustments, &loaded_image);
+        crate::masks::anchor::resolve_loaded(adjustments, &loaded_image, None);
+    }
+
     if let Some(frame) = &source_frame {
         let orientation = js_adjustments.as_ref().map_or(Value::Null, |adjustments| {
             adjustments["orientationSteps"].clone()
@@ -329,6 +393,30 @@ pub fn generate_mask_overlay(
     let warped_image = js_adjustments.as_ref().and_then(|adj| {
         resolve_warped_image_for_masks(&state, adj, std::slice::from_ref(&parsed_mask_def))
     });
+    let tracked_patches =
+        source_frame
+            .as_ref()
+            .zip(js_adjustments.as_ref())
+            .and_then(|(frame, adj)| {
+                crate::video::engine::look::patches_at(adj, frame.time, (frame.width, frame.height))
+            });
+    let patches = match &js_adjustments {
+        Some(adj)
+            if !patches_of(adj)
+                .iter()
+                .any(|patch| patch["id"].as_str() == Some(parsed_mask_def.id.as_str())) =>
+        {
+            tracked_patches
+                .as_ref()
+                .and_then(Value::as_array)
+                .map_or_else(|| patches_of(adj), Vec::as_slice)
+        }
+        _ => &[],
+    };
+    let content = MaskContent {
+        image: warped_image.as_deref(),
+        patches,
+    };
 
     if let Some(gray_mask) = generate_mask_bitmap(
         &parsed_mask_def,
@@ -336,7 +424,7 @@ pub fn generate_mask_overlay(
         height,
         scale,
         scaled_crop_offset,
-        warped_image.as_deref(),
+        content,
     ) {
         let palette = [255u8, 0, 0].repeat(256);
         let transparency: Vec<u8> = (0..=255u8).map(|i| (i as f32 * 0.5) as u8).collect();
@@ -454,32 +542,41 @@ pub fn build_full_warped_image_rgb8(
     DynamicImage::ImageRgb8(working_display_image_to_srgb8(&warped))
 }
 
-pub fn build_warped_image_for_masks<'a>(
-    base_image: &'a DynamicImage,
+pub fn build_mask_source(
+    base_image: &DynamicImage,
+    base_scale: f32,
+    is_raw: bool,
+    path: &str,
+    adjustments: &serde_json::Value,
+) -> DynamicImage {
+    let canonical = (base_scale != 1.0).then(|| {
+        let (w, h) = base_image.dimensions();
+        crate::render::image_processing::downscale_f32_image(
+            base_image,
+            (w as f32 / base_scale).round() as u32,
+            (h as f32 / base_scale).round() as u32,
+        )
+    });
+    build_full_warped_image_rgb8(
+        canonical.as_ref().unwrap_or(base_image),
+        crate::adjustments::negative_conversion::effective_is_raw(is_raw, adjustments),
+        path,
+        adjustments,
+    )
+}
+
+pub fn build_warped_image_for_masks(
+    base_image: &DynamicImage,
     base_scale: f32,
     is_raw: bool,
     path: &str,
     adjustments: &serde_json::Value,
     masks: &[MaskDefinition],
-) -> Option<Cow<'a, DynamicImage>> {
-    if masks.iter().any(|m| m.requires_warped_image()) {
-        let canonical = (base_scale != 1.0).then(|| {
-            let (w, h) = base_image.dimensions();
-            crate::render::image_processing::downscale_f32_image(
-                base_image,
-                (w as f32 / base_scale).round() as u32,
-                (h as f32 / base_scale).round() as u32,
-            )
-        });
-        Some(Cow::Owned(build_full_warped_image_rgb8(
-            canonical.as_ref().unwrap_or(base_image),
-            crate::adjustments::negative_conversion::effective_is_raw(is_raw, adjustments),
-            path,
-            adjustments,
-        )))
-    } else {
-        None
-    }
+) -> Option<DynamicImage> {
+    masks
+        .iter()
+        .any(MaskDefinition::requires_warped_image)
+        .then(|| build_mask_source(base_image, base_scale, is_raw, path, adjustments))
 }
 
 pub struct GeneratedMasks {
@@ -526,6 +623,14 @@ pub fn get_cached_or_generate_masks(
         if def.requires_warped_image() {
             crate::render::cache_utils::calculate_geometry_hash(adjustments).hash(&mut hasher);
         }
+        if def.follows_content() {
+            let space = LiveSpace::mask(MaskSpace {
+                size: (width, height),
+                scale,
+                crop_offset,
+            });
+            live_key(patches_of(adjustments), &space).hash(&mut hasher);
+        }
         width.hash(&mut hasher);
         height.hash(&mut hasher);
         scale.to_bits().hash(&mut hasher);
@@ -551,7 +656,7 @@ pub fn get_cached_or_generate_masks(
                 height,
                 scale,
                 crop_offset,
-                warped_image.as_deref(),
+                MaskContent::of(adjustments, warped_image.as_deref()),
             )?;
 
             let mut cache = state.mask_cache.lock().unwrap_or_else(|e| e.into_inner());

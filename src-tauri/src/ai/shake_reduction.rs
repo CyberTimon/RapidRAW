@@ -1,4 +1,5 @@
 use crate::ai::base_cache::{BaseCache, CachedBase, entry_key, source_string};
+use crate::ai::guided_filter::box_mean;
 use crate::app::state::{AppState, LoadedImage};
 use crate::render::adjustment_utils::is_effect_enabled;
 use crate::render::color_space::working_luma;
@@ -193,13 +194,6 @@ fn add_doubled(dst: &mut [f32], src: &[f32], w: usize, (half_w, half_h): (usize,
                 }
             }
         });
-}
-
-fn box_mean(plane: &[f32], w: usize, h: usize, radius: usize) -> Vec<f32> {
-    let mut out = vec![0.0f32; plane.len()];
-    let (mut a, mut b) = (vec![0.0f32; plane.len()], vec![0.0f32; plane.len()]);
-    crate::ai::guided_filter::box_filter_opt(plane, &mut out, &mut a, &mut b, w, h, radius);
-    out
 }
 
 fn highlight_trust(small: &[f32], gain: f32, w: usize, h: usize) -> Vec<f32> {

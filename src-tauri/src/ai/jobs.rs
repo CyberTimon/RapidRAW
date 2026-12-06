@@ -16,11 +16,11 @@ use crate::ai::denoise::DenoiseMethod;
 use crate::ai::models::{AiMaskModel, get_or_init_ai_models};
 use crate::ai::processing::AiDepthMaskParameters;
 use crate::app::state::AppState;
+use crate::decode::image_loader::prepare_base_image;
 use crate::effects::maps::{EffectMapKind, is_map_reference, is_map_valid_for};
 use crate::library::file_ops::read_file_mapped;
 use crate::library::sidecars::parse_virtual_path;
-use crate::render::cache_utils::GEOMETRY_KEYS;
-use crate::render::preview::build_ai_source_image;
+use crate::masks::generation::build_mask_source;
 
 const JOURNAL_FILE: &str = "ai_jobs.json";
 const MAX_ATTEMPTS: u32 = 3;
@@ -30,13 +30,14 @@ const AI_SOURCE_KEY: &str = "aiSource";
 const TEXT_PROMPT_KEY: &str = "prompt";
 const FACE_PARTS_KEY: &str = "parts";
 const SUBJECT_BOX_KEYS: [&str; 4] = ["startX", "startY", "endX", "endY"];
-const MASK_RESULT_KEYS: [&str; 6] = [
+const MASK_RESULT_KEYS: [&str; 7] = [
     "maskDataBase64",
     "aiSource",
     "rotation",
     "flipHorizontal",
     "flipVertical",
     "orientationSteps",
+    "anchor",
 ];
 const SUBJECT_RESULT_KEYS: [&str; 6] = [
     "startX",
@@ -1030,19 +1031,18 @@ fn run_jobs(
             }
             Job::Mask {
                 sub_mask_id, kind, ..
-            } => {
-                let warped = warped_image.get_or_insert_with(|| {
-                    build_ai_source_image(&base, is_raw, path, &geometry_adjustments(adjustments))
-                });
-                generate_mask(
-                    app_handle,
-                    path,
-                    adjustments,
-                    sub_mask_id,
-                    *kind,
-                    warped,
-                    source_id,
-                )
+            } => mask_source(&mut warped_image, &base, is_raw, path, adjustments)
+                .and_then(|warped| {
+                    generate_mask(
+                        app_handle,
+                        path,
+                        adjustments,
+                        sub_mask_id,
+                        *kind,
+                        warped,
+                        source_id,
+                    )
+                })
                 .map(|(original, result, no_result)| {
                     if let Some(no_result) = no_result {
                         results.no_results.insert(sub_mask_id.clone(), no_result);
@@ -1050,8 +1050,7 @@ fn run_jobs(
                     results
                         .sub_masks
                         .insert(sub_mask_id.clone(), (original, result));
-                })
-            }
+                }),
         };
         match job_result {
             Ok(()) => generated_any = true,
@@ -1101,10 +1100,8 @@ fn generate_mask(
     .map_err(|e| e.to_string())?;
     let transform = MaskTransform::from_adjustments(adjustments);
     let ai_source = Some(source_id.to_string());
-    let cache_key = commands::ai_cache_key(
-        &parse_virtual_path(path).0.to_string_lossy(),
-        &geometry_adjustments(adjustments),
-    );
+    let cache_key =
+        commands::ai_cache_key(&parse_virtual_path(path).0.to_string_lossy(), adjustments);
 
     let result = match kind {
         MaskKind::Foreground => {
@@ -1173,17 +1170,33 @@ fn generate_mask(
             .and_then(commands::to_json)
         }
     };
-    let (result, no_result) = commands::or_empty_mask(result, transform, ai_source)?;
+    let (mut result, no_result) = commands::or_empty_mask(result, transform, ai_source)?;
+    result["anchor"] = crate::masks::anchor::snapshot(adjustments);
 
     Ok((original, result, no_result))
 }
 
-fn geometry_adjustments(adjustments: &Value) -> Value {
-    GEOMETRY_KEYS
-        .iter()
-        .filter_map(|key| Some((key.to_string(), adjustments.get(*key)?.clone())))
-        .collect::<serde_json::Map<_, _>>()
-        .into()
+fn mask_source<'a>(
+    cached: &'a mut Option<DynamicImage>,
+    base: &DynamicImage,
+    is_raw: bool,
+    path: &str,
+    adjustments: &Value,
+) -> Result<&'a DynamicImage, String> {
+    let source = match cached.take() {
+        Some(source) => source,
+        None => {
+            let prepared = prepare_base_image(base, path, adjustments);
+            build_mask_source(
+                &prepared,
+                crate::ai::upscale::scale_between(base, &prepared),
+                is_raw,
+                path,
+                adjustments,
+            )
+        }
+    };
+    Ok(cached.insert(source))
 }
 
 fn apply_results(

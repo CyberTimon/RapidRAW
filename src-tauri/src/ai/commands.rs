@@ -1,5 +1,3 @@
-use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
 use std::io::Cursor;
 use std::sync::{Arc, Mutex};
 
@@ -30,7 +28,7 @@ use crate::effects::maps::EffectMapKind;
 use crate::masks::face::{
     FaceAnalysis, FacePart, FittedFace, analyze_faces, compose_face_mask, fit_faces,
 };
-use crate::render::cache_utils::GEOMETRY_KEYS;
+use crate::render::cache_utils::calculate_geometry_hash;
 use crate::render::preview::get_cached_full_warped_image;
 
 const NO_FOREGROUND_FOUND: &str = "No foreground found";
@@ -157,14 +155,7 @@ fn mask_command_result(
 pub fn ai_cache_key(path: &str, adjustments: &serde_json::Value) -> String {
     let mut hasher = blake3::Hasher::new();
     hasher.update(path.as_bytes());
-    let mut geo_hasher = DefaultHasher::new();
-    for key in GEOMETRY_KEYS {
-        if let Some(val) = adjustments.get(key) {
-            key.hash(&mut geo_hasher);
-            val.to_string().hash(&mut geo_hasher);
-        }
-    }
-    hasher.update(&geo_hasher.finish().to_le_bytes());
+    hasher.update(&calculate_geometry_hash(adjustments).to_le_bytes());
     hasher.finalize().to_hex().to_string()
 }
 

@@ -14,7 +14,7 @@ use crate::render::gpu::compute::{
 };
 use crate::render::gpu::context::GpuContext;
 use crate::render::image_processing::{downscale_f32_image, fitted_size};
-use crate::retouch::stamps::Stamps;
+use crate::retouch::live::{LiveRetouch, LiveSpace, live_retouch, patches_of};
 
 const FRAME_ROTATE: u32 = 1;
 const WARP_LENS: u32 = 1;
@@ -62,6 +62,41 @@ impl TransformParams {
     }
 }
 
+pub(crate) type Affine = [[f64; 3]; 2];
+
+pub(crate) const IDENTITY: Affine = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+
+pub(crate) fn apply(map: &Affine, (x, y): (f64, f64)) -> (f64, f64) {
+    (
+        map[0][0] * x + map[0][1] * y + map[0][2],
+        map[1][0] * x + map[1][1] * y + map[1][2],
+    )
+}
+
+pub(crate) fn then(first: &Affine, second: &Affine) -> Affine {
+    std::array::from_fn(|row| {
+        [
+            second[row][0] * first[0][0] + second[row][1] * first[1][0],
+            second[row][0] * first[0][1] + second[row][1] * first[1][1],
+            second[row][0] * first[0][2] + second[row][1] * first[1][2] + second[row][2],
+        ]
+    })
+}
+
+pub(crate) fn inverse(map: &Affine) -> Affine {
+    let det = map[0][0] * map[1][1] - map[0][1] * map[1][0];
+    let (a, b, c, d) = (
+        map[1][1] / det,
+        -map[0][1] / det,
+        -map[1][0] / det,
+        map[0][0] / det,
+    );
+    [
+        [a, b, -(a * map[0][2] + b * map[1][2])],
+        [c, d, -(c * map[0][2] + d * map[1][2])],
+    ]
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Frame {
     pub orientation: u8,
@@ -104,6 +139,41 @@ impl Frame {
 
     pub(crate) fn rotates(&self) -> bool {
         self.rotation % 360.0 != 0.0
+    }
+
+    pub(crate) fn to_working(&self, size: (u32, u32)) -> Affine {
+        let extent = self.oriented_size(size);
+        let rotation = if self.rotates() {
+            let (sin, cos) = (self.rotation as f64).to_radians().sin_cos();
+            let center = (extent.0 as f64 / 2.0, extent.1 as f64 / 2.0);
+            [
+                [cos, sin, center.0 - (cos * center.0 + sin * center.1)],
+                [-sin, cos, center.1 - (-sin * center.0 + cos * center.1)],
+            ]
+        } else {
+            IDENTITY
+        };
+        let last = (extent.0 as f64 - 1.0, extent.1 as f64 - 1.0);
+        let flip = [
+            if self.flip_horizontal {
+                [-1.0, 0.0, last.0]
+            } else {
+                [1.0, 0.0, 0.0]
+            },
+            if self.flip_vertical {
+                [0.0, -1.0, last.1]
+            } else {
+                [0.0, 1.0, 0.0]
+            },
+        ];
+        let bottom = (size.0 as f64 - 1.0, size.1 as f64 - 1.0);
+        let orientation = match self.orientation {
+            1 => [[0.0, 1.0, 0.0], [-1.0, 0.0, bottom.1]],
+            2 => [[-1.0, 0.0, bottom.0], [0.0, -1.0, bottom.1]],
+            3 => [[0.0, -1.0, bottom.0], [1.0, 0.0, 0.0]],
+            _ => IDENTITY,
+        };
+        then(&then(&rotation, &flip), &orientation)
     }
 
     pub(crate) fn crop_rect(&self, size: (u32, u32)) -> (u32, u32, u32, u32) {
@@ -182,7 +252,7 @@ pub struct RenderSource<'a> {
     pub id: u64,
     pub adjustments: &'a Value,
     pub transform: SourceTransform,
-    pub stamps: Option<Arc<Stamps>>,
+    pub retouch: Option<Arc<LiveRetouch>>,
     pub footage: bool,
     pub noise_key: u64,
 }
@@ -199,7 +269,7 @@ impl<'a> RenderSource<'a> {
             id,
             adjustments,
             transform,
-            stamps: None,
+            retouch: None,
             footage: false,
             noise_key: 0,
         }
@@ -216,7 +286,7 @@ impl<'a> RenderSource<'a> {
             id,
             adjustments,
             transform,
-            stamps: None,
+            retouch: None,
             footage: false,
             noise_key: 0,
         }
@@ -249,8 +319,20 @@ impl<'a> RenderSource<'a> {
         )
     }
 
-    pub fn with_stamps(self, stamps: Option<Arc<Stamps>>) -> Self {
-        Self { stamps, ..self }
+    pub fn with_retouch(self, retouch: Option<Arc<LiveRetouch>>) -> Self {
+        Self { retouch, ..self }
+    }
+
+    pub fn retouched(self, scale: f32, crop_offset: (f32, f32), is_raw: bool) -> Self {
+        let space = LiveSpace::new(
+            &self.transform,
+            self.pixels.dimensions(),
+            scale,
+            crop_offset,
+            crate::adjustments::negative_conversion::effective_is_raw(is_raw, self.adjustments),
+        );
+        let retouch = live_retouch(patches_of(self.adjustments), &space);
+        self.with_retouch(retouch)
     }
 
     pub fn with_footage(self, footage: bool) -> Self {
@@ -297,8 +379,8 @@ impl<'a> RenderSource<'a> {
         if self.transform.effects {
             crate::render::cache_utils::calculate_effects_hash(self.adjustments).hash(&mut hasher);
         }
-        if let Some(stamps) = &self.stamps {
-            stamps.key().hash(&mut hasher);
+        if let Some(retouch) = &self.retouch {
+            retouch.key().hash(&mut hasher);
         }
         hasher.finish()
     }
@@ -330,9 +412,9 @@ impl<'a> RenderSource<'a> {
         if working_size != source.size {
             stage(enc, &mut current, working_size, &downscale);
         }
-        if let Some(stamps) = &self.stamps {
+        if let Some(retouch) = &self.retouch {
             stage(enc, &mut current, working_size, &|enc, src, dst| {
-                stamps.encode(enc, src, dst)
+                retouch.encode(enc, src, dst)
             });
         }
         if transform.effects {
@@ -383,7 +465,7 @@ pub fn source_id(tag: &str, path: &str, adjustments: &Value) -> u64 {
     (
         tag,
         path,
-        crate::render::cache_utils::calculate_patch_hash(adjustments),
+        crate::render::cache_utils::calculate_base_hash(adjustments),
     )
         .hash(&mut hasher);
     hasher.finish()

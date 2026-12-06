@@ -204,7 +204,7 @@ fn build_match_brush_analysis(source: &RgbImage, key: u64) -> MatchBrushAnalysis
         });
 
     let box_mean = |values: &[f32], radius: usize| {
-        crate::retouch::touch_up::box_mean(values, width, height, radius)
+        crate::ai::guided_filter::box_mean(values, width, height, radius)
     };
     let channel = |c: usize| lab.iter().map(|p| p[c]).collect::<Vec<f32>>();
     let lightness = channel(0);
