@@ -597,8 +597,12 @@ const keyCode = (event: KeyboardEvent, osPlatform: string | undefined, isMacDele
 
 const plusCombo = (combo: string[]) => [...combo.slice(0, -1).filter((part) => part !== 'shift'), 'Equal'];
 
+export function isIgnoredKeyEvent(event: KeyboardEvent): boolean {
+  return event.isComposing || event.key === 'Dead' || event.key === 'Process';
+}
+
 export function comboCandidates(event: KeyboardEvent, osPlatform?: string): string[][] {
-  if (event.isComposing || event.key === 'Dead' || event.key === 'Process') return [];
+  if (isIgnoredKeyEvent(event)) return [];
   const isMacDelete = osPlatform === 'macos' && event.code === 'Backspace' && (event.ctrlKey || event.metaKey);
   const modifiers = modifierParts(event, isMacDelete);
   const code = keyCode(event, osPlatform, isMacDelete);
@@ -646,10 +650,18 @@ export function formatKeyCode(key: string, osPlatform: string): string {
 
 export function formatPhysicalKeyCode(code: string, osPlatform: string): string {
   const mapped = layoutKeys?.get(code);
-  if (mapped && !DEAD_KEY.test(mapped) && mapped.length === 1) {
+  if (mapped && /^[a-z]$/i.test(mapped)) {
     return mapped.toUpperCase();
   }
   return formatKeyCode(code, osPlatform);
+}
+
+export function speedEditKeyCode(event: KeyboardEvent, osPlatform?: string): string {
+  if (keyboardLayout()) {
+    if (isIgnoredKeyEvent(event) || event.ctrlKey || event.metaKey) return '';
+    return event.code;
+  }
+  return normalizeCombo(event, osPlatform).at(-1) ?? '';
 }
 
 export function formatCombo(combo: string[], osPlatform: string): string {

@@ -6,7 +6,14 @@ import { useSettingsStore } from '../../../../store/useSettingsStore';
 import { useUIStore } from '../../../../store/useUIStore';
 import { isProjectSession } from '../../../../store/useVideoStore';
 import { getSpeedEditTarget } from '../../../ui/Slider';
-import { formatPhysicalKeyCode, keyboardLayout, subscribeKeyboardLayout } from '../../../../utils/keyboardUtils';
+import {
+  formatPhysicalKeyCode,
+  isIgnoredKeyEvent,
+  keyboardLayout,
+  normalizeCombo,
+  speedEditKeyCode,
+  subscribeKeyboardLayout,
+} from '../../../../utils/keyboardUtils';
 import { FINE_ADJUSTMENT_MULTIPLIER, hasFineAdjustmentModifier } from '../../../../utils/fineAdjustment';
 import { detentHaptic } from '../../../../utils/haptics';
 import { SpeedEditTarget } from '../../../../types/editor';
@@ -16,6 +23,7 @@ import { Panel, PanelRegion } from '../../../../types/ui';
 const DRAG_RANGE_PX = 400;
 const HUD_OFFSET = 16;
 const SPEED_EDIT_KEY = 'KeyW';
+const FINE_ADJUSTMENT_KEYS = ['shift', 'alt'];
 const PREVIOUS_KEY = 'KeyA';
 const NEXT_KEY = 'KeyD';
 const RESET_KEY = 'KeyR';
@@ -220,13 +228,21 @@ export default function SpeedEditOverlay() {
   }, [speedEditTarget, adjustments, liveRotation]);
 
   useEffect(() => {
+    const isSpeedEditTrigger = (e: KeyboardEvent) => {
+      if (keyboardLayout()) {
+        return !isIgnoredKeyEvent(e) && !e.ctrlKey && !e.metaKey && e.code === SPEED_EDIT_KEY;
+      }
+      const pressed = normalizeCombo(e, osPlatform).filter((part) => !FINE_ADJUSTMENT_KEYS.includes(part));
+      return pressed.join('+') === SPEED_EDIT_KEY;
+    };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!canSpeedEdit()) return;
-      if (e.isComposing || e.ctrlKey || e.metaKey || e.code !== SPEED_EDIT_KEY) {
+      if (!isSpeedEditTrigger(e)) {
         markUsed();
         return;
       }
       e.preventDefault();
+      e.stopPropagation();
       if (e.repeat) return;
       if (latchedRef.current) {
         exitSpeedEdit();
@@ -243,7 +259,8 @@ export default function SpeedEditOverlay() {
     };
     const handleKeyUp = (e: KeyboardEvent) => {
       const press = pressRef.current;
-      if (!press || e.code !== SPEED_EDIT_KEY) return;
+      const key = keyboardLayout() ? e.code : normalizeCombo(e, osPlatform).at(-1);
+      if (!press || key !== SPEED_EDIT_KEY) return;
       pressRef.current = null;
       if (!press.isUsed && e.timeStamp - press.time < TAP_DURATION_MS) {
         setLatched(true);
@@ -255,21 +272,20 @@ export default function SpeedEditOverlay() {
       if (!latchedRef.current) exitSpeedEdit();
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', handleBlur);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, []);
+  }, [osPlatform]);
 
   useEffect(() => {
     if (!isSpeedEditing) return;
     const handleHeldKey = (e: KeyboardEvent) => {
-      if (e.isComposing || e.ctrlKey || e.metaKey) return;
-      const key = e.code;
+      const key = speedEditKeyCode(e, osPlatform);
       if (
         !canSpeedEdit() ||
         !(
@@ -331,7 +347,8 @@ export default function SpeedEditOverlay() {
       if (nextTarget.current) beginDrag(nextTarget.current, drag.last);
     };
     const handleHeldKeyUp = (e: KeyboardEvent) => {
-      if (e.code in NUDGE_DIRECTIONS) endNudge();
+      const key = keyboardLayout() ? e.code : (normalizeCombo(e, osPlatform).at(-1) ?? '');
+      if (key in NUDGE_DIRECTIONS) endNudge();
     };
     window.addEventListener('keydown', handleHeldKey, true);
     window.addEventListener('keyup', handleHeldKeyUp);
@@ -342,7 +359,7 @@ export default function SpeedEditOverlay() {
       window.removeEventListener('blur', endNudge);
       endNudge();
     };
-  }, [isSpeedEditing]);
+  }, [isSpeedEditing, osPlatform]);
 
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
