@@ -644,6 +644,14 @@ export function formatKeyCode(key: string, osPlatform: string): string {
   return keyLabel(key) ?? symMap[key] ?? key;
 }
 
+export function formatPhysicalKeyCode(code: string, osPlatform: string): string {
+  const mapped = layoutKeys?.get(code);
+  if (mapped && !DEAD_KEY.test(mapped) && mapped.length === 1) {
+    return mapped.toUpperCase();
+  }
+  return formatKeyCode(code, osPlatform);
+}
+
 export function formatCombo(combo: string[], osPlatform: string): string {
   return combo.map((key) => formatKeyCode(key, osPlatform)).join(' + ');
 }
