@@ -159,6 +159,7 @@
       "color": "顏色",
       "convertNegative": "轉換負片",
       "dehaze": "去朦朧",
+      "enhance": "增強",
       "luminance": "亮度",
       "negativeBlue": "藍色",
       "negativeContrast": "相紙等級",
@@ -169,13 +170,11 @@
       "noiseReduction": "降噪",
       "presence": "質感",
       "redCyan": "紅/青",
-      "reduceShake": "減少晃動",
       "shakeReduction": "防手震修復",
       "shakeReductionHint": "使用 AI 去除相機晃動造成的模糊。",
       "sharpening": "銳化",
       "sharpness": "銳度",
       "structure": "結構",
-      "superResolution": "RapidRes",
       "threshold": "臨界值"
     },
     "effects": {

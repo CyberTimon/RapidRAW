@@ -159,6 +159,7 @@
       "color": "Colore",
       "convertNegative": "Converti Negativo",
       "dehaze": "Rimuovi Foschia",
+      "enhance": "Miglioramento",
       "luminance": "Luminanza",
       "negativeBlue": "Blu",
       "negativeContrast": "Gradazione della carta",
@@ -169,13 +170,11 @@
       "noiseReduction": "Riduzione Rumore",
       "presence": "Presenza",
       "redCyan": "Rosso/Ciano",
-      "reduceShake": "Riduci mosso",
       "shakeReduction": "Riduzione del mosso",
       "shakeReductionHint": "Rimuove la sfocatura del mosso con l'AI.",
       "sharpening": "Aumento Nitidezza",
       "sharpness": "Nitidezza",
       "structure": "Struttura",
-      "superResolution": "RapidRes",
       "threshold": "Soglia"
     },
     "effects": {

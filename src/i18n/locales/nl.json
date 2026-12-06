@@ -159,6 +159,7 @@
       "color": "Kleur",
       "convertNegative": "Negatief omzetten",
       "dehaze": "Nevel verwijderen",
+      "enhance": "Verbeteren",
       "luminance": "Luminantie",
       "negativeBlue": "Blauw",
       "negativeContrast": "Papiergradatie",
@@ -169,13 +170,11 @@
       "noiseReduction": "Ruisonderdrukking",
       "presence": "Presentie",
       "redCyan": "Rood/Cyaan",
-      "reduceShake": "Trilling verminderen",
       "shakeReduction": "Bewegingsonscherpte verminderen",
       "shakeReductionHint": "Verwijdert onscherpte door cameratrilling met AI.",
       "sharpening": "Verscherping",
       "sharpness": "Scherpte",
       "structure": "Structuur",
-      "superResolution": "RapidRes",
       "threshold": "Drempelwaarde"
     },
     "effects": {

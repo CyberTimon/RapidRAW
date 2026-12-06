@@ -159,6 +159,7 @@
       "color": "カラー",
       "convertNegative": "ネガを反転",
       "dehaze": "かすみの除去",
+      "enhance": "強化",
       "luminance": "輝度",
       "negativeBlue": "ブルー",
       "negativeContrast": "印画紙の号数",
@@ -169,13 +170,11 @@
       "noiseReduction": "ノイズ低減",
       "presence": "外観",
       "redCyan": "レッド/シアン",
-      "reduceShake": "手ぶれを軽減",
       "shakeReduction": "手ぶれ軽減",
       "shakeReductionHint": "AIで手ぶれによるぼけを除去します。",
       "sharpening": "シャープ",
       "sharpness": "シャープネス",
       "structure": "構造",
-      "superResolution": "RapidRes",
       "threshold": "しきい値"
     },
     "effects": {

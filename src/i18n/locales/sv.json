@@ -159,6 +159,7 @@
       "color": "Färg",
       "convertNegative": "Konvertera negativ",
       "dehaze": "Ta bort dis",
+      "enhance": "Förbättring",
       "luminance": "Luminans",
       "negativeBlue": "Blå",
       "negativeContrast": "Pappersgradation",
@@ -169,13 +170,11 @@
       "noiseReduction": "Brusreducering",
       "presence": "Närvaro",
       "redCyan": "Röd/cyan",
-      "reduceShake": "Minska skakning",
       "shakeReduction": "Skakreducering",
       "shakeReductionHint": "Tar bort oskärpa från kameraskakning med AI.",
       "sharpening": "Skärpning",
       "sharpness": "Skärpa",
       "structure": "Struktur",
-      "superResolution": "RapidRes",
       "threshold": "Tröskelvärde"
     },
     "effects": {

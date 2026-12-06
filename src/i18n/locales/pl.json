@@ -159,6 +159,7 @@
       "color": "Kolor",
       "convertNegative": "Konwertuj negatyw",
       "dehaze": "Usuwanie mgły",
+      "enhance": "Ulepszanie",
       "luminance": "Luminancja",
       "negativeBlue": "Niebieski",
       "negativeContrast": "Gradacja papieru",
@@ -169,13 +170,11 @@
       "noiseReduction": "Redukcja szumu",
       "presence": "Prezencja",
       "redCyan": "Czerwony/Cyjan",
-      "reduceShake": "Redukuj poruszenie",
       "shakeReduction": "Redukcja poruszenia",
       "shakeReductionHint": "Usuwa rozmycie spowodowane poruszeniem aparatu za pomocą AI.",
       "sharpening": "Wyostrzanie",
       "sharpness": "Ostrość",
       "structure": "Struktura",
-      "superResolution": "RapidRes",
       "threshold": "Próg"
     },
     "effects": {

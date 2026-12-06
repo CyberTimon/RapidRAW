@@ -159,6 +159,7 @@
       "color": "颜色",
       "convertNegative": "转换负片",
       "dehaze": "去雾",
+      "enhance": "增强",
       "luminance": "亮度",
       "negativeBlue": "蓝色",
       "negativeContrast": "相纸等级",
@@ -169,13 +170,11 @@
       "noiseReduction": "降噪",
       "presence": "质感",
       "redCyan": "红/青",
-      "reduceShake": "减少抖动",
       "shakeReduction": "防抖修复",
       "shakeReductionHint": "使用 AI 去除相机抖动造成的模糊。",
       "sharpening": "锐化",
       "sharpness": "锐度",
       "structure": "结构",
-      "superResolution": "RapidRes",
       "threshold": "阈值"
     },
     "effects": {

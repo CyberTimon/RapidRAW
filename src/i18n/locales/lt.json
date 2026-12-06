@@ -159,6 +159,7 @@
       "color": "Spalva",
       "convertNegative": "Konvertuoti negatyvą",
       "dehaze": "Miglos šalinimas",
+      "enhance": "Pagerinimas",
       "luminance": "Skaistis",
       "negativeBlue": "Mėlyna",
       "negativeContrast": "Spaudos kontrastas",
@@ -169,13 +170,11 @@
       "noiseReduction": "Triukšmo slopinimas",
       "presence": "Ryškumas ir buvimas",
       "redCyan": "Raudona / Žalsvai mėlyna",
-      "reduceShake": "Mažinti drebėjimą",
       "shakeReduction": "Drebėjimo mažinimas",
       "shakeReductionHint": "Pašalina drebėjimo sukeltą susiliejimą naudojant DI.",
       "sharpening": "Ryškinimas",
       "sharpness": "Ryškumas",
       "structure": "Struktūra",
-      "superResolution": "RapidRes",
       "threshold": "Slenkstis"
     },
     "effects": {

@@ -255,84 +255,77 @@ function DetailsPanel({
         </AdjustmentSubSection>
       )}
 
-      {!isForMask && !isVideo && !isAiFree && !hiddenTools.includes('superResolution') && (
+      {!isForMask && !isVideo && !isAiFree && !hiddenTools.includes('enhance') && (
         <AdjustmentSubSection
-          id="superResolution"
-          order={toolOrder.indexOf('superResolution')}
-          title={t('adjustments.details.superResolution')}
+          id="enhance"
+          order={toolOrder.indexOf('enhance')}
+          title={t('adjustments.details.enhance')}
         >
-          <SpatialEffect
-            enabled={!!adjustments.aiUpscaleEnabled}
-            label={t('adjustments.details.aiUpscale')}
-            onToggle={(enabled: boolean) =>
-              setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, aiUpscaleEnabled: enabled }))
-            }
-          >
-            {aiUpscaleProgress !== undefined ? (
-              <div className="flex flex-col items-center justify-center gap-1 p-4 text-text-secondary text-center">
-                <div className="flex items-center gap-2">
-                  <Loader2 size={16} className="animate-spin shrink-0" />
-                  <Text variant={TextVariants.label}>
-                    {aiModelDownloadStatus ? t('editor.masks.settings.aiModelDownloading') : t('editor.ai.upscaling')}
+          <div className="space-y-3">
+            <SpatialEffect
+              enabled={!!adjustments.shakeReductionEnabled}
+              label={t('adjustments.details.shakeReduction')}
+              onToggle={(enabled: boolean) =>
+                setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, shakeReductionEnabled: enabled }))
+              }
+            >
+              {aiShakeReductionProgress !== undefined ? (
+                <div className="flex flex-col items-center justify-center gap-1 p-4 text-text-secondary text-center">
+                  <div className="flex items-center gap-2">
+                    <Loader2 size={16} className="animate-spin shrink-0" />
+                    <Text variant={TextVariants.label}>
+                      {aiModelDownloadStatus
+                        ? t('editor.masks.settings.aiModelDownloading')
+                        : t('editor.ai.reducingShake')}
+                    </Text>
+                  </div>
+                  <Text variant={TextVariants.small} className="text-accent">
+                    {aiModelDownloadStatus || `${Math.round(aiShakeReductionProgress * 100)}%`}
                   </Text>
                 </div>
-                <Text variant={TextVariants.small} className="text-accent">
-                  {aiModelDownloadStatus || `${Math.round(aiUpscaleProgress * 100)}%`}
+              ) : (
+                <Text variant={TextVariants.small} className="text-text-secondary">
+                  {t('adjustments.details.shakeReductionHint')}
                 </Text>
-              </div>
-            ) : (
-              <Slider
-                resetKey="aiUpscaleDetail"
-                label={t('adjustments.details.aiUpscaleDetail')}
-                max={100}
-                min={0}
-                defaultValue={30}
-                onChange={(e: SliderChangeEvent) =>
-                  handleAdjustmentChange(DetailsAdjustment.AiUpscaleDetail, String(e.target.value))
-                }
-                step={1}
-                value={adjustments.aiUpscaleDetail ?? 30}
-                onDragStateChange={onDragStateChange}
-                fillOrigin="min"
-              />
-            )}
-          </SpatialEffect>
-        </AdjustmentSubSection>
-      )}
-
-      {!isForMask && !isVideo && !isAiFree && !hiddenTools.includes('shakeReduction') && (
-        <AdjustmentSubSection
-          id="shakeReduction"
-          order={toolOrder.indexOf('shakeReduction')}
-          title={t('adjustments.details.shakeReduction')}
-        >
-          <SpatialEffect
-            enabled={!!adjustments.shakeReductionEnabled}
-            label={t('adjustments.details.reduceShake')}
-            onToggle={(enabled: boolean) =>
-              setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, shakeReductionEnabled: enabled }))
-            }
-          >
-            {aiShakeReductionProgress !== undefined ? (
-              <div className="flex flex-col items-center justify-center gap-1 p-4 text-text-secondary text-center">
-                <div className="flex items-center gap-2">
-                  <Loader2 size={16} className="animate-spin shrink-0" />
-                  <Text variant={TextVariants.label}>
-                    {aiModelDownloadStatus
-                      ? t('editor.masks.settings.aiModelDownloading')
-                      : t('editor.ai.reducingShake')}
+              )}
+            </SpatialEffect>
+            <SpatialEffect
+              enabled={!!adjustments.aiUpscaleEnabled}
+              label={t('adjustments.details.aiUpscale')}
+              onToggle={(enabled: boolean) =>
+                setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, aiUpscaleEnabled: enabled }))
+              }
+            >
+              {aiUpscaleProgress !== undefined ? (
+                <div className="flex flex-col items-center justify-center gap-1 p-4 text-text-secondary text-center">
+                  <div className="flex items-center gap-2">
+                    <Loader2 size={16} className="animate-spin shrink-0" />
+                    <Text variant={TextVariants.label}>
+                      {aiModelDownloadStatus ? t('editor.masks.settings.aiModelDownloading') : t('editor.ai.upscaling')}
+                    </Text>
+                  </div>
+                  <Text variant={TextVariants.small} className="text-accent">
+                    {aiModelDownloadStatus || `${Math.round(aiUpscaleProgress * 100)}%`}
                   </Text>
                 </div>
-                <Text variant={TextVariants.small} className="text-accent">
-                  {aiModelDownloadStatus || `${Math.round(aiShakeReductionProgress * 100)}%`}
-                </Text>
-              </div>
-            ) : (
-              <Text variant={TextVariants.small} className="text-text-secondary">
-                {t('adjustments.details.shakeReductionHint')}
-              </Text>
-            )}
-          </SpatialEffect>
+              ) : (
+                <Slider
+                  resetKey="aiUpscaleDetail"
+                  label={t('adjustments.details.aiUpscaleDetail')}
+                  max={100}
+                  min={0}
+                  defaultValue={30}
+                  onChange={(e: SliderChangeEvent) =>
+                    handleAdjustmentChange(DetailsAdjustment.AiUpscaleDetail, String(e.target.value))
+                  }
+                  step={1}
+                  value={adjustments.aiUpscaleDetail ?? 30}
+                  onDragStateChange={onDragStateChange}
+                  fillOrigin="min"
+                />
+              )}
+            </SpatialEffect>
+          </div>
         </AdjustmentSubSection>
       )}
 

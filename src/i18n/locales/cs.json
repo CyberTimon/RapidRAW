@@ -159,6 +159,7 @@
       "color": "Barva",
       "convertNegative": "Převést negativ",
       "dehaze": "Odmlžení",
+      "enhance": "Vylepšení",
       "luminance": "Jas",
       "negativeBlue": "Modrá",
       "negativeContrast": "Gradace papíru",
@@ -169,13 +170,11 @@
       "noiseReduction": "Redukce šumu",
       "presence": "Prezence",
       "redCyan": "Červená/Azurová",
-      "reduceShake": "Redukovat roztřesení",
       "shakeReduction": "Redukce roztřesení",
       "shakeReductionHint": "Odstraní rozmazání způsobené roztřesením pomocí AI.",
       "sharpening": "Doostření",
       "sharpness": "Ostrost",
       "structure": "Struktura",
-      "superResolution": "RapidRes",
       "threshold": "Práh"
     },
     "effects": {

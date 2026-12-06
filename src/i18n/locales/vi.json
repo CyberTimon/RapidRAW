@@ -159,6 +159,7 @@
       "color": "Màu",
       "convertNegative": "Chuyển âm bản",
       "dehaze": "Khử sương",
+      "enhance": "Nâng cao",
       "luminance": "Độ sáng",
       "negativeBlue": "Xanh dương",
       "negativeContrast": "Độ cứng giấy in",
@@ -169,13 +170,11 @@
       "noiseReduction": "Giảm nhiễu",
       "presence": "Độ hiện diện",
       "redCyan": "Đỏ/Xanh lơ",
-      "reduceShake": "Giảm rung",
       "shakeReduction": "Giảm rung máy",
       "shakeReductionHint": "Loại bỏ nhoè do rung máy bằng AI.",
       "sharpening": "Làm nét",
       "sharpness": "Độ nét",
       "structure": "Kết cấu",
-      "superResolution": "RapidRes",
       "threshold": "Ngưỡng"
     },
     "effects": {

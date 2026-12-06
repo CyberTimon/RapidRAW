@@ -159,6 +159,7 @@
       "color": "Цвет",
       "convertNegative": "Преобразовать негатив",
       "dehaze": "Удаление дымки",
+      "enhance": "Улучшение",
       "luminance": "Яркость",
       "negativeBlue": "Синий",
       "negativeContrast": "Градация бумаги",
@@ -169,13 +170,11 @@
       "noiseReduction": "Подавление шума",
       "presence": "Присутствие",
       "redCyan": "Красный/Голубой",
-      "reduceShake": "Подавить шевелёнку",
       "shakeReduction": "Подавление шевелёнки",
       "shakeReductionHint": "Убирает смаз от шевелёнки с помощью ИИ.",
       "sharpening": "Резкость",
       "sharpness": "Резкость",
       "structure": "Структура",
-      "superResolution": "RapidRes",
       "threshold": "Порог"
     },
     "effects": {

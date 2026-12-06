@@ -159,6 +159,7 @@
       "color": "Color",
       "convertNegative": "Convertir negatiu",
       "dehaze": "Eliminar boira",
+      "enhance": "Millora",
       "luminance": "Luminància",
       "negativeBlue": "Blau",
       "negativeContrast": "Grau del paper",
@@ -169,13 +170,11 @@
       "noiseReduction": "Reducció de soroll",
       "presence": "Presència",
       "redCyan": "Vermell/Cian",
-      "reduceShake": "Redueix la trepidació",
       "shakeReduction": "Reducció de la trepidació",
       "shakeReductionHint": "Elimina el desenfocament de la trepidació amb IA.",
       "sharpening": "Enfocament",
       "sharpness": "Nitidesa",
       "structure": "Estructura",
-      "superResolution": "RapidRes",
       "threshold": "Llindar"
     },
     "effects": {

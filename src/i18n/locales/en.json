@@ -159,6 +159,7 @@
       "color": "Color",
       "convertNegative": "Convert Negative",
       "dehaze": "Dehaze",
+      "enhance": "Enhance",
       "luminance": "Luminance",
       "negativeBlue": "Blue",
       "negativeContrast": "Print Grade",
@@ -169,13 +170,11 @@
       "noiseReduction": "Noise Reduction",
       "presence": "Presence",
       "redCyan": "Red/Cyan",
-      "reduceShake": "Reduce Shake",
       "shakeReduction": "Shake Reduction",
       "shakeReductionHint": "Removes blur from camera shake using AI.",
       "sharpening": "Sharpening",
       "sharpness": "Sharpness",
       "structure": "Structure",
-      "superResolution": "RapidRes",
       "threshold": "Threshold"
     },
     "effects": {

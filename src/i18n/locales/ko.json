@@ -159,6 +159,7 @@
       "color": "색상",
       "convertNegative": "네거티브 반전",
       "dehaze": "디헤이즈",
+      "enhance": "향상",
       "luminance": "휘도",
       "negativeBlue": "파랑",
       "negativeContrast": "인화지 호수",
@@ -169,13 +170,11 @@
       "noiseReduction": "노이즈 감소",
       "presence": "외관",
       "redCyan": "빨강/시안",
-      "reduceShake": "흔들림 줄이기",
       "shakeReduction": "흔들림 감소",
       "shakeReductionHint": "AI로 흔들림으로 인한 블러를 제거합니다.",
       "sharpening": "선명도 향상",
       "sharpness": "선명도",
       "structure": "구조",
-      "superResolution": "RapidRes",
       "threshold": "임계값"
     },
     "effects": {
