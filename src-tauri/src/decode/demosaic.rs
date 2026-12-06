@@ -46,6 +46,17 @@ const BAYER_STAGES: &[&str] = &[
     "rb_residual",
     "rb_smooth",
 ];
+const RUN: u32 = 4;
+const PAIR: u32 = 2;
+
+fn span(stage: &str) -> (u32, u32) {
+    match stage {
+        "rb_coef" => (1, PAIR),
+        "rb_tentative" | "rb_out" => (1, RUN),
+        _ => (1, 1),
+    }
+}
+
 const MARKESTEIJN_STAGES: &[&str] = &[
     "unpack",
     "xt_minmax",
@@ -764,15 +775,21 @@ impl<'a> Mosaic<'a> {
                 let mut pass = encoder.begin_compute_pass(&Default::default());
                 pass.set_bind_group(0, &bind_group, &[]);
                 for stage in pattern.stages() {
+                    let (sx, sy) = span(stage);
                     pass.set_pipeline(&kernels.pipelines[stage]);
                     pass.dispatch_workgroups(
-                        tile[0].div_ceil(WORKGROUP),
-                        tile[1].div_ceil(WORKGROUP),
+                        tile[0].div_ceil(WORKGROUP * sx),
+                        tile[1].div_ceil(WORKGROUP * sy),
                         1,
                     );
                 }
+                let (sx, sy) = span(pattern.output());
                 pass.set_pipeline(&kernels.pipelines[pattern.output()]);
-                pass.dispatch_workgroups(cols.div_ceil(WORKGROUP), rows.div_ceil(WORKGROUP), 1);
+                pass.dispatch_workgroups(
+                    cols.div_ceil(WORKGROUP * sx),
+                    rows.div_ceil(WORKGROUP * sy),
+                    1,
+                );
                 drop(pass);
                 x0 += cols;
             }

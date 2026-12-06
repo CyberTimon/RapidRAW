@@ -322,48 +322,56 @@ pub fn liquify_patch(
     ))
 }
 
+const BOX_BAND: usize = 64;
+
 pub(crate) fn box_mean(src: &[f32], width: usize, height: usize, radius: usize) -> Vec<f32> {
     let mut horizontal = vec![0.0_f32; src.len()];
     horizontal
         .par_chunks_mut(width)
         .zip(src.par_chunks(width))
         .for_each(|(out, row)| {
-            let mut prefix = Vec::with_capacity(width + 1);
-            prefix.push(0.0_f64);
-            for &v in row {
-                prefix.push(prefix[prefix.len() - 1] + v as f64);
-            }
+            let mut sum: f64 = row[..radius.min(width)].iter().map(|&v| v as f64).sum();
             for (x, value) in out.iter_mut().enumerate() {
+                if x + radius < width {
+                    sum += row[x + radius] as f64;
+                }
+                if x > radius {
+                    sum -= row[x - radius - 1] as f64;
+                }
                 let (lo, hi) = (x.saturating_sub(radius), (x + radius + 1).min(width));
-                *value = ((prefix[hi] - prefix[lo]) / (hi - lo) as f64) as f32;
+                *value = (sum / (hi - lo) as f64) as f32;
             }
         });
 
     let mut out = vec![0.0_f32; src.len()];
-    let mut column_sums = vec![0.0_f64; width];
-    for row in horizontal.chunks(width).take(radius.min(height)) {
-        for (sum, &v) in column_sums.iter_mut().zip(row) {
-            *sum += v as f64;
-        }
-    }
-    for (y, out_row) in out.chunks_mut(width).enumerate() {
-        if y + radius < height {
-            let row = &horizontal[(y + radius) * width..(y + radius + 1) * width];
-            for (sum, &v) in column_sums.iter_mut().zip(row) {
-                *sum += v as f64;
+    out.par_chunks_mut(width * BOX_BAND)
+        .enumerate()
+        .for_each(|(band, chunk)| {
+            let first = band * BOX_BAND;
+            let add = |sums: &mut [f64], y: usize, sign: f64| {
+                let row = &horizontal[y * width..(y + 1) * width];
+                for (sum, &v) in sums.iter_mut().zip(row) {
+                    *sum += sign * v as f64;
+                }
+            };
+            let mut column_sums = vec![0.0_f64; width];
+            for y in first.saturating_sub(radius)..(first + radius).min(height) {
+                add(&mut column_sums, y, 1.0);
             }
-        }
-        if y > radius {
-            let row = &horizontal[(y - radius - 1) * width..(y - radius) * width];
-            for (sum, &v) in column_sums.iter_mut().zip(row) {
-                *sum -= v as f64;
+            for (k, out_row) in chunk.chunks_mut(width).enumerate() {
+                let y = first + k;
+                if y + radius < height {
+                    add(&mut column_sums, y + radius, 1.0);
+                }
+                if k > 0 && y > radius {
+                    add(&mut column_sums, y - radius - 1, -1.0);
+                }
+                let count = ((y + radius + 1).min(height) - y.saturating_sub(radius)) as f64;
+                for (value, &sum) in out_row.iter_mut().zip(&column_sums) {
+                    *value = (sum / count) as f32;
+                }
             }
-        }
-        let count = ((y + radius + 1).min(height) - y.saturating_sub(radius)) as f64;
-        for (value, &sum) in out_row.iter_mut().zip(&column_sums) {
-            *value = (sum / count) as f32;
-        }
-    }
+        });
     out
 }
 
