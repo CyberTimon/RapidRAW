@@ -101,11 +101,6 @@ impl TemporalInput {
     pub fn sides(&self) -> (usize, usize) {
         (self.window.previous.len(), self.window.next.len())
     }
-
-    pub fn spatial(&self) -> f32 {
-        let (behind, ahead) = self.sides();
-        1.0 / (1 + behind + ahead) as f32
-    }
 }
 
 fn fields(

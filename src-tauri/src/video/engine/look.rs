@@ -218,7 +218,7 @@ pub struct LookTarget<'a> {
     pub footage: bool,
     pub view: FrameView,
     pub grain_frame: u64,
-    pub noise_scale: f32,
+    pub noise_key: u64,
 }
 
 const GRAIN_SPAN: u64 = 4096;
@@ -631,7 +631,8 @@ pub fn render_look(
         SourceTransform::from_adjustments(target.path, json),
     )
     .scaled(base_scale)
-    .with_footage(target.footage);
+    .with_footage(target.footage)
+    .with_noise_key(target.noise_key);
     let crop_offset = render_source.crop_offset();
     let (width, height) = render_source.size();
     let stamp_space = StampSpace::new(
@@ -717,8 +718,6 @@ pub fn render_look(
     }
     let mut adjustments = get_all_adjustments_from_json(json, target.is_raw, shot, options);
     adjustments.global.show_clipping = 0;
-    adjustments.global.luma_noise_reduction *= target.noise_scale;
-    adjustments.global.color_noise_reduction *= target.noise_scale;
     if let Some(view) = target.view.uniform((width, height)) {
         adjustments.global.frame_view = view;
     }

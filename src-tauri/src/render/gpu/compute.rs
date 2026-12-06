@@ -76,10 +76,11 @@ pub enum Group {
     Flow,
     RangeMask,
     Stamps,
+    Denoise,
 }
 
 impl Group {
-    const ALL: [Group; 12] = [
+    const ALL: [Group; 13] = [
         Group::Common,
         Group::Transform,
         Group::Relight,
@@ -92,6 +93,7 @@ impl Group {
         Group::Flow,
         Group::RangeMask,
         Group::Stamps,
+        Group::Denoise,
     ];
 
     fn source(self) -> (&'static str, &'static [&'static str]) {
@@ -222,6 +224,34 @@ impl Group {
                     "st_copy", "st_clone", "st_seed", "st_push", "st_pull", "st_relax", "st_heal",
                 ],
             ),
+            Group::Denoise => (
+                include_str!("../../shaders/denoise.wgsl"),
+                &[
+                    "dn_hard",
+                    "dn_wiener",
+                    "dn_hard3",
+                    "dn_wiener3",
+                    "dn_single",
+                    "dn_hard4",
+                    "dn_wiener4",
+                    "dn_guided",
+                    "dn_stab",
+                    "dn_down",
+                    "dn_strength",
+                    "dn_resid",
+                    "dn_fuse",
+                    "dn_final",
+                    "dn_floor",
+                    "dn_activity",
+                    "dn_coefs",
+                    "dn_select",
+                    "dn_opaque",
+                    "dn_guide0",
+                    "dn_da3d",
+                    "dn_da3d_pick",
+                    "dn_refine",
+                ],
+            ),
         }
     }
 }
@@ -240,6 +270,7 @@ pub struct ComputePipelines {
     dummy_lut: wgpu::TextureView,
     luts: Mutex<Vec<(Arc<Lut>, wgpu::TextureView)>>,
     pool: Mutex<Vec<Slot>>,
+    buffers: Mutex<Vec<(wgpu::Buffer, u64)>>,
     maps: Mutex<Vec<(u64, u64, Slot)>>,
     encodes: AtomicU64,
 }
@@ -364,6 +395,7 @@ impl ComputePipelines {
             luts: Mutex::new(Vec::new()),
             groups: Default::default(),
             pool: Mutex::new(Vec::new()),
+            buffers: Mutex::new(Vec::new()),
             maps: Mutex::new(Vec::new()),
             encodes: AtomicU64::new(0),
             layout,
@@ -463,7 +495,10 @@ impl ComputePipelines {
                             layout: Some(&self.layout),
                             module: &shader,
                             entry_point: Some(name),
-                            compilation_options: Default::default(),
+                            compilation_options: wgpu::PipelineCompilationOptions {
+                                zero_initialize_workgroup_memory: !matches!(group, Group::Denoise),
+                                ..Default::default()
+                            },
                             cache: None,
                         });
                     (name, pipeline)
@@ -559,6 +594,7 @@ pub struct ComputeEncoder<'a> {
     map_budget: u64,
     pub encoder: wgpu::CommandEncoder,
     free: Rc<RefCell<Vec<Slot>>>,
+    buffers: Vec<(wgpu::Buffer, u64)>,
 }
 
 pub fn lut_view(context: &GpuContext, lut: &Arc<Lut>) -> wgpu::TextureView {
@@ -587,6 +623,7 @@ pub fn encode_submitted<T>(
     let invalid = device.push_error_scope(wgpu::ErrorFilter::Validation);
 
     let free = std::mem::take(&mut *pipelines.pool.lock().unwrap_or_else(|e| e.into_inner()));
+    let buffers = std::mem::take(&mut *pipelines.buffers.lock().unwrap_or_else(|e| e.into_inner()));
     let encode_index = pipelines.encodes.fetch_add(1, Ordering::Relaxed) + 1;
     let mut enc = ComputeEncoder {
         device,
@@ -598,9 +635,15 @@ pub fn encode_submitted<T>(
             label: Some("Compute Encoder"),
         }),
         free: Rc::new(RefCell::new(free)),
+        buffers,
     };
     let output = build(&mut enc);
-    let ComputeEncoder { encoder, free, .. } = enc;
+    let ComputeEncoder {
+        encoder,
+        free,
+        mut buffers,
+        ..
+    } = enc;
     let submission = context.queue.submit(Some(encoder.finish()));
 
     let invalid = pollster::block_on(invalid.pop());
@@ -631,6 +674,16 @@ pub fn encode_submitted<T>(
             kept += bytes;
         }
     }
+    drop(pool);
+    let mut pool = pipelines.buffers.lock().unwrap_or_else(|e| e.into_inner());
+    pool.append(&mut buffers);
+    pool.retain(|(_, last)| encode_index - last.min(&encode_index) < POOL_KEEP_ENCODES);
+    pool.sort_by_key(|(_, last)| std::cmp::Reverse(*last));
+    let mut kept = 0u64;
+    pool.retain(|(buffer, _)| {
+        kept += buffer.size();
+        kept <= keep
+    });
     drop(pool);
     Ok((output, submission))
 }
@@ -1063,6 +1116,30 @@ impl<'a> ComputeEncoder<'a> {
             layers: 0,
             last_encode: 0,
         }
+    }
+
+    pub fn scratch(&mut self, label: &'static str, bytes: u64) -> wgpu::Buffer {
+        let reused = self
+            .buffers
+            .iter()
+            .enumerate()
+            .filter(|(_, (buffer, last))| *last != self.encode_index && buffer.size() >= bytes)
+            .min_by_key(|(_, (buffer, _))| buffer.size())
+            .map(|(index, _)| index);
+        let buffer = match reused {
+            Some(index) => self.buffers.swap_remove(index).0,
+            None => self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size: bytes,
+                usage: wgpu::BufferUsages::STORAGE
+                    | wgpu::BufferUsages::COPY_DST
+                    | wgpu::BufferUsages::COPY_SRC,
+                mapped_at_creation: false,
+            }),
+        };
+        self.encoder.clear_buffer(&buffer, 0, Some(bytes));
+        self.buffers.push((buffer.clone(), self.encode_index));
+        buffer
     }
 
     pub fn buffer(&self, label: &'static str, bytes: &[u8]) -> wgpu::Buffer {

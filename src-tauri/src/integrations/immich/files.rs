@@ -1,4 +1,7 @@
-use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
+use base64::{
+    Engine as _,
+    engine::general_purpose::{STANDARD as BASE64, STANDARD_NO_PAD as BASE64_NO_PAD},
+};
 use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
 use once_cell::sync::Lazy;
@@ -204,6 +207,7 @@ async fn fetch(
             .map(|asset| AssetDetails {
                 modified: asset.file_modified_at,
                 checksum: asset.checksum,
+                original_path: asset.original_path,
             })
             .unwrap_or_default(),
     };
@@ -221,17 +225,18 @@ async fn fetch(
         );
     };
     let checksum = details.checksum.as_deref();
+    let original_path = details.original_path.as_deref();
     session
         .client
         .download_original(asset_id, &partial, &mut progress)
         .await?;
-    if !matches_checksum(&partial, checksum).await {
+    if !matches_checksum(&partial, checksum, original_path).await {
         let _ = tokio::fs::remove_file(&partial).await;
         session
             .client
             .download_original(asset_id, &partial, &mut progress)
             .await?;
-        if !matches_checksum(&partial, checksum).await {
+        if !matches_checksum(&partial, checksum, original_path).await {
             let _ = tokio::fs::remove_file(&partial).await;
             return Err("The downloaded file does not match the original on Immich".to_string());
         }
@@ -250,24 +255,81 @@ async fn fetch(
     std::fs::rename(&partial, path).map_err(|e| format!("Cannot write '{}': {e}", path.display()))
 }
 
-async fn matches_checksum(file: &Path, checksum: Option<&str>) -> bool {
-    let Some(expected) = checksum.map(str::to_string) else {
+async fn matches_checksum(
+    file: &Path,
+    checksum: Option<&str>,
+    original_path: Option<&str>,
+) -> bool {
+    let Some(expected) = checksum.map(str::trim).filter(|s| !s.is_empty()) else {
         return true;
     };
+    let expected = expected.to_string();
+    let original_path = original_path.map(str::to_string);
     let file = file.to_path_buf();
-    tokio::task::spawn_blocking(move || sha1_base64(&file).is_ok_and(|actual| actual == expected))
-        .await
-        .unwrap_or(false)
+    tokio::task::spawn_blocking(move || {
+        checksum_matches_file(&file, &expected, original_path.as_deref())
+    })
+    .await
+    .unwrap_or(false)
 }
 
-fn sha1_base64(file: &Path) -> std::io::Result<String> {
+fn checksum_matches_file(file: &Path, expected: &str, original_path: Option<&str>) -> bool {
+    let trimmed = expected.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+    let Some(expected_digest) = decode_sha1_checksum(trimmed) else {
+        return false;
+    };
+    if sha1_file(file).is_ok_and(|actual| actual == expected_digest) {
+        return true;
+    }
+    // External library assets in Immich store sha1("path:" + originalPath)
+    // instead of a content hash, so comparing downloaded file bytes against it
+    // would fail every time. Skip content comparison only when the checksum
+    // matches that path formula.
+    original_path.is_some_and(|path| !path.is_empty() && is_path_checksum(&expected_digest, path))
+}
+
+fn decode_sha1_checksum(checksum: &str) -> Option<[u8; 20]> {
+    if checksum.len() == 40
+        && let Ok(bytes) = hex::decode(checksum)
+    {
+        return bytes.try_into().ok();
+    }
+    let decoded = BASE64
+        .decode(checksum)
+        .or_else(|_| BASE64_NO_PAD.decode(checksum))
+        .ok()?;
+    decoded.try_into().ok()
+}
+
+fn is_path_checksum(expected: &[u8; 20], original_path: &str) -> bool {
+    let prefixed = format!("path:{original_path}");
+    sha1_bytes(prefixed.as_bytes()) == *expected
+        || sha1_bytes(original_path.as_bytes()) == *expected
+}
+
+fn sha1_bytes(bytes: &[u8]) -> [u8; 20] {
+    let digest = ring::digest::digest(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY, bytes);
+    digest
+        .as_ref()
+        .try_into()
+        .expect("SHA-1 digest is 20 bytes")
+}
+
+fn sha1_file(file: &Path) -> std::io::Result<[u8; 20]> {
     let mut context = ring::digest::Context::new(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY);
     let mut reader = std::fs::File::open(file)?;
     let mut buffer = vec![0; 1 << 20];
     loop {
         let read = reader.read(&mut buffer)?;
         if read == 0 {
-            return Ok(BASE64.encode(context.finish()));
+            return Ok(context
+                .finish()
+                .as_ref()
+                .try_into()
+                .expect("SHA-1 digest is 20 bytes"));
         }
         context.update(&buffer[..read]);
     }
@@ -415,5 +477,73 @@ fn prune_cache(cache_dir: &Path, limit_bytes: u64, kept: impl FnOnce() -> Kept) 
         if file.used <= an_hour_ago && std::fs::remove_file(&file.path).is_ok() {
             total = total.saturating_sub(file.size);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write_temp_file(bytes: &[u8]) -> tempfile::NamedTempFile {
+        use std::io::Write;
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        file.write_all(bytes).unwrap();
+        file.flush().unwrap();
+        file
+    }
+
+    #[test]
+    fn matches_content_sha1_in_base64_and_hex() {
+        let content = b"raw camera bytes";
+        let file = write_temp_file(content);
+        let digest = sha1_bytes(content);
+        let base64_checksum = BASE64.encode(digest);
+        let no_pad_checksum = BASE64_NO_PAD.encode(digest);
+        let hex_checksum = hex::encode(digest);
+
+        assert!(checksum_matches_file(
+            file.path(),
+            &base64_checksum,
+            Some("/library/IMG_0001.DNG")
+        ));
+        assert!(checksum_matches_file(file.path(), &no_pad_checksum, None));
+        assert!(checksum_matches_file(file.path(), &hex_checksum, None));
+        assert!(checksum_matches_file(file.path(), "   ", None));
+    }
+
+    #[test]
+    fn accepts_immich_external_library_path_checksum() {
+        let file = write_temp_file(b"downloaded original raw bytes");
+        let original_path = "/external-photos/2026/IMG_1234.CR3";
+        let path_checksum = BASE64.encode(sha1_bytes(format!("path:{original_path}").as_bytes()));
+        let legacy_path_checksum = BASE64.encode(sha1_bytes(original_path.as_bytes()));
+
+        assert!(checksum_matches_file(
+            file.path(),
+            &path_checksum,
+            Some(original_path)
+        ));
+        assert!(checksum_matches_file(
+            file.path(),
+            &legacy_path_checksum,
+            Some(original_path)
+        ));
+    }
+
+    #[test]
+    fn rejects_corrupted_download_when_neither_content_nor_path_matches() {
+        let file = write_temp_file(b"truncated bytes");
+        let wrong_checksum = BASE64.encode(sha1_bytes(b"actual server file bytes"));
+
+        assert!(!checksum_matches_file(
+            file.path(),
+            &wrong_checksum,
+            Some("/library/IMG_1234.CR3")
+        ));
+        assert!(!checksum_matches_file(
+            file.path(),
+            "not-a-valid-hash",
+            None
+        ));
     }
 }

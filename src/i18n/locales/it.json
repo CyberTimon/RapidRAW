@@ -2038,7 +2038,7 @@
       "notAssigned": "Non assegnato",
       "optimization": "Ottimizzazione Dispositivo di Input",
       "optimizationDesc": "Ottimizza panoramica e zoom dell'area di lavoro per mouse o touchpad.",
-      "pressKey": "Premi un tasto... (Esc per cancellare)",
+      "pressKey": "Premi un tasto... (Esc per annullare)",
       "resetDefaults": "Ripristina Tutto ai Valori Predefiniti",
       "speed": "Velocità",
       "speedEdit": {

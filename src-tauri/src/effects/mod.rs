@@ -1,3 +1,4 @@
+pub mod denoise;
 pub mod fog;
 pub mod lens_blur;
 pub mod light;

@@ -2038,7 +2038,7 @@
       "notAssigned": "Não atribuído",
       "optimization": "Otimização de Dispositivo de Entrada",
       "optimizationDesc": "Ajusta o movimento e o zoom da tela para mouse ou touchpad.",
-      "pressKey": "Pressione uma tecla... (Esc para limpar)",
+      "pressKey": "Pressione uma tecla... (Esc para cancelar)",
       "resetDefaults": "Redefinir Tudo para Padrões",
       "speed": "Velocidade",
       "speedEdit": {

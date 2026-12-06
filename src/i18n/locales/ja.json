@@ -1968,7 +1968,7 @@
       "notAssigned": "未割り当て",
       "optimization": "入力デバイスの最適化",
       "optimizationDesc": "マウスまたはタッチパッドに合わせて、キャンバスのパンとズームを調整します。",
-      "pressKey": "キーを押してください... (Escでクリア)",
+      "pressKey": "キーを押してください... (Escでキャンセル)",
       "resetDefaults": "すべてデフォルトに戻す",
       "speed": "速度",
       "speedEdit": {

@@ -2038,7 +2038,7 @@
       "notAssigned": "No asignado",
       "optimization": "Optimización del dispositivo de entrada",
       "optimizationDesc": "Ajusta el desplazamiento y el zoom del lienzo para un ratón o un touchpad.",
-      "pressKey": "Presiona una tecla... (Esc para borrar)",
+      "pressKey": "Presiona una tecla... (Esc para cancelar)",
       "resetDefaults": "Restablecer todo a los valores predeterminados",
       "speed": "Velocidad",
       "speedEdit": {

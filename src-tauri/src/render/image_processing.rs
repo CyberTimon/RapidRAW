@@ -230,7 +230,7 @@ impl BoxFilter {
                         for (&w_x, chunk) in x_wts.iter().zip(src_slice.as_chunks::<C>().0) {
                             let w = w_x * w_y;
                             for (sum, &value) in sums.iter_mut().zip(chunk) {
-                                *sum += to_f32(value).max(0.0) * w;
+                                *sum += to_f32(value) * w;
                             }
                         }
                     }
@@ -259,9 +259,9 @@ pub fn apply_cpu_default_raw_processing(image: &mut DynamicImage) {
     const CONTRAST: f32 = 1.28;
 
     f32_image.par_chunks_mut(3).for_each(|pixel_chunk| {
-        let r_gamma = pixel_chunk[0].powf(INV_GAMMA);
-        let g_gamma = pixel_chunk[1].powf(INV_GAMMA);
-        let b_gamma = pixel_chunk[2].powf(INV_GAMMA);
+        let r_gamma = pixel_chunk[0].max(0.0).powf(INV_GAMMA);
+        let g_gamma = pixel_chunk[1].max(0.0).powf(INV_GAMMA);
+        let b_gamma = pixel_chunk[2].max(0.0).powf(INV_GAMMA);
 
         let r_contrast = (r_gamma - 0.5) * CONTRAST + 0.5;
         let g_contrast = (g_gamma - 0.5) * CONTRAST + 0.5;

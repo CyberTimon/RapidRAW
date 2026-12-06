@@ -1064,5 +1064,7 @@ fn fl_temporal(
     }
     let shift = mean - own.rgb;
     let luma = plain_luma(shift);
-    textureStore(out_f16, p, vec4<f32>(own.rgb + luma * params.values[1].x + (shift - luma) * params.values[1].y, own.a));
+    let m = params.values[1].y;
+    let noise = clamp((1.0 - m) * (1.0 - m) + m * (2.0 - m) / sum.w, 0.0, 1.0);
+    textureStore(out_f16, p, vec4<f32>(own.rgb + luma * params.values[1].x + (shift - luma) * params.values[1].y, select(own.a, 1.0 + noise, own.a >= 1.0)));
 }

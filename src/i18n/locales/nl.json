@@ -1968,7 +1968,7 @@
       "notAssigned": "Niet toegewezen",
       "optimization": "Optimalisatie invoerapparaat",
       "optimizationDesc": "Stemt pannen en zoomen op het canvas af op een muis of touchpad.",
-      "pressKey": "Druk op een toets... (Esc om te wissen)",
+      "pressKey": "Druk op een toets... (Esc om te annuleren)",
       "resetDefaults": "Alles herstellen naar standaard",
       "speed": "Snelheid",
       "speedEdit": {

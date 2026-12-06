@@ -1968,7 +1968,7 @@
       "notAssigned": "Nicht zugewiesen",
       "optimization": "Eingabegeräte-Optimierung",
       "optimizationDesc": "Optimiert Schwenken und Zoomen der Arbeitsfläche für Maus oder Touchpad.",
-      "pressKey": "Taste drücken... (Esc zum Löschen)",
+      "pressKey": "Taste drücken... (Esc zum Abbrechen)",
       "resetDefaults": "Alles auf Standard zurücksetzen",
       "speed": "Geschwindigkeit",
       "speedEdit": {

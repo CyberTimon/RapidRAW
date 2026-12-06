@@ -562,7 +562,7 @@ fn run_upscaler(
     let excess: Vec<f32> = input
         .as_raw()
         .par_iter()
-        .map(|&v| v - v.clamp(0.0, 1.0))
+        .map(|&v| (v - 1.0).max(0.0))
         .collect();
     upsample_add(&mut output, &excess, w as usize, h as usize);
     Ok(output)

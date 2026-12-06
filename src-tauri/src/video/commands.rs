@@ -526,7 +526,7 @@ fn grade_filmstrip(
                 footage: true,
                 view: FrameView::default(),
                 grain_frame: index as u64,
-                noise_scale: 1.0,
+                noise_key: crate::video::hash_of(path),
             },
             look,
             options,

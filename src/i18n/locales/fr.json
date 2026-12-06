@@ -2038,7 +2038,7 @@
       "notAssigned": "Non assigné",
       "optimization": "Optimisation du périphérique d'entrée",
       "optimizationDesc": "Adapte le panoramique et le zoom de la toile à une souris ou à un pavé tactile.",
-      "pressKey": "Appuyez sur une touche... (Échap pour effacer)",
+      "pressKey": "Appuyez sur une touche... (Échap pour annuler)",
       "resetDefaults": "Réinitialiser aux valeurs par défaut",
       "speed": "Vitesse",
       "speedEdit": {

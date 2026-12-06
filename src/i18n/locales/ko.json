@@ -1968,7 +1968,7 @@
       "notAssigned": "할당되지 않음",
       "optimization": "입력 장치 최적화",
       "optimizationDesc": "마우스나 터치패드에 맞게 캔버스 이동과 확대/축소를 조정합니다.",
-      "pressKey": "키를 누르세요... (Esc로 지우기)",
+      "pressKey": "키를 누르세요... (Esc로 취소)",
       "resetDefaults": "모두 기본값으로 초기화",
       "speed": "속도",
       "speedEdit": {
