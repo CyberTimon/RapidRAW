@@ -11,9 +11,10 @@ use tauri::Manager;
 
 pub const SHARPEN_RADIUS: f32 = 1.0;
 
-const MODEL_TAG: &str = "fftformer-v3";
+const MODEL_TAG: &str = "fftformer-v4";
 const GAMMA: f32 = 2.2;
 const COLOUR_RADIUS: usize = 2;
+const CONTRAST_RADIUS: usize = 8;
 const HIGHLIGHT: f32 = 0.89;
 const HIGHLIGHT_REACH: usize = 3;
 const HIGHLIGHT_FEATHER: usize = 2;
@@ -242,6 +243,34 @@ fn restore_colour(source: &[f32], steadied: &mut [f32], w: usize, h: usize) {
         });
 }
 
+fn local_contrast(plane: &[f32], w: usize, h: usize) -> Vec<f32> {
+    let mean = box_mean(plane, w, h, CONTRAST_RADIUS);
+    let detail: Vec<f32> = plane
+        .par_iter()
+        .zip(&mean)
+        .map(|(v, m)| (v - m) * (v - m))
+        .collect();
+    box_mean(&detail, w, h, CONTRAST_RADIUS)
+}
+
+fn keep_contrast(source: &[f32], steadied: &mut [f32], w: usize, h: usize) {
+    let [lr, lg, lb] = working_luma();
+    let luma = |px: &[f32]| lr * px[0] + lg * px[1] + lb * px[2];
+    let before: Vec<f32> = source.par_chunks_exact(3).map(luma).collect();
+    let after: Vec<f32> = steadied.par_chunks_exact(3).map(luma).collect();
+    let (before, after) = (local_contrast(&before, w, h), local_contrast(&after, w, h));
+    steadied
+        .par_chunks_exact_mut(3)
+        .zip(source.par_chunks_exact(3))
+        .enumerate()
+        .for_each(|(i, (px, src))| {
+            let trust = (after[i] / before[i].max(1e-10)).min(1.0);
+            for (v, &s) in px.iter_mut().zip(src) {
+                *v = s + (*v - s) * trust;
+            }
+        });
+}
+
 fn run_shake_reduction(
     base: &DynamicImage,
     session: &Session,
@@ -263,6 +292,7 @@ fn run_shake_reduction(
         .map_err(|e| e.to_string())?;
     let half = (half_w as usize, half_h as usize);
     restore_colour(encoded.as_raw(), &mut steadied, half.0, half.1);
+    keep_contrast(encoded.as_raw(), &mut steadied, half.0, half.1);
     drop(encoded);
 
     let ceiling = 1.0 / gain;
