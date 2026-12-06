@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import { ImageFile, ImageFlag } from '../types/library';
 import { Panel } from '../types/ui';
 import { ExifOverlay, LibraryViewMode } from '../types/settings';
-import { comboCandidates, comboMapFor, normalizeCombo, refreshKeyboardLayout } from '../utils/keyboardUtils';
+import { comboCandidates, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
 import { cancelCanvasTool, getZoomContentSize, getZoomPercent, useEditorStore } from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -682,10 +682,10 @@ export const useKeyboardShortcuts = ({
         match: (e: KeyboardEvent, s: ShortcutState) =>
           s.editor.isSpeedEditActive &&
           !!s.editor.selectedImage &&
-          (normalizeCombo(e, s.settings.osPlatform).at(-1) ?? '') in SPEED_EDIT_IMAGE_DIRECTIONS,
+          speedEditKeyCode(e, s.settings.osPlatform) in SPEED_EDIT_IMAGE_DIRECTIONS,
         execute: (e: KeyboardEvent, s: ShortcutState) => {
           e.preventDefault();
-          selectAdjacentImage(s, SPEED_EDIT_IMAGE_DIRECTIONS[normalizeCombo(e, s.settings.osPlatform).at(-1)!]);
+          selectAdjacentImage(s, SPEED_EDIT_IMAGE_DIRECTIONS[speedEditKeyCode(e, s.settings.osPlatform)]);
         },
       },
       {
