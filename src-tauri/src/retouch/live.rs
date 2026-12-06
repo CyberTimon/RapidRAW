@@ -248,11 +248,7 @@ fn hash_value(value: &Value, hasher: &mut DefaultHasher) {
 fn hash_text(text: &str, hasher: &mut DefaultHasher) {
     text.len().hash(hasher);
     match text.len() > SAMPLED_STRING {
-        true => text
-            .as_bytes()
-            .iter()
-            .step_by(text.len() / 256)
-            .for_each(|byte| byte.hash(hasher)),
+        true => blake3::hash(text.as_bytes()).as_bytes().hash(hasher),
         false => text.hash(hasher),
     }
 }
