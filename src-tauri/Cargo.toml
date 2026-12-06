@@ -164,7 +164,7 @@ webkit2gtk = "=3.0.0"
 wayland-client = "0.31"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
-zbus = { version = "5", default-features = false, features = ["blocking-api", "tokio"] }
+zbus = { version = "6", default-features = false, features = ["proxy", "tokio"] }
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
