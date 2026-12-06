@@ -7,12 +7,14 @@ use crate::platform::android::*;
 use anyhow::Result;
 use chrono::{DateTime, Utc};
 use memmap2::{Mmap, MmapOptions};
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 use std::process::Command;
+use std::sync::LazyLock;
 use std::{fmt, fs, thread};
 use tauri::{AppHandle, Emitter};
 use tempfile::NamedTempFile;
@@ -1007,6 +1009,9 @@ pub async fn import_files(
     Ok(())
 }
 
+static PADDED_SEQUENCE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\{sequence:(\d{1,2})\}").unwrap());
+
 pub fn generate_filename_from_template(
     template: &str,
     original_path: &std::path::Path,
@@ -1031,6 +1036,12 @@ pub fn generate_filename_from_template(
     result = result.replace("{original_filename}", stem);
     result = result.replace("{original_filename_number}", filename_number);
     result = result.replace("{sequence}", &sequence_str);
+    result = PADDED_SEQUENCE
+        .replace_all(&result, |caps: &regex::Captures| {
+            let width: usize = caps[1].parse().unwrap_or(0);
+            format!("{:0width$}", sequence)
+        })
+        .into_owned();
     result = result.replace("{YYYY}", &local_date.format("%Y").to_string());
     result = result.replace("{MM}", &local_date.format("%m").to_string());
     result = result.replace("{DD}", &local_date.format("%d").to_string());

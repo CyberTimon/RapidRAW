@@ -415,7 +415,9 @@ export const audioBitsPerSecond = (settings: Pick<VideoExportSettings, 'audioCod
 export const exportFrameRate = (frameRate: string) => FRAME_RATES.find((entry) => entry.label === frameRate)?.rate;
 
 const withSequence = (template: string, index: number, total: number) =>
-  template.replaceAll('{sequence}', String(index + 1).padStart(String(total).length, '0'));
+  template
+    .replaceAll('{sequence}', String(index + 1).padStart(String(total).length, '0'))
+    .replace(/\{sequence:(\d{1,2})\}/g, (_, width) => String(index + 1).padStart(Number(width), '0'));
 
 const uniqueOutputs = (outputs: Array<string>) => {
   const seen = new Set<string>();
