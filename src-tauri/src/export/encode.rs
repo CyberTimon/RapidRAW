@@ -13,11 +13,9 @@ use jxl_encoder::{
     api::{calibrated_jxl_quality, quality_to_distance},
 };
 use rayon::prelude::*;
-#[cfg(not(target_os = "android"))]
 use std::fs;
 use std::io::Cursor;
 use std::path::Path;
-#[cfg(not(target_os = "android"))]
 use std::time::UNIX_EPOCH;
 
 pub fn set_timestamps_from_exif(src: &Path, dst: &Path) {
