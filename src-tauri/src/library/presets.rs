@@ -501,19 +501,25 @@ fn get_presets_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, String
     Ok(presets_dir.join("presets.json"))
 }
 
+fn read_preset_catalog(path: &Path) -> Result<Vec<PresetItem>, String> {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(format!("Could not read {}: {error}", path.display())),
+    };
+    serde_json::from_slice(&bytes)
+        .map_err(|error| format!("Could not parse preset catalog {}: {error}", path.display()))
+}
+
 #[tauri::command]
 pub fn load_presets(app_handle: AppHandle) -> Result<Vec<PresetItem>, String> {
-    let path = get_presets_path(&app_handle)?;
-    if !path.exists() {
-        return Ok(Vec::new());
-    }
-    let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    serde_json::from_str(&content).map_err(|e| e.to_string())
+    read_preset_catalog(&get_presets_path(&app_handle)?)
 }
 
 #[tauri::command]
 pub fn save_presets(presets: Vec<PresetItem>, app_handle: AppHandle) -> Result<(), String> {
     let path = get_presets_path(&app_handle)?;
+    read_preset_catalog(&path)?;
     let json_string = serde_json::to_string_pretty(&presets).map_err(|e| e.to_string())?;
     write_file_atomic(&path, json_string.as_bytes()).map_err(|e| e.to_string())?;
     crate::adjustments::develop_defaults::refresh(&app_handle);
