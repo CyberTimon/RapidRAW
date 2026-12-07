@@ -58,7 +58,6 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-plugin-i18next": "^6.1.5",
     "i18next-cli": "^1.97.0",
@@ -70,7 +69,6 @@
     "vite": "^8.4.1"
   },
   "allowScripts": {
-    "@swc/core@1.16.22": true,
-    "esbuild@0.28.2": true
+    "@swc/core@1.16.22": true
   }
 }
