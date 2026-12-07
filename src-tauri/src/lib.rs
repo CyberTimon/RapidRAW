@@ -887,6 +887,7 @@ pub fn run() {
                     api.prevent_exit();
                     video::export::cancel_for_exit(app_handle);
                     video::project_files::finish_writes();
+                    metadata::exif_cache::flush_all_dirty_caches();
                     let code = resolve_exit_code(code, process_exit_code());
                     render::gpu::fallback::abandon_attempt();
 
@@ -899,6 +900,7 @@ pub fn run() {
                 tauri::RunEvent::Exit => {
                     video::export::cancel_for_exit(app_handle);
                     video::project_files::finish_writes();
+                    metadata::exif_cache::flush_all_dirty_caches();
                     let code = process_exit_code();
                     render::gpu::fallback::abandon_attempt();
 
