@@ -15,7 +15,7 @@ tethering = ["dep:gphoto2"]
 
 [dependencies]
 tauri = { version = "2.13", features = [ "macos-private-api", "rustls-tls", "protocol-asset" ] }
-tauri-plugin-dialog = { version = "2.8.4", default-features = false, features = ["xdg-portal"] }
+tauri-plugin-dialog = "2.9.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 image = "0.25.10"
@@ -23,10 +23,10 @@ moxcms = "0.8.1"
 png = "0.18.1"
 tiff = "0.11.3"
 base64 = "0.23"
-tauri-plugin-fs = "2.7.1"
+tauri-plugin-fs = "2.8.0"
 rayon = "1.12.0"
 rustfft = "6.4"
-blake3 = "1.8.8"
+blake3 = "1.8.9"
 libloading = "0.9"
 wgpu = "29.0" # Downgraded to prevent P3 color shifts on Apple devices
 pollster = "1.0"
@@ -80,7 +80,7 @@ libc = "0.2.191"
 rgb = "0.8.53"
 imgref = "1.12.3"
 sysinfo = "0.40"
-tauri-plugin-http = "2.9.0"
+tauri-plugin-http = "2.10.0"
 tauri-plugin-store = "2.5.1"
 zstd = "0.14"
 
@@ -160,7 +160,7 @@ include_dir = "0.7.4"
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus-secret-service-keyring-store = { version = "1", features = ["rt-tokio-crypto-rust"] }
 gtk = "0.19"
-webkit2gtk = "=3.0.0"
+webkit2gtk = "=3.1.0"
 wayland-client = "0.31"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
