@@ -38,6 +38,28 @@ pub fn process_and_get_dynamic_image(
         None,
         None,
         None,
+        Some(state.gpu_image_cache_for(PreviewTarget::Editor)),
+    )
+}
+
+pub fn process_and_get_dynamic_image_oneshot(
+    context: &GpuContext,
+    state: &tauri::State<AppState>,
+    source: &RenderSource,
+    request: RenderRequest,
+    caller_id: &str,
+) -> Result<DynamicImage, String> {
+    process_and_get_dynamic_image_inner(
+        context,
+        state,
+        source,
+        request,
+        caller_id,
+        RenderOutputPrecision::EightBit,
+        None,
+        None,
+        None,
+        None,
         None,
     )
 }
@@ -76,6 +98,7 @@ pub fn process_and_get_dynamic_image_with_analytics(
 ) -> Result<DynamicImage, String> {
     let output_precision =
         display_output.map_or(RenderOutputPrecision::EightBit, |output| output.precision);
+    let cache_target = display_output.map_or(PreviewTarget::Editor, |output| output.target);
     process_and_get_dynamic_image_inner(
         context,
         state,
@@ -87,7 +110,7 @@ pub fn process_and_get_dynamic_image_with_analytics(
         analytics_config,
         None,
         None,
-        None,
+        Some(state.gpu_image_cache_for(cache_target)),
     )
 }
 
@@ -168,8 +191,14 @@ fn process_and_get_dynamic_image_inner(
             && e.source_identity == identity
             && e.needs.covers(needs)
     };
-    let cache_target = display_output.map_or(PreviewTarget::Editor, |output| output.target);
-    let image_cache = image_cache.unwrap_or_else(|| state.gpu_image_cache_for(cache_target));
+    let local_cache;
+    let image_cache = match image_cache {
+        Some(cache) => cache,
+        None => {
+            local_cache = std::sync::Mutex::new(None);
+            &local_cache
+        }
+    };
     let mut processor_lock = lock_or_reset(&state.gpu_processor, "GPU processor");
     let mut cache_lock = lock_or_reset(image_cache, "GPU image cache");
 

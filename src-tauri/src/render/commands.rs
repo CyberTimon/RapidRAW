@@ -12,7 +12,9 @@ use crate::render::cache_utils::calculate_transform_hash;
 use crate::render::geometry::{WarpModel, get_geometry_params_from_json, is_geometry_identity};
 use crate::render::gpu::context::get_or_init_gpu_context;
 use crate::render::gpu::display::DisplayLayer;
-use crate::render::gpu::output::process_and_get_dynamic_image;
+use crate::render::gpu::output::{
+    process_and_get_dynamic_image, process_and_get_dynamic_image_oneshot,
+};
 use crate::render::gpu::processor::RenderRequest;
 use crate::render::image_processing::downscale_f32_image;
 use crate::render::options::{resolve_render_options, resolve_render_options_from_handle};
@@ -550,7 +552,7 @@ pub async fn generate_preview_for_path(
         let lut_path = js_adjustments["lutPath"].as_str();
         let lut = lut_path
             .and_then(|p| crate::adjustments::lut_processing::get_or_load_lut(&state, p).ok());
-        let final_image = process_and_get_dynamic_image(
+        let final_image = process_and_get_dynamic_image_oneshot(
             &context,
             &state,
             &source,
