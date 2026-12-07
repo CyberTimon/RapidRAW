@@ -31,7 +31,7 @@
     "@uiw/color-convert": "^2.10.4",
     "@uiw/react-color-wheel": "^2.10.4",
     "clsx": "^2.1.1",
-    "framer-motion": "^13.5.1",
+    "framer-motion": "^15.0.1",
     "i18next": "^26.7.2",
     "konva": "^10.13.0",
     "lodash.debounce": "^4.0.8",
