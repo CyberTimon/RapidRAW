@@ -19,6 +19,7 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { ImageFlag } from '../types/library';
 import { Invokes } from '../types/invokes';
 import { Status } from '../types/export';
+import { trashOrAskPermanent, type DeleteOutcome } from '../utils/permanentDelete';
 
 export const transferFiles = (kind: JobKind.Copy | JobKind.Move, sourcePaths: string[], destinationFolder: string) =>
   useProcessStore
@@ -91,8 +92,31 @@ export function useFileOperations(
 
       try {
         const command = options.includeAssociated ? 'delete_files_with_associated' : 'delete_files_from_disk';
-        await followProjectDelete(pathsToDelete, () => invoke(command, { paths: pathsToDelete }));
+        let kept: Array<string> = [];
+        let keptCount = 0;
+        await followProjectDelete(
+          pathsToDelete,
+          async () => {
+            const result = await trashOrAskPermanent(
+              'files',
+              () => invoke<DeleteOutcome>(command, { paths: pathsToDelete }),
+              (outcome) =>
+                invoke('delete_files_permanently', {
+                  files: outcome.notTrashed,
+                  requests: outcome.unfinishedRequests,
+                }),
+            );
+            kept = result.unfinishedRequests;
+            keptCount = result.keptCount;
+          },
+          () => pathsToDelete.filter((path) => !kept.includes(path)),
+        );
         await refreshImageList();
+        if (keptCount > 0) toast.info(t('permanentDelete.kept', { count: keptCount }));
+        if (kept.length > 0) {
+          setLibrary({ multiSelectedPaths: kept, libraryActivePath: kept[0] });
+          return;
+        }
 
         if (selectedImage && activeView === 'editor') {
           const physicalPath = selectedImage.path.split('?vc=')[0];
@@ -124,7 +148,7 @@ export function useFileOperations(
         toast.error(`Failed to delete files: ${err}`);
       }
     },
-    [refreshImageList, handleBackToLibrary, sortedImageList, handleImageSelect],
+    [refreshImageList, handleBackToLibrary, sortedImageList, handleImageSelect, t],
   );
 
   const handleDeleteSelected = useCallback(() => {

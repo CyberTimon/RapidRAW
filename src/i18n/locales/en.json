@@ -3665,5 +3665,15 @@
       "failed": "Could not set the thumbnail.",
       "imageFiles": "Images"
     }
+  },
+  "permanentDelete": {
+    "confirm": "Delete Permanently",
+    "files": "The system trash could not take {{items}} item(s): {{error}}\n\nDelete permanently? This can't be undone.",
+    "folder": "The system trash could not take this folder: {{error}}\n\nDelete it permanently? This can't be undone.",
+    "kept_one": "Kept {{count}} item that could not be moved to the trash.",
+    "kept_other": "Kept {{count}} items that could not be moved to the trash.",
+    "partial_one": "{{count}} other item was moved to the trash. Nothing else has been deleted.",
+    "partial_other": "{{count}} other items were moved to the trash. Nothing else has been deleted.",
+    "title": "Can't Move to Trash"
   }
 }

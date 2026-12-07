@@ -1,4 +1,5 @@
 use crate::library::albums::sync_album_path_changes;
+use crate::library::delete::{self, DeleteOutcome};
 use anyhow::Result;
 use rayon::prelude::*;
 use serde::Serialize;
@@ -325,22 +326,19 @@ pub fn rename_folder(path: String, new_name: String, app_handle: AppHandle) -> R
 }
 
 #[tauri::command]
-pub fn delete_folder(path: String, app_handle: AppHandle) -> Result<(), String> {
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    {
-        if let Err(trash_error) = trash::delete(&path) {
-            log::warn!(
-                "Failed to move folder to trash: {}. Falling back to permanent delete.",
-                trash_error
-            );
-            fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
-        }
+pub fn delete_folder(path: String, app_handle: AppHandle) -> Result<DeleteOutcome, String> {
+    let outcome = delete::trash_folder(&path);
+    if outcome.not_trashed.is_empty() {
+        let mut deletions = HashSet::new();
+        deletions.insert(path);
+        sync_album_path_changes(&app_handle, None, Some(&deletions), None);
     }
+    Ok(outcome)
+}
 
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    {
-        fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
-    }
+#[tauri::command]
+pub fn delete_folder_permanently(path: String, app_handle: AppHandle) -> Result<(), String> {
+    fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
 
     let mut deletions = HashSet::new();
     deletions.insert(path);
