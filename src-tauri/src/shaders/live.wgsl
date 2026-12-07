@@ -295,11 +295,12 @@ fn fill_at(t: vec2<f32>) -> vec4<f32> {
 }
 
 fn fill_color(texel: vec4<f32>) -> vec3<f32> {
+    let srgb_encoded = params.tone.y > 0.5;
     if (params.tone.x > 0.5) {
-        return decode(texel.rgb);
+        return select(texel.rgb, srgb_to_linear(texel.rgb), srgb_encoded);
     }
     let linear = SRGB_TO_WORKING * srgb_to_linear(texel.rgb);
-    if (params.linear == 1u) { return linear; }
+    if (srgb_encoded) { return linear; }
     return sign(linear) * linear_to_srgb_extended(abs(linear));
 }
 
