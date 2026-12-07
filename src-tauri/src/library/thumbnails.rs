@@ -31,6 +31,7 @@ use rayon::prelude::*;
 use rgb::FromSlice;
 use std::borrow::Cow;
 use std::fs;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -707,6 +708,48 @@ fn encode_thumbnail(image: &DynamicImage, target_width: u32) -> Result<Vec<u8>> 
         .map_err(|e| anyhow::anyhow!("Failed to encode thumbnail: {}", e))
 }
 
+fn valid_cached_jpeg(path: &Path) -> bool {
+    let Ok(mut file) = fs::File::open(path) else {
+        return false;
+    };
+    let mut marker = [0; 2];
+    // Cache files left by interrupted writes can end halfway through the JPEG.
+    file.read_exact(&mut marker).is_ok()
+        && marker == [0xff, 0xd8]
+        && file.seek(SeekFrom::End(-2)).is_ok_and(|offset| offset > 2)
+        && file.read_exact(&mut marker).is_ok()
+        && marker == [0xff, 0xd9]
+}
+
+fn publish_thumbnail(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    let directory = path.parent().unwrap_or_else(|| Path::new("."));
+    let mut temp = tempfile::NamedTempFile::new_in(directory)?;
+    temp.write_all(data)?;
+    temp.persist(path)?;
+    Ok(())
+}
+
+fn write_thumbnail_pair(
+    small: &Path,
+    small_data: &[u8],
+    medium: &Path,
+    medium_data: &[u8],
+) -> std::io::Result<()> {
+    let result =
+        publish_thumbnail(small, small_data).and_then(|()| publish_thumbnail(medium, medium_data));
+    match &result {
+        Ok(()) => crate::app::storage::record_thumbnail_write(
+            (small_data.len() + medium_data.len()) as u64,
+        ),
+        Err(error) => log::warn!(
+            "Could not write thumbnail cache pair {} / {}: {error}",
+            small.display(),
+            medium.display()
+        ),
+    }
+    result
+}
+
 fn generate_project_thumbnail(
     path_str: &str,
     thumb_cache_dir: &Path,
@@ -722,7 +765,7 @@ fn generate_project_thumbnail(
     let small_path = thumb_cache_dir.join(format!("{}_small.jpg", cache_hash));
     let medium_path = thumb_cache_dir.join(format!("{}_medium.jpg", cache_hash));
 
-    if !force_regenerate && small_path.exists() && medium_path.exists() {
+    if !force_regenerate && valid_cached_jpeg(&small_path) && valid_cached_jpeg(&medium_path) {
         crate::app::storage::mark_used(&small_path);
     } else {
         let (cover_small, cover_medium, _, _) = generate_single_thumbnail_and_cache(
@@ -735,9 +778,9 @@ fn generate_project_thumbnail(
             settings,
             None,
         )?;
-        let written =
-            fs::copy(cover_small, &small_path).ok()? + fs::copy(cover_medium, &medium_path).ok()?;
-        crate::app::storage::record_thumbnail_write(written);
+        let small_data = fs::read(cover_small).ok()?;
+        let medium_data = fs::read(cover_medium).ok()?;
+        write_thumbnail_pair(&small_path, &small_data, &medium_path, &medium_data).ok()?;
     }
     Some((
         small_path.to_string_lossy().into_owned(),
@@ -808,7 +851,7 @@ fn cached_thumbnail(
         read_thumbnail_sidecar(path_str, app_handle, settings);
     let (small_path, medium_path) =
         thumbnail_cache_paths(path_str, thumb_cache_dir, &adjustments_bytes, settings)?;
-    if !(small_path.exists() && medium_path.exists()) {
+    if !(valid_cached_jpeg(&small_path) && valid_cached_jpeg(&medium_path)) {
         return None;
     }
     crate::app::storage::mark_used(&small_path);
@@ -856,7 +899,7 @@ pub fn generate_single_thumbnail_and_cache(
     let (small_path, medium_path) =
         thumbnail_cache_paths(path_str, thumb_cache_dir, &adjustments_bytes, settings)?;
 
-    if !force_regenerate && small_path.exists() && medium_path.exists() {
+    if !force_regenerate && valid_cached_jpeg(&small_path) && valid_cached_jpeg(&medium_path) {
         crate::app::storage::mark_used(&small_path);
         return Some((
             small_path.to_string_lossy().into_owned(),
@@ -890,9 +933,7 @@ pub fn generate_single_thumbnail_and_cache(
             encode_thumbnail(&thumb_image, target_width_medium),
         )
     {
-        let _ = fs::write(&small_path, &small_data);
-        let _ = fs::write(&medium_path, &medium_data);
-        crate::app::storage::record_thumbnail_write((small_data.len() + medium_data.len()) as u64);
+        write_thumbnail_pair(&small_path, &small_data, &medium_path, &medium_data).ok()?;
         return Some((
             small_path.to_string_lossy().into_owned(),
             medium_path.to_string_lossy().into_owned(),
@@ -947,7 +988,14 @@ pub fn start_thumbnail_workers(app_handle: tauri::AppHandle) {
 
                 let current_settings = load_settings(app_clone.clone()).unwrap_or_default();
 
-                if let Ok(cache_dir) = resolve_thumbnail_cache_dir(&app_clone) {
+                let cache_dir = match resolve_thumbnail_cache_dir(&app_clone) {
+                    Ok(dir) => Some(dir),
+                    Err(error) => {
+                        emit_thumbnail_cache_setup_error(&app_clone, &path_to_process, &error);
+                        None
+                    }
+                };
+                if let Some(cache_dir) = cache_dir {
                     let prefetch = || {
                         if manager_clone.rotational_disk.load(Ordering::Relaxed) {
                             let _io_permit = manager_clone.io_gate.lock().unwrap();
@@ -976,8 +1024,8 @@ pub fn start_thumbnail_workers(app_handle: tauri::AppHandle) {
                             is_edited,
                         );
                     }
-                    increment_thumbnail_progress(&state, &app_clone);
                 }
+                increment_thumbnail_progress(&state, &app_clone);
                 manager_clone
                     .processing_now
                     .lock()
@@ -1250,7 +1298,7 @@ pub fn get_cached_or_generate_thumbnail_image(
     if let Some(cache_hash) = get_cache_key_hash(path_str, &settings) {
         let cache_path = thumb_cache_dir.join(format!("{}_medium.jpg", cache_hash));
 
-        if cache_path.exists() {
+        if valid_cached_jpeg(&cache_path) {
             if let Ok(image) = image::open(&cache_path) {
                 crate::app::storage::mark_used(&cache_path);
                 return Ok(image);
@@ -1266,17 +1314,8 @@ pub fn get_cached_or_generate_thumbnail_image(
             encode_thumbnail(&thumb_image, target_width_small),
             encode_thumbnail(&thumb_image, target_width_medium),
         ) {
-            let _ = fs::write(
-                thumb_cache_dir.join(format!("{}_small.jpg", cache_hash)),
-                &small_data,
-            );
-            let _ = fs::write(
-                thumb_cache_dir.join(format!("{}_medium.jpg", cache_hash)),
-                &medium_data,
-            );
-            crate::app::storage::record_thumbnail_write(
-                (small_data.len() + medium_data.len()) as u64,
-            );
+            let small_path = thumb_cache_dir.join(format!("{}_small.jpg", cache_hash));
+            let _ = write_thumbnail_pair(&small_path, &small_data, &cache_path, &medium_data);
         }
 
         Ok(thumb_image)
