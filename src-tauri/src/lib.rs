@@ -119,6 +119,10 @@ fn force_c_numeric_locale() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    unsafe {
+        std::env::set_var("ORT_DISABLE_TELEMETRY", "1");
+    }
+
     #[cfg(target_os = "linux")]
     force_c_numeric_locale();
 
