@@ -19,6 +19,7 @@ import { isPhotoFile, useMetadataFile, useVideoFacts } from '../../../store/vide
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
 import { expandGroupedPaths } from '../../../utils/imageGrouping';
 import { keywordAddNeeded, reportFailedTagWrites } from '../../../utils/tagChange';
+import i18n from 'i18next';
 import { toast } from 'react-toastify';
 import { formatFocalLength } from '../../../utils/exif';
 import { cameraDisplayName } from '../../../utils/developDefaults';
@@ -405,7 +406,7 @@ export default function MetadataPanel() {
         setTagInputValue('');
       } catch (err) {
         console.error(`Failed to add tag: ${err}`);
-        toast.error(`Failed to add keyword: ${err}`);
+        toast.error(i18n.t('menus.tagging.addFailed', { error: String(err) }));
       }
     }
   };
@@ -419,7 +420,7 @@ export default function MetadataPanel() {
       handleTagsChanged(targetPaths, { remove: prefixedTag }, failed);
     } catch (err) {
       console.error(`Failed to remove tag: ${err}`);
-      toast.error(`Failed to remove keyword: ${err}`);
+      toast.error(i18n.t('menus.tagging.removeFailed', { error: String(err) }));
     }
   };
 

@@ -9,6 +9,7 @@ import { TextVariants } from '../../../types/typography';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { expandGroupedPaths } from '../../../utils/imageGrouping';
 import { keywordAddNeeded, reportFailedTagWrites, type TagChange } from '../../../utils/tagChange';
+import i18n from 'i18next';
 import { toast } from 'react-toastify';
 
 interface TaggingSubMenuProps {
@@ -67,7 +68,7 @@ export default function TaggingSubMenu({
         setInputValue('');
       } catch (err) {
         console.error(`Failed to add tag: ${err}`);
-        toast.error(`Failed to add keyword: ${err}`);
+        toast.error(i18n.t('menus.tagging.addFailed', { error: String(err) }));
       }
     }
   };
@@ -82,7 +83,7 @@ export default function TaggingSubMenu({
       onTagsChanged(paths, { remove: prefixedTag }, failed);
     } catch (err) {
       console.error(`Failed to remove tag: ${err}`);
-      toast.error(`Failed to remove keyword: ${err}`);
+      toast.error(i18n.t('menus.tagging.removeFailed', { error: String(err) }));
     }
   };
 

@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { toast } from 'react-toastify';
 
 export interface TagChange {
@@ -17,8 +18,8 @@ export function reportFailedTagWrites(result: unknown, total: number): string[] 
   if (failed.length > 0) {
     toast.error(
       failed.length === total
-        ? 'Failed to save the keyword'
-        : `Failed to save the keyword on ${failed.length} of ${total} photos`,
+        ? i18n.t('menus.tagging.saveFailed')
+        : i18n.t('menus.tagging.savePartlyFailed', { failed: failed.length, total }),
     );
   }
   return failed;

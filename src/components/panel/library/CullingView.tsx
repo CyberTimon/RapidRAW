@@ -34,6 +34,7 @@ import { useLibraryActions } from '../../../hooks/useLibraryActions';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
 import { expandGroupedPaths } from '../../../utils/imageGrouping';
 import { keywordAddNeeded, reportFailedTagWrites } from '../../../utils/tagChange';
+import i18n from 'i18next';
 import { toast } from 'react-toastify';
 import { videoFacts } from '../../../utils/exif';
 import { photoItems, videoFactItems } from '../editor/ExifIcons';
@@ -161,7 +162,7 @@ function CullingPreview({
         setTagInputValue('');
       } catch (err) {
         console.error(`Failed to add tag: ${err}`);
-        toast.error(`Failed to add keyword: ${err}`);
+        toast.error(i18n.t('menus.tagging.addFailed', { error: String(err) }));
       }
     }
   };
@@ -175,7 +176,7 @@ function CullingPreview({
       handleTagsChanged([image.path], { remove: prefixedTag }, failed);
     } catch (err) {
       console.error(`Failed to remove tag: ${err}`);
-      toast.error(`Failed to remove keyword: ${err}`);
+      toast.error(i18n.t('menus.tagging.removeFailed', { error: String(err) }));
     }
   };
 
