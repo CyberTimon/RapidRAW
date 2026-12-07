@@ -1,16 +1,16 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
+use rawler::RawImageData;
 use rawler::cfa::CFALayout;
 use rawler::rawimage::{RawImage, RawPhotometricInterpretation};
-use rawler::RawImageData;
 use rayon::prelude::*;
 use wgpu::util::DeviceExt;
 
 use crate::decode::demosaic::{active_domain, black_levels, white_level};
 use crate::decode::develop::{release, storage, upload, whole};
-use crate::decode::gpu_fallback::{on_gpu, scoped, Load};
+use crate::decode::gpu_fallback::{Load, on_gpu, scoped};
 use crate::render::gpu::context::DecodeGpu;
 
 const REACH: isize = 2;
@@ -152,13 +152,8 @@ pub fn repair_hot_pixels(raw_image: &mut RawImage) {
     };
     let black_at = |x: usize, y: usize| black[(y & 1) * 2 + (x & 1)];
     let white = white_level(raw_image);
-    let period = [config.cfa.width, config.cfa.height].map(|p| {
-        if p.is_multiple_of(2) {
-            p.max(2)
-        } else {
-            2 * p
-        }
-    });
+    let period = [config.cfa.width, config.cfa.height]
+        .map(|p| if p.is_multiple_of(2) { p.max(2) } else { 2 * p });
     let mut offsets = (-REACH..=REACH)
         .flat_map(|dy| (-REACH..=REACH).map(move |dx| (dx, dy)))
         .filter(|&(dx, dy)| dx != 0 || dy != 0)
