@@ -738,7 +738,7 @@ pub struct AppSettings {
     #[serde(default)]
     pub use_wgpu_renderer: Option<bool>,
     #[serde(default)]
-    pub editor_neutral_grey_bg: Option<bool>,
+    pub editor_canvas_color: Option<u8>,
     #[serde(default)]
     pub canvas_input_mode: Option<String>,
     #[serde(default)]
@@ -984,7 +984,7 @@ impl Default for AppSettings {
             use_wgpu_renderer: Some(false),
             #[cfg(not(any(target_os = "linux", target_os = "android")))]
             use_wgpu_renderer: Some(true),
-            editor_neutral_grey_bg: Some(false),
+            editor_canvas_color: None,
             canvas_input_mode: Some("mouse".to_string()),
             compare_mode: None,
             white_balance_mode: None,
@@ -1199,6 +1199,11 @@ fn settings_from_disk_json(content: &str) -> AppSettings {
     let Ok(mut value) = serde_json::from_str::<Value>(content) else {
         return AppSettings::default();
     };
+    if let Some(saved) = value.as_object_mut()
+        && saved.remove("editorNeutralGreyBg").and_then(|value| value.as_bool()) == Some(true)
+    {
+        saved.entry("editorCanvasColor").or_insert(Value::from(128));
+    }
     for preset in export_preset_objects(&mut value) {
         for field in WATERMARK_INTEGER_FIELDS {
             if let Some(exact) = preset.remove(&format!("{field}Exact")) {
