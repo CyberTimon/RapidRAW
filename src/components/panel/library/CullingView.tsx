@@ -33,6 +33,8 @@ import { editLabel, isProjectPath, libraryName } from '../../../store/videoInteg
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
 import { expandGroupedPaths } from '../../../utils/imageGrouping';
+import { keywordAddNeeded, reportFailedTagWrites } from '../../../utils/tagChange';
+import { toast } from 'react-toastify';
 import { videoFacts } from '../../../utils/exif';
 import { photoItems, videoFactItems } from '../editor/ExifIcons';
 import { VideoBadge, VideoSkim } from './VideoOverlays';
@@ -149,16 +151,17 @@ function CullingPreview({
 
   const handleAddTag = async (tagToAdd: string) => {
     const newTagValue = tagToAdd.trim().toLowerCase();
-    if (newTagValue && !currentTags.some((t) => t.tag === newTagValue)) {
+    const pathsToUpdate = getPathsToUpdate();
+    if (newTagValue && keywordAddNeeded(pathsToUpdate, currentTags, newTagValue)) {
       try {
         const prefixedTag = `${USER_TAG_PREFIX}${newTagValue}`;
-        const pathsToUpdate = getPathsToUpdate();
-        await invoke(Invokes.AddTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
-        const newTags = [...currentTags, { tag: newTagValue, isUser: true }];
-        handleTagsChanged([image.path], newTags);
+        const result = await invoke(Invokes.AddTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
+        const failed = reportFailedTagWrites(result, pathsToUpdate.length);
+        handleTagsChanged([image.path], { add: prefixedTag }, failed);
         setTagInputValue('');
       } catch (err) {
         console.error(`Failed to add tag: ${err}`);
+        toast.error(`Failed to add keyword: ${err}`);
       }
     }
   };
@@ -167,11 +170,12 @@ function CullingPreview({
     try {
       const prefixedTag = tagToRemove.isUser ? `${USER_TAG_PREFIX}${tagToRemove.tag}` : tagToRemove.tag;
       const pathsToUpdate = getPathsToUpdate();
-      await invoke(Invokes.RemoveTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
-      const newTags = currentTags.filter((t) => t.tag !== tagToRemove.tag);
-      handleTagsChanged([image.path], newTags);
+      const result = await invoke(Invokes.RemoveTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
+      const failed = reportFailedTagWrites(result, pathsToUpdate.length);
+      handleTagsChanged([image.path], { remove: prefixedTag }, failed);
     } catch (err) {
       console.error(`Failed to remove tag: ${err}`);
+      toast.error(`Failed to remove keyword: ${err}`);
     }
   };
 

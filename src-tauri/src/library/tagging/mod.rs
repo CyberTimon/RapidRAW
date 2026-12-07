@@ -479,23 +479,41 @@ fn modify_tags_for_path(
     Ok(())
 }
 
+fn modify_tags_for_paths(
+    paths: &[String],
+    app_handle: &AppHandle,
+    action: &str,
+    modify_fn: impl Fn(&mut Vec<String>) + Sync,
+) -> Vec<String> {
+    paths
+        .par_iter()
+        .filter_map(|path| {
+            modify_tags_for_path(path, app_handle, &modify_fn)
+                .err()
+                .map(|e| {
+                    eprintln!("Failed to {} for {}: {}", action, path, e);
+                    path.clone()
+                })
+        })
+        .collect()
+}
+
 #[tauri::command]
 pub fn add_tag_for_paths(
     paths: Vec<String>,
     tag: String,
     app_handle: AppHandle,
-) -> Result<(), String> {
-    paths.par_iter().for_each(|path| {
-        let tag_clone = tag.clone();
-        if let Err(e) = modify_tags_for_path(path, &app_handle, |tags| {
-            if !tags.contains(&tag_clone) {
-                tags.push(tag_clone.clone());
+) -> Result<Vec<String>, String> {
+    Ok(modify_tags_for_paths(
+        &paths,
+        &app_handle,
+        "add tag",
+        |tags| {
+            if !tags.contains(&tag) {
+                tags.push(tag.clone());
             }
-        }) {
-            eprintln!("Failed to add tag to {}: {}", path, e);
-        }
-    });
-    Ok(())
+        },
+    ))
 }
 
 #[tauri::command]
@@ -503,16 +521,13 @@ pub fn remove_tag_for_paths(
     paths: Vec<String>,
     tag: String,
     app_handle: AppHandle,
-) -> Result<(), String> {
-    paths.par_iter().for_each(|path| {
-        let tag_clone = tag.clone();
-        if let Err(e) = modify_tags_for_path(path, &app_handle, |tags| {
-            tags.retain(|t| t != &tag_clone);
-        }) {
-            eprintln!("Failed to remove tag from {}: {}", path, e);
-        }
-    });
-    Ok(())
+) -> Result<Vec<String>, String> {
+    Ok(modify_tags_for_paths(
+        &paths,
+        &app_handle,
+        "remove tag",
+        |tags| tags.retain(|t| t != &tag),
+    ))
 }
 
 fn rrdata_source_path(rrdata: &Path) -> Option<PathBuf> {
