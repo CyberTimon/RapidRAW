@@ -337,7 +337,17 @@ pub fn read_exposure_settings(path: &str, file_bytes: &[u8]) -> ExposureSettings
 }
 
 pub fn read_focal_length_35mm(file_bytes: &[u8]) -> Option<f32> {
-    let exif = read_exif(file_bytes)?;
+    focal_length_35mm(read_exif(file_bytes)?)
+}
+
+pub(crate) fn read_focal_length_35mm_from_path(path: &Path) -> Option<f32> {
+    let file = fs::File::open(path).ok()?;
+    let mut reader = std::io::BufReader::new(file);
+    let exif = exif::Reader::new().read_from_container(&mut reader).ok()?;
+    focal_length_35mm(exif)
+}
+
+fn focal_length_35mm(exif: Exif) -> Option<f32> {
     let field = exif.get_field(exif::Tag::FocalLengthIn35mmFilm, In::PRIMARY)?;
     let value = field.value.get_uint(0)? as f32;
     (value > 0.0).then_some(value)
@@ -399,7 +409,6 @@ pub fn extract_metadata(file_bytes: &[u8]) -> Option<HashMap<String, String>> {
                     {
                         let val = v[0].num as f32 / v[0].denom as f32;
                         map.insert("FocalLength".to_string(), val.to_string());
-                        map.insert("FocalLengthIn35mmFilm".to_string(), val.to_string());
                     }
                 }
                 exif::Tag::PhotographicSensitivity | exif::Tag::ISOSpeed => {
@@ -627,7 +636,6 @@ pub fn extract_metadata(file_bytes: &[u8]) -> Option<HashMap<String, String>> {
     if let Some(r) = exif.focal_length {
         let val = fmt_rat(&r);
         insert_if_present("FocalLength", val.to_string());
-        insert_if_present("FocalLengthIn35mmFilm", val.to_string());
     }
 
     if let Some(r) = exif.exposure_bias {
