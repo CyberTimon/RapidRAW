@@ -504,6 +504,7 @@ fn parse_cube(reader: impl BufRead) -> anyhow::Result<Lut> {
 
 fn parse_3dl(reader: impl BufRead) -> anyhow::Result<Lut> {
     let mut data: Vec<f32> = Vec::new();
+    let mut output_scale = None;
 
     for line in reader.lines() {
         let line = line?;
@@ -512,7 +513,13 @@ fn parse_3dl(reader: impl BufRead) -> anyhow::Result<Lut> {
             continue;
         }
         let parts: Vec<&str> = trimmed.split_whitespace().collect();
-        if parts.len() == 3 {
+        if let ["Mesh", _, bits] = parts.as_slice() {
+            let bits: u32 = bits.parse()?;
+            if !(1..=16).contains(&bits) {
+                return Err(anyhow!("Invalid 3DL output bit depth: {bits}"));
+            }
+            output_scale = Some(((1u32 << bits) - 1) as f32);
+        } else if parts.len() == 3 {
             let r: f32 = parts[0].parse()?;
             let g: f32 = parts[1].parse()?;
             let b: f32 = parts[2].parse()?;
@@ -522,21 +529,52 @@ fn parse_3dl(reader: impl BufRead) -> anyhow::Result<Lut> {
         }
     }
 
+    // A three-knot shaper has the same width as an RGB row.
+    if data.len() == (3usize.pow(3) + 1) * 3 {
+        data.drain(..3);
+    }
     let total_values = data.len();
     if total_values == 0 {
         return Err(anyhow!("No data found in 3DL file"));
     }
     let num_entries = total_values / 3;
-    let size = (num_entries as f64).cbrt().round() as u32;
+    let size = (num_entries as f64).cbrt().round() as usize;
 
-    if size * size * size != num_entries as u32 {
+    if size < 2 || size * size * size != num_entries {
         return Err(anyhow!(
-            "Invalid 3DL LUT data size: the number of entries ({}) is not a perfect cube.",
+            "Invalid 3DL LUT data size: the number of entries ({}) must form a cube of size 2 or larger.",
             num_entries
         ));
     }
 
-    Ok(Lut { size, data })
+    let scale = output_scale.unwrap_or_else(|| {
+        if data.iter().any(|value| value.fract() != 0.0) {
+            return 1.0;
+        }
+        let peak = data.iter().copied().fold(0.0_f32, f32::max);
+        match peak {
+            p if p <= 511.0 => 255.0,
+            p if p <= 2047.0 => 1023.0,
+            p if p <= 8191.0 => 4095.0,
+            _ => 65535.0,
+        }
+    });
+
+    // .3dl stores blue fastest. The LUT texture stores red fastest.
+    let mut reordered = Vec::with_capacity(data.len());
+    for b in 0..size {
+        for g in 0..size {
+            for r in 0..size {
+                let offset = ((r * size + g) * size + b) * 3;
+                reordered.extend(data[offset..offset + 3].iter().map(|code| code / scale));
+            }
+        }
+    }
+
+    Ok(Lut {
+        size: size as u32,
+        data: reordered,
+    })
 }
 
 fn parse_hald(image: DynamicImage) -> anyhow::Result<Lut> {
