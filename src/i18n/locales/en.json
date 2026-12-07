@@ -1057,6 +1057,16 @@
       "windowTitle": "RapidRAW Viewer"
     }
   },
+  "errorBoundary": {
+    "description": "Your edits are kept. Restore the interface to carry on without restarting.",
+    "restore": "Restore interface",
+    "title": {
+      "app": "The interface hit an error",
+      "editor": "The editor hit an error",
+      "library": "The library hit an error",
+      "timeline": "The timeline hit an error"
+    }
+  },
   "export": {
     "advanced": {
       "exportMasks": "Export masks as separate files",
