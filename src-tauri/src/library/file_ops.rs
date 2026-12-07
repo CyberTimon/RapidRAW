@@ -523,9 +523,6 @@ pub async fn move_files(
                 let dest_file_path = dest_path.join(file_name);
                 let dest_key = destination_key(file_name);
 
-                // Distinct sources whose destinations match or differ only by case
-                // collide on case-insensitive volumes (exFAT, APFS, NTFS), so abort
-                // before touching any file.
                 if let Some(existing_dest) = planned_destinations.get(&dest_key) {
                     let detail = if *existing_dest != dest_file_path {
                         let existing_name = existing_dest
