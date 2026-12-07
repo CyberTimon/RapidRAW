@@ -264,15 +264,33 @@ enum Delivered {
 }
 
 impl Delivered {
-    fn slot(self, uploads: &mut PlaneUploads) -> Option<(Slot, Option<f64>)> {
+    fn source_time(&self) -> Option<f64> {
         match self {
-            Delivered::Converted(slot, source) => Some((slot, source)),
+            Delivered::Converted(_, source) => *source,
+            Delivered::Pending(pending) => pending.source_time(),
+        }
+    }
+
+    fn slot(self, uploads: &mut PlaneUploads) -> Result<(Slot, Option<f64>), String> {
+        match self {
+            Delivered::Converted(slot, source) => Ok((slot, source)),
             Delivered::Pending(pending) => {
                 let source = pending.source_time();
                 pending.slot(uploads).map(|slot| (slot, source))
             }
         }
     }
+}
+
+fn read_failure(path: &Path, time: Option<f64>, error: &str) -> String {
+    let name = path.file_name().unwrap_or(path.as_os_str());
+    let at = time.map_or_else(String::new, |time| format!(" at {:.2} s", time));
+    format!(
+        "Could not read '{}'{}: {}",
+        name.to_string_lossy(),
+        at,
+        error
+    )
 }
 
 enum Produced {
@@ -381,22 +399,32 @@ impl Feed {
                 return false;
             }
             let unplanned = self.plan.as_ref().is_some_and(|plan| !plan.keeps(index));
+            let failed = |error: String| {
+                Produced::Failed(read_failure(&self.path, Some(self.time(index)), &error))
+            };
             let produced = if unplanned || index < self.wanted.load(Ordering::Relaxed) {
                 match (reader.skip_frame(), unplanned) {
-                    (false, _) => Produced::End,
-                    (true, true) => continue,
-                    (true, false) => Produced::Skipped(index),
+                    (Err(error), _) => failed(error),
+                    (Ok(false), _) => Produced::End,
+                    (Ok(true), true) => continue,
+                    (Ok(true), false) => Produced::Skipped(index),
                 }
             } else if self.deferred {
-                reader.next_pending().map_or(Produced::End, |pending| {
-                    Produced::Frame(index, Delivered::Pending(pending))
-                })
+                match reader.next_pending() {
+                    Ok(Some(pending)) => Produced::Frame(index, Delivered::Pending(pending)),
+                    Ok(None) => Produced::End,
+                    Err(error) => failed(error),
+                }
             } else {
-                reader.next_slot().map_or(Produced::End, |slot| {
-                    Produced::Frame(index, Delivered::Converted(slot, reader.source_time()))
-                })
+                match reader.next_slot() {
+                    Ok(Some(slot)) => {
+                        Produced::Frame(index, Delivered::Converted(slot, reader.source_time()))
+                    }
+                    Ok(None) => Produced::End,
+                    Err(error) => failed(error),
+                }
             };
-            let done = matches!(produced, Produced::End);
+            let done = matches!(produced, Produced::End | Produced::Failed(_));
             if sender.send(produced).is_err() || done {
                 return false;
             }
@@ -714,10 +742,10 @@ impl FrameStream {
         while last.is_some_and(|last| self.next_frame <= last) {
             match self.receive(cancel)? {
                 Some(Produced::Frame(index, delivered)) => {
-                    let Some((slot, source)) = delivered.slot(&mut self.uploads) else {
-                        self.next_frame = u64::MAX;
-                        break;
-                    };
+                    let at = delivered.source_time();
+                    let (slot, source) = delivered
+                        .slot(&mut self.uploads)
+                        .map_err(|error| read_failure(&self.path, at, &error))?;
                     self.history.push_back(Decoded {
                         index,
                         slot,

@@ -20,32 +20,20 @@ impl RawVideo {
         VideoPipe::open_at(spec, grid).map(Self)
     }
 
-    pub fn next_shape(&mut self) -> Option<FrameShape> {
-        self.0
-            .next_shape()
-            .inspect_err(|e| log::warn!("Video decoding stopped: {}", e))
-            .ok()
-            .flatten()
+    pub fn next_shape(&mut self) -> Result<Option<FrameShape>, String> {
+        self.0.next_shape()
     }
 
     pub fn demand(&mut self, demand: Demand) {
         self.0.demand(demand);
     }
 
-    pub fn skip(&mut self) -> bool {
-        self.0
-            .skip()
-            .inspect_err(|e| log::warn!("Video decoding stopped: {}", e))
-            .unwrap_or(false)
+    pub fn skip(&mut self) -> Result<bool, String> {
+        self.0.skip()
     }
 
-    pub fn read_into(&mut self, destination: &mut [u8]) -> bool {
-        self.0
-            .read_into(destination)
-            .inspect_err(|e| log::warn!("Video decoding stopped: {}", e))
-            .ok()
-            .flatten()
-            .is_some()
+    pub fn read_into(&mut self, destination: &mut [u8]) -> Result<bool, String> {
+        self.0.read_into(destination).map(|frame| frame.is_some())
     }
 
     pub fn keyframe_before(&self) -> bool {
@@ -72,13 +60,8 @@ impl RawVideo {
         self.0.jump(start, grid);
     }
 
-    pub fn read(&mut self, buffer: &mut Vec<u8>) -> bool {
-        self.0
-            .read(buffer)
-            .inspect_err(|e| log::warn!("Video decoding stopped: {}", e))
-            .ok()
-            .flatten()
-            .is_some()
+    pub fn read(&mut self, buffer: &mut Vec<u8>) -> Result<bool, String> {
+        self.0.read(buffer).map(|frame| frame.is_some())
     }
 }
 
@@ -151,8 +134,13 @@ impl GrayVideo {
     }
 
     pub fn read(&mut self, luma: &mut Vec<u8>) -> bool {
-        if !self.frames.read(&mut self.raw) {
-            return false;
+        match self.frames.read(&mut self.raw) {
+            Ok(true) => {}
+            Ok(false) => return false,
+            Err(error) => {
+                log::warn!("Video decoding stopped: {}", error);
+                return false;
+            }
         }
         let (width, height) = (self.size.0 as usize, self.size.1 as usize);
         if self.raw.len() == width * height {
