@@ -120,7 +120,6 @@ interface ImageCanvasProps {
   isCropping: boolean;
   isMaskControlHovered: boolean;
   isMasking: boolean;
-  isSliderDragging: boolean;
   isStraightenActive: boolean;
   isRotationActive?: boolean;
   maskOverlay: MaskOverlayImage | null;
@@ -1516,6 +1515,39 @@ const getWbSampleAdjustments = () => {
   return adjustments.negativeConversionEnabled ? adjustments : null;
 };
 
+const MaskOverlaySvg = memo(
+  ({
+    overlay,
+    imageBoxStyle,
+    baseOpacity,
+    isMaxZoom,
+  }: {
+    overlay: MaskOverlayImage;
+    imageBoxStyle: CSSProperties;
+    baseOpacity: number;
+    isMaxZoom?: boolean;
+  }) => {
+    const isSliderDragging = useEditorStore((state) => state.isSliderDragging);
+    const opacity = isSliderDragging ? 0 : baseOpacity;
+    return (
+      <svg
+        className="pointer-events-none"
+        style={{ ...imageBoxStyle, opacity, transition: 'opacity 300ms ease-in-out', zIndex: 3 }}
+      >
+        <image
+          href={overlay.url}
+          x={`${overlay.region[0] * 100}%`}
+          y={`${overlay.region[1] * 100}%`}
+          width={`${overlay.region[2] * 100}%`}
+          height={`${overlay.region[3] * 100}%`}
+          preserveAspectRatio="none"
+          style={{ imageRendering: isMaxZoom ? 'pixelated' : 'auto' }}
+        />
+      </svg>
+    );
+  },
+);
+
 const ImageCanvas = memo(
   ({
     appSettings,
@@ -1533,7 +1565,6 @@ const ImageCanvas = memo(
     isCropping,
     isMaskControlHovered,
     isMasking,
-    isSliderDragging,
     isStraightenActive,
     isRotationActive,
     maskOverlay,
@@ -1809,20 +1840,41 @@ const ImageCanvas = memo(
       }
     }, [interactivePatch]);
 
+    const fadeCleanupRef = useRef<(() => void) | null>(null);
+    const currentTargetRef = useRef(finalPreviewUrl || selectedImage.thumbnailUrl);
+    currentTargetRef.current = finalPreviewUrl || selectedImage.thumbnailUrl;
+
     useEffect(() => {
+      return useEditorStore.subscribe((state, prev) => {
+        if (state.isSliderDragging && !prev.isSliderDragging && fadeCleanupRef.current) {
+          fadeCleanupRef.current();
+          fadeCleanupRef.current = null;
+          const src = currentTargetRef.current;
+          setDisplayState((d) => (d.base === src && d.fade === null ? d : { base: src, fade: null }));
+          setIsFadingIn(false);
+        }
+      });
+    }, []);
+
+    useEffect(() => {
+      if (fadeCleanupRef.current) {
+        fadeCleanupRef.current();
+        fadeCleanupRef.current = null;
+      }
+
       const newSrc = finalPreviewUrl || selectedImage.thumbnailUrl;
       const isNewImage = prevImageIdentityRef.current !== selectedImage.thumbnailUrl;
 
       if (isNewImage) {
         prevImageIdentityRef.current = selectedImage.thumbnailUrl;
-        setDisplayState({ base: newSrc, fade: null });
+        setDisplayState((prev) => (prev.base === newSrc && prev.fade === null ? prev : { base: newSrc, fade: null }));
         setIsFadingIn(false);
         setIsWgpuHandoffFading(false);
         return;
       }
 
-      if (isSliderDragging) {
-        setDisplayState({ base: newSrc, fade: null });
+      if (useEditorStore.getState().isSliderDragging) {
+        setDisplayState((prev) => (prev.base === newSrc && prev.fade === null ? prev : { base: newSrc, fade: null }));
         setIsFadingIn(false);
       } else {
         if (displayState.base !== newSrc && displayState.base) {
@@ -1838,21 +1890,27 @@ const ImageCanvas = memo(
           });
 
           const timer = setTimeout(() => {
+            fadeCleanupRef.current = null;
             setDisplayState({ base: newSrc, fade: null });
             setIsFadingIn(false);
           }, 150);
 
-          return () => {
+          const cleanup = () => {
             cancelAnimationFrame(frame1);
             cancelAnimationFrame(frame2);
             clearTimeout(timer);
           };
+          fadeCleanupRef.current = cleanup;
+          return () => {
+            cleanup();
+            if (fadeCleanupRef.current === cleanup) fadeCleanupRef.current = null;
+          };
         } else {
-          setDisplayState({ base: newSrc, fade: null });
+          setDisplayState((prev) => (prev.base === newSrc && prev.fade === null ? prev : { base: newSrc, fade: null }));
           setIsFadingIn(false);
         }
       }
-    }, [finalPreviewUrl, selectedImage.thumbnailUrl, isSliderDragging]);
+    }, [finalPreviewUrl, selectedImage.thumbnailUrl]);
 
     useEffect(() => {
       setBaseTool(brushSettings?.tool ?? ToolType.Brush);
@@ -3822,7 +3880,7 @@ const ImageCanvas = memo(
 
     const currentActiveSubMaskId = activeAiSubMaskId || activeMaskId;
     const maskOpacity =
-      isShowingOriginal || isSliderDragging || isMaskInteractionActive
+      isShowingOriginal || isMaskInteractionActive
         ? 0
         : isDirectPatchActive
           ? (hoveredMarkerId === currentActiveSubMaskId && !isCloneOrHealActive) || isMaskControlHovered
@@ -3913,20 +3971,12 @@ const ImageCanvas = memo(
               </svg>
 
               {displayedMaskOverlay && (
-                <svg
-                  className="pointer-events-none"
-                  style={{ ...imageBoxStyle, opacity: maskOpacity, transition: 'opacity 300ms ease-in-out', zIndex: 3 }}
-                >
-                  <image
-                    href={displayedMaskOverlay.url}
-                    x={`${displayedMaskOverlay.region[0] * 100}%`}
-                    y={`${displayedMaskOverlay.region[1] * 100}%`}
-                    width={`${displayedMaskOverlay.region[2] * 100}%`}
-                    height={`${displayedMaskOverlay.region[3] * 100}%`}
-                    preserveAspectRatio="none"
-                    style={{ imageRendering: isMaxZoom ? 'pixelated' : 'auto' }}
-                  />
-                </svg>
+                <MaskOverlaySvg
+                  overlay={displayedMaskOverlay}
+                  imageBoxStyle={imageBoxStyle}
+                  baseOpacity={maskOpacity}
+                  isMaxZoom={isMaxZoom}
+                />
               )}
 
               <VideoCanvasOverlay
