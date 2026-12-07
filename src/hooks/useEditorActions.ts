@@ -48,7 +48,7 @@ import {
 } from '../store/videoIntegration';
 import { isRawPath } from '../store/useVideoStore';
 
-export interface BatchSidecarFailure {
+interface BatchSidecarFailure {
   path: string;
   error: string;
 }
@@ -560,10 +560,6 @@ export function useEditorActions() {
           const { succeeded, failed } = resolveBatchResult(raw, pathsToUpdate);
           if (succeeded.length > 0) setProcess({ isPasted: true });
           if (failed.length > 0) toast.error(`Failed to paste adjustments: ${formatBatchFailure(failed)}`);
-          const libraryActivePath = useLibraryStore.getState().libraryActivePath;
-          if (libraryActivePath && libraryActivePath !== openPath && succeeded.includes(libraryActivePath)) {
-            await reloadAdjustmentsForPaths([libraryActivePath]);
-          }
           if (!openPath || !succeeded.includes(openPath)) return;
           const meta: any = await invoke(Invokes.LoadMetadata, { path: openPath });
           if (!meta.adjustments || useEditorStore.getState().selectedImage?.path !== openPath) return;
