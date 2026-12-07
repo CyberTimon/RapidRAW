@@ -489,13 +489,17 @@ const syncEditorLook = () => {
   showEditorLook();
 };
 
-const restoreHistory = (indexOf: (current: number) => number) => {
+const historyStates = ({ project, past, future }: VideoState) =>
+  project ? [...past.map((step) => step.project), project, ...[...future].reverse().map((step) => step.project)] : [];
+
+const restoreHistory = (indexOf: (current: number, states: Array<VideoProject>) => number) => {
   flushEditorLook();
-  const { project, past, future, selection, playhead } = getVideo();
+  const video = getVideo();
+  const { project, past, future, selection, playhead } = video;
   const steps = [...past, ...[...future].reverse()];
-  const index = indexOf(past.length);
+  const states = historyStates(video);
+  const index = indexOf(past.length, states);
   if (!project || index === past.length || index < 0 || index > steps.length) return;
-  const states = [...past.map((step) => step.project), project, ...[...future].reverse().map((step) => step.project)];
   const restored = withTrackHeights(openedAt(states[index], project.open), trackHeights(project));
   lastEdit = NO_EDIT;
   setVideo({
@@ -523,7 +527,10 @@ export const showSequence = (project: VideoProject, playhead: Ticks) => {
 
 export const undoProject = () => restoreHistory((current) => current - 1);
 export const redoProject = () => restoreHistory((current) => current + 1);
-export const goToProjectHistory = (index: number) => restoreHistory(() => index);
+export const goToProjectHistory = (index: number) => {
+  const target = historyStates(getVideo())[index];
+  restoreHistory((_, states) => states.indexOf(target));
+};
 
 interface InstalledFrame {
   width: number;
