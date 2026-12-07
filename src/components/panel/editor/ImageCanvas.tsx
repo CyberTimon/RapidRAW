@@ -3534,30 +3534,53 @@ const ImageCanvas = memo(
       }
     }, [resetWbSample]);
 
+    const drawingHandlers = useRef({ move: handleMove, end: handleUp });
+    useLayoutEffect(() => {
+      drawingHandlers.current = { move: handleMove, end: handleUp };
+    }, [handleMove, handleUp]);
+    const removeTouchListeners = useRef<(() => void) | null>(null);
+    const watchDrawing = isToolActive || isWbPickerActive;
+
     useEffect(() => {
-      if (!isToolActive && !isWbPickerActive) return;
-
-      function onGlobalMove(e: MouseEvent | TouchEvent) {
-        if (!isDrawing.current) return;
-        handleMove(e);
-      }
-
-      function onGlobalUp() {
-        if (!isDrawing.current) return;
-        handleUp();
-      }
-
-      window.addEventListener('mousemove', onGlobalMove, { passive: false });
-      window.addEventListener('mouseup', onGlobalUp);
-      window.addEventListener('touchmove', onGlobalMove, { passive: false });
-      window.addEventListener('touchcancel', onGlobalUp);
-      return () => {
-        window.removeEventListener('mousemove', onGlobalMove);
-        window.removeEventListener('mouseup', onGlobalUp);
-        window.removeEventListener('touchmove', onGlobalMove);
-        window.removeEventListener('touchcancel', onGlobalUp);
+      if (!watchDrawing) return;
+      const move = (event: MouseEvent) => {
+        if (isDrawing.current) drawingHandlers.current.move(event);
       };
-    }, [isToolActive, isWbPickerActive, handleMove, handleUp]);
+      const end = () => {
+        if (isDrawing.current) drawingHandlers.current.end();
+      };
+      window.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      return () => {
+        window.removeEventListener('mousemove', move);
+        window.removeEventListener('mouseup', end);
+        removeTouchListeners.current?.();
+      };
+    }, [watchDrawing]);
+
+    const handleDrawingTouchStart = (event: any) => {
+      handleStart(event);
+      if (!watchDrawing || !isDrawing.current) return;
+      removeTouchListeners.current?.();
+      const move = (event: TouchEvent) => {
+        if (isDrawing.current) drawingHandlers.current.move(event);
+      };
+      const end = () => {
+        removeTouchListeners.current?.();
+        if (isDrawing.current) drawingHandlers.current.end();
+      };
+      // The canvas already sets touch-action: none. This window listener only
+      // keeps the current stroke tracking outside the canvas.
+      window.addEventListener('touchmove', move, { passive: true });
+      window.addEventListener('touchend', end);
+      window.addEventListener('touchcancel', end);
+      removeTouchListeners.current = () => {
+        window.removeEventListener('touchmove', move);
+        window.removeEventListener('touchend', end);
+        window.removeEventListener('touchcancel', end);
+        removeTouchListeners.current = null;
+      };
+    };
 
     const handleStraightenMouseDown = (e: any) => {
       if (e.evt.button !== 0 && !e.evt.touches) {
@@ -3924,7 +3947,7 @@ const ImageCanvas = memo(
                         height={viewportHeight}
                         onMouseDown={handleStart}
                         onDblClick={isMixerPickerActive ? resetMixerPick : undefined}
-                        onTouchStart={handleStart}
+                        onTouchStart={handleDrawingTouchStart}
                         onMouseEnter={handleMouseEnter}
                         onMouseLeave={handleMouseLeave}
                         onMouseMove={handleMove}
@@ -4300,7 +4323,7 @@ const ImageCanvas = memo(
                           width={viewportWidth}
                           height={viewportHeight}
                           onMouseDown={isStraightenActive ? handleStraightenMouseDown : handleStart}
-                          onTouchStart={isStraightenActive ? handleStraightenMouseDown : handleStart}
+                          onTouchStart={isStraightenActive ? handleStraightenMouseDown : handleDrawingTouchStart}
                           onMouseLeave={isStraightenActive ? handleStraightenMouseLeave : handleMouseLeave}
                           onMouseMove={isStraightenActive ? handleStraightenMouseMove : handleMove}
                           onTouchMove={isStraightenActive ? handleStraightenMouseMove : handleMove}
