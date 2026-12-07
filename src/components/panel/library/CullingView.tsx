@@ -132,7 +132,7 @@ function CullingPreview({
       .sort((a, b) => a.tag.localeCompare(b.tag));
   }, [image.tags]);
 
-  const imageExif = useLibraryStore((s) => s.exifByPath[image.path]);
+  const imageExif = useLibraryStore((s) => s.exifByPath[image.path] ?? image.exif);
   const { exifHeading, items, duration } = useMemo(() => {
     const facts = videoFacts(imageExif);
     return {
