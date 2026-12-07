@@ -1,5 +1,4 @@
 use crate::adjustments::capture_sharpening::Capture;
-use crate::ai::upscale::Bases;
 use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::{AppState, LoadedImage};
 use crate::decode::avif::ContainerColor;
@@ -92,40 +91,13 @@ pub fn prepare_base_image<'a>(
     path: &str,
     adjustments: &Value,
 ) -> Cow<'a, DynamicImage> {
-    prepare(base_image, path, adjustments, false)
-}
-
-pub fn prepare_displayed_base_image<'a>(
-    base_image: &'a DynamicImage,
-    path: &str,
-    adjustments: &Value,
-) -> Cow<'a, DynamicImage> {
-    prepare(base_image, path, adjustments, true)
-}
-
-fn prepare<'a>(
-    base_image: &'a DynamicImage,
-    path: &str,
-    adjustments: &Value,
-    keep_shown: bool,
-) -> Cow<'a, DynamicImage> {
     let (upscaled, steadied) = if is_video_file(path) {
         (Cow::Borrowed(base_image), false)
     } else {
         match crate::ai::shake_reduction::apply_shake_reduction(base_image, path, adjustments) {
-            Cow::Borrowed(_) => {
-                let bases = Bases {
-                    original: base_image,
-                    steadied: None,
-                };
-                (apply_ai_bases(bases, path, adjustments, keep_shown), false)
-            }
+            Cow::Borrowed(base) => (apply_ai_bases(base, path, adjustments, false), false),
             Cow::Owned(steadied) => {
-                let bases = Bases {
-                    original: base_image,
-                    steadied: Some(&steadied),
-                };
-                let staged = match apply_ai_bases(bases, path, adjustments, keep_shown) {
+                let staged = match apply_ai_bases(&steadied, path, adjustments, true) {
                     Cow::Owned(image) => Some(image),
                     Cow::Borrowed(_) => None,
                 };
@@ -142,18 +114,13 @@ fn prepare<'a>(
 }
 
 fn apply_ai_bases<'a>(
-    bases: Bases<'a>,
+    base: &'a DynamicImage,
     path: &str,
     adjustments: &Value,
-    keep_shown: bool,
+    steady: bool,
 ) -> Cow<'a, DynamicImage> {
-    let denoised = crate::ai::denoise::apply_ai_denoise(
-        bases.current(),
-        path,
-        adjustments,
-        bases.steadied.is_some(),
-    );
-    crate::ai::upscale::apply_ai_upscale(&bases, denoised, path, adjustments, keep_shown)
+    let denoised = crate::ai::denoise::apply_ai_denoise(base, path, adjustments, steady);
+    crate::ai::upscale::apply_ai_upscale(base, denoised, path, adjustments, steady)
 }
 
 pub fn load_base_image_from_bytes(

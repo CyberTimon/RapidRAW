@@ -480,174 +480,47 @@ fn inputs(adjustments: &serde_json::Value) -> Vec<Option<DenoiseMethod>> {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
-struct Variant {
-    denoise: Option<DenoiseMethod>,
-    steady: bool,
-}
-
-static SHOWN: Mutex<Option<(String, Variant)>> = Mutex::new(None);
-
-fn shown(path: &str) -> Option<Variant> {
-    SHOWN
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .filter(|(shown, _)| shown == path)
-        .map(|&(_, variant)| variant)
-}
-
-fn set_shown(path: &str, variant: Option<Variant>) {
-    let mut shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
-    match variant {
-        Some(variant) => *shown = Some((path.to_string(), variant)),
-        None if shown.as_ref().is_some_and(|(shown, _)| shown == path) => *shown = None,
-        None => {}
-    }
-}
-
-fn variant(adjustments: &serde_json::Value, steady: bool) -> Variant {
-    let strength = crate::ai::denoise::blend_strength(adjustments);
-    Variant {
-        denoise: denoise_input(adjustments).filter(|_| strength.0 > 0.0),
-        steady,
-    }
-}
-
-fn requested(path: &str, adjustments: &serde_json::Value) -> Variant {
-    let steady =
-        shake_reduction::is_enabled(adjustments) && shake_reduction::has_cached_entry(path);
-    variant(adjustments, steady)
-}
-
-fn is_complete(path: &str, variant: Variant) -> bool {
-    let source = source_string(path);
-    let has = |input| CACHE.has_entry(&key(path, input, variant.steady), &source);
-    has(None) && variant.denoise.is_none_or(|method| has(Some(method)))
-}
-
-pub fn is_settled(path: &str, adjustments: &serde_json::Value) -> bool {
-    !is_enabled(adjustments) || is_complete(path, requested(path, adjustments))
-}
-
-pub fn note_displayed(path: &str, adjustments: &serde_json::Value) {
-    if !is_enabled(adjustments) {
-        set_shown(path, None);
-        return;
-    }
-    let variant = requested(path, adjustments);
-    if is_complete(path, variant) {
-        set_shown(path, Some(variant));
-    }
-}
-
-pub struct Bases<'b> {
-    pub original: &'b DynamicImage,
-    pub steadied: Option<&'b DynamicImage>,
-}
-
-impl<'b> Bases<'b> {
-    pub fn current(&self) -> &'b DynamicImage {
-        self.steadied.unwrap_or(self.original)
-    }
-
-    fn for_steady(&self, path: &str, steady: bool) -> Option<Cow<'b, DynamicImage>> {
-        match (steady, self.steadied) {
-            (false, _) => Some(Cow::Borrowed(self.original)),
-            (true, Some(steadied)) => Some(Cow::Borrowed(steadied)),
-            (true, None) => shake_reduction::steadied(self.original, path, true).ok(),
-        }
-    }
-}
-
-fn upscaled(
+pub fn apply_ai_upscale<'a>(
+    base: &DynamicImage,
+    image: Cow<'a, DynamicImage>,
     path: &str,
-    variant: Variant,
-    strength: (f32, f32),
-    (w, h): (u32, u32),
-) -> Option<Rgb32FImage> {
+    adjustments: &serde_json::Value,
+    steady: bool,
+) -> Cow<'a, DynamicImage> {
+    if !is_enabled(adjustments) {
+        return image;
+    }
+    let (w, h) = base.dimensions();
+    if image.dimensions() != (w, h) {
+        return image;
+    }
     let source = source_string(path);
     let load = |input| {
         CACHE
-            .load(&key(path, input, variant.steady), &source)
+            .load(&key(path, input, steady), &source)
             .filter(|entry| (entry.width, entry.height) == (w * FACTOR, h * FACTOR))
     };
-    match variant.denoise {
+
+    let strength = crate::ai::denoise::blend_strength(adjustments);
+    let upscaled = match denoise_input(adjustments).filter(|_| strength.0 > 0.0) {
         None => load(None).map(|entry| entry.to_rgb32f()),
-        Some(method) => {
-            let denoised = load(Some(method))?;
+        Some(method) => load(Some(method)).and_then(|denoised| {
             if strength.0 >= 1.0 && strength.1 <= 0.0 {
                 return Some(denoised.to_rgb32f());
             }
             let mut out = load(None)?.to_rgb32f();
             crate::ai::denoise::blend_into(&mut out, &denoised.data, strength);
             Some(out)
-        }
-    }
-}
-
-fn detailed(
-    mut out: Rgb32FImage,
-    input: Cow<'_, DynamicImage>,
-    base: &DynamicImage,
-    path: &str,
-    adjustments: &serde_json::Value,
-) -> DynamicImage {
+        }),
+    };
+    let Some(mut out) = upscaled else {
+        return image;
+    };
     let amount = detail_amount(adjustments);
     if amount > 0.0 {
-        enhance_detail(&mut out, &model_input(input, base, path), amount);
+        enhance_detail(&mut out, &model_input(image, base, path), amount);
     }
-    DynamicImage::ImageRgb32F(out)
-}
-
-fn previous(
-    bases: &Bases<'_>,
-    path: &str,
-    adjustments: &serde_json::Value,
-    variant: Variant,
-    strength: (f32, f32),
-) -> Option<DynamicImage> {
-    let base = bases.for_steady(path, variant.steady)?;
-    let out = upscaled(path, variant, strength, base.dimensions())?;
-    let input = match variant.denoise {
-        Some(method) => Cow::Owned(crate::ai::denoise::denoised(
-            &base,
-            path,
-            method,
-            variant.steady,
-            strength,
-        )?),
-        None => Cow::Borrowed(&*base),
-    };
-    Some(detailed(out, input, &base, path, adjustments))
-}
-
-pub fn apply_ai_upscale<'a>(
-    bases: &Bases<'_>,
-    image: Cow<'a, DynamicImage>,
-    path: &str,
-    adjustments: &serde_json::Value,
-    keep_shown: bool,
-) -> Cow<'a, DynamicImage> {
-    if !is_enabled(adjustments) {
-        return image;
-    }
-    let base = bases.current();
-    let dims = base.dimensions();
-    if image.dimensions() != dims {
-        return image;
-    }
-    let strength = crate::ai::denoise::blend_strength(adjustments);
-    let variant = variant(adjustments, bases.steadied.is_some());
-    if let Some(out) = upscaled(path, variant, strength, dims) {
-        return Cow::Owned(detailed(out, image, base, path, adjustments));
-    }
-    keep_shown
-        .then(|| shown(path))
-        .flatten()
-        .filter(|shown| *shown != variant)
-        .and_then(|shown| previous(bases, path, adjustments, shown, strength))
-        .map_or(image, Cow::Owned)
+    Cow::Owned(DynamicImage::ImageRgb32F(out))
 }
 
 fn input_for(

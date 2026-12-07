@@ -125,17 +125,10 @@ pub fn apply_ai_denoise<'a>(
     }
 
     let method = DenoiseMethod::from_adjustments(adjustments);
-    denoised(base, path, method, steady, strength).map_or(Cow::Borrowed(base), Cow::Owned)
-}
+    let Some(entry) = full_strength(path, method, steady) else {
+        return Cow::Borrowed(base);
+    };
 
-pub fn denoised(
-    base: &DynamicImage,
-    path: &str,
-    method: DenoiseMethod,
-    steady: bool,
-    strength: (f32, f32),
-) -> Option<DynamicImage> {
-    let entry = full_strength(path, method, steady)?;
     let (w, h) = base.dimensions();
     let resized: Option<Vec<f16>> = ((entry.width, entry.height) != (w, h)).then(|| {
         let resized = imageops::resize(&entry.to_rgb32f(), w, h, imageops::FilterType::Triangle);
@@ -145,12 +138,12 @@ pub fn denoised(
             .map(|v| f16::from_f32(*v))
             .collect()
     });
-    let data: &[f16] = resized.as_deref().unwrap_or(&entry.data);
+    let denoised: &[f16] = resized.as_deref().unwrap_or(&entry.data);
 
     let mut out = base.to_rgb32f();
-    blend_into(&mut out, data, strength);
+    blend_into(&mut out, denoised, strength);
 
-    Some(DynamicImage::ImageRgb32F(out))
+    Cow::Owned(DynamicImage::ImageRgb32F(out))
 }
 
 const GRID_PERIOD: usize = 16;
