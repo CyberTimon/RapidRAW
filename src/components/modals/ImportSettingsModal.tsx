@@ -39,7 +39,12 @@ export default function ImportSettingsModal({ fileCount, isOpen, onClose, onSave
     }
   }, [isOpen]);
 
+  const isFilenameTemplateValid = filenameTemplate.trim().length > 0;
+
   const handleSave = useCallback(() => {
+    if (!isFilenameTemplateValid) {
+      return;
+    }
     onSave({
       filenameTemplate,
       organizeByDate,
@@ -47,7 +52,7 @@ export default function ImportSettingsModal({ fileCount, isOpen, onClose, onSave
       deleteAfterImport,
     });
     onClose();
-  }, [onSave, onClose, filenameTemplate, organizeByDate, dateFolderFormat, deleteAfterImport, fileCount]);
+  }, [isFilenameTemplateValid, onSave, onClose, filenameTemplate, organizeByDate, dateFolderFormat, deleteAfterImport]);
 
   const handleKeyDown = useCallback(
     (e: any) => {
@@ -180,7 +185,8 @@ export default function ImportSettingsModal({ fileCount, isOpen, onClose, onSave
             {t('modals.importSettings.cancel')}
           </button>
           <button
-            className="px-4 py-2 rounded-md bg-accent shadow-shiny text-button-text font-semibold hover:bg-accent-hover transition-colors"
+            className="px-4 py-2 rounded-md bg-accent shadow-shiny text-button-text font-semibold hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={!isFilenameTemplateValid}
             onClick={handleSave}
           >
             {t('modals.importSettings.startImport')}
