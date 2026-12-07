@@ -9,7 +9,7 @@ use crate::masks::generation::{
 };
 use crate::render::adjustment_utils::hydrate_adjustments;
 use crate::render::cache_utils::calculate_transform_hash;
-use crate::render::geometry::{get_geometry_params_from_json, is_geometry_identity};
+use crate::render::geometry::{WarpModel, get_geometry_params_from_json, is_geometry_identity};
 use crate::render::gpu::context::get_or_init_gpu_context;
 use crate::render::gpu::display::DisplayLayer;
 use crate::render::gpu::output::process_and_get_dynamic_image;
@@ -204,6 +204,7 @@ pub async fn sample_preview_area(
         let editor_render = EditorRender::prepare(
             &state,
             &loaded_image,
+            &source,
             &adjustments,
             (width, height),
             preview.scale,
@@ -280,6 +281,49 @@ pub async fn apply_adjustments(
         Ok(bytes) => Ok(Response::new(bytes)),
         Err(_) => Err("Superseded or worker failed".to_string()),
     }
+}
+
+const WARP_GRID_NODES: u32 = 65;
+
+#[tauri::command]
+pub fn warp_grid(
+    js_adjustments: Value,
+    state: tauri::State<'_, AppState>,
+) -> Result<Response, String> {
+    let loaded_image = state
+        .original_image
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .ok_or("No original image loaded")?;
+    let (width, height) = loaded_image.image.dimensions();
+    let geometry = get_geometry_params_from_json(loaded_image.lens_path(), &js_adjustments);
+    if width == 0 || height == 0 || is_geometry_identity(&geometry) {
+        return Ok(Response::new(Vec::new()));
+    }
+    let model = WarpModel::new(&geometry, width, height);
+    let size = (width as f64, height as f64);
+    let last = (WARP_GRID_NODES - 1) as f64;
+    let table = |map: &dyn Fn(f64, f64) -> Option<(f64, f64)>| -> Vec<u8> {
+        (0..WARP_GRID_NODES * WARP_GRID_NODES)
+            .flat_map(|index| {
+                let at = (
+                    (index % WARP_GRID_NODES) as f64 / last * size.0,
+                    (index / WARP_GRID_NODES) as f64 / last * size.1,
+                );
+                let (x, y) = map(at.0, at.1).unwrap_or((f64::NAN, f64::NAN));
+                [(x / size.0) as f32, (y / size.1) as f32]
+            })
+            .flat_map(f32::to_le_bytes)
+            .collect()
+    };
+    let bytes: Vec<u8> = WARP_GRID_NODES
+        .to_le_bytes()
+        .into_iter()
+        .chain(table(&|x, y| model.warped_point(x, y)))
+        .chain(table(&|x, y| model.raw_point(x, y)))
+        .collect();
+    Ok(Response::new(bytes))
 }
 
 #[tauri::command]
@@ -378,6 +422,7 @@ pub async fn generate_uncropped_preview(
             scale_for_gpu,
             (0.0, 0.0),
             &adjustments_clone,
+            None,
         )
         .bitmaps;
 
@@ -401,8 +446,7 @@ pub async fn generate_uncropped_preview(
                 roi: None,
                 hsl_probe: false,
                 motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                    loaded_image.lens_path(),
-                    &adjustments_clone,
+                    &source,
                     (preview_width, preview_height),
                     (0.0, 0.0),
                     preview_width.max(preview_height) as f32,
@@ -518,8 +562,7 @@ pub async fn generate_preview_for_path(
                 roi: None,
                 hsl_probe: false,
                 motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                    &path,
-                    &js_adjustments,
+                    &source,
                     (img_w, img_h),
                     crop_offset,
                     base_image.width().max(base_image.height()) as f32 * fit_scale,

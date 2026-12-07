@@ -67,8 +67,17 @@ export const withAnchors = <T extends Partial<Adjustments>>(adjustments: T): T =
   const stamp = () => (anchor ??= geometryAnchor(adjustments));
   const masks = anchorContainers(adjustments.masks, stamp);
   const aiPatches = anchorContainers(adjustments.aiPatches, stamp);
-  if (masks === adjustments.masks && aiPatches === adjustments.aiPatches) return adjustments;
-  return { ...adjustments, masks, aiPatches };
+  const relightLights = adjustments.relightLights?.some((light) => !light.anchor)
+    ? adjustments.relightLights.map((light) => (light.anchor ? light : { ...light, anchor: stamp() }))
+    : adjustments.relightLights;
+  if (
+    masks === adjustments.masks &&
+    aiPatches === adjustments.aiPatches &&
+    relightLights === adjustments.relightLights
+  ) {
+    return adjustments;
+  }
+  return { ...adjustments, masks, aiPatches, relightLights };
 };
 
 const hasAiResult = (subMask: SubMask) => !!subMask.parameters?.maskDataBase64;

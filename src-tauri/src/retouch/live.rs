@@ -27,7 +27,7 @@ const RING: f64 = 3.0;
 const SIZE_STEP: u32 = 32;
 const FINE_RELAX: usize = 64;
 const COARSE_RELAX: usize = 32;
-const CACHE_ENTRIES: usize = 8;
+const CACHE_ENTRIES: usize = 12;
 const MASK_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R32Float;
 const WORK_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Float;
 const FIELD_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg32Float;
@@ -95,6 +95,13 @@ impl LiveSpace {
             },
             source,
             warp: transform.warp.clone(),
+        }
+    }
+
+    pub fn following(&self) -> Self {
+        Self {
+            pixels: Pixels::Mask,
+            ..self.clone()
         }
     }
 
@@ -408,7 +415,7 @@ fn lines_of(patch: &LivePatch) -> Vec<BrushLine> {
 fn clamped_span(low: f64, high: f64, limit: u32) -> Option<(u32, u32)> {
     let low = low.floor().clamp(0.0, limit as f64) as u32;
     let high = high.ceil().clamp(0.0, limit as f64) as u32;
-    (high > low).then_some((low, high - low))
+    (high > low).then(|| (low, high - low))
 }
 
 fn stepped_span(low: f64, high: f64, limit: u32) -> Option<(u32, u32)> {
@@ -587,6 +594,7 @@ impl Op {
         }
         match kind_of(json) {
             Some(Kind::Clone | Kind::Heal) => Self::stamp(&patch, space, is_tracked(json)),
+            Some(Kind::Retouch) if space.pixels == Pixels::Mask => None,
             Some(Kind::Retouch) => Self::retouch(&patch, space),
             Some(Kind::Liquify) => Self::liquify(&patch, space),
             None => Self::fill(json, &patch, space),
@@ -645,7 +653,7 @@ impl Op {
             content.pixels.width() as f64 / extent.0,
             content.pixels.height() as f64 / extent.1,
         );
-        let border: Vec<(f64, f64)> = (0..=32)
+        let border = (0..=32)
             .flat_map(|step| {
                 let t = step as f64 / 32.0;
                 let (x, y) = (origin.0 + extent.0 * t, origin.1 + extent.1 * t);
@@ -656,8 +664,9 @@ impl Op {
                     (origin.0 + extent.0, y),
                 ]
             })
-            .filter_map(|point| mapping.working(point))
-            .collect();
+            .map(|point| mapping.working(point))
+            .collect::<Option<Vec<_>>>()
+            .unwrap_or_else(|| vec![(0.0, 0.0), (space.size.0 as f64, space.size.1 as f64)]);
         let low = border
             .iter()
             .fold((f64::INFINITY, f64::INFINITY), |low, p| {
@@ -718,7 +727,7 @@ impl Op {
     }
 
     fn clear(patch: &LivePatch, space: &LiveSpace) -> Option<Self> {
-        let (width, height) = space.size;
+        let (width, height) = space.extent;
         let bitmap = generate_mask_bitmap(
             &patch.definition(),
             width,
@@ -741,19 +750,39 @@ impl Op {
         let reach = (2.0 * fill_radius(diagonal / space.scale) as f64 * space.scale)
             .ceil()
             .clamp(1.0, 255.0);
+        let corners = [
+            (low.0, low.1),
+            (high.0, low.1),
+            (low.0, high.1),
+            (high.0, high.1),
+        ]
+        .map(|(x, y)| apply(&space.to_working, (x as f64, y as f64)));
+        let least =
+            |pick: fn(&(f64, f64)) -> f64| corners.iter().map(pick).fold(f64::INFINITY, f64::min);
+        let most = |pick: fn(&(f64, f64)) -> f64| {
+            corners.iter().map(pick).fold(f64::NEG_INFINITY, f64::max)
+        };
         let x = clamped_span(
-            low.0 as f64 - reach - 1.0,
-            high.0 as f64 + reach + 2.0,
-            width,
+            least(|c| c.0) - reach - 1.0,
+            most(|c| c.0) + reach + 2.0,
+            space.size.0,
         )?;
         let y = clamped_span(
-            low.1 as f64 - reach - 1.0,
-            high.1 as f64 + reach + 2.0,
-            height,
+            least(|c| c.1) - reach - 1.0,
+            most(|c| c.1) + reach + 2.0,
+            space.size.1,
         )?;
-        let mut core = imageops::crop_imm(&bitmap, x.0, y.0, x.1, y.1).to_image();
-        core.pixels_mut()
-            .for_each(|value| *value = Luma([((value[0] >= FILL_THRESHOLD) as u8) * 255]));
+        let to_frame = inverse(&space.to_working);
+        let core = GrayImage::from_fn(x.1, y.1, |dx, dy| {
+            let (fx, fy) = apply(&to_frame, ((x.0 + dx) as f64, (y.0 + dy) as f64));
+            let (fx, fy) = (fx.round(), fy.round());
+            let inside = fx >= 0.0
+                && fy >= 0.0
+                && fx < width as f64
+                && fy < height as f64
+                && bitmap.get_pixel(fx as u32, fy as u32)[0] >= FILL_THRESHOLD;
+            Luma([inside as u8 * 255])
+        });
         let region = grayscale_dilate(&core, reach as u8)
             .iter()
             .map(|value| *value > 0)
@@ -909,84 +938,117 @@ impl Op {
         params
     }
 
-    fn remap_mask(
-        &self,
-        mask: &mut GrayImage,
-        value: impl Fn((f64, f64), f32, &dyn Fn((f64, f64)) -> f32) -> f32 + Sync,
-    ) {
-        let (width, height) = mask.dimensions();
-        let (x0, y0) = self.origin;
-        let (x1, y1) = (
-            (x0 + self.size.0).min(width),
-            (y0 + self.size.1).min(height),
-        );
-        if x0 >= x1 || y0 >= y1 {
-            return;
-        }
-        let span = (x1 - x0) as usize;
-        let mut remapped = vec![0u8; span * (y1 - y0) as usize];
-        let source = &*mask;
-        let sample = |at: (f64, f64)| {
-            bilinear(at, |x, y| {
-                source.get_pixel(
-                    x.clamp(0, width as i64 - 1) as u32,
-                    y.clamp(0, height as i64 - 1) as u32,
-                )[0] as f32
-            })
+    fn window(&self, layer: &Layer) -> Option<((u32, u32), (u32, u32))> {
+        let span = |origin: u32, length: u32, scale: f64, limit: u32| {
+            let low = (origin as f64 * scale).floor().max(0.0) as u32;
+            let high = (((origin + length) as f64 * scale).ceil() as u32).min(limit);
+            (low < high).then_some((low, high))
         };
+        Some((
+            span(self.origin.0, self.size.0, layer.scale.0, layer.size.0)?,
+            span(self.origin.1, self.size.1, layer.scale.1, layer.size.1)?,
+        ))
+    }
+
+    fn remap(
+        &self,
+        layer: &mut Layer,
+        source: impl Fn((f64, f64)) -> Option<((f64, f64), f32)> + Sync,
+    ) {
+        let Some(((x0, x1), (y0, y1))) = self.window(layer) else {
+            return;
+        };
+        let (width, height) = (layer.size.0 as i64, layer.size.1 as i64);
+        let (channels, scale) = (layer.channels, layer.scale);
+        let span = (x1 - x0) as usize * channels;
+        let data = &*layer.data;
+        let texel = |x: i64, y: i64, c: usize| {
+            data[((y.clamp(0, height - 1) * width + x.clamp(0, width - 1)) as usize) * channels + c]
+                as f32
+        };
+        let mut remapped = vec![0u8; span * (y1 - y0) as usize];
         remapped
             .par_chunks_mut(span)
             .zip(y0..y1)
             .for_each(|(row, y)| {
-                for (out, x) in row.iter_mut().zip(x0..x1) {
-                    let at = (x as f64, y as f64);
-                    let dest = source.get_pixel(x, y)[0] as f32;
-                    *out = value(at, dest, &sample).round().clamp(0.0, 255.0) as u8;
+                for (out, x) in row.chunks_mut(channels).zip(x0..x1) {
+                    let at = (
+                        (x as f64 + 0.5) / scale.0 - 0.5,
+                        (y as f64 + 0.5) / scale.1 - 0.5,
+                    );
+                    let moved = source(at).map(|(from, weight)| {
+                        let to_layer = (
+                            (from.0 + 0.5) * scale.0 - 0.5,
+                            (from.1 + 0.5) * scale.1 - 0.5,
+                        );
+                        (to_layer, weight)
+                    });
+                    for (c, value) in out.iter_mut().enumerate() {
+                        let dest = texel(x as i64, y as i64, c);
+                        let result = moved.map_or(dest, |(from, weight)| {
+                            dest + (bilinear(from, |x, y| texel(x, y, c)) - dest) * weight
+                        });
+                        *value = result.round().clamp(0.0, 255.0) as u8;
+                    }
                 }
             });
-        let raw: &mut [u8] = mask;
         for (row, y) in remapped.chunks(span).zip(y0..y1) {
-            let start = (y * width + x0) as usize;
-            raw[start..start + span].copy_from_slice(row);
+            let start = (y as usize * layer.size.0 as usize + x0 as usize) * channels;
+            layer.data[start..start + span].copy_from_slice(row);
         }
     }
 
-    fn apply_to_mask(&self, mask: &mut GrayImage) {
-        match &self.effect {
-            Effect::Clone { brush, offset } | Effect::Heal { brush, offset } => {
-                self.remap_mask(mask, |at, dest, sample| {
-                    let src = sample((at.0 + offset.0 as f64, at.1 + offset.1 as f64));
-                    dest + (src - dest) * brush.alpha_at(at)
-                })
-            }
-            Effect::Liquify(flow) => self.remap_mask(mask, |at, dest, sample| {
-                flow.shift(at)
-                    .map_or(dest, |(dx, dy)| sample((at.0 + dx, at.1 + dy)))
-            }),
-            Effect::Clear(region) => self.clear_mask(mask, region),
-            Effect::Retouch { .. } | Effect::Fill(_) => {}
-        }
-    }
-
-    fn clear_mask(&self, mask: &mut GrayImage, region: &[bool]) {
-        let (width, height) = mask.dimensions();
-        let (x0, y0) = self.origin;
-        if x0 + self.size.0 > width || y0 + self.size.1 > height {
+    fn clear_layer(&self, layer: &mut Layer, region: &[bool]) {
+        let Some(((x0, x1), (y0, y1))) = self.window(layer) else {
             return;
-        }
-        let span = self.size.0 as usize;
-        let mut values: Vec<f32> = (y0..y0 + self.size.1)
-            .flat_map(|y| (x0..x0 + self.size.0).map(move |x| (x, y)))
-            .map(|(x, y)| mask.get_pixel(x, y)[0] as f32)
+        };
+        let (span, rows, channels) = ((x1 - x0) as usize, (y1 - y0) as usize, layer.channels);
+        let inside = |x: u32, y: u32| {
+            let at = (
+                ((x as f64 + 0.5) / layer.scale.0 - 0.5).round() - self.origin.0 as f64,
+                ((y as f64 + 0.5) / layer.scale.1 - 0.5).round() - self.origin.1 as f64,
+            );
+            at.0 >= 0.0
+                && at.1 >= 0.0
+                && at.0 < self.size.0 as f64
+                && at.1 < self.size.1 as f64
+                && region[at.1 as usize * self.size.0 as usize + at.0 as usize]
+        };
+        let known: Vec<bool> = (y0..y1)
+            .flat_map(|y| (x0..x1).map(move |x| (x, y)))
+            .map(|(x, y)| !inside(x, y))
             .collect();
-        let known: Vec<bool> = region.iter().map(|inside| !inside).collect();
-        harmonic_fill(&mut values, 1, &known, (span, self.size.1 as usize));
-        let raw: &mut [u8] = mask;
-        for (row, y) in values.chunks(span).zip(y0..) {
-            let start = (y * width + x0) as usize;
-            for (out, value) in raw[start..start + span].iter_mut().zip(row) {
+        let row_start = |y: u32| (y as usize * layer.size.0 as usize + x0 as usize) * channels;
+        let mut values: Vec<f32> = (y0..y1)
+            .flat_map(|y| layer.data[row_start(y)..row_start(y) + span * channels].iter())
+            .map(|value| *value as f32)
+            .collect();
+        harmonic_fill(&mut values, channels, &known, (span, rows));
+        for (row, y) in values.chunks(span * channels).zip(y0..y1) {
+            let start = row_start(y);
+            for (out, value) in layer.data[start..start + span * channels]
+                .iter_mut()
+                .zip(row)
+            {
                 *out = value.round().clamp(0.0, 255.0) as u8;
             }
+        }
+    }
+
+    fn follow(&self, layer: &mut Layer) {
+        match &self.effect {
+            Effect::Clone { brush, offset } | Effect::Heal { brush, offset } => {
+                self.remap(layer, |at| {
+                    let alpha = brush.alpha_at(at);
+                    (alpha > 0.0)
+                        .then_some(((at.0 + offset.0 as f64, at.1 + offset.1 as f64), alpha))
+                })
+            }
+            Effect::Liquify(flow) => self.remap(layer, |at| {
+                flow.shift(at).map(|(dx, dy)| ((at.0 + dx, at.1 + dy), 1.0))
+            }),
+            Effect::Clear(region) => self.clear_layer(layer, region),
+            Effect::Retouch { .. } | Effect::Fill(_) => {}
         }
     }
 
@@ -1225,6 +1287,13 @@ impl Op {
     }
 }
 
+struct Layer<'a> {
+    data: &'a mut [u8],
+    channels: usize,
+    size: (u32, u32),
+    scale: (f64, f64),
+}
+
 pub struct LiveRetouch {
     list: Vec<Op>,
     space: LiveSpace,
@@ -1328,10 +1397,23 @@ impl LiveRetouch {
         }
     }
 
-    pub fn apply_to_mask(&self, mask: &mut GrayImage) {
+    pub fn follow(&self, data: &mut [u8], channels: usize, size: (u32, u32)) {
+        let mut layer = Layer {
+            data,
+            channels,
+            size,
+            scale: (
+                size.0 as f64 / self.space.size.0.max(1) as f64,
+                size.1 as f64 / self.space.size.1.max(1) as f64,
+            ),
+        };
         for op in &self.list {
-            op.apply_to_mask(mask);
+            op.follow(&mut layer);
         }
+    }
+
+    pub fn following(&self, patches: &[Value]) -> Option<Arc<LiveRetouch>> {
+        live_retouch(patches, &self.space.following())
     }
 
     pub fn encode(&self, enc: &mut ComputeEncoder, src: &Slot, dst: &Slot) {
@@ -1360,6 +1442,27 @@ static LIVE_CACHE: Mutex<LiveCache> = Mutex::new(Vec::new());
 
 pub fn live_key(patches: &[Value], space: &LiveSpace) -> u64 {
     LiveRetouch::key_of(patches, space)
+}
+
+pub fn following_image(
+    adjustments: &Value,
+    path: &str,
+    dims: (u32, u32),
+    fit: (u32, u32),
+) -> Option<Arc<LiveRetouch>> {
+    let patches = patches_of(adjustments);
+    if crate::decode::formats::is_video_file(path) || !patches.iter().any(renders) {
+        return None;
+    }
+    let mut transform = SourceTransform::from_adjustments(path, adjustments);
+    transform.frame.crop = None;
+    transform.working_fit = Some(fit);
+    let working = transform.working_size(dims);
+    let scale = working.0 as f32 / dims.0.max(1) as f32;
+    live_retouch(
+        patches,
+        &LiveSpace::new(&transform, dims, scale, (0.0, 0.0), false).following(),
+    )
 }
 
 pub fn live_retouch(patches: &[Value], space: &LiveSpace) -> Option<Arc<LiveRetouch>> {

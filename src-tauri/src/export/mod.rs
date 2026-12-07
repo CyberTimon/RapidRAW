@@ -135,8 +135,7 @@ fn process_image_for_export_pipeline(
                     roi: None,
                     hsl_probe: false,
                     motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                        path,
-                        js_adjustments,
+                        &source,
                         (img_w, img_h),
                         crop_offset,
                         base_image.width().max(base_image.height()) as f32 * fit_scale,

@@ -200,6 +200,7 @@ export interface RelightLight {
   temperature: number;
   tint: number;
   color: string;
+  anchor?: Record<string, unknown>;
 }
 
 export const createRelightLight = (x: number, y: number): RelightLight => ({

@@ -417,6 +417,51 @@ impl<'a> Resolver<'a> {
         geometry
     }
 
+    fn light_authoring(&self, light: &Map<String, Value>) -> Value {
+        light
+            .get(ANCHOR)
+            .filter(|anchor| anchor.is_object())
+            .map_or_else(|| self.own.clone(), snapshot)
+    }
+
+    fn light_stale(&self, light: &Value) -> bool {
+        light
+            .as_object()
+            .is_some_and(|light| warp_part(&self.light_authoring(light)) != warp_part(&self.target))
+    }
+
+    fn resolve_light(&mut self, light: &mut Value) -> bool {
+        if self.dims.0 == 0 || self.dims.1 == 0 || !self.light_stale(light) {
+            return false;
+        }
+        let Some(light) = light.as_object_mut() else {
+            return false;
+        };
+        let (Some(x), Some(y)) = (number(light, "x"), number(light, "y")) else {
+            return false;
+        };
+        let from = self.geometry(&self.light_authoring(light));
+        let target = self.target.clone();
+        let to = self.geometry(&target);
+        let size = (self.dims.0 as f64, self.dims.1 as f64);
+        let (wx, wy) = Reanchor {
+            from: &from,
+            to: &to,
+        }
+        .warped((x * size.0, y * size.1));
+        light.insert("x".into(), json!(wx / size.0));
+        light.insert("y".into(), json!(wy / size.1));
+        light.insert(ANCHOR.into(), target);
+        true
+    }
+
+    fn any_stale(&self, adjustments: &Value) -> bool {
+        sub_masks(adjustments).any(|sub_mask| self.stale(sub_mask))
+            || adjustments["relightLights"]
+                .as_array()
+                .is_some_and(|lights| lights.iter().any(|light| self.light_stale(light)))
+    }
+
     fn stale(&self, sub_mask: &Value) -> bool {
         let kind = sub_mask["type"].as_str().unwrap_or_default();
         sub_mask["parameters"]
@@ -496,11 +541,19 @@ pub fn resolve_anchors(
         return;
     }
     let mut resolver = Resolver::new(adjustments, target, path, dims);
-    if !sub_masks(adjustments).any(|sub_mask| resolver.stale(sub_mask)) {
+    if !resolver.any_stale(adjustments) {
         return;
     }
     for sub_mask in sub_masks_mut(adjustments) {
         resolver.resolve(sub_mask);
+    }
+    if let Some(lights) = adjustments
+        .get_mut("relightLights")
+        .and_then(Value::as_array_mut)
+    {
+        for light in lights {
+            resolver.resolve_light(light);
+        }
     }
 }
 
@@ -548,8 +601,7 @@ pub fn resolve_loaded_container(
 
 pub fn anchored<'a>(adjustments: &'a Value, path: &str, dims: (u32, u32)) -> Cow<'a, Value> {
     let resolver = Resolver::new(adjustments, None, path, dims);
-    let stale = !crate::decode::formats::is_video_file(path)
-        && sub_masks(adjustments).any(|sub_mask| resolver.stale(sub_mask));
+    let stale = !crate::decode::formats::is_video_file(path) && resolver.any_stale(adjustments);
     match stale {
         true => {
             let mut owned = adjustments.clone();
@@ -585,4 +637,28 @@ pub fn reanchor_sub_masks(
         changed |= resolver.resolve(sub_mask);
     }
     Ok(changed.then_some(sub_masks))
+}
+
+#[tauri::command]
+pub fn reanchor_relight_lights(
+    lights: Vec<Value>,
+    js_adjustments: Value,
+    state: tauri::State<'_, AppState>,
+) -> Result<Option<Vec<Value>>, String> {
+    let loaded_image = state
+        .original_image
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .ok_or("No original image loaded")?;
+    let Some((path, dims)) = still(&loaded_image) else {
+        return Ok(None);
+    };
+    let mut resolver = Resolver::new(&js_adjustments, None, path, dims);
+    let mut lights = lights;
+    let mut changed = false;
+    for light in &mut lights {
+        changed |= resolver.resolve_light(light);
+    }
+    Ok(changed.then_some(lights))
 }

@@ -6,4 +6,5 @@ pub mod match_brush;
 pub mod morphology;
 pub mod parametric;
 pub mod shapes;
+pub mod source;
 pub mod transform;

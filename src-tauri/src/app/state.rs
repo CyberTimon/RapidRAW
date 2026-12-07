@@ -374,6 +374,8 @@ pub struct AppState {
     pub wgpu_presented_generation: AtomicUsize,
     pub full_warped_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
     pub full_warped_build_lock: Mutex<()>,
+    pub lazy_mask_source_cache: Mutex<Option<(u64, Arc<crate::masks::source::LazyMaskSource>)>>,
+    pub lazy_mask_source_lock: Mutex<()>,
     pub base_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
     pub base_build_lock: Mutex<()>,
     pub working_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,

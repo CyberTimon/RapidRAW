@@ -40,6 +40,8 @@ export enum Invokes {
   GeneratePreviewForPath = 'generate_preview_for_path',
   GenerateMaskOverlay = 'generate_mask_overlay',
   ReanchorSubMasks = 'reanchor_sub_masks',
+  ReanchorRelightLights = 'reanchor_relight_lights',
+  WarpGrid = 'warp_grid',
   GeneratePresetPreview = 'generate_preset_preview',
   GenerateUncroppedPreview = 'generate_uncropped_preview',
   GetStorageUsage = 'get_storage_usage',

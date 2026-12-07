@@ -7,6 +7,7 @@ use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::{
     MaskContent, MaskDefinition, generate_mask_bitmap, get_cached_or_generate_masks,
 };
+use crate::masks::source::MaskBase;
 #[cfg(target_os = "android")]
 use crate::platform::android::{
     is_android_content_uri, read_android_content_uri, resolve_android_content_uri_name,
@@ -120,6 +121,7 @@ pub async fn generate_preset_preview(
             scale_for_gpu,
             scaled_crop_offset,
             &js_adjustments,
+            None,
         )
         .bitmaps;
 
@@ -143,8 +145,7 @@ pub async fn generate_preset_preview(
                 roi: None,
                 hsl_probe: false,
                 motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                    &loaded_image.path,
-                    &js_adjustments,
+                    &source,
                     (img_w, img_h),
                     scaled_crop_offset,
                     loaded_image.image.width().max(loaded_image.image.height()) as f32
@@ -319,6 +320,21 @@ pub async fn generate_all_community_previews(
                 );
                 let source = source.retouched(*base_scale, actual_scaled_crop_offset, *is_raw);
 
+                let mask_source = mask_definitions
+                    .iter()
+                    .any(MaskDefinition::requires_warped_image)
+                    .then(|| {
+                        MaskBase {
+                            image: &converted,
+                            units: *base_scale,
+                            is_raw: *is_raw,
+                        }
+                        .source(
+                            image_path,
+                            &scaled_adjustments,
+                            *base_scale,
+                        )
+                    });
                 let mask_bitmaps: Vec<ImageBuffer<Luma<u8>, Vec<u8>>> = mask_definitions
                     .iter()
                     .filter_map(|def| {
@@ -328,7 +344,7 @@ pub async fn generate_all_community_previews(
                             img_h,
                             *base_scale,
                             actual_scaled_crop_offset,
-                            MaskContent::of(&scaled_adjustments, None),
+                            MaskContent::of(&scaled_adjustments, mask_source.as_ref()),
                         )
                     })
                     .collect();
@@ -354,8 +370,7 @@ pub async fn generate_all_community_previews(
                             roi: None,
                             hsl_probe: false,
                             motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                                image_path,
-                                &scaled_adjustments,
+                                &source,
                                 (img_w, img_h),
                                 actual_scaled_crop_offset,
                                 base_image.width().max(base_image.height()) as f32,

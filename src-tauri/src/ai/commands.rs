@@ -1028,6 +1028,9 @@ pub async fn get_depth_preview(
     state: tauri::State<'_, AppState>,
 ) -> Result<tauri::ipc::Response, String> {
     let loaded_image = get_loaded_image(&state)?;
+    let mut js_adjustments = js_adjustments;
+    crate::render::adjustment_utils::hydrate_adjustments(&state, &mut js_adjustments);
+    crate::masks::anchor::resolve_loaded(&mut js_adjustments, &loaded_image, None);
     tauri::async_runtime::spawn_blocking(move || {
         crate::effects::maps::build_depth_preview(
             &loaded_image.image,

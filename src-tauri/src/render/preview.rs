@@ -2,13 +2,14 @@ use crate::app::state::{AppState, LoadedImage, PreviewSource};
 use crate::decode::image_loader::{GainLayer, prepare_base_image};
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::{MaskDefinition, build_mask_source, get_cached_or_generate_masks};
+use crate::masks::source::{LazyMaskSource, MaskSource};
 use crate::render::cache_utils::calculate_geometry_hash;
 use crate::render::geometry::{Crop, get_geometry_params_from_json, is_geometry_identity};
 use crate::render::gpu::context::GpuContext;
 use crate::render::gpu::processor::RenderRequest;
 use crate::render::image_processing::downscale_f32_image;
 use crate::render::options::RenderOptions;
-use crate::render::source::{Frame, SourceTransform};
+use crate::render::source::{Frame, RenderSource, SourceTransform};
 use crate::render::uniforms::{AllAdjustments, get_all_adjustments_from_json};
 use crate::video::engine::look::{Cutout, cutout_of};
 use image::{DynamicImage, GenericImageView};
@@ -268,28 +269,62 @@ pub fn get_cached_full_warped_image(
     get_cached_full_warped_image_for_path(state, None, js_adjustments)
 }
 
-pub fn get_cached_full_warped_image_for_path(
-    state: &tauri::State<AppState>,
-    path: Option<&str>,
-    js_adjustments: &serde_json::Value,
-) -> Result<Arc<DynamicImage>, String> {
+fn warped_cache_key(loaded_image: &LoadedImage, adjustments: &serde_json::Value) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    loaded_image.path.hash(&mut hasher);
+    calculate_geometry_hash(adjustments).hash(&mut hasher);
+    hasher.finish()
+}
+
+fn loaded_for(state: &AppState, path: Option<&str>) -> Result<LoadedImage, String> {
     let loaded_image = state
         .original_image
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone()
         .ok_or("No original image loaded")?;
-
     if let Some(path) = path
         && parse_virtual_path(path).0 != parse_virtual_path(&loaded_image.path).0
     {
         return Err(format!("'{}' is not the loaded image", path));
     }
+    Ok(loaded_image)
+}
 
-    let mut hasher = DefaultHasher::new();
-    loaded_image.path.hash(&mut hasher);
-    calculate_geometry_hash(js_adjustments).hash(&mut hasher);
-    let cache_key = hasher.finish();
+pub fn mask_source(
+    state: &tauri::State<AppState>,
+    path: Option<&str>,
+    js_adjustments: &serde_json::Value,
+    analysis: bool,
+) -> Result<MaskSource, String> {
+    if analysis || crate::ai::upscale::is_enabled(js_adjustments) {
+        return get_cached_full_warped_image_for_path(state, path, js_adjustments)
+            .map(MaskSource::full);
+    }
+    let loaded_image = loaded_for(state, path)?;
+    let lazy = build_once(
+        &state.lazy_mask_source_cache,
+        &state.lazy_mask_source_lock,
+        warped_cache_key(&loaded_image, js_adjustments),
+        || {
+            Arc::new(LazyMaskSource::new(
+                base_image(state, &loaded_image, js_adjustments),
+                loaded_image.is_raw,
+                loaded_image.lens_path(),
+                js_adjustments,
+            ))
+        },
+    );
+    Ok(MaskSource::Lazy(lazy))
+}
+
+pub fn get_cached_full_warped_image_for_path(
+    state: &tauri::State<AppState>,
+    path: Option<&str>,
+    js_adjustments: &serde_json::Value,
+) -> Result<Arc<DynamicImage>, String> {
+    let loaded_image = loaded_for(state, path)?;
+    let cache_key = warped_cache_key(&loaded_image, js_adjustments);
 
     Ok(build_once(
         &state.full_warped_cache,
@@ -323,6 +358,7 @@ impl EditorRender {
     pub fn prepare(
         state: &tauri::State<AppState>,
         loaded_image: &LoadedImage,
+        source: &RenderSource,
         adjustments: &serde_json::Value,
         (width, height): (u32, u32),
         scale: f32,
@@ -347,6 +383,7 @@ impl EditorRender {
             scale,
             crop_offset,
             adjustments,
+            None,
         );
         let (full_w, full_h) = loaded_image.image.dimensions();
         Self {
@@ -364,8 +401,7 @@ impl EditorRender {
                 .as_str()
                 .and_then(|p| crate::adjustments::lut_processing::get_or_load_lut(state, p).ok()),
             motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                loaded_image.lens_path(),
-                adjustments,
+                source,
                 (width, height),
                 crop_offset,
                 full_w.max(full_h) as f32 * scale,
