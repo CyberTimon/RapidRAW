@@ -489,6 +489,9 @@ pub async fn move_files(
         crate::integrations::immich::ensure_local(&app_handle, source_image_path).await?;
     }
 
+    static MOVES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _move_guard = MOVES.lock().await;
+
     let mut operations_to_perform = Vec::new();
     let mut renames = HashMap::new();
 
