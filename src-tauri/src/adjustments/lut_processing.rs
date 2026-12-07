@@ -553,6 +553,7 @@ fn parse_3dl(reader: impl BufRead) -> anyhow::Result<Lut> {
         }
         let peak = data.iter().copied().fold(0.0_f32, f32::max);
         match peak {
+            p if p <= 1.0 => 1.0,
             p if p <= 511.0 => 255.0,
             p if p <= 2047.0 => 1023.0,
             p if p <= 8191.0 => 4095.0,
