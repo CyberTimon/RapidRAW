@@ -21,10 +21,9 @@ import {
   MaskContainer,
   INITIAL_ADJUSTMENTS,
   isSameCropGeometry,
-  omitTonalAdjustments,
+  createEditorAdjustmentsSelector,
   pickCropGeometry,
 } from '../../utils/adjustments';
-import { useShallow } from 'zustand/react/shallow';
 import { prepareAdjustmentsPayload } from '../../utils/backendPayload';
 import {
   calculateCenteredCrop,
@@ -219,7 +218,8 @@ export default function Editor({
   const isInstantTransition = useUIStore((s) => s.isInstantTransition);
   const isLoading = useLibraryStore((s) => s.isViewLoading);
   const selectedImage = useEditorStore((s) => s.selectedImage);
-  const adjustments = useEditorStore(useShallow((s) => omitTonalAdjustments(s.adjustments)));
+  const selectCanvasAdjustments = useMemo(() => createEditorAdjustmentsSelector(), []);
+  const adjustments = useEditorStore((s) => selectCanvasAdjustments(s.adjustments));
   const finalPreviewUrl = useEditorStore((s) => s.finalPreviewUrl);
   const uncroppedAdjustedPreviewUrl = useEditorStore((s) => s.uncroppedAdjustedPreviewUrl);
   const showOriginal = useEditorStore((s) => s.showOriginal);
@@ -264,6 +264,7 @@ export default function Editor({
   const [isMaskTouchInteracting, setIsMaskTouchInteracting] = useState(false);
   const [isLoaderVisible, setIsLoaderVisible] = useState(false);
   const [showExifDateView, setShowExifDateView] = useState(false);
+  const handleToggleDateView = useCallback(() => setShowExifDateView((prev) => !prev), []);
   const [maskOverlay, setMaskOverlay] = useState<MaskOverlayImage | null>(null);
   const [transformScale, setTransformScale] = useState(1);
 
@@ -2788,7 +2789,7 @@ export default function Editor({
           isComparing={showOriginal || compareView !== 'off'}
           compareMode={appSettings?.compareMode ?? 'toggle'}
           showDateView={showExifDateView}
-          onToggleDateView={() => setShowExifDateView((prev) => !prev)}
+          onToggleDateView={handleToggleDateView}
           onZoomChange={handleZoomChange}
         />
       </div>
