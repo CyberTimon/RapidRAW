@@ -1055,7 +1055,8 @@
     "viewer": {
       "openFailed": "Could not open the second window: {{error}}",
       "windowTitle": "RapidRAW Viewer"
-    }
+    },
+    "pasteSkippedLoading": "The photo that is still opening was not pasted to. Paste again once it has loaded."
   },
   "export": {
     "advanced": {
