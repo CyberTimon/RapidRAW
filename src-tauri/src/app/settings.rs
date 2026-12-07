@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
 use serde::{Deserialize, Serialize};
@@ -1192,10 +1192,7 @@ fn settings_to_disk_json(settings: &AppSettings) -> Result<String, String> {
     serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
 }
 
-fn settings_from_disk_json(content: &str) -> AppSettings {
-    let Ok(mut value) = serde_json::from_str::<Value>(content) else {
-        return AppSettings::default();
-    };
+fn settings_from_disk_json(mut value: Value) -> AppSettings {
     for preset in export_preset_objects(&mut value) {
         for field in WATERMARK_INTEGER_FIELDS {
             if let Some(exact) = preset.remove(&format!("{field}Exact")) {
@@ -1225,15 +1222,36 @@ fn settings_from_disk_json(content: &str) -> AppSettings {
     AppSettings::deserialize(&Value::Object(merged)).unwrap_or_default()
 }
 
+fn read_settings_object(path: &Path) -> Result<Option<Value>, String> {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.to_string()),
+    };
+    if let Ok(value @ Value::Object(_)) = serde_json::from_slice(&bytes) {
+        return Ok(Some(value));
+    }
+    let backup = path.with_extension(format!("json.corrupt-{}", blake3::hash(&bytes).to_hex()));
+    if !fs::read(&backup).is_ok_and(|existing| existing == bytes) {
+        crate::library::file_ops::write_file_atomic(&backup, &bytes).map_err(|error| {
+            format!(
+                "Settings file {} is invalid and its backup failed: {error}",
+                path.display()
+            )
+        })?;
+    }
+    Err(format!(
+        "Settings file {} is not a valid JSON object. A copy was saved to {}.",
+        path.display(),
+        backup.display()
+    ))
+}
+
 fn read_settings_from_disk(app_handle: &AppHandle) -> Result<AppSettings, String> {
     let path = get_settings_path(app_handle)?;
-
-    let mut settings: AppSettings = if path.exists() {
-        let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-        settings_from_disk_json(&content)
-    } else {
-        AppSettings::default()
-    };
+    let mut settings = read_settings_object(&path)?
+        .map(settings_from_disk_json)
+        .unwrap_or_default();
 
     let all_current_keys = all_available_adjustments();
     let default_included = default_included_adjustments();
@@ -1332,6 +1350,7 @@ pub fn save_settings(mut settings: AppSettings, app_handle: AppHandle) -> Result
         settings.use_wgpu_renderer = stored.use_wgpu_renderer;
     }
     let path = get_settings_path(&app_handle)?;
+    read_settings_object(&path)?;
     let json_string = settings_to_disk_json(&settings)?;
     crate::library::file_ops::write_file_atomic(&path, json_string.as_bytes())
         .map_err(|e| e.to_string())?;
