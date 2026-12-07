@@ -177,6 +177,8 @@ interface MaskOverlayProps {
 const IDENTITY_3X3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
 const WB_DRAG_THRESHOLD = 4;
+// Fraction of the image a relight light may be dragged past its edges.
+const RELIGHT_OFF_IMAGE_MARGIN = 0.5;
 const WB_SWATCH_OFFSET = 18;
 
 interface WbSample {
@@ -2268,12 +2270,13 @@ const ImageCanvas = memo(
       setStyles(contentLayerRef.current, { transform: `translate(${positionX}px, ${positionY}px) scale(${scale})` });
 
       if (imageRenderSize.width > 0 && imageRenderSize.height > 0) {
+        const pad = isRelightPickerActive && isRelightToolOpen ? RELIGHT_OFF_IMAGE_MARGIN + 0.5 : 0.5;
         const maskStageRect = toScreenRect(
           {
-            left: imageRenderSize.offsetX - imageRenderSize.width * 0.5,
-            top: imageRenderSize.offsetY - imageRenderSize.height * 0.5,
-            width: imageRenderSize.width * 2,
-            height: imageRenderSize.height * 2,
+            left: imageRenderSize.offsetX - imageRenderSize.width * pad,
+            top: imageRenderSize.offsetY - imageRenderSize.height * pad,
+            width: imageRenderSize.width * (1 + 2 * pad),
+            height: imageRenderSize.height * (1 + 2 * pad),
           },
           view,
         );
@@ -2289,7 +2292,7 @@ const ImageCanvas = memo(
           'clip-path': getClipPath(screenCropRect, viewportWidth, viewportHeight),
         });
       }
-    }, [imageRenderSize, cropRect, viewportWidth, viewportHeight]);
+    }, [imageRenderSize, cropRect, viewportWidth, viewportHeight, isRelightPickerActive, isRelightToolOpen]);
 
     applyViewTransformRef.current = applyViewTransform;
 
@@ -2408,7 +2411,7 @@ const ImageCanvas = memo(
     );
 
     const mapScreenToUv = useCallback(
-      (stageX: number, stageY: number, isWarped = false): Coord => {
+      (stageX: number, stageY: number, isWarped = false, margin = 0): Coord => {
         if (!uncroppedImageRenderSize?.width || !uncroppedImageRenderSize?.height) return { x: 0, y: 0 };
         const Ow = selectedImage?.width || 1920;
         const Oh = selectedImage?.height || 1080;
@@ -2443,8 +2446,8 @@ const ImageCanvas = memo(
         const orig = isWarped ? unoriented : project3x3(invH, unoriented.x, unoriented.y);
 
         return {
-          x: Math.max(0, Math.min(1, orig.x / Ow)),
-          y: Math.max(0, Math.min(1, orig.y / Oh)),
+          x: Math.max(-margin, Math.min(1 + margin, orig.x / Ow)),
+          y: Math.max(-margin, Math.min(1 + margin, orig.y / Oh)),
         };
       },
       [invH, uncroppedImageRenderSize, selectedImage, adjustments, liveRotation],
@@ -2458,8 +2461,20 @@ const ImageCanvas = memo(
       [imageRenderSize.width, imageRenderSize.height],
     );
 
+    const isInsideRelightArea = useCallback(
+      (pos: Coord | null | undefined): pos is Coord => {
+        if (!pos) return false;
+        const mx = imageRenderSize.width * RELIGHT_OFF_IMAGE_MARGIN;
+        const my = imageRenderSize.height * RELIGHT_OFF_IMAGE_MARGIN;
+        return (
+          pos.x >= -mx && pos.y >= -my && pos.x <= imageRenderSize.width + mx && pos.y <= imageRenderSize.height + my
+        );
+      },
+      [imageRenderSize.width, imageRenderSize.height],
+    );
+
     const mapCanvasPointToUv = useCallback(
-      (p: Coord, isWarped = false): Coord => {
+      (p: Coord, isWarped = false, margin = 0): Coord => {
         if (
           !uncroppedImageRenderSize?.width ||
           !uncroppedImageRenderSize?.height ||
@@ -2471,7 +2486,7 @@ const ImageCanvas = memo(
         const scale = imageRenderSize.scale || 1;
         const stageX = ((p.x / scale + cropX) / effectiveImageDimensions.width) * uncroppedImageRenderSize.width;
         const stageY = ((p.y / scale + cropY) / effectiveImageDimensions.height) * uncroppedImageRenderSize.height;
-        return mapScreenToUv(stageX, stageY, isWarped);
+        return mapScreenToUv(stageX, stageY, isWarped, margin);
       },
       [uncroppedImageRenderSize, effectiveImageDimensions, imageRenderSize.scale, cropX, cropY, mapScreenToUv],
     );
@@ -2498,7 +2513,7 @@ const ImageCanvas = memo(
 
     const addRelightLight = useCallback(
       (pos: Coord) => {
-        const uv = mapCanvasPointToUv(pos, true);
+        const uv = mapCanvasPointToUv(pos, true, RELIGHT_OFF_IMAGE_MARGIN);
         const light = createRelightLight(uv.x, uv.y);
         setAdjustments((prev: Adjustments) => ({ ...prev, relightLights: [...(prev.relightLights || []), light] }));
         setEditor({ activeRelightLightId: light.id });
@@ -2508,7 +2523,7 @@ const ImageCanvas = memo(
 
     const moveRelightLight = useCallback(
       (id: string, pos: Coord) => {
-        const uv = mapCanvasPointToUv(pos, true);
+        const uv = mapCanvasPointToUv(pos, true, RELIGHT_OFF_IMAGE_MARGIN);
         setAdjustments((prev: Adjustments) => ({
           ...prev,
           relightLights: (prev.relightLights || []).map((l: RelightLight) =>
@@ -2772,7 +2787,7 @@ const ImageCanvas = memo(
         if (isRelightPickerActive) {
           if (e.target !== e.target.getStage()) return;
           const pos = getCanvasPointer(e.target.getStage());
-          if (!isInsideImage(pos)) return;
+          if (!isInsideRelightArea(pos)) return;
           const activeLight = adjustments.relightLights?.find((l) => l.id === activeRelightLightId);
           if (activeLight) {
             if (activeLight.type !== 'directional') {
