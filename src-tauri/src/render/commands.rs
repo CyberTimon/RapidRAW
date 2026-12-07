@@ -485,7 +485,7 @@ pub async fn generate_preview_for_path(
         let is_raw = is_raw_file(&source_path_str);
         let settings = load_settings(app_handle.clone()).unwrap_or_default();
 
-        let (pristine, _exif) = crate::decode::image_loader::get_or_decode_pristine(
+        let (pristine, _exif) = crate::decode::image_loader::get_or_decode_pristine_reusing(
             &state,
             &source_path,
             &settings,
