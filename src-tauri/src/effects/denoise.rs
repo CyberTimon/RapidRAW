@@ -12,6 +12,8 @@ const LEVELS: usize = 5;
 const HIST: usize = 1024;
 const HIST_ZERO: f64 = 768.0;
 const HIST_STEPS: f64 = 16.0;
+const EXACT_ZERO: usize = 64;
+const MIN_POWER: f32 = 1e-12;
 const FLOOR_BINS: usize = 20;
 const FLOOR_SUBS: usize = 32;
 const FLOOR_MIN_BLOCKS: u64 = 40;
@@ -74,7 +76,7 @@ impl NoiseProfile {
             .map(|k| self.tables[base + k / 4][k % 4])
             .sum::<f32>()
             / 63.0;
-        GUIDE_EPS * GUIDE_EPS * power
+        GUIDE_EPS * GUIDE_EPS * power.max(MIN_POWER)
     }
 }
 
@@ -175,13 +177,14 @@ fn mid_rms(s: &[f32; 64]) -> f32 {
 }
 
 fn sigmas(hist: &[u32]) -> [f32; 64] {
-    let n = total(&hist[..HIST]);
     let mut s = [0.0f32; 64];
-    if n == 0 {
-        return s;
-    }
     for (k, value) in s.iter_mut().enumerate() {
-        *value = quantile(&hist[k * HIST..(k + 1) * HIST], (n - 1) / 2) as f32 * MAD_SCALE;
+        let coef = &hist[k * HIST..(k + 1) * HIST];
+        let zeros = total(&coef[..EXACT_ZERO]);
+        let n = total(coef) - zeros;
+        if n > 0 {
+            *value = quantile(coef, zeros + (n - 1) / 2) as f32 * MAD_SCALE;
+        }
     }
     let cap = LF_CLIP * s[18].max(s[3]).max(s[24]);
     for k in [1, 8, 9, 2, 16] {

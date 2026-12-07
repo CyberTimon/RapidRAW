@@ -1041,7 +1041,7 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
     let spread = q.b.x * k2;
     let dm = ym - gm;
     let vm = DA_MEAN * dpsd[0] * spread / (wsum * wsum);
-    pl -= select(0.0, dm * vm / (dm * dm + vm), wsum >= DA_SMALL);
+    pl -= select(0.0, dm * vm / max(dm * dm + vm, 1e-30), wsum >= DA_SMALL);
     let zr = k * y + (1.0 - k) * ym;
     let zi = k * g + (1.0 - k) * gm;
     da_store4(line * DA_ROW + n, 8u, dft4(vec2<f32>(zr.x, zi.x), vec2<f32>(zr.y, zi.y), vec2<f32>(zr.z, zi.z), vec2<f32>(zr.w, zi.w)), w);
