@@ -544,6 +544,19 @@ pub fn patches_at(json: &Value, time: f64, size: (u32, u32)) -> Option<Value> {
     Some(Value::Array(patches))
 }
 
+// Hand-edited or imported sidecars can carry `parameters` that is not an object;
+// indexing such a value for writing would panic, so leave that sub-mask alone.
+fn set_mask_data(sub_mask: &mut Value, data: String, scale: Option<f64>) {
+    let parameters = &mut sub_mask["parameters"];
+    if !parameters.is_object() && !parameters.is_null() {
+        return;
+    }
+    parameters["maskDataBase64"] = Value::String(data);
+    if let Some(scale) = scale {
+        parameters["maskScale"] = scale.into();
+    }
+}
+
 fn masks_following(
     app: &AppHandle,
     path: &str,
@@ -586,14 +599,13 @@ fn masks_following(
                 .as_str()
                 .and_then(|id| crate::video::ai_masks::mask_at(app, id, time));
             if let Some(data) = sequenced {
-                sub_mask["parameters"]["maskDataBase64"] = Value::String(data);
+                set_mask_data(sub_mask, data, None);
             }
             if let Some((data, scale)) = depth
                 .as_ref()
                 .filter(|_| sub_mask["type"] == crate::video::ai_maps::DEPTH_MASK)
             {
-                sub_mask["parameters"]["maskDataBase64"] = Value::String(data.clone());
-                sub_mask["parameters"]["maskScale"] = (*scale).into();
+                set_mask_data(sub_mask, data.clone(), Some(*scale));
             }
         }
     }
