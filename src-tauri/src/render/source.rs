@@ -230,6 +230,13 @@ impl SourceTransform {
     pub fn output_size(&self, source: (u32, u32)) -> (u32, u32) {
         fit(self.frame.size(self.working_size(source)), self.output_fit)
     }
+
+    pub fn texel_scale(&self, source: (u32, u32)) -> f32 {
+        let long = |size: (u32, u32)| size.0.max(size.1).max(1) as f32;
+        let working = self.working_size(source);
+        let frame = self.frame.size(working);
+        long(source) / long(working) * long(frame) / long(fit(frame, self.output_fit))
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -368,6 +375,10 @@ impl<'a> RenderSource<'a> {
 
     pub fn size(&self) -> (u32, u32) {
         self.transform.output_size(self.pixels.dimensions())
+    }
+
+    pub fn texel_scale(&self) -> f32 {
+        self.transform.texel_scale(self.pixels.dimensions())
     }
 
     pub fn identity(&self) -> u64 {

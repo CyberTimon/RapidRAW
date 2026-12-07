@@ -37,8 +37,7 @@ const LANES: u32 = 16;
 const SMALL_TILE: (u32, u32) = (16, 8);
 const GUIDE_LEVELS: std::ops::Range<usize> = 0..5;
 const GUIDE_EPS: f32 = 1.0;
-const FLAT_LEVEL: usize = 3;
-const FLAT_GATE: f32 = 8.0;
+const FLAT_LEVEL: f32 = 3.0;
 const SRGB: u32 = 1;
 const MASKED: u32 = 2;
 const RESID: u32 = 4;
@@ -668,11 +667,13 @@ impl Denoise {
         hasher.finish()
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn encode(
         &self,
         enc: &mut ComputeEncoder,
         source: &wgpu::TextureView,
         size: (u32, u32),
+        scale: f32,
         is_raw: bool,
         masks: &wgpu::TextureView,
         profile: &NoiseProfile,
@@ -684,6 +685,7 @@ impl Denoise {
             .iter()
             .fold(0u32, |bits, channel| bits | 1 << channel);
         let sizes = level_sizes(size, profile.levels);
+        let shift = scale.max(1.0).log2();
         let masked = self.masked();
         let flags = (if is_raw { 0 } else { SRGB }) | (if masked { MASKED } else { 0 });
         let mut packed = [[0.0f32; 4]; MAX_MASKS / 2];
@@ -786,17 +788,13 @@ impl Denoise {
             if GUIDE_LEVELS.contains(&level) && channels.contains(&1) {
                 let guide = row[0].as_ref().map_or(z, |t| &t.view);
                 let plane = |channel: usize| row[channel].as_ref().map_or(z, |t| &t.view);
+                let gate = (level as f32 + shift - FLAT_LEVEL + 1.0).clamp(0.0, 1.0);
                 let params = Params {
                     grid: Grid {
                         flags: flags | if level == 0 { PLANE } else { 0 },
                         ..Grid::new(level_size)
                     },
-                    tune: [
-                        profile.floor,
-                        level as f32,
-                        profile.guide(level),
-                        if level >= FLAT_LEVEL { FLAT_GATE } else { 0.0 },
-                    ],
+                    tune: [profile.floor, level as f32, profile.guide(level), gate],
                     ..base
                 };
                 let [cb, cr] = [1, 2].map(|channel| {
