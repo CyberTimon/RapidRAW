@@ -105,6 +105,7 @@ import { useUserActivity } from './hooks/useUserActivity';
 import { useAndroidBackHandler } from './hooks/useAndroidBackHandler';
 import { useResolvedTheme } from './hooks/useResolvedTheme';
 import './i18n';
+import AppErrorBoundary from './components/ui/AppErrorBoundary';
 
 import { Invokes } from './types/invokes';
 import { ImageFile } from './types/library';
@@ -1182,37 +1183,39 @@ function App() {
                   )}
                 >
                   {selectedImage && (
-                    <EditorView
-                      transformWrapperRef={transformWrapperRef}
-                      wgpuBackgroundRef={wgpuBackgroundRef}
-                      isResizing={isResizing}
-                      layoutMode={layoutMode}
-                      isAndroid={isAndroid}
-                      compactEditorPanelHeight={compactEditorPanelHeight}
-                      compactEditorPanelCollapsedHeight={compactEditorPanelCollapsedHeight}
-                      timelineMaxHeight={timelineMaxHeight}
-                      thumbnailAspectRatio={thumbnailAspectRatio}
-                      sortedImageList={sortedImageList}
-                      createResizeHandler={createResizeHandler}
-                      createResizeResetHandler={createResizeResetHandler}
-                      handleBackToLibrary={handleBackToLibrary}
-                      handleEditorContextMenu={handleEditorContextMenu}
-                      handleThumbnailContextMenu={handleThumbnailContextMenu}
-                      handleMainLibraryContextMenu={handleMainLibraryContextMenu}
-                      handleImageClick={handleImageClick}
-                      handleClearSelection={handleClearSelection}
-                      handleCopyAdjustments={handleCopyAdjustments}
-                      handlePasteAdjustments={handlePasteAdjustments}
-                      handleRate={handleRate}
-                      handleZoomChange={handleZoomChange}
-                      handlePanelSelect={handlePanelSelect}
-                      requestThumbnails={requestThumbnails}
-                      renderAppPanel={renderAppPanel}
-                      sidePanels={panelsBesideViewer ? rightPanels(uiVisibility.rightPanel) : null}
-                      rightPanelOpen={uiVisibility.rightPanel}
-                      leftPanels={leftBesideViewer ? leftPanels(uiVisibility.leftPanel) : null}
-                      leftPanelOpen={uiVisibility.leftPanel}
-                    />
+                    <AppErrorBoundary scope="editor" resetKey={selectedImage.path}>
+                      <EditorView
+                        transformWrapperRef={transformWrapperRef}
+                        wgpuBackgroundRef={wgpuBackgroundRef}
+                        isResizing={isResizing}
+                        layoutMode={layoutMode}
+                        isAndroid={isAndroid}
+                        compactEditorPanelHeight={compactEditorPanelHeight}
+                        compactEditorPanelCollapsedHeight={compactEditorPanelCollapsedHeight}
+                        timelineMaxHeight={timelineMaxHeight}
+                        thumbnailAspectRatio={thumbnailAspectRatio}
+                        sortedImageList={sortedImageList}
+                        createResizeHandler={createResizeHandler}
+                        createResizeResetHandler={createResizeResetHandler}
+                        handleBackToLibrary={handleBackToLibrary}
+                        handleEditorContextMenu={handleEditorContextMenu}
+                        handleThumbnailContextMenu={handleThumbnailContextMenu}
+                        handleMainLibraryContextMenu={handleMainLibraryContextMenu}
+                        handleImageClick={handleImageClick}
+                        handleClearSelection={handleClearSelection}
+                        handleCopyAdjustments={handleCopyAdjustments}
+                        handlePasteAdjustments={handlePasteAdjustments}
+                        handleRate={handleRate}
+                        handleZoomChange={handleZoomChange}
+                        handlePanelSelect={handlePanelSelect}
+                        requestThumbnails={requestThumbnails}
+                        renderAppPanel={renderAppPanel}
+                        sidePanels={panelsBesideViewer ? rightPanels(uiVisibility.rightPanel) : null}
+                        rightPanelOpen={uiVisibility.rightPanel}
+                        leftPanels={leftBesideViewer ? leftPanels(uiVisibility.leftPanel) : null}
+                        leftPanelOpen={uiVisibility.leftPanel}
+                      />
+                    </AppErrorBoundary>
                   )}
                 </div>
                 <div
@@ -1221,41 +1224,43 @@ function App() {
                     activeView === 'editor' && selectedImage ? 'hidden' : 'flex',
                   )}
                 >
-                  <LibraryView
-                    sortedImageList={sortedImageList}
-                    unfilteredCount={unfilteredCount}
-                    groupBadgeInfo={groupBadgeInfo}
-                    thumbnailSize={thumbnailSize}
-                    thumbnailAspectRatio={thumbnailAspectRatio}
-                    libraryViewMode={libraryViewMode}
-                    isAndroid={isAndroid}
-                    layoutMode={layoutMode}
-                    isResizing={isResizing}
-                    compactEditorPanelHeight={compactEditorPanelHeight}
-                    compactEditorPanelCollapsedHeight={compactEditorPanelCollapsedHeight}
-                    createResizeHandler={createResizeHandler}
-                    createResizeResetHandler={createResizeResetHandler}
-                    renderAppPanel={renderAppPanel}
-                    setThumbnailSize={setThumbnailSize}
-                    setThumbnailAspectRatio={setThumbnailAspectRatio}
-                    setLibraryViewMode={setLibraryViewMode}
-                    handleClearSelection={handleClearSelection}
-                    handleLibraryImageSingleClick={handleLibraryImageSingleClick}
-                    handleImageSelect={handleImageSelect}
-                    handleRate={handleRate}
-                    handleThumbnailContextMenu={handleThumbnailContextMenu}
-                    handleMainLibraryContextMenu={handleMainLibraryContextMenu}
-                    handleContinueSession={handleContinueSession}
-                    handleGoHome={handleGoHome}
-                    handleOpenFolder={handleOpenFolder}
-                    handleNavigateToFolder={handleNavigateToFolder}
-                    handleImportClick={handleImportClick}
-                    handleLibraryRefresh={handleLibraryRefresh}
-                    handleCopyAdjustments={handleCopyAdjustments}
-                    handlePasteAdjustments={handlePasteAdjustments}
-                    handleResetAdjustments={handleResetAdjustments}
-                    requestThumbnails={requestThumbnails}
-                  />
+                  <AppErrorBoundary scope="library">
+                    <LibraryView
+                      sortedImageList={sortedImageList}
+                      unfilteredCount={unfilteredCount}
+                      groupBadgeInfo={groupBadgeInfo}
+                      thumbnailSize={thumbnailSize}
+                      thumbnailAspectRatio={thumbnailAspectRatio}
+                      libraryViewMode={libraryViewMode}
+                      isAndroid={isAndroid}
+                      layoutMode={layoutMode}
+                      isResizing={isResizing}
+                      compactEditorPanelHeight={compactEditorPanelHeight}
+                      compactEditorPanelCollapsedHeight={compactEditorPanelCollapsedHeight}
+                      createResizeHandler={createResizeHandler}
+                      createResizeResetHandler={createResizeResetHandler}
+                      renderAppPanel={renderAppPanel}
+                      setThumbnailSize={setThumbnailSize}
+                      setThumbnailAspectRatio={setThumbnailAspectRatio}
+                      setLibraryViewMode={setLibraryViewMode}
+                      handleClearSelection={handleClearSelection}
+                      handleLibraryImageSingleClick={handleLibraryImageSingleClick}
+                      handleImageSelect={handleImageSelect}
+                      handleRate={handleRate}
+                      handleThumbnailContextMenu={handleThumbnailContextMenu}
+                      handleMainLibraryContextMenu={handleMainLibraryContextMenu}
+                      handleContinueSession={handleContinueSession}
+                      handleGoHome={handleGoHome}
+                      handleOpenFolder={handleOpenFolder}
+                      handleNavigateToFolder={handleNavigateToFolder}
+                      handleImportClick={handleImportClick}
+                      handleLibraryRefresh={handleLibraryRefresh}
+                      handleCopyAdjustments={handleCopyAdjustments}
+                      handlePasteAdjustments={handlePasteAdjustments}
+                      handleResetAdjustments={handleResetAdjustments}
+                      requestThumbnails={requestThumbnails}
+                    />
+                  </AppErrorBoundary>
                 </div>
                 {isSettingsOpen && appSettings && hasMainContent && (
                   <div className="absolute inset-0 z-50 flex bg-bg-secondary rounded-lg">
