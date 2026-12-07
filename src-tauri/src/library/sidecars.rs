@@ -20,6 +20,7 @@ use crate::render::gpu::context::get_or_init_gpu_context;
 use anyhow::Result;
 use image::DynamicImage;
 use rayon::prelude::*;
+use serde::Serialize;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::{fs, thread};
@@ -179,6 +180,18 @@ pub fn save_metadata_and_update_thumbnail(
     Ok(())
 }
 
+#[derive(Serialize)]
+pub struct BatchSidecarFailure {
+    pub path: String,
+    pub error: String,
+}
+
+#[derive(Serialize)]
+pub struct BatchSidecarResult {
+    pub succeeded: Vec<String>,
+    pub failed: Vec<BatchSidecarFailure>,
+}
+
 #[tauri::command]
 pub async fn apply_adjustments_to_paths(
     paths: Vec<String>,
@@ -186,7 +199,7 @@ pub async fn apply_adjustments_to_paths(
     history_kind: Option<Kind>,
     history_label: Option<String>,
     app_handle: AppHandle,
-) -> Result<(), String> {
+) -> Result<BatchSidecarResult, String> {
     let record = Record {
         kind: history_kind.unwrap_or(Kind::Paste),
         label: history_label,
@@ -201,7 +214,7 @@ pub async fn apply_adjustments_to_paths(
         let jobs_app_handle = app_handle.clone();
         let ai_work = std::sync::Mutex::new(Vec::new());
         let ai_work_ref = &ai_work;
-        update_sidecars_and_thumbnails(
+        let result = update_sidecars_and_thumbnails(
             paths,
             app_handle,
             record,
@@ -243,9 +256,19 @@ pub async fn apply_adjustments_to_paths(
         );
 
         if regenerates_ai {
-            crate::ai::jobs::enqueue(&jobs_app_handle, &ai_work.into_inner().unwrap(), false);
+            let succeeded: std::collections::HashSet<&str> =
+                result.succeeded.iter().map(String::as_str).collect();
+            let to_enqueue: Vec<String> = ai_work
+                .into_inner()
+                .unwrap()
+                .into_iter()
+                .filter(|path| succeeded.contains(path.as_str()))
+                .collect();
+            crate::ai::jobs::enqueue(&jobs_app_handle, &to_enqueue, false);
             crate::ai::jobs::release(&reserved_paths);
         }
+
+        result
     })
     .await
     .map_err(|e| e.to_string())
@@ -256,7 +279,7 @@ pub async fn reset_adjustments_for_paths(
     paths: Vec<String>,
     to_neutral: Option<bool>,
     app_handle: AppHandle,
-) -> Result<(), String> {
+) -> Result<BatchSidecarResult, String> {
     let reset_to = if to_neutral.unwrap_or(false) {
         crate::render::adjustment_utils::neutral_adjustments()
     } else {
@@ -270,7 +293,7 @@ pub async fn reset_adjustments_for_paths(
             move |_, _, metadata| {
                 metadata.adjustments = reset_to.clone();
             },
-        );
+        )
     })
     .await
     .map_err(|e| e.to_string())
@@ -281,7 +304,7 @@ fn update_sidecars_and_thumbnails(
     app_handle: AppHandle,
     record: Record,
     update: impl Fn(&str, &Path, &mut ImageMetadata) + Sync,
-) {
+) -> BatchSidecarResult {
     let state = app_handle.state::<AppState>();
     add_to_thumbnail_queue(&state, paths.len(), &app_handle);
 
@@ -300,6 +323,8 @@ fn update_sidecars_and_thumbnails(
     });
 
     let resolved_ai = std::sync::Mutex::new(Vec::new());
+    let succeeded = std::sync::Mutex::new(Vec::new());
+    let failed = std::sync::Mutex::new(Vec::new());
     paths
         .par_iter()
         .for_each_with(updated_tx, |updated_tx, path| {
@@ -311,19 +336,31 @@ fn update_sidecars_and_thumbnails(
                 update(path, &source_path, metadata)
             }) {
                 Ok(metadata) => {
+                    succeeded.lock().unwrap().push(path.clone());
                     if had_ai_work
                         && !crate::ai::jobs::needs_generation(&metadata.adjustments, &source_path)
                     {
                         resolved_ai.lock().unwrap().push(path.clone());
                     }
+                    let _ = updated_tx.send(path.clone());
                 }
-                Err(e) => log::error!("Failed to update sidecar for {}: {}", path, e),
+                Err(e) => {
+                    log::error!("Failed to update sidecar for {}: {}", path, e);
+                    failed.lock().unwrap().push(BatchSidecarFailure {
+                        path: path.clone(),
+                        error: e.to_string(),
+                    });
+                    increment_thumbnail_progress(&state, &app_handle);
+                }
             }
-
-            let _ = updated_tx.send(path.clone());
         });
 
     crate::ai::jobs::resolve(&app_handle, &resolved_ai.into_inner().unwrap());
+
+    BatchSidecarResult {
+        succeeded: succeeded.into_inner().unwrap(),
+        failed: failed.into_inner().unwrap(),
+    }
 }
 
 const RAM_PER_BATCH_DECODE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
@@ -371,7 +408,7 @@ fn run_workers<T: Send>(
 pub async fn apply_auto_lens_correction_to_paths(
     paths: Vec<String>,
     app_handle: tauri::AppHandle,
-) -> Result<(), String> {
+) -> Result<BatchSidecarResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
         update_sidecars_and_thumbnails(
             paths,
@@ -392,7 +429,7 @@ pub async fn apply_auto_lens_correction_to_paths(
                     }
                 }
             },
-        );
+        )
     })
     .await
     .map_err(|e| e.to_string())
