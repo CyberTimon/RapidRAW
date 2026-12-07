@@ -146,7 +146,7 @@ pub struct GlobalAdjustments {
     pub source_peak: f32,
     pub grain_shift_x: f32,
     pub grain_shift_y: f32,
-    _pad_cg4: f32,
+    pub texel_scale: f32,
     pub color_grading_shadows: ColorGradeSettings,
     pub color_grading_midtones: ColorGradeSettings,
     pub color_grading_highlights: ColorGradeSettings,
@@ -796,7 +796,7 @@ fn get_global_adjustments_from_json(
         source_peak,
         grain_shift_x: 0.0,
         grain_shift_y: 0.0,
-        _pad_cg4: 0.0,
+        texel_scale: 1.0,
         color_grading_shadows: if color_grading_visible {
             parse_color_grade_settings(&cg_obj["shadows"])
         } else {
