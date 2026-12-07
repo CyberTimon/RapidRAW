@@ -939,6 +939,7 @@ pub fn run() {
                     video::project_files::finish_writes();
                     metadata::xmp::flush_pending();
                     catalog::index::flush();
+                    metadata::exif_cache::flush_all_dirty_caches();
                     let code = resolve_exit_code(code, process_exit_code());
                     render::gpu::fallback::abandon_attempt();
 
@@ -953,6 +954,7 @@ pub fn run() {
                     video::project_files::finish_writes();
                     metadata::xmp::flush_pending();
                     catalog::index::flush();
+                    metadata::exif_cache::flush_all_dirty_caches();
                     let code = process_exit_code();
                     render::gpu::fallback::abandon_attempt();
 
