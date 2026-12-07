@@ -32,6 +32,7 @@ import { Option, Panel } from '../types/ui';
 import { SelectedImage } from '../types/editor';
 import { globalImageCache } from '../utils/ImageLRUCache';
 import { toDmsString } from '../utils/gpsUtils';
+import { withAnchors } from '../utils/maskUtils';
 import { getDevicePixelRatio } from '../utils/displayScale';
 import {
   photoEditorImage,
@@ -225,7 +226,7 @@ export function useEditorActions() {
       if (label) debouncedSetHistory.flush();
       setEditor((state) => {
         const prev = state.adjustments;
-        const newAdjustments = typeof value === 'function' ? value(prev) : { ...prev, ...value };
+        const newAdjustments = withAnchors(typeof value === 'function' ? value(prev) : { ...prev, ...value });
         if (newAdjustments === prev) return state;
         debouncedSetHistory(newAdjustments, label);
         return {

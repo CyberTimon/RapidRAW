@@ -1,7 +1,7 @@
 use crate::masks::morphology::for_each_mask_row;
 use crate::masks::shapes::BrushLine;
 use crate::masks::transform::{TransformParams, output_to_source};
-use image::{DynamicImage, GrayImage, RgbImage};
+use image::{GrayImage, RgbImage};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -204,7 +204,7 @@ fn build_match_brush_analysis(source: &RgbImage, key: u64) -> MatchBrushAnalysis
         });
 
     let box_mean = |values: &[f32], radius: usize| {
-        crate::retouch::touch_up::box_mean(values, width, height, radius)
+        crate::ai::guided_filter::box_mean(values, width, height, radius)
     };
     let channel = |c: usize| lab.iter().map(|p| p[c]).collect::<Vec<f32>>();
     let lightness = channel(0);
@@ -303,10 +303,12 @@ pub fn generate_match_brush_bitmap(
     height: u32,
     scale: f32,
     crop_offset: (f32, f32),
-    warped_image: Option<&DynamicImage>,
+    warped_image: Option<&crate::masks::source::MaskSource>,
 ) -> Option<GrayImage> {
     let params: MatchBrushMaskParameters = serde_json::from_value(params_value.clone()).ok()?;
-    let warped = warped_image?;
+    let units = warped_image?.units();
+    let scale = scale / units;
+    let warped = warped_image?.image()?;
     let converted;
     let source = match warped.as_rgb8() {
         Some(rgb) => rgb,
@@ -345,14 +347,14 @@ pub fn generate_match_brush_bitmap(
         .lines
         .iter()
         .filter_map(|line| {
-            let radius = line.brush_size / 2.0 / factor;
+            let radius = line.brush_size * units / 2.0 / factor;
             if line.points.is_empty() || radius <= 0.0 {
                 return None;
             }
             let points: Vec<(f32, f32)> = line
                 .points
                 .iter()
-                .map(|p| to_analysis(image_to_source(p.x as f32, p.y as f32)))
+                .map(|p| to_analysis(image_to_source(p.x as f32 * units, p.y as f32 * units)))
                 .collect();
             let dabs: Vec<(f32, f32)> = match_brush_dabs(&points, (radius * 0.25).max(0.5))
                 .into_iter()

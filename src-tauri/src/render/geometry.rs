@@ -140,9 +140,41 @@ pub fn user_geometry_params(adjustments: &serde_json::Value) -> GeometryParams {
     }
 }
 
+pub trait Texels: Sync {
+    fn rgb(&self, x: usize, y: usize) -> [f32; 3];
+
+    fn channel(&self, x: usize, y: usize, c: usize) -> f32 {
+        self.rgb(x, y)[c]
+    }
+}
+
+struct Buffer<'a> {
+    raw: &'a [f32],
+    stride: usize,
+}
+
+impl Texels for Buffer<'_> {
+    #[inline(always)]
+    fn rgb(&self, x: usize, y: usize) -> [f32; 3] {
+        let index = y * self.stride + x * 3;
+        unsafe {
+            [
+                *self.raw.get_unchecked(index),
+                *self.raw.get_unchecked(index + 1),
+                *self.raw.get_unchecked(index + 2),
+            ]
+        }
+    }
+
+    #[inline(always)]
+    fn channel(&self, x: usize, y: usize, c: usize) -> f32 {
+        unsafe { *self.raw.get_unchecked(y * self.stride + x * 3 + c) }
+    }
+}
+
 #[inline(always)]
 fn interpolate_pixel(
-    src_raw: &[f32],
+    texels: &impl Texels,
     src_width: usize,
     src_height: usize,
     x: f32,
@@ -167,28 +199,15 @@ fn interpolate_pixel(
     let one_minus_wx = 1.0 - wx;
     let one_minus_wy = 1.0 - wy;
 
-    let stride = src_width * 3;
-    let idx_row0 = y0 * stride;
-    let idx_row1 = idx_row0 + stride;
-    let idx_p00 = idx_row0 + x0 * 3;
+    let p00 = texels.rgb(x0, y0);
+    let p10 = texels.rgb(x0 + 1, y0);
+    let p01 = texels.rgb(x0, y0 + 1);
+    let p11 = texels.rgb(x0 + 1, y0 + 1);
 
-    unsafe {
-        let p00 = src_raw.get_unchecked(idx_p00..idx_p00 + 3);
-        let p10 = src_raw.get_unchecked(idx_p00 + 3..idx_p00 + 6);
-        let p01 = src_raw.get_unchecked(idx_row1 + x0 * 3..idx_row1 + x0 * 3 + 3);
-        let p11 = src_raw.get_unchecked(idx_row1 + x0 * 3 + 3..idx_row1 + x0 * 3 + 6);
-
-        let top_r = p00[0] * one_minus_wx + p10[0] * wx;
-        let top_g = p00[1] * one_minus_wx + p10[1] * wx;
-        let top_b = p00[2] * one_minus_wx + p10[2] * wx;
-
-        let bot_r = p01[0] * one_minus_wx + p11[0] * wx;
-        let bot_g = p01[1] * one_minus_wx + p11[1] * wx;
-        let bot_b = p01[2] * one_minus_wx + p11[2] * wx;
-
-        pixel_out[0] = top_r * one_minus_wy + bot_r * wy;
-        pixel_out[1] = top_g * one_minus_wy + bot_g * wy;
-        pixel_out[2] = top_b * one_minus_wy + bot_b * wy;
+    for c in 0..3 {
+        let top = p00[c] * one_minus_wx + p10[c] * wx;
+        let bottom = p01[c] * one_minus_wx + p11[c] * wx;
+        pixel_out[c] = top * one_minus_wy + bottom * wy;
     }
 }
 
@@ -266,28 +285,18 @@ fn build_transform_matrices(
     (forward, cx, cy, half_diagonal)
 }
 
-struct TcaContext<'a> {
-    src_raw: &'a [f32],
-    src_width: usize,
-    src_height: usize,
-    cx: f32,
-    cy: f32,
-}
-
+#[allow(clippy::too_many_arguments)]
 #[inline(always)]
 fn interpolate_pixel_with_tca(
-    tca: &TcaContext,
+    texels: &impl Texels,
+    (src_width, src_height): (usize, usize),
+    (cx, cy): (f32, f32),
     base_x: f32,
     base_y: f32,
     vr: f32,
     vb: f32,
     pixel_out: &mut [f32],
 ) {
-    let src_raw = tca.src_raw;
-    let src_width = tca.src_width;
-    let src_height = tca.src_height;
-    let cx = tca.cx;
-    let cy = tca.cy;
     let gx = base_x;
     let gy = base_y;
 
@@ -320,28 +329,84 @@ fn interpolate_pixel_with_tca(
         let one_minus_wx = 1.0 - wx;
         let one_minus_wy = 1.0 - wy;
 
-        let stride = src_width * 3;
-        let idx_row0 = y0 * stride;
-        let idx_row1 = idx_row0 + stride;
-
-        let idx_p00 = idx_row0 + x0 * 3 + channel_idx;
-
-        unsafe {
-            let p00 = *src_raw.get_unchecked(idx_p00);
-            let p10 = *src_raw.get_unchecked(idx_p00 + 3);
-            let p01 = *src_raw.get_unchecked(idx_row1 + x0 * 3 + channel_idx);
-            let p11 = *src_raw.get_unchecked(idx_row1 + x0 * 3 + 3 + channel_idx);
-
-            let top = p00 * one_minus_wx + p10 * wx;
-            let bot = p01 * one_minus_wx + p11 * wx;
-            top * one_minus_wy + bot * wy
-        }
+        let top = texels.channel(x0, y0, channel_idx) * one_minus_wx
+            + texels.channel(x0 + 1, y0, channel_idx) * wx;
+        let bot = texels.channel(x0, y0 + 1, channel_idx) * one_minus_wx
+            + texels.channel(x0 + 1, y0 + 1, channel_idx) * wx;
+        top * one_minus_wy + bot * wy
     };
 
     pixel_out[0] = sample_channel(rx, ry, 0);
     pixel_out[1] = sample_channel(gx, gy, 1);
     pixel_out[2] = sample_channel(bx, by, 2);
 }
+
+pub struct WarpSampler {
+    model: WarpModel,
+    origin: NaVector3<f32>,
+    step_x: NaVector3<f32>,
+    step_y: NaVector3<f32>,
+    size: (usize, usize),
+}
+
+impl WarpSampler {
+    pub fn new(params: &GeometryParams, width: u32, height: u32) -> Self {
+        let model = WarpModel::new(params, width, height);
+        let inv = model.inverse;
+        Self {
+            step_x: NaVector3::new(inv[(0, 0)], inv[(1, 0)], inv[(2, 0)]),
+            step_y: NaVector3::new(inv[(0, 1)], inv[(1, 1)], inv[(2, 1)]),
+            origin: NaVector3::new(inv[(0, 2)], inv[(1, 2)], inv[(2, 2)]),
+            size: (width as usize, height as usize),
+            model,
+        }
+    }
+
+    #[inline(always)]
+    pub fn row(&self, y: usize) -> NaVector3<f32> {
+        self.origin + (self.step_y * y as f32)
+    }
+
+    #[inline(always)]
+    pub fn pixel(&self, row: NaVector3<f32>, x: usize, texels: &impl Texels, pixel: &mut [f32]) {
+        let model = &self.model;
+        let current = row + self.step_x * x as f32;
+        if current.z.abs() <= 1e-6 {
+            return;
+        }
+        let inv_z = 1.0 / current.z as f64;
+        let (sx, sy) = model.source_point(current.x as f64 * inv_z, current.y as f64 * inv_z);
+        let (src_x, src_y) = (sx as f32, sy as f32);
+        let (cx, cy) = (model.cx as f64, model.cy as f64);
+
+        if model.has_tca {
+            let (vr, vb) = model.tca_scales(sx - cx, sy - cy);
+            interpolate_pixel_with_tca(
+                texels,
+                self.size,
+                (model.cx, model.cy),
+                src_x,
+                src_y,
+                vr,
+                vb,
+                pixel,
+            );
+        } else {
+            interpolate_pixel(texels, self.size.0, self.size.1, src_x, src_y, pixel);
+        }
+
+        if model.has_vignetting {
+            let gain = model.vignette_gain(sx - cx, sy - cy);
+            pixel.iter_mut().for_each(|c| *c *= gain);
+        }
+    }
+}
+
+const RADIAL_PEAK_STEPS: usize = 2048;
+const RADIAL_PEAK_REACH: f64 = 8.0;
+const RADIAL_REFINES: usize = 48;
+const RADIAL_ITERATIONS: usize = 60;
+const RADIAL_TOLERANCE: f64 = 1e-7;
 
 pub struct WarpModel {
     pub forward: NaMatrix3<f32>,
@@ -362,6 +427,7 @@ pub struct WarpModel {
     pub vignette_scale: f64,
     pub vignette_amount: f64,
     pub has_vignetting: bool,
+    radial_peak: f64,
 }
 
 impl WarpModel {
@@ -408,9 +474,38 @@ impl WarpModel {
             vignette_scale: lens.map_or(0.0, |l| l.vignetting_scale) / half_diagonal,
             vignette_amount: params.lens_vignette_amount as f64,
             has_vignetting: params.lens_vignetting().is_some(),
+            radial_peak: f64::INFINITY,
         };
+        model.radial_peak = model.compute_radial_peak(half_diagonal);
         model.auto_crop_scale = model.compute_auto_crop_scale();
         model
+    }
+
+    fn mapped_radius(&self, radius: f64) -> f64 {
+        radius * self.radial_factor(radius)
+    }
+
+    fn compute_radial_peak(&self, half_diagonal: f64) -> f64 {
+        let step = RADIAL_PEAK_REACH * half_diagonal / RADIAL_PEAK_STEPS as f64;
+        let mut previous = 0.0;
+        for index in 1..=RADIAL_PEAK_STEPS {
+            let value = self.mapped_radius(index as f64 * step);
+            if value <= previous {
+                let (mut low, mut high) =
+                    ((index as f64 - 2.0).max(0.0) * step, index as f64 * step);
+                for _ in 0..RADIAL_REFINES {
+                    let (a, b) = (low + (high - low) / 3.0, high - (high - low) / 3.0);
+                    if self.mapped_radius(a) < self.mapped_radius(b) {
+                        low = a;
+                    } else {
+                        high = b;
+                    }
+                }
+                return 0.5 * (low + high);
+            }
+            previous = value;
+        }
+        f64::INFINITY
     }
 
     fn radial_factor(&self, radius: f64) -> f64 {
@@ -447,7 +542,7 @@ impl WarpModel {
                 let ((r0, s0), (r1, s1)) = (*reach.get(i.checked_sub(1)?)?, *reach.get(i)?);
                 Some(border / (r0 + (border - s0) / (s1 - s0) * (r1 - r0)))
             })
-            .fold(1.0f64, f64::max);
+            .fold((half_diagonal / self.radial_peak).max(1.0), f64::max);
 
         if scale > 1.0 {
             (scale * 1.002) as f32
@@ -464,30 +559,68 @@ impl WarpModel {
         (cx + dx * factor, cy + dy * factor)
     }
 
-    fn output_point(&self, x: f64, y: f64) -> (f64, f64) {
+    pub fn raw_point(&self, x: f64, y: f64) -> Option<(f64, f64)> {
+        let vec = self.inverse * NaVector3::new(x as f32, y as f32, 1.0);
+        (vec.z.abs() > 1e-6).then(|| {
+            let inv_z = 1.0 / vec.z as f64;
+            self.source_point(vec.x as f64 * inv_z, vec.y as f64 * inv_z)
+        })
+    }
+
+    pub fn warped_point(&self, x: f64, y: f64) -> Option<(f64, f64)> {
+        let (ox, oy) = self.output_point(x, y)?;
+        let vec = self.forward * NaVector3::new(ox as f32, oy as f32, 1.0);
+        (vec.z.abs() > 1e-6).then(|| {
+            let inv_z = 1.0 / vec.z as f64;
+            (vec.x as f64 * inv_z, vec.y as f64 * inv_z)
+        })
+    }
+
+    fn output_point(&self, x: f64, y: f64) -> Option<(f64, f64)> {
         let (cx, cy) = (self.cx as f64, self.cy as f64);
         let (dx, dy) = (x - cx, y - cy);
         let source_radius = dx.hypot(dy);
-        let mapped = |r: f64| r * self.radial_factor(r);
-        let mut radius = source_radius;
-        for _ in 0..20 {
-            let h = (radius.abs() * 1e-4).max(1e-3);
-            let slope = (mapped(radius + h) - mapped(radius - h)) / (2.0 * h);
-            if slope.abs() < 1e-9 {
-                break;
-            }
-            let step = (mapped(radius) - source_radius) / slope;
-            radius -= step;
-            if step.abs() < 1e-4 {
-                break;
-            }
+        let crop = self.auto_crop_scale as f64;
+        if source_radius <= 1e-6 {
+            return Some((cx + dx * crop, cy + dy * crop));
         }
-        let scale = if source_radius > 1e-6 {
-            radius / source_radius
-        } else {
-            1.0
-        } * self.auto_crop_scale as f64;
-        (cx + dx * scale, cy + dy * scale)
+        let mut high = match self.radial_peak.is_finite() {
+            true if self.mapped_radius(self.radial_peak) < source_radius => return None,
+            true => self.radial_peak,
+            false => {
+                let mut high = source_radius.max(1.0);
+                while self.mapped_radius(high) < source_radius {
+                    high *= 2.0;
+                    if !high.is_finite() {
+                        return None;
+                    }
+                }
+                high
+            }
+        };
+        let mut low = 0.0;
+        let mut radius = source_radius.clamp(low, high);
+        for _ in 0..RADIAL_ITERATIONS {
+            let error = self.mapped_radius(radius) - source_radius;
+            if error.abs() < RADIAL_TOLERANCE * source_radius.max(1.0) {
+                break;
+            }
+            if error < 0.0 {
+                low = radius;
+            } else {
+                high = radius;
+            }
+            let h = (radius.abs() * 1e-4).max(1e-3);
+            let slope =
+                (self.mapped_radius(radius + h) - self.mapped_radius(radius - h)) / (2.0 * h);
+            let next = radius - error / slope;
+            radius = match slope > 0.0 && next > low && next < high {
+                true => next,
+                false => 0.5 * (low + high),
+            };
+        }
+        let scale = radius / source_radius * crop;
+        Some((cx + dx * scale, cy + dy * scale))
     }
 
     fn tca_scales(&self, dx: f64, dy: f64) -> (f32, f32) {
@@ -521,51 +654,20 @@ pub fn warp_image_geometry(image: &DynamicImage, params: GeometryParams) -> Dyna
     let (width, height) = src_img.dimensions();
     let mut out_buffer = vec![0.0f32; (width * height * 3) as usize];
 
-    let model = WarpModel::new(&params, width, height);
-    let inv = model.inverse;
-    let step_vec_x = NaVector3::new(inv[(0, 0)], inv[(1, 0)], inv[(2, 0)]);
-    let step_vec_y = NaVector3::new(inv[(0, 1)], inv[(1, 1)], inv[(2, 1)]);
-    let origin_vec = NaVector3::new(inv[(0, 2)], inv[(1, 2)], inv[(2, 2)]);
-    let (cx, cy) = (model.cx as f64, model.cy as f64);
-
-    let src_raw = src_img.as_raw();
-    let width_usize = width as usize;
-    let height_usize = height as usize;
-    let tca_ctx = TcaContext {
-        src_raw,
-        src_width: width_usize,
-        src_height: height_usize,
-        cx: model.cx,
-        cy: model.cy,
+    let sampler = WarpSampler::new(&params, width, height);
+    let stride = width as usize * 3;
+    let texels = Buffer {
+        raw: src_img.as_raw(),
+        stride,
     };
 
     out_buffer
-        .par_chunks_exact_mut(width_usize * 3)
+        .par_chunks_exact_mut(stride)
         .enumerate()
         .for_each(|(y, row_pixel_data)| {
-            let row_origin = origin_vec + (step_vec_y * y as f32);
-
+            let row = sampler.row(y);
             for (x, pixel) in row_pixel_data.as_chunks_mut::<3>().0.iter_mut().enumerate() {
-                let current_vec = row_origin + step_vec_x * x as f32;
-                if current_vec.z.abs() <= 1e-6 {
-                    continue;
-                }
-                let inv_z = 1.0 / current_vec.z as f64;
-                let (sx, sy) =
-                    model.source_point(current_vec.x as f64 * inv_z, current_vec.y as f64 * inv_z);
-                let (src_x, src_y) = (sx as f32, sy as f32);
-
-                if model.has_tca {
-                    let (vr, vb) = model.tca_scales(sx - cx, sy - cy);
-                    interpolate_pixel_with_tca(&tca_ctx, src_x, src_y, vr, vb, pixel);
-                } else {
-                    interpolate_pixel(src_raw, width_usize, height_usize, src_x, src_y, pixel);
-                }
-
-                if model.has_vignetting {
-                    let gain = model.vignette_gain(sx - cx, sy - cy);
-                    pixel.iter_mut().for_each(|c| *c *= gain);
-                }
+                sampler.pixel(row, x, &texels, pixel);
             }
         });
 
@@ -589,22 +691,25 @@ pub fn unwarp_image_geometry(warped_image: &DynamicImage, params: GeometryParams
     let src_raw = src_img.as_raw();
     let width_usize = width as usize;
     let height_usize = height as usize;
+    let texels = Buffer {
+        raw: src_raw,
+        stride: width_usize * 3,
+    };
 
     out_buffer
         .par_chunks_exact_mut(width_usize * 3)
         .enumerate()
         .for_each(|(y, row_pixel_data)| {
             for (x, pixel) in row_pixel_data.as_chunks_mut::<3>().0.iter_mut().enumerate() {
-                let (ox, oy) = model.output_point(x as f64, y as f64);
-                let target_vec = model.forward * NaVector3::new(ox as f32, oy as f32, 1.0);
-
-                if target_vec.z.abs() > 1e-6 {
-                    let inv_z = 1.0 / target_vec.z;
-
-                    let src_x = target_vec.x * inv_z;
-                    let src_y = target_vec.y * inv_z;
-
-                    interpolate_pixel(src_raw, width_usize, height_usize, src_x, src_y, pixel);
+                if let Some((src_x, src_y)) = model.warped_point(x as f64, y as f64) {
+                    interpolate_pixel(
+                        &texels,
+                        width_usize,
+                        height_usize,
+                        src_x as f32,
+                        src_y as f32,
+                        pixel,
+                    );
                 }
             }
         });
@@ -706,14 +811,9 @@ pub fn inverse_transform_point(
     }
 
     let params = get_geometry_params_from_json(path, adjustments);
-    let model = WarpModel::new(&params, curr_w as u32, curr_h as u32);
-    let vec = model.inverse * nalgebra::Vector3::new(x as f32, y as f32, 1.0);
-    if vec.z.abs() > 1e-6 {
-        let inv_z = 1.0 / (vec.z as f64);
-        return model.source_point(vec.x as f64 * inv_z, vec.y as f64 * inv_z);
-    }
-
-    (x, y)
+    WarpModel::new(&params, curr_w as u32, curr_h as u32)
+        .raw_point(x, y)
+        .unwrap_or((x, y))
 }
 
 pub fn apply_orientation(image: DynamicImage, orientation: Orientation) -> DynamicImage {

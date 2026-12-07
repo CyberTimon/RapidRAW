@@ -230,7 +230,7 @@ impl BoxFilter {
                         for (&w_x, chunk) in x_wts.iter().zip(src_slice.as_chunks::<C>().0) {
                             let w = w_x * w_y;
                             for (sum, &value) in sums.iter_mut().zip(chunk) {
-                                *sum += to_f32(value).max(0.0) * w;
+                                *sum += to_f32(value) * w;
                             }
                         }
                     }
@@ -251,25 +251,19 @@ fn rgb32f_mut(image: &mut DynamicImage) -> &mut Rgb32FImage {
     }
 }
 
-pub fn apply_cpu_default_raw_processing(image: &mut DynamicImage) {
-    let f32_image = rgb32f_mut(image);
-
+#[inline]
+pub fn default_raw_tone(value: f32) -> f32 {
     const GAMMA: f32 = 2.38;
     const INV_GAMMA: f32 = 1.0 / GAMMA;
     const CONTRAST: f32 = 1.28;
+    ((value.max(0.0).powf(INV_GAMMA) - 0.5) * CONTRAST + 0.5).clamp(0.0, 1.0)
+}
 
-    f32_image.par_chunks_mut(3).for_each(|pixel_chunk| {
-        let r_gamma = pixel_chunk[0].powf(INV_GAMMA);
-        let g_gamma = pixel_chunk[1].powf(INV_GAMMA);
-        let b_gamma = pixel_chunk[2].powf(INV_GAMMA);
-
-        let r_contrast = (r_gamma - 0.5) * CONTRAST + 0.5;
-        let g_contrast = (g_gamma - 0.5) * CONTRAST + 0.5;
-        let b_contrast = (b_gamma - 0.5) * CONTRAST + 0.5;
-
-        pixel_chunk[0] = r_contrast.clamp(0.0, 1.0);
-        pixel_chunk[1] = g_contrast.clamp(0.0, 1.0);
-        pixel_chunk[2] = b_contrast.clamp(0.0, 1.0);
+pub fn apply_cpu_default_raw_processing(image: &mut DynamicImage) {
+    rgb32f_mut(image).par_chunks_mut(3).for_each(|pixel_chunk| {
+        pixel_chunk
+            .iter_mut()
+            .for_each(|c| *c = default_raw_tone(*c));
     });
 }
 
@@ -318,14 +312,19 @@ pub fn apply_cpu_agx_tonemap(image: &mut DynamicImage) {
     });
 }
 
+#[inline]
+pub fn working_display_pixel_to_srgb8(output: &OutputTransform, pixel: [f32; 3]) -> [u8; 3] {
+    output
+        .apply_srgb_encoded(pixel)
+        .map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
+}
+
 pub fn working_display_to_srgb8(pixels: &[f32]) -> Vec<u8> {
     let output = OutputTransform::srgb(false);
     pixels
         .par_chunks_exact(3)
         .flat_map_iter(|pixel| {
-            output
-                .apply_srgb_encoded([pixel[0], pixel[1], pixel[2]])
-                .map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
+            working_display_pixel_to_srgb8(&output, [pixel[0], pixel[1], pixel[2]])
         })
         .collect()
 }

@@ -1,7 +1,7 @@
 use crate::app::state::AppState;
 use crate::decode::white_balance::{self, WhiteBalance};
 use crate::render::color_space::srgb_decode;
-use crate::render::preview::cached_patched_image;
+use crate::render::preview::cached_base_image;
 use image::{DynamicImage, GenericImageView};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -168,7 +168,7 @@ pub async fn sample_white_balance(
         .ok_or("No original image loaded")?;
     let adjustments = js_adjustments.unwrap_or_default();
     let converted = crate::adjustments::negative_conversion::is_enabled(&adjustments)
-        .then(|| cached_patched_image(&state, &loaded_image.image, &adjustments))
+        .then(|| cached_base_image(&state, &loaded_image.image, &adjustments))
         .flatten();
 
     tokio::task::spawn_blocking(move || {

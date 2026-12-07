@@ -20,7 +20,7 @@ use crate::render::image_processing::{
     apply_cpu_default_raw_processing, apply_exposure, fitted_size,
 };
 use crate::render::options::{resolve_render_options, resolve_tonemapper_override};
-use crate::render::preview::cached_patched_image;
+use crate::render::preview::cached_base_image;
 use crate::render::source::{Frame, RenderSource, SourceTransform};
 use crate::render::uniforms::get_all_adjustments_from_json;
 use crate::video::engine::transparency::transparent_still;
@@ -328,8 +328,8 @@ fn generate_thumbnail_data_with_metadata(
 
     let null_adjustments = serde_json::Value::Null;
     let adjustments = metadata.map_or(&null_adjustments, |m| &m.adjustments);
-    let cached_patched = preloaded_image
-        .and_then(|img| cached_patched_image(&app_handle.state::<AppState>(), img, adjustments));
+    let prepared_base = preloaded_image
+        .and_then(|img| cached_base_image(&app_handle.state::<AppState>(), img, adjustments));
 
     let always_decode_raw = settings.always_decode_raw_thumbnails.unwrap_or(false);
     let thumbnail_size = settings.medium_thumbnail_resolution.unwrap_or(1280);
@@ -404,14 +404,13 @@ fn generate_thumbnail_data_with_metadata(
             let mut raw_scale_factor = 1.0f32;
 
             let _decode_reservation;
-            let composite_image: Cow<DynamicImage> = if let Some(patched) = &cached_patched {
+            let composite_image: Cow<DynamicImage> = if let Some(cached) = &prepared_base {
                 if let Some(img) = preloaded_image {
-                    raw_scale_factor = crate::ai::upscale::scale_between(img, patched);
+                    raw_scale_factor = crate::ai::upscale::scale_between(img, cached);
                 }
-                Cow::Borrowed(patched)
+                Cow::Borrowed(cached)
             } else if let Some(img) = preloaded_image {
-                let prepared =
-                    image_loader::prepare_base_image(img, &source_path_str, adjustments)?;
+                let prepared = image_loader::prepare_base_image(img, &source_path_str, adjustments);
                 raw_scale_factor = crate::ai::upscale::scale_between(img, &prepared);
                 prepared
             } else {
@@ -446,7 +445,7 @@ fn generate_thumbnail_data_with_metadata(
                 _decode_reservation =
                     reserve_thumbnail_decode(&state, &source_path, file_slice, is_raw);
                 crate::decode::as_shot::as_shot_from_bytes(&source_path_str, file_slice);
-                let (img, upscale) = image_loader::load_and_composite(
+                let (img, upscale) = image_loader::load_and_prepare(
                     file_slice,
                     &source_path_str,
                     adjustments,
@@ -460,6 +459,8 @@ fn generate_thumbnail_data_with_metadata(
             };
 
             let full_max_dim = composite_image.width().max(composite_image.height());
+            let original_dims =
+                crate::masks::anchor::original_dims(&composite_image, raw_scale_factor);
             let texture_limit = context.limits.max_texture_dimension_2d;
 
             let mut processing_dim = thumbnail_size;
@@ -503,6 +504,7 @@ fn generate_thumbnail_data_with_metadata(
             let base = Arc::new(ThumbnailSource {
                 hash: base_cache_hash,
                 image: Arc::new(working_image),
+                original_dims,
                 full_max_dim,
                 processing_dim,
                 raw_scale_factor,
@@ -522,21 +524,29 @@ fn generate_thumbnail_data_with_metadata(
             base
         };
 
+        let adjustments =
+            crate::masks::anchor::anchored(&meta.adjustments, path_str, base.original_dims);
         let (transform, total_scale) = thumbnail_transform(&base);
         let source_id = {
             let mut hasher = std::collections::hash_map::DefaultHasher::new();
             std::hash::Hash::hash(&(path_str, base.hash), &mut hasher);
             std::hash::Hasher::finish(&hasher)
         };
-        let source = RenderSource::new(&base.image, source_id, &meta.adjustments, transform);
-        let (preview_w, preview_h) = source.size();
         let unscaled_crop_offset = crop_data.map_or((0.0, 0.0), |c| (c.x as f32, c.y as f32));
+        let source = RenderSource::new(&base.image, source_id, &adjustments, transform).retouched(
+            total_scale,
+            (
+                unscaled_crop_offset.0 * total_scale,
+                unscaled_crop_offset.1 * total_scale,
+            ),
+            is_raw,
+        );
+        let (preview_w, preview_h) = source.size();
 
-        let mask_definitions: Vec<MaskDefinition> = meta
-            .adjustments
+        let mask_definitions: Vec<MaskDefinition> = adjustments
             .get("masks")
             .and_then(|m| serde_json::from_value(m.clone()).ok())
-            .unwrap_or_else(Vec::new);
+            .unwrap_or_default();
 
         let mask_bitmaps = crate::masks::generation::get_cached_or_generate_masks(
             &state,
@@ -549,7 +559,12 @@ fn generate_thumbnail_data_with_metadata(
                 unscaled_crop_offset.0 * total_scale,
                 unscaled_crop_offset.1 * total_scale,
             ),
-            &meta.adjustments,
+            &adjustments,
+            Some(crate::masks::source::MaskBase {
+                image: &base.image,
+                units: base.image.width() as f32 / base.original_dims.0.max(1) as f32,
+                is_raw,
+            }),
         )
         .bitmaps;
 
@@ -575,8 +590,7 @@ fn generate_thumbnail_data_with_metadata(
                 roi: None,
                 hsl_probe: false,
                 motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                    path_str,
-                    &meta.adjustments,
+                    &source,
                     (preview_w, preview_h),
                     (
                         unscaled_crop_offset.0 * total_scale,
@@ -603,10 +617,10 @@ fn generate_thumbnail_data_with_metadata(
     }
 
     let _decode_reservation;
-    let final_image: Cow<DynamicImage> = if let Some(patched) = &cached_patched {
-        Cow::Borrowed(patched)
+    let final_image: Cow<DynamicImage> = if let Some(cached) = &prepared_base {
+        Cow::Borrowed(cached)
     } else if let Some(img) = preloaded_image {
-        image_loader::prepare_base_image(img, &source_path_str, adjustments)?
+        image_loader::prepare_base_image(img, &source_path_str, adjustments)
     } else {
         let is_video = is_video_file(&source_path);
         let display_only = adjustments.is_null()
@@ -645,7 +659,7 @@ fn generate_thumbnail_data_with_metadata(
                 .map(|image| checkered(image, &source_path, thumbnail_size));
         }
         Cow::Owned(
-            image_loader::load_and_composite(
+            image_loader::load_and_prepare(
                 file_slice,
                 &source_path_str,
                 adjustments,

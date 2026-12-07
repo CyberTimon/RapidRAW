@@ -1,4 +1,5 @@
 use crate::ai::base_cache::{BaseCache, CachedBase, HALF_CHUNK, entry_key, source_string};
+use crate::ai::shake_reduction;
 use crate::app::state::{AppState, LoadedImage};
 use crate::render::adjustment_utils::is_effect_enabled;
 use crate::render::color_space::working_luma;
@@ -66,9 +67,13 @@ pub fn cache_epoch() -> u64 {
     CACHE.epoch()
 }
 
-pub fn full_strength(path: &str, method: DenoiseMethod) -> Option<Arc<CachedBase>> {
+fn key(source: &str, method: DenoiseMethod, steady: bool) -> String {
+    entry_key(source, &shake_reduction::tag(method.tag(), steady))
+}
+
+pub fn full_strength(path: &str, method: DenoiseMethod, steady: bool) -> Option<Arc<CachedBase>> {
     let source = source_string(path);
-    CACHE.load(&entry_key(&source, method.tag()), &source)
+    CACHE.load(&key(&source, method, steady), &source)
 }
 
 pub fn blend_strength(adjustments: &serde_json::Value) -> (f32, f32) {
@@ -119,7 +124,8 @@ pub fn apply_ai_denoise<'a>(
     }
 
     let method = DenoiseMethod::from_adjustments(adjustments);
-    let Some(entry) = full_strength(path, method) else {
+    let steady = shake_reduction::is_enabled(adjustments);
+    let Some(entry) = full_strength(path, method, steady) else {
         return Cow::Borrowed(base);
     };
 
@@ -338,52 +344,103 @@ fn remove_tile_grid(image: &mut Rgb32FImage) {
     }
 }
 
-fn restore_low_frequencies(denoised: &mut Rgb32FImage, source: &Rgb32FImage) {
-    const FACTOR: usize = 16;
-    let (w, h) = (source.width() as usize, source.height() as usize);
-    let (sw, sh) = (w.div_ceil(FACTOR), h.div_ceil(FACTOR));
-    if sw < 2 || sh < 2 {
-        return;
-    }
+pub(crate) const LOW_BLOCK: usize = 16;
 
-    let src = source.as_raw();
-    let dn = denoised.as_raw();
-    let planes: Vec<Vec<f32>> = (0..3)
+pub(crate) fn restore_low_frequencies(denoised: &mut Rgb32FImage, source: &Rgb32FImage) {
+    let (w, h) = (source.width() as usize, source.height() as usize);
+    restore_means(denoised, w, h, block_means(source, w, h), |_| 1.0);
+}
+
+pub(crate) fn block_means(image: &[f32], w: usize, h: usize) -> Vec<Vec<f32>> {
+    let (sw, sh) = (w.div_ceil(LOW_BLOCK), h.div_ceil(LOW_BLOCK));
+    (0..3)
         .map(|c| {
             let mut plane = vec![0.0f32; sw * sh];
             plane
                 .par_chunks_exact_mut(sw)
                 .enumerate()
                 .for_each(|(sy, row)| {
-                    let y_range = sy * FACTOR..((sy + 1) * FACTOR).min(h);
+                    let y_range = sy * LOW_BLOCK..((sy + 1) * LOW_BLOCK).min(h);
                     for (sx, out) in row.iter_mut().enumerate() {
-                        let x_range = sx * FACTOR..((sx + 1) * FACTOR).min(w);
+                        let x_range = sx * LOW_BLOCK..((sx + 1) * LOW_BLOCK).min(w);
                         let mut acc = 0.0f32;
                         for y in y_range.clone() {
                             for x in x_range.clone() {
-                                let i = (y * w + x) * 3 + c;
-                                acc += src[i] - dn[i];
+                                acc += image[(y * w + x) * 3 + c];
                             }
                         }
                         *out = acc / (y_range.len() * x_range.len()) as f32;
                     }
                 });
-            for _ in 0..3 {
-                box_filter(&mut plane, sw, sh, 1, 1, 1);
-            }
             plane
         })
-        .collect();
+        .collect()
+}
 
-    denoised
+pub(crate) fn restore_means(
+    image: &mut [f32],
+    w: usize,
+    h: usize,
+    before: Vec<Vec<f32>>,
+    weight: impl Fn(&[f32]) -> f32 + Sync,
+) {
+    let after = block_means(image, w, h);
+    let drift = before
+        .into_iter()
+        .zip(after)
+        .map(|(mut b, a)| {
+            b.iter_mut().zip(a).for_each(|(b, a)| *b -= a);
+            b
+        })
+        .collect();
+    add_low_frequencies(image, w, h, drift, weight);
+}
+
+pub(crate) fn add_low_frequencies(
+    image: &mut [f32],
+    w: usize,
+    h: usize,
+    mut planes: Vec<Vec<f32>>,
+    weight: impl Fn(&[f32]) -> f32 + Sync,
+) {
+    let (sw, sh) = (w.div_ceil(LOW_BLOCK), h.div_ceil(LOW_BLOCK));
+    if sw < 2 || sh < 2 {
+        return;
+    }
+    for plane in &mut planes {
+        for _ in 0..3 {
+            box_filter(plane, sw, sh, 1, 1, 1);
+        }
+    }
+    let taps = |n: usize, cells: usize| {
+        (0..n)
+            .map(|i| {
+                let f = ((i as f32 + 0.5) / n as f32 * cells as f32 - 0.5)
+                    .clamp(0.0, (cells - 1) as f32);
+                let lo = f as usize;
+                (lo, (lo + 1).min(cells - 1), f - lo as f32)
+            })
+            .collect::<Vec<_>>()
+    };
+    let (columns, rows) = (taps(w, sw), taps(h, sh));
+    image
         .par_chunks_exact_mut(w * 3)
-        .enumerate()
-        .for_each(|(y, row)| {
-            let v = (y as f32 + 0.5) / h as f32;
-            for x in 0..w {
-                let tap = BilinearTap::new((x as f32 + 0.5) / w as f32, v, sw, sh);
-                for (c, plane) in planes.iter().enumerate() {
-                    row[x * 3 + c] += tap.sample(plane);
+        .zip(rows)
+        .for_each(|(row, (y0, y1, wy))| {
+            let lines: Vec<Vec<f32>> = planes
+                .iter()
+                .map(|p| {
+                    let (a, b) = (&p[y0 * sw..(y0 + 1) * sw], &p[y1 * sw..(y1 + 1) * sw]);
+                    a.iter().zip(b).map(|(a, b)| a + (b - a) * wy).collect()
+                })
+                .collect();
+            for (px, &(x0, x1, wx)) in row.as_chunks_mut::<3>().0.iter_mut().zip(&columns) {
+                let k = weight(px);
+                if k <= 0.0 {
+                    continue;
+                }
+                for (v, line) in px.iter_mut().zip(&lines) {
+                    *v += (line[x0] + (line[x1] - line[x0]) * wx) * k;
                 }
             }
         });
@@ -409,7 +466,7 @@ fn run_denoiser(
     output
         .par_iter_mut()
         .zip(source.as_raw().par_iter())
-        .for_each(|(dn, &src)| *dn += src - src.clamp(0.0, 1.0));
+        .for_each(|(dn, &src)| *dn += (src - 1.0).max(0.0));
 
     restore_low_frequencies(&mut output, &source);
     Ok(output)
@@ -438,13 +495,14 @@ pub fn ensure_generated(
         return;
     }
 
-    let source = source_string(&loaded_image.path);
+    let path = loaded_image.path.clone();
+    let steady = shake_reduction::is_enabled(adjustments);
+    if shake_reduction::is_waiting(&path, steady) {
+        return;
+    }
+    let source = source_string(&path);
     let method = DenoiseMethod::from_adjustments(adjustments);
-    let Some(job) = CACHE.job(
-        entry_key(&source, method.tag()),
-        &loaded_image.image,
-        source,
-    ) else {
+    let Some(job) = CACHE.job(key(&source, method, steady), &loaded_image.image, source) else {
         return;
     };
     let session = load_session(app_handle.clone(), method);
@@ -454,20 +512,25 @@ pub fn ensure_generated(
         job,
         true,
         session,
-        |session, base, progress| run_denoiser(base, session.as_ref(), progress),
+        move |session, base, progress| {
+            let input = shake_reduction::steadied(base, &path, steady)?;
+            run_denoiser(&input, session.as_ref(), progress)
+        },
     );
 }
 
-pub fn has_cached_entry(path: &str, method: DenoiseMethod) -> bool {
+pub fn has_cached_entry(path: &str, method: DenoiseMethod, steady: bool) -> bool {
     let source = source_string(path);
-    CACHE.has_entry(&entry_key(&source, method.tag()), &source)
+    CACHE.has_entry(&key(&source, method, steady), &source)
 }
 
 pub fn is_generating(path: &str) -> bool {
     let source = source_string(path);
-    DenoiseMethod::ALL
-        .iter()
-        .any(|&method| CACHE.is_pending(&entry_key(&source, method.tag())))
+    DenoiseMethod::ALL.iter().any(|&method| {
+        [false, true]
+            .into_iter()
+            .any(|steady| CACHE.is_pending(&key(&source, method, steady)))
+    })
 }
 
 pub fn generate_for_base(
@@ -475,15 +538,21 @@ pub fn generate_for_base(
     path: &str,
     base: &DynamicImage,
     method: DenoiseMethod,
+    steady: bool,
 ) -> Result<bool, String> {
-    let key = entry_key(&source_string(path), method.tag());
+    if let Some(waiting) = shake_reduction::wait(path, steady) {
+        return waiting;
+    }
     CACHE.generate_blocking(
         app_handle,
         path,
         base,
-        key,
+        key(&source_string(path), method, steady),
         load_session(app_handle.clone(), method),
-        |session, base, progress| run_denoiser(base, session.as_ref(), progress),
+        |session, base, progress| {
+            let input = shake_reduction::steadied(base, path, steady)?;
+            run_denoiser(&input, session.as_ref(), progress)
+        },
     )
 }
 

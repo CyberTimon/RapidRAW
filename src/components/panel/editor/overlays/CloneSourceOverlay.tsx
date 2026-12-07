@@ -25,8 +25,7 @@ interface CloneSourceOverlayProps {
   imageScale: number;
   zoom: number;
   toScreen(point: Coord): Coord;
-  onSourceDrag(source: Coord): void;
-  onSourceDragEnd(source: Coord): void;
+  onSourceMove(source: Coord): void;
   onDragStateChange(isDragging: boolean): void;
   tooltip: string;
 }
@@ -47,16 +46,15 @@ export default function CloneSourceOverlay({
   imageScale,
   zoom,
   toScreen,
-  onSourceDrag,
-  onSourceDragEnd,
+  onSourceMove,
   onDragStateChange,
   tooltip,
 }: CloneSourceOverlayProps) {
   const maskId = `clone-outline-${useId().replace(/:/g, '')}`;
   const [dragSource, setDragSource] = useState<Coord | null>(null);
-  const dragRef = useRef<{ startX: number; startY: number; origin: Coord; current: Coord } | null>(null);
-  const callbacksRef = useRef({ onSourceDrag, onSourceDragEnd, onDragStateChange, zoom, imageScale });
-  callbacksRef.current = { onSourceDrag, onSourceDragEnd, onDragStateChange, zoom, imageScale };
+  const dragRef = useRef<{ startX: number; startY: number; origin: Coord } | null>(null);
+  const callbacksRef = useRef({ onSourceMove, onDragStateChange, zoom, imageScale });
+  callbacksRef.current = { onSourceMove, onDragStateChange, zoom, imageScale };
 
   const brushLines = useMemo(() => lines.filter((l) => l.tool !== ToolType.Eraser && l.points.length > 0), [lines]);
   const center = useMemo(() => getStrokeCenter(lines), [lines]);
@@ -70,15 +68,14 @@ export default function CloneSourceOverlay({
   const handlePointerMove = useCallback((e: PointerEvent) => {
     const drag = dragRef.current;
     if (!drag) return;
-    const { zoom: z, imageScale: s, onSourceDrag: onDrag } = callbacksRef.current;
+    const { zoom: z, imageScale: s, onSourceMove: onMove } = callbacksRef.current;
     const factor = Math.max(z * s, 1e-6);
     const next = {
       x: drag.origin.x + (e.clientX - drag.startX) / factor,
       y: drag.origin.y + (e.clientY - drag.startY) / factor,
     };
-    drag.current = next;
     setDragSource(next);
-    onDrag(next);
+    onMove(next);
   }, []);
 
   const handlePointerUp = useCallback(() => {
@@ -89,9 +86,6 @@ export default function CloneSourceOverlay({
     dragRef.current = null;
     if (drag) {
       callbacksRef.current.onDragStateChange(false);
-    }
-    if (drag && (drag.current.x !== drag.origin.x || drag.current.y !== drag.origin.y)) {
-      callbacksRef.current.onSourceDragEnd(drag.current);
     }
     setDragSource(null);
   }, [handlePointerMove]);
@@ -109,7 +103,7 @@ export default function CloneSourceOverlay({
     if (e.button !== 0 || !activeSource) return;
     e.stopPropagation();
     e.preventDefault();
-    dragRef.current = { startX: e.clientX, startY: e.clientY, origin: activeSource, current: activeSource };
+    dragRef.current = { startX: e.clientX, startY: e.clientY, origin: activeSource };
     onDragStateChange(true);
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);

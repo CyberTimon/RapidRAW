@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft,
   Cloud,
@@ -48,13 +48,15 @@ import { useTranslation } from 'react-i18next';
 import { Invokes } from '../../types/invokes';
 import {
   formatCombo,
-  formatKeyCode,
+  formatPhysicalKeyCode,
   getDefaultCombo,
   KeybindDefinition,
   keybindContext,
+  keyboardLayout,
   KEYBIND_DEFINITIONS,
   KEYBIND_SECTIONS,
   normalizeCombo,
+  subscribeKeyboardLayout,
 } from '../../utils/keyboardUtils';
 import { DEFAULT_SPEED_EDIT_ADJUSTMENTS, SPEED_EDIT_ADJUSTMENTS } from '../../utils/adjustments';
 import Text from '../ui/Text';
@@ -348,6 +350,7 @@ interface SpeedEditKeyProps {
 }
 
 const SpeedEditKey = ({ code, label, osPlatform }: SpeedEditKeyProps) => {
+  useSyncExternalStore(subscribeKeyboardLayout, keyboardLayout);
   const isHold = code === 'KeyW';
   return (
     <kbd
@@ -358,7 +361,7 @@ const SpeedEditKey = ({ code, label, osPlatform }: SpeedEditKeyProps) => {
         !label && 'border-dashed border-border-color text-text-secondary opacity-40',
       )}
     >
-      <span className="text-sm font-semibold leading-none">{formatKeyCode(code, osPlatform)}</span>
+      <span className="text-sm font-semibold leading-none">{formatPhysicalKeyCode(code, osPlatform)}</span>
       {label && (
         <span className={clsx('text-[9px] leading-tight', isHold ? 'text-button-text/80' : 'text-text-secondary')}>
           {label}
@@ -368,11 +371,14 @@ const SpeedEditKey = ({ code, label, osPlatform }: SpeedEditKeyProps) => {
   );
 };
 
-const MiniKey = ({ code, osPlatform }: { code: string; osPlatform: string }) => (
-  <kbd className="px-1.5 py-0.5 rounded-sm border border-border-color bg-bg-primary font-sans text-[10px] font-semibold">
-    {formatKeyCode(code, osPlatform)}
-  </kbd>
-);
+const MiniKey = ({ code, osPlatform }: { code: string; osPlatform: string }) => {
+  useSyncExternalStore(subscribeKeyboardLayout, keyboardLayout);
+  return (
+    <kbd className="px-1.5 py-0.5 rounded-sm border border-border-color bg-bg-primary font-sans text-[10px] font-semibold">
+      {formatPhysicalKeyCode(code, osPlatform)}
+    </kbd>
+  );
+};
 
 interface AiProviderSwitchProps {
   selectedProvider: string;
@@ -607,6 +613,7 @@ const THANKS_CREDITS: Array<{ name: string; url: string; description: ParseKeys 
     description: 'settings.thanks.list.depth',
   },
   { name: 'nind-denoise', url: 'https://github.com/trougnouf/nind-denoise', description: 'settings.thanks.list.nind' },
+  { name: 'FFTformer', url: 'https://github.com/kkkls/FFTformer', description: 'settings.thanks.list.fftformer' },
   {
     name: '2xBHI_small_span_pretrain',
     url: 'https://github.com/Phhofm/models/releases/tag/2xBHI_small_span_pretrain',

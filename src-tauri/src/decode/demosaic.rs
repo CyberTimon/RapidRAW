@@ -26,6 +26,11 @@ const RAW_ROW_SLACK: usize = 8;
 const BLUR_FLOOR: f32 = 1000.0 / 65535.0;
 const BLUR_CLIP: f32 = 0.98;
 const BLUR_LONE_RATIO: f32 = 4.0;
+const PEDESTAL_SIGMAS: f32 = 6.0;
+const MIN_SHADOW_SAMPLES: u64 = 4096;
+const NOISE_BINS: usize = 4096;
+const NOISE_RANGE: f32 = 0.05;
+const HALF_NORMAL_MEDIAN: f32 = 0.6745;
 
 const BAYER_STAGES: &[&str] = &[
     "unpack",
@@ -41,6 +46,17 @@ const BAYER_STAGES: &[&str] = &[
     "rb_residual",
     "rb_smooth",
 ];
+const RUN: u32 = 4;
+const PAIR: u32 = 2;
+
+fn span(stage: &str) -> (u32, u32) {
+    match stage {
+        "rb_coef" => (1, PAIR),
+        "rb_tentative" | "rb_out" => (1, RUN),
+        _ => (1, 1),
+    }
+}
+
 const MARKESTEIJN_STAGES: &[&str] = &[
     "unpack",
     "xt_minmax",
@@ -125,6 +141,7 @@ pub struct Mosaic<'a> {
     black: [f32; 4],
     scale: f32,
     wb: [f32; 3],
+    noise: f32,
 }
 
 #[repr(C)]
@@ -137,6 +154,7 @@ struct Params {
     pattern: [i32; 4],
     black: [f32; 4],
     wb: [f32; 4],
+    lift: [f32; 4],
     colors: [[u32; 4]; 9],
     hex: [[i32; 4]; 36],
 }
@@ -346,7 +364,7 @@ impl<'a> Mosaic<'a> {
         let black = black_levels(raw_image)?;
         let white = white_level(raw_image);
 
-        Some(Self {
+        let mut mosaic = Self {
             data: &raw_image.data,
             stride: raw_image.width,
             domain,
@@ -357,7 +375,67 @@ impl<'a> Mosaic<'a> {
             black,
             scale: 1.0 / (white - black[0]).max(1.0),
             wb,
-        })
+            noise: 0.0,
+        };
+        mosaic.noise = mosaic.read_noise();
+        Some(mosaic)
+    }
+
+    fn read_noise(&self) -> f32 {
+        let Rect { p, d } = self.domain;
+        let unit = NOISE_BINS as f32 / NOISE_RANGE;
+        let hist = (p.y..p.y + d.h)
+            .into_par_iter()
+            .filter(|y| y & 2 == 0)
+            .fold(
+                || vec![0u64; NOISE_BINS],
+                |mut hist, y| {
+                    let line = y * self.stride;
+                    let black = &self.black[(y & 1) * 2..(y & 1) * 2 + 2];
+                    for x in p.x..p.x + d.w {
+                        let below = (black[x & 1] - self.sample(line + x)) * self.scale;
+                        if below > 0.0 {
+                            hist[((below * unit) as usize).min(NOISE_BINS - 1)] += 1;
+                        }
+                    }
+                    hist
+                },
+            )
+            .reduce(
+                || vec![0u64; NOISE_BINS],
+                |mut a, b| {
+                    a.iter_mut().zip(b).for_each(|(a, b)| *a += b);
+                    a
+                },
+            );
+        let total: u64 = hist.iter().sum();
+        if total < MIN_SHADOW_SAMPLES {
+            return 0.0;
+        }
+        let mut seen = 0;
+        let median = hist
+            .iter()
+            .position(|&n| {
+                seen += n;
+                2 * seen >= total
+            })
+            .unwrap_or(0);
+        (median as f32 + 0.5) / unit / HALF_NORMAL_MEDIAN
+    }
+
+    pub fn floor(&self) -> [f32; 3] {
+        let [r, g, b, _] = self.lift();
+        [r, g, b]
+    }
+
+    fn lift(&self) -> [f32; 4] {
+        let pedestal = PEDESTAL_SIGMAS * self.noise;
+        [
+            pedestal * self.wb[0],
+            pedestal * self.wb[1],
+            pedestal * self.wb[2],
+            pedestal,
+        ]
     }
 
     #[inline]
@@ -476,7 +554,7 @@ impl<'a> Mosaic<'a> {
                         let lut = &gain[y % 6];
                         for x in left..left + size {
                             let (c, black, mul) = lut[x % 6];
-                            sum[c] += (self.sample(line + x) - black).max(0.0) * mul;
+                            sum[c] += (self.sample(line + x) - black) * mul;
                         }
                     }
                     *px = std::array::from_fn(|c| sum[c] * norm[c]);
@@ -554,6 +632,7 @@ impl<'a> Mosaic<'a> {
             ],
             black: self.black,
             wb: [self.wb[0], self.wb[1], self.wb[2], self.scale],
+            lift: self.lift(),
             colors,
             hex,
         }
@@ -696,15 +775,21 @@ impl<'a> Mosaic<'a> {
                 let mut pass = encoder.begin_compute_pass(&Default::default());
                 pass.set_bind_group(0, &bind_group, &[]);
                 for stage in pattern.stages() {
+                    let (sx, sy) = span(stage);
                     pass.set_pipeline(&kernels.pipelines[stage]);
                     pass.dispatch_workgroups(
-                        tile[0].div_ceil(WORKGROUP),
-                        tile[1].div_ceil(WORKGROUP),
+                        tile[0].div_ceil(WORKGROUP * sx),
+                        tile[1].div_ceil(WORKGROUP * sy),
                         1,
                     );
                 }
+                let (sx, sy) = span(pattern.output());
                 pass.set_pipeline(&kernels.pipelines[pattern.output()]);
-                pass.dispatch_workgroups(cols.div_ceil(WORKGROUP), rows.div_ceil(WORKGROUP), 1);
+                pass.dispatch_workgroups(
+                    cols.div_ceil(WORKGROUP * sx),
+                    rows.div_ceil(WORKGROUP * sy),
+                    1,
+                );
                 drop(pass);
                 x0 += cols;
             }

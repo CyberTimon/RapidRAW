@@ -178,7 +178,7 @@ fn tf_downscale(@builtin(global_invocation_id) id: vec3<u32>) {
             for (var x = lo.x; x < hi.x; x++) {
                 let wx = max(min(end.x, f32(x + 1u)) - max(start.x, f32(x)), 0.0) * inv.x;
                 if (wx <= 0.0) { continue; }
-                acc += max(textureLoad(t0, vec2<u32>(x, y), 0).rgb, vec3<f32>(0.0)) * (wx * wy);
+                acc += textureLoad(t0, vec2<u32>(x, y), 0).rgb * (wx * wy);
             }
         }
     }

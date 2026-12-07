@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex};
 
-use image::{DynamicImage, GenericImageView, GrayImage, RgbImage};
+use image::{DynamicImage, GenericImageView, GrayImage};
 use serde::{Deserialize, Serialize};
 use sysinfo::Disks;
 use tokio::sync::Mutex as TokioMutex;
@@ -241,6 +241,7 @@ pub struct GpuImageEntry {
     pub height: u32,
     pub transform_key: u64,
     pub source_identity: u64,
+    pub noise_key: u64,
 }
 
 pub struct GpuProcessorState {
@@ -332,6 +333,7 @@ impl MetadataManager {
 pub struct ThumbnailSource {
     pub hash: u64,
     pub image: Arc<DynamicImage>,
+    pub original_dims: (u32, u32),
     pub full_max_dim: u32,
     pub processing_dim: u32,
     pub raw_scale_factor: f32,
@@ -372,8 +374,10 @@ pub struct AppState {
     pub wgpu_presented_generation: AtomicUsize,
     pub full_warped_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
     pub full_warped_build_lock: Mutex<()>,
-    pub patched_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
-    pub cleanup_source_cache: Mutex<Option<(u64, Arc<RgbImage>)>>,
+    pub lazy_mask_source_cache: Mutex<Option<(u64, Arc<crate::masks::source::LazyMaskSource>)>>,
+    pub lazy_mask_source_lock: Mutex<()>,
+    pub base_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
+    pub base_build_lock: Mutex<()>,
     pub working_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
     pub decoded_image_cache: Mutex<DecodedImageCache>,
     pub decode_flights: DecodeFlights,

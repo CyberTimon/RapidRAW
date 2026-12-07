@@ -265,6 +265,8 @@ pub struct GpuProcessor {
     mask_cache: std::sync::Mutex<Option<MaskCache>>,
     motion_cache: std::sync::Mutex<Vec<(u64, Arc<MotionBlurred>)>>,
     pixelate_cache: std::sync::Mutex<Vec<(u64, Arc<GpuImageEntry>)>>,
+    denoise_cache: std::sync::Mutex<Vec<(u64, Arc<GpuImageEntry>)>>,
+    noise_profiles: std::sync::Mutex<Vec<(u64, Arc<crate::effects::denoise::NoiseProfile>)>>,
     motion_grain: std::sync::Mutex<Vec<(u64, f32)>>,
     ping_pong_view: wgpu::TextureView,
     sharpness_blur_view: wgpu::TextureView,
@@ -572,6 +574,8 @@ impl GpuProcessor {
             mask_cache: std::sync::Mutex::new(None),
             motion_cache: std::sync::Mutex::new(Vec::new()),
             pixelate_cache: std::sync::Mutex::new(Vec::new()),
+            denoise_cache: std::sync::Mutex::new(Vec::new()),
+            noise_profiles: std::sync::Mutex::new(Vec::new()),
             motion_grain: std::sync::Mutex::new(Vec::new()),
             ping_pong_view,
             sharpness_blur_view,
@@ -1265,6 +1269,7 @@ impl GpuProcessor {
                 height: input.height,
                 transform_key: input.transform_key,
                 source_identity: input.source_identity,
+                noise_key: input.noise_key,
             },
             mask_view: output.mask_view,
         });
@@ -1275,6 +1280,100 @@ impl GpuProcessor {
             cache.push((key, Arc::clone(&blurred)));
         }
         Ok(Some(blurred))
+    }
+
+    fn noise_profile(
+        &self,
+        input: &GpuImageEntry,
+    ) -> Result<Arc<crate::effects::denoise::NoiseProfile>, String> {
+        let key = match input.footage {
+            true => crate::video::hash_of((input.noise_key, input.width, input.height)),
+            false => input.id,
+        };
+        let mut profiles = self
+            .noise_profiles
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some((_, profile)) = profiles.iter().find(|(k, _)| *k == key) {
+            return Ok(Arc::clone(profile));
+        }
+        let profile = Arc::new(crate::effects::denoise::estimate(
+            &self.context,
+            &input.texture_view,
+            (input.width, input.height),
+            input.is_raw == 1,
+        )?);
+        if profiles.len() >= GPU_IMAGE_CACHE_ENTRIES {
+            profiles.remove(0);
+        }
+        profiles.push((key, Arc::clone(&profile)));
+        Ok(profile)
+    }
+
+    pub fn denoised(
+        &self,
+        input: &GpuImageEntry,
+        request: &RenderRequest,
+        mask_view: &wgpu::TextureView,
+    ) -> Result<Option<Arc<GpuImageEntry>>, String> {
+        let layers =
+            (request.mask_bitmaps.len() as u32).min(mask_view.texture().depth_or_array_layers());
+        let Some(denoise) = crate::effects::denoise::Denoise::new(&request.adjustments, layers)
+        else {
+            return Ok(None);
+        };
+        let mask_key = match denoise.masked() {
+            true => request.mask_cache_key,
+            false => Some(0),
+        };
+        let key = mask_key
+            .filter(|_| !input.footage)
+            .map(|mask_key| denoise.cache_key(input.id, mask_key));
+        let mut cache = self.denoise_cache.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, entry)) = key.and_then(|key| cache.iter().find(|(k, _)| *k == key)) {
+            return Ok(Some(Arc::clone(entry)));
+        }
+        let profile = self.noise_profile(input)?;
+        if !profile.usable() && !input.footage {
+            return Ok(None);
+        }
+        let size = (input.width, input.height);
+        let output =
+            crate::render::gpu::compute::encode(&self.context, |enc| match profile.usable() {
+                true => denoise.encode(
+                    enc,
+                    &input.texture_view,
+                    size,
+                    input.is_raw == 1,
+                    mask_view,
+                    &profile,
+                ),
+                false => crate::effects::denoise::opaque(enc, &input.texture_view, size),
+            })?;
+        let entry = Arc::new(GpuImageEntry {
+            id: NEXT_GPU_IMAGE_ID.fetch_add(1, Ordering::Relaxed),
+            texture: output.texture.clone(),
+            texture_view: output.view.clone(),
+            gf_coeffs_view: input.gf_coeffs_view.clone(),
+            tone_base_view: input.tone_base_view.clone(),
+            haze_view: input.haze_view.clone(),
+            airlight_view: input.airlight_view.clone(),
+            is_raw: input.is_raw,
+            footage: input.footage,
+            needs: input.needs,
+            width: input.width,
+            height: input.height,
+            transform_key: input.transform_key,
+            source_identity: input.source_identity,
+            noise_key: input.noise_key,
+        });
+        if let Some(key) = key {
+            if cache.len() >= GPU_IMAGE_CACHE_ENTRIES {
+                cache.remove(0);
+            }
+            cache.push((key, Arc::clone(&entry)));
+        }
+        Ok(Some(entry))
     }
 
     pub fn pixelated(
@@ -1328,6 +1427,7 @@ impl GpuProcessor {
             height: input.height,
             transform_key: input.transform_key,
             source_identity: input.source_identity,
+            noise_key: input.noise_key,
         });
         if let Some(key) = key {
             if cache.len() >= GPU_IMAGE_CACHE_ENTRIES {
