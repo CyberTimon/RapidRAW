@@ -69,6 +69,14 @@
     "vite": "^8.4.1"
   },
   "allowScripts": {
-    "@swc/core@1.16.22": true
+    "@swc/core@1.16.22": true,
+    "browser-tabs-lock": false,
+    "core-js": false
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "overrides": {
+    "minimatch": "^11.0.10"
   }
 }
