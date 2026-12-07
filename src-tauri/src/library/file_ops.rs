@@ -491,6 +491,7 @@ pub async fn move_files(
 
     let mut operations_to_perform = Vec::new();
     let mut renames = HashMap::new();
+    let mut bundle_ends = Vec::new();
 
     for source_image_path in &unique_source_images {
         let source_parent = source_image_path
@@ -523,6 +524,7 @@ pub async fn move_files(
             }
         }
 
+        bundle_ends.push(operations_to_perform.len());
         if is_remote {
             continue;
         }
@@ -534,38 +536,109 @@ pub async fn move_files(
     }
 
     let mut moved = HashSet::new();
-    let mut result = Ok(());
-    for (source, dest, is_remote) in operations_to_perform {
-        if is_remote {
-            if let Err(e) = fs::copy(&source, &dest) {
-                result = Err(format!("Copy failed for {}: {}", source.display(), e));
-                break;
-            }
-        } else if fs::rename(&source, &dest).is_err() {
-            if let Err(e) = fs::copy(&source, &dest) {
-                result = Err(format!(
-                    "Move failed during copy for {}: {}",
-                    source.display(),
-                    e
-                ));
-                break;
-            }
-
-            if let Err(e) = fs::remove_file(&source) {
-                log::warn!(
-                    "Moved file successfully, but failed to delete original {}: {}",
-                    source.display(),
-                    e
-                );
-            }
+    let result = (|| {
+        let mut start = 0;
+        for end in bundle_ends {
+            let bundle = &operations_to_perform[start..end];
+            start = end;
+            move_bundle(bundle, &mut moved)?;
         }
-        moved.insert(source);
-    }
+        Ok(())
+    })();
 
     renames.retain(|source, _| moved.contains(Path::new(source)));
     sync_album_path_changes(&app_handle, Some(&renames), None, None);
 
     result.map(|_| renames)
+}
+
+fn move_bundle(
+    bundle: &[(PathBuf, PathBuf, bool)],
+    moved: &mut HashSet<PathBuf>,
+) -> Result<(), String> {
+    for (index, (source, dest, is_remote)) in bundle.iter().enumerate() {
+        if *is_remote {
+            fs::copy(source, dest)
+                .map_err(|e| format!("Copy failed for {}: {}", source.display(), e))?;
+        } else if let Err(error) = fs::rename(source, dest) {
+            // All members have the same source and destination parents.
+            if index == 0 && error.kind() == std::io::ErrorKind::CrossesDevices {
+                move_cross_device_bundle(bundle)?;
+                moved.extend(bundle.iter().map(|(source, _, _)| source.clone()));
+                return Ok(());
+            }
+            fs::copy(source, dest).map_err(|e| move_copy_error(source, e))?;
+            remove_moved_source(source);
+        }
+        moved.insert(source.clone());
+    }
+    Ok(())
+}
+
+fn move_cross_device_bundle(bundle: &[(PathBuf, PathBuf, bool)]) -> Result<(), String> {
+    let mut staged = Vec::with_capacity(bundle.len());
+    // The photo is the first planned entry. Publish it after its sidecars.
+    for (source, dest, _) in bundle[1..].iter().chain(&bundle[..1]) {
+        let temp = stage_move_copy(source, dest).map_err(|e| move_copy_error(source, e))?;
+        staged.push((source, dest, temp));
+    }
+
+    let mut published: Vec<&PathBuf> = Vec::with_capacity(staged.len());
+    for (source, dest, temp) in staged {
+        if let Err(error) = temp.persist_noclobber(dest) {
+            for path in published {
+                if let Err(e) = fs::remove_file(path) {
+                    log::warn!(
+                        "Failed to clean up move destination {}: {}",
+                        path.display(),
+                        e
+                    );
+                }
+            }
+            return Err(move_copy_error(source, error.error));
+        }
+        published.push(dest);
+    }
+
+    for (source, _, _) in bundle {
+        remove_moved_source(source);
+    }
+    Ok(())
+}
+
+fn stage_move_copy(source: &Path, dest: &Path) -> std::io::Result<NamedTempFile> {
+    let dir = dest
+        .parent()
+        .ok_or_else(|| std::io::Error::other("Destination has no parent"))?;
+    let source_size = fs::metadata(source)?.len();
+    let temp = NamedTempFile::new_in(dir)?;
+    let copied = fs::copy(source, temp.path())?;
+    temp.as_file().sync_all()?;
+    if copied != source_size
+        || temp.as_file().metadata()?.len() != source_size
+        || fs::metadata(source)?.len() != source_size
+    {
+        return Err(std::io::Error::other("File size changed while copying"));
+    }
+    Ok(temp)
+}
+
+fn move_copy_error(source: &Path, error: std::io::Error) -> String {
+    format!(
+        "Move failed during copy for {}: {}",
+        source.display(),
+        error
+    )
+}
+
+fn remove_moved_source(source: &Path) {
+    if let Err(e) = fs::remove_file(source) {
+        log::warn!(
+            "Moved file successfully, but failed to delete original {}: {}",
+            source.display(),
+            e
+        );
+    }
 }
 
 #[tauri::command]
