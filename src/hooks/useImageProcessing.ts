@@ -563,9 +563,18 @@ export function useImageProcessing(
             }
             if (Object.keys(delta).length > 0) {
               otherPaths.forEach((p) => globalImageCache.delete(p));
-              invoke(Invokes.ApplyAdjustmentsToPaths, { paths: otherPaths, adjustments: delta }).catch((err) => {
-                console.error('Failed to apply adjustments to multi-selection:', err);
-              });
+              invoke<{ failed?: Array<{ path: string; error: string }> } | undefined>(Invokes.ApplyAdjustmentsToPaths, {
+                paths: otherPaths,
+                adjustments: delta,
+              })
+                .then((result) => {
+                  if (result?.failed?.length) {
+                    console.error('Failed to apply adjustments to multi-selection:', result.failed);
+                  }
+                })
+                .catch((err) => {
+                  console.error('Failed to apply adjustments to multi-selection:', err);
+                });
             }
           }
 
