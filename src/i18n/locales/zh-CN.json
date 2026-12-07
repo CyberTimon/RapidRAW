@@ -2105,6 +2105,8 @@
       "totalUsed": "RapidRAW 在此设备上占用了 {{size}}。"
     },
     "general": {
+      "checkForUpdates": "检查更新",
+      "checkForUpdatesDesc": "打开启动界面时从 GitHub 查询最新版本。",
       "createXmp": "创建缺失的 XMP 文件",
       "createXmpDesc": "为没有 XMP 文件的照片写入一个，让其他应用也能看到评分、颜色标签和标签。",
       "displayEditIcon": "显示编辑图标",

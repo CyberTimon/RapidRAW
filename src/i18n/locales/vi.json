@@ -2105,6 +2105,8 @@
       "totalUsed": "RapidRAW đang dùng {{size}} trên máy này."
     },
     "general": {
+      "checkForUpdates": "Kiểm tra cập nhật",
+      "checkForUpdatesDesc": "Kiểm tra phiên bản mới nhất trên GitHub khi mở màn hình khởi động.",
       "createXmp": "Tạo tệp XMP còn thiếu",
       "createXmpDesc": "Ghi tệp XMP cho ảnh chưa có, để phần mềm khác thấy số sao, nhãn và thẻ của bạn.",
       "displayEditIcon": "Hiện biểu tượng đã chỉnh",

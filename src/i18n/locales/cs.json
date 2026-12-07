@@ -2253,6 +2253,8 @@
       "totalUsed": "RapidRAW na tomto zařízení zabírá {{size}}."
     },
     "general": {
+      "checkForUpdates": "Kontrolovat aktualizace",
+      "checkForUpdatesDesc": "Při otevření úvodní obrazovky zjistí nejnovější verzi na GitHubu.",
       "createXmp": "Vytvořit chybějící soubory XMP",
       "createXmpDesc": "Zapíše soubor XMP k fotkám, které ho nemají, aby ostatní aplikace viděly hodnocení, barevné štítky a značky.",
       "displayEditIcon": "Zobrazit ikonu úprav",

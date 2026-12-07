@@ -2179,6 +2179,8 @@
       "totalUsed": "RapidRAW está usando {{size}} en este dispositivo."
     },
     "general": {
+      "checkForUpdates": "Buscar actualizaciones",
+      "checkForUpdatesDesc": "Consulta la última versión en GitHub al abrir la pantalla de inicio.",
       "createXmp": "Crear archivos XMP faltantes",
       "createXmpDesc": "Escribe un archivo XMP para las fotos que no lo tienen, para que otras aplicaciones vean tus valoraciones, etiquetas de color y etiquetas.",
       "displayEditIcon": "Mostrar icono de edición",

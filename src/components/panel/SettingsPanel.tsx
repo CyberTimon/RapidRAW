@@ -1296,6 +1296,18 @@ export default function SettingsPanel({
                         />
                       </SettingItem>
 
+                      <SettingItem
+                        inline
+                        label={t('settings.general.checkForUpdates')}
+                        description={t('settings.general.checkForUpdatesDesc')}
+                      >
+                        <Switch
+                          checked={appSettings?.checkForUpdates ?? true}
+                          id="check-for-updates-toggle"
+                          onChange={(checked) => onSettingsChange({ ...appSettings, checkForUpdates: checked })}
+                        />
+                      </SettingItem>
+
                       <SettingItem label={t('settings.general.font')} description={t('settings.general.fontDesc')}>
                         <Dropdown
                           onChange={(value: any) => onSettingsChange({ ...appSettings, fontFamily: value })}

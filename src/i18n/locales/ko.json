@@ -2105,6 +2105,8 @@
       "totalUsed": "RapidRAW가 이 기기에서 {{size}}를 사용하고 있습니다."
     },
     "general": {
+      "checkForUpdates": "업데이트 확인",
+      "checkForUpdatesDesc": "시작 화면을 열 때 GitHub에서 최신 버전을 확인합니다.",
       "createXmp": "누락된 XMP 파일 생성",
       "createXmpDesc": "XMP 파일이 없는 사진에 XMP 파일을 만들어 다른 앱에서도 별점, 색상 라벨, 태그를 볼 수 있게 합니다.",
       "displayEditIcon": "편집 아이콘 표시",

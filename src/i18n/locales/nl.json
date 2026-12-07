@@ -2105,6 +2105,8 @@
       "totalUsed": "RapidRAW gebruikt {{size}} op dit apparaat."
     },
     "general": {
+      "checkForUpdates": "Controleren op updates",
+      "checkForUpdatesDesc": "Vraagt bij het openen van het startscherm de nieuwste versie op bij GitHub.",
       "createXmp": "Ontbrekende XMP-bestanden maken",
       "createXmpDesc": "Schrijft een XMP-bestand voor foto's zonder, zodat andere apps je beoordelingen, kleurlabels en tags zien.",
       "displayEditIcon": "Bewerkingspictogram weergeven",

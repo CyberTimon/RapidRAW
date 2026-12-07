@@ -2179,6 +2179,8 @@
       "totalUsed": "RapidRAW està fent servir {{size}} en aquest dispositiu."
     },
     "general": {
+      "checkForUpdates": "Cercar actualitzacions",
+      "checkForUpdatesDesc": "Consulta la darrera versió a GitHub en obrir la pantalla d'inici.",
       "createXmp": "Crear fitxers XMP que falten",
       "createXmpDesc": "Escriu un fitxer XMP per a les fotos que no en tenen, perquè altres aplicacions vegin les puntuacions, etiquetes de color i etiquetes.",
       "displayEditIcon": "Mostrar icona d'edició",

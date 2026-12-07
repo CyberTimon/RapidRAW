@@ -2105,6 +2105,8 @@
       "totalUsed": "RapidRAW använder {{size}} på den här enheten."
     },
     "general": {
+      "checkForUpdates": "Sök efter uppdateringar",
+      "checkForUpdatesDesc": "Hämtar senaste versionen från GitHub när startskärmen öppnas.",
       "createXmp": "Skapa saknade XMP-filer",
       "createXmpDesc": "Skriver en XMP-fil för foton som saknar en, så att andra appar ser dina betyg, färgetiketter och taggar.",
       "displayEditIcon": "Visa redigeringsikon",

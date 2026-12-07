@@ -2253,6 +2253,8 @@
       "totalUsed": "RapidRAW zajmuje {{size}} na tym urządzeniu."
     },
     "general": {
+      "checkForUpdates": "Sprawdzaj aktualizacje",
+      "checkForUpdatesDesc": "Sprawdza najnowszą wersję na GitHubie po otwarciu ekranu startowego.",
       "createXmp": "Twórz brakujące pliki XMP",
       "createXmpDesc": "Zapisuje plik XMP dla zdjęć, które go nie mają, aby inne aplikacje widziały oceny, etykiety kolorów i tagi.",
       "displayEditIcon": "Wyświetl ikonę edycji",

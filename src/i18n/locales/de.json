@@ -2105,6 +2105,8 @@
       "totalUsed": "RapidRAW belegt {{size}} auf diesem Gerät."
     },
     "general": {
+      "checkForUpdates": "Nach Updates suchen",
+      "checkForUpdatesDesc": "Fragt beim Öffnen des Startbildschirms die neueste Version auf GitHub ab.",
       "createXmp": "Fehlende XMP-Dateien erstellen",
       "createXmpDesc": "Schreibt eine XMP-Datei für Fotos ohne eine, damit andere Apps Bewertungen, Farbmarkierungen und Tags sehen.",
       "displayEditIcon": "Bearbeitungssymbol anzeigen",

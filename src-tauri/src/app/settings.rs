@@ -804,6 +804,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub hide_collapsed_panels: Option<bool>,
     #[serde(default)]
+    pub check_for_updates: Option<bool>,
+    #[serde(default)]
     pub folder_icons: Option<HashMap<String, String>>,
     #[serde(default)]
     pub raw_preprocessing_color_nr: Option<f32>,
@@ -1021,6 +1023,7 @@ impl Default for AppSettings {
             enable_focus_mode: Some(false),
             enable_tool_focus_mode: Some(false),
             hide_collapsed_panels: Some(false),
+            check_for_updates: Some(true),
             folder_icons: Some(HashMap::new()),
             raw_preprocessing_color_nr: Some(0.5),
             capture_sharpening: Some(100.0),

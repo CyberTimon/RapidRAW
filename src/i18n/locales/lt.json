@@ -2253,6 +2253,8 @@
       "totalUsed": "RapidRAW šiame įrenginyje užima {{size}}."
     },
     "general": {
+      "checkForUpdates": "Tikrinti atnaujinimus",
+      "checkForUpdatesDesc": "Atidarius pradžios ekraną, GitHub svetainėje patikrina naujausią versiją.",
       "createXmp": "Kurti trūkstamus XMP failus",
       "createXmpDesc": "Sukuria XMP failą nuotraukoms, kurios jo neturi, kad kitos programos matytų įvertinimus, spalvų žymes ir žymas.",
       "displayEditIcon": "Rodyti redagavimo piktogramą",

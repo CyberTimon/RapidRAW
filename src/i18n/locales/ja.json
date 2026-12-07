@@ -2105,6 +2105,8 @@
       "totalUsed": "RapidRAW はこのデバイスで {{size}} を使用しています。"
     },
     "general": {
+      "checkForUpdates": "アップデートを確認",
+      "checkForUpdatesDesc": "スタート画面を開いたときに GitHub で最新バージョンを確認します。",
       "createXmp": "見つからないXMPファイルを作成",
       "createXmpDesc": "XMP ファイルがない写真に作成し、他のアプリでもレーティング、カラーラベル、タグが見えるようにします。",
       "displayEditIcon": "編集アイコンを表示",
