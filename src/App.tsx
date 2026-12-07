@@ -24,6 +24,11 @@ import SettingsPanel from './components/panel/SettingsPanel';
 import ExportPanel from './components/panel/right/ExportPanel';
 import GlobalTooltip from './components/ui/GlobalTooltip';
 import AppModals from './components/modals/AppModals';
+import type {
+  FileDropTransferGroup,
+  FileDropTransferMode,
+  FileTransferConflictAction,
+} from './components/modals/FileDropTransferModal';
 
 import SidePanelArea from './components/panel/SidePanelArea';
 import { PANEL_ICONS } from './components/panel/PanelSwitcher';
@@ -243,6 +248,28 @@ function App() {
     (Pick<VideoDragData, 'label' | 'icon'> & { tile: boolean }) | null
   >(null);
   const [dragGrab, setDragGrab] = useState<Grab | null>(null);
+  const altPressedRef = useRef(false);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Alt') altPressedRef.current = true;
+    };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Alt') altPressedRef.current = false;
+    };
+    const handleBlur = () => {
+      altPressedRef.current = false;
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('keyup', handleKeyUp, true);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('keyup', handleKeyUp, true);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, []);
 
   const { appSettings, theme, osPlatform, handleSettingsChange } = useSettingsStore(
     useShallow((state) => ({
@@ -531,6 +558,40 @@ function App() {
     handleImageSelect,
     handleBackToLibrary,
     sortedImageList,
+  );
+
+  const handleFileDropTransfer = useCallback(
+    async (
+      mode: FileDropTransferMode,
+      baseFolder: string,
+      conflictAction: FileTransferConflictAction,
+      groups: FileDropTransferGroup[],
+    ) => {
+      const action = mode === 'copy' ? JobKind.Copy : JobKind.Move;
+      for (const group of groups) {
+        let destinationFolder = baseFolder;
+        for (const segment of group.subdirectory ? group.subdirectory.split('/') : []) {
+          const children = await invoke<Array<{ name: string; path: string; isDir: boolean }>>(
+            Invokes.GetFolderChildren,
+            { path: destinationFolder, showImageCounts: false },
+          );
+          const existing = children.find((child) => child.isDir && child.name.toLowerCase() === segment.toLowerCase());
+          if (existing) {
+            destinationFolder = existing.path;
+          } else {
+            const separator = destinationFolder.includes('\\') ? '\\' : '/';
+            destinationFolder = `${destinationFolder.replace(/[\\/]+$/, '')}${separator}${segment}`;
+            await invoke(Invokes.CreateFolder, { path: destinationFolder });
+          }
+        }
+        await transferFiles(action, group.paths, destinationFolder, conflictAction);
+      }
+
+      await refreshAllFolderTrees();
+      await handleLibraryRefresh();
+      useLibraryStore.getState().setLibrary({ multiSelectedPaths: [] });
+    },
+    [handleLibraryRefresh, refreshAllFolderTrees],
   );
 
   const { handleMergeSettingsChange, handleSaveCollage, handleSaveMerge, handleStartMerge } =
@@ -1064,15 +1125,26 @@ function App() {
       const targetFolder = over.data.current.path;
       const sourcePaths = activeImageDragItem?.paths || [active.data.current.path];
 
-      transferFiles(JobKind.Move, sourcePaths, targetFolder)
-        .then(() => {
-          refreshAllFolderTrees();
-          handleLibraryRefresh();
-          useLibraryStore.getState().setLibrary({ multiSelectedPaths: [] });
-        })
-        .catch((err) => {
-          toast.error(`Failed to move files: ${err}`);
+      if (altPressedRef.current) {
+        setUI({
+          fileDropTransferModalState: {
+            isOpen: true,
+            sourcePaths,
+            destinationFolder: targetFolder,
+          },
         });
+      } else {
+        const point = dropPoint(e);
+        setUI({
+          fileDropTransferMenuState: {
+            isOpen: true,
+            sourcePaths,
+            destinationFolder: targetFolder,
+            x: point.x,
+            y: point.y,
+          },
+        });
+      }
     }
 
     if (active.data.current?.type === 'library-image' && over?.data.current?.type === 'video-timeline') {
@@ -1338,6 +1410,7 @@ function App() {
           handleSaveCollage={handleSaveCollage}
           handleCreateAlbumItem={handleCreateAlbumItem}
           handleRenameAlbumItem={handleRenameAlbumItem}
+          handleFileDropTransfer={handleFileDropTransfer}
         />
         <ToastContainer
           position="bottom-right"

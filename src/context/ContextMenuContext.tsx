@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
-import { Option as AppOption, OPTION_SEPARATOR } from '../types/ui';
+import { Option as AppOption, OPTION_INFO, OPTION_SEPARATOR } from '../types/ui';
 import clsx from 'clsx';
 import Shortcut from '../components/ui/Shortcut';
 import { useShortcut } from '../hooks/useShortcuts';
@@ -247,6 +247,16 @@ function MenuItem({ option, path, hideContextMenu, iconSlot }: MenuItemProps) {
   if (option.type === OPTION_SEPARATOR) {
     return <div className="h-px bg-text-secondary/20 my-1 mx-2" />;
   }
+  if (option.type === OPTION_INFO) {
+    return (
+      <div
+        className="px-3 py-1 text-xs leading-4 text-text-secondary break-words whitespace-pre-line max-w-72"
+        role="presentation"
+      >
+        {option.label}
+      </div>
+    );
+  }
 
   return (
     <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} className="relative">
@@ -318,7 +328,7 @@ function ContextMenu() {
     const element = menuRef.current;
     if (!isVisible || !anchor || !element) return;
     setAnchored({ id: menuId, ...anchoredPosition(anchor, element.offsetWidth, element.offsetHeight) });
-  }, [isVisible, anchor, menuId, menuRef]);
+  }, [isVisible, anchor, menuId, menuRef, options]);
 
   const placed = anchor && anchored?.id === menuId ? anchored : null;
   const style = anchor
@@ -374,23 +384,34 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
   const [menuId, setMenuId] = useState<number>(0);
   const menuRef = useRef<any>(null);
   const submenuTimeoutRef = useRef<any>(null);
+  const menuRequestIdRef = useRef(0);
 
   const showContextMenu = useCallback((x: number, y: number, options: Array<Option>) => {
     const menuWidth = 320;
     const menuHeight =
-      options.reduce((acc: number, opt: Option) => acc + (opt.type === OPTION_SEPARATOR ? 9 : 40), 0) + 16;
+      options.reduce(
+        (acc: number, opt: Option) => acc + (opt.type === OPTION_SEPARATOR ? 9 : opt.type === OPTION_INFO ? 26 : 40),
+        0,
+      ) + 16;
     const adjustedX = x + menuWidth > window.innerWidth ? window.innerWidth - menuWidth - 10 : x;
     const adjustedY = y + menuHeight > window.innerHeight ? window.innerHeight - menuHeight - 10 : y;
 
-    setMenuState({ isVisible: true, x: adjustedX, y: adjustedY, options });
+    const requestId = ++menuRequestIdRef.current;
+    setMenuState({ isVisible: true, x: adjustedX, y: adjustedY, options, requestId });
     setMenuId((id) => id + 1);
     setActiveSubmenu(null);
   }, []);
 
   const showMenuAt = useCallback((rect: DOMRect, options: Array<Option>, placement: MenuPlacement = 'below-start') => {
-    setMenuState({ isVisible: true, x: 0, y: 0, options, anchor: { rect, placement } });
+    const requestId = ++menuRequestIdRef.current;
+    setMenuState({ isVisible: true, x: 0, y: 0, options, anchor: { rect, placement }, requestId });
     setMenuId((id) => id + 1);
     setActiveSubmenu(null);
+    return requestId;
+  }, []);
+
+  const updateMenuOptions = useCallback((requestId: number, options: Array<Option>) => {
+    setMenuState((prev: any) => (prev.isVisible && prev.requestId === requestId ? { ...prev, options } : prev));
   }, []);
 
   const hideContextMenu = useCallback(() => {
@@ -466,6 +487,7 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
     openSubmenu,
     showContextMenu,
     showMenuAt,
+    updateMenuOptions,
   };
 
   return (

@@ -27,6 +27,7 @@ export const GLOBAL_KEYS = [
 ];
 
 export const OPTION_SEPARATOR = 'separator';
+export const OPTION_INFO = 'info';
 
 export enum Panel {
   Adjustments = 'adjustments',
