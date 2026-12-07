@@ -1,6 +1,6 @@
 use crate::catalog::index::{self, roots, rows};
 use crate::library::albums::sync_album_path_changes;
-use crate::library::file_ops::{copy_entry, delete_permanently, move_to_trash};
+use crate::library::file_ops::{copy_entry, delete_permanently, move_to_trash, path_is_gone};
 use crate::library::listing::{is_skipped_dir, skipped_dir};
 use anyhow::Result;
 use rayon::prelude::*;
@@ -465,7 +465,7 @@ pub fn delete_folder(
     } else {
         move_to_trash(&folder);
     }
-    if folder[0].exists() {
+    if !path_is_gone(&folder[0]) {
         return if permanently {
             Err(format!("{} could not be deleted", path))
         } else {

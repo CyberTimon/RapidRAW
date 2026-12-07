@@ -1383,14 +1383,18 @@ export const followProjectCopy = async <T>(paths: Array<string>, copy: () => Pro
   return copy();
 };
 
-export const followProjectDelete = async (paths: Array<string>, remove: () => Promise<unknown>) => {
+export const followProjectDelete = async (
+  paths: Array<string>,
+  remove: () => Promise<unknown>,
+  deleted: () => Array<string> = () => paths,
+) => {
   if (isOpenWithin(paths)) {
     await saveProject.flush();
     saveProject.cancel();
     closeVideoSession();
   }
   await remove();
-  markOffline(paths);
+  markOffline(deleted());
   void refreshRecentProjects();
 };
 

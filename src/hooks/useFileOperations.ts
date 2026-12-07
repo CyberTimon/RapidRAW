@@ -106,9 +106,13 @@ export function useFileOperations(
       try {
         const command = options.includeAssociated ? 'delete_files_with_associated' : 'delete_files_from_disk';
         let notTrashed: string[] = [];
-        await followProjectDelete(pathsToDelete, async () => {
-          notTrashed = await invoke<string[]>(command, { paths: pathsToDelete, permanently: false });
-        });
+        await followProjectDelete(
+          pathsToDelete,
+          async () => {
+            notTrashed = await invoke<string[]>(command, { paths: pathsToDelete, permanently: false });
+          },
+          () => pathsToDelete.filter((path) => !notTrashed.includes(path)),
+        );
         await refreshImageList();
 
         if (notTrashed.length > 0) {
@@ -123,9 +127,10 @@ export function useFileOperations(
           });
         }
 
+        const deletedPaths = pathsToDelete.filter((path) => !notTrashed.includes(path));
         if (selectedImage && activeView === 'editor') {
           const physicalPath = selectedImage.path.split('?vc=')[0];
-          const isFileBeingEditedDeleted = pathsToDelete.some((p) => p === selectedImage.path || p === physicalPath);
+          const isFileBeingEditedDeleted = deletedPaths.some((p) => p === selectedImage.path || p === physicalPath);
 
           if (isFileBeingEditedDeleted) {
             if (nextImagePath) {
@@ -135,7 +140,9 @@ export function useFileOperations(
             }
           }
         } else {
-          if (nextImagePath) {
+          if (notTrashed.length > 0) {
+            setLibrary({ multiSelectedPaths: notTrashed, libraryActivePath: notTrashed[0] });
+          } else if (nextImagePath) {
             setLibrary({ multiSelectedPaths: [nextImagePath], libraryActivePath: nextImagePath });
           } else {
             setLibrary({ multiSelectedPaths: [], libraryActivePath: null });
@@ -143,7 +150,7 @@ export function useFileOperations(
 
           if (selectedImage) {
             const physicalPath = selectedImage.path.split('?vc=')[0];
-            if (pathsToDelete.some((p) => p === selectedImage.path || p === physicalPath)) {
+            if (deletedPaths.some((p) => p === selectedImage.path || p === physicalPath)) {
               useEditorStore.getState().setEditor({ selectedImage: null });
             }
           }
