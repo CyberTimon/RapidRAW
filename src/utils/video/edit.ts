@@ -647,9 +647,24 @@ export const splitItem = (project: VideoProject, id: string, time: Ticks): Video
   const link = locateItem(project, id)?.item.link ? uuidv4() : undefined;
   const split = splitOne(project, id, time, link);
   if (split === project) return project;
-  return linkedIds(project, [id])
+  const starts = new Map(linkedIds(project, [id]).map((member) => [member, locateItem(project, member)?.item.start]));
+  // Splitting the first member can slide its partners (a shorter head shrinks the transition overlap), so each
+  // partner is cut at the same distance from its own start, measured in the project as it is now.
+  const result = [...starts.keys()]
     .filter((member) => member !== id)
-    .reduce((current, member) => splitOne(current, member, time, link), split);
+    .reduce((current, member) => {
+      const was = starts.get(member);
+      const now = locateItem(current, member)?.item.start;
+      return splitOne(current, member, was === undefined || now === undefined ? time : time + (now - was), link);
+    }, split);
+  if (!link) return result;
+  const tails = [...result.videoTracks, ...result.audioTracks]
+    .flatMap((track) => track.items as Array<TimelineItem>)
+    .filter((item) => item.link === link);
+  if (tails.length > 1) return result;
+  // Only one piece was actually cut: it has no partner, so it must not carry a link.
+  const lone = tails[0];
+  return lone ? updateItem<TimelineItem>(result, lone.id, ({ link: _link, ...rest }) => rest as TimelineItem) : result;
 };
 
 const trimLimits = (project: VideoProject, item: TimelineItem, mediaDuration: Ticks) => {
@@ -1127,9 +1142,12 @@ export const nudgeItems = (project: VideoProject, ids: Array<string>, delta: Tic
 };
 
 export const splitAll = (project: VideoProject, time: Ticks) =>
-  allItems(project)
-    .filter((item) => time > item.start && time < itemEnd(item))
-    .reduce((current, item) => splitItem(current, item.id, time), project);
+  groupLeaders(
+    project,
+    allItems(project)
+      .filter((item) => time > item.start && time < itemEnd(item))
+      .map((item) => item.id),
+  ).reduce((current, id) => splitItem(current, id, time), project);
 
 export const markerAt = (project: VideoProject, time: Ticks) =>
   project.markers.find((marker) => marker.time === time) ?? null;
