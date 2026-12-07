@@ -483,7 +483,7 @@ export function useLibraryActions(handleImageSelect?: (path: string, openInEdito
     const { selectedPaths, expandedPaths: pathsToUpdate } = resolveTargetPaths(paths);
     if (selectedPaths.length === 0) return;
 
-    const primaryPath = selectedImage?.path || libraryActivePath;
+    const primaryPath = paths ? selectedPaths[0] : selectedImage?.path || libraryActivePath;
     const currentColor = imageList.find((img: ImageFile) => img.path === primaryPath)?.label ?? null;
     const finalColor = color !== null && color === currentColor ? null : color;
     const pathSet = new Set(pathsToUpdate);
