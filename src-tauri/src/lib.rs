@@ -135,7 +135,8 @@ pub fn run() {
         eprintln!("Headless export failed: {}", error);
         std::process::exit(2);
     }
-    let is_headless = matches!(launch_req, LaunchRequest::HeadlessExport(_));
+    let is_headless = matches!(launch_req, LaunchRequest::HeadlessExport(_))
+        || matches!(launch_req, LaunchRequest::HeadlessMerge(_));
 
     #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(unused_mut))]
     let mut builder = tauri::Builder::default();
@@ -376,6 +377,24 @@ pub fn run() {
                             }
                             Err(e) => {
                                 cli_eprintln!("Headless export failed: {}", e);
+                                set_process_exit_code(1);
+                                app_handle_clone.exit(1);
+                            }
+                        }
+                    });
+
+                    return Ok(());
+                }
+                LaunchRequest::HeadlessMerge(session) => {
+                    let app_handle_clone = app_handle.clone();
+                    tauri::async_runtime::spawn(async move {
+                        match crate::merge::cli::run_headless_merge(session, app_handle_clone.clone()).await {
+                            Ok(_) => {
+                                cli_println!("Headless HDR merge completed successfully.");
+                                app_handle_clone.exit(0);
+                            }
+                            Err(e) => {
+                                cli_eprintln!("Headless HDR merge failed: {}", e);
                                 set_process_exit_code(1);
                                 app_handle_clone.exit(1);
                             }
