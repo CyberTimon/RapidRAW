@@ -502,9 +502,13 @@ export const copyFilesInto = async (paths: string[], destination: string) => {
 export const removeFolder = async (path: string, onRemoved: () => unknown) => {
   const remove = async (permanently: boolean) => {
     let removed = false;
-    await followProjectDelete([path], async () => {
-      removed = await invoke<boolean>(Invokes.DeleteFolder, { path, permanently });
-    });
+    await followProjectDelete(
+      [path],
+      async () => {
+        removed = await invoke<boolean>(Invokes.DeleteFolder, { path, permanently });
+      },
+      () => (removed ? [path] : []),
+    );
     if (removed) await onRemoved();
     return removed;
   };
