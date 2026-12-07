@@ -849,6 +849,8 @@ export default function MetadataPanel() {
                       loading="lazy"
                       marginHeight={0}
                       marginWidth={0}
+                      referrerPolicy="no-referrer"
+                      sandbox="allow-scripts"
                       scrolling="no"
                       src={`https://www.openstreetmap.org/export/embed.html?bbox=${gpsData.lon - 0.01}%2C${
                         gpsData.lat - 0.01
