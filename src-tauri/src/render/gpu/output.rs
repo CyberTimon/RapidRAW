@@ -293,8 +293,8 @@ fn process_and_get_dynamic_image_inner(
     let input = pixelated.as_deref().unwrap_or(input);
 
     let skip_readback = output_to_display;
-    let display_textures =
-        output_to_display.then(|| processor.display_textures(output_precision.texture_format()));
+    let display_textures = output_to_display
+        .then(|| processor.display_textures(output_precision.texture_format(), width, height));
     let shows_edited = display_layer == Some(DisplayLayer::Edited);
     if shows_edited
         && display_textures
@@ -450,10 +450,13 @@ fn process_and_get_dynamic_image_inner(
     }
 
     let image_size = [width as f32, height as f32];
-    let texture_size = [processor_state.width as f32, processor_state.height as f32];
     if let (Some(layer), Some(display), Some(display_textures)) =
         (display_layer, display, &display_textures)
     {
+        let texture_size = [
+            display_textures.width as f32,
+            display_textures.height as f32,
+        ];
         let (edited, edited_size) = cut.as_ref().map_or(
             (&display_textures.output_texture_view, texture_size),
             |cut| (&cut.view, image_size),
