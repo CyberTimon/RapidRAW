@@ -1,5 +1,5 @@
 use crate::app::state::{AppState, LoadedImage, PreviewSource};
-use crate::decode::image_loader::{GainLayer, prepare_base_image};
+use crate::decode::image_loader::{GainLayer, prepare_displayed_base_image};
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::{MaskDefinition, build_mask_source, get_cached_or_generate_masks};
 use crate::masks::source::{LazyMaskSource, MaskSource};
@@ -197,7 +197,9 @@ pub fn cached_base_image(
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone()?;
-    if !std::ptr::eq(&*loaded_image.image, base_image) {
+    if !std::ptr::eq(&*loaded_image.image, base_image)
+        || !crate::ai::upscale::is_settled(&loaded_image.path, adjustments)
+    {
         return None;
     }
 
@@ -243,7 +245,7 @@ pub fn prepared_base(
     loaded_image: &LoadedImage,
     adjustments: &serde_json::Value,
 ) -> Arc<DynamicImage> {
-    match prepare_base_image(&loaded_image.image, &loaded_image.path, adjustments) {
+    match prepare_displayed_base_image(&loaded_image.image, &loaded_image.path, adjustments) {
         Cow::Owned(img) => Arc::new(img),
         Cow::Borrowed(_) => Arc::clone(&loaded_image.image),
     }

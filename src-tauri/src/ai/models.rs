@@ -129,7 +129,7 @@ const SHAKE_REDUCTION_FP16_URL: &str = "https://huggingface.co/CyberTimon/RapidR
 const SHAKE_REDUCTION_FP16_FILENAME: &str = "fftformer_realblur_j_rapidraw_fp16.onnx";
 
 const SHAKE_REDUCTION_FP16_SHA256: &str =
-    "a6a4f46f764fa47cfce53e22296b5c948d53ce246204cbfa848a558ce83f72eb";
+    "0455d6baeb838c57f11d69941bafb5cfe1279f9effa4187a744dbf0e71d19d15";
 
 const SHAKE_REDUCTION_FP32_URL: &str = "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/fftformer_realblur_j_rapidraw.onnx?download=true";
 

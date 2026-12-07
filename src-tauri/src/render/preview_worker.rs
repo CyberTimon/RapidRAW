@@ -98,6 +98,9 @@ fn process_preview_job(
         crate::ai::shake_reduction::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
         crate::ai::denoise::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
         crate::ai::upscale::ensure_generated(app_handle, &loaded_image, &adjustments_clone);
+        if mirrors_editor {
+            crate::ai::upscale::note_displayed(&loaded_image.path, &adjustments_clone);
+        }
     }
 
     let new_transform_hash = calculate_transform_hash(&adjustments_clone);

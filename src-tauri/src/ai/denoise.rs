@@ -113,6 +113,7 @@ pub fn apply_ai_denoise<'a>(
     base: &'a DynamicImage,
     path: &str,
     adjustments: &serde_json::Value,
+    steady: bool,
 ) -> Cow<'a, DynamicImage> {
     if !is_enabled(adjustments) {
         return Cow::Borrowed(base);
@@ -124,11 +125,17 @@ pub fn apply_ai_denoise<'a>(
     }
 
     let method = DenoiseMethod::from_adjustments(adjustments);
-    let steady = shake_reduction::is_enabled(adjustments);
-    let Some(entry) = full_strength(path, method, steady) else {
-        return Cow::Borrowed(base);
-    };
+    denoised(base, path, method, steady, strength).map_or(Cow::Borrowed(base), Cow::Owned)
+}
 
+pub fn denoised(
+    base: &DynamicImage,
+    path: &str,
+    method: DenoiseMethod,
+    steady: bool,
+    strength: (f32, f32),
+) -> Option<DynamicImage> {
+    let entry = full_strength(path, method, steady)?;
     let (w, h) = base.dimensions();
     let resized: Option<Vec<f16>> = ((entry.width, entry.height) != (w, h)).then(|| {
         let resized = imageops::resize(&entry.to_rgb32f(), w, h, imageops::FilterType::Triangle);
@@ -138,12 +145,12 @@ pub fn apply_ai_denoise<'a>(
             .map(|v| f16::from_f32(*v))
             .collect()
     });
-    let denoised: &[f16] = resized.as_deref().unwrap_or(&entry.data);
+    let data: &[f16] = resized.as_deref().unwrap_or(&entry.data);
 
     let mut out = base.to_rgb32f();
-    blend_into(&mut out, denoised, strength);
+    blend_into(&mut out, data, strength);
 
-    Cow::Owned(DynamicImage::ImageRgb32F(out))
+    Some(DynamicImage::ImageRgb32F(out))
 }
 
 const GRID_PERIOD: usize = 16;

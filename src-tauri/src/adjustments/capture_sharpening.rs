@@ -10,7 +10,6 @@ use anyhow::{Result, anyhow};
 use glam::{Mat3, Vec3};
 use image::{DynamicImage, Rgb32FImage};
 use rayon::prelude::*;
-use serde_json::Value;
 use wgpu::util::DeviceExt;
 
 use crate::app::settings::AppSettings;
@@ -112,18 +111,15 @@ fn develop(path: &str) -> Option<Develop> {
 pub fn apply<'a>(
     image: Cow<'a, DynamicImage>,
     path: &str,
-    adjustments: &Value,
+    steadied: bool,
 ) -> Cow<'a, DynamicImage> {
-    if crate::ai::upscale::is_enabled(adjustments) {
-        return image;
-    }
     let DynamicImage::ImageRgb32F(rgb) = image.as_ref() else {
         return image;
     };
     let Some(mut develop) = develop(path).filter(|d| d.dims == rgb.dimensions()) else {
         return image;
     };
-    if crate::ai::shake_reduction::is_enabled(adjustments) {
+    if steadied {
         develop.radius = crate::ai::shake_reduction::SHARPEN_RADIUS;
     }
     let Some(stops) = gains(rgb, path, develop) else {
