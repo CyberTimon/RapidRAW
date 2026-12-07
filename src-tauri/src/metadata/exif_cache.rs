@@ -1,10 +1,16 @@
 use crate::library::file_ops;
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock, PoisonError};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::time::{Duration, Instant};
+
+const WRITE_RETRY_DELAY: Duration = Duration::from_secs(30);
+static CACHE_WRITE_LOCK: Mutex<()> = Mutex::new(());
+
+type FolderExifMap = HashMap<String, CachedExifEntry>;
 
 #[derive(Serialize, Deserialize, Clone)]
 struct CachedExifEntry {
@@ -14,8 +20,8 @@ struct CachedExifEntry {
 }
 
 struct ExifCacheState {
-    cache: HashMap<PathBuf, HashMap<String, CachedExifEntry>>,
-    dirty: HashSet<PathBuf>,
+    cache: HashMap<PathBuf, Arc<FolderExifMap>>,
+    dirty: HashMap<PathBuf, Instant>,
     cache_dir: Option<PathBuf>,
 }
 
@@ -35,13 +41,13 @@ fn get_exif_cache() -> &'static Mutex<ExifCacheState> {
         std::thread::spawn(|| {
             loop {
                 std::thread::sleep(Duration::from_secs(3));
-                flush_all_dirty_caches();
+                flush_dirty_caches(false);
             }
         });
 
         Mutex::new(ExifCacheState {
             cache: HashMap::new(),
-            dirty: HashSet::new(),
+            dirty: HashMap::new(),
             cache_dir: None,
         })
     })
@@ -56,32 +62,66 @@ pub fn initialize_cache_dir(cache_dir: PathBuf) {
 }
 
 pub fn flush_all_dirty_caches() {
-    let mut state = match get_exif_cache().lock() {
-        Ok(s) => s,
-        Err(_) => return,
+    flush_dirty_caches(true);
+}
+
+fn flush_dirty_caches(force: bool) {
+    // Serialize background writes, shutdown writes and cache clearing.
+    let _write_guard = CACHE_WRITE_LOCK
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    let cache = get_exif_cache();
+    let pending: Vec<_> = {
+        let Ok(state) = cache.lock() else { return };
+        let now = Instant::now();
+        state
+            .dirty
+            .iter()
+            .filter(|(_, retry_at)| force || now >= **retry_at)
+            .filter_map(|(folder, _)| {
+                let path = state.get_cache_file_path(folder)?;
+                let entries = Arc::clone(state.cache.get(folder)?);
+                Some((folder.clone(), path, entries))
+            })
+            .collect()
     };
 
-    let dirty_folders: Vec<PathBuf> = state.dirty.drain().collect();
-    let mut to_write = Vec::new();
-
-    for folder in &dirty_folders {
-        if let Some(folder_map) = state.cache.get(folder)
-            && !folder_map.is_empty()
-            && let Some(cache_path) = state.get_cache_file_path(folder)
+    for (folder, path, entries) in pending {
+        let result = if entries.is_empty() {
+            fs::remove_file(&path).or_else(|error| {
+                if error.kind() == io::ErrorKind::NotFound {
+                    Ok(())
+                } else {
+                    Err(error)
+                }
+            })
+        } else {
+            serde_json::to_vec(entries.as_ref())
+                .map_err(io::Error::other)
+                .and_then(|json| file_ops::write_file_atomic(&path, &json))
+        };
+        if let Err(error) = &result {
+            log::warn!("Failed to write EXIF cache {}: {}", path.display(), error);
+        }
+        let Ok(mut state) = cache.lock() else { return };
+        if result.is_err() {
+            state
+                .dirty
+                .insert(folder, Instant::now() + WRITE_RETRY_DELAY);
+        } else if state
+            .cache
+            .get(&folder)
+            .is_some_and(|current| Arc::ptr_eq(current, &entries))
         {
-            to_write.push((cache_path, folder_map.clone()));
+            state.dirty.remove(&folder);
         }
     }
-
-    for (path, map) in to_write {
-        if let Ok(json) = serde_json::to_string(&map) {
-            let _ = file_ops::write_file_atomic(&path, json.as_bytes());
-        }
-    }
-    drop(state);
 }
 
 pub fn clear_disk_cache() -> Result<(), String> {
+    let _write_guard = CACHE_WRITE_LOCK
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     let mut state = get_exif_cache()
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
@@ -118,7 +158,7 @@ fn load_rrcache_for_folder(folder: &Path) {
     };
 
     let loaded_map = if let Ok(content) = std::fs::read_to_string(&path) {
-        serde_json::from_str::<HashMap<String, CachedExifEntry>>(&content).unwrap_or_default()
+        serde_json::from_str::<FolderExifMap>(&content).unwrap_or_default()
     } else {
         HashMap::new()
     };
@@ -127,7 +167,7 @@ fn load_rrcache_for_folder(folder: &Path) {
         state
             .cache
             .entry(folder.to_path_buf())
-            .or_insert(loaded_map);
+            .or_insert_with(|| Arc::new(loaded_map));
     }
 }
 
@@ -143,7 +183,7 @@ fn get_file_stamp(path: &Path) -> Option<(u128, u64)> {
 }
 
 #[derive(Default)]
-pub struct FolderCache(HashMap<String, CachedExifEntry>);
+pub struct FolderCache(Arc<FolderExifMap>);
 
 impl FolderCache {
     pub fn get(&self, name: &str, mtime_ns: i64, size: u64) -> Option<&HashMap<String, String>> {
@@ -162,15 +202,15 @@ pub fn read_folder(folder: &Path) -> FolderCache {
             return FolderCache::default();
         };
         if let Some(entries) = state.cache.get(folder) {
-            return FolderCache(entries.clone());
+            return FolderCache(Arc::clone(entries));
         }
         state.get_cache_file_path(folder)
     };
-    FolderCache(
+    FolderCache(Arc::new(
         path.and_then(|path| fs::read(path).ok())
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default(),
-    )
+    ))
 }
 
 pub fn get_exif_from_rrcache(image_path: &Path) -> Option<HashMap<String, String>> {
@@ -189,8 +229,11 @@ pub fn get_exif_from_rrcache(image_path: &Path) -> Option<HashMap<String, String
             return Some(entry.data.clone());
         }
 
-        folder_map.remove(&filename);
-        state.dirty.insert(folder.to_path_buf());
+        Arc::make_mut(folder_map).remove(&filename);
+        state
+            .dirty
+            .entry(folder.to_path_buf())
+            .or_insert_with(Instant::now);
     }
 
     None
@@ -215,7 +258,7 @@ pub fn save_exif_to_rrcache(image_path: &Path, exif: HashMap<String, String>) {
         Err(_) => return,
     };
     let folder_map = state.cache.entry(folder.to_path_buf()).or_default();
-    folder_map.insert(
+    Arc::make_mut(folder_map).insert(
         filename.to_string_lossy().to_string(),
         CachedExifEntry {
             mtime_ns,
@@ -223,5 +266,8 @@ pub fn save_exif_to_rrcache(image_path: &Path, exif: HashMap<String, String>) {
             data: exif,
         },
     );
-    state.dirty.insert(folder.to_path_buf());
+    state
+        .dirty
+        .entry(folder.to_path_buf())
+        .or_insert_with(Instant::now);
 }
