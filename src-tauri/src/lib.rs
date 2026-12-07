@@ -599,7 +599,7 @@ pub fn run() {
             ai_init_lock: TokioMutex::new(()),
             active_ai_tasks: Mutex::new(HashMap::new()),
             export_task_token: Arc::new(Mutex::new(None)),
-            merge_session: Arc::new(Mutex::new(None)),
+            merge_session: Arc::new(Mutex::new(crate::merge::MergeSlot::default())),
             merge_generation: Arc::new(AtomicU64::new(0)),
             indexing_task_handle: Mutex::new(None),
             lut_cache: Mutex::new(LutCache::new(LUT_CACHE_BUDGET_BYTES)),

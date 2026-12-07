@@ -17,7 +17,7 @@ use crate::ai::models::AiState;
 use crate::app::launch_request::ExternalEditSession;
 use crate::decode::as_shot::AsShot;
 use crate::integrations::tethering::CameraSession;
-use crate::merge::MergeSession;
+use crate::merge::MergeSlot;
 use crate::render::analytics::AnalyticsFrame;
 use crate::render::cache_utils::{DecodeFlights, DecodedImageCache};
 use crate::render::color_space::OutputColorSpace;
@@ -352,7 +352,7 @@ pub struct AppState {
     pub ai_init_lock: TokioMutex<()>,
     pub active_ai_tasks: Mutex<HashMap<String, Arc<AiTaskToken>>>,
     pub export_task_token: Arc<Mutex<Option<Arc<AtomicBool>>>>,
-    pub merge_session: Arc<Mutex<Option<Box<dyn MergeSession>>>>,
+    pub merge_session: Arc<Mutex<MergeSlot>>,
     pub merge_generation: Arc<AtomicU64>,
     pub indexing_task_handle: Mutex<Option<JoinHandle<()>>>,
     pub lut_cache: Mutex<LutCache>,

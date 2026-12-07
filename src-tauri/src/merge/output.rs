@@ -194,7 +194,22 @@ fn encode_display_tiff(image: &Raster, metadata_source: &str) -> Result<Vec<u8>,
     )
 }
 
-pub fn save_output(output: MergeOutput) -> Result<String, String> {
+pub struct PreparedOutput {
+    bytes: Vec<u8>,
+    extension: &'static str,
+    suffix: &'static str,
+    name_source: String,
+    exif: HashMap<String, String>,
+    tone_mapper: Option<&'static str>,
+}
+
+impl PreparedOutput {
+    pub fn size_bytes(&self) -> usize {
+        self.bytes.len()
+    }
+}
+
+pub fn prepare_output(output: MergeOutput) -> Result<PreparedOutput, String> {
     let mut exif = source_exif(&output.metadata_source);
     if !output.keeps_lens_geometry {
         for key in LENS_KEYS {
@@ -224,17 +239,36 @@ pub fn save_output(output: MergeOutput) -> Result<String, String> {
     };
     drop(output.image);
 
-    let path = write_output(&output.name_source, output.suffix, extension, &bytes)?;
-    if !exif.is_empty() {
-        let _ = crate::metadata::sidecar::update_primary_metadata(&path, true, |metadata| {
-            metadata.exif = Some(exif);
+    Ok(PreparedOutput {
+        bytes,
+        extension,
+        suffix: output.suffix,
+        name_source: output.name_source,
+        exif,
+        tone_mapper: output.tone_mapper,
+    })
+}
+
+pub fn publish_output(output: &PreparedOutput) -> Result<String, String> {
+    let path = write_output(
+        &output.name_source,
+        output.suffix,
+        output.extension,
+        &output.bytes,
+    )?;
+    if !output.exif.is_empty() || output.tone_mapper.is_some() {
+        let adjustments = output.tone_mapper.map(|tone_mapper| {
+            let mut adjustments = crate::render::adjustment_utils::default_adjustments(&path);
+            adjustments["toneMapper"] = Value::from(tone_mapper);
+            adjustments
         });
-    }
-    if let Some(tone_mapper) = output.tone_mapper {
-        let mut adjustments = crate::render::adjustment_utils::default_adjustments(&path);
-        adjustments["toneMapper"] = Value::from(tone_mapper);
         let _ = crate::metadata::sidecar::update_primary_metadata(&path, true, |metadata| {
-            metadata.adjustments = adjustments;
+            if !output.exif.is_empty() {
+                metadata.exif = Some(output.exif.clone());
+            }
+            if let Some(adjustments) = adjustments {
+                metadata.adjustments = adjustments;
+            }
         });
     }
     Ok(path.to_string_lossy().into_owned())
