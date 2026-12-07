@@ -11,7 +11,7 @@ use walkdir::WalkDir;
 
 use crate::ai::models::ClipModels;
 use crate::catalog::keywords::{Moves, clean_name, path_key, rewrite_lists};
-use crate::library::sidecars::update_metadata_for_paths;
+use crate::library::sidecars::update_metadata_for_paths_failed;
 const CLIP_INPUT_SIZE: usize = 224;
 
 fn preprocess_clip_image(image: &DynamicImage) -> Array<f32, ndarray::Dim<[usize; 4]>> {
@@ -132,11 +132,11 @@ pub fn add_keywords_for_paths(
     paths: Vec<String>,
     keywords: Vec<Vec<String>>,
     from_ai: Option<bool>,
-) -> Result<(), String> {
+) -> Result<Vec<String>, String> {
     let keywords = normalize_keywords(keywords);
     let keys: HashSet<String> = keywords.iter().map(|k| path_key(k)).collect();
     let from_ai = from_ai.unwrap_or(false);
-    update_metadata_for_paths(&paths, |metadata| {
+    let failed = update_metadata_for_paths_failed(&paths, |metadata| {
         let meta = &mut metadata.meta;
         let present: HashSet<String> = meta.keywords.iter().map(|k| path_key(k)).collect();
         let fresh: Vec<Vec<String>> = keywords
@@ -158,18 +158,20 @@ pub fn add_keywords_for_paths(
                 .retain(|keyword| !keys.contains(&path_key(keyword)));
         }
     })?;
-    crate::catalog::keywords::note_added(keywords);
-    Ok(())
+    if failed.len() < paths.len() {
+        crate::catalog::keywords::note_added(keywords);
+    }
+    Ok(failed)
 }
 
 #[tauri::command]
 pub fn remove_keywords_for_paths(
     paths: Vec<String>,
     keywords: Vec<Vec<String>>,
-) -> Result<(), String> {
+) -> Result<Vec<String>, String> {
     let keywords = normalize_keywords(keywords);
     let keys: HashSet<String> = keywords.iter().map(|k| path_key(k)).collect();
-    update_metadata_for_paths(&paths, |metadata| {
+    let failed = update_metadata_for_paths_failed(&paths, |metadata| {
         metadata
             .meta
             .keywords
@@ -179,8 +181,10 @@ pub fn remove_keywords_for_paths(
             .from_ai
             .retain(|keyword| !keys.contains(&path_key(keyword)));
     })?;
-    crate::catalog::changed("keywords");
-    Ok(())
+    if failed.len() < paths.len() {
+        crate::catalog::changed("keywords");
+    }
+    Ok(failed)
 }
 
 fn retain_tags_under(

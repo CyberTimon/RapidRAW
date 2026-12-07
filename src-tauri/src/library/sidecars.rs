@@ -613,6 +613,25 @@ pub(crate) fn update_metadata_for_paths(
     failed.into_iter().next().map_or(Ok(()), Err)
 }
 
+pub(crate) fn update_metadata_for_paths_failed(
+    paths: &[String],
+    update: impl Fn(&mut ImageMetadata) + Sync,
+) -> Result<Vec<String>, String> {
+    ensure_online(paths)?;
+    Ok(paths
+        .par_iter()
+        .filter_map(|path| {
+            let (source_path, sidecar_path) = parse_virtual_path(path);
+            crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, &update)
+                .err()
+                .map(|error| {
+                    log::error!("Failed to update sidecar for {}: {}", path, error);
+                    path.clone()
+                })
+        })
+        .collect())
+}
+
 #[tauri::command]
 pub fn set_color_label_for_paths(paths: Vec<String>, color: Option<String>) -> Result<(), String> {
     let label = color
