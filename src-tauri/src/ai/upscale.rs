@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 pub const FACTOR: u32 = 2;
-const MODEL_TAG: &str = "upscale-v4";
+const MODEL_TAG: &str = "upscale-v5";
 const GAMMA: f32 = 2.2;
 const DETAIL_GAIN: f32 = 1.5;
 const DETAIL_NOISE_FLOOR: f32 = 2.0;
@@ -92,7 +92,8 @@ fn upsample_add(dst: &mut [f32], src: &[f32], width: usize, height: usize) {
                 for c in 0..3 {
                     let near = 0.75 * r0[x0 * 3 + c] + 0.25 * r0[x1 * 3 + c];
                     let far = 0.75 * r1[x0 * 3 + c] + 0.25 * r1[x1 * 3 + c];
-                    row[ox * 3 + c] += 0.75 * near + 0.25 * far;
+                    let v = &mut row[ox * 3 + c];
+                    *v = (*v + 0.75 * near + 0.25 * far).max(0.0);
                 }
             }
         });
@@ -563,12 +564,12 @@ fn run_upscaler(
     }
     output.par_iter_mut().for_each(|v| *v = v.powf(GAMMA));
 
-    let excess: Vec<f32> = input
-        .as_raw()
-        .par_iter()
-        .map(|&v| (v - 1.0).max(0.0))
-        .collect();
-    upsample_add(&mut output, &excess, w as usize, h as usize);
+    let mut residual = shake_reduction::halve(&output);
+    residual
+        .par_iter_mut()
+        .zip(input.as_raw().par_iter())
+        .for_each(|(v, &s)| *v = s - *v);
+    upsample_add(&mut output, &residual, w as usize, h as usize);
     Ok(output)
 }
 
