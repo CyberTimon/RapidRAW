@@ -1382,7 +1382,7 @@ const TONAL_ADJUSTMENT_KEYS = new Set(
   Object.keys(SECTION_KEY_OWNERS).filter((key) => !CANVAS_ADJUSTMENT_KEYS.has(key)),
 );
 
-export const omitTonalAdjustments = (adjustments: Adjustments): Adjustments => {
+const omitTonalAdjustments = (adjustments: Adjustments): Adjustments => {
   const result: Record<string, unknown> = {};
   for (const key in adjustments) {
     if (!TONAL_ADJUSTMENT_KEYS.has(key)) {
@@ -1390,6 +1390,70 @@ export const omitTonalAdjustments = (adjustments: Adjustments): Adjustments => {
     }
   }
   return result as unknown as Adjustments;
+};
+
+const isSameMaskWithoutAdjustments = (a: MaskContainer, b: MaskContainer): boolean => {
+  if (a === b) return true;
+  const aRecord = a as unknown as Record<string, unknown>;
+  const bRecord = b as unknown as Record<string, unknown>;
+  let aCount = 0;
+  for (const key in aRecord) {
+    if (key === 'adjustments') continue;
+    aCount += 1;
+    if (!Object.prototype.hasOwnProperty.call(bRecord, key) || !Object.is(aRecord[key], bRecord[key])) {
+      return false;
+    }
+  }
+  let bCount = 0;
+  for (const key in bRecord) {
+    if (key !== 'adjustments') bCount += 1;
+  }
+  return aCount === bCount;
+};
+
+const areMasksWithoutAdjustmentsEqual = (
+  prev: Array<MaskContainer> | undefined,
+  next: Array<MaskContainer> | undefined,
+): boolean => {
+  if (Object.is(prev, next)) return true;
+  if (!prev || !next || prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i++) {
+    if (!isSameMaskWithoutAdjustments(prev[i], next[i])) return false;
+  }
+  return true;
+};
+
+const areCanvasAdjustmentsEqual = (prev: Adjustments, next: Adjustments): boolean => {
+  if (prev === next) return true;
+  const prevRecord = prev as unknown as Record<string, unknown>;
+  const nextRecord = next as unknown as Record<string, unknown>;
+  for (const key in nextRecord) {
+    if (TONAL_ADJUSTMENT_KEYS.has(key)) continue;
+    if (key === 'masks') {
+      if (!areMasksWithoutAdjustmentsEqual(prev.masks, next.masks)) return false;
+      continue;
+    }
+    if (!Object.is(prevRecord[key], nextRecord[key])) return false;
+  }
+  for (const key in prevRecord) {
+    if (TONAL_ADJUSTMENT_KEYS.has(key)) continue;
+    if (!Object.prototype.hasOwnProperty.call(nextRecord, key)) return false;
+  }
+  return true;
+};
+
+export const createEditorAdjustmentsSelector = () => {
+  let cachedSource: Adjustments | undefined;
+  let cachedValue: Adjustments | undefined;
+  return (adjustments: Adjustments): Adjustments => {
+    if (cachedSource === adjustments && cachedValue) return cachedValue;
+    cachedSource = adjustments;
+    if (cachedValue && areCanvasAdjustmentsEqual(cachedValue, adjustments)) {
+      return cachedValue;
+    }
+    cachedValue = omitTonalAdjustments(adjustments);
+    return cachedValue;
+  };
 };
 
 const reconcileOrder = (defaultOrder: string[], order: string[] = []): string[] => {
