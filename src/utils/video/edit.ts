@@ -1026,16 +1026,30 @@ export const visualItemsAt = (project: VideoProject, time: Ticks) =>
 export const rippleDelete = (project: VideoProject, ids: Array<string>) => {
   const drop = new Set(ids);
   const anchors = mainLinks(project, drop);
+  const shiftOn = (track: VideoTrack | AudioTrack, item: TimelineItem) =>
+    (track.items as Array<TimelineItem>)
+      .filter((gone) => drop.has(gone.id) && itemEnd(gone) <= item.start)
+      .reduce((total, gone) => total + gone.duration, 0);
+  const groups = new Map<string, Ticks>();
+  const collect = (track: VideoTrack | AudioTrack, isMain: boolean) => {
+    if (isMain) return;
+    for (const item of track.items as Array<TimelineItem>) {
+      if (!item.link || drop.has(item.id) || anchors.has(item.link) || groups.has(item.link)) continue;
+      const shift = shiftOn(track, item);
+      if (shift > 0) groups.set(item.link, shift);
+    }
+  };
+  project.videoTracks.forEach((track, index) => collect(track, index === 0));
+  project.audioTracks.forEach((track) => collect(track, false));
   const ripple = <T extends VideoTrack | AudioTrack>(track: T, isMain: boolean): T => {
-    const removed = (track.items as Array<TimelineItem>).filter((item) => drop.has(item.id));
-    if (removed.length === 0 || isMain) return track;
+    if (isMain) return track;
+    if (!(track.items as Array<TimelineItem>).some((item) => drop.has(item.id)) && groups.size === 0) return track;
     const items = (track.items as Array<TimelineItem>)
       .filter((item) => !drop.has(item.id))
       .map((item) => {
         if (item.link && anchors.has(item.link)) return item;
-        const shift = removed
-          .filter((gone) => itemEnd(gone) <= item.start)
-          .reduce((total, gone) => total + gone.duration, 0);
+        const shift =
+          item.link && groups.has(item.link) ? groups.get(item.link)! : item.link ? 0 : shiftOn(track, item);
         return shift > 0 ? { ...item, start: Math.max(0, item.start - shift) } : item;
       });
     return { ...track, items } as T;
