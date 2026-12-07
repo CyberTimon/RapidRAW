@@ -970,7 +970,7 @@ fn deconvolve_gpu(
         .unwrap_or(HALVES.len() - 1)];
 
     let mut stops = vec![0f32; w * h];
-    let mut pending: Option<(&Slot, &mut [f32], wgpu::SubmissionIndex)> = None;
+    let mut pending: Option<(&Slot, &mut [f32], Option<wgpu::SubmissionIndex>)> = None;
     for (band, out) in stops.chunks_mut(band_rows * w).enumerate() {
         let slot = &slots[band % 2];
         let out_top = band * band_rows;
@@ -1037,7 +1037,7 @@ fn read_stops(
     device: &wgpu::Device,
     staging: &wgpu::Buffer,
     out: &mut [f32],
-    submission: wgpu::SubmissionIndex,
+    submission: Option<wgpu::SubmissionIndex>,
 ) -> Result<()> {
     let slice = staging.slice(..(out.len() * 4) as u64);
     let (tx, rx) = std::sync::mpsc::channel();
@@ -1046,7 +1046,7 @@ fn read_stops(
     });
     device
         .poll(wgpu::PollType::Wait {
-            submission_index: Some(submission),
+            submission_index: submission,
             timeout: Some(Duration::from_secs(60)),
         })
         .map_err(|e| anyhow!("Capture sharpening poll failed: {}", e))?;

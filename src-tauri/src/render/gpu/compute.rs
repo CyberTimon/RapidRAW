@@ -361,6 +361,7 @@ impl ComputePipelines {
                     format,
                     usage,
                     view_formats: &[],
+                    texture_binding_view_dimension: None,
                 })
                 .create_view(&wgpu::TextureViewDescriptor {
                     dimension: Some(layers),
@@ -404,6 +405,7 @@ impl ComputePipelines {
                     format: IMAGE_FORMAT,
                     usage: sampled,
                     view_formats: &[],
+                    texture_binding_view_dimension: None,
                 })
                 .create_view(&Default::default()),
             luts: Mutex::new(Vec::new()),
@@ -471,6 +473,7 @@ impl ComputePipelines {
                     format: IMAGE_FORMAT,
                     usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                     view_formats: &[],
+                    texture_binding_view_dimension: None,
                 },
                 wgpu::util::TextureDataOrder::MipMajor,
                 bytemuck::cast_slice(&texels),
@@ -628,7 +631,7 @@ pub fn encode<T>(
 pub fn encode_submitted<T>(
     context: &GpuContext,
     build: impl FnOnce(&mut ComputeEncoder) -> T,
-) -> Result<(T, wgpu::SubmissionIndex), String> {
+) -> Result<(T, Option<wgpu::SubmissionIndex>), String> {
     let device = &context.device;
     let pipelines = context
         .compute
@@ -913,6 +916,7 @@ pub fn upload_image(context: &GpuContext, image: &DynamicImage) -> Slot {
         format: IMAGE_FORMAT,
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
 
     let width = size.0 as usize;
@@ -1020,6 +1024,7 @@ impl<'a> ComputeEncoder<'a> {
                     | wgpu::TextureUsages::COPY_SRC
                     | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             let view = texture.create_view(&wgpu::TextureViewDescriptor {
                 dimension: Some(if layers > 0 {
@@ -1127,6 +1132,7 @@ impl<'a> ComputeEncoder<'a> {
                 format,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             },
             wgpu::util::TextureDataOrder::MipMajor,
             bytes,

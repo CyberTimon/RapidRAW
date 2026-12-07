@@ -469,7 +469,7 @@ fn detect_gpu(
         });
         device
             .poll(wgpu::PollType::Wait {
-                submission_index: Some(submission),
+                submission_index: submission,
                 timeout: Some(Duration::from_secs(60)),
             })
             .map_err(|e| anyhow!("Hot pixel poll failed: {}", e))?;

@@ -40,6 +40,7 @@ fn check(backend: &str) -> Result<String, CheckError> {
         experimental_features: wgpu::ExperimentalFeatures::default(),
         memory_hints: wgpu::MemoryHints::Performance,
         trace: wgpu::Trace::Off,
+        default_queue: wgpu::QueueDescriptor::default(),
     }))
     .map_err(|e| CheckError::Failed(format!("Could not open a {} device: {}", backend, e)))?;
 

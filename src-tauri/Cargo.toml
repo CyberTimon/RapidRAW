@@ -28,7 +28,7 @@ rayon = "1.12.0"
 rustfft = "6.4"
 blake3 = "1.8.9"
 libloading = "0.9"
-wgpu = "30.0.2"
+wgpu = "31.0.1"
 pollster = "1.0"
 bytemuck = { version = "1.25", features = ["derive"] }
 anyhow = "1.0.105"
