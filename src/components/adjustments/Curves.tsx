@@ -334,6 +334,7 @@ function convertParametricToPoints(settings: ParametricCurveSettings): Array<Coo
 
 const POINT_HIT_RADIUS_PX = 12;
 const MIN_POINT_GAP_X = 1;
+const MAX_CURVE_POINTS = 16;
 
 function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: CurveGraphProps) {
   const { t } = useTranslation();
@@ -641,6 +642,7 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
     const x = Math.max(0, Math.min(255, ((clientX - rect.left) / rect.width) * 255));
     const y = Math.max(0, Math.min(255, 255 - ((clientY - rect.top) / rect.height) * 255));
 
+    if (activePoints.length >= MAX_CURVE_POINTS) return;
     if (activePoints.some((p: Coord) => Math.abs(p.x - x) < MIN_POINT_GAP_X)) return;
 
     onDragStateChange?.(true);
