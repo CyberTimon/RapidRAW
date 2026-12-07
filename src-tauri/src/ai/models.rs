@@ -601,10 +601,7 @@ static ENVIRONMENT: OnceCell<Environment> = OnceCell::new();
 
 fn environment() -> ort::Result<&'static Environment> {
     ENVIRONMENT.get_or_try_init(|| {
-        let environment = ort::init()
-            .with_name("AI")
-            .with_telemetry(false)
-            .build()?;
+        let environment = ort::init().with_name("AI").with_telemetry(false).build()?;
         crate::register_exit_handler();
         Ok(environment)
     })
