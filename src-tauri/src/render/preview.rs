@@ -1,16 +1,15 @@
 use crate::app::state::{AppState, LoadedImage, PreviewSource};
 use crate::decode::image_loader::{GainLayer, prepare_base_image};
 use crate::library::sidecars::parse_virtual_path;
-use crate::masks::generation::{
-    MaskDefinition, build_full_warped_image_rgb8, get_cached_or_generate_masks,
-};
+use crate::masks::generation::{MaskDefinition, build_mask_source, get_cached_or_generate_masks};
+use crate::masks::source::{LazyMaskSource, MaskSource};
 use crate::render::cache_utils::calculate_geometry_hash;
 use crate::render::geometry::{Crop, get_geometry_params_from_json, is_geometry_identity};
 use crate::render::gpu::context::GpuContext;
 use crate::render::gpu::processor::RenderRequest;
 use crate::render::image_processing::downscale_f32_image;
 use crate::render::options::RenderOptions;
-use crate::render::source::{Frame, SourceTransform};
+use crate::render::source::{Frame, RenderSource, SourceTransform};
 use crate::render::uniforms::{AllAdjustments, get_all_adjustments_from_json};
 use crate::video::engine::look::{Cutout, cutout_of};
 use image::{DynamicImage, GenericImageView};
@@ -60,15 +59,13 @@ pub fn prepare_preview_source(
     preview_dim: u32,
     gain: Option<&(Arc<GainLayer>, f32)>,
 ) -> Result<PreviewSource, String> {
-    let patched_key = patched_cache_key(&loaded_image.path, adjustments);
+    let base_key = base_cache_key(&loaded_image.path, adjustments);
     let gain_weight = gain.map_or(0.0, |(_, weight)| *weight).to_bits();
 
-    let patched = get_or_compute_stage(&state.patched_cache, patched_key, || {
-        compute_patched(loaded_image, adjustments)
-    })?;
+    let base = base_image(state, loaded_image, adjustments);
 
-    let (full_w_px, full_h_px) = patched.dimensions();
-    let base_scale = crate::ai::upscale::scale_between(&loaded_image.image, &patched) as f64;
+    let (full_w_px, full_h_px) = base.dimensions();
+    let base_scale = crate::ai::upscale::scale_between(&loaded_image.image, &base) as f64;
     let orientation_steps = adjustments["orientationSteps"].as_u64().unwrap_or(0);
     let (oriented_w, oriented_h) = if orientation_steps % 2 == 1 {
         (full_h_px as f64, full_w_px as f64)
@@ -121,14 +118,14 @@ pub fn prepare_preview_source(
         };
 
         let mut hasher = DefaultHasher::new();
-        patched_key.hash(&mut hasher);
+        base_key.hash(&mut hasher);
         (working_w, working_h, gain_weight).hash(&mut hasher);
 
         get_or_compute_stage(&state.working_cache, hasher.finish(), || {
             let scaled = if working_target_scale < 1.0 {
-                Cow::Owned(downscale_f32_image(&patched, working_w, working_h))
+                Cow::Owned(downscale_f32_image(&base, working_w, working_h))
             } else {
-                Cow::Borrowed(&*patched)
+                Cow::Borrowed(&*base)
             };
             Ok(Arc::new(
                 match gain.and_then(|(layer, weight)| layer.apply(&scaled, *weight)) {
@@ -142,9 +139,9 @@ pub fn prepare_preview_source(
             .working_cache
             .lock()
             .unwrap_or_else(|e| e.into_inner()) = None;
-        Arc::clone(&patched)
+        Arc::clone(&base)
     };
-    drop(patched);
+    drop(base);
 
     let working_size = working.dimensions();
     let mut transform = SourceTransform {
@@ -172,7 +169,7 @@ pub fn prepare_preview_source(
     };
 
     let mut hasher = DefaultHasher::new();
-    (patched_key, working_size, gain_weight).hash(&mut hasher);
+    (base_key, working_size, gain_weight).hash(&mut hasher);
 
     Ok(PreviewSource {
         image: working,
@@ -183,14 +180,14 @@ pub fn prepare_preview_source(
     })
 }
 
-pub fn patched_cache_key(path: &str, adjustments: &serde_json::Value) -> u64 {
+pub fn base_cache_key(path: &str, adjustments: &serde_json::Value) -> u64 {
     let mut hasher = DefaultHasher::new();
     path.hash(&mut hasher);
-    crate::render::cache_utils::calculate_patch_hash(adjustments).hash(&mut hasher);
+    crate::render::cache_utils::calculate_base_hash(adjustments).hash(&mut hasher);
     hasher.finish()
 }
 
-pub fn cached_patched_image(
+pub fn cached_base_image(
     state: &AppState,
     base_image: &DynamicImage,
     adjustments: &serde_json::Value,
@@ -204,45 +201,64 @@ pub fn cached_patched_image(
         return None;
     }
 
-    let key = patched_cache_key(&loaded_image.path, adjustments);
-    let cache = state
-        .patched_cache
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let key = base_cache_key(&loaded_image.path, adjustments);
+    let cache = state.base_cache.lock().unwrap_or_else(|e| e.into_inner());
     match cache.as_ref() {
         Some((hash, image)) if *hash == key => Some(Arc::clone(image)),
         _ => None,
     }
 }
 
-pub fn compute_patched(
+fn build_once<T>(
+    cache: &Mutex<Option<(u64, Arc<T>)>>,
+    build_lock: &Mutex<()>,
+    key: u64,
+    build: impl FnOnce() -> Arc<T>,
+) -> Arc<T> {
+    let cached = || {
+        let mut cache_lock = cache.lock().unwrap_or_else(|e| e.into_inner());
+        match cache_lock.as_ref() {
+            Some((hash, value)) if *hash == key => Some(Arc::clone(value)),
+            _ => {
+                *cache_lock = None;
+                None
+            }
+        }
+    };
+    if let Some(value) = cached() {
+        return value;
+    }
+    let _build_guard = rayon::current_thread_index()
+        .is_none()
+        .then(|| build_lock.lock().unwrap_or_else(|e| e.into_inner()));
+    if let Some(value) = cached() {
+        return value;
+    }
+    let value = build();
+    *cache.lock().unwrap_or_else(|e| e.into_inner()) = Some((key, Arc::clone(&value)));
+    value
+}
+
+pub fn prepared_base(
     loaded_image: &LoadedImage,
     adjustments: &serde_json::Value,
-) -> Result<Arc<DynamicImage>, String> {
-    match prepare_base_image(&loaded_image.image, &loaded_image.path, adjustments)
-        .map_err(|e| format!("Failed to composite AI patches: {}", e))?
-    {
-        Cow::Owned(img) => Ok(Arc::new(img)),
-        Cow::Borrowed(_) => Ok(Arc::clone(&loaded_image.image)),
+) -> Arc<DynamicImage> {
+    match prepare_base_image(&loaded_image.image, &loaded_image.path, adjustments) {
+        Cow::Owned(img) => Arc::new(img),
+        Cow::Borrowed(_) => Arc::clone(&loaded_image.image),
     }
 }
 
-pub fn build_ai_source_image(
-    image: &DynamicImage,
-    is_raw: bool,
-    path: &str,
-    js_adjustments: &serde_json::Value,
-) -> DynamicImage {
-    let source = crate::adjustments::negative_conversion::apply_negative_conversion(
-        Cow::Borrowed(image),
-        is_raw,
-        js_adjustments,
-    );
-    build_full_warped_image_rgb8(
-        &source,
-        crate::adjustments::negative_conversion::effective_is_raw(is_raw, js_adjustments),
-        path,
-        js_adjustments,
+pub fn base_image(
+    state: &AppState,
+    loaded_image: &LoadedImage,
+    adjustments: &serde_json::Value,
+) -> Arc<DynamicImage> {
+    build_once(
+        &state.base_cache,
+        &state.base_build_lock,
+        base_cache_key(&loaded_image.path, adjustments),
+        || prepared_base(loaded_image, adjustments),
     )
 }
 
@@ -253,69 +269,78 @@ pub fn get_cached_full_warped_image(
     get_cached_full_warped_image_for_path(state, None, js_adjustments)
 }
 
-pub fn get_cached_full_warped_image_for_path(
-    state: &tauri::State<AppState>,
-    path: Option<&str>,
-    js_adjustments: &serde_json::Value,
-) -> Result<Arc<DynamicImage>, String> {
+fn warped_cache_key(loaded_image: &LoadedImage, adjustments: &serde_json::Value) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    loaded_image.path.hash(&mut hasher);
+    calculate_geometry_hash(adjustments).hash(&mut hasher);
+    hasher.finish()
+}
+
+fn loaded_for(state: &AppState, path: Option<&str>) -> Result<LoadedImage, String> {
     let loaded_image = state
         .original_image
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone()
         .ok_or("No original image loaded")?;
-
     if let Some(path) = path
         && parse_virtual_path(path).0 != parse_virtual_path(&loaded_image.path).0
     {
         return Err(format!("'{}' is not the loaded image", path));
     }
+    Ok(loaded_image)
+}
 
-    let mut hasher = DefaultHasher::new();
-    loaded_image.path.hash(&mut hasher);
-    calculate_geometry_hash(js_adjustments).hash(&mut hasher);
-    let cache_key = hasher.finish();
-
-    let cached = || {
-        let mut cache_lock = state
-            .full_warped_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        match cache_lock.as_ref() {
-            Some((hash, img)) if *hash == cache_key => Some(Arc::clone(img)),
-            _ => {
-                *cache_lock = None;
-                None
-            }
-        }
-    };
-
-    if let Some(img) = cached() {
-        return Ok(img);
+pub fn mask_source(
+    state: &tauri::State<AppState>,
+    path: Option<&str>,
+    js_adjustments: &serde_json::Value,
+    analysis: bool,
+) -> Result<MaskSource, String> {
+    if analysis || crate::ai::upscale::is_enabled(js_adjustments) {
+        return get_cached_full_warped_image_for_path(state, path, js_adjustments)
+            .map(MaskSource::full);
     }
+    let loaded_image = loaded_for(state, path)?;
+    let lazy = build_once(
+        &state.lazy_mask_source_cache,
+        &state.lazy_mask_source_lock,
+        warped_cache_key(&loaded_image, js_adjustments),
+        || {
+            Arc::new(LazyMaskSource::new(
+                base_image(state, &loaded_image, js_adjustments),
+                loaded_image.is_raw,
+                loaded_image.lens_path(),
+                js_adjustments,
+            ))
+        },
+    );
+    Ok(MaskSource::Lazy(lazy))
+}
 
-    let _build_guard = rayon::current_thread_index().is_none().then(|| {
-        state
-            .full_warped_build_lock
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-    });
-    if let Some(img) = cached() {
-        return Ok(img);
-    }
+pub fn get_cached_full_warped_image_for_path(
+    state: &tauri::State<AppState>,
+    path: Option<&str>,
+    js_adjustments: &serde_json::Value,
+) -> Result<Arc<DynamicImage>, String> {
+    let loaded_image = loaded_for(state, path)?;
+    let cache_key = warped_cache_key(&loaded_image, js_adjustments);
 
-    let warped_arc = Arc::new(build_ai_source_image(
-        &loaded_image.image,
-        loaded_image.is_raw,
-        loaded_image.lens_path(),
-        js_adjustments,
-    ));
-    *state
-        .full_warped_cache
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = Some((cache_key, Arc::clone(&warped_arc)));
-
-    Ok(warped_arc)
+    Ok(build_once(
+        &state.full_warped_cache,
+        &state.full_warped_build_lock,
+        cache_key,
+        || {
+            let base = base_image(state, &loaded_image, js_adjustments);
+            Arc::new(build_mask_source(
+                &base,
+                crate::ai::upscale::scale_between(&loaded_image.image, &base),
+                loaded_image.is_raw,
+                loaded_image.lens_path(),
+                js_adjustments,
+            ))
+        },
+    ))
 }
 
 pub struct EditorRender {
@@ -333,6 +358,7 @@ impl EditorRender {
     pub fn prepare(
         state: &tauri::State<AppState>,
         loaded_image: &LoadedImage,
+        source: &RenderSource,
         adjustments: &serde_json::Value,
         (width, height): (u32, u32),
         scale: f32,
@@ -357,6 +383,7 @@ impl EditorRender {
             scale,
             crop_offset,
             adjustments,
+            None,
         );
         let (full_w, full_h) = loaded_image.image.dimensions();
         Self {
@@ -374,8 +401,7 @@ impl EditorRender {
                 .as_str()
                 .and_then(|p| crate::adjustments::lut_processing::get_or_load_lut(state, p).ok()),
             motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                loaded_image.lens_path(),
-                adjustments,
+                source,
                 (width, height),
                 crop_offset,
                 full_w.max(full_h) as f32 * scale,

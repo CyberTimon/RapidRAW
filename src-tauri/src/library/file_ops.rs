@@ -466,6 +466,19 @@ pub async fn copy_files(
     Ok(())
 }
 
+#[derive(Eq, PartialEq, Hash)]
+enum DestinationKey {
+    Folded(String),
+    Exact(std::ffi::OsString),
+}
+
+fn destination_key(file_name: &std::ffi::OsStr) -> DestinationKey {
+    match file_name.to_str() {
+        Some(name) => DestinationKey::Folded(name.to_lowercase()),
+        None => DestinationKey::Exact(file_name.to_os_string()),
+    }
+}
+
 #[tauri::command]
 pub async fn move_files(
     source_paths: Vec<String>,
@@ -490,6 +503,7 @@ pub async fn move_files(
     }
 
     let mut operations_to_perform = Vec::new();
+    let mut planned_destinations: HashMap<DestinationKey, PathBuf> = HashMap::new();
     let mut renames = HashMap::new();
 
     for source_image_path in &unique_source_images {
@@ -507,18 +521,33 @@ pub async fn move_files(
         for file_to_move in &all_files_to_move {
             if let Some(file_name) = file_to_move.file_name() {
                 let dest_file_path = dest_path.join(file_name);
+                let dest_key = destination_key(file_name);
 
-                if dest_file_path.exists()
-                    || operations_to_perform
-                        .iter()
-                        .any(|(_, dest, _)| *dest == dest_file_path)
-                {
+                if let Some(existing_dest) = planned_destinations.get(&dest_key) {
+                    let detail = if *existing_dest != dest_file_path {
+                        let existing_name = existing_dest
+                            .file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy();
+                        format!(" (conflicts with {} ignoring case)", existing_name)
+                    } else {
+                        String::new()
+                    };
+                    return Err(format!(
+                        "Move aborted: File already exists at destination: {}{}",
+                        dest_file_path.display(),
+                        detail
+                    ));
+                }
+
+                if dest_file_path.exists() {
                     return Err(format!(
                         "Move aborted: File already exists at destination: {}",
                         dest_file_path.display()
                     ));
                 }
 
+                planned_destinations.insert(dest_key, dest_file_path.clone());
                 operations_to_perform.push((file_to_move.clone(), dest_file_path, is_remote));
             }
         }

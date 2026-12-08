@@ -159,6 +159,19 @@ function ThumbnailProgressCount() {
   );
 }
 
+const compareVersions = (v1: string, v2: string) => {
+  const parts1 = v1.split('.').map(Number);
+  const parts2 = v2.split('.').map(Number);
+  const len = Math.max(parts1.length, parts2.length);
+  for (let i = 0; i < len; i++) {
+    const p1 = parts1[i] || 0;
+    const p2 = parts2[i] || 0;
+    if (p1 < p2) return -1;
+    if (p1 > p2) return 1;
+  }
+  return 0;
+};
+
 export default function MainLibrary(props: MainLibraryProps) {
   const { t } = useTranslation();
   const settingsShortcut = useShortcut('open_settings');
@@ -280,24 +293,20 @@ export default function MainLibrary(props: MainLibraryProps) {
   }, [isBusyDelayed]);
 
   useEffect(() => {
-    const compareVersions = (v1: string, v2: string) => {
-      const parts1 = v1.split('.').map(Number);
-      const parts2 = v2.split('.').map(Number);
-      const len = Math.max(parts1.length, parts2.length);
-      for (let i = 0; i < len; i++) {
-        const p1 = parts1[i] || 0;
-        const p2 = parts2[i] || 0;
-        if (p1 < p2) return -1;
-        if (p1 > p2) return 1;
-      }
-      return 0;
-    };
+    getVersion()
+      .then(setAppVersion)
+      .catch((error) => console.error('Failed to read app version:', error));
+  }, []);
 
+  const settingsLoaded = !!props.appSettings;
+  const checkForUpdates = props.appSettings?.checkForUpdates ?? true;
+
+  useEffect(() => {
+    if (!appVersion || !settingsLoaded || !checkForUpdates) return;
+
+    let cancelled = false;
     const checkVersion = async () => {
       try {
-        const currentVersion = await getVersion();
-        setAppVersion(currentVersion);
-
         const response = await fetch('https://api.github.com/repos/CyberTimon/RapidRAW/releases/latest');
         if (!response.ok) {
           console.error('Failed to fetch latest release info from GitHub.');
@@ -305,21 +314,23 @@ export default function MainLibrary(props: MainLibraryProps) {
         }
         const data = await response.json();
         const latestTag = data.tag_name;
-        if (!latestTag) return;
+        if (!latestTag || cancelled) return;
 
         const latestVersionStr = latestTag.startsWith('v') ? latestTag.substring(1) : latestTag;
         setLatestVersion(latestVersionStr);
-
-        if (compareVersions(currentVersion, latestVersionStr) < 0) {
-          setIsUpdateAvailable(true);
-        }
+        setIsUpdateAvailable(compareVersions(appVersion, latestVersionStr) < 0);
       } catch (error) {
         console.error('Error checking for updates:', error);
       }
     };
 
     checkVersion();
-  }, []);
+    return () => {
+      cancelled = true;
+      setLatestVersion('');
+      setIsUpdateAvailable(false);
+    };
+  }, [appVersion, settingsLoaded, checkForUpdates]);
 
   if (!props.rootPaths || props.rootPaths.length === 0) {
     if (!props.appSettings) {
@@ -464,7 +475,9 @@ export default function MainLibrary(props: MainLibraryProps) {
                             data-tooltip={
                               isUpdateAvailable
                                 ? t('library.splash.downloadVersion', { version: latestVersion })
-                                : t('library.splash.latestVersion')
+                                : latestVersion
+                                  ? t('library.splash.latestVersion')
+                                  : undefined
                             }
                           >
                             <span className={isUpdateAvailable ? 'group-hover:hidden' : ''}>

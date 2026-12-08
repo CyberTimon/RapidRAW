@@ -11,8 +11,8 @@ use wgpu::util::DeviceExt;
 
 use crate::masks::transform::{TransformParams, generate_edge_clamped_bitmap};
 use crate::render::adjustment_utils::is_tool_active;
-use crate::render::geometry::get_geometry_params_from_json;
 use crate::render::gpu::context::GpuContext;
+use crate::render::source::RenderSource;
 use crate::render::uniforms::MAX_MASKS;
 
 const MAX_LINEAR_LENGTH: f32 = 0.15;
@@ -101,15 +101,14 @@ pub struct MotionBlurs {
 
 impl MotionBlurs {
     pub fn new(
-        path: &str,
-        adjustments: &Value,
+        source: &RenderSource,
         size: (u32, u32),
         crop_offset: (f32, f32),
         extent: f32,
     ) -> Self {
-        let blurs = from_adjustments(adjustments);
+        let blurs = from_adjustments(source.adjustments);
         let depth = uses_depth(&blurs)
-            .then(|| depth_map(path, adjustments, size, crop_offset, extent))
+            .then(|| depth_map(source, size, crop_offset, extent))
             .flatten()
             .map(Arc::new);
         Self { blurs, depth }
@@ -217,17 +216,25 @@ fn uses_depth(blurs: &[MotionBlur]) -> bool {
 }
 
 fn depth_map(
-    path: &str,
-    adjustments: &Value,
+    source: &RenderSource,
     (width, height): (u32, u32),
     crop_offset: (f32, f32),
     extent: f32,
 ) -> Option<GrayImage> {
+    let adjustments = source.adjustments;
     let data_url = adjustments["motionBlurDepthMap"]
         .as_str()
         .filter(|map| !map.is_empty())?;
-    let geometry = get_geometry_params_from_json(path, adjustments);
-    let map = crate::effects::maps::resolve_luma_map(data_url, adjustments, Some(&geometry))?;
+    let map = crate::effects::maps::resolve_luma_map(
+        data_url,
+        adjustments,
+        source.transform.warp.as_ref(),
+    )?;
+    let (map, _) = crate::effects::maps::followed_luma_map(
+        map,
+        crate::effects::maps::effect_map_key(data_url, adjustments),
+        source.follow().as_deref(),
+    );
     let longest = map.width().max(map.height());
     if map.width() < 2 || map.height() < 2 || extent < 1.0 {
         return None;

@@ -409,7 +409,7 @@ export function ViewOptionsDropdown({
       buttonContent={
         <>
           <SlidersHorizontal className="w-8 h-8" />
-          {isFilterActive && <div className="absolute -top-1 -right-1 bg-accent rounded-full w-3 h-3" />}
+          {isFilterActive && <div className="absolute top-1 right-1 bg-accent rounded-full w-2.5 h-2.5" />}
         </>
       }
       buttonTitle={t('library.header.viewOptions.title')}

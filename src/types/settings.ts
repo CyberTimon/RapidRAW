@@ -100,6 +100,7 @@ export interface AppSettings {
   aiCacheLimitGb?: number;
   aiMapsCacheLimitGb?: number;
   aiUpscaleCacheLimitGb?: number;
+  aiShakeReductionCacheLimitGb?: number;
   thumbnailCacheLimitGb?: number;
   videoCacheLimitGb?: number;
   aiConnectorAddress?: string;
@@ -176,6 +177,7 @@ export interface AppSettings {
   enableFocusMode?: boolean;
   enableToolFocusMode?: boolean;
   hideCollapsedPanels?: boolean;
+  checkForUpdates?: boolean;
   openTreeSections?: string[];
   folderIcons?: Record<string, string>;
   exifOverlay?: ExifOverlay;

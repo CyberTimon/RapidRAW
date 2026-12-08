@@ -10,8 +10,8 @@ use walkdir::WalkDir;
 
 use crate::app::settings::{
     AppSettings, default_ai_cache_limit_gb, default_ai_maps_cache_limit_gb,
-    default_ai_upscale_cache_limit_gb, default_thumbnail_cache_limit_gb,
-    default_video_cache_limit_gb,
+    default_ai_shake_reduction_cache_limit_gb, default_ai_upscale_cache_limit_gb,
+    default_thumbnail_cache_limit_gb, default_video_cache_limit_gb,
 };
 use crate::app::state::AppState;
 
@@ -117,6 +117,7 @@ impl DiskBudget {
 }
 
 pub fn apply_cache_limits(settings: &AppSettings) {
+    crate::adjustments::capture_sharpening::configure(settings);
     THUMBNAIL_CACHE.set_limit_gb(
         settings
             .thumbnail_cache_limit_gb
@@ -136,6 +137,11 @@ pub fn apply_cache_limits(settings: &AppSettings) {
         settings
             .ai_upscale_cache_limit_gb
             .unwrap_or_else(default_ai_upscale_cache_limit_gb),
+    );
+    crate::ai::shake_reduction::set_disk_cache_limit_gb(
+        settings
+            .ai_shake_reduction_cache_limit_gb
+            .unwrap_or_else(default_ai_shake_reduction_cache_limit_gb),
     );
     crate::effects::maps::set_disk_cache_limit_gb(
         settings
@@ -275,6 +281,7 @@ pub struct StorageUsage {
     thumbnails: u64,
     ai_denoise: u64,
     ai_upscale: u64,
+    ai_shake_reduction: u64,
     ai_maps: u64,
     metadata: u64,
     immich: u64,
@@ -327,6 +334,7 @@ pub async fn get_storage_usage(app_handle: AppHandle) -> Result<StorageUsage, St
             thumbnails: dir_size(&dirs.cache.join("thumbnails")),
             ai_denoise: dir_size(&dirs.cache.join("ai_denoise")),
             ai_upscale: dir_size(&dirs.cache.join("ai_upscale")),
+            ai_shake_reduction: dir_size(&dirs.cache.join("ai_shake_reduction")),
             ai_maps: dir_size(&dirs.cache.join("ai_maps")),
             metadata: dir_size(&dirs.cache.join("exif")),
             immich: dir_size(&dirs.cache.join("immich")),

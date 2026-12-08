@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { Mask, SubMask, SubMaskMode } from '../types/masks';
 import { ImageDimensions } from '../hooks/useImageRenderSize';
-import { AiPatch, Coord, MaskContainer } from './adjustments';
+import type { Adjustments, AiPatch, Coord, MaskContainer } from './adjustments';
 import { formatMaskTypeName } from './maskNames';
 
 const AI_MASK_TYPES = new Set<string>([
@@ -14,6 +14,97 @@ const AI_MASK_TYPES = new Set<string>([
 ]);
 
 const isAiSubMask = (subMask: SubMask) => AI_MASK_TYPES.has(subMask.type);
+
+const ANCHOR_KEYS = [
+  'rotation',
+  'flipHorizontal',
+  'flipVertical',
+  'orientationSteps',
+  'transformDistortion',
+  'transformVertical',
+  'transformHorizontal',
+  'transformRotate',
+  'transformAspect',
+  'transformScale',
+  'transformXOffset',
+  'transformYOffset',
+  'lensDistortionAmount',
+  'lensDistortionEnabled',
+  'lensCorrectionMode',
+  'lensMaker',
+  'lensModel',
+  'guidedPerspective',
+];
+
+export const isBitmapSubMask = (subMask: SubMask) => isAiSubMask(subMask) || subMask.type === Mask.QuickEraser;
+
+export const geometryAnchor = (adjustments: Partial<Adjustments>): Record<string, unknown> =>
+  Object.fromEntries(ANCHOR_KEYS.map((key) => [key, (adjustments as Record<string, unknown>)[key] ?? null]));
+
+export const geometryKey = (adjustments: Partial<Adjustments>) => JSON.stringify(geometryAnchor(adjustments));
+
+const BOX_KEYS = [
+  'startX',
+  'startY',
+  'endX',
+  'endY',
+  'boxSpaceWidth',
+  'boxSpaceHeight',
+  'rotation',
+  'flipHorizontal',
+  'flipVertical',
+  'orientationSteps',
+  'anchor',
+];
+
+export type SubjectBox = [number, number, number, number];
+
+export const boxInputs = (subMask: SubMask) => ({
+  type: subMask.type,
+  parameters: Object.fromEntries(
+    BOX_KEYS.filter((key) => subMask.parameters?.[key] !== undefined).map((key) => [key, subMask.parameters[key]]),
+  ),
+});
+
+export const boxKey = (parameters: Record<string, unknown> | undefined) =>
+  JSON.stringify(BOX_KEYS.map((key) => parameters?.[key] ?? null));
+
+const anchorContainers = <T extends { subMasks: Array<SubMask> }>(
+  containers: Array<T> | undefined,
+  anchor: () => Record<string, unknown>,
+) => {
+  if (!containers?.some((container) => container.subMasks?.some((subMask) => !subMask.parameters?.anchor))) {
+    return containers;
+  }
+  return containers.map((container) =>
+    container.subMasks?.some((subMask) => !subMask.parameters?.anchor)
+      ? {
+          ...container,
+          subMasks: container.subMasks.map((subMask) =>
+            subMask.parameters?.anchor ? subMask : { ...subMask, parameters: { ...subMask.parameters, anchor: anchor() } },
+          ),
+        }
+      : container,
+  );
+};
+
+export const withAnchors = <T extends Partial<Adjustments>>(adjustments: T): T => {
+  let anchor: Record<string, unknown> | undefined;
+  const stamp = () => (anchor ??= geometryAnchor(adjustments));
+  const masks = anchorContainers(adjustments.masks, stamp);
+  const aiPatches = anchorContainers(adjustments.aiPatches, stamp);
+  const relightLights = adjustments.relightLights?.some((light) => !light.anchor)
+    ? adjustments.relightLights.map((light) => (light.anchor ? light : { ...light, anchor: stamp() }))
+    : adjustments.relightLights;
+  if (
+    masks === adjustments.masks &&
+    aiPatches === adjustments.aiPatches &&
+    relightLights === adjustments.relightLights
+  ) {
+    return adjustments;
+  }
+  return { ...adjustments, masks, aiPatches, relightLights };
+};
 
 const hasAiResult = (subMask: SubMask) => !!subMask.parameters?.maskDataBase64;
 

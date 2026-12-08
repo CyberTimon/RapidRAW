@@ -37,6 +37,7 @@ import {
   Layers,
   Grip,
   Maximize2,
+  Focus,
   Film,
   Clapperboard,
   ListPlus,
@@ -520,6 +521,18 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
                       }),
                     disabled: !selectedImage?.isReady,
                   },
+                  {
+                    photoOnly: true,
+                    label: adjustments.shakeReductionEnabled
+                      ? t('contextMenus.editor.removeShakeReduction')
+                      : t('contextMenus.editor.reduceShake'),
+                    icon: Focus,
+                    onClick: () =>
+                      handleEnableAdjustments([selectedImage.path], {
+                        shakeReductionEnabled: !adjustments.shakeReductionEnabled,
+                      }),
+                    disabled: !selectedImage?.isReady,
+                  },
                 ]),
             {
               label: adjustments.monochromeEnabled
@@ -811,6 +824,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
       const stitchLabel = t('contextMenus.editor.stitchPanorama');
       const denoiseLabel = t('contextMenus.thumbnail.denoise', { count: selectionCount });
       const superResolutionLabel = t('contextMenus.thumbnail.superResolution', { count: selectionCount });
+      const shakeReductionLabel = t('contextMenus.thumbnail.shakeReduction', { count: selectionCount });
       const mergeLabel = t('contextMenus.editor.mergeHdr');
 
       const handleCreateVirtualCopy = async (sourcePath: string) => {
@@ -1042,6 +1056,24 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
                         label: t('contextMenus.thumbnail.remove'),
                         icon: X,
                         onClick: () => handleEnableAdjustments(finalSelection, { aiUpscaleEnabled: false }),
+                      },
+                    ],
+                  },
+                  {
+                    photoOnly: true,
+                    label: shakeReductionLabel,
+                    icon: Focus,
+                    disabled: finalSelection.length === 0,
+                    submenu: [
+                      {
+                        label: t('contextMenus.thumbnail.enable'),
+                        icon: Check,
+                        onClick: () => handleEnableAdjustments(finalSelection, { shakeReductionEnabled: true }),
+                      },
+                      {
+                        label: t('contextMenus.thumbnail.remove'),
+                        icon: X,
+                        onClick: () => handleEnableAdjustments(finalSelection, { shakeReductionEnabled: false }),
                       },
                     ],
                   },

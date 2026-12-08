@@ -62,6 +62,7 @@ import {
 } from '../../store/videoIntegration';
 import ViewerModePill from '../video/ViewerModePill';
 import { useAiMasking } from '../../hooks/useAiMasking';
+import { useMaskAnchoring } from '../../hooks/useMaskAnchoring';
 import { useEditorActions, withRotation } from '../../hooks/useEditorActions';
 import { clickZoomTarget, interpretWheel, movedBeyondClick } from '../../utils/canvasControls';
 import { getVisibleImageRegion } from '../../utils/previewResolution';
@@ -251,7 +252,7 @@ export default function Editor({
 
   const isAndroid = osPlatform === 'android';
 
-  const { handleGenerateAiMask, handleQuickErase, handleDirectPatch } = useAiMasking();
+  const { handleGenerateAiMask, handleQuickErase, handleStampSource } = useAiMasking();
   const { setAdjustments, toggleCompare, selectCompareMode, handleZoomChange } = useEditorActions();
 
   const [crop, setCrop] = useState<Crop | null>(null);
@@ -487,6 +488,7 @@ export default function Editor({
   const isCropping = activePanel === Panel.Crop;
   const isMasking = activePanel === Panel.Masks;
   const isAiEditing = activePanel === Panel.Ai;
+  useMaskAnchoring(isMasking, isAiEditing);
   const isVideoPlaying = useVideoPlaying();
   const activeMaskContainer = isMasking
     ? adjustments.masks?.find((c: MaskContainer) => c.id === activeMaskContainerId)
@@ -2867,7 +2869,7 @@ export default function Editor({
               onSelectAiPatchContainer={handleSelectAiPatchContainer}
               onSelectMaskContainer={handleSelectMaskContainer}
               onLiveMaskPreview={handleLiveMaskPreview}
-              onDirectPatch={handleDirectPatch}
+              onStampSource={handleStampSource}
               onQuickErase={handleQuickErase}
               onSelectAiSubMask={handleSelectAiSubMask}
               onSelectMask={handleSelectMask}

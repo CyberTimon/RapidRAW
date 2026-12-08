@@ -8,28 +8,37 @@ use serde_json::Value;
 use crate::ai::{connector, lama, models};
 use crate::app::settings::load_settings;
 use crate::app::state::AppState;
-use crate::decode::image_loader::prepare_base_image;
 use crate::masks::generation::{
-    AiPatchDefinition, MaskDefinition, generate_mask_bitmap, resolve_warped_image_for_masks,
+    AiPatchDefinition, MaskContent, MaskDefinition, generate_mask_bitmap,
+    resolve_warped_image_for_masks,
 };
 use crate::masks::morphology::{gaussian_blur_mask, grayscale_dilate};
 use crate::render::geometry::{Crop, inverse_transform_mask, inverse_transform_point};
+use crate::render::gpu::compute::upload_image;
+use crate::render::gpu::context::{GpuContext, get_or_init_gpu_context};
 use crate::render::image_processing::{apply_linear_to_srgb, apply_working_display_to_srgb};
-use crate::render::preview::{get_or_compute_stage, patched_cache_key};
-use crate::retouch::touch_up::{LiquifyMode, LiquifyPoint, LiquifyStroke};
+use crate::render::preview::{base_image, prepared_base};
+use crate::render::source::{Frame, RenderSource, fit_to_gpu, source_id};
+use crate::retouch::clone_heal::{Bounds, SearchImage, find_source_offset, stroke_anchor};
+use crate::retouch::live::patches_of;
+use crate::video::gpu::slot_image;
 
 const CLOUD_API_URL: &str = "https://www.getrapidraw.com/api";
 const CLOUD_MAX_SIDE: u32 = 2048;
 const CLOUD_MIN_CONTEXT: u32 = 1024;
-const FILL_THRESHOLD: u8 = 16;
+pub(crate) const FILL_THRESHOLD: u8 = 16;
+const CONTEXT_MARGIN: u32 = 16;
 
-fn adjustments_without_patch(patch_id: &str, current_adjustments: &Value) -> Value {
+fn adjustments_before_patch(patch_id: &str, current_adjustments: &Value) -> Value {
     let mut adjustments = current_adjustments.clone();
     if let Some(patches) = adjustments
         .get_mut("aiPatches")
         .and_then(|v| v.as_array_mut())
+        && let Some(index) = patches
+            .iter()
+            .position(|p| p.get("id").and_then(|id| id.as_str()) == Some(patch_id))
     {
-        patches.retain(|p| p.get("id").and_then(|id| id.as_str()) != Some(patch_id));
+        patches.truncate(index);
     }
     if let Some(obj) = adjustments.as_object_mut() {
         obj.insert("aiUpscaleEnabled".to_string(), Value::Bool(false));
@@ -37,66 +46,96 @@ fn adjustments_without_patch(patch_id: &str, current_adjustments: &Value) -> Val
     adjustments
 }
 
+fn retouched_base(
+    context: &GpuContext,
+    base: &DynamicImage,
+    path: &str,
+    adjustments: &Value,
+    is_raw: bool,
+) -> Result<Option<DynamicImage>, String> {
+    let (fitted, scale) = fit_to_gpu(context, base);
+    let mut source = RenderSource::edited(
+        &fitted,
+        source_id("generative-source", path, adjustments),
+        path,
+        adjustments,
+    )
+    .scaled(scale);
+    source.transform.effects = false;
+    source.transform.frame.crop = None;
+    let mut source = source.retouched(scale, (0.0, 0.0), is_raw);
+    let Some(retouch) = source.retouch.clone() else {
+        return Ok(None);
+    };
+    source.transform.frame = Frame::default();
+    let rendered = source.render(context, &upload_image(context, &fitted))?;
+    let mut baked = base.to_rgb32f();
+    retouch.bake_into(&*slot_image(context, &rendered)?, &mut baked);
+    Ok(Some(DynamicImage::ImageRgb32F(baked)))
+}
+
+fn retouched_source(
+    patch_id: &str,
+    current_adjustments: &Value,
+    state: &tauri::State<'_, AppState>,
+    app_handle: &tauri::AppHandle,
+) -> Result<(Arc<DynamicImage>, bool), String> {
+    let mut adjustments = adjustments_before_patch(patch_id, current_adjustments);
+    let loaded_image = state
+        .original_image
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or("No original image loaded")?;
+    crate::masks::anchor::resolve_loaded(&mut adjustments, &loaded_image, None);
+    let is_raw = crate::adjustments::negative_conversion::effective_is_raw(
+        loaded_image.is_raw,
+        &adjustments,
+    );
+    let base = match crate::ai::upscale::is_enabled(current_adjustments) {
+        true => prepared_base(&loaded_image, &adjustments),
+        false => base_image(state, &loaded_image, &adjustments),
+    };
+    if patches_of(&adjustments).is_empty() {
+        return Ok((base, is_raw));
+    }
+    let context = get_or_init_gpu_context(state, app_handle)?;
+    let retouched = retouched_base(
+        &context,
+        &base,
+        loaded_image.lens_path(),
+        &adjustments,
+        loaded_image.is_raw,
+    )?;
+    Ok((retouched.map_or(base, Arc::new), is_raw))
+}
+
+fn anchored_definition(
+    definition: AiPatchDefinition,
+    adjustments: &Value,
+    state: &tauri::State<'_, AppState>,
+) -> AiPatchDefinition {
+    let loaded_image = state.original_image.lock().unwrap().clone();
+    let (Some(loaded_image), Ok(mut value)) = (loaded_image, serde_json::to_value(&definition))
+    else {
+        return definition;
+    };
+    crate::masks::anchor::resolve_loaded_container(&mut value, adjustments, &loaded_image);
+    serde_json::from_value(value).unwrap_or(definition)
+}
+
 fn prepare_source_image(
     patch_id: &str,
     current_adjustments: &Value,
     state: &tauri::State<'_, AppState>,
+    app_handle: &tauri::AppHandle,
 ) -> Result<(DynamicImage, bool), String> {
-    let source_image_adjustments = adjustments_without_patch(patch_id, current_adjustments);
-
-    let loaded_image = state
-        .original_image
-        .lock()
-        .unwrap()
-        .clone()
-        .ok_or("No original image loaded")?;
-    let is_raw = crate::adjustments::negative_conversion::effective_is_raw(
-        loaded_image.is_raw,
-        &source_image_adjustments,
-    );
-
-    let composited = prepare_base_image(
-        &loaded_image.image,
-        &loaded_image.path,
-        &source_image_adjustments,
-    )
-    .map_err(|e| format!("Failed to prepare source image: {}", e))?
-    .into_owned();
-
-    let source_image = if is_raw {
-        apply_linear_to_srgb(composited)
-    } else {
-        composited
-    };
-
-    Ok((source_image, is_raw))
-}
-
-fn cached_source_image(
-    patch_id: &str,
-    current_adjustments: &Value,
-    state: &tauri::State<'_, AppState>,
-) -> Result<(Arc<RgbImage>, bool, String), String> {
-    let loaded_image = state
-        .original_image
-        .lock()
-        .unwrap()
-        .clone()
-        .ok_or("No original image loaded")?;
-    let is_raw = crate::adjustments::negative_conversion::effective_is_raw(
-        loaded_image.is_raw,
-        current_adjustments,
-    );
-    let key = patched_cache_key(
-        &loaded_image.path,
-        &adjustments_without_patch(patch_id, current_adjustments),
-    );
-
-    let source_image = get_or_compute_stage(&state.cleanup_source_cache, key, || {
-        prepare_source_image(patch_id, current_adjustments, state)
-            .map(|(image, _)| Arc::new(image.into_rgb8()))
-    })?;
-    Ok((source_image, is_raw, loaded_image.path))
+    let (source, is_raw) = retouched_source(patch_id, current_adjustments, state, app_handle)?;
+    let source = Arc::unwrap_or_clone(source);
+    Ok(match is_raw {
+        true => (apply_linear_to_srgb(source), is_raw),
+        false => (source, is_raw),
+    })
 }
 
 fn transformed_dimensions(img_w: u32, img_h: u32, adjustments: &Value) -> (u32, u32) {
@@ -137,7 +176,10 @@ fn raw_patch_mask(
         trans_h,
         1.0,
         (0.0, 0.0),
-        warped_image.as_deref(),
+        MaskContent {
+            image: warped_image.as_ref(),
+            ..Default::default()
+        },
     )
     .ok_or("Failed to generate mask bitmap for this patch")?;
 
@@ -205,55 +247,6 @@ fn calculate_mask_bounds(
     Ok((min_x, max_x, min_y, max_y))
 }
 
-#[allow(clippy::too_many_arguments)]
-fn encode_patch_result(
-    color_image: &RgbImage,
-    mask_image: &image::GrayImage,
-    offset_x: u32,
-    offset_y: u32,
-    width: u32,
-    height: u32,
-    is_srgb: bool,
-    is_working_space: bool,
-    quality: u8,
-    mask_as_png: bool,
-) -> Result<Value, String> {
-    let mut color_buf = Cursor::new(Vec::with_capacity(32768));
-    color_image
-        .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
-            &mut color_buf,
-            quality,
-        ))
-        .map_err(|e| e.to_string())?;
-    let color_base64 = general_purpose::STANDARD.encode(color_buf.get_ref());
-
-    let mut mask_buf = Cursor::new(Vec::with_capacity(32768));
-    if mask_as_png {
-        mask_image
-            .write_to(&mut mask_buf, image::ImageFormat::Png)
-            .map_err(|e| e.to_string())?;
-    } else {
-        mask_image
-            .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
-                &mut mask_buf,
-                quality,
-            ))
-            .map_err(|e| e.to_string())?;
-    }
-    let mask_base64 = general_purpose::STANDARD.encode(mask_buf.get_ref());
-
-    Ok(serde_json::json!({
-        "color": color_base64,
-        "mask": mask_base64,
-        "offsetX": offset_x,
-        "offsetY": offset_y,
-        "width": width,
-        "height": height,
-        "isSrgbEncoded": is_srgb,
-        "primaries": is_working_space.then_some(crate::decode::image_loader::PATCH_PRIMARIES)
-    }))
-}
-
 fn display_point_for(
     target: (f64, f64),
     guess: (f64, f64),
@@ -315,17 +308,11 @@ fn visible_area(
     )
 }
 
-struct PickedSource {
-    offset: (i32, i32),
-    display: (f64, f64),
-}
-
 struct CleanupSpot {
-    source_image: Arc<RgbImage>,
-    is_raw: bool,
+    source: SearchImage,
     path: String,
     mask_bitmap: image::GrayImage,
-    bounds: crate::retouch::clone_heal::Bounds,
+    bounds: Bounds,
     anchor: (f64, f64),
     raw_anchor: (f64, f64),
     transformed: (f64, f64),
@@ -337,11 +324,19 @@ impl CleanupSpot {
         patch_definition: &AiPatchDefinition,
         current_adjustments: &Value,
         state: &tauri::State<'_, AppState>,
+        app_handle: &tauri::AppHandle,
     ) -> Result<Self, String> {
-        let (source_image, is_raw, path) =
-            cached_source_image(&patch_definition.id, current_adjustments, state)?;
-        let (img_w, img_h) = source_image.dimensions();
+        let loaded_image = state
+            .original_image
+            .lock()
+            .unwrap()
+            .clone()
+            .ok_or("No original image loaded")?;
+        let (base, linear) =
+            retouched_source(&patch_definition.id, current_adjustments, state, app_handle)?;
+        let (img_w, img_h) = loaded_image.image.dimensions();
         let (trans_w, trans_h) = transformed_dimensions(img_w, img_h, current_adjustments);
+        let path = loaded_image.path.clone();
         let mask_bitmap = raw_patch_mask(
             patch_definition,
             &path,
@@ -350,10 +345,8 @@ impl CleanupSpot {
             (trans_w, trans_h),
         )?;
         let bounds = calculate_mask_bounds(&mask_bitmap)?;
-        let anchor = crate::retouch::clone_heal::stroke_anchor(
-            patch_definition.sub_masks.iter().map(|sub| &sub.parameters),
-        )
-        .ok_or("No brush strokes found for this spot.")?;
+        let anchor = stroke_anchor(patch_definition.sub_masks.iter().map(|sub| &sub.parameters))
+            .ok_or("No brush strokes found for this spot.")?;
         let transformed = (trans_w as f64, trans_h as f64);
         let raw_anchor = inverse_transform_point(
             anchor.0,
@@ -368,8 +361,7 @@ impl CleanupSpot {
             .iter()
             .any(|sm| sm.mask_type.eq_ignore_ascii_case("heal"));
         Ok(Self {
-            source_image,
-            is_raw,
+            source: SearchImage::new(base, (img_w, img_h), linear),
             path,
             mask_bitmap,
             bounds,
@@ -380,25 +372,16 @@ impl CleanupSpot {
         })
     }
 
-    fn offset_to(&self, (x, y): (f64, f64), adjustments: &Value) -> (i32, i32) {
-        let (width, height) = self.transformed;
-        let raw = inverse_transform_point(x, y, width, height, &self.path, adjustments);
-        (
-            (raw.0 - self.raw_anchor.0).round() as i32,
-            (raw.1 - self.raw_anchor.1).round() as i32,
-        )
-    }
-
     fn search(
         &self,
         source_variant: Option<u32>,
         adjustments: &Value,
-    ) -> Result<PickedSource, String> {
-        let (img_w, img_h) = self.source_image.dimensions();
+    ) -> Result<(f64, f64), String> {
+        let (img_w, img_h) = self.source.size();
         let (width, height) = self.transformed;
         let search = |area| {
-            crate::retouch::clone_heal::find_source_offset(
-                &self.source_image,
+            find_source_offset(
+                &self.source,
                 &self.mask_bitmap,
                 self.bounds,
                 area,
@@ -424,73 +407,15 @@ impl CleanupSpot {
             self.anchor.0 + offset.0 as f64,
             self.anchor.1 + offset.1 as f64,
         );
-        let display = display_point_for(target, guess, width, height, &self.path, adjustments);
-        Ok(PickedSource { offset, display })
+        Ok(display_point_for(
+            target,
+            guess,
+            width,
+            height,
+            &self.path,
+            adjustments,
+        ))
     }
-}
-
-#[tauri::command]
-pub async fn generate_manual_cleanup_patch(
-    patch_definition: AiPatchDefinition,
-    current_adjustments: Value,
-    source_point: Option<(f64, f64)>,
-    source_variant: Option<u32>,
-    state: tauri::State<'_, AppState>,
-) -> Result<String, String> {
-    let spot = CleanupSpot::new(&patch_definition, &current_adjustments, &state)?;
-    let (offset, picked_source) = match source_point {
-        Some(point) => (spot.offset_to(point, &current_adjustments), None),
-        None => {
-            let picked = spot.search(source_variant, &current_adjustments)?;
-            (picked.offset, Some(picked.display))
-        }
-    };
-    let (min_x, max_x, min_y, max_y) = spot.bounds;
-
-    let color_image = if spot.is_heal {
-        crate::retouch::clone_heal::heal_patch(
-            &spot.source_image,
-            &spot.mask_bitmap,
-            spot.bounds,
-            offset,
-        )
-    } else {
-        crate::retouch::clone_heal::clone_patch(
-            &spot.source_image,
-            &spot.mask_bitmap,
-            spot.bounds,
-            offset,
-        )
-    };
-
-    let crop_w = (max_x - min_x + 1) as u32;
-    let crop_h = (max_y - min_y + 1) as u32;
-    let output_mask = image::imageops::crop_imm(
-        &spot.mask_bitmap,
-        min_x as u32,
-        min_y as u32,
-        crop_w,
-        crop_h,
-    )
-    .to_image();
-
-    let mut result = encode_patch_result(
-        &color_image,
-        &output_mask,
-        min_x as u32,
-        min_y as u32,
-        crop_w,
-        crop_h,
-        spot.is_raw,
-        true,
-        100,
-        false,
-    )?;
-    if let Some((x, y)) = picked_source {
-        result["sourceX"] = serde_json::json!(x);
-        result["sourceY"] = serde_json::json!(y);
-    }
-    Ok(result.to_string())
 }
 
 #[tauri::command]
@@ -498,11 +423,12 @@ pub async fn find_clone_source(
     patch_definition: AiPatchDefinition,
     current_adjustments: Value,
     source_variant: Option<u32>,
+    app_handle: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
 ) -> Result<(f64, f64), String> {
-    let spot = CleanupSpot::new(&patch_definition, &current_adjustments, &state)?;
-    spot.search(source_variant, &current_adjustments)
-        .map(|picked| picked.display)
+    let patch_definition = anchored_definition(patch_definition, &current_adjustments, &state);
+    CleanupSpot::new(&patch_definition, &current_adjustments, &state, &app_handle)?
+        .search(source_variant, &current_adjustments)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -527,9 +453,14 @@ pub async fn invoke_generative_replace_with_mask_def(
     }
 
     let settings = load_settings(app_handle.clone()).unwrap_or_default();
+    let patch_definition = anchored_definition(patch_definition, &current_adjustments, &state);
 
-    let (mut source_image, is_raw) =
-        prepare_source_image(&patch_definition.id, &current_adjustments, &state)?;
+    let (mut source_image, is_raw) = prepare_source_image(
+        &patch_definition.id,
+        &current_adjustments,
+        &state,
+        &app_handle,
+    )?;
     apply_working_display_to_srgb(&mut source_image, false);
     let (img_w, img_h) = source_image.dimensions();
 
@@ -565,7 +496,10 @@ pub async fn invoke_generative_replace_with_mask_def(
         trans_h,
         1.0,
         (0.0, 0.0),
-        warped_image.as_deref(),
+        MaskContent {
+            image: warped_image.as_ref(),
+            ..Default::default()
+        },
     )
     .ok_or("Failed to generate mask bitmap for AI replace")?;
 
@@ -576,6 +510,7 @@ pub async fn invoke_generative_replace_with_mask_def(
         return Err("Task cancelled".to_string());
     }
 
+    let removal = use_fast_inpaint || patch_definition.prompt.trim().is_empty();
     let (final_patch, patch_x, patch_y) = if use_fast_inpaint {
         let lama_model =
             models::get_or_init_lama_model(&app_handle, &state.ai_state, &state.ai_init_lock)
@@ -673,14 +608,18 @@ pub async fn invoke_generative_replace_with_mask_def(
         (patch_x, patch_y),
         &blend_mask,
         is_raw,
+        removal,
     )
     .map(|v| v.to_string())
 }
 
+pub(crate) fn fill_radius(diagonal: f64) -> u32 {
+    (diagonal * 0.012).round().clamp(4.0, 24.0) as u32
+}
+
 fn generation_masks(mask: &GrayImage) -> Result<(GrayImage, GrayImage), String> {
     let (min_x, max_x, min_y, max_y) = calculate_mask_bounds(mask)?;
-    let diagonal = ((max_x - min_x + 1) as f32).hypot((max_y - min_y + 1) as f32);
-    let radius = (diagonal * 0.012).round().clamp(4.0, 24.0) as u32;
+    let radius = fill_radius(((max_x - min_x + 1) as f64).hypot((max_y - min_y + 1) as f64));
 
     let (w, h) = mask.dimensions();
     let margin = radius * 2 + 2;
@@ -769,118 +708,12 @@ async fn cloud_inpaint(
             image::imageops::FilterType::Lanczos3,
         );
     }
-    match_tone(&mut patch, &src_crop, &mask_crop);
     let float_crop = source_image
         .crop_imm(crop_x, crop_y, crop_w, crop_h)
         .to_rgb32f();
     match_grain(&mut patch, &float_crop, &mask_crop);
 
     Ok((patch, crop_x, crop_y))
-}
-
-fn match_tone(patch: &mut RgbaImage, source: &RgbaImage, fill: &GrayImage) {
-    let (w, h) = patch.dimensions();
-    let cell = (w.max(h) / 160).max(4);
-    let (gw, gh) = (w.div_ceil(cell) as usize, h.div_ceil(cell) as usize);
-    let mut sums = vec![[0.0f32; 3]; gw * gh];
-    let mut counts = vec![0u32; gw * gh];
-
-    for (x, y, p) in patch.enumerate_pixels() {
-        if fill.get_pixel(x, y)[0] > 0 {
-            continue;
-        }
-        let s = source.get_pixel(x, y);
-        let i = (y / cell) as usize * gw + (x / cell) as usize;
-        for c in 0..3 {
-            sums[i][c] += s[c] as f32 - p[c] as f32;
-        }
-        counts[i] += 1;
-    }
-
-    let mut field = vec![[0.0f32; 3]; gw * gh];
-    let mut known = vec![false; gw * gh];
-    let mut mean = [0.0f32; 3];
-    let mut known_count = 0;
-    for i in 0..gw * gh {
-        if counts[i] < cell * cell / 4 {
-            continue;
-        }
-        let d = sums[i].map(|v| v / counts[i] as f32);
-        if d.iter().map(|v| v.abs()).sum::<f32>() > 24.0 {
-            continue;
-        }
-        field[i] = d;
-        known[i] = true;
-        known_count += 1;
-        for c in 0..3 {
-            mean[c] += d[c];
-        }
-    }
-    if known_count == 0 {
-        return;
-    }
-    let mean = mean.map(|v| v / known_count as f32);
-    for i in 0..gw * gh {
-        if !known[i] {
-            field[i] = mean;
-        }
-    }
-
-    for _ in 0..400 {
-        for gy in 0..gh {
-            for gx in 0..gw {
-                let i = gy * gw + gx;
-                if known[i] {
-                    continue;
-                }
-                let mut acc = [0.0f32; 3];
-                let mut n = 0.0;
-                for (nx, ny) in [
-                    (gx.wrapping_sub(1), gy),
-                    (gx + 1, gy),
-                    (gx, gy.wrapping_sub(1)),
-                    (gx, gy + 1),
-                ] {
-                    if nx < gw && ny < gh {
-                        let v = field[ny * gw + nx];
-                        for c in 0..3 {
-                            acc[c] += v[c];
-                        }
-                        n += 1.0;
-                    }
-                }
-                field[i] = acc.map(|v| v / n);
-            }
-        }
-    }
-
-    let sample = |fx: f32, fy: f32| {
-        let fx = fx.clamp(0.0, (gw - 1) as f32);
-        let fy = fy.clamp(0.0, (gh - 1) as f32);
-        let (x0, y0) = (fx.floor() as usize, fy.floor() as usize);
-        let (x1, y1) = ((x0 + 1).min(gw - 1), (y0 + 1).min(gh - 1));
-        let (tx, ty) = (fx - x0 as f32, fy - y0 as f32);
-        let mut out = [0.0f32; 3];
-        for (c, o) in out.iter_mut().enumerate() {
-            let top = field[y0 * gw + x0][c] * (1.0 - tx) + field[y0 * gw + x1][c] * tx;
-            let bottom = field[y1 * gw + x0][c] * (1.0 - tx) + field[y1 * gw + x1][c] * tx;
-            *o = top * (1.0 - ty) + bottom * ty;
-        }
-        out
-    };
-
-    for (x, y, p) in patch.enumerate_pixels_mut() {
-        if fill.get_pixel(x, y)[0] == 0 {
-            continue;
-        }
-        let d = sample(
-            (x as f32 + 0.5) / cell as f32 - 0.5,
-            (y as f32 + 0.5) / cell as f32 - 0.5,
-        );
-        for c in 0..3 {
-            p[c] = (p[c] as f32 + d[c]).round().clamp(0.0, 255.0) as u8;
-        }
-    }
 }
 
 fn luma_noise_sigma(
@@ -980,224 +813,47 @@ fn encode_generated_patch(
     (patch_x, patch_y): (u32, u32),
     blend_mask: &GrayImage,
     is_raw: bool,
+    removal: bool,
 ) -> Result<Value, String> {
     let (min_x, max_x, min_y, max_y) = calculate_mask_bounds(blend_mask)?;
-    let (min_x, min_y) = (min_x as u32, min_y as u32);
-    let crop_w = (max_x as u32) - min_x + 1;
-    let crop_h = (max_y as u32) - min_y + 1;
+    let (width, height) = blend_mask.dimensions();
+    let min_x = (min_x as u32).saturating_sub(CONTEXT_MARGIN);
+    let min_y = (min_y as u32).saturating_sub(CONTEXT_MARGIN);
+    let crop_w = (max_x as u32 + CONTEXT_MARGIN).min(width - 1) - min_x + 1;
+    let crop_h = (max_y as u32 + CONTEXT_MARGIN).min(height - 1) - min_y + 1;
 
     let color_image = RgbImage::from_fn(crop_w, crop_h, |out_x, out_y| {
         let (x, y) = (out_x + min_x, out_y + min_y);
-        let px = if blend_mask.get_pixel(x, y)[0] > 0 {
-            final_patch
-                .get_pixel_checked(x.wrapping_sub(patch_x), y.wrapping_sub(patch_y))
-                .copied()
-                .unwrap_or(image::Rgba([0, 0, 0, 0]))
-        } else {
-            source_image.get_pixel(x, y)
-        };
+        let px = final_patch
+            .get_pixel_checked(x.wrapping_sub(patch_x), y.wrapping_sub(patch_y))
+            .copied()
+            .unwrap_or_else(|| source_image.get_pixel(x, y));
         Rgb([px[0], px[1], px[2]])
     });
 
     let output_mask =
         image::imageops::crop_imm(blend_mask, min_x, min_y, crop_w, crop_h).to_image();
 
-    encode_patch_result(
-        &color_image,
-        &output_mask,
-        min_x,
-        min_y,
-        crop_w,
-        crop_h,
-        is_raw,
-        false,
-        95,
-        true,
-    )
-}
+    let mut color_buf = Cursor::new(Vec::with_capacity(32768));
+    color_image
+        .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+            &mut color_buf,
+            95,
+        ))
+        .map_err(|e| e.to_string())?;
+    let mut mask_buf = Cursor::new(Vec::with_capacity(32768));
+    output_mask
+        .write_to(&mut mask_buf, image::ImageFormat::Png)
+        .map_err(|e| e.to_string())?;
 
-fn line_points(line: &Value) -> Vec<(f64, f64)> {
-    line.get("points")
-        .and_then(|v| v.as_array())
-        .map(|points| {
-            points
-                .iter()
-                .filter_map(|p| Some((p.get("x")?.as_f64()?, p.get("y")?.as_f64()?)))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn line_radius(line: &Value) -> f32 {
-    line.get("brushSize")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(50.0) as f32
-        / 2.0
-}
-
-fn is_eraser_line(line: &Value) -> bool {
-    line.get("tool").and_then(|v| v.as_str()) == Some("eraser")
-}
-
-#[tauri::command]
-pub async fn generate_liquify_patch(
-    patch_definition: AiPatchDefinition,
-    current_adjustments: Value,
-    _task_id: Option<String>,
-    state: tauri::State<'_, AppState>,
-) -> Result<String, String> {
-    let (source_image, is_raw, path) =
-        cached_source_image(&patch_definition.id, &current_adjustments, &state)?;
-    let (img_w, img_h) = source_image.dimensions();
-    let (trans_w, trans_h) = transformed_dimensions(img_w, img_h, &current_adjustments);
-    let to_raw = |x: f64, y: f64| {
-        inverse_transform_point(
-            x,
-            y,
-            trans_w as f64,
-            trans_h as f64,
-            &path,
-            &current_adjustments,
-        )
-    };
-
-    let mut strokes = Vec::new();
-    for sm in patch_definition
-        .sub_masks
-        .iter()
-        .filter(|sm| sm.mask_type.eq_ignore_ascii_case("liquify"))
-    {
-        let params = &sm.parameters;
-        let pressure = (params
-            .get("pressure")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(50.0) as f32
-            / 100.0)
-            .clamp(0.01, 1.0);
-        let layer_mode = LiquifyMode::from_name(
-            params
-                .get("liquifyMode")
-                .and_then(|v| v.as_str())
-                .unwrap_or("push"),
-        );
-        let lines = params.get("lines").and_then(|v| v.as_array());
-
-        for line in lines.into_iter().flatten() {
-            let mode = if is_eraser_line(line) {
-                LiquifyMode::Reconstruct
-            } else {
-                layer_mode
-            };
-            let radius = line_radius(line);
-            let points = line_points(line)
-                .into_iter()
-                .map(|(x, y)| {
-                    let c = to_raw(x, y);
-                    let ex = to_raw(x + 1.0, y);
-                    let ey = to_raw(x, y + 1.0);
-                    let det = (ex.0 - c.0) * (ey.1 - c.1) - (ex.1 - c.1) * (ey.0 - c.0);
-                    LiquifyPoint {
-                        x: c.0 as f32,
-                        y: c.1 as f32,
-                        radius: radius * det.abs().sqrt() as f32,
-                        handedness: if det < 0.0 { -1.0 } else { 1.0 },
-                    }
-                })
-                .collect();
-            strokes.push(LiquifyStroke {
-                points,
-                mode,
-                pressure,
-                feather: line.get("feather").and_then(|v| v.as_f64()).unwrap_or(0.5) as f32,
-            });
-        }
-    }
-
-    let (color_image, mask_image, (offset_x, offset_y)) =
-        crate::retouch::touch_up::liquify_patch(&source_image, &strokes)
-            .ok_or("No brush strokes found for Liquify.")?;
-
-    encode_patch_result(
-        &color_image,
-        &mask_image,
-        offset_x,
-        offset_y,
-        color_image.width(),
-        color_image.height(),
-        is_raw,
-        true,
-        100,
-        true,
-    )
-    .map(|v| v.to_string())
-}
-
-#[tauri::command]
-pub async fn generate_retouch_patch(
-    patch_definition: AiPatchDefinition,
-    current_adjustments: Value,
-    _task_id: Option<String>,
-    state: tauri::State<'_, AppState>,
-) -> Result<String, String> {
-    let (source_image, is_raw, path) =
-        cached_source_image(&patch_definition.id, &current_adjustments, &state)?;
-    let (img_w, img_h) = source_image.dimensions();
-
-    let retouch = patch_definition
-        .sub_masks
-        .iter()
-        .find(|sm| sm.mask_type.eq_ignore_ascii_case("retouch"))
-        .ok_or("No brush strokes found for Retouch.")?;
-    let intensity = retouch
-        .parameters
-        .get("intensity")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(50.0) as f32;
-    let brush_radius = retouch
-        .parameters
-        .get("lines")
-        .and_then(|v| v.as_array())
-        .into_iter()
-        .flatten()
-        .filter(|line| !is_eraser_line(line))
-        .map(line_radius)
-        .fold(0.0_f32, f32::max);
-
-    let mask_bitmap = raw_patch_mask(
-        &patch_definition,
-        &path,
-        &current_adjustments,
-        &state,
-        transformed_dimensions(img_w, img_h, &current_adjustments),
-    )?;
-    let bounds = calculate_mask_bounds(&mask_bitmap)
-        .map_err(|_| "No brush strokes found for Retouch.".to_string())?;
-    let (min_x, max_x, min_y, max_y) = bounds;
-
-    let color_image = crate::retouch::touch_up::retouch_patch(
-        &source_image,
-        bounds,
-        brush_radius,
-        intensity / 100.0,
-    );
-
-    let crop_w = (max_x - min_x + 1) as u32;
-    let crop_h = (max_y - min_y + 1) as u32;
-    let output_mask =
-        image::imageops::crop_imm(&mask_bitmap, min_x as u32, min_y as u32, crop_w, crop_h)
-            .to_image();
-
-    encode_patch_result(
-        &color_image,
-        &output_mask,
-        min_x as u32,
-        min_y as u32,
-        crop_w,
-        crop_h,
-        is_raw,
-        true,
-        100,
-        true,
-    )
-    .map(|v| v.to_string())
+    Ok(serde_json::json!({
+        "color": general_purpose::STANDARD.encode(color_buf.get_ref()),
+        "mask": general_purpose::STANDARD.encode(mask_buf.get_ref()),
+        "offsetX": min_x,
+        "offsetY": min_y,
+        "width": crop_w,
+        "height": crop_h,
+        "isSrgbEncoded": is_raw,
+        "removal": removal,
+    }))
 }

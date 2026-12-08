@@ -12,7 +12,7 @@ use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
 use crate::decode::white_balance::WhiteBalance;
 use crate::effects::motion_blur::{Shutter, shutter};
-use crate::masks::generation::MaskDefinition;
+use crate::masks::generation::{MaskContent, MaskDefinition, MaskSpace};
 use crate::render::adjustment_utils::hydrate_adjustments;
 use crate::render::gpu::compute::Slot;
 use crate::render::gpu::context::GpuContext;
@@ -22,9 +22,9 @@ use crate::render::options::RenderOptions;
 use crate::render::source::{RenderSource, SourceTransform};
 use crate::render::uniforms::get_all_adjustments_from_json;
 use crate::retouch::clone_heal::stroke_anchor;
-use crate::retouch::stamps::{StampCache, StampSpace, is_tracked};
+use crate::retouch::live::{LiveSpace, is_tracked};
 use crate::video::compose::ColorKey;
-use crate::video::engine::range_masks::{self, MaskSpace, RangeMasks};
+use crate::video::engine::range_masks::{self, RangeMasks};
 use crate::video::engine::temporal::Denoise;
 use crate::video::geometry::{cell_crop, scaling, shift, similarity};
 use crate::video::hash_of;
@@ -59,7 +59,6 @@ pub struct MaskCache {
     bitmaps: Arc<Vec<GrayImage>>,
     cutout: Option<Cutout>,
     ranges: Option<RangeMasks>,
-    stamps: StampCache,
 }
 
 impl MaskCache {
@@ -214,7 +213,7 @@ pub struct LookTarget<'a> {
     pub white_balance: Option<WhiteBalance>,
     pub maps: &'a [(&'static str, String)],
     pub follows: &'a [(String, Follow)],
-    pub stamps: bool,
+    pub retouch: bool,
     pub footage: bool,
     pub view: FrameView,
     pub grain_frame: u64,
@@ -635,24 +634,24 @@ pub fn render_look(
     .with_noise_key(target.noise_key);
     let crop_offset = render_source.crop_offset();
     let (width, height) = render_source.size();
-    let stamp_space = StampSpace::new(
+    let live_space = LiveSpace::new(
         &render_source.transform,
         source.size,
         base_scale,
         crop_offset,
+        crate::adjustments::negative_conversion::effective_is_raw(target.is_raw, json),
     );
-    let render_source = render_source.with_stamps(
-        target
-            .stamps
-            .then(|| {
-                let tracked = target
-                    .time
-                    .and_then(|time| patches_at(json, time, target.full_size));
-                let patches = tracked.as_ref().or_else(|| json.get("aiPatches"))?;
-                masks.stamps.get(patches.as_array()?, &stamp_space)
-            })
-            .flatten(),
-    );
+    let tracked_patches = target
+        .time
+        .filter(|_| target.retouch)
+        .and_then(|time| patches_at(json, time, target.full_size));
+    let patches = tracked_patches
+        .as_ref()
+        .or_else(|| json.get("aiPatches"))
+        .filter(|_| target.retouch)
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    let render_source = render_source.with_retouch(patches, &live_space);
 
     let tracked = target.time.and_then(|time| {
         masks_following(
@@ -673,6 +672,8 @@ pub fn render_look(
             .as_ref()
             .or(animated.as_ref().map(|json| &json["masks"]))
             .map(Value::to_string),
+        target.retouch,
+        tracked_patches.as_ref().map(Value::to_string),
     ));
     if masks.key != mask_key {
         let source = tracked.as_ref().or_else(|| json.get("masks"));
@@ -686,6 +687,10 @@ pub fn render_look(
                 size: (width, height),
                 scale: base_scale,
                 crop_offset,
+            },
+            MaskContent {
+                image: None,
+                patches,
             },
         );
         let containers = source
@@ -743,8 +748,7 @@ pub fn render_look(
             roi: None,
             hsl_probe: false,
             motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                target.path,
-                json,
+                &render_source,
                 (width, height),
                 crop_offset,
                 target.full_size.0.max(target.full_size.1) as f32 * base_scale,

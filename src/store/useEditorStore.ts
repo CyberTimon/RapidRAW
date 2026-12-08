@@ -21,6 +21,7 @@ import { describeHistoryChange, isSameValue } from '../utils/editHistory';
 import { HslMixerProperty } from '../utils/hslMixer';
 import { getCroppedDimensions } from '../utils/cropUtils';
 import { getDevicePixelRatio } from '../utils/displayScale';
+import type { SubjectBox } from '../utils/maskUtils';
 
 export type CenterMarker = 'vignette' | 'centre';
 
@@ -106,9 +107,11 @@ interface EditorState {
   isGeneratingAi: boolean;
   aiDenoiseProgress: Record<string, number>;
   aiUpscaleProgress: Record<string, number>;
+  aiShakeReductionProgress: Record<string, number>;
   isAIConnectorConnected: boolean;
   wgpuPhase: WgpuPhase;
   patchesSentToBackend: Set<string>;
+  shownBoxes: Record<string, { from: string; box: SubjectBox }>;
 
   // Clipboard
   copiedSectionAdjustments: any | null;
@@ -259,9 +262,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   isGeneratingAi: false,
   aiDenoiseProgress: {},
   aiUpscaleProgress: {},
+  aiShakeReductionProgress: {},
   isMaskControlHovered: false,
   wgpuPhase: 'hidden',
   patchesSentToBackend: new Set<string>(),
+  shownBoxes: {},
 
   setEditor: (updater) => set((state) => (typeof updater === 'function' ? updater(state) : updater)),
 

@@ -2,8 +2,10 @@ struct Params {
     dims: vec4<u32>,
     tile: vec4<u32>,
     band: vec4<u32>,
-    taps: array<vec4<f32>, 13>,
+    taps: array<vec4<f32>, 17>,
 }
+
+override HALF: u32 = 2u;
 
 const TILE: u32 = 42u;
 const PEDESTAL: f32 = 0.001;
@@ -68,10 +70,6 @@ fn load_row(b: Block, px: u32, ty: u32) -> Row {
     );
 }
 
-fn tap(k: i32) -> f32 {
-    return P.taps[k].x;
-}
-
 fn put_a(x: u32, y: u32, v: vec3<f32>) {
     let i = y * TILE + x;
     plane_a[i] = v.x;
@@ -87,24 +85,31 @@ fn put_b(x: u32, y: u32, v: vec3<f32>) {
 }
 
 fn row_blur(x: u32, y: u32) -> vec3<f32> {
-    let half = i32(P.tile.z);
     let base = y * TILE;
     var sum = vec3<f32>(0.0);
-    for (var k = 0; k <= 2 * half; k++) {
-        let c = clamp(vec3<i32>(i32(x)) + vec3<i32>(0, 1, 2) + vec3<i32>(k - half), vec3<i32>(0), vec3<i32>(i32(TILE) - 1));
-        sum += tap(k) * vec3<f32>(plane_a[base + u32(c.x)], plane_a[base + u32(c.y)], plane_a[base + u32(c.z)]);
+    for (var j = 0u; j < 2u * HALF + 3u; j++) {
+        let v = plane_a[base + u32(clamp(i32(x + j) - i32(HALF), 0, i32(TILE) - 1))];
+        sum += vec3<f32>(P.taps[j + 2u].x, P.taps[j + 1u].x, P.taps[j].x) * v;
     }
     return sum;
 }
 
-fn col_blur(x: u32, y: u32) -> vec3<f32> {
-    let half = i32(P.tile.z);
-    var sum = vec3<f32>(0.0);
-    for (var k = 0; k <= 2 * half; k++) {
-        let r = u32(clamp(i32(y) + k - half, 0, i32(TILE) - 1)) * TILE + x;
-        sum += tap(k) * vec3<f32>(plane_b[r], plane_b[r + 1u], plane_b[r + 2u]);
+struct Rows {
+    a: vec3<f32>,
+    b: vec3<f32>,
+    c: vec3<f32>,
+}
+
+fn col_blur(x: u32, y: u32) -> Rows {
+    var out = Rows(vec3<f32>(0.0), vec3<f32>(0.0), vec3<f32>(0.0));
+    for (var j = 0u; j < 2u * HALF + 3u; j++) {
+        let r = u32(clamp(i32(y + j) - i32(HALF), 0, i32(TILE) - 1)) * TILE + x;
+        let v = vec3<f32>(plane_b[r], plane_b[r + 1u], plane_b[r + 2u]);
+        out.a += P.taps[j + 2u].x * v;
+        out.b += P.taps[j + 1u].x * v;
+        out.c += P.taps[j].x * v;
     }
-    return sum;
+    return out;
 }
 
 fn store(b: Block, tx: u32, ty: u32, value: f32) {
@@ -180,17 +185,19 @@ fn deconvolve(
         put_b(px, py + 1u, row_blur(px, py + 1u));
         put_b(px, py + 2u, row_blur(px, py + 2u));
         workgroupBarrier();
-        put_a(px, py, r0.orig / max(col_blur(px, py), vec3<f32>(1e-6)));
-        put_a(px, py + 1u, r1.orig / max(col_blur(px, py + 1u), vec3<f32>(1e-6)));
-        put_a(px, py + 2u, r2.orig / max(col_blur(px, py + 2u), vec3<f32>(1e-6)));
+        let blurred = col_blur(px, py);
+        put_a(px, py, r0.orig / max(blurred.a, vec3<f32>(1e-6)));
+        put_a(px, py + 1u, r1.orig / max(blurred.b, vec3<f32>(1e-6)));
+        put_a(px, py + 2u, r2.orig / max(blurred.c, vec3<f32>(1e-6)));
         workgroupBarrier();
         put_b(px, py, row_blur(px, py));
         put_b(px, py + 1u, row_blur(px, py + 1u));
         put_b(px, py + 2u, row_blur(px, py + 2u));
         workgroupBarrier();
-        e0 *= col_blur(px, py);
-        e1 *= col_blur(px, py + 1u);
-        e2 *= col_blur(px, py + 2u);
+        let corrected = col_blur(px, py);
+        e0 *= corrected.a;
+        e1 *= corrected.b;
+        e2 *= corrected.c;
         if (it + 1u < iterations) {
             if (any(e0 < r0.floor) || any(e1 < r1.floor) || any(e2 < r2.floor)) {
                 atomicStore(&stopped, 1u);

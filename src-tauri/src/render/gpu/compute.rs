@@ -19,6 +19,7 @@ use crate::render::gpu::context::GpuContext;
 
 pub const KEEP_ZW: u32 = 1;
 pub const RGB_MODE: u32 = 2;
+const GUIDE_CHANNEL: u32 = 4;
 pub const IMAGE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const WORKGROUP: u32 = 8;
 const POOL_SHARE: u64 = 12;
@@ -32,6 +33,7 @@ const MAP_CACHE_BYTES: u64 = 256 << 20;
 const UPLOAD_STRIP_BYTES: usize = 16 << 20;
 const LUT_TEXTURES: usize = 4;
 const COMMON_SOURCE: &str = include_str!("../../shaders/compute_common.wgsl");
+
 const COMMON_PARAMS: &str =
     "struct Params { grid: Grid }\n@group(0) @binding(7) var<uniform> params: Params;\n";
 
@@ -75,7 +77,7 @@ pub enum Group {
     Pixelate,
     Flow,
     RangeMask,
-    Stamps,
+    Live,
     Denoise,
 }
 
@@ -92,7 +94,7 @@ impl Group {
         Group::Pixelate,
         Group::Flow,
         Group::RangeMask,
-        Group::Stamps,
+        Group::Live,
         Group::Denoise,
     ];
 
@@ -218,10 +220,22 @@ impl Group {
                     "rm_cutout",
                 ],
             ),
-            Group::Stamps => (
-                include_str!("../../shaders/stamps.wgsl"),
+            Group::Live => (
+                include_str!("../../shaders/live.wgsl"),
                 &[
-                    "st_copy", "st_clone", "st_seed", "st_push", "st_pull", "st_relax", "st_heal",
+                    "lv_copy",
+                    "lv_clone",
+                    "lv_seed",
+                    "lv_push",
+                    "lv_pull",
+                    "lv_relax",
+                    "lv_heal",
+                    "lv_gauss_h",
+                    "lv_gauss_v",
+                    "lv_retouch",
+                    "lv_liquify",
+                    "lv_fill_seed",
+                    "lv_fill",
                 ],
             ),
             Group::Denoise => (
@@ -407,7 +421,7 @@ impl ComputePipelines {
         for group in Group::ALL.into_iter().filter(|group| {
             !matches!(
                 group,
-                Group::Video | Group::VideoCompose | Group::Flow | Group::RangeMask | Group::Stamps
+                Group::Video | Group::VideoCompose | Group::Flow | Group::RangeMask
             )
         }) {
             self.compiled(device, group);
@@ -1088,6 +1102,16 @@ impl<'a> ComputeEncoder<'a> {
         format: wgpu::TextureFormat,
         values: &[f32],
     ) -> Slot {
+        self.map_bytes(name, size, format, bytemuck::cast_slice(values))
+    }
+
+    pub fn map_bytes(
+        &self,
+        name: &'static str,
+        size: (u32, u32),
+        format: wgpu::TextureFormat,
+        bytes: &[u8],
+    ) -> Slot {
         let texture = self.device.create_texture_with_data(
             self.queue,
             &wgpu::TextureDescriptor {
@@ -1105,7 +1129,7 @@ impl<'a> ComputeEncoder<'a> {
                 view_formats: &[],
             },
             wgpu::util::TextureDataOrder::MipMajor,
-            bytemuck::cast_slice(values),
+            bytes,
         );
         let view = texture.create_view(&Default::default());
         Slot {
@@ -1330,10 +1354,27 @@ impl<'a> ComputeEncoder<'a> {
         radius: u32,
         eps: f32,
     ) -> Tex {
+        self.guided(guide, p, channel, radius, eps, 0)
+    }
+
+    pub fn self_guided_model(&mut self, p: &Slot, channel: u32, radius: u32, eps: f32) -> Tex {
+        self.guided(p, p, channel, radius, eps, GUIDE_CHANNEL)
+    }
+
+    fn guided(
+        &mut self,
+        guide: &Slot,
+        p: &Slot,
+        channel: u32,
+        radius: u32,
+        eps: f32,
+        flags: u32,
+    ) -> Tex {
         let size = guide.size;
         let grid = Grid {
             channel,
             eps,
+            flags,
             ..Grid::new(size)
         };
         let packed = self.texture("Compute Guided", size, wgpu::TextureFormat::Rgba32Float);

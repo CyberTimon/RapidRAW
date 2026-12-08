@@ -11,6 +11,7 @@ use crate::export::settings::{ExportSettings, render_output_precision};
 use crate::library::file_ops::read_file_mapped;
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::{MaskDefinition, get_cached_or_generate_masks};
+use crate::masks::source::MaskBase;
 use crate::render::adjustment_utils::{hydrate_adjustments, transformed_dimensions};
 use crate::render::cache_utils::calculate_transform_hash;
 use crate::render::geometry::Crop;
@@ -46,7 +47,8 @@ fn render_with_gain<T>(
                 id: hasher.finish(),
                 adjustments: source.adjustments,
                 transform: source.transform.clone(),
-                stamps: source.stamps.clone(),
+                retouch: source.retouch.clone(),
+                patches: source.patches,
                 footage: source.footage,
                 noise_key: source.noise_key,
             })
@@ -126,6 +128,7 @@ pub async fn estimate_export_sizes(
         current_edit
     {
         hydrate_adjustments(&state, &mut adjustments_clone);
+        crate::masks::anchor::resolve_loaded(&mut adjustments_clone, &loaded_image, None);
 
         const ESTIMATE_DIM: u32 = 1920;
 
@@ -162,6 +165,7 @@ pub async fn estimate_export_sizes(
             unscaled_crop_offset.0 * scale,
             unscaled_crop_offset.1 * scale,
         );
+        let source = source.retouched(scale, scaled_crop_offset, is_raw);
 
         let mask_bitmaps = get_cached_or_generate_masks(
             &state,
@@ -172,6 +176,7 @@ pub async fn estimate_export_sizes(
             scale,
             scaled_crop_offset,
             &adjustments_clone,
+            None,
         )
         .bitmaps;
 
@@ -199,8 +204,7 @@ pub async fn estimate_export_sizes(
                         roi: None,
                         hsl_probe: false,
                         motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                            &loaded_image.path,
-                            &adjustments_clone,
+                            source,
                             (img_w, img_h),
                             scaled_crop_offset,
                             loaded_image.image.width().max(loaded_image.image.height()) as f32
@@ -271,6 +275,13 @@ pub async fn estimate_export_sizes(
             1.0
         };
 
+        crate::masks::anchor::resolve_anchors(
+            &mut js_adjustments,
+            None,
+            &source_path_str,
+            crate::masks::anchor::original_dims(&original_image, raw_scale_factor),
+        );
+
         if let Some(crop_val) = js_adjustments.get_mut("crop")
             && let Ok(c) = serde_json::from_value::<Crop>(crop_val.clone())
         {
@@ -314,6 +325,7 @@ pub async fn estimate_export_sizes(
             unscaled_crop_offset.0 * gpu_scale,
             unscaled_crop_offset.1 * gpu_scale,
         );
+        let source = source.retouched(total_scale, scaled_crop_offset, is_raw);
 
         let mask_bitmaps = get_cached_or_generate_masks(
             &state,
@@ -324,6 +336,11 @@ pub async fn estimate_export_sizes(
             total_scale,
             scaled_crop_offset,
             &js_adjustments,
+            Some(MaskBase {
+                image: &original_image,
+                units: raw_scale_factor,
+                is_raw,
+            }),
         )
         .bitmaps;
 
@@ -348,8 +365,7 @@ pub async fn estimate_export_sizes(
                         roi: None,
                         hsl_probe: false,
                         motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                            &source_path_str,
-                            &js_adjustments,
+                            source,
                             (preview_w, preview_h),
                             scaled_crop_offset,
                             original_image.width().max(original_image.height()) as f32 * gpu_scale,

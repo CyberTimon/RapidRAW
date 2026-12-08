@@ -48,7 +48,7 @@ use crate::export::watermark::{WatermarkCacheGuard, clear_watermark_cache};
 use crate::library::file_ops::generate_filename_from_template;
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::{
-    MaskDefinition, build_warped_image_for_masks, generate_mask_bitmap,
+    MaskContent, MaskDefinition, build_warped_image_for_masks, generate_mask_bitmap,
 };
 use crate::metadata::exif_processing;
 use crate::render::adjustment_utils::hydrate_adjustments;
@@ -56,7 +56,7 @@ use crate::render::gpu::context::{GpuContext, get_or_init_gpu_context};
 use crate::render::gpu::output::process_and_get_dynamic_image_with_precision;
 use crate::render::gpu::processor::{RenderOutputPrecision, RenderRequest};
 use crate::render::options::RenderOptions;
-use crate::render::preview::cached_patched_image;
+use crate::render::preview::cached_base_image;
 use crate::render::source::{RenderSource, fit_to_gpu, source_id};
 use crate::render::uniforms::get_all_adjustments_from_json;
 
@@ -73,10 +73,17 @@ fn process_image_for_export_pipeline(
     renders: &[(RenderOptions, RenderOutputPrecision)],
     image_id: u64,
 ) -> Result<Vec<DynamicImage>, String> {
+    let anchored = crate::masks::anchor::anchored(
+        js_adjustments,
+        path,
+        crate::masks::anchor::original_dims(base_image, base_scale),
+    );
+    let js_adjustments = &*anchored;
     let (fitted, fit_scale) = fit_to_gpu(context, base_image);
     let scale = fit_scale * base_scale;
     let source = RenderSource::edited(&fitted, image_id, path, js_adjustments).scaled(scale);
     let crop_offset = source.crop_offset();
+    let source = source.retouched(scale, crop_offset, is_raw);
     let (img_w, img_h) = source.size();
 
     let mask_definitions: Vec<MaskDefinition> = js_adjustments
@@ -101,7 +108,7 @@ fn process_image_for_export_pipeline(
                 img_h,
                 scale,
                 crop_offset,
-                warped_image.as_deref(),
+                MaskContent::of(js_adjustments, warped_image.as_ref()),
             )
         })
         .collect();
@@ -128,8 +135,7 @@ fn process_image_for_export_pipeline(
                     roi: None,
                     hsl_probe: false,
                     motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                        path,
-                        js_adjustments,
+                        &source,
                         (img_w, img_h),
                         crop_offset,
                         base_image.width().max(base_image.height()) as f32 * fit_scale,
@@ -258,12 +264,17 @@ fn wait_for_ai_bases(
     cancellation_token: &AtomicBool,
 ) -> Result<(), String> {
     let generate = || -> Result<bool, String> {
+        let steady = crate::ai::shake_reduction::is_enabled(adjustments);
+        if steady && !crate::ai::shake_reduction::generate_for_base(app_handle, path, base)? {
+            return Ok(false);
+        }
         if crate::ai::denoise::is_enabled(adjustments)
             && !crate::ai::denoise::generate_for_base(
                 app_handle,
                 path,
                 base,
                 crate::ai::denoise::DenoiseMethod::from_adjustments(adjustments),
+                steady,
             )?
         {
             return Ok(false);
@@ -716,34 +727,24 @@ pub(crate) async fn export_images_impl(
                         )?;
                     }
 
-                    let cached_patched = loaded_image.as_ref().and_then(|loaded_image| {
-                        cached_patched_image(&state, &loaded_image.image, &js_adjustments)
+                    let cached_base = loaded_image.as_ref().and_then(|loaded_image| {
+                        cached_base_image(&state, &loaded_image.image, &js_adjustments)
                     });
-                    let prepare_base = |adjustments: &Value| -> Result<Arc<DynamicImage>, String> {
-                        match prepare_base_image(&source_image, source_image_path, adjustments)
-                            .map_err(|e| format!("Failed to composite AI patches: {}", e))?
-                        {
-                            Cow::Owned(prepared) => Ok(Arc::new(prepared)),
-                            Cow::Borrowed(_) => Ok(Arc::clone(&source_image)),
+                    let prepare_base = |adjustments: &Value| -> Arc<DynamicImage> {
+                        match prepare_base_image(&source_image, source_image_path, adjustments) {
+                            Cow::Owned(prepared) => Arc::new(prepared),
+                            Cow::Borrowed(_) => Arc::clone(&source_image),
                         }
                     };
 
-                    let base_image = match cached_patched {
-                        Some(patched) => patched,
-                        None => prepare_base(&js_adjustments)?,
-                    };
+                    let base_image = cached_base.unwrap_or_else(|| prepare_base(&js_adjustments));
                     let base_scale = crate::ai::upscale::scale_between(&source_image, &base_image);
-                    let original_render = export_settings
-                        .export_original
-                        .as_ref()
-                        .map(|options| {
-                            let adjustments = original_export_adjustments(&js_adjustments, options);
-                            prepare_base(&adjustments).map(|base| {
-                                let scale = crate::ai::upscale::scale_between(&source_image, &base);
-                                (base, scale, adjustments)
-                            })
-                        })
-                        .transpose()?;
+                    let original_render = export_settings.export_original.as_ref().map(|options| {
+                        let adjustments = original_export_adjustments(&js_adjustments, options);
+                        let base = prepare_base(&adjustments);
+                        let scale = crate::ai::upscale::scale_between(&source_image, &base);
+                        (base, scale, adjustments)
+                    });
                     drop(source_image);
                     let mut base_image = Some(base_image);
                     ensure_export_not_cancelled(&cancellation_token_clone)?;
