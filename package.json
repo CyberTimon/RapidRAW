@@ -9,7 +9,7 @@
     "start": "tauri dev",
     "start:tethering": "tauri dev -- --features tethering",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --max-warnings=754",
+    "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

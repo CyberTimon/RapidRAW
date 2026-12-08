@@ -6,3 +6,4 @@ src-tauri/rawler
 data
 src/components/modals/CollageVariants.tsx
 packaging/*-sources.json
+eslint-suppressions.json

@@ -20,7 +20,7 @@ The maintainer reviews every PR by hand. Good ideas often get rewritten or rejec
 
 ## Code conventions
 
-- Match the style of the surrounding code. Run `npm run format` and `npm run lint` before finishing. CI fails on formatting errors and on any increase in lint warnings.
+- Match the style of the surrounding code. Run `npm run format` and `npm run lint` before finishing. CI fails on formatting errors and on any new lint error or warning. Existing violations are recorded in `eslint-suppressions.json`. If `npm run lint` reports unused suppressions because you fixed existing violations, run `npx eslint --prune-suppressions` and commit the updated file. Never add new suppressions.
 - New UI must reuse the existing components and look exactly like similar existing UI (for example, presets, folders and the color wheels). Keep the interface uncluttered: prefer extending an existing panel or context menu over adding buttons or panels.
 - Every user-facing string goes through i18next. Add new keys to every file in `src/i18n/locales/`, not only `en.json`, and run `npm run i18n:check`.
 - In React, select narrow slices of Zustand stores so components do not re-render on unrelated changes. Read store state with `getState()` inside event handlers instead of subscribing to it. Avoid `useEffect` when the value can be derived or handled in an event.
