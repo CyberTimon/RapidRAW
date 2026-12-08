@@ -1,3 +1,4 @@
+use crate::adjustments::capture_sharpening;
 use crate::ai::base_cache::{BaseCache, CachedBase, HALF_CHUNK, entry_key, source_string};
 use crate::ai::shake_reduction;
 use crate::app::state::{AppState, LoadedImage};
@@ -68,7 +69,8 @@ pub fn cache_epoch() -> u64 {
 }
 
 fn key(source: &str, method: DenoiseMethod, steady: bool) -> String {
-    entry_key(source, &shake_reduction::tag(method.tag(), steady))
+    let tag = shake_reduction::tag(method.tag(), steady);
+    entry_key(source, &capture_sharpening::tag(&tag, source))
 }
 
 pub fn full_strength(path: &str, method: DenoiseMethod, steady: bool) -> Option<Arc<CachedBase>> {
@@ -513,7 +515,7 @@ pub fn ensure_generated(
         true,
         session,
         move |session, base, progress| {
-            let input = shake_reduction::steadied(base, &path, steady)?;
+            let input = capture_sharpening::ai_input(base, &path, steady)?;
             run_denoiser(&input, session.as_ref(), progress)
         },
     );
@@ -550,7 +552,7 @@ pub fn generate_for_base(
         key(&source_string(path), method, steady),
         load_session(app_handle.clone(), method),
         |session, base, progress| {
-            let input = shake_reduction::steadied(base, path, steady)?;
+            let input = capture_sharpening::ai_input(base, path, steady)?;
             run_denoiser(&input, session.as_ref(), progress)
         },
     )

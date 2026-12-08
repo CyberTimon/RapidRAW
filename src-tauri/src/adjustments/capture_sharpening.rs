@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
@@ -14,6 +14,7 @@ use wgpu::util::DeviceExt;
 
 use crate::app::settings::AppSettings;
 use crate::decode::develop::{release, storage, upload, whole};
+use crate::decode::formats::is_raw_file;
 use crate::decode::gpu_fallback::{Load, on_gpu, scoped};
 use crate::library::sidecars::parse_virtual_path;
 use crate::render::color_space::working_luma;
@@ -64,18 +65,25 @@ struct Develop {
 
 static DEVELOPS: LazyLock<Mutex<HashMap<String, Develop>>> = LazyLock::new(Default::default);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
+static AMOUNT: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
 static GAINS: Mutex<Option<(u64, Arc<Vec<f32>>)>> = Mutex::new(None);
 
 fn source_key(path: &str) -> String {
     parse_virtual_path(path).0.to_string_lossy().into_owned()
 }
 
-pub fn remember(path: &str, dims: (u32, u32), capture: Option<Capture>, settings: &AppSettings) {
+pub fn configure(settings: &AppSettings) -> f32 {
     let amount = settings
         .capture_sharpening
         .unwrap_or(DEFAULT_AMOUNT)
         .clamp(0.0, 100.0)
         / 100.0;
+    AMOUNT.store(amount.to_bits(), Ordering::Relaxed);
+    amount
+}
+
+pub fn remember(path: &str, dims: (u32, u32), capture: Option<Capture>, settings: &AppSettings) {
+    let amount = configure(settings);
     let mut develops = DEVELOPS.lock().unwrap_or_else(|e| e.into_inner());
     let Some(capture) = capture.filter(|_| amount > 0.0) else {
         develops.remove(&source_key(path));
@@ -106,6 +114,24 @@ fn develop(path: &str) -> Option<Develop> {
         .unwrap_or_else(|e| e.into_inner())
         .get(&source_key(path))
         .copied()
+}
+
+pub fn tag(input: &str, path: &str) -> String {
+    let amount = f32::from_bits(AMOUNT.load(Ordering::Relaxed));
+    if amount > 0.0 && is_raw_file(parse_virtual_path(path).0) {
+        format!("{input}+capture{:.0}", amount * 100.0)
+    } else {
+        input.to_string()
+    }
+}
+
+pub fn ai_input<'a>(
+    base: &'a DynamicImage,
+    path: &str,
+    steady: bool,
+) -> Result<Cow<'a, DynamicImage>, String> {
+    let input = crate::ai::shake_reduction::steadied(base, path, steady)?;
+    Ok(apply(input, path, steady))
 }
 
 pub fn apply<'a>(

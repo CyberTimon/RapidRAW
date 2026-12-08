@@ -117,6 +117,7 @@ impl DiskBudget {
 }
 
 pub fn apply_cache_limits(settings: &AppSettings) {
+    crate::adjustments::capture_sharpening::configure(settings);
     THUMBNAIL_CACHE.set_limit_gb(
         settings
             .thumbnail_cache_limit_gb

@@ -91,23 +91,30 @@ pub fn prepare_base_image<'a>(
     path: &str,
     adjustments: &Value,
 ) -> Cow<'a, DynamicImage> {
-    let (upscaled, steadied) = if is_video_file(path) {
-        (Cow::Borrowed(base_image), false)
+    let staged = if is_video_file(path) {
+        Cow::Borrowed(base_image)
     } else {
-        match crate::ai::shake_reduction::apply_shake_reduction(base_image, path, adjustments) {
-            Cow::Borrowed(base) => (apply_ai_bases(base, path, adjustments, false), false),
-            Cow::Owned(steadied) => {
-                let staged = match apply_ai_bases(&steadied, path, adjustments, true) {
+        let (input, steadied) = match crate::ai::shake_reduction::apply_shake_reduction(
+            base_image,
+            path,
+            adjustments,
+        ) {
+            Cow::Borrowed(base) => (Cow::Borrowed(base), false),
+            steadied => (steadied, true),
+        };
+        match crate::adjustments::capture_sharpening::apply(input, path, steadied) {
+            Cow::Borrowed(base) => apply_ai_bases(base, path, adjustments, steadied),
+            Cow::Owned(sharpened) => {
+                let staged = match apply_ai_bases(&sharpened, path, adjustments, steadied) {
                     Cow::Owned(image) => Some(image),
                     Cow::Borrowed(_) => None,
                 };
-                (Cow::Owned(staged.unwrap_or(steadied)), true)
+                Cow::Owned(staged.unwrap_or(sharpened))
             }
         }
     };
-    let sharpened = crate::adjustments::capture_sharpening::apply(upscaled, path, steadied);
     crate::adjustments::negative_conversion::apply_negative_conversion(
-        sharpened,
+        staged,
         is_raw_file(path),
         adjustments,
     )
