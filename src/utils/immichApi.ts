@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { ImageFile } from '../types/library';
 import { ImmichSettings } from '../types/settings';
 
-export const IMMICH_ALBUM_PREFIX = 'immich:';
+const IMMICH_ALBUM_PREFIX = 'immich:';
 export const IMMICH_UNASSIGNED_ID = `${IMMICH_ALBUM_PREFIX}unassigned`;
 const FILTER_MARKER = '?';
 
@@ -11,7 +11,7 @@ export const isImmichAlbumId = (albumId: string | null | undefined): albumId is 
 
 export const toImmichAlbumId = (immichId: string) => `${IMMICH_ALBUM_PREFIX}${immichId}`;
 
-export const ImmichInvokes = {
+const ImmichInvokes = {
   GetApiKey: 'immich_get_api_key',
   SetApiKey: 'immich_set_api_key',
   TestConnection: 'immich_test_connection',
@@ -86,7 +86,7 @@ export interface ImmichFilter {
 export const filterToAlbumId = (filter: ImmichFilter) =>
   `${IMMICH_ALBUM_PREFIX}${FILTER_MARKER}${JSON.stringify(filter)}`;
 
-export const albumIdToFilter = (albumId: string): ImmichFilter => {
+const albumIdToFilter = (albumId: string): ImmichFilter => {
   const rest = albumId.slice(IMMICH_ALBUM_PREFIX.length);
   if (rest === 'unassigned') return { notInAlbum: true };
   if (rest.startsWith(FILTER_MARKER)) {

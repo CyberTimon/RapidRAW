@@ -70,9 +70,7 @@ export const usedMediaIds = (project: VideoProject): ReadonlySet<string> => {
   return used;
 };
 
-export const isMediaUsed = (project: VideoProject, id: string) => usedMediaIds(project).has(id);
-
-export const removeMedia = (project: VideoProject, id: string): VideoProject => ({
+const removeMedia = (project: VideoProject, id: string): VideoProject => ({
   ...project,
   media: project.media.filter((media) => media.id !== id),
   sequences: Object.fromEntries(Object.entries(project.sequences ?? {}).filter(([key]) => key !== id)),

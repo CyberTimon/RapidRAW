@@ -12,7 +12,7 @@ import { pickCropGeometry } from '../utils/adjustments';
 
 export type SwitcherPlacement = 'bottom' | 'right' | 'left' | 'top';
 
-export interface CropSectionsState {
+interface CropSectionsState {
   transform: boolean;
   lens: boolean;
 }
@@ -45,7 +45,7 @@ export interface MergeModalState {
   sourcePaths: Array<string>;
 }
 
-export const CLOSED_MERGE_MODAL_STATE: MergeModalState = {
+const CLOSED_MERGE_MODAL_STATE: MergeModalState = {
   error: null,
   isOpen: false,
   isProcessing: false,
@@ -81,13 +81,7 @@ const PHOTO_PANELS: Panel[] = [
   Panel.Presets,
 ];
 
-export const VIDEO_ONLY_PANELS: Panel[] = [
-  Panel.MediaPool,
-  Panel.Inspector,
-  Panel.Effects,
-  Panel.Captions,
-  Panel.Mixer,
-];
+const VIDEO_ONLY_PANELS: Panel[] = [Panel.MediaPool, Panel.Inspector, Panel.Effects, Panel.Captions, Panel.Mixer];
 
 const VIDEO_PANELS: Panel[] = [
   Panel.MediaPool,
@@ -143,7 +137,7 @@ const MIN_PORTRAIT_SPLIT = 0.2;
 const MAX_PORTRAIT_SPLIT = 0.8;
 export const MAX_PANEL_WIDTH = 600;
 export const MAX_TIMELINE_SHARE = 0.7;
-export const DEFAULT_FILMSTRIP_COLUMNS = 2;
+const DEFAULT_FILMSTRIP_COLUMNS = 2;
 export const MAX_FILMSTRIP_COLUMNS = 6;
 const MIN_REOPENED_PANEL_WIDTH = 250;
 

@@ -4,9 +4,9 @@ import { initClerk } from 'tauri-plugin-clerk';
 import { fetch } from '@tauri-apps/plugin-http';
 import { platform } from '@tauri-apps/plugin-os';
 
-export const CLOUD_API_BASE_URL = 'https://www.getrapidraw.com/api';
+const CLOUD_API_BASE_URL = 'https://www.getrapidraw.com/api';
 
-export interface CloudUsage {
+interface CloudUsage {
   requests: number;
   limit: number;
   month: string;

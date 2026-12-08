@@ -2223,7 +2223,7 @@ export const pasteKeyframes = (project: VideoProject, id: string, copied: Array<
   );
 };
 
-export const moveKeyframes = (project: VideoProject, id: string, mark: KeyMark, local: Ticks) => {
+const moveKeyframes = (project: VideoProject, id: string, mark: KeyMark, local: Ticks) => {
   const item = locateItem(project, id)?.item;
   if (!item) return project;
   const fps = project.settings.fps;

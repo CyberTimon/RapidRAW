@@ -14,7 +14,7 @@ export type EqKey = EqBand | 'lowCut' | 'highCut';
 export type SoundKey = EqKey | 'compress' | 'denoise';
 export type SoundLevels = Record<SoundKey, number>;
 
-export const EQ_BANDS: Array<EqBand> = ['low', 'mid', 'high'];
+const EQ_BANDS: Array<EqBand> = ['low', 'mid', 'high'];
 export const EQ_KEYS: Array<EqKey> = ['lowCut', ...EQ_BANDS, 'highCut'];
 export const SOUND_KEYS: Array<SoundKey> = [...EQ_KEYS, 'compress', 'denoise'];
 export const BAND_HZ: Record<EqBand, number> = { low: 110, mid: 1000, high: 7000 };
@@ -143,7 +143,7 @@ export const responseDb = (filters: Array<Biquad>, frequency: number) => {
   return filters.reduce((gain, { b, a }) => gain + 10 * Math.log10(power(b) / power(a)), 0);
 };
 
-export const formatHz = (frequency: number) =>
+const formatHz = (frequency: number) =>
   frequency >= 1000 ? `${(frequency / 1000).toFixed(frequency >= 10000 ? 1 : 2)} kHz` : `${Math.round(frequency)} Hz`;
 
 export const formatDb = (value: number) =>

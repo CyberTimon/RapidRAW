@@ -37,7 +37,7 @@ export const KIND_ICONS: Record<MediaKind, LucideIcon> = {
   sequence: Clapperboard,
 };
 
-export interface MediaTileProps {
+interface MediaTileProps {
   id: string;
   path: string;
   name?: string;
