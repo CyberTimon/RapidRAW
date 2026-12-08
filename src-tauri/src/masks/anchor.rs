@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
 
+use crate::ai::jobs::SUBJECT_BOX_KEYS;
 use crate::app::state::{AppState, LoadedImage};
 use crate::render::geometry::{
     GeometryParams, WarpModel, get_geometry_params_from_json, is_geometry_identity,
@@ -117,6 +118,7 @@ fn authoring(kind: &str, params: &Map<String, Value>, own: &Value) -> Value {
 struct Geometry {
     frame: Affine,
     unframe: Affine,
+    size: (u32, u32),
     warp: Option<WarpModel>,
     params: Option<GeometryParams>,
     warp_key: Value,
@@ -124,12 +126,14 @@ struct Geometry {
 
 impl Geometry {
     fn new(snapshot: &Value, path: &str, dims: (u32, u32)) -> Self {
-        let frame = Frame::from_adjustments(snapshot).to_working(dims);
+        let oriented = Frame::from_adjustments(snapshot);
+        let frame = oriented.to_working(dims);
         let params = get_geometry_params_from_json(path, snapshot);
         let params = (!is_geometry_identity(&params)).then_some(params);
         Self {
             unframe: inverse(&frame),
             frame,
+            size: oriented.oriented_size(dims),
             warp: params
                 .as_ref()
                 .map(|params| WarpModel::new(params, dims.0, dims.1)),
@@ -361,6 +365,38 @@ fn move_pen(params: &mut Map<String, Value>, map: &Reanchor) {
     }
 }
 
+fn move_box(params: &mut Map<String, Value>, map: &Reanchor) {
+    let [Some(sx), Some(sy), Some(ex), Some(ey)] = SUBJECT_BOX_KEYS.map(|key| number(params, key))
+    else {
+        return;
+    };
+    let space = (
+        number(params, "boxSpaceWidth").filter(|w| *w > 0.0),
+        number(params, "boxSpaceHeight").filter(|h| *h > 0.0),
+    );
+    let units = match space {
+        (Some(w), Some(h)) => (map.from.size.0 as f64 / w, map.from.size.1 as f64 / h),
+        _ => (1.0, 1.0),
+    };
+    let moved = [(sx, sy), (ex, sy), (sx, ey), (ex, ey)]
+        .map(|(x, y)| map.point((x * units.0, y * units.1)));
+    let low = moved.iter().fold((f64::INFINITY, f64::INFINITY), |low, p| {
+        (low.0.min(p.0), low.1.min(p.1))
+    });
+    let high = moved
+        .iter()
+        .fold((f64::NEG_INFINITY, f64::NEG_INFINITY), |high, p| {
+            (high.0.max(p.0), high.1.max(p.1))
+        });
+    for (key, value) in SUBJECT_BOX_KEYS.iter().zip([low.0, low.1, high.0, high.1]) {
+        params.insert(key.to_string(), json!(value));
+    }
+    if let (Some(_), Some(_)) = space {
+        params.insert("boxSpaceWidth".into(), json!(map.to.size.0));
+        params.insert("boxSpaceHeight".into(), json!(map.to.size.1));
+    }
+}
+
 fn move_parameters(kind: &str, params: &mut Map<String, Value>, map: &Reanchor) {
     match kind {
         "brush" | "flow" | "retouch" | "match-brush" => move_lines(params, map),
@@ -483,22 +519,21 @@ impl<'a> Resolver<'a> {
         let from = self.geometry(&authoring(&kind, params, &self.own));
         let target = self.target.clone();
         let to = self.geometry(&target);
+        let map = Reanchor {
+            from: &from,
+            to: &to,
+        };
         match BITMAPS.contains(&kind.as_str()) {
-            true if from.warp_key != to.warp_key => {
-                params.insert(
-                    SOURCE_WARP.into(),
-                    json!({ "from": from.params, "to": to.params }),
-                );
+            true => {
+                if from.warp_key != to.warp_key {
+                    params.insert(
+                        SOURCE_WARP.into(),
+                        json!({ "from": from.params, "to": to.params }),
+                    );
+                }
+                move_box(params, &map);
             }
-            true => {}
-            false => move_parameters(
-                &kind,
-                params,
-                &Reanchor {
-                    from: &from,
-                    to: &to,
-                },
-            ),
+            false => move_parameters(&kind, params, &map),
         }
         if uses_frame_keys(&kind) {
             for key in FRAME_KEYS {
@@ -612,53 +647,75 @@ pub fn anchored<'a>(adjustments: &'a Value, path: &str, dims: (u32, u32)) -> Cow
     }
 }
 
-#[tauri::command]
-pub fn reanchor_sub_masks(
-    sub_masks: Vec<Value>,
-    js_adjustments: Value,
-    state: tauri::State<'_, AppState>,
-) -> Result<Option<Vec<Value>>, String> {
+pub fn resolved(sub_mask: &Value, adjustments: &Value, path: &str, dims: (u32, u32)) -> Value {
+    let mut sub_mask = sub_mask.clone();
+    if !crate::decode::formats::is_video_file(path) {
+        Resolver::new(adjustments, None, path, dims).resolve(&mut sub_mask);
+    }
+    sub_mask
+}
+
+fn with_resolver<T>(
+    state: &AppState,
+    adjustments: &Value,
+    run: impl FnOnce(&mut Resolver) -> T,
+) -> Result<Option<T>, String> {
     let loaded_image = state
         .original_image
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone()
         .ok_or("No original image loaded")?;
-    let Some((path, dims)) = still(&loaded_image) else {
-        return Ok(None);
-    };
-    let mut resolver = Resolver::new(&js_adjustments, None, path, dims);
-    let mut sub_masks = sub_masks;
-    let mut changed = false;
-    for sub_mask in sub_masks
-        .iter_mut()
-        .filter(|sub| !BITMAPS.contains(&sub["type"].as_str().unwrap_or_default()))
-    {
-        changed |= resolver.resolve(sub_mask);
-    }
-    Ok(changed.then_some(sub_masks))
+    Ok(still(&loaded_image)
+        .map(|(path, dims)| run(&mut Resolver::new(adjustments, None, path, dims))))
+}
+
+#[tauri::command]
+pub fn reanchor_sub_masks(
+    mut sub_masks: Vec<Value>,
+    js_adjustments: Value,
+    state: tauri::State<'_, AppState>,
+) -> Result<Option<Vec<Value>>, String> {
+    let changed = with_resolver(&state, &js_adjustments, |resolver| {
+        sub_masks
+            .iter_mut()
+            .filter(|sub| !BITMAPS.contains(&sub["type"].as_str().unwrap_or_default()))
+            .fold(false, |changed, sub_mask| {
+                resolver.resolve(sub_mask) | changed
+            })
+    })?;
+    Ok((changed == Some(true)).then_some(sub_masks))
+}
+
+#[tauri::command]
+pub fn anchored_boxes(
+    sub_masks: Vec<Value>,
+    js_adjustments: Value,
+    state: tauri::State<'_, AppState>,
+) -> Result<Option<Vec<Option<[f64; 4]>>>, String> {
+    with_resolver(&state, &js_adjustments, |resolver| {
+        sub_masks
+            .into_iter()
+            .map(|mut sub_mask| {
+                resolver.resolve(&mut sub_mask);
+                let [sx, sy, ex, ey] =
+                    SUBJECT_BOX_KEYS.map(|key| sub_mask["parameters"][key].as_f64());
+                Some([sx?, sy?, ex?, ey?])
+            })
+            .collect()
+    })
 }
 
 #[tauri::command]
 pub fn reanchor_relight_lights(
-    lights: Vec<Value>,
+    mut lights: Vec<Value>,
     js_adjustments: Value,
     state: tauri::State<'_, AppState>,
 ) -> Result<Option<Vec<Value>>, String> {
-    let loaded_image = state
-        .original_image
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
-        .ok_or("No original image loaded")?;
-    let Some((path, dims)) = still(&loaded_image) else {
-        return Ok(None);
-    };
-    let mut resolver = Resolver::new(&js_adjustments, None, path, dims);
-    let mut lights = lights;
-    let mut changed = false;
-    for light in &mut lights {
-        changed |= resolver.resolve_light(light);
-    }
-    Ok(changed.then_some(lights))
+    let changed = with_resolver(&state, &js_adjustments, |resolver| {
+        lights.iter_mut().fold(false, |changed, light| {
+            resolver.resolve_light(light) | changed
+        })
+    })?;
+    Ok((changed == Some(true)).then_some(lights))
 }

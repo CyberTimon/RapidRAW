@@ -732,6 +732,7 @@ pub fn run() {
             masks::generation::generate_mask_overlay,
             masks::anchor::reanchor_sub_masks,
             masks::anchor::reanchor_relight_lights,
+            masks::anchor::anchored_boxes,
             masks::generation::sample_mask_reference,
             library::listing::update_exif_fields,
             library::listing::get_supported_file_types,

@@ -4,7 +4,7 @@ import { useEditorStore } from '../store/useEditorStore';
 import { Adjustments, AiPatch, MaskContainer, RelightLight } from '../utils/adjustments';
 import { SubMask } from '../types/masks';
 import { Invokes } from '../types/invokes';
-import { geometryAnchor, geometryKey, isBitmapSubMask } from '../utils/maskUtils';
+import { boxInputs, boxKey, geometryAnchor, geometryKey, isBitmapSubMask, SubjectBox } from '../utils/maskUtils';
 
 const REANCHOR_DELAY_MS = 80;
 
@@ -61,6 +61,36 @@ export function useMaskAnchoring(isMasking: boolean, isAiEditing: boolean) {
           aiPatches: (state.adjustments.aiPatches || []).map(settle),
         },
       }));
+    }, REANCHOR_DELAY_MS);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
+  }, [containerId, geometry, anchors, isReady]);
+
+  useEffect(() => {
+    if (!containerId || !isReady) return;
+    let isCurrent = true;
+    const timer = setTimeout(async () => {
+      const { adjustments } = useEditorStore.getState();
+      const boxed = (findContainer(adjustments, containerId)?.subMasks || []).filter(
+        (subMask: SubMask) => isBitmapSubMask(subMask) && subMask.parameters?.startX !== undefined,
+      );
+      const boxes = boxed.length
+        ? await invoke<Array<SubjectBox | null> | null>(Invokes.AnchoredBoxes, {
+            subMasks: boxed.map(boxInputs),
+            jsAdjustments: geometryAnchor(adjustments),
+          }).catch(() => null)
+        : [];
+      if (!boxes || !isCurrent) return;
+      useEditorStore.getState().setEditor({
+        shownBoxes: Object.fromEntries(
+          boxed.flatMap((subMask: SubMask, index: number) => {
+            const box = boxes[index];
+            return box ? [[subMask.id, { from: boxKey(subMask.parameters), box }]] : [];
+          }),
+        ),
+      });
     }, REANCHOR_DELAY_MS);
     return () => {
       isCurrent = false;

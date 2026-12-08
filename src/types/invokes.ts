@@ -41,6 +41,7 @@ export enum Invokes {
   GenerateMaskOverlay = 'generate_mask_overlay',
   ReanchorSubMasks = 'reanchor_sub_masks',
   ReanchorRelightLights = 'reanchor_relight_lights',
+  AnchoredBoxes = 'anchored_boxes',
   WarpGrid = 'warp_grid',
   GeneratePresetPreview = 'generate_preset_preview',
   GenerateUncroppedPreview = 'generate_uncropped_preview',

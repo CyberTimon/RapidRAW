@@ -43,6 +43,32 @@ export const geometryAnchor = (adjustments: Partial<Adjustments>): Record<string
 
 export const geometryKey = (adjustments: Partial<Adjustments>) => JSON.stringify(geometryAnchor(adjustments));
 
+const BOX_KEYS = [
+  'startX',
+  'startY',
+  'endX',
+  'endY',
+  'boxSpaceWidth',
+  'boxSpaceHeight',
+  'rotation',
+  'flipHorizontal',
+  'flipVertical',
+  'orientationSteps',
+  'anchor',
+];
+
+export type SubjectBox = [number, number, number, number];
+
+export const boxInputs = (subMask: SubMask) => ({
+  type: subMask.type,
+  parameters: Object.fromEntries(
+    BOX_KEYS.filter((key) => subMask.parameters?.[key] !== undefined).map((key) => [key, subMask.parameters[key]]),
+  ),
+});
+
+export const boxKey = (parameters: Record<string, unknown> | undefined) =>
+  JSON.stringify(BOX_KEYS.map((key) => parameters?.[key] ?? null));
+
 const anchorContainers = <T extends { subMasks: Array<SubMask> }>(
   containers: Array<T> | undefined,
   anchor: () => Record<string, unknown>,

@@ -29,7 +29,7 @@ const MASK_DATA_KEYS: [&str; 2] = ["maskDataBase64", "mask_data_base64"];
 const AI_SOURCE_KEY: &str = "aiSource";
 const TEXT_PROMPT_KEY: &str = "prompt";
 const FACE_PARTS_KEY: &str = "parts";
-const SUBJECT_BOX_KEYS: [&str; 4] = ["startX", "startY", "endX", "endY"];
+pub(crate) const SUBJECT_BOX_KEYS: [&str; 4] = ["startX", "startY", "endX", "endY"];
 const MASK_RESULT_KEYS: [&str; 7] = [
     "maskDataBase64",
     "aiSource",
@@ -1078,10 +1078,10 @@ fn generate_mask(
     source_id: &str,
 ) -> Result<(Value, Value, Option<String>), String> {
     let state = app_handle.state::<AppState>();
-    let original = ai_sub_masks(adjustments)
+    let (_, sub_mask) = ai_sub_masks(adjustments)
         .find(|(_, sub_mask)| sub_mask_id(sub_mask) == Some(id))
-        .map(|(_, sub_mask)| sub_mask["parameters"].clone())
         .ok_or("Sub-mask disappeared before it was generated")?;
+    let original = sub_mask["parameters"].clone();
 
     let model = match kind {
         MaskKind::Foreground => AiMaskModel::Foreground,
@@ -1153,8 +1153,14 @@ fn generate_mask(
         }
         MaskKind::Subject => {
             let (width, height) = transform.box_space(warped_image.dimensions());
+            let prompt = crate::masks::anchor::resolved(
+                sub_mask,
+                adjustments,
+                path,
+                warped_image.dimensions(),
+            );
             let [start_x, start_y, end_x, end_y] =
-                scaled_subject_box(&original, Some((width as f64, height as f64)))
+                scaled_subject_box(&prompt["parameters"], Some((width as f64, height as f64)))
                     .ok_or("Subject box missing")?;
             commands::generate_subject_mask(
                 &state.ai_state,
