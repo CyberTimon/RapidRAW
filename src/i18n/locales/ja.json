@@ -1097,6 +1097,7 @@
     },
     "destination": {
       "customFolder": "カスタムフォルダー",
+      "openFolderAfterExport": "書き出し後にフォルダーを開く",
       "originalFolder": "元の画像フォルダー",
       "subfolder": "サブフォルダー",
       "subfolderPlaceholder": "例：final, WebP"

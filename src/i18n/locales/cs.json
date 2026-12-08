@@ -1195,6 +1195,7 @@
     },
     "destination": {
       "customFolder": "Vlastní složka",
+      "openFolderAfterExport": "Po exportu otevřít složku",
       "originalFolder": "Původní složka snímku",
       "subfolder": "Podsložka",
       "subfolderPlaceholder": "např. final, WebP"

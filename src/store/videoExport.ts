@@ -73,6 +73,7 @@ export interface VideoOutputOptions {
   filenameTemplate: string;
   lastExportPath: string | null;
   immichAlbum: string;
+  openFolderAfterExport: boolean;
 }
 
 export interface VideoExportError {
@@ -225,6 +226,7 @@ export const useVideoExportStore = create<VideoExportState>(() => ({
   destinationType: 'customFolder',
   subfolder: '',
   filenameTemplate: DEFAULT_FILENAME_TEMPLATE,
+  openFolderAfterExport: false,
   lastExportPath: null,
   span: 'range',
   status: 'idle',
@@ -279,10 +281,11 @@ const withUsableCodec = (settings: VideoExportSettings): VideoExportSettings => 
     : withValidFormat({ ...settings, codec: encoders[0].codec, preset: 'custom' }, true);
 };
 
-export const videoOutputOf = (source: Partial<VideoExportOutput>): VideoExportOutput => ({
+export const videoOutputOf = (source: Partial<VideoExportOutput>): Required<VideoExportOutput> => ({
   destinationType: source.destinationType || 'customFolder',
   subfolder: source.subfolder ?? '',
   filenameTemplate: source.filenameTemplate ?? DEFAULT_FILENAME_TEMPLATE,
+  openFolderAfterExport: source.openFolderAfterExport ?? false,
 });
 
 const savedOf = (state: VideoExportState): SavedVideoExport => ({
@@ -327,6 +330,7 @@ export const restoreVideoExportSettings = (appSettings: AppSettings | null) => {
   applyVideoExportSettings({
     ...(photo && { ...videoOutputOf(photo), lastExportPath: photo.lastExportPath ?? null }),
     ...appSettings.videoExport,
+    openFolderAfterExport: appSettings.videoExport?.openFolderAfterExport ?? false,
   });
   rememberSettings();
 };
@@ -587,8 +591,9 @@ const finishTask = (task: VideoTaskHandle, status: VideoExportStatus, errors: Ar
     errors.length > 0 ? errors.map((error) => error.message).join('\n') : null,
   );
 
-const runQueue = async (jobs: Array<ExportJob>, uploads: boolean) => {
+const runQueue = async (jobs: Array<ExportJob>, options: VideoOutputOptions) => {
   const settings = exportSnapshot();
+  const uploads = options.destination === 'immich';
   cancelRequested = false;
   clearTimeout(resetTimer);
   pause();
@@ -638,6 +643,15 @@ const runQueue = async (jobs: Array<ExportJob>, uploads: boolean) => {
       : 'success';
   setExport({ status, outputs: uploads ? [] : outputs, errors });
   finishTask(task, status, errors);
+  if (
+    options.destination === 'customFolder' &&
+    options.openFolderAfterExport &&
+    status === 'success' &&
+    errors.length === 0 &&
+    outputs[0]
+  ) {
+    void invoke(Invokes.ShowInFinder, { path: outputs[0], resolveVirtualCopy: false }).catch(console.error);
+  }
   resetTimer = setTimeout(() => setExport({ status: 'idle' }), RESULT_RESET_MS);
 };
 
@@ -708,7 +722,7 @@ export const exportVideos = async (paths: Array<string>, options: VideoOutputOpt
         keepFolder: options.lastExportPath,
         build: (settings) => buildVideoProject(path, settings),
       })),
-      options.destination === 'immich',
+      options,
     );
     return { folder: resolved.folder };
   } catch (error) {
@@ -740,7 +754,7 @@ export const exportProjectVideo = async (options: VideoOutputOptions) => {
           },
         },
       ],
-      uploads,
+      options,
     );
     return { folder: uploads ? null : folderOf(output) };
   } catch (error) {

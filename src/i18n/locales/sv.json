@@ -1097,6 +1097,7 @@
     },
     "destination": {
       "customFolder": "Valfri mapp",
+      "openFolderAfterExport": "Öppna mappen efter export",
       "originalFolder": "Originalbildens mapp",
       "subfolder": "Undermapp",
       "subfolderPlaceholder": "t.ex. färdiga, WebP"

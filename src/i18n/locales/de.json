@@ -1097,6 +1097,7 @@
     },
     "destination": {
       "customFolder": "Benutzerdefinierter Ordner",
+      "openFolderAfterExport": "Ordner nach dem Export öffnen",
       "originalFolder": "Ursprungsordner des Bildes",
       "subfolder": "Unterordner",
       "subfolderPlaceholder": "z. B. final, WebP"
