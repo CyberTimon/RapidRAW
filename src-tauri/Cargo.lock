@@ -105,7 +105,6 @@ dependencies = [
  "zbus",
  "zbus-secret-service-keyring-store",
  "zenavif",
- "zenpixels",
  "zstd",
 ]
 
