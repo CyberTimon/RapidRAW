@@ -203,8 +203,11 @@ pub fn run() {
                     platform::viewer_window::handle_viewer_resized(window, *size);
                 }
             }
+            tauri::WindowEvent::Focused(true) => {
+                render::gpu::display::restore_display_if_needed(window);
+                render::gpu::display::request_display_refresh(window.app_handle());
+            }
             tauri::WindowEvent::Moved(_)
-            | tauri::WindowEvent::Focused(true)
             | tauri::WindowEvent::ScaleFactorChanged { .. } => {
                 render::gpu::display::request_display_refresh(window.app_handle());
             }

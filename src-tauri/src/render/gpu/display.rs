@@ -149,6 +149,9 @@ pub struct WgpuDisplay {
     pub rect_key: Option<u64>,
     pub pending_rect: Option<(u64, [f32; 4])>,
     pending_frame: Option<PendingFrame>,
+    needs_reconfigure: bool,
+    #[cfg(target_os = "windows")]
+    configured_epoch: u64,
     #[cfg(target_os = "linux")]
     pub wayland: Option<crate::platform::wayland_subsurface::WaylandSubsurface>,
 }
@@ -504,15 +507,22 @@ impl WgpuDisplay {
         self.set_backgrounds(color, color);
     }
 
-    pub fn resize(&mut self, device: &wgpu::Device, size: tauri::PhysicalSize<u32>) {
-        let width = size.width.max(1);
-        let height = size.height.max(1);
-        if width != self.config.width || height != self.config.height {
-            self.config.width = width;
-            self.config.height = height;
+    pub fn resize(&mut self, device: &wgpu::Device, size: tauri::PhysicalSize<u32>) -> bool {
+        if size.width == 0 || size.height == 0 {
+            self.needs_reconfigure = true;
+            return false;
+        }
+        if self.needs_reconfigure
+            || size.width != self.config.width
+            || size.height != self.config.height
+        {
+            self.config.width = size.width;
+            self.config.height = size.height;
+            self.needs_reconfigure = false;
             self.configure_surface(device);
         }
         self.place_image();
+        true
     }
 
     fn configure_surface(&self, device: &wgpu::Device) {
@@ -816,6 +826,9 @@ pub fn build_wgpu_display(
         rect_key: None,
         pending_rect: None,
         pending_frame: None,
+        needs_reconfigure: false,
+        #[cfg(target_os = "windows")]
+        configured_epoch: 0,
         #[cfg(target_os = "linux")]
         wayland: platform,
     };
@@ -1071,15 +1084,177 @@ pub fn create_window_surface(
     rx.recv().map_err(|e| e.to_string())?
 }
 
+#[cfg(target_os = "windows")]
+struct RestoreState {
+    pending: AtomicBool,
+    reconfigure_epoch: AtomicU64,
+    generation: AtomicU64,
+    latest_size: AtomicU64,
+}
+
+#[cfg(target_os = "windows")]
+impl RestoreState {
+    const fn new() -> Self {
+        Self {
+            pending: AtomicBool::new(false),
+            reconfigure_epoch: AtomicU64::new(0),
+            generation: AtomicU64::new(0),
+            latest_size: AtomicU64::new(0),
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn pack_size(size: tauri::PhysicalSize<u32>) -> u64 {
+    ((size.width as u64) << 32) | (size.height as u64)
+}
+
+#[cfg(target_os = "windows")]
+fn unpack_size(packed: u64) -> Option<tauri::PhysicalSize<u32>> {
+    let width = (packed >> 32) as u32;
+    let height = packed as u32;
+    (width > 0 && height > 0).then_some(tauri::PhysicalSize::new(width, height))
+}
+
+// Relative sleep intervals yielding cumulative redraws at 16ms, 60ms, and 200ms after restore.
+#[cfg(target_os = "windows")]
+const RESTORE_REDRAW_INTERVALS_MS: [u64; 3] = [16, 44, 140];
+#[cfg(target_os = "windows")]
+static MAIN_RESTORE_STATE: RestoreState = RestoreState::new();
+#[cfg(target_os = "windows")]
+static VIEWER_RESTORE_STATE: RestoreState = RestoreState::new();
+
+#[cfg(target_os = "windows")]
+fn restore_state(label: &str) -> Option<&'static RestoreState> {
+    match label {
+        "main" => Some(&MAIN_RESTORE_STATE),
+        label if label == crate::platform::viewer_window::VIEWER_LABEL => {
+            Some(&VIEWER_RESTORE_STATE)
+        }
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn schedule_restore_redraw(
+    window: &tauri::Window,
+    state: &'static RestoreState,
+    current: u64,
+    target_epoch: u64,
+) {
+    let window = window.clone();
+    tauri::async_runtime::spawn(async move {
+        for &interval_ms in &RESTORE_REDRAW_INTERVALS_MS {
+            tokio::time::sleep(Duration::from_millis(interval_ms)).await;
+            if state.generation.load(Ordering::Acquire) != current {
+                return;
+            }
+            let target_window = window.clone();
+            let _ = tauri::async_runtime::spawn_blocking(move || {
+                if state.generation.load(Ordering::Acquire) != current
+                    || target_window.is_minimized().unwrap_or(false)
+                {
+                    return;
+                }
+                let Ok(size) = target_window.inner_size() else {
+                    return;
+                };
+                if size.width == 0 || size.height == 0 {
+                    return;
+                }
+                update_display_size(
+                    &target_window,
+                    size,
+                    true,
+                    Some((state, Some(current), target_epoch)),
+                );
+            })
+            .await;
+        }
+    });
+}
+
+#[cfg(target_os = "windows")]
+pub fn resize_display(window: &tauri::Window, size: tauri::PhysicalSize<u32>) {
+    if size.width == 0 || size.height == 0 || window.is_minimized().unwrap_or(false) {
+        if let Some(state) = restore_state(window.label()) {
+            state.pending.store(true, Ordering::Release);
+            state.latest_size.store(0, Ordering::Release);
+            state.reconfigure_epoch.fetch_add(1, Ordering::AcqRel);
+            state.generation.fetch_add(1, Ordering::AcqRel);
+        }
+        return;
+    }
+
+    if let Some(state) = restore_state(window.label()) {
+        state.latest_size.store(pack_size(size), Ordering::Release);
+        let target_epoch = state.reconfigure_epoch.load(Ordering::Acquire);
+        if state.pending.swap(false, Ordering::AcqRel) {
+            let current = state.generation.fetch_add(1, Ordering::AcqRel) + 1;
+            update_display_size(
+                window,
+                size,
+                false,
+                Some((state, Some(current), target_epoch)),
+            );
+            schedule_restore_redraw(window, state, current, target_epoch);
+            return;
+        }
+        update_display_size(window, size, false, Some((state, None, target_epoch)));
+        return;
+    }
+
+    update_display_size(window, size, false, None);
+}
+
+#[cfg(not(target_os = "windows"))]
 pub fn resize_display(window: &tauri::Window, size: tauri::PhysicalSize<u32>) {
     update_display_size(window, size, false);
 }
 
+#[cfg(target_os = "windows")]
+pub fn restore_display_if_needed(window: &tauri::Window) {
+    if window.is_minimized().unwrap_or(false) {
+        return;
+    }
+    if let Some(state) = restore_state(window.label())
+        && state.pending.swap(false, Ordering::AcqRel)
+    {
+        let target_epoch = state.reconfigure_epoch.load(Ordering::Acquire);
+        let current = state.generation.fetch_add(1, Ordering::AcqRel) + 1;
+        schedule_restore_redraw(window, state, current, target_epoch);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn restore_display_if_needed(_window: &tauri::Window) {}
+
+#[cfg(target_os = "windows")]
+pub fn reset_restore_state(label: &str) {
+    if let Some(state) = restore_state(label) {
+        state.pending.store(false, Ordering::Release);
+        state.latest_size.store(0, Ordering::Release);
+        state.reconfigure_epoch.store(0, Ordering::Release);
+        state.generation.fetch_add(1, Ordering::AcqRel);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn reset_restore_state(_label: &str) {}
+
 pub fn redraw_display(window: &tauri::Window, size: tauri::PhysicalSize<u32>) {
+    #[cfg(target_os = "windows")]
+    update_display_size(window, size, true, None);
+    #[cfg(not(target_os = "windows"))]
     update_display_size(window, size, true);
 }
 
-fn update_display_size(window: &tauri::Window, size: tauri::PhysicalSize<u32>, wait: bool) {
+fn update_display_size(
+    window: &tauri::Window,
+    size: tauri::PhysicalSize<u32>,
+    wait: bool,
+    #[cfg(target_os = "windows")] restore: Option<(&'static RestoreState, Option<u64>, u64)>,
+) {
     let Some(ctx) = current_gpu_context(&window.state::<AppState>()) else {
         return;
     };
@@ -1094,9 +1269,32 @@ fn update_display_size(window: &tauri::Window, size: tauri::PhysicalSize<u32>, w
             Err(_) => return,
         }
     };
+    #[cfg(target_os = "windows")]
+    if let Some((state, Some(expected_gen), _)) = restore
+        && state.generation.load(Ordering::Acquire) != expected_gen
+    {
+        return;
+    }
+    #[cfg(target_os = "windows")]
+    let effective_size = restore
+        .and_then(|(state, _, _)| unpack_size(state.latest_size.load(Ordering::Acquire)))
+        .unwrap_or(size);
+    #[cfg(not(target_os = "windows"))]
+    let effective_size = size;
     if let Some(display) = lock.as_mut() {
-        display.resize(&ctx.device, size);
-        display.flush(&ctx.device, &ctx.queue);
+        #[cfg(target_os = "windows")]
+        let target_epoch = restore.map(|(_, _, epoch)| epoch);
+        #[cfg(target_os = "windows")]
+        if target_epoch.is_some_and(|epoch| display.configured_epoch < epoch) {
+            display.needs_reconfigure = true;
+        }
+        if display.resize(&ctx.device, effective_size) {
+            #[cfg(target_os = "windows")]
+            if let Some(epoch) = target_epoch {
+                display.configured_epoch = display.configured_epoch.max(epoch);
+            }
+            display.flush(&ctx.device, &ctx.queue);
+        }
     }
 }
 
