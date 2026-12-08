@@ -350,36 +350,67 @@ pub async fn read_exif_for_paths(
     .unwrap_or_else(|e| Err(format!("Task failed: {}", e)))
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateExifFieldsResult {
+    pub updated_paths: Vec<String>,
+    pub failed: Vec<String>,
+}
+
 #[tauri::command]
 pub async fn update_exif_fields(
     paths: Vec<String>,
     updates: HashMap<String, String>,
-) -> Result<(), String> {
+) -> Result<UpdateExifFieldsResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        paths.par_iter().for_each(|path| {
-            let original_path = Path::new(&path);
-            let primary_path = crate::metadata::sidecar::get_primary_sidecar_path(original_path);
+        let outcomes: Vec<Result<String, String>> = paths
+            .par_iter()
+            .map(|path| {
+                let original_path = Path::new(&path);
+                let primary_path =
+                    crate::metadata::sidecar::get_primary_sidecar_path(original_path);
 
-            let _ = crate::metadata::sidecar::update_sidecar(
-                &primary_path,
-                original_path,
-                |metadata| {
-                    crate::metadata::sidecar::fill_missing_exif(metadata, original_path);
-                    let exif_data = metadata.exif.get_or_insert_default();
+                let result = crate::metadata::sidecar::update_sidecar(
+                    &primary_path,
+                    original_path,
+                    |metadata| {
+                        crate::metadata::sidecar::fill_missing_exif(metadata, original_path);
+                        let exif_data = metadata.exif.get_or_insert_default();
 
-                    for (k, v) in &updates {
-                        let trimmed = v.trim();
-                        if trimmed.is_empty() {
-                            exif_data.remove(k);
-                        } else {
-                            exif_data.insert(k.clone(), trimmed.to_string());
+                        for (k, v) in &updates {
+                            let trimmed = v.trim();
+                            if trimmed.is_empty() {
+                                exif_data.remove(k);
+                            } else {
+                                exif_data.insert(k.clone(), trimmed.to_string());
+                            }
                         }
+                    },
+                );
+
+                match result {
+                    Ok(_) => {
+                        crate::adjustments::lens_correction::forget_lens_profiles(path);
+                        Ok(path.clone())
                     }
-                },
-            );
-            crate::adjustments::lens_correction::forget_lens_profiles(path);
-        });
-        Ok(())
+                    Err(err) => Err(format!("{}: {}", path, err)),
+                }
+            })
+            .collect();
+
+        let mut updated_paths = Vec::new();
+        let mut failed = Vec::new();
+        for outcome in outcomes {
+            match outcome {
+                Ok(path) => updated_paths.push(path),
+                Err(err) => failed.push(err),
+            }
+        }
+
+        Ok(UpdateExifFieldsResult {
+            updated_paths,
+            failed,
+        })
     })
     .await
     .map_err(|e| format!("Task failed: {}", e))?

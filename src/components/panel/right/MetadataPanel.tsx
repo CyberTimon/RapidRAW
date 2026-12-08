@@ -150,9 +150,10 @@ function EditableMetadataItem({ label, value, onSave }: EditableMetadataItemProp
   const [localValue, setLocalValue] = useState(value || '');
 
   useEffect(() => {
-    setLocalValue(value || '');
-    setIsEditing(false);
-  }, [value]);
+    if (!isEditing) {
+      setLocalValue(value || '');
+    }
+  }, [value, isEditing]);
 
   const handleSave = () => {
     setIsEditing(false);
@@ -621,7 +622,7 @@ export default function MetadataPanel() {
                               const displayValue = cleanValue.toLowerCase() === 'default' ? '' : cleanValue;
                               return (
                                 <EditableMetadataItem
-                                  key={field.key}
+                                  key={`${selectedImage.path}-${field.key}`}
                                   label={t(`editor.metadata.fields.${field.label}` as ParseKeys)}
                                   value={displayValue}
                                   onSave={(newVal) => {
