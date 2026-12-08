@@ -969,6 +969,7 @@
       "camera": {
         "aperture": "Apertura",
         "focalLength": "Lunghezza Focale",
+        "focusDistance": "Distanza di messa a fuoco",
         "iso": "ISO",
         "lens": "Obiettivo",
         "model": "Modello",
