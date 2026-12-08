@@ -47,7 +47,6 @@ tauri-plugin-os = "2.4.0"
 log = "0.4"
 fern = "0.7"
 little_exif = "0.6.23"
-crc32fast = "1.5.6"
 chrono = "0.4"
 tokenizers = { version = "0.23.2", default-features = false, features = ["onig"] }
 once_cell = "1.21"
@@ -111,7 +110,6 @@ gphoto2 = { git = "https://github.com/CyberTimon/libgphoto2-rs", optional = true
 [target.'cfg(target_os = "macos")'.dependencies]
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["coreml"] }
 apple-native-keyring-store = { version = "1", features = ["keychain"] }
-objc = "0.2"
 objc2 = "0.6"
 block2 = "0.6"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
@@ -160,8 +158,7 @@ include_dir = "0.7.4"
 zbus-secret-service-keyring-store = { version = "1", features = ["rt-tokio-crypto-rust"] }
 gtk = "0.19"
 webkit2gtk = "=3.1.0"
-wayland-client = "0.31"
-wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-client = { version = "0.31", features = ["system"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 zbus = { version = "6", default-features = false, features = ["proxy", "tokio"] }
 

@@ -1,10 +1,9 @@
-use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
 
@@ -32,7 +31,7 @@ pub struct SyncStatus {
     pub pending: usize,
 }
 
-static STATUS: Lazy<Mutex<SyncStatus>> = Lazy::new(Default::default);
+static STATUS: LazyLock<Mutex<SyncStatus>> = LazyLock::new(Default::default);
 
 pub fn status() -> SyncStatus {
     *STATUS.lock().unwrap()

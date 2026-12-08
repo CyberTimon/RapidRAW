@@ -1,7 +1,7 @@
-use once_cell::sync::Lazy;
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
-pub static TAG_HIERARCHY: Lazy<HashMap<&'static str, Vec<&'static str>>> = Lazy::new(|| {
+pub static TAG_HIERARCHY: LazyLock<HashMap<&str, Vec<&str>>> = LazyLock::new(|| {
     let mut m = HashMap::new();
 
     // --- People Hierarchy ---

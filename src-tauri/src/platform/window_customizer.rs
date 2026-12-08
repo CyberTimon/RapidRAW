@@ -6,14 +6,14 @@ pub struct PinchZoomDisablePlugin;
 const MACOS_WINDOW_RADIUS: f64 = 14.0;
 
 #[cfg(target_os = "macos")]
-unsafe fn apply_macos_window_rounding(ns_view: *mut objc::runtime::Object) {
-    use objc::{msg_send, sel, sel_impl};
+unsafe fn apply_macos_window_rounding(ns_view: *mut objc2::runtime::AnyObject) {
+    use objc2::msg_send;
 
     if ns_view.is_null() {
         return;
     }
 
-    let ns_window: *mut objc::runtime::Object = msg_send![ns_view, window];
+    let ns_window: *mut objc2::runtime::AnyObject = msg_send![ns_view, window];
     if ns_window.is_null() {
         return;
     }
@@ -21,10 +21,10 @@ unsafe fn apply_macos_window_rounding(ns_view: *mut objc::runtime::Object) {
     let () = msg_send![ns_window, setOpaque: false];
     let () = msg_send![ns_window, setHasShadow: true];
 
-    let content_view: *mut objc::runtime::Object = msg_send![ns_window, contentView];
+    let content_view: *mut objc2::runtime::AnyObject = msg_send![ns_window, contentView];
     if !content_view.is_null() {
         let () = msg_send![content_view, setWantsLayer: true];
-        let content_layer: *mut objc::runtime::Object = msg_send![content_view, layer];
+        let content_layer: *mut objc2::runtime::AnyObject = msg_send![content_view, layer];
         if !content_layer.is_null() {
             let () = msg_send![content_layer, setCornerRadius: MACOS_WINDOW_RADIUS];
             let () = msg_send![content_layer, setMasksToBounds: true];
@@ -32,7 +32,7 @@ unsafe fn apply_macos_window_rounding(ns_view: *mut objc::runtime::Object) {
     }
 
     let () = msg_send![ns_view, setWantsLayer: true];
-    let webview_layer: *mut objc::runtime::Object = msg_send![ns_view, layer];
+    let webview_layer: *mut objc2::runtime::AnyObject = msg_send![ns_view, layer];
     if !webview_layer.is_null() {
         let () = msg_send![webview_layer, setCornerRadius: MACOS_WINDOW_RADIUS];
         let () = msg_send![webview_layer, setMasksToBounds: true];

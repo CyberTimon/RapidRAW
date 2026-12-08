@@ -842,7 +842,7 @@ pub fn insert_png_chunk(image_bytes: &mut Vec<u8>, chunk_type: &[u8; 4], data: &
         return;
     }
 
-    let mut crc = crc32fast::Hasher::new();
+    let mut crc = flate2::Crc::new();
     crc.update(chunk_type);
     crc.update(data);
 
@@ -850,7 +850,7 @@ pub fn insert_png_chunk(image_bytes: &mut Vec<u8>, chunk_type: &[u8; 4], data: &
     chunk.extend_from_slice(&(data.len() as u32).to_be_bytes());
     chunk.extend_from_slice(chunk_type);
     chunk.extend_from_slice(data);
-    chunk.extend_from_slice(&crc.finalize().to_be_bytes());
+    chunk.extend_from_slice(&crc.sum().to_be_bytes());
     image_bytes.splice(IHDR_END..IHDR_END, chunk);
 }
 

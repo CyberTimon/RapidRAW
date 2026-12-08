@@ -4,12 +4,11 @@ use base64::{
 };
 use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
-use once_cell::sync::Lazy;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{Notify, Semaphore};
@@ -38,9 +37,9 @@ struct Download {
     finished: Finished,
 }
 
-static DOWNLOADS: Lazy<Mutex<HashMap<PathBuf, Download>>> = Lazy::new(Default::default);
+static DOWNLOADS: LazyLock<Mutex<HashMap<PathBuf, Download>>> = LazyLock::new(Default::default);
 static SLOTS: Semaphore = Semaphore::const_new(MAX_DOWNLOADS);
-static PINNED: Lazy<RwLock<HashSet<PathBuf>>> = Lazy::new(Default::default);
+static PINNED: LazyLock<RwLock<HashSet<PathBuf>>> = LazyLock::new(Default::default);
 
 pub async fn ensure_local(app_handle: &AppHandle, path: &Path) -> Result<(), String> {
     if ensure(app_handle, path, Lane::Open).await? {

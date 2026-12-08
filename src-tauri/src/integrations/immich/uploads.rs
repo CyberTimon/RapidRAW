@@ -1,9 +1,8 @@
-use once_cell::sync::Lazy;
 use serde_json::json;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -36,8 +35,8 @@ impl ExportTarget {
     }
 }
 
-static EXPORT_TARGETS: Lazy<Mutex<HashMap<PathBuf, ExportTarget>>> =
-    Lazy::new(|| Mutex::new(HashMap::new()));
+static EXPORT_TARGETS: LazyLock<Mutex<HashMap<PathBuf, ExportTarget>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 pub fn prepare_export(
     app_handle: &AppHandle,
