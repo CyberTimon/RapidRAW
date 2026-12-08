@@ -81,7 +81,9 @@ const anchorContainers = <T extends { subMasks: Array<SubMask> }>(
       ? {
           ...container,
           subMasks: container.subMasks.map((subMask) =>
-            subMask.parameters?.anchor ? subMask : { ...subMask, parameters: { ...subMask.parameters, anchor: anchor() } },
+            subMask.parameters?.anchor
+              ? subMask
+              : { ...subMask, parameters: { ...subMask.parameters, anchor: anchor() } },
           ),
         }
       : container,
