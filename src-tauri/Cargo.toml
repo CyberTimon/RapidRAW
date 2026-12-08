@@ -36,7 +36,7 @@ kamadak-exif = "0.6.2"
 rawler = { git = "https://github.com/dnglab/dnglab.git", rev = "e3f7cded75f550efe4432ec99080464952d5bb16" }
 tokio = { version = "1", features = ["full"] }
 uuid = { version = "1.29", features = ["v4", "serde"] }
-walkdir = "2.5.1"
+walkdir = "3.0.0"
 imageproc = "0.27.0"
 ab_glyph_rasterizer = "0.1.10"
 lsdetect = "0.4.0"

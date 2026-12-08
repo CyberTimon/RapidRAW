@@ -662,10 +662,7 @@ pub async fn list_images_recursive(
         Ok(collect_image_files(
             images,
             |entry| ListedImage {
-                modified: modified_secs(
-                    entry.metadata().map_err(std::io::Error::from),
-                    entry.path(),
-                ),
+                modified: modified_secs(fs::metadata(entry.path()), entry.path()),
                 file_name: entry.file_name().to_string_lossy().into_owned(),
                 path: entry.into_path(),
             },
