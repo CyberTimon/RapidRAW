@@ -2184,6 +2184,7 @@
         "toggle_folder_tree": "Toggle Folder Tree Panel",
         "toggle_fullscreen": "Toggle Fullscreen",
         "toggle_left_panel": "Toggle Left Panel",
+        "toggle_both_side_panels": "Toggle Both Side Panels",
         "toggle_library_exif": "Toggle EXIF Overlay",
         "toggle_masks": "Toggle Masks Panel",
         "toggle_metadata": "Toggle Metadata Panel",

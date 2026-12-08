@@ -297,6 +297,12 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
     section: 'panels',
   },
   {
+    action: 'toggle_both_side_panels',
+    description: 'settings.keybinds.actions.toggle_both_side_panels',
+    defaultCombo: ['Tab'],
+    section: 'panels',
+  },
+  {
     action: 'toggle_bottom_panel',
     description: 'settings.keybinds.actions.toggle_bottom_panel',
     defaultCombo: ['ctrl', 'KeyJ'],
