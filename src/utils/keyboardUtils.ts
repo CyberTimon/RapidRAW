@@ -53,6 +53,13 @@ const videoKeybind = (
 });
 
 export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
+  // First, so that another action bound to the same key wins.
+  {
+    action: 'cull_remove',
+    description: 'settings.keybinds.actions.cull_remove',
+    defaultCombo: ['Backspace'],
+    section: 'library',
+  },
   {
     action: 'open_image',
     description: 'settings.keybinds.actions.open_image',
