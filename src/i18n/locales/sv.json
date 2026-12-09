@@ -1439,6 +1439,7 @@
       "title": "Bibliotek",
       "viewOptions": {
         "currentFolder": "Aktuell mapp",
+        "deleteGroupedFiles": "Delete grouped files together",
         "displayMode": "Visningsläge",
         "exifDisabledTooltip": "Aktivera EXIF-läsning i inställningarna för att använda det här alternativet.",
         "filterByColorLabel": "Filtrera efter färgetikett",
