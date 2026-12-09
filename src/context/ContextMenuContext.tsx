@@ -451,6 +451,12 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
       }
     };
 
+    // Typing a long value scrolls the text inside an input of an interactive submenu, which must not close it.
+    const handleScroll = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('[role="menu"]')) return;
+      hideContextMenu();
+    };
+
     if (menuState.isVisible) {
       document.addEventListener('mousedown', handleClickOutside);
       window.addEventListener('scroll', handleScroll, true);
