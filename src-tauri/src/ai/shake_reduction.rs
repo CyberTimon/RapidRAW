@@ -12,7 +12,7 @@ use tauri::Manager;
 
 pub const SHARPEN_RADIUS: f32 = 1.0;
 
-const MODEL_TAG: &str = "fftformer-v5";
+const MODEL_TAG: &str = "fftformer-v6";
 const GAMMA: f32 = 2.2;
 const COLOUR_RADIUS: usize = 2;
 const CONTRAST_RADIUS: usize = 8;
@@ -294,7 +294,7 @@ fn run_shake_reduction(
     steadied
         .par_iter_mut()
         .zip(small.as_raw().par_iter())
-        .for_each(|(v, &src)| *v = v.powf(GAMMA) * ceiling + (src - ceiling).max(0.0));
+        .for_each(|(v, &src)| *v = v.max(0.0).powf(GAMMA) * ceiling + (src - ceiling).max(0.0));
     crate::ai::denoise::restore_low_frequencies(&mut steadied, &small);
     let trust = highlight_trust(small.as_raw(), gain, half.0, half.1);
     let correction: Vec<f32> = steadied
