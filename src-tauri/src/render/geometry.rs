@@ -297,6 +297,12 @@ fn interpolate_pixel_with_tca(
     vb: f32,
     pixel_out: &mut [f32],
 ) {
+    // Bilinear sampling needs a 2x2 neighbourhood; the reads below take the
+    // pixel to the right and below. Like an out-of-range sample in
+    // `interpolate_pixel`, the pixel is left untouched for degenerate images.
+    if src_width < 2 || src_height < 2 {
+        return;
+    }
     let gx = base_x;
     let gy = base_y;
 
@@ -1015,5 +1021,54 @@ impl<'a> IntoCowImage<'a> for Cow<'a, DynamicImage> {
 impl<'a> IntoCowImage<'a> for &'a std::sync::Arc<DynamicImage> {
     fn into_cow(self) -> Cow<'a, DynamicImage> {
         Cow::Borrowed(self.as_ref())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Texel source that panics on any read outside the image, which the
+    /// unchecked reads of the real buffer would not.
+    struct Checked {
+        width: usize,
+        height: usize,
+    }
+
+    impl Texels for Checked {
+        fn rgb(&self, x: usize, y: usize) -> [f32; 3] {
+            assert!(x < self.width && y < self.height, "read outside the image");
+            [0.25, 0.5, 0.75]
+        }
+    }
+
+    #[test]
+    fn tca_skips_images_smaller_than_2x2() {
+        for (width, height) in [(1, 1), (1, 8), (8, 1)] {
+            let texels = Checked { width, height };
+            let mut pixel = [1.0, 2.0, 3.0];
+            interpolate_pixel_with_tca(
+                &texels,
+                (width, height),
+                (0.0, 0.0),
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                &mut pixel,
+            );
+            assert_eq!(pixel, [1.0, 2.0, 3.0]);
+        }
+    }
+
+    #[test]
+    fn tca_samples_a_2x2_image() {
+        let texels = Checked {
+            width: 2,
+            height: 2,
+        };
+        let mut pixel = [0.0; 3];
+        interpolate_pixel_with_tca(&texels, (2, 2), (0.5, 0.5), 1.0, 1.0, 1.0, 1.0, &mut pixel);
+        assert_eq!(pixel, [0.25, 0.5, 0.75]);
     }
 }
