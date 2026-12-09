@@ -194,10 +194,18 @@ export function describeHistoryChange(before: Adjustments, after: Adjustments): 
         return key === 'aspectRatio' && changedKeys.includes('crop') ? [] : [cropLabel(after)];
       case 'curves':
       case 'pointCurves':
-      case 'parametricCurve': {
-        const curves: Record<string, unknown> = after[key] || {};
+      case 'parametricCurve':
+      case 'curveMode': {
+        const afterValue = after[key];
+        if (!afterValue || typeof afterValue !== 'object') {
+          return [withValue(formatKey(key), afterValue)];
+        }
+        const curves = afterValue as Record<string, unknown>;
+        const beforeValue = before[key];
+        const beforeCurves =
+          beforeValue && typeof beforeValue === 'object' ? (beforeValue as Record<string, unknown>) : {};
         return Object.keys(curves)
-          .filter((channel) => !isSameValue(before[key]?.[channel], curves[channel]))
+          .filter((channel) => !isSameValue(beforeCurves[channel], curves[channel]))
           .map((channel) => `Curves: ${formatKey(channel)}`);
       }
       case 'hsl':

@@ -183,7 +183,12 @@
       "split3": 75
     }
   },
-  "curveMode": "point",
+  "curveMode": {
+    "luma": "point",
+    "red": "point",
+    "green": "point",
+    "blue": "point"
+  },
   "dehaze": 0,
   "exposure": 0,
   "flipHorizontal": false,

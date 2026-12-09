@@ -6,10 +6,12 @@ import {
   ActiveChannel,
   Adjustments,
   Coord,
+  CurveMode,
   DEFAULT_PARAMETRIC_CURVE,
   DEFAULT_PARAMETRIC_CURVE_SETTINGS,
   ParametricCurveSettings,
   getDefaultCurves,
+  normalizeCurveMode,
   areSectionPropsEqual,
 } from '../../utils/adjustments';
 import { Theme } from '../../types/settings';
@@ -338,7 +340,6 @@ const MIN_POINT_GAP_X = 1;
 function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: CurveGraphProps) {
   const { t } = useTranslation();
   const { showContextMenu } = useContextMenu();
-  const [curveMode, setCurveMode] = useState<'point' | 'parametric'>(adjustments.curveMode || 'point');
   const [activeChannel, setActiveChannel] = useState<ActiveChannel>(ActiveChannel.Luma);
   const [draggingPointIndex, setDraggingPointIndex] = useState<number | null>(null);
   const [draggingSplitKey, setDraggingSplitKey] = useState<'split1' | 'split2' | 'split3' | null>(null);
@@ -352,6 +353,8 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
   const draggingIndexRef = useRef<number | null>(null);
   const localPointsRef = useRef<Array<Coord> | null>(null);
   const localParametricSettingsRef = useRef<ParametricCurveSettings | null>(null);
+  const curveModes = useMemo(() => normalizeCurveMode(adjustments.curveMode), [adjustments.curveMode]);
+  const curveMode = curveModes[activeChannel];
   const isParametricMode = curveMode === 'parametric';
 
   const parametricCurves = adjustments?.parametricCurve || DEFAULT_PARAMETRIC_CURVE;
@@ -365,10 +368,6 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
     parametricCurvesRef.current = parametricCurves;
   }, [parametricCurves]);
 
-  useEffect(() => {
-    setCurveMode(adjustments.curveMode || 'point');
-  }, [adjustments.curveMode]);
-
   const activeParametricSettings =
     (draggingSplitKey ? localParametricSettings : null) ?? parametricCurves[activeChannel];
   const liveParametric = {
@@ -377,30 +376,37 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
     interacting: draggingSplitKey !== null,
   };
 
-  const handleToggleMode = (newMode: 'point' | 'parametric') => {
+  const handleToggleMode = (newMode: CurveMode) => {
     if (newMode === curveMode) return;
-    setCurveMode(newMode);
 
     setAdjustments((prev: any) => {
+      const prevModes = normalizeCurveMode(prev.curveMode);
+      const nextModes = { ...prevModes, [activeChannel]: newMode };
+
       if (newMode === 'parametric') {
         const pC = prev.parametricCurve || DEFAULT_PARAMETRIC_CURVE;
+        const prevPointCurves = prev.pointCurves || DEFAULT_POINT_CURVES;
         return {
           ...prev,
-          curveMode: 'parametric',
-          pointCurves: prev.curves,
+          curveMode: nextModes,
+          pointCurves: {
+            ...prevPointCurves,
+            [activeChannel]: prev.curves?.[activeChannel] || DEFAULT_POINT_CURVES[activeChannel],
+          },
           curves: {
-            luma: buildParametricPoints(pC.luma),
-            red: buildParametricPoints(pC.red),
-            green: buildParametricPoints(pC.green),
-            blue: buildParametricPoints(pC.blue),
+            ...prev.curves,
+            [activeChannel]: buildParametricPoints(pC[activeChannel]),
           },
         };
       } else {
-        const restoredPointCurves = prev.pointCurves || DEFAULT_POINT_CURVES;
+        const restoredChannelPoints = prev.pointCurves?.[activeChannel] || DEFAULT_POINT_CURVES[activeChannel];
         return {
           ...prev,
-          curveMode: 'point',
-          curves: restoredPointCurves,
+          curveMode: nextModes,
+          curves: {
+            ...prev.curves,
+            [activeChannel]: restoredChannelPoints,
+          },
         };
       }
     });
@@ -726,6 +732,8 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
         setLocalParametricSettings(null);
         localParametricSettingsRef.current = null;
         setAdjustments((prev: any) => {
+          const modes = normalizeCurveMode(prev.curveMode);
+          const defaultParametricPoints = buildParametricPoints(DEFAULT_PARAMETRIC_CURVE_SETTINGS);
           return {
             ...prev,
             parametricCurve: {
@@ -735,17 +743,17 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
               blue: { ...DEFAULT_PARAMETRIC_CURVE_SETTINGS },
             },
             curves: {
-              luma: buildParametricPoints(DEFAULT_PARAMETRIC_CURVE_SETTINGS),
-              red: buildParametricPoints(DEFAULT_PARAMETRIC_CURVE_SETTINGS),
-              green: buildParametricPoints(DEFAULT_PARAMETRIC_CURVE_SETTINGS),
-              blue: buildParametricPoints(DEFAULT_PARAMETRIC_CURVE_SETTINGS),
+              luma: modes.luma === 'parametric' ? defaultParametricPoints.map((p) => ({ ...p })) : prev.curves.luma,
+              red: modes.red === 'parametric' ? defaultParametricPoints.map((p) => ({ ...p })) : prev.curves.red,
+              green: modes.green === 'parametric' ? defaultParametricPoints.map((p) => ({ ...p })) : prev.curves.green,
+              blue: modes.blue === 'parametric' ? defaultParametricPoints.map((p) => ({ ...p })) : prev.curves.blue,
             },
           };
         });
       };
 
       const areOtherParametricCurvesDirty = inactiveChannels.some(
-        (channel) => !isDefaultParametricCurve(parametricCurves[channel]),
+        (channel) => curveModes[channel] === 'parametric' && !isDefaultParametricCurve(parametricCurves[channel]),
       );
 
       const options = [
@@ -817,18 +825,33 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
       ];
       setLocalPoints(defaultPoints);
       localPointsRef.current = defaultPoints;
-      setAdjustments((prev: any) => ({
-        ...prev,
-        curves: {
-          [ActiveChannel.Luma]: [...defaultPoints],
-          [ActiveChannel.Red]: [...defaultPoints],
-          [ActiveChannel.Green]: [...defaultPoints],
-          [ActiveChannel.Blue]: [...defaultPoints],
-        },
-      }));
+      setAdjustments((prev: any) => {
+        const modes = normalizeCurveMode(prev.curveMode);
+        return {
+          ...prev,
+          pointCurves: {
+            [ActiveChannel.Luma]: defaultPoints.map((p) => ({ ...p })),
+            [ActiveChannel.Red]: defaultPoints.map((p) => ({ ...p })),
+            [ActiveChannel.Green]: defaultPoints.map((p) => ({ ...p })),
+            [ActiveChannel.Blue]: defaultPoints.map((p) => ({ ...p })),
+          },
+          curves: {
+            [ActiveChannel.Luma]:
+              modes.luma === 'point' ? defaultPoints.map((p) => ({ ...p })) : prev.curves[ActiveChannel.Luma],
+            [ActiveChannel.Red]:
+              modes.red === 'point' ? defaultPoints.map((p) => ({ ...p })) : prev.curves[ActiveChannel.Red],
+            [ActiveChannel.Green]:
+              modes.green === 'point' ? defaultPoints.map((p) => ({ ...p })) : prev.curves[ActiveChannel.Green],
+            [ActiveChannel.Blue]:
+              modes.blue === 'point' ? defaultPoints.map((p) => ({ ...p })) : prev.curves[ActiveChannel.Blue],
+          },
+        };
+      });
     };
 
-    const areOtherPointCurvesDirty = inactiveChannels.some((channel) => !isDefaultCurve(adjustments.curves?.[channel]));
+    const areOtherPointCurvesDirty = inactiveChannels.some(
+      (channel) => curveModes[channel] === 'point' && !isDefaultCurve(adjustments.curves?.[channel]),
+    );
 
     const options = [
       {
@@ -869,7 +892,11 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
 
   const getParametricMarkers = (key: keyof ParametricCurveSettings) =>
     inactiveChannels
-      .filter((channel) => parametricCurves[channel]?.[key] !== DEFAULT_PARAMETRIC_CURVE_SETTINGS[key])
+      .filter(
+        (channel) =>
+          curveModes[channel] === 'parametric' &&
+          parametricCurves[channel]?.[key] !== DEFAULT_PARAMETRIC_CURVE_SETTINGS[key],
+      )
       .map((channel) => ({ channel, color: CHANNEL_COLORS[channel], value: parametricCurves[channel][key] }));
 
   if (!activePoints) {
@@ -890,7 +917,9 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
         <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-secondary shrink-0">
           <button
             className={`w-8 h-8 rounded-md flex items-center justify-center transition-all ${
-              !isParametricMode ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'
+              !isParametricMode
+                ? 'bg-accent/20 text-text-primary ring-1 ring-accent/40'
+                : 'text-text-secondary hover:text-text-primary'
             }`}
             onClick={() => handleToggleMode('point')}
             data-tooltip={t('adjustments.curves.pointCurve')}
@@ -900,7 +929,9 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
           </button>
           <button
             className={`w-8 h-8 rounded-md flex items-center justify-center transition-all ${
-              isParametricMode ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'
+              isParametricMode
+                ? 'bg-accent/20 text-text-primary ring-1 ring-accent/40'
+                : 'text-text-secondary hover:text-text-primary'
             }`}
             onClick={() => handleToggleMode('parametric')}
             data-tooltip={t('adjustments.curves.parametricCurve')}
@@ -979,7 +1010,7 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
 
             {inactiveChannels
               .filter((channel) =>
-                isParametricMode
+                curveModes[channel] === 'parametric'
                   ? !isDefaultParametricCurve(parametricCurves[channel])
                   : !isDefaultCurve(adjustments.curves?.[channel]),
               )
