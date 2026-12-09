@@ -38,11 +38,27 @@ pub struct HeadlessExportSession {
 }
 
 #[derive(Clone, Debug)]
+pub enum MergeSource {
+    Files(Vec<String>),
+    Directory(String),
+}
+
+#[derive(Clone, Debug)]
+pub struct HeadlessMergeSession {
+    pub source: MergeSource,
+    pub output: String,
+    pub auto_group: bool,
+    pub min_frames: usize,
+    pub max_frames: usize,
+}
+
+#[derive(Clone, Debug)]
 pub enum LaunchRequest {
     None,
     OpenFiles(Vec<String>),
     EditSession(ExternalEditSession),
     HeadlessExport(HeadlessExportSession),
+    HeadlessMerge(HeadlessMergeSession),
     InvalidHeadless(String),
 }
 
@@ -77,7 +93,99 @@ pub struct LaunchPayload {
     pub edit_session: Option<ExternalEditSession>,
 }
 
+fn parse_merge_args(iter_args: &[String]) -> LaunchRequest {
+    let mut iter = iter_args.iter();
+    let mut files: Vec<String> = Vec::new();
+    let mut directory = String::new();
+    let mut output = String::new();
+    let mut auto_group = false;
+    let mut min_frames = 2usize;
+    let mut max_frames = 9usize;
+
+    while let Some(arg) = iter.next() {
+        match arg.as_str() {
+            "--output" => {
+                let Some(value) = iter.next() else {
+                    return LaunchRequest::InvalidHeadless(
+                        "Missing value for --output.".to_string(),
+                    );
+                };
+                output = value.clone();
+            }
+            "--auto-group" => auto_group = true,
+            "--min-frames" | "--max-frames" => {
+                let flag = if arg == "--min-frames" {
+                    "min-frames"
+                } else {
+                    "max-frames"
+                };
+                let Some(value) = iter.next() else {
+                    return LaunchRequest::InvalidHeadless(format!(
+                        "Missing value for --{}; expected a number.",
+                        flag
+                    ));
+                };
+                let Ok(value) = value.parse::<usize>() else {
+                    return LaunchRequest::InvalidHeadless(format!(
+                        "Invalid --{} '{}'; expected a number.",
+                        flag, value
+                    ));
+                };
+                if flag == "min-frames" {
+                    min_frames = value;
+                } else {
+                    max_frames = value;
+                }
+            }
+            s if !s.starts_with('-') => {
+                if files.is_empty() && directory.is_empty() && Path::new(s).is_dir() {
+                    directory = s.to_string();
+                } else {
+                    files.push(s.to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+
+    if min_frames < 2 {
+        min_frames = 2;
+    }
+    if max_frames < min_frames {
+        return LaunchRequest::InvalidHeadless(format!(
+            "Invalid frame range: --max-frames ({}) must be at least --min-frames ({}).",
+            max_frames, min_frames
+        ));
+    }
+    if directory.is_empty() && files.len() < 2 {
+        return LaunchRequest::InvalidHeadless(
+            "merge-hdr needs a directory or at least two image files.".to_string(),
+        );
+    }
+    if !directory.is_empty() && !files.is_empty() {
+        return LaunchRequest::InvalidHeadless(
+            "merge-hdr takes either one directory or an explicit file list, not both.".to_string(),
+        );
+    }
+
+    LaunchRequest::HeadlessMerge(HeadlessMergeSession {
+        source: if directory.is_empty() {
+            MergeSource::Files(files)
+        } else {
+            MergeSource::Directory(directory)
+        },
+        output,
+        auto_group,
+        min_frames,
+        max_frames,
+    })
+}
+
 pub fn parse_launch_args(args: &[String]) -> LaunchRequest {
+    if args.first().map(|s| s.as_str()) == Some("merge-hdr") {
+        return parse_merge_args(&args[1..]);
+    }
+
     if args.first().map(|s| s.as_str()) == Some("export") {
         let mut iter = args.iter().skip(1);
 
@@ -312,9 +420,9 @@ pub fn emit_launch_request(app_handle: &tauri::AppHandle, request: LaunchRequest
             }
         }
         LaunchRequest::OpenFiles(paths) => open_paths(app_handle, paths),
-        LaunchRequest::HeadlessExport(_) => {
+        LaunchRequest::HeadlessExport(_) | LaunchRequest::HeadlessMerge(_) => {
             cli_println!(
-                "Error: Headless export cannot be attached to an already running GUI instance."
+                "Error: Headless commands cannot be attached to an already running GUI instance."
             );
         }
         LaunchRequest::InvalidHeadless(error) => {

@@ -1,6 +1,7 @@
 pub mod align;
 pub mod blending;
 pub mod burst;
+pub mod cli;
 pub mod dng;
 pub mod features;
 pub mod flow;
@@ -192,7 +193,7 @@ pub async fn save_merge(
             Ok(output) => {
                 drop(session);
                 context.report("Saving...");
-                let path = save_output(output);
+                let path = save_output(output, None);
                 log::info!("Full resolution merge saved in {:.2?}", start.elapsed());
                 path
             }
@@ -234,6 +235,7 @@ pub async fn save_collage(base64_data: String, first_path_str: String) -> Result
         "Collage",
         "png",
         &decoded_bytes,
+        None,
     )?;
     Ok(output_path.to_string_lossy().to_string())
 }
