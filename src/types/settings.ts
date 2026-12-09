@@ -150,7 +150,7 @@ export interface AppSettings {
   waveformHeight?: number;
   activeWaveformChannel?: string;
   useWgpuRenderer?: boolean;
-  editorNeutralGreyBg?: boolean;
+  editorCanvasColor?: number | null;
   canvasInputMode?: 'mouse' | 'trackpad';
   compareMode?: CompareMode;
   whiteBalanceMode?: WhiteBalanceMode;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, CSSProperties, Fragment } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, CSSProperties, Fragment, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown } from 'lucide-react';
@@ -9,11 +9,16 @@ import clsx from 'clsx';
 
 const MENU_GAP = 8;
 
+const leadingContent = (content?: ReactNode) =>
+  content && <span className="mr-2 inline-flex shrink-0 items-center justify-center">{content}</span>;
+
 export interface OptionItem<T extends React.Key> {
   label: string;
   value: T;
   disabled?: boolean;
   separator?: boolean;
+  leadingContent?: ReactNode;
+  suffix?: string;
 }
 
 interface DropdownProps<T extends React.Key> {
@@ -26,7 +31,10 @@ interface DropdownProps<T extends React.Key> {
   disabled?: boolean;
   triggerClassName?: string;
   searchable?: boolean;
+  ariaLabel?: string;
 }
+
+const optionSuffix = (suffix?: string) => suffix && <span className="text-text-secondary"> {suffix}</span>;
 
 const Dropdown = <T extends React.Key>({
   className = '',
@@ -38,6 +46,7 @@ const Dropdown = <T extends React.Key>({
   disabled = false,
   triggerClassName = '',
   searchable = false,
+  ariaLabel,
 }: DropdownProps<T>) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -145,6 +154,10 @@ const Dropdown = <T extends React.Key>({
   return (
     <div className={`relative ${className}`} ref={dropdownRef} onKeyDown={handleContainerKeyDown}>
       <button
+        aria-label={
+          ariaLabel &&
+          `${ariaLabel}: ${selectedOption?.label ?? placeholder}${selectedOption?.suffix ? ` ${selectedOption.suffix}` : ''}`
+        }
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         disabled={disabled}
@@ -157,7 +170,9 @@ const Dropdown = <T extends React.Key>({
         type="button"
       >
         <Text as="span" variant={TextVariants.label} color={TextColors.primary} className="truncate">
+          {leadingContent(selectedOption?.leadingContent)}
           {selectedOption ? selectedOption.label : placeholder}
+          {optionSuffix(selectedOption?.suffix)}
         </Text>
         <ChevronDown
           className={`shrink-0 ${TEXT_COLOR_KEYS[TextColors.secondary]} transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
@@ -216,10 +231,13 @@ const Dropdown = <T extends React.Key>({
                         aria-selected={isSelected}
                       >
                         <Text
+                          className="min-w-0 truncate"
                           color={TextColors.primary}
                           weight={isSelected ? TextWeights.semibold : TextWeights.normal}
                         >
+                          {leadingContent(option.leadingContent)}
                           {option.label}
+                          {optionSuffix(option.suffix)}
                         </Text>
                         {isSelected && <Check size={16} className={TEXT_COLOR_KEYS[TextColors.primary]} />}
                       </button>

@@ -43,7 +43,7 @@ import SegmentedControl from '../ui/SegmentedControl';
 import Switch from '../ui/Switch';
 import Input from '../ui/Input';
 import Slider, { SliderChangeEvent } from '../ui/Slider';
-import { ThemeProps, THEMES, DEFAULT_THEME_ID } from '../../utils/themes';
+import { ThemeProps, THEMES, DEFAULT_THEME_ID, themeCanvasColor } from '../../utils/themes';
 import { useTranslation } from 'react-i18next';
 import { Invokes } from '../../types/invokes';
 import {
@@ -117,6 +117,9 @@ interface MyLens {
   maker: string;
   model: string;
 }
+
+const resetIconClass =
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded text-text-secondary hover:bg-surface hover:text-text-primary';
 
 const BACKEND_NAME_KEYS = {
   auto: 'settings.processing.backends.auto',
@@ -222,10 +225,7 @@ const KeybindRow = ({
         {isConflicting && <span className="text-yellow-400 text-xs">⚠</span>}
         <button
           aria-label={actionLabel}
-          className={clsx(
-            'flex h-7 w-7 shrink-0 items-center justify-center rounded text-text-secondary hover:bg-surface hover:text-text-primary',
-            !recording && isAssigned && 'invisible group-hover/keybind-row:visible',
-          )}
+          className={clsx(resetIconClass, !recording && isAssigned && 'invisible group-hover/keybind-row:visible')}
           onClick={() => {
             if (recording) onStartRecording('');
             else onSave(def.action, isAssigned ? [] : defaultCombo);
@@ -657,6 +657,8 @@ export default function SettingsPanel({
   const [isAdvancedProcessingExpanded, setIsAdvancedProcessingExpanded] = useState(false);
   const [recordingAction, setRecordingAction] = useState<string | null>(null);
 
+  const defaultCanvasColor = themeCanvasColor(appSettings?.theme);
+  const canvasColor = (appSettings?.editorCanvasColor as number | null | undefined) ?? defaultCanvasColor;
   const [aiProvider, setAiProvider] = useState(appSettings?.aiProvider || 'cpu');
   const [aiConnectorAddress, setAiConnectorAddress] = useState<string>(appSettings?.aiConnectorAddress || '');
   const [newShortcut, setNewShortcut] = useState('');
@@ -1147,6 +1149,56 @@ export default function SettingsPanel({
                         />
                       </SettingItem>
 
+                      <SettingItem
+                        label={t('settings.general.canvasColor')}
+                        description={t('settings.general.canvasColorDesc')}
+                      >
+                        <div className="relative flex items-center gap-2">
+                          {appSettings?.editorCanvasColor != null && (
+                            <button
+                              type="button"
+                              className={clsx(resetIconClass, '@xl:absolute @xl:right-full @xl:mr-2')}
+                              aria-label={t('settings.general.resetCanvasColor')}
+                              data-tooltip={t('settings.general.resetCanvasColor')}
+                              onClick={() => onSettingsChange({ ...appSettings, editorCanvasColor: null })}
+                            >
+                              <RotateCcw size={14} />
+                            </button>
+                          )}
+                          <Dropdown
+                            ariaLabel={t('settings.general.canvasColor')}
+                            className="min-w-0 flex-1"
+                            triggerClassName="bg-bg-primary"
+                            value={canvasColor}
+                            options={[
+                              { value: 0, label: t('settings.general.canvasBlack') },
+                              { value: 35, label: t('settings.general.canvasDarkGray') },
+                              { value: 128, label: t('settings.general.canvasGray') },
+                              { value: 191, label: t('settings.general.canvasLightGray') },
+                              { value: 255, label: t('settings.general.canvasWhite') },
+                            ].map(({ value, label }) => ({
+                              value,
+                              label,
+                              suffix:
+                                value === defaultCanvasColor ? t('settings.general.canvasThemeDefault') : undefined,
+                              leadingContent: (
+                                <span
+                                  aria-hidden="true"
+                                  className="size-3 rounded-sm border border-current/30"
+                                  style={{ backgroundColor: `rgb(${value}, ${value}, ${value})` }}
+                                />
+                              ),
+                            }))}
+                            onChange={(value) =>
+                              onSettingsChange({
+                                ...appSettings,
+                                editorCanvasColor: value === defaultCanvasColor ? null : value,
+                              })
+                            }
+                          />
+                        </div>
+                      </SettingItem>
+
                       <SettingItem label={t('settings.language')} description={t('settings.languageDesc')}>
                         <Dropdown
                           onChange={(value: any) => onSettingsChange({ ...appSettings, language: value })}
@@ -1233,18 +1285,6 @@ export default function SettingsPanel({
                           checked={appSettings?.enableFolderImageCounts ?? false}
                           id="folder-image-counts-toggle"
                           onChange={(checked) => onSettingsChange({ ...appSettings, enableFolderImageCounts: checked })}
-                        />
-                      </SettingItem>
-
-                      <SettingItem
-                        inline
-                        label={t('settings.general.neutralGreyCanvas')}
-                        description={t('settings.general.neutralGreyCanvasDesc')}
-                      >
-                        <Switch
-                          checked={appSettings?.editorNeutralGreyBg ?? false}
-                          id="neutral-grey-bg-toggle"
-                          onChange={(checked) => onSettingsChange({ ...appSettings, editorNeutralGreyBg: checked })}
                         />
                       </SettingItem>
 

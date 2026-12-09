@@ -64,6 +64,7 @@ import ViewerModePill from '../video/ViewerModePill';
 import { useAiMasking } from '../../hooks/useAiMasking';
 import { useMaskAnchoring } from '../../hooks/useMaskAnchoring';
 import { useEditorActions, withRotation } from '../../hooks/useEditorActions';
+import { themeCanvasColor } from '../../utils/themes';
 import { clickZoomTarget, interpretWheel, movedBeyondClick } from '../../utils/canvasControls';
 import { getVisibleImageRegion } from '../../utils/previewResolution';
 import { getDevicePixelRatio } from '../../utils/displayScale';
@@ -75,8 +76,6 @@ const parseRgb = (rgbStr: string): [number, number, number, number] => {
   }
   return [0, 0, 0, 1.0];
 };
-
-const NEUTRAL_GREY_RGB: [number, number, number, number] = [128 / 255, 128 / 255, 128 / 255, 1.0];
 
 const NO_SPLIT = { splitOrigin: [0, 0], splitNormal: [0, 0], splitOffset: [0, 0] };
 
@@ -213,6 +212,7 @@ export default function Editor({
   wgpuBackgroundRef,
 }: EditorProps) {
   const appSettings = useSettingsStore((s) => s.appSettings);
+  const canvasColor = appSettings?.editorCanvasColor ?? themeCanvasColor(appSettings?.theme);
   const osPlatform = useSettingsStore((s) => s.osPlatform);
   const isFullScreen = useUIStore((s) => s.isFullScreen);
   const activePanel = useUIStore(usableActivePanel);
@@ -1759,8 +1759,7 @@ export default function Editor({
   useEffect(() => {
     const rootStyle = getComputedStyle(document.documentElement);
     const bgPrimaryStr = rootStyle.getPropertyValue('--app-bg-primary') || 'rgb(24, 24, 24)';
-    const bgSecondaryStr = rootStyle.getPropertyValue('--app-bg-secondary') || 'rgb(35, 35, 35)';
-    const isNeutralGrey = appSettings?.editorNeutralGreyBg ?? false;
+    const channel = canvasColor / 255;
 
     wgpuStateRef.current = {
       useWgpuRenderer: appSettings?.useWgpuRenderer,
@@ -1773,12 +1772,12 @@ export default function Editor({
       compareView: activeCompareView,
       splitPosition,
       bgPrimary: parseRgb(bgPrimaryStr),
-      bgSecondary: isNeutralGrey ? NEUTRAL_GREY_RGB : parseRgb(bgSecondaryStr),
+      bgSecondary: [channel, channel, channel, 1],
       checker: cutoutView,
     };
   }, [
     appSettings?.useWgpuRenderer,
-    appSettings?.editorNeutralGreyBg,
+    canvasColor,
     contentPath,
     selectedImage?.isReady,
     wgpuPhase,
@@ -1796,7 +1795,7 @@ export default function Editor({
     syncWgpuRef.current();
   }, [
     appSettings?.useWgpuRenderer,
-    appSettings?.editorNeutralGreyBg,
+    canvasColor,
     contentPath,
     selectedImage?.isReady,
     wgpuPhase,
@@ -2799,8 +2798,8 @@ export default function Editor({
           'flex-1 flex relative overflow-hidden isolate',
           isFullScreen ? 'rounded-none' : 'rounded-lg',
           appSettings?.useWgpuRenderer !== false && !isFullScreen && 'ring-[9999px] ring-bg-secondary',
-          !isWgpuActive && (appSettings?.editorNeutralGreyBg ? 'bg-[#808080]' : 'bg-bg-secondary'),
         )}
+        style={isWgpuActive ? undefined : { backgroundColor: `rgb(${canvasColor}, ${canvasColor}, ${canvasColor})` }}
       >
         {isSideBySide && (
           <div
