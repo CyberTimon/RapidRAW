@@ -119,7 +119,17 @@ block2 = "0.6"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
     "std",
     "NSApplication",
+    "NSBezierPath",
+    "NSGraphics",
+    "NSGraphicsContext",
     "NSHapticFeedback",
+    "NSImage",
+    "NSPrintInfo",
+    "NSPrintOperation",
+    "NSPrintPanel",
+    "NSResponder",
+    "NSView",
+    "objc2-core-foundation",
 ] }
 objc2-foundation = { version = "0.3.2", features = [
     "block2",
