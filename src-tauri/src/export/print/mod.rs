@@ -7,8 +7,12 @@
 mod linux;
 #[cfg(target_os = "linux")]
 use linux as platform;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+use macos as platform;
 
-const PRINT_SUPPORTED: bool = cfg!(target_os = "linux");
+const PRINT_SUPPORTED: bool = cfg!(any(target_os = "linux", target_os = "macos"));
 
 use std::path::PathBuf;
 
@@ -212,11 +216,11 @@ pub async fn print_image(
     .map_err(|e| format!("Print task failed: {}", e))??;
     drop(temp);
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
         platform::print(&app_handle, image, layout, dpi, job_name).await
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         let _ = (image, layout, dpi, job_name);
         Err("Printing is not supported on this platform yet.".to_string())

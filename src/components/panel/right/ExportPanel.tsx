@@ -121,7 +121,7 @@ const parsePrintMargin = (value: string): number | null => {
 type PrintFit = 'fit' | 'fill' | 'actualSize';
 
 // Platforms with a native print implementation in src-tauri/src/export/print.
-const PRINT_PLATFORMS = ['linux'];
+const PRINT_PLATFORMS = ['linux', 'macos'];
 
 export default function ExportPanel({
   exportState,
