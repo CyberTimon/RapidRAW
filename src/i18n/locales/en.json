@@ -1142,6 +1142,23 @@
       "ratioHeight": "Aspect ratio height",
       "ratioWidth": "Aspect ratio width"
     },
+    "print": {
+      "button": "Print…",
+      "clickToCancel": "Click to cancel.",
+      "failed": "Printing failed",
+      "fit": {
+        "actualSize": "Actual size (uses DPI)",
+        "fill": "Fill page (crop edges)",
+        "fit": "Fit to page"
+      },
+      "hint": "Printer, paper size, orientation and copies are chosen in the print dialog. Watermark and border are included; resize is ignored.",
+      "margin": "Extra margin",
+      "mm": "mm",
+      "oneImageOnly": "Select a single image to print",
+      "placement": "Placement on page",
+      "preparing": "Preparing print…",
+      "sent": "Sent to printer"
+    },
     "resize": {
       "dontEnlarge": "Don't Enlarge",
       "modes": {
@@ -1160,6 +1177,7 @@
       "format": "Format",
       "imageSizing": "Image Sizing",
       "metadata": "Metadata",
+      "print": "Print",
       "watermark": "Watermark"
     },
     "status": {

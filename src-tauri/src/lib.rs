@@ -717,6 +717,7 @@ pub fn run() {
             decode::image_loader::is_image_cached,
             decode::image_preload::preload_images,
             export::export_images,
+            export::print::print_image,
             export::resolve_export_file_stem,
             export::tasks::cancel_export,
             export::size_estimate::estimate_export_sizes,
