@@ -66,7 +66,7 @@ export const THEMES: Array<ThemeProps> = [
 
 export const DEFAULT_THEME_ID = Theme.Dark;
 
-export const SYSTEM_THEME_ID = Theme.System;
+const SYSTEM_THEME_ID = Theme.System;
 
 export const systemThemeQuery = () => window.matchMedia('(prefers-color-scheme: light)');
 

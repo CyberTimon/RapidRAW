@@ -2738,7 +2738,8 @@
     "themes": {
       "dark": "Tmavý",
       "grey": "Šedý",
-      "light": "Světlý"
+      "light": "Světlý",
+      "system": "Systémový"
     },
     "title": "Nastavení",
     "tooltips": {

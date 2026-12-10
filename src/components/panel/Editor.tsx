@@ -14,6 +14,7 @@ import clsx from 'clsx';
 import { invoke } from '@tauri-apps/api/core';
 
 import { getFitRenderSize, ImageDimensions, RenderSize, useImageRenderSize } from '../../hooks/useImageRenderSize';
+import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import {
   Adjustments,
   AiPatch,
@@ -1756,6 +1757,8 @@ export default function Editor({
   });
   const syncWgpuRef = useRef<() => void>(() => {});
 
+  const resolvedTheme = useResolvedTheme(appSettings?.theme);
+
   useEffect(() => {
     const rootStyle = getComputedStyle(document.documentElement);
     const bgPrimaryStr = rootStyle.getPropertyValue('--app-bg-primary') || 'rgb(24, 24, 24)';
@@ -1787,7 +1790,7 @@ export default function Editor({
     showOriginal,
     activeCompareView,
     splitPosition,
-    appSettings?.theme,
+    resolvedTheme,
     finalPreviewUrl,
     cutoutView,
   ]);
@@ -1805,7 +1808,7 @@ export default function Editor({
     showOriginal,
     activeCompareView,
     splitPosition,
-    appSettings?.theme,
+    resolvedTheme,
     finalPreviewUrl,
     imageRenderSize,
     cutoutView,

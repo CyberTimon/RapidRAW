@@ -1,19 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { useResolvedTheme } from './useResolvedTheme';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { layoutSlot, useUIStore, reconcileWorkspace, workspaceSettingsKey } from '../store/useUIStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useEditorStore } from '../store/useEditorStore';
 import { useProcessStore } from '../store/useProcessStore';
-import {
-  THEMES,
-  DEFAULT_THEME_ID,
-  SYSTEM_THEME_ID,
-  systemThemeQuery,
-  resolveThemeId,
-  ThemeProps,
-} from '../utils/themes';
+import { THEMES, DEFAULT_THEME_ID, ThemeProps } from '../utils/themes';
 import { COPYABLE_ADJUSTMENT_KEYS, withAdjustmentLayout, withNewGroupKeys } from '../utils/adjustments';
 import { setLocalUiScale } from '../utils/displayScale';
 import { FilterCriteria, RawStatus, EditedStatus, FlagStatus, type FolderNode } from '../types/library';
@@ -495,38 +489,25 @@ export const useAppInitialization = ({
     }
   }, [appSettings?.enableFolderImageCounts, appSettings?.folderTreeSort?.key]);
 
-  useEffect(() => {
+  const resolvedTheme = useResolvedTheme(theme);
+
+  useLayoutEffect(() => {
     const root = document.documentElement;
 
-    const applyTheme = (themeId: string | undefined) => {
-      const currentThemeId = resolveThemeId(themeId) || DEFAULT_THEME_ID;
+    const baseTheme =
+      THEMES.find((t: ThemeProps) => t.id === resolvedTheme) ||
+      THEMES.find((t: ThemeProps) => t.id === DEFAULT_THEME_ID);
+    if (!baseTheme) return;
 
-      const baseTheme =
-        THEMES.find((t: ThemeProps) => t.id === currentThemeId) ||
-        THEMES.find((t: ThemeProps) => t.id === DEFAULT_THEME_ID);
-      if (!baseTheme) return;
+    Object.entries(baseTheme.cssVariables).forEach(([key, value]) => {
+      root.style.setProperty(key, value as string);
+    });
 
-      const finalCssVariables: any = { ...baseTheme.cssVariables };
-
-      Object.entries(finalCssVariables).forEach(([key, value]) => {
-        root.style.setProperty(key, value as string);
-      });
-
-      const fontFamily = appSettings?.fontFamily || 'poppins';
-      const fontStack =
-        fontFamily === 'system'
-          ? '-apple-system, BlinkMacSystemFont, system-ui, sans-serif'
-          : "'Poppins', system-ui, sans-serif";
-      root.style.setProperty('--font-family', fontStack);
-    };
-
-    applyTheme(theme || DEFAULT_THEME_ID);
-
-    if ((theme || DEFAULT_THEME_ID) === SYSTEM_THEME_ID) {
-      const mq = systemThemeQuery();
-      const onChange = () => applyTheme(SYSTEM_THEME_ID);
-      mq.addEventListener('change', onChange);
-      return () => mq.removeEventListener('change', onChange);
-    }
-  }, [theme, appSettings?.fontFamily]);
+    const fontFamily = appSettings?.fontFamily || 'poppins';
+    const fontStack =
+      fontFamily === 'system'
+        ? '-apple-system, BlinkMacSystemFont, system-ui, sans-serif'
+        : "'Poppins', system-ui, sans-serif";
+    root.style.setProperty('--font-family', fontStack);
+  }, [resolvedTheme, appSettings?.fontFamily]);
 };
