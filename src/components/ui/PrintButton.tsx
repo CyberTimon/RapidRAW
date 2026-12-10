@@ -53,12 +53,12 @@ export default function PrintButton({
     <motion.div
       whileTap={disabled ? undefined : { scale: 0.95 }}
       transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-      className="shrink-0"
+      className="shrink-0 flex"
       data-tooltip={tooltip}
     >
       <Button
         aria-label={tooltip}
-        className={`group h-11 w-11 px-0! bg-surface text-text-primary hover:bg-card-active transition-colors disabled:pointer-events-none ${STATUS_CLASSES[status] ?? ''}`}
+        className={`group h-full w-11 px-0! bg-surface hover:bg-card-active text-text-primary transition-colors disabled:opacity-100! disabled:pointer-events-none ${STATUS_CLASSES[status] ?? ''}`}
         disabled={disabled}
         onClick={isBusy ? onCancel : onPrint}
       >
@@ -76,7 +76,7 @@ export default function PrintButton({
         ) : status === Status.Cancelled ? (
           <Ban size={18} />
         ) : (
-          <Printer size={18} />
+          <Printer size={18} className={disabled ? 'opacity-50' : ''} />
         )}
       </Button>
     </motion.div>
