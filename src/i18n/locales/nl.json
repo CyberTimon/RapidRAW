@@ -1325,6 +1325,8 @@
       "cameraSettings": "Camera-instellingen",
       "colorLabel": "Kleurlabel",
       "dimensions": "Afmetingen",
+      "fullResolutionUnavailable": "Volledige resolutie niet beschikbaar",
+      "loadingFullResolution": "Volledige resolutie laden",
       "metadata": "Metadata",
       "noMetadataAvailable": "Geen metadata beschikbaar",
       "none": "Geen",

@@ -1325,6 +1325,8 @@
       "cameraSettings": "相机设置",
       "colorLabel": "颜色标签",
       "dimensions": "尺寸",
+      "fullResolutionUnavailable": "无法加载完整分辨率",
+      "loadingFullResolution": "正在加载完整分辨率",
       "metadata": "元数据",
       "noMetadataAvailable": "无可用元数据",
       "none": "无",

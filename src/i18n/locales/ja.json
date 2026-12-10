@@ -1325,6 +1325,8 @@
       "cameraSettings": "カメラ設定",
       "colorLabel": "カラーラベル",
       "dimensions": "寸法",
+      "fullResolutionUnavailable": "フル解像度を表示できません",
+      "loadingFullResolution": "フル解像度を読み込み中",
       "metadata": "メタデータ",
       "noMetadataAvailable": "メタデータがありません",
       "none": "なし",

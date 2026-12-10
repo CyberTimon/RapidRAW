@@ -1377,6 +1377,8 @@
       "cameraSettings": "Impostazioni fotocamera",
       "colorLabel": "Etichetta colore",
       "dimensions": "Dimensioni",
+      "fullResolutionUnavailable": "Risoluzione completa non disponibile",
+      "loadingFullResolution": "Caricamento della risoluzione completa",
       "metadata": "Metadati",
       "noMetadataAvailable": "Nessun metadato disponibile",
       "none": "Nessuno",

@@ -1,3 +1,4 @@
+use crate::app::memory_budget::MemoryReservation;
 use crate::app::settings::load_settings;
 use crate::app::state::{AppState, PreviewJob, PreviewTarget, PreviewTask};
 use crate::decode::formats::is_raw_file;
@@ -24,10 +25,11 @@ use imgref::ImgRef;
 use mozjpeg_rs::{Encoder, Preset};
 use rgb::FromSlice;
 use serde_json::Value;
+use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, TryLockError};
 use tauri::{
     Manager,
     ipc::{Channel, Response},
@@ -471,26 +473,144 @@ pub async fn generate_uncropped_preview(
     .map_err(|e| format!("Task execution failed: {}", e))?
 }
 
+// Rough memory per source pixel for decoding, and for developing and encoding one preview.
+const PREVIEW_DECODE_BYTES_PER_PIXEL: u64 = 20;
+const PREVIEW_DEVELOP_BYTES_PER_PIXEL: u64 = 32;
+const PREVIEW_CANCELLED: &str = "Preview request cancelled";
+
+static PREVIEW_REQUESTS: LazyLock<Mutex<HashMap<u64, Arc<PreviewCancel>>>> =
+    LazyLock::new(Default::default);
+static PREVIEW_GPU_TURN: Mutex<()> = Mutex::new(());
+
+#[derive(Default)]
+struct PreviewCancel {
+    cancelled: AtomicBool,
+    decode_generation: Arc<AtomicUsize>,
+}
+
+impl PreviewCancel {
+    fn cancel(&self) {
+        self.cancelled.store(true, Ordering::SeqCst);
+        self.decode_generation.store(1, Ordering::SeqCst);
+    }
+}
+
+struct PreviewRequest {
+    id: Option<u64>,
+    cancel: Arc<PreviewCancel>,
+}
+
+impl PreviewRequest {
+    fn start(id: Option<u64>) -> Self {
+        let cancel = Arc::new(PreviewCancel::default());
+        if let Some(id) = id {
+            PREVIEW_REQUESTS
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(id, Arc::clone(&cancel));
+        }
+        Self { id, cancel }
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.cancel.cancelled.load(Ordering::SeqCst) {
+            return Err(PREVIEW_CANCELLED.to_string());
+        }
+        Ok(())
+    }
+
+    fn reserve(
+        &self,
+        state: &AppState,
+        bytes: Option<u64>,
+    ) -> Result<Option<MemoryReservation>, String> {
+        bytes
+            .map(|bytes| {
+                state
+                    .memory_budget
+                    .reserve(bytes, Some(&self.cancel.cancelled))
+                    .ok_or_else(|| PREVIEW_CANCELLED.to_string())
+            })
+            .transpose()
+    }
+
+    fn gpu_turn(&self) -> Result<MutexGuard<'static, ()>, String> {
+        loop {
+            match PREVIEW_GPU_TURN.try_lock() {
+                Ok(turn) => return Ok(turn),
+                Err(TryLockError::Poisoned(e)) => return Ok(e.into_inner()),
+                Err(TryLockError::WouldBlock) => {
+                    self.check()?;
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+            }
+        }
+    }
+}
+
+impl Drop for PreviewRequest {
+    fn drop(&mut self) {
+        if let Some(id) = self.id {
+            let mut requests = PREVIEW_REQUESTS.lock().unwrap_or_else(|e| e.into_inner());
+            if requests
+                .get(&id)
+                .is_some_and(|c| Arc::ptr_eq(c, &self.cancel))
+            {
+                requests.remove(&id);
+            }
+        }
+    }
+}
+
+#[tauri::command]
+pub fn cancel_preview_for_path(request_id: u64) {
+    if let Some(cancel) = PREVIEW_REQUESTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&request_id)
+    {
+        cancel.cancel();
+    }
+}
+
 #[tauri::command]
 pub async fn generate_preview_for_path(
     path: String,
     js_adjustments: Value,
+    request_id: Option<u64>,
     app_handle: tauri::AppHandle,
 ) -> Result<Response, String> {
+    let request = PreviewRequest::start(request_id);
     tokio::task::spawn_blocking(move || {
+        request.check()?;
         let state = app_handle.state::<AppState>();
         let context = get_or_init_gpu_context(&state, &app_handle)?;
         let (source_path, _) = parse_virtual_path(&path);
         let source_path_str = source_path.to_string_lossy().to_string();
         let is_raw = is_raw_file(&source_path_str);
         let settings = load_settings(app_handle.clone()).unwrap_or_default();
+        let pixels = crate::app::memory_budget::image_pixel_count(&source_path, is_raw);
 
+        let decode_reservation =
+            request.reserve(&state, pixels.map(|p| p * PREVIEW_DECODE_BYTES_PER_PIXEL))?;
         let (pristine, _exif) = crate::decode::image_loader::get_or_decode_pristine(
             &state,
             &source_path,
             &settings,
-            None,
-        )?;
+            Some((Arc::clone(&request.cancel.decode_generation), 0)),
+        )
+        .map_err(|e| {
+            if request.check().is_err() {
+                PREVIEW_CANCELLED.to_string()
+            } else {
+                e
+            }
+        })?;
+        drop(decode_reservation);
+        let gpu_turn = request.gpu_turn()?;
+        let _develop_reservation =
+            request.reserve(&state, pixels.map(|p| p * PREVIEW_DEVELOP_BYTES_PER_PIXEL))?;
+        request.check()?;
         let mut js_adjustments = js_adjustments;
         crate::masks::anchor::resolve_anchors(
             &mut js_adjustments,
@@ -550,6 +670,7 @@ pub async fn generate_preview_for_path(
         let lut_path = js_adjustments["lutPath"].as_str();
         let lut = lut_path
             .and_then(|p| crate::adjustments::lut_processing::get_or_load_lut(&state, p).ok());
+        request.check()?;
         let final_image = process_and_get_dynamic_image(
             &context,
             &state,
@@ -570,6 +691,7 @@ pub async fn generate_preview_for_path(
             },
             "generate_preview_for_path",
         )?;
+        drop(gpu_turn);
 
         let rgba = final_image.into_rgba8();
         let (width, height) = rgba.dimensions();

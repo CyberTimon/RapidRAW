@@ -1325,6 +1325,8 @@
       "cameraSettings": "Kamerainställningar",
       "colorLabel": "Färgetikett",
       "dimensions": "Mått",
+      "fullResolutionUnavailable": "Full upplösning är inte tillgänglig",
+      "loadingFullResolution": "Läser in full upplösning",
       "metadata": "Metadata",
       "noMetadataAvailable": "Inga metadata tillgängliga",
       "none": "Ingen",

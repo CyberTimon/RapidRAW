@@ -1325,6 +1325,8 @@
       "cameraSettings": "Thông số máy",
       "colorLabel": "Nhãn màu",
       "dimensions": "Kích thước",
+      "fullResolutionUnavailable": "Không thể tải độ phân giải đầy đủ",
+      "loadingFullResolution": "Đang tải độ phân giải đầy đủ",
       "metadata": "Thông tin ảnh",
       "noMetadataAvailable": "Không có thông tin ảnh",
       "none": "Không",

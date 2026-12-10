@@ -1429,6 +1429,8 @@
       "cameraSettings": "Ustawienia aparatu",
       "colorLabel": "Etykieta koloru",
       "dimensions": "Wymiary",
+      "fullResolutionUnavailable": "Pełna rozdzielczość niedostępna",
+      "loadingFullResolution": "Wczytywanie pełnej rozdzielczości",
       "metadata": "Metadane",
       "noMetadataAvailable": "Brak dostępnych metadanych",
       "none": "Brak",

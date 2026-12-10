@@ -1325,6 +1325,8 @@
       "cameraSettings": "카메라 설정",
       "colorLabel": "색상 라벨",
       "dimensions": "크기",
+      "fullResolutionUnavailable": "전체 해상도를 사용할 수 없음",
+      "loadingFullResolution": "전체 해상도 불러오는 중",
       "metadata": "메타데이터",
       "noMetadataAvailable": "메타데이터 없음",
       "none": "없음",
