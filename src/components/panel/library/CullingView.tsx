@@ -1236,6 +1236,10 @@ export default function CullingView(props: any) {
     () => new Map<string, number>(imageList.map((img: ImageFile, index: number) => [img.path, index])),
     [imageList],
   );
+  const restorableFrames = useMemo(
+    () => removedFrames.filter((frame) => listOrder.has(frame.path)),
+    [removedFrames, listOrder],
+  );
   const visibleSelection: string[] = useMemo(
     () => multiSelectedPaths.filter((p: string) => listOrder.has(p)),
     [multiSelectedPaths, listOrder],
@@ -1280,9 +1284,9 @@ export default function CullingView(props: any) {
   );
 
   const undoRemove = useCallback(() => {
-    const last = removedFrames[removedFrames.length - 1];
-    if (!last || !listOrder.has(last.path)) return;
-    setRemovedFrames((prev) => prev.slice(0, -1));
+    const last = restorableFrames[restorableFrames.length - 1];
+    if (!last) return;
+    setRemovedFrames(restorableFrames.slice(0, -1));
     const { multiSelectedPaths: selection, setLibrary } = useLibraryStore.getState();
     const nextSelection = selection.includes(last.path) ? selection : [...selection, last.path];
     const nextSlots = shownSlots.filter((p) => p !== last.path);
@@ -1291,7 +1295,7 @@ export default function CullingView(props: any) {
     previousSelection.current = nextSelection;
     setSlots(nextSlots);
     setLibrary({ multiSelectedPaths: nextSelection, libraryActivePath: last.path });
-  }, [removedFrames, shownSlots, listOrder, slotCount]);
+  }, [restorableFrames, shownSlots, slotCount]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1315,14 +1319,14 @@ export default function CullingView(props: any) {
         if (e.repeat || !path || !shownSlots.includes(path)) return;
         e.preventDefault();
         removeFrame(path);
-      } else if (action === 'undo' && removedFrames.length > 0) {
+      } else if (action === 'undo' && restorableFrames.length > 0) {
         e.preventDefault();
         undoRemove();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [hoveredCullingPath, activePath, shownSlots, removedFrames, removeFrame, undoRemove]);
+  }, [hoveredCullingPath, activePath, shownSlots, restorableFrames, removeFrame, undoRemove]);
 
   const displayImages: ImageFile[] = shownSlots
     .map((p) => imageList[listOrder.get(p) ?? -1])
@@ -1337,7 +1341,7 @@ export default function CullingView(props: any) {
   const columnSpans = Array.from({ length: rowCount }, (_, row) =>
     Array<number>(rowLength(row)).fill(gridColumns / rowLength(row)),
   ).flat();
-  const undoShortcut = useShortcut(removedFrames.length > 0 ? 'undo' : null);
+  const undoShortcut = useShortcut(restorableFrames.length > 0 ? 'undo' : null);
 
   const handleSidebarEmptyClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -1356,7 +1360,7 @@ export default function CullingView(props: any) {
   return (
     <div className="flex w-full h-full min-h-0 bg-transparent">
       <div className="flex-1 flex flex-col overflow-hidden relative bg-transparent">
-        {(displayCount > 0 || removedFrames.length > 0) && (
+        {(displayCount > 0 || restorableFrames.length > 0) && (
           <div className="flex items-center justify-between gap-3 px-2 pt-2 shrink-0 select-none">
             <Text variant={TextVariants.small} color={TextColors.secondary}>
               {displayCount < selectedCount &&
@@ -1365,7 +1369,7 @@ export default function CullingView(props: any) {
             <div className="flex items-center gap-1">
               <button
                 onClick={undoRemove}
-                disabled={removedFrames.length === 0}
+                disabled={restorableFrames.length === 0}
                 className="p-1.5 rounded-md text-text-secondary hover:bg-surface hover:text-text-primary disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-default transition-colors"
                 aria-label={t('library.culling.undoRemove')}
                 data-tooltip={t('library.culling.undoRemove')}

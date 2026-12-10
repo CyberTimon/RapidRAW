@@ -53,13 +53,6 @@ const videoKeybind = (
 });
 
 export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
-  // First, so that another action bound to the same key wins.
-  {
-    action: 'cull_remove',
-    description: 'settings.keybinds.actions.cull_remove',
-    defaultCombo: ['Backspace'],
-    section: 'library',
-  },
   {
     action: 'open_image',
     description: 'settings.keybinds.actions.open_image',
@@ -101,6 +94,12 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
     description: 'settings.keybinds.actions.delete_rejected',
     defaultCombo: ['ctrl', 'Backspace'],
     macDefaultCombo: ['alt', 'Delete'],
+    section: 'library',
+  },
+  {
+    action: 'cull_remove',
+    description: 'settings.keybinds.actions.cull_remove',
+    defaultCombo: ['Backspace'],
     section: 'library',
   },
   {
