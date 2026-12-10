@@ -409,8 +409,7 @@ mod platform {
     use std::sync::{LazyLock, Mutex};
     use std::time::{Duration, Instant};
     use tauri::Manager;
-    use zbus::blocking::{Connection, Proxy};
-    use zbus::zvariant::OwnedObjectPath;
+    use zbus::{Connection, OwnedObjectPath, Proxy};
 
     const COLORD: &str = "org.freedesktop.ColorManager";
     const COLORD_PATH: &str = "/org/freedesktop/ColorManager";
@@ -419,41 +418,56 @@ mod platform {
     const LOOKUP_INTERVAL: Duration = Duration::from_secs(5);
 
     fn colord_profile(model: Option<&str>) -> Option<PathBuf> {
-        let connection = Connection::system().ok()?;
-        let manager = Proxy::new(&connection, COLORD, COLORD_PATH, COLORD).ok()?;
-        let devices: Vec<OwnedObjectPath> = manager.call("GetDevicesByKind", &("display",)).ok()?;
-        let devices: Vec<Proxy> = devices
-            .into_iter()
-            .filter_map(|path| Proxy::new(&connection, COLORD, path, COLORD_DEVICE).ok())
-            .collect();
-        let device = match devices.as_slice() {
-            [only] => only,
-            several => {
-                let model = model?;
-                several.iter().find(|device| {
-                    device
-                        .get_property::<String>("Model")
-                        .is_ok_and(|name| name == model)
-                })?
+        zbus::block_on(async {
+            let connection = Connection::system().await.ok()?;
+            let manager = Proxy::new(&connection, COLORD, COLORD_PATH, COLORD)
+                .await
+                .ok()?;
+            let devices: Vec<OwnedObjectPath> =
+                manager.call("GetDevicesByKind", &("display",)).await.ok()?;
+            let mut devices_proxies = Vec::with_capacity(devices.len());
+            for path in devices {
+                if let Ok(device) = Proxy::new(&connection, COLORD, path, COLORD_DEVICE).await {
+                    devices_proxies.push(device);
+                }
             }
-        };
-        let profiles: Vec<OwnedObjectPath> = device.get_property("Profiles").ok()?;
-        let profile = Proxy::new(
-            &connection,
-            COLORD,
-            profiles.into_iter().next()?,
-            COLORD_PROFILE,
-        )
-        .ok()?;
-        let metadata: HashMap<String, String> = profile.get_property("Metadata").ok()?;
-        if metadata
-            .get("DATA_source")
-            .is_some_and(|source| source == "edid")
-        {
-            return None;
-        }
-        let filename: String = profile.get_property("Filename").ok()?;
-        (!filename.is_empty()).then(|| PathBuf::from(filename))
+            let device = match devices_proxies.as_slice() {
+                [only] => only,
+                several => {
+                    let model = model?;
+                    let mut found = None;
+                    for device in several {
+                        if device
+                            .get_property::<String>("Model")
+                            .await
+                            .is_ok_and(|name| name == model)
+                        {
+                            found = Some(device);
+                            break;
+                        }
+                    }
+                    found?
+                }
+            };
+            let profiles: Vec<OwnedObjectPath> = device.get_property("Profiles").await.ok()?;
+            let profile = Proxy::new(
+                &connection,
+                COLORD,
+                profiles.into_iter().next()?,
+                COLORD_PROFILE,
+            )
+            .await
+            .ok()?;
+            let metadata: HashMap<String, String> = profile.get_property("Metadata").await.ok()?;
+            if metadata
+                .get("DATA_source")
+                .is_some_and(|source| source == "edid")
+            {
+                return None;
+            }
+            let filename: String = profile.get_property("Filename").await.ok()?;
+            (!filename.is_empty()).then(|| PathBuf::from(filename))
+        })
     }
 
     #[derive(Default)]

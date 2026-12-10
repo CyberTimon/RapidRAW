@@ -143,7 +143,10 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     {
         if !is_headless {
-            builder = builder.plugin(tauri_plugin_wayland_nvidia_quirk::init());
+            builder = builder.setup(|app| {
+                platform::wayland_nvidia_quirk::setup(app.handle());
+                Ok(())
+            });
         }
     }
 
@@ -278,7 +281,8 @@ pub fn run() {
             {
                 let disks_app_handle = app_handle.clone();
                 std::thread::spawn(move || {
-                    let disks = sysinfo::Disks::new_with_refreshed_list();
+                    let disks = sysinfo::Disks::new_with_refreshed_list()
+                        .unwrap_or_else(|_| sysinfo::Disks::new().expect("sysinfo must support this platform"));
                     let state = disks_app_handle.state::<AppState>();
                     *state.disks_cache.lock().unwrap() = Some(disks);
                 });
@@ -359,7 +363,7 @@ pub fn run() {
                 );
                 log::info!(
                     "Wayland Nvidia quirk status: {:?}",
-                    tauri_plugin_wayland_nvidia_quirk::status()
+                    platform::wayland_nvidia_quirk::status()
                 );
             }
 

@@ -8,7 +8,7 @@ use std::time::Duration;
 use gtk::glib::ControlFlow;
 use gtk::prelude::*;
 use tauri::Manager;
-use wayland_backend::client::{Backend, ObjectId};
+use wayland_client::backend::{Backend, ObjectId};
 use wayland_client::globals::{GlobalListContents, registry_queue_init};
 use wayland_client::protocol::{
     wl_compositor::WlCompositor, wl_region::WlRegion, wl_registry::WlRegistry,

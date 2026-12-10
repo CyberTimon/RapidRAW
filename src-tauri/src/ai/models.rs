@@ -618,7 +618,7 @@ pub fn session_builder() -> ort::Result<SessionBuilder> {
 
 #[cfg(target_os = "macos")]
 fn performance_cores() -> Option<usize> {
-    static CORES: OnceCell<Option<usize>> = OnceCell::new();
+    static CORES: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
     *CORES.get_or_init(|| {
         let mut cores: libc::c_int = 0;
         let mut size = size_of::<libc::c_int>();
@@ -771,7 +771,7 @@ fn register_webgpu_plugin(environment: &Environment) -> bool {
 
 #[cfg(target_os = "linux")]
 fn webgpu_device() -> Option<ort::device::Device<'static>> {
-    static REGISTERED: OnceCell<bool> = OnceCell::new();
+    static REGISTERED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let environment = environment().ok()?;
     if !*REGISTERED.get_or_init(|| register_webgpu_plugin(environment)) {
         return None;

@@ -6,7 +6,6 @@ use zenavif::{
     ColorPrimaries, DecoderConfig, GainMapMetadata, ImageInfo, ManagedAvifDecoder,
     TransferCharacteristics, Unstoppable,
 };
-use zenpixels::{ChannelLayout, ChannelType};
 
 const AVIF_BRANDS: [&[u8; 4]; 2] = [b"avif", b"avis"];
 
@@ -126,40 +125,39 @@ fn to_rgb32f(pixels: &zenavif::PixelBuffer) -> Result<Rgb32FImage> {
     let descriptor = pixels.descriptor();
     let channels = descriptor.layout().channels();
     let (width, height) = (pixels.width(), pixels.height());
-    let bytes_per_sample = match descriptor.channel_type() {
-        ChannelType::U8 => 1,
-        ChannelType::U16 | ChannelType::F16 => 2,
-        ChannelType::F32 => 4,
-        other => return Err(anyhow!("Unsupported AVIF sample type {:?}", other)),
-    };
+    let bytes_per_sample = descriptor.bytes_per_channel();
+    if bytes_per_sample == 0 {
+        return Err(anyhow!(
+            "Unsupported AVIF sample type {:?}",
+            descriptor.channel_type()
+        ));
+    }
     let row_len = width as usize * channels * bytes_per_sample;
     let contiguous = pixels.copy_to_contiguous_bytes();
     if row_len == 0 || contiguous.len() < row_len * height as usize {
         return Err(anyhow!("Unexpected AVIF pixel buffer size"));
     }
+    let channel_type = descriptor.channel_type();
     let sample = |row: &[u8], index: usize| -> f32 {
-        match descriptor.channel_type() {
-            ChannelType::U8 => f32::from(row[index]) / 255.0,
-            ChannelType::U16 => {
-                f32::from(u16::from_ne_bytes([row[index * 2], row[index * 2 + 1]])) / 65535.0
-            }
-            ChannelType::F16 => {
-                half::f16::from_ne_bytes([row[index * 2], row[index * 2 + 1]]).to_f32()
-            }
-            ChannelType::F32 => f32::from_ne_bytes([
+        if channel_type.is_u8() {
+            f32::from(row[index]) / 255.0
+        } else if channel_type.is_u16() {
+            f32::from(u16::from_ne_bytes([row[index * 2], row[index * 2 + 1]])) / 65535.0
+        } else if channel_type.is_f16() {
+            half::f16::from_ne_bytes([row[index * 2], row[index * 2 + 1]]).to_f32()
+        } else if channel_type.is_f32() {
+            f32::from_ne_bytes([
                 row[index * 4],
                 row[index * 4 + 1],
                 row[index * 4 + 2],
                 row[index * 4 + 3],
-            ]),
-            _ => 0.0,
+            ])
+        } else {
+            0.0
         }
     };
-    let gray = matches!(
-        descriptor.layout(),
-        ChannelLayout::Gray | ChannelLayout::GrayAlpha
-    );
-    let bgr = matches!(descriptor.layout(), ChannelLayout::Bgra);
+    let gray = descriptor.is_grayscale();
+    let bgr = descriptor.is_bgr();
     let mut data = Vec::with_capacity(width as usize * height as usize * 3);
     for row in contiguous.chunks_exact(row_len).take(height as usize) {
         for x in 0..width as usize {
