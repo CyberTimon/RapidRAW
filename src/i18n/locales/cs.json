@@ -1429,6 +1429,8 @@
       "cameraSettings": "Nastavení fotoaparátu",
       "colorLabel": "Barevný štítek",
       "dimensions": "Rozměry",
+      "fullResolutionUnavailable": "Plné rozlišení není k dispozici",
+      "loadingFullResolution": "Načítání plného rozlišení",
       "metadata": "Metadata",
       "noMetadataAvailable": "Nejsou k dispozici žádná metadata",
       "none": "Žádné",

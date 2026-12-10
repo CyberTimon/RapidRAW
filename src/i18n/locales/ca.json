@@ -1377,6 +1377,8 @@
       "cameraSettings": "Configuració de la càmera",
       "colorLabel": "Etiqueta de color",
       "dimensions": "Dimensions",
+      "fullResolutionUnavailable": "La resolució completa no està disponible",
+      "loadingFullResolution": "S'està carregant la resolució completa",
       "metadata": "Metadades",
       "noMetadataAvailable": "No hi ha metadades disponibles",
       "none": "Cap",

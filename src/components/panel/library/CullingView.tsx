@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { List, useListCallbackRef } from 'react-window';
 import {
   Loader2,
+  TriangleAlert,
   Star as StarIcon,
   ZoomIn,
   ZoomOut,
@@ -38,6 +39,65 @@ import { photoItems, videoFactItems } from '../editor/ExifIcons';
 import { VideoBadge, VideoSkim } from './VideoOverlays';
 
 const NOOP = () => {};
+const PREVIEW_RELEASE_GRACE_MS = 50;
+const PREFETCH_DELAY_MS = 300;
+
+interface PreviewLoad {
+  promise: Promise<string>;
+  requestId: number;
+  users: number;
+  cancelled: boolean;
+  settled: boolean;
+}
+
+// One full-resolution render per image, shared by the frames and the prefetch that need it and
+// cancelled once none of them does.
+const previewLoads = new Map<string, PreviewLoad>();
+let lastPreviewRequestId = Date.now();
+
+const generatePreview = (path: string, jsAdjustments: unknown, load: PreviewLoad) => {
+  if (load.cancelled) return Promise.reject(new Error('Preview request cancelled'));
+  return invoke<Uint8Array>(Invokes.GeneratePreviewForPath, { path, jsAdjustments, requestId: load.requestId });
+};
+
+const acquireCullingPreview = (path: string, thumbKey: string): PreviewLoad => {
+  const existing = previewLoads.get(path);
+  if (existing) {
+    existing.users++;
+    return existing;
+  }
+  const load = { requestId: ++lastPreviewRequestId, users: 1, cancelled: false, settled: false } as PreviewLoad;
+  load.promise = (async () => {
+    let bytes: Uint8Array;
+    try {
+      const metadata = await invoke<{ adjustments?: unknown } | null>(Invokes.LoadMetadata, { path });
+      bytes = await generatePreview(path, metadata?.adjustments ?? null, load);
+    } catch (err) {
+      if (load.cancelled) throw err;
+      console.error('Error loading culling preview with adjustments:', err);
+      bytes = await generatePreview(path, null, load);
+    }
+    const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'image/jpeg' }));
+    useProcessStore.getState().setPreview(path, url, thumbKey);
+    return url;
+  })().finally(() => {
+    load.settled = true;
+    if (previewLoads.get(path) === load) previewLoads.delete(path);
+  });
+  load.promise.catch(NOOP);
+  previewLoads.set(path, load);
+  return load;
+};
+
+const releaseCullingPreview = (path: string, load: PreviewLoad) => {
+  load.users--;
+  setTimeout(() => {
+    if (load.users > 0 || load.settled || load.cancelled) return;
+    load.cancelled = true;
+    if (previewLoads.get(path) === load) previewLoads.delete(path);
+    invoke(Invokes.CancelPreviewForPath, { requestId: load.requestId }).catch(NOOP);
+  }, PREVIEW_RELEASE_GRACE_MS);
+};
 
 interface SyncViewport {
   isActive: boolean;
@@ -88,6 +148,7 @@ function CullingPreview({
     initialPreview?.thumbKey === safeThumbKey ? initialPreview.url : null,
   );
   const [isLoading, setIsLoading] = useState(!highResSrc);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -227,66 +288,45 @@ function CullingPreview({
     if (currentPreview && currentPreview.thumbKey === safeThumbKey) {
       setHighResSrc(currentPreview.url);
       setIsLoading(false);
+      setLoadFailed(false);
       setPreview(image.path, currentPreview.url, safeThumbKey);
       return;
     }
 
     let active = true;
+    let load: PreviewLoad | null = null;
     setIsLoading(true);
+    setLoadFailed(false);
     setHighResSrc(null);
 
-    const fetchPreviewWithAdjustments = async () => {
-      try {
-        const metadata: any = await invoke(Invokes.LoadMetadata, { path: image.path });
-        if (!active) return;
-
-        const adjustments = metadata?.adjustments ?? null;
-
-        const bytes = await invoke<Uint8Array>(Invokes.GeneratePreviewForPath, {
-          path: image.path,
-          jsAdjustments: adjustments,
-        });
-        if (!active) return;
-
-        const blob = new Blob([new Uint8Array(bytes)], { type: 'image/jpeg' });
-        const localBlobUrl = URL.createObjectURL(blob);
-
-        setPreview(image.path, localBlobUrl, safeThumbKey);
-
-        if (active) {
-          setHighResSrc(localBlobUrl);
-          setIsLoading(false);
-        }
-      } catch (err) {
-        console.error('Error loading culling preview with adjustments:', err);
-
-        if (active) {
-          try {
-            const fallbackBytes = await invoke<Uint8Array>(Invokes.GeneratePreviewForPath, {
-              path: image.path,
-              jsAdjustments: null,
-            });
-            if (!active) return;
-            const blob = new Blob([new Uint8Array(fallbackBytes)], { type: 'image/jpeg' });
-            const localBlobUrl = URL.createObjectURL(blob);
-
-            setPreview(image.path, localBlobUrl, safeThumbKey);
-            setHighResSrc(localBlobUrl);
-          } catch (fallbackErr) {
-            console.error('Fallback preview generation also failed:', fallbackErr);
-          }
-          setIsLoading(false);
-        }
+    const start = () => {
+      const cached = useProcessStore.getState().previews[image.path];
+      if (cached && cached.thumbKey === safeThumbKey) {
+        setHighResSrc(cached.url);
+        setIsLoading(false);
+        return;
       }
+      load = acquireCullingPreview(image.path, safeThumbKey);
+      load.promise.then(
+        (url) => {
+          if (!active) return;
+          setHighResSrc(url);
+          setIsLoading(false);
+        },
+        (err) => {
+          if (!active) return;
+          console.error('Fallback preview generation also failed:', err);
+          setLoadFailed(true);
+          setIsLoading(false);
+        },
+      );
     };
-
-    const delayTimeout = setTimeout(() => {
-      fetchPreviewWithAdjustments();
-    }, 200);
+    const delayTimeout = setTimeout(start, previewLoads.has(image.path) ? 0 : 200);
 
     return () => {
       active = false;
       clearTimeout(delayTimeout);
+      if (load) releaseCullingPreview(image.path, load);
     };
   }, [image.path, safeThumbKey, setPreview]);
 
@@ -461,6 +501,9 @@ function CullingPreview({
 
   const isRateMenuVisible = showRateBar && displayMenu;
   const isInfoMenuVisible = showInfoBar && displayMenu;
+  const previewStatus = t(
+    loadFailed ? 'library.culling.fullResolutionUnavailable' : 'library.culling.loadingFullResolution',
+  );
 
   return (
     <div
@@ -475,8 +518,9 @@ function CullingPreview({
       onMouseDown={handleMouseDown}
       onMouseEnter={() => setHoveredCullingPath(image.path)}
       onMouseLeave={() => setHoveredCullingPath(null)}
+      aria-busy={isLoading}
       className={clsx(
-        'relative flex items-center justify-center w-full h-full overflow-hidden group bg-bg-primary rounded-lg shadow-sm border border-border-color/10 cursor-grab active:cursor-grabbing select-none',
+        '@container relative flex items-center justify-center w-full h-full overflow-hidden group bg-bg-primary rounded-lg shadow-sm border border-border-color/10 cursor-grab active:cursor-grabbing select-none',
         isFullWidth && 'col-span-2',
       )}
     >
@@ -522,13 +566,31 @@ function CullingPreview({
         <VideoSkim path={image.path} fit="contain" className="z-10" />
       )}
 
-      {isVideo && (
-        <VideoBadge
-          project={image.is_video_project}
-          duration={duration}
-          className="absolute top-2 left-2 z-20 pointer-events-none"
-        />
-      )}
+      <div className="absolute top-2 left-2 z-20 flex flex-col items-start gap-1.5 pointer-events-none">
+        {isVideo && <VideoBadge project={image.is_video_project} duration={duration} />}
+        <AnimatePresence>
+          {(isLoading || loadFailed) && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { delay: loadFailed ? 0 : 0.3, duration: 0.15 } }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+              role="img"
+              aria-label={previewStatus}
+              data-tooltip={previewStatus}
+              className="h-5 min-w-5 px-1 flex items-center justify-center gap-1 rounded-full bg-black/65 backdrop-blur-md shadow-md text-white pointer-events-auto"
+            >
+              {loadFailed ? (
+                <TriangleAlert size={12} strokeWidth={2.5} className="shrink-0 text-amber-300" />
+              ) : (
+                <Loader2 size={12} strokeWidth={2.5} className="shrink-0 motion-safe:animate-spin" />
+              )}
+              <span className="hidden @[28rem]:inline text-xs leading-none whitespace-nowrap pr-0.5">
+                {previewStatus}
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       <AnimatePresence>
         {isInfoMenuVisible && (
@@ -760,19 +822,6 @@ function CullingPreview({
         onWheel={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 px-3 py-1.5 min-w-0">
-          <AnimatePresence>
-            {isLoading && (
-              <motion.div
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: 'auto' }}
-                exit={{ opacity: 0, width: 0 }}
-                className="flex items-center justify-center overflow-hidden"
-              >
-                <Loader2 className="w-4 h-4 animate-spin text-white mr-1" />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           <Text
             variant={TextVariants.small}
             className="text-white truncate shrink min-w-0 max-w-20 sm:max-w-28 md:max-w-37.5"
@@ -1161,6 +1210,44 @@ export default function CullingView(props: any) {
     .map((p: string) => imageList.find((img: ImageFile) => img.path === p))
     .filter(Boolean);
   const displayCount = displayImages.length;
+  const displayKey = displayPaths.join('\n');
+  const shownPreviewsReady = useProcessStore((s) =>
+    displayImages.every(
+      (img: ImageFile) =>
+        img.is_cloud_placeholder ||
+        isProjectPath(img.path) ||
+        s.previews[img.path]?.thumbKey === (s.mediumThumbnails[img.path] || s.thumbnails[img.path] || ''),
+    ),
+  );
+  const navDirection = useRef(1);
+  const previousActiveIndex = useRef(-1);
+
+  useEffect(() => {
+    const index = imageList.findIndex((img: ImageFile) => img.path === activePath);
+    if (index !== -1 && previousActiveIndex.current !== -1 && index !== previousActiveIndex.current) {
+      navDirection.current = index < previousActiveIndex.current ? -1 : 1;
+    }
+    previousActiveIndex.current = index;
+  }, [activePath, imageList]);
+
+  useEffect(() => {
+    if (!activePath || !shownPreviewsReady) return;
+    const index = imageList.findIndex((img: ImageFile) => img.path === activePath);
+    const next: ImageFile | undefined = index === -1 ? undefined : imageList[index + navDirection.current];
+    if (!next || next.is_cloud_placeholder || next.is_video || isProjectPath(next.path)) return;
+    if (displayKey.split('\n').includes(next.path)) return;
+    let load: PreviewLoad | null = null;
+    const timer = setTimeout(() => {
+      const { previews, mediumThumbnails, thumbnails } = useProcessStore.getState();
+      const thumbKey = mediumThumbnails[next.path] || thumbnails[next.path] || '';
+      if (previews[next.path]?.thumbKey === thumbKey) return;
+      load = acquireCullingPreview(next.path, thumbKey);
+    }, PREFETCH_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      if (load) releaseCullingPreview(next.path, load);
+    };
+  }, [activePath, shownPreviewsReady, imageList, displayKey]);
 
   const handleSidebarEmptyClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;

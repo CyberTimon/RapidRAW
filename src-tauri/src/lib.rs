@@ -648,6 +648,7 @@ pub fn run() {
             render::commands::apply_adjustments,
             render::commands::subscribe_analytics,
             render::commands::generate_preview_for_path,
+            render::commands::cancel_preview_for_path,
             library::presets::generate_preset_preview,
             render::commands::warp_grid,
             render::commands::generate_uncropped_preview,

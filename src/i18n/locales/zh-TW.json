@@ -1325,6 +1325,8 @@
       "cameraSettings": "相機設定",
       "colorLabel": "顏色標籤",
       "dimensions": "尺寸",
+      "fullResolutionUnavailable": "無法載入完整解析度",
+      "loadingFullResolution": "正在載入完整解析度",
       "metadata": "中繼資料",
       "noMetadataAvailable": "無可用中繼資料",
       "none": "無",

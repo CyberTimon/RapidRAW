@@ -1429,6 +1429,8 @@
       "cameraSettings": "Kameros nustatymai",
       "colorLabel": "Spalvinė žyma",
       "dimensions": "Matmenys",
+      "fullResolutionUnavailable": "Visa raiška nepasiekiama",
+      "loadingFullResolution": "Įkeliama visa raiška",
       "metadata": "Metaduomenys",
       "noMetadataAvailable": "Metaduomenų nėra",
       "none": "Nėra",

@@ -1429,6 +1429,8 @@
       "cameraSettings": "Налаштування камери",
       "colorLabel": "Колірна мітка",
       "dimensions": "Розміри",
+      "fullResolutionUnavailable": "Повна роздільна здатність недоступна",
+      "loadingFullResolution": "Завантаження повної роздільної здатності",
       "metadata": "Метадані",
       "noMetadataAvailable": "Метадані недоступні",
       "none": "Немає",

@@ -38,6 +38,7 @@ export enum Invokes {
   GenerateAiFaceMask = 'generate_ai_face_mask',
   GenerateAiSubjectMask = 'generate_ai_subject_mask',
   GeneratePreviewForPath = 'generate_preview_for_path',
+  CancelPreviewForPath = 'cancel_preview_for_path',
   GenerateMaskOverlay = 'generate_mask_overlay',
   ReanchorSubMasks = 'reanchor_sub_masks',
   ReanchorRelightLights = 'reanchor_relight_lights',
