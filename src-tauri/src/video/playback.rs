@@ -724,7 +724,7 @@ fn play(
                 let submitted = context.queue.submit([]);
                 let remaining = (due - clock.elapsed().as_secs_f64()).max(0.0);
                 let _ = context.device.poll(wgpu::PollType::Wait {
-                    submission_index: Some(submitted),
+                    submission_index: submitted,
                     timeout: Some(Duration::from_secs_f64(remaining)),
                 });
             }
@@ -752,7 +752,7 @@ fn play(
             }
             let context = engine.context();
             let submitted = context.queue.submit([]);
-            if let Some(previous) = in_flight.replace(submitted) {
+            if let Some(previous) = std::mem::replace(&mut in_flight, submitted) {
                 let _ = context.device.poll(wgpu::PollType::Wait {
                     submission_index: Some(previous),
                     timeout: Some(GPU_FRAME_WAIT),

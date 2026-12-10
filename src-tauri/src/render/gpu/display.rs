@@ -186,6 +186,7 @@ impl WgpuDisplay {
                 format,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             let view = texture.create_view(&Default::default());
             self.original_texture = Some((texture, view));
@@ -294,6 +295,7 @@ impl WgpuDisplay {
                 format,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             let view = texture.create_view(&Default::default());
             self.frame = Some(DisplayFrame {
@@ -675,7 +677,7 @@ impl WgpuDisplay {
             }
         }
         queue.submit(Some(encoder.finish()));
-        output.present();
+        queue.present(output);
         true
     }
 }
@@ -708,7 +710,7 @@ pub fn build_wgpu_display(
                 .formats
                 .iter()
                 .copied()
-                .find(|f| !f.is_srgb() && usable(f))
+                .find(|f| !f.has_srgb_suffix() && usable(f))
         })
         .or_else(|| swapchain_caps.formats.iter().copied().find(usable))
         .ok_or("Surface is not supported by the GPU adapter")?;
@@ -752,6 +754,7 @@ pub fn build_wgpu_display(
         alpha_mode,
         view_formats: vec![],
         desired_maximum_frame_latency: 2,
+        color_space: wgpu::SurfaceColorSpace::Srgb,
     };
     surface.configure(device, &config);
     log::info!(
@@ -1003,6 +1006,7 @@ fn lut_texture_view(
         format: wgpu::TextureFormat::Rgba16Float,
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     if let Some(lut) = lut {
         queue.write_texture(
