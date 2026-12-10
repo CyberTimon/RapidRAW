@@ -121,6 +121,7 @@ export const selectAiModelDownloadStatus = (state: ProcessState) => {
 
 interface ProcessState {
   exportState: ExportState;
+  isPrinting: boolean;
   importState: ImportState;
   thumbnails: Record<string, string>;
   mediumThumbnails: Record<string, string>;
@@ -141,6 +142,7 @@ interface ProcessState {
 
   setProcess: (state: Partial<ProcessState> | ((state: ProcessState) => Partial<ProcessState>)) => void;
   setExportState: (updater: Partial<ExportState> | ((state: ExportState) => Partial<ExportState>)) => void;
+  setIsPrinting: (isPrinting: boolean) => void;
   setImportState: (updater: Partial<ImportState> | ((state: ImportState) => Partial<ImportState>)) => void;
   setPreview: (path: string, url: string, thumbKey: string) => void;
   clearPreviews: () => void;
@@ -214,6 +216,7 @@ const syncStatusJob = (
 
 export const useProcessStore = create<ProcessState>((set, get) => ({
   exportState: { errorMessage: '', progress: { current: 0, total: 0 }, status: Status.Idle },
+  isPrinting: false,
   importState: { errorMessage: '', path: '', progress: { current: 0, total: 0 }, status: Status.Idle },
   thumbnails: {},
   mediumThumbnails: {},
@@ -248,6 +251,8 @@ export const useProcessStore = create<ProcessState>((set, get) => ({
       pasteTimeout = setTimeout(() => set({ isPasted: false }), 1000);
     }
   },
+
+  setIsPrinting: (isPrinting) => set({ isPrinting }),
 
   setExportState: (updater) => {
     const previousStatus = get().exportState.status;

@@ -172,6 +172,7 @@ export function useTauriListeners({
     let folderChangeTimer: number | null = null;
     let libraryViewTimer: number | null = null;
     let libraryViewRefreshedAt = 0;
+    const isExportEventForPanel = () => isEffectActive && !useProcessStore.getState().isPrinting;
     const modelDownloadJobIds: Record<string, string> = {};
     const libraryScans: Record<string, LibraryScan> = {};
     const changedFolders = new Set<string>();
@@ -472,10 +473,10 @@ export function useTauriListeners({
             );
       }),
       listen('batch-export-progress', (event: any) => {
-        if (isEffectActive) useProcessStore.getState().setExportState({ progress: event.payload });
+        if (isExportEventForPanel()) useProcessStore.getState().setExportState({ progress: event.payload });
       }),
       listen<{ exported: number; skipped: number }>('export-complete', (event) => {
-        if (!isEffectActive) return;
+        if (!isExportEventForPanel()) return;
         useProcessStore.getState().setExportState({
           status: Status.Success,
           exportedCount: event.payload.exported,
@@ -484,7 +485,7 @@ export function useTauriListeners({
         refreshAfterExport();
       }),
       listen('export-error', (event: any) => {
-        if (!isEffectActive) return;
+        if (!isExportEventForPanel()) return;
         useProcessStore.getState().setExportState({
           status: Status.Error,
           errorMessage: typeof event.payload === 'string' ? event.payload : 'Unknown error',
@@ -492,10 +493,10 @@ export function useTauriListeners({
         refreshAfterExport();
       }),
       listen('export-cancelling', () => {
-        if (isEffectActive) useProcessStore.getState().setExportState({ status: Status.Cancelling });
+        if (isExportEventForPanel()) useProcessStore.getState().setExportState({ status: Status.Cancelling });
       }),
       listen('export-cancelled', () => {
-        if (!isEffectActive) return;
+        if (!isExportEventForPanel()) return;
         useProcessStore.getState().setExportState({ status: Status.Cancelled });
         refreshAfterExport();
       }),
