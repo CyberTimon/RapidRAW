@@ -184,6 +184,7 @@ export interface AppSettings {
   folderTreeSort?: FolderTreeSort;
   taggingShortcuts?: string[];
   libraryDisplayMode?: LibraryDisplayMode;
+  cullingSlots?: number;
   grouping?: GroupingMode;
   requireMatchingExif?: boolean;
   groupEditedFiles?: boolean;
