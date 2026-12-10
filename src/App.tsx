@@ -103,12 +103,12 @@ import { useProductivityActions } from './hooks/useProductivityActions';
 import { useAppInitialization } from './hooks/useAppInitialization';
 import { useUserActivity } from './hooks/useUserActivity';
 import { useAndroidBackHandler } from './hooks/useAndroidBackHandler';
+import { useResolvedTheme } from './hooks/useResolvedTheme';
 import './i18n';
 
 import { Invokes } from './types/invokes';
 import { ImageFile } from './types/library';
 import { LibraryViewMode, Theme, ThumbnailSize, ThumbnailAspectRatio } from './types/settings';
-import { resolveThemeId } from './utils/themes';
 import { Panel, PanelRegion } from './types/ui';
 
 import ImageProcessingManager from './components/managers/ImageProcessingManager';
@@ -630,7 +630,7 @@ function App() {
     return () => window.removeEventListener('contextmenu', handleGlobalContextMenu);
   }, []);
 
-  const isLightTheme = useMemo(() => [Theme.Light, Theme.Snow, Theme.Arctic].includes(resolveThemeId(theme)), [theme]);
+  const isLightTheme = [Theme.Light, Theme.Snow, Theme.Arctic].includes(useResolvedTheme(theme));
 
   useEffect(() => {
     if (

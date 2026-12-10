@@ -3109,7 +3109,8 @@
     "themes": {
       "dark": "Tamsi",
       "grey": "Pilka",
-      "light": "Šviesi"
+      "light": "Šviesi",
+      "system": "Sistemos"
     },
     "title": "Nustatymai",
     "tooltips": {

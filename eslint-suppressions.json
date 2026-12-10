@@ -246,7 +246,7 @@
   },
   "src/hooks/useAppInitialization.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 10
+      "count": 9
     }
   },
   "src/hooks/useAppNavigation.ts": {

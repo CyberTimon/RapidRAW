@@ -3,7 +3,7 @@ import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { AlertOctagon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DisplayMode } from '../../../utils/adjustments';
-import { resolveThemeId } from '../../../utils/themes';
+import { useResolvedTheme } from '../../../hooks/useResolvedTheme';
 import { useEditorStore } from '../../../store/useEditorStore';
 
 interface WaveformProps {
@@ -473,7 +473,7 @@ function Waveform({
   const [isHovered, setIsHovered] = useState(false);
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isLightTheme = theme ? ['light', 'snow', 'arctic'].includes(resolveThemeId(theme)) : false;
+  const isLightTheme = ['light', 'snow', 'arctic'].includes(useResolvedTheme(theme));
   const isHistogram = displayMode === DisplayMode.Histogram;
   const isVectorscope = displayMode === DisplayMode.Vectorscope;
   const isReady = isHistogram ? hasHistogram : hasWaveform;
