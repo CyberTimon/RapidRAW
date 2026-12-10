@@ -1195,6 +1195,8 @@
     },
     "destination": {
       "customFolder": "Vlastní složka",
+      "chooseEachTime": "Vybrat pokaždé",
+      "selectFolder": "Vybrat složku...",
       "originalFolder": "Původní složka snímku",
       "subfolder": "Podsložka",
       "subfolderPlaceholder": "např. final, WebP"

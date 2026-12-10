@@ -244,6 +244,7 @@ export interface ExportPreset {
   watermarkColor?: string;
   lastExportPath?: string;
   destinationType?: string;
+  destinationFolder?: string;
   subfolder?: string;
   onConflict?: ConflictAction;
 }

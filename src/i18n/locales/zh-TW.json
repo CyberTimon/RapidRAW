@@ -1097,6 +1097,8 @@
     },
     "destination": {
       "customFolder": "自訂資料夾",
+      "chooseEachTime": "每次選擇",
+      "selectFolder": "選擇資料夾...",
       "originalFolder": "原始影像資料夾",
       "subfolder": "子資料夾",
       "subfolderPlaceholder": "例如：final, WebP"
