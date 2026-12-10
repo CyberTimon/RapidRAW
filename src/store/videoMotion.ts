@@ -226,7 +226,7 @@ interface StabilizeRequest {
   ranges: Array<[number, number]>;
 }
 
-export const stabilizeRequests = (project: VideoProject): Array<StabilizeRequest> => {
+const stabilizeRequests = (project: VideoProject): Array<StabilizeRequest> => {
   const ranges = new Map<string, Array<[number, number]>>();
   allTimelines(project)
     .flatMap((timeline) => timeline.videoTracks)
@@ -455,7 +455,7 @@ const clipBelow = (project: VideoProject, item: VisualItem, trackIndex: number, 
   );
 };
 
-export const maskKey = (itemId: string, containerId: string) => `${itemId}:${containerId}`;
+const maskKey = (itemId: string, containerId: string) => `${itemId}:${containerId}`;
 
 interface TrackSpan {
   start: Ticks;

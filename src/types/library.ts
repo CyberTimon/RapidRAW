@@ -110,7 +110,7 @@ export interface Progress {
   total: number;
 }
 
-export type PanoramaProjection = 'perspective' | 'cylindrical' | 'spherical';
+type PanoramaProjection = 'perspective' | 'cylindrical' | 'spherical';
 
 export type PanoramaProjectionMode = 'auto' | PanoramaProjection;
 
@@ -123,11 +123,11 @@ export interface PanoramaSettings {
   projection: PanoramaProjectionMode;
 }
 
-export interface HdrSettings {
+interface HdrSettings {
   autoCrop: boolean;
 }
 
-export type FocusStackMethod = 'detail' | 'smooth';
+type FocusStackMethod = 'detail' | 'smooth';
 
 export interface FocusStackSettings {
   autoCrop: boolean;
@@ -136,7 +136,7 @@ export interface FocusStackSettings {
 
 export const MAX_BURST_FRAMES = 64;
 
-export type BurstDenoiseSettings = Record<string, never>;
+type BurstDenoiseSettings = Record<string, never>;
 
 export interface LongExposureSettings {
   autoCrop: boolean;

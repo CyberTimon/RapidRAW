@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import Text from './Text';
 import { TextVariants } from '../../types/typography';
 
-export function normalizeHexColor(value: string): string | null {
+function normalizeHexColor(value: string): string | null {
   const trimmed = value.trim();
   const hex = trimmed.startsWith('#') ? trimmed.slice(1) : trimmed;
   return /^[0-9a-fA-F]{6}$/.test(hex) ? `#${hex.toLowerCase()}` : null;

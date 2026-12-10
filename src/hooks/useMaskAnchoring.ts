@@ -43,7 +43,9 @@ export function useMaskAnchoring(isMasking: boolean, isAiEditing: boolean) {
         jsAdjustments: geometryAnchor(adjustments),
       }).catch(() => null);
       if (!moved || !isCurrent) return;
-      const updates = new Map(moved.map((subMask, index) => [subMask.id, [sent[index].parameters, subMask.parameters]]));
+      const updates = new Map(
+        moved.map((subMask, index) => [subMask.id, [sent[index].parameters, subMask.parameters]]),
+      );
       const settle = <T extends MaskContainer | AiPatch>(candidate: T): T =>
         candidate.id === containerId
           ? {

@@ -11,7 +11,7 @@ import {
 } from '../types/library';
 import { Adjustments, INITIAL_ADJUSTMENTS } from '../utils/adjustments';
 
-export interface NavHistoryItem {
+interface NavHistoryItem {
   type: 'folder' | 'album';
   path: string;
   albumName?: string;

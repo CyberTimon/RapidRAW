@@ -21,7 +21,7 @@ interface PoolMetaState {
 
 const EXIF_CHUNK_SIZE = 250;
 
-export const usePoolMeta = create<PoolMetaState>(() => ({ files: {}, captured: {} }));
+const usePoolMeta = create<PoolMetaState>(() => ({ files: {}, captured: {} }));
 
 const requested = new Set<string>();
 const dated = new Set<string>();
