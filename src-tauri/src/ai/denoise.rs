@@ -452,13 +452,15 @@ fn run_denoiser(
     base: &DynamicImage,
     session: Option<&Session>,
     on_progress: &(dyn Fn(f32) + Sync),
+    cancel: Option<&crate::ai::tiling::CancelToken>,
 ) -> Result<Rgb32FImage, String> {
     let source = base.to_rgb32f();
     let mut output = match session {
         Some(session) => {
-            let mut output = crate::ai::tiling::run_ai_denoise(&source, session, on_progress)
-                .map_err(|e| e.to_string())?
-                .into_rgb32f();
+            let mut output =
+                crate::ai::tiling::run_ai_denoise(&source, session, on_progress, cancel)
+                    .map_err(|e| e.to_string())?
+                    .into_rgb32f();
             remove_tile_grid(&mut output);
             output
         }
@@ -516,7 +518,7 @@ pub fn ensure_generated(
         session,
         move |session, base, progress| {
             let input = capture_sharpening::ai_input(base, &path, steady)?;
-            run_denoiser(&input, session.as_ref(), progress)
+            run_denoiser(&input, session.as_ref(), progress, None)
         },
     );
 }
@@ -541,6 +543,7 @@ pub fn generate_for_base(
     base: &DynamicImage,
     method: DenoiseMethod,
     steady: bool,
+    cancel: Option<&crate::ai::tiling::CancelToken>,
 ) -> Result<bool, String> {
     if let Some(waiting) = shake_reduction::wait(path, steady) {
         return waiting;
@@ -553,7 +556,7 @@ pub fn generate_for_base(
         load_session(app_handle.clone(), method),
         |session, base, progress| {
             let input = capture_sharpening::ai_input(base, path, steady)?;
-            run_denoiser(&input, session.as_ref(), progress)
+            run_denoiser(&input, session.as_ref(), progress, cancel)
         },
     )
 }
