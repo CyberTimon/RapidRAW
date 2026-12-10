@@ -120,6 +120,9 @@ const parsePrintMargin = (value: string): number | null => {
 
 type PrintFit = 'fit' | 'fill' | 'actualSize';
 
+// Platforms with a native print implementation in src-tauri/src/export/print.
+const PRINT_PLATFORMS = ['linux'];
+
 export default function ExportPanel({
   exportState,
   multiSelectedPaths,
@@ -314,7 +317,7 @@ export default function ExportPanel({
   const printCancelRequested = useRef(false);
   const printResetTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isPrinting = [Status.Exporting, Status.Cancelling].includes(printStatus);
-  const canPrintOnPlatform = osPlatform === 'linux';
+  const canPrintOnPlatform = PRINT_PLATFORMS.includes(osPlatform);
   const printFitOptions = useMemo(
     () => [
       { label: t('export.print.fit.fit'), value: 'fit' as PrintFit },

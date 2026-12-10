@@ -1,8 +1,14 @@
 //! Printing = a normal export to a temporary file, handed to the system print
 //! dialog (which owns printer, paper, orientation and copies).
 
+// Each platform module provides:
+// `pub(super) async fn print(&AppHandle, RgbImage, PrintLayout, Option<u16>, String) -> Result<PrintOutcome, String>`
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+use linux as platform;
+
+const PRINT_SUPPORTED: bool = cfg!(target_os = "linux");
 
 use std::path::PathBuf;
 
@@ -169,7 +175,7 @@ pub async fn print_image(
     state: State<'_, AppState>,
     app_handle: AppHandle,
 ) -> Result<PrintOutcome, String> {
-    if !cfg!(target_os = "linux") {
+    if !PRINT_SUPPORTED {
         return Err("Printing is not supported on this platform yet.".to_string());
     }
 
@@ -208,7 +214,7 @@ pub async fn print_image(
 
     #[cfg(target_os = "linux")]
     {
-        linux::print(&app_handle, image, layout, dpi, job_name).await
+        platform::print(&app_handle, image, layout, dpi, job_name).await
     }
     #[cfg(not(target_os = "linux"))]
     {
