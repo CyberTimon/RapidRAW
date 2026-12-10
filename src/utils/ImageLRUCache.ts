@@ -74,6 +74,17 @@ class ImageLRUCache {
     }
   }
 
+  updateByPrefix(prefix: string, updater: (entry: ImageCacheEntry) => ImageCacheEntry): void {
+    for (const key of [...this.cache.keys()]) {
+      if (key === prefix || key.startsWith(prefix + '?vc=')) {
+        const entry = this.cache.get(key);
+        if (entry) {
+          this.set(key, updater(entry));
+        }
+      }
+    }
+  }
+
   clear(): void {
     for (const entry of this.cache.values()) {
       this.cleanupEntry(entry);
