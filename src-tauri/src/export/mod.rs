@@ -265,7 +265,7 @@ fn wait_for_ai_bases(
 ) -> Result<(), String> {
     let generate = || -> Result<bool, String> {
         let steady = crate::ai::shake_reduction::is_enabled(adjustments);
-        if steady && !crate::ai::shake_reduction::generate_for_base(app_handle, path, base)? {
+        if steady && !crate::ai::shake_reduction::generate_for_base(app_handle, path, base, None)? {
             return Ok(false);
         }
         if crate::ai::denoise::is_enabled(adjustments)
@@ -275,12 +275,13 @@ fn wait_for_ai_bases(
                 base,
                 crate::ai::denoise::DenoiseMethod::from_adjustments(adjustments),
                 steady,
+                None,
             )?
         {
             return Ok(false);
         }
         Ok(!crate::ai::upscale::is_enabled(adjustments)
-            || crate::ai::upscale::generate_for_base(app_handle, path, base, adjustments)?)
+            || crate::ai::upscale::generate_for_base(app_handle, path, base, adjustments, None)?)
     };
     loop {
         ensure_export_not_cancelled(cancellation_token)?;
