@@ -754,9 +754,8 @@ pub fn build_wgpu_display(
         alpha_mode,
         view_formats: vec![],
         desired_maximum_frame_latency: 2,
-        color_space: wgpu::SurfaceColorSpace::Srgb,
+        color_space: wgpu::SurfaceColorSpace::Auto,
     };
-    surface.configure(device, &config);
     log::info!(
         "WGPU display surface: {:?}, {:?}",
         swapchain_format,
@@ -822,6 +821,7 @@ pub fn build_wgpu_display(
         #[cfg(target_os = "linux")]
         wayland: platform,
     };
+    display.configure_surface(device);
     display.apply_backgrounds();
     Ok(display)
 }
