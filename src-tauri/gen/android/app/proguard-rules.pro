@@ -22,3 +22,8 @@
 
 # Keep rustls-platform-verifier JNI classes
 -keep, includedescriptorclasses class org.rustls.platformverifier.** { *; }
+
+# Called from Rust via JNI (src-tauri/src/export/print/android.rs)
+-keepclassmembers class io.github.CyberTimon.RapidRAW.MainActivity {
+    public void printImage(java.lang.String, java.lang.String, boolean);
+}

@@ -15,24 +15,33 @@ use macos as platform;
 mod windows;
 #[cfg(target_os = "windows")]
 use self::windows as platform;
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(target_os = "android")]
+use android as platform;
 
 const PRINT_SUPPORTED: bool = cfg!(any(
     target_os = "linux",
     target_os = "macos",
-    target_os = "windows"
+    target_os = "windows",
+    target_os = "android"
 ));
 
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::app::state::AppState;
 use crate::export::export_images_and_wait;
-use crate::export::settings::{ConflictAction, ExportAdjustmentsMode, ExportSettings};
+use crate::export::settings::{
+    ConflictAction, DESTINATION_APP_FILE, ExportAdjustmentsMode, ExportSettings,
+};
 use crate::render::color_space::OutputColorSpace;
 
+// Page layout helpers are unused on Android, where PrintHelper places the image.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 const POINTS_PER_MM: f64 = 72.0 / 25.4;
 
 /// Downsample above this; printers can't resolve more and it keeps jobs small.
@@ -61,10 +70,13 @@ pub struct PrintLayout {
 #[serde(rename_all = "camelCase")]
 pub enum PrintOutcome {
     Printed,
+    /// Android cannot tell; it always reports `Printed`.
+    #[cfg_attr(target_os = "android", allow(dead_code))]
     Cancelled,
 }
 
 /// In points, relative to the printable area.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Rect {
     pub x: f64,
@@ -74,11 +86,13 @@ pub(crate) struct Rect {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(target_os = "android", allow(dead_code))]
 pub(crate) struct Placement {
     pub image: Rect,
     pub clip: Rect,
 }
 
+#[cfg_attr(target_os = "android", allow(dead_code))]
 pub(crate) fn place_on_page(
     img_w: u32,
     img_h: u32,
@@ -146,7 +160,7 @@ fn print_export_settings(mut settings: ExportSettings) -> ExportSettings {
     settings.filename_template = None;
     settings.export_masks = false;
     settings.preserve_folders = false;
-    settings.destination_type = None;
+    settings.destination_type = Some(DESTINATION_APP_FILE.to_string());
     settings.subfolder = None;
     settings.on_conflict = Some(ConflictAction::Overwrite);
     settings.export_original = None;
@@ -165,12 +179,22 @@ impl Drop for TempFile {
     }
 }
 
-fn temp_print_path() -> PathBuf {
+fn temp_print_path(app_handle: &AppHandle) -> PathBuf {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or_default();
-    std::env::temp_dir().join(format!(
+    // Android has no usable system temp dir for apps; use the app's cache.
+    let dir = if cfg!(target_os = "android") {
+        app_handle
+            .path()
+            .app_cache_dir()
+            .unwrap_or_else(|_| std::env::temp_dir())
+    } else {
+        std::env::temp_dir()
+    };
+    let _ = std::fs::create_dir_all(&dir);
+    dir.join(format!(
         "rapidraw-print-{}-{}.png",
         std::process::id(),
         nanos
@@ -197,7 +221,7 @@ pub async fn print_image(
         .map(|stem| stem.to_string_lossy().into_owned())
         .unwrap_or_else(|| "RapidRAW".to_string());
 
-    let temp = TempFile(temp_print_path());
+    let temp = TempFile(temp_print_path(&app_handle));
     export_images_and_wait(
         vec![path],
         temp.0.to_string_lossy().into_owned(),
@@ -224,11 +248,21 @@ pub async fn print_image(
     .map_err(|e| format!("Print task failed: {}", e))??;
     drop(temp);
 
-    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    #[cfg(any(
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "windows",
+        target_os = "android"
+    ))]
     {
         platform::print(&app_handle, image, layout, dpi, job_name).await
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    #[cfg(not(any(
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "windows",
+        target_os = "android"
+    )))]
     {
         let _ = (image, layout, dpi, job_name);
         Err("Printing is not supported on this platform yet.".to_string())
