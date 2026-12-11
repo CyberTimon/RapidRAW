@@ -2,18 +2,25 @@
 
 use image::{RgbImage, imageops};
 use tauri::{AppHandle, Manager};
-use windows::Win32::Foundation::{GlobalFree, HWND};
+use windows::Win32::Foundation::{GlobalFree, HGLOBAL, HWND};
 use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteDC, GetDeviceCaps, HALFTONE, HDC,
-    HORZRES, IntersectClipRect, LOGPIXELSX, LOGPIXELSY, SRCCOPY, SetBrushOrgEx, SetStretchBltMode,
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, DEVMODEW, DIB_RGB_COLORS, DM_ORIENTATION, DM_OUT_BUFFER,
+    DMORIENT_LANDSCAPE, DMORIENT_PORTRAIT, DeleteDC, GetDeviceCaps, HALFTONE, HDC, HORZRES,
+    IntersectClipRect, LOGPIXELSX, LOGPIXELSY, SRCCOPY, SetBrushOrgEx, SetStretchBltMode,
     StretchDIBits, VERTRES,
 };
+use windows::Win32::Graphics::Printing::{
+    ClosePrinter, DocumentPropertiesW, GetDefaultPrinterW, OpenPrinterW, PRINTER_HANDLE,
+};
 use windows::Win32::Storage::Xps::{DOCINFOW, EndDoc, EndPage, StartDocW, StartPage};
+use windows::Win32::System::Memory::{
+    GMEM_MOVEABLE, GMEM_ZEROINIT, GlobalAlloc, GlobalLock, GlobalUnlock,
+};
 use windows::Win32::UI::Controls::Dialogs::{
     PD_NOCURRENTPAGE, PD_NOPAGENUMS, PD_NOSELECTION, PD_RESULT_PRINT, PD_RETURNDC,
     PD_USEDEVMODECOPIESANDCOLLATE, PRINTDLGEXW, PrintDlgExW, START_PAGE_GENERAL,
 };
-use windows::core::PCWSTR;
+use windows::core::{PCWSTR, PWSTR};
 
 use super::{PrintLayout, PrintOutcome, place_on_page, print_pixel_size};
 
@@ -52,6 +59,7 @@ fn run_dialog(
     let mut dialog = PRINTDLGEXW {
         lStructSize: std::mem::size_of::<PRINTDLGEXW>() as u32,
         hwndOwner: owner,
+        hDevMode: default_devmode(image.width() > image.height()),
         Flags: PD_RETURNDC
             | PD_NOPAGENUMS
             | PD_NOSELECTION
@@ -206,6 +214,53 @@ fn print_page(
         }
     }
     Ok(())
+}
+
+/// The default printer's settings with the orientation preset (landscape for wide photos),
+/// as a starting point for the dialog. Null on any failure, which leaves the dialog's defaults.
+fn default_devmode(landscape: bool) -> HGLOBAL {
+    unsafe {
+        let mut len = 0u32;
+        let _ = GetDefaultPrinterW(None, &mut len);
+        if len == 0 {
+            return HGLOBAL::default();
+        }
+        let mut name = vec![0u16; len as usize];
+        if !GetDefaultPrinterW(Some(PWSTR(name.as_mut_ptr())), &mut len).as_bool() {
+            return HGLOBAL::default();
+        }
+        let name = PCWSTR(name.as_ptr());
+        let mut printer = PRINTER_HANDLE::default();
+        if OpenPrinterW(name, &mut printer, None).is_err() {
+            return HGLOBAL::default();
+        }
+
+        let mut result = HGLOBAL::default();
+        let size = DocumentPropertiesW(None, printer, name, None, None, 0);
+        if size > 0
+            && let Ok(mem) = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, size as usize)
+        {
+            let devmode = GlobalLock(mem).cast::<DEVMODEW>();
+            if !devmode.is_null()
+                && DocumentPropertiesW(None, printer, name, Some(devmode), None, DM_OUT_BUFFER.0)
+                    >= 0
+            {
+                (*devmode).dmFields |= DM_ORIENTATION;
+                (*devmode).Anonymous1.Anonymous1.dmOrientation = if landscape {
+                    DMORIENT_LANDSCAPE
+                } else {
+                    DMORIENT_PORTRAIT
+                } as i16;
+                result = mem;
+            }
+            let _ = GlobalUnlock(mem);
+            if result.is_invalid() {
+                let _ = GlobalFree(Some(mem));
+            }
+        }
+        let _ = ClosePrinter(printer);
+        result
+    }
 }
 
 /// GDI wants 24-bit BGR rows padded to 4 bytes.
