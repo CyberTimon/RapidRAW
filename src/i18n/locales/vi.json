@@ -1974,6 +1974,8 @@
       "shortcuts": "Điều khiển"
     },
     "controls": {
+      "cropGestures": "Điều khiển cắt bằng Ctrl",
+      "cropGesturesInfo": "Ctrl + cuộn để đổi kích thước vùng cắt, Ctrl + kéo để di chuyển vùng cắt trong khung và Ctrl + nhấp đúp để đặt lại. Khi tắt, các thao tác này chỉ hoạt động trong công cụ cắt.",
       "keyboardTitle": "Điều khiển bằng bàn phím",
       "modes": {
         "mouse": "Chuột",

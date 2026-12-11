@@ -96,6 +96,8 @@ export interface DevelopDefaultsSettings {
   cameras?: CameraDefaults[];
 }
 
+export const DEFAULT_CROP_CONTROLS_OUTSIDE_CROP_TOOL = true;
+
 export interface AppSettings {
   aiCacheLimitGb?: number;
   aiMapsCacheLimitGb?: number;
@@ -153,6 +155,7 @@ export interface AppSettings {
   editorNeutralGreyBg?: boolean;
   canvasInputMode?: 'mouse' | 'trackpad';
   compareMode?: CompareMode;
+  cropControlsOutsideCropTool?: boolean;
   whiteBalanceMode?: WhiteBalanceMode;
   zoomSpeedMultiplier?: number;
   zoomPhotoToPixelClick?: boolean;

@@ -1974,6 +1974,8 @@
       "shortcuts": "Kontroller"
     },
     "controls": {
+      "cropGestures": "Beskärningskontroller med Ctrl",
+      "cropGesturesInfo": "Ctrl + rullning ändrar storleken på beskärningen, Ctrl + dra flyttar den inom bilden och Ctrl + dubbelklick återställer den. När detta är av fungerar gesterna bara i beskärningsverktyget.",
       "keyboardTitle": "Tangentbordskontroller",
       "modes": {
         "mouse": "Mus",
