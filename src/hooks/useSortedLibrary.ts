@@ -347,18 +347,16 @@ export function useSortedLibrary() {
   const needsExif = useLibraryStore((state) => usesExif(state.sortCriteria, state.searchCriteria));
   const exifByPath = useLibraryStore((state) => (needsExif ? state.exifByPath : NO_EXIF));
 
-  const appSettings = useSettingsStore((state) => state.appSettings);
-
-  const groupingMode: GroupingMode = appSettings?.grouping ?? 'off';
-  const groupEditedFiles = appSettings?.groupEditedFiles ?? true;
+  const groupingMode = useSettingsStore((state) => state.appSettings?.grouping ?? 'off');
+  const groupEditedFiles = useSettingsStore((state) => state.appSettings?.groupEditedFiles ?? true);
 
   const displayList = useMemo(() => {
     return computeGroupedLibrary(
       { imageList, imageRatings, filterCriteria, searchCriteria, sortCriteria, exifByPath },
-      { appSettings },
+      { appSettings: { grouping: groupingMode, groupEditedFiles } },
       { includeBadges: false },
     ).displayList;
-  }, [imageList, sortCriteria, imageRatings, filterCriteria, searchCriteria, appSettings, exifByPath]);
+  }, [imageList, sortCriteria, imageRatings, filterCriteria, searchCriteria, groupingMode, groupEditedFiles, exifByPath]);
 
   const badges = useMemo(
     () => (groupingMode !== 'off' ? buildImageGroups(imageList, groupingMode, groupEditedFiles).badges : null),
