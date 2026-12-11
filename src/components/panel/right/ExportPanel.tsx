@@ -8,6 +8,7 @@ import { useShallow } from 'zustand/react/shallow';
 import debounce from 'lodash.debounce';
 import Switch from '../../ui/Switch';
 import ExportButton from '../../ui/ExportButton';
+import PrintButton from '../../ui/PrintButton';
 import Dropdown from '../../ui/Dropdown';
 import Slider from '../../ui/Slider';
 import PanelSection from '../../ui/PanelSection';
@@ -47,6 +48,7 @@ import Text from '../../ui/Text';
 import PanelHeader from '../../ui/PanelHeader';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useEditorStore } from '../../../store/useEditorStore';
+import { useProcessStore } from '../../../store/useProcessStore';
 import { useUIStore } from '../../../store/useUIStore';
 import { isVideoPath, photoEditorImage, useVideoKind } from '../../../store/videoIntegration';
 import {
@@ -109,6 +111,19 @@ const wholeNumberParser =
 
 const parseDpi = wholeNumberParser(MAX_EXPORT_DPI);
 const parseResizeValue = wholeNumberParser(MAX_RESIZE_VALUE);
+
+const MAX_PRINT_MARGIN_MM = 100;
+const parsePrintMargin = (value: string): number | null => {
+  const parsed = Number(value.trim());
+  return value.trim() !== '' && Number.isFinite(parsed) && parsed >= 0 && parsed <= MAX_PRINT_MARGIN_MM ? parsed : null;
+};
+
+type PrintFit = 'fit' | 'fill' | 'actualSize';
+
+// Platforms with a native print implementation in src-tauri/src/export/print.
+const PRINT_PLATFORMS = ['linux', 'macos', 'windows', 'android'];
+// Android's PrintHelper only fits or fills the page; it has no actual size or custom margin.
+const PRINT_LAYOUT_LIMITED_PLATFORMS = ['android'];
 
 export default function ExportPanel({
   exportState,
@@ -295,6 +310,26 @@ export default function ExportPanel({
 
   const { status, progress, errorMessage, exportedCount, skippedCount } = exportState;
   const isExporting = [Status.Exporting, Status.Cancelling].includes(status);
+
+  const [printFit, setPrintFit] = useState<PrintFit>('fit');
+  const [printMarginMm, setPrintMarginMm] = useState<number>(0);
+  const printMarginField = useParsedTextField(printMarginMm, setPrintMarginMm, parsePrintMargin);
+  const [printStatus, setPrintStatus] = useState<Status>(Status.Idle);
+  const [printError, setPrintError] = useState('');
+  const printCancelRequested = useRef(false);
+  const printResetTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const isPrinting = [Status.Exporting, Status.Cancelling].includes(printStatus);
+  const canPrintOnPlatform = PRINT_PLATFORMS.includes(osPlatform);
+  const hasFullPrintLayout = !PRINT_LAYOUT_LIMITED_PLATFORMS.includes(osPlatform);
+  const printFitOptions = useMemo(
+    () => [
+      { label: t('export.print.fit.fit'), value: 'fit' as PrintFit },
+      { label: t('export.print.fit.fill'), value: 'fill' as PrintFit },
+      ...(hasFullPrintLayout ? [{ label: t('export.print.fit.actualSize'), value: 'actualSize' as PrintFit }] : []),
+    ],
+    [t, hasFullPrintLayout],
+  );
+  useEffect(() => () => clearTimeout(printResetTimeout.current), []);
   const isLibraryContext = !!onClose;
 
   const selectionPaths = useMemo(() => {
@@ -526,31 +561,33 @@ export default function ExportPanel({
     </>
   );
 
-  const handleExport = async () => {
-    if (numImages === 0 || isExporting) return;
+  const buildExportSettings = (): ExportSettings => ({
+    filenameTemplate,
+    jpegQuality,
+    tiffBitDepth,
+    colorSpace,
+    hdr,
+    hdrHeadroom,
+    keepMetadata,
+    preserveTimestamps,
+    preserveFolders,
+    destinationType: destination,
+    subfolder,
+    onConflict: isAndroid ? ConflictAction.CreateUnique : onConflict,
+    resize: enableResize ? { mode: resizeMode, value: resizeValue, dontEnlarge } : null,
+    border: borderSettings,
+    pad: padSettings,
+    stripGps,
+    exportMasks: exportMasks,
+    exportOriginal: exportOriginal ? { crop: originalCrop, keepExposure: originalKeepExposure } : null,
+    watermark: watermarkExportSettings(watermark),
+    dpi,
+  });
 
-    const exportSettings: ExportSettings = {
-      filenameTemplate,
-      jpegQuality,
-      tiffBitDepth,
-      colorSpace,
-      hdr,
-      hdrHeadroom,
-      keepMetadata,
-      preserveTimestamps,
-      preserveFolders,
-      destinationType: destination,
-      subfolder,
-      onConflict: isAndroid ? ConflictAction.CreateUnique : onConflict,
-      resize: enableResize ? { mode: resizeMode, value: resizeValue, dontEnlarge } : null,
-      border: borderSettings,
-      pad: padSettings,
-      stripGps,
-      exportMasks: exportMasks,
-      exportOriginal: exportOriginal ? { crop: originalCrop, keepExposure: originalKeepExposure } : null,
-      watermark: watermarkExportSettings(watermark),
-      dpi,
-    };
+  const handleExport = async () => {
+    if (numImages === 0 || isExporting || isPrinting) return;
+
+    const exportSettings = buildExportSettings();
 
     try {
       const selectedFormat: any = FILE_FORMATS.find((f) => f.id === fileFormat);
@@ -642,6 +679,51 @@ export default function ExportPanel({
     }
   };
 
+  const finishPrint = (nextStatus: Status, message = '') => {
+    setPrintStatus(nextStatus);
+    setPrintError(message);
+    clearTimeout(printResetTimeout.current);
+    if (nextStatus !== Status.Idle) {
+      printResetTimeout.current = setTimeout(() => setPrintStatus(Status.Idle), 4000);
+    }
+  };
+
+  const handlePrint = async () => {
+    if (numImages !== 1 || isExporting || isPrinting) return;
+    printCancelRequested.current = false;
+    clearTimeout(printResetTimeout.current);
+    setPrintStatus(Status.Exporting);
+    useProcessStore.getState().setIsPrinting(true);
+    try {
+      const outcome = await invoke<'printed' | 'cancelled'>(Invokes.PrintImage, {
+        path: pathsToExport[0],
+        exportSettings: buildExportSettings(),
+        layout: { fit: printFit, marginMm: printMarginMm },
+        currentEditPath: photoEditorImage()?.path || null,
+        currentEditAdjustments: adjustmentsRef.current || null,
+      });
+      finishPrint(outcome === 'printed' ? Status.Success : Status.Idle);
+    } catch (error) {
+      if (printCancelRequested.current) {
+        finishPrint(Status.Cancelled);
+      } else {
+        finishPrint(Status.Error, typeof error === 'string' ? error : t('export.print.failed'));
+      }
+    } finally {
+      useProcessStore.getState().setIsPrinting(false);
+    }
+  };
+
+  const handleCancelPrint = async () => {
+    printCancelRequested.current = true;
+    setPrintStatus(Status.Cancelling);
+    try {
+      await invoke(Invokes.CancelExport);
+    } catch (error) {
+      console.error('Failed to cancel print:', error);
+    }
+  };
+
   const handleCancel = async () => {
     setExportState((current: ExportState) =>
       current.status === Status.Exporting ? { status: Status.Cancelling } : {},
@@ -656,7 +738,7 @@ export default function ExportPanel({
     }
   };
 
-  const canExport = numImages > 0 && isPadValid && isBorderValid && isResizeValid;
+  const canExport = numImages > 0 && isPadValid && isBorderValid && isResizeValid && !isPrinting;
   const isLut = fileFormat === FileFormats.Cube;
   const itemLabel = isLut ? t('export.labels.lut') : t('export.labels.image');
   const itemLabelPlural = isLut ? t('export.labels.lut_plural') : t('export.labels.image_plural');
@@ -969,6 +1051,40 @@ export default function ExportPanel({
                   layout={{ border: borderSettings, pad: padSettings }}
                   previewPaths={isEditorView ? null : pathsToExport}
                 />
+
+                {canPrintOnPlatform && (
+                  <PanelSection title={t('export.sections.print')}>
+                    <div>
+                      <Text variant={TextVariants.label} className="mb-2 block">
+                        {t('export.print.placement')}
+                      </Text>
+                      <Dropdown
+                        options={printFitOptions}
+                        value={printFit}
+                        onChange={setPrintFit}
+                        disabled={isPrinting}
+                        className="w-full"
+                      />
+                    </div>
+                    {hasFullPrintLayout && (
+                      <div className="flex items-center gap-2">
+                        <Text variant={TextVariants.label} className="flex-1">
+                          {t('export.print.margin')}
+                        </Text>
+                        <ValidatedNumberInput
+                          ariaLabel={t('export.print.margin')}
+                          disabled={isPrinting}
+                          field={printMarginField}
+                          max={MAX_PRINT_MARGIN_MM}
+                        />
+                        <Text variant={TextVariants.label}>{t('export.print.mm')}</Text>
+                      </div>
+                    )}
+                    <Text variant={TextVariants.small} color={TextColors.secondary}>
+                      {t('export.print.hint')}
+                    </Text>
+                  </PanelSection>
+                )}
               </>
             )}
 
@@ -1167,33 +1283,47 @@ export default function ExportPanel({
             </span>
           ) : null}
         </Text>
-        <ExportButton
-          status={status}
-          progress={isExporting && progress.total > 1 ? (progress.current ?? 0) / progress.total : null}
-          canExport={canExport}
-          icon={FileInput}
-          label={
-            numImages > 1
-              ? t('export.status.exportMultiple', { count: numImages, label: itemLabelPlural })
-              : t('export.status.exportSingle', { label: itemLabel })
-          }
-          progressLabel={
-            progress.total > 1
-              ? t('export.status.exportingProgress', { current: progress.current, total: progress.total })
-              : t('export.status.exporting')
-          }
-          successLabel={
-            !skippedCount
-              ? undefined
-              : exportedCount
-                ? t('export.status.successWithSkipped', { exported: exportedCount, skipped: skippedCount })
-                : t('export.status.allSkipped')
-          }
-          errorLabel={errorMessage || undefined}
-          warning={!!skippedCount && !exportedCount}
-          onExport={handleExport}
-          onCancel={handleCancel}
-        />
+        <div className="flex gap-2">
+          <div className="flex-1 min-w-0">
+            <ExportButton
+              status={status}
+              progress={isExporting && progress.total > 1 ? (progress.current ?? 0) / progress.total : null}
+              canExport={canExport}
+              icon={FileInput}
+              label={
+                numImages > 1
+                  ? t('export.status.exportMultiple', { count: numImages, label: itemLabelPlural })
+                  : t('export.status.exportSingle', { label: itemLabel })
+              }
+              progressLabel={
+                progress.total > 1
+                  ? t('export.status.exportingProgress', { current: progress.current, total: progress.total })
+                  : t('export.status.exporting')
+              }
+              successLabel={
+                !skippedCount
+                  ? undefined
+                  : exportedCount
+                    ? t('export.status.successWithSkipped', { exported: exportedCount, skipped: skippedCount })
+                    : t('export.status.allSkipped')
+              }
+              errorLabel={errorMessage || undefined}
+              warning={!!skippedCount && !exportedCount}
+              onExport={handleExport}
+              onCancel={handleCancel}
+            />
+          </div>
+          {canPrintOnPlatform && !isLut && (
+            <PrintButton
+              status={printStatus}
+              canPrint={numImages === 1 && !isExporting && isBorderValid && printMarginField.parsed !== null}
+              disabledReason={numImages > 1 ? t('export.print.oneImageOnly') : undefined}
+              errorMessage={printError || undefined}
+              onPrint={handlePrint}
+              onCancel={handleCancelPrint}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
