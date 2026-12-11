@@ -716,7 +716,7 @@ RapidRAW supports automatic lens profile detection, distortion, transverse chrom
 <details>
 <summary><strong>Supported Languages</strong></summary>
 
-RapidRAW is fully translated into the following 18 languages:
+RapidRAW is fully translated into the following 19 languages:
 
 - 🇬🇧 **English**
 - 🇪🇸 **Català**
@@ -732,6 +732,7 @@ RapidRAW is fully translated into the following 18 languages:
 - 🇸🇪 **Svenska**
 - 🇷🇺 **Русский**
 - 🇺🇦 **Українська**
+- 🌐 **العربية**
 - 🇯🇵 **日本語**
 - 🇰🇷 **한국어**
 - 🇨🇳 **简体中文**
