@@ -40,7 +40,8 @@
         "global": "Toàn ảnh",
         "highlights": "Vùng sáng",
         "midtones": "Vùng giữa",
-        "shadows": "Vùng tối"
+        "shadows": "Vùng tối",
+        "blackHold": "Black Hold"
       },
       "hue": "Sắc màu",
       "kelvinModeTooltip": "Hiện nhiệt độ màu theo độ Kelvin",
@@ -976,7 +977,8 @@
         "importPresetsTitle": "Nhập preset",
         "legacyPreset": "Preset kiểu cũ",
         "presetFile": "Tệp preset",
-        "rapidRawPreset": "Preset RapidRAW"
+        "rapidRawPreset": "Preset RapidRAW",
+        "lightroomFolderTitle": "Select Lightroom Presets Folder"
       },
       "menu": {
         "configurePreset": "Thiết lập preset",
@@ -1007,13 +1009,20 @@
       },
       "title": "Preset",
       "toasts": {
-        "importFailed": "Không nhập được {{fileName}}: {{error}}"
+        "importFailed": "Không nhập được {{fileName}}: {{error}}",
+        "lightroomFailed": "Failed to import Lightroom presets: {{error}}",
+        "lightroomImported_one": "Imported {{count}} Lightroom preset",
+        "lightroomImported_other": "Imported {{count}} Lightroom presets",
+        "lightroomMissingProfiles": "Some Lightroom profiles were not found: {{profiles}}",
+        "lightroomNoPresetsInFolder": "No Lightroom presets were found in that folder.",
+        "lightroomNotFound": "Lightroom presets were not found automatically. Select the Camera Raw Settings folder."
       },
       "tooltips": {
         "explore": "Xem preset cộng đồng",
         "export": "Xuất mọi preset ra tệp .rrpreset",
         "import": "Nhập preset từ tệp .rrpreset",
-        "saveNew": "Lưu thành preset mới"
+        "saveNew": "Lưu thành preset mới",
+        "importLightroom": "Import presets from Lightroom"
       },
       "types": {
         "folder": "Thư mục",
