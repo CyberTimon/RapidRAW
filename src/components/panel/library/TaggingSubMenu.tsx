@@ -8,11 +8,14 @@ import Text from '../../ui/Text';
 import { TextVariants } from '../../../types/typography';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { expandGroupedPaths } from '../../../utils/imageGrouping';
+import { keywordAddNeeded, reportFailedTagWrites, type TagChange } from '../../../utils/tagChange';
+import i18n from 'i18next';
+import { toast } from 'react-toastify';
 
 interface TaggingSubMenuProps {
   paths: string[];
   initialTags: { tag: string; isUser: boolean }[];
-  onTagsChanged: (paths: string[], newTags: { tag: string; isUser: boolean }[]) => void;
+  onTagsChanged: (paths: string[], change: TagChange, failedPaths?: string[]) => void;
   appSettings: any;
   hideContextMenu: () => void;
 }
@@ -49,17 +52,23 @@ export default function TaggingSubMenu({
 
   const handleAddTag = async (tagToAdd: string) => {
     const newTagValue = tagToAdd.trim().toLowerCase();
-    if (newTagValue && !tags.some((t) => t.tag === newTagValue)) {
+    const pathsToUpdate = getPathsToUpdate();
+    if (newTagValue && keywordAddNeeded(pathsToUpdate, tags, newTagValue)) {
       try {
         const prefixedTag = `${USER_TAG_PREFIX}${newTagValue}`;
-        const pathsToUpdate = getPathsToUpdate();
-        await invoke(Invokes.AddTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
-        const newTags = [...tags, { tag: newTagValue, isUser: true }].sort((a, b) => a.tag.localeCompare(b.tag));
-        setTags(newTags);
-        onTagsChanged(paths, newTags);
+        const result = await invoke(Invokes.AddTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
+        const failed = reportFailedTagWrites(result, pathsToUpdate.length);
+        if (failed.length < pathsToUpdate.length) {
+          const newTags = tags.some((t) => t.tag === newTagValue)
+            ? tags
+            : [...tags, { tag: newTagValue, isUser: true }].sort((a, b) => a.tag.localeCompare(b.tag));
+          setTags(newTags);
+        }
+        onTagsChanged(paths, { add: prefixedTag }, failed);
         setInputValue('');
       } catch (err) {
         console.error(`Failed to add tag: ${err}`);
+        toast.error(i18n.t('menus.tagging.addFailed', { error: String(err) }));
       }
     }
   };
@@ -68,12 +77,13 @@ export default function TaggingSubMenu({
     try {
       const prefixedTag = tagToRemove.isUser ? `${USER_TAG_PREFIX}${tagToRemove.tag}` : tagToRemove.tag;
       const pathsToUpdate = getPathsToUpdate();
-      await invoke(Invokes.RemoveTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
-      const newTags = tags.filter((t) => t.tag !== tagToRemove.tag);
-      setTags(newTags);
-      onTagsChanged(paths, newTags);
+      const result = await invoke(Invokes.RemoveTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
+      const failed = reportFailedTagWrites(result, pathsToUpdate.length);
+      if (failed.length < pathsToUpdate.length) setTags(tags.filter((t) => t.tag !== tagToRemove.tag));
+      onTagsChanged(paths, { remove: prefixedTag }, failed);
     } catch (err) {
       console.error(`Failed to remove tag: ${err}`);
+      toast.error(i18n.t('menus.tagging.removeFailed', { error: String(err) }));
     }
   };
 

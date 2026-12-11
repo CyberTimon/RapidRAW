@@ -381,10 +381,14 @@
       "longExposure": "Long Exposure"
     },
     "tagging": {
+      "addFailed": "Failed to add tag: {{error}}",
       "addTagTooltip": "Add tag",
       "noTags": "No tags added",
       "placeholder": "Add a tag...",
+      "removeFailed": "Failed to remove tag: {{error}}",
       "removeTooltip": "Remove tag \"{{tag}}\"",
+      "saveFailed": "Failed to save the tag",
+      "savePartlyFailed": "Failed to save the tag on {{failed}} of {{total}} photos",
       "shortcutsHeading": "SHORTCUTS"
     },
     "thumbnail": {
@@ -1622,10 +1626,14 @@
   },
   "menus": {
     "tagging": {
+      "addFailed": "Failed to add tag: {{error}}",
       "addTagTooltip": "Add tag",
       "noTags": "No tags added",
       "placeholder": "Add a tag...",
+      "removeFailed": "Failed to remove tag: {{error}}",
       "removeTooltip": "Remove tag \"{{tag}}\"",
+      "saveFailed": "Failed to save the tag",
+      "savePartlyFailed": "Failed to save the tag on {{failed}} of {{total}} photos",
       "shortcutsHeading": "SHORTCUTS"
     }
   },

@@ -13,6 +13,7 @@ import { globalImageCache } from '../utils/ImageLRUCache';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { computeSortedLibrary } from './useSortedLibrary';
 import { expandGroupedPaths } from '../utils/imageGrouping';
+import { applyTagChange, type TagChange } from '../utils/tagChange';
 import { getImageFlag } from '../utils/imageFlags';
 import ActionToast from '../components/ui/ActionToast';
 
@@ -310,23 +311,19 @@ export function useLibraryActions(handleImageSelect?: (path: string, openInEdito
     }
   }, []);
 
-  const handleTagsChanged = useCallback((changedPaths: string[], newTags: { tag: string; isUser: boolean }[]) => {
+  const handleTagsChanged = useCallback((changedPaths: string[], change: TagChange, failedPaths: string[] = []) => {
     const { imageList } = useLibraryStore.getState();
     const groupingMode = useSettingsStore.getState().appSettings?.grouping ?? 'off';
-    const pathsToUpdate = expandGroupedPaths(imageList, changedPaths, groupingMode);
+    const failed = new Set(failedPaths);
+    const pathsToUpdate = expandGroupedPaths(imageList, changedPaths, groupingMode).filter((path) => !failed.has(path));
+    if (pathsToUpdate.length === 0) return;
     const pathSet = new Set(pathsToUpdate);
 
     applyWithAutoAdvance(pathsToUpdate, false, () =>
       useLibraryStore.getState().setLibrary((state) => ({
-        imageList: state.imageList.map((image) => {
-          if (pathSet.has(image.path)) {
-            const colorTags = (image.tags || []).filter((t) => t.startsWith('color:'));
-            const prefixedNewTags = newTags.map((t) => (t.isUser ? `user:${t.tag}` : t.tag));
-            const finalTags = [...colorTags, ...prefixedNewTags].sort();
-            return { ...image, tags: finalTags.length > 0 ? finalTags : null };
-          }
-          return image;
-        }),
+        imageList: state.imageList.map((image) =>
+          pathSet.has(image.path) ? { ...image, tags: applyTagChange(image.tags, change) } : image,
+        ),
       })),
     );
   }, []);
