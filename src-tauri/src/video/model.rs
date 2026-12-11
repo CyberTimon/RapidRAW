@@ -118,6 +118,21 @@ pub struct Sound {
     pub compress: Animated,
     #[serde(default)]
     pub channel: Option<usize>,
+    #[serde(default)]
+    pub separation: Option<Separation>,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[serde(rename_all = "camelCase")]
+pub enum SeparationModel {
+    Voice,
+    Instruments,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct Separation {
+    pub model: SeparationModel,
+    pub levels: Vec<Animated>,
 }
 
 impl Sound {
@@ -133,6 +148,10 @@ impl Sound {
             high_cut: map(&self.high_cut),
             compress: map(&self.compress),
             channel: self.channel,
+            separation: self.separation.as_ref().map(|separation| Separation {
+                model: separation.model,
+                levels: separation.levels.iter().map(&map).collect(),
+            }),
         }
     }
 }
@@ -252,6 +271,20 @@ impl Animated {
 
     pub fn is_animated(&self) -> bool {
         !self.keys.is_empty()
+    }
+
+    pub fn scaled(&self, factor: f64) -> Self {
+        Self {
+            value: self.value * factor,
+            keys: self
+                .keys
+                .iter()
+                .map(|key| Keyframe {
+                    value: key.value * factor,
+                    ..*key
+                })
+                .collect(),
+        }
     }
 
     pub fn reaches(&self, predicate: impl Fn(f64) -> bool) -> bool {

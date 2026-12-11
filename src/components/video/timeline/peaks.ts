@@ -28,7 +28,7 @@ export const paintPeaks = (
   width: number,
   height: number,
   secondsAt: (column: number) => number,
-  levelAt: (column: number) => number = () => 1,
+  levelAt: (column: number, start: number, end: number) => number = () => 1,
 ) => {
   const context = canvas.getContext('2d');
   if (!context) return;
@@ -41,10 +41,21 @@ export const paintPeaks = (
   let start = secondsAt(0);
   for (let column = 0; column < width; column++) {
     const end = secondsAt(column + 1);
-    const extent =
-      Math.min(1, peakBetween(peaks, Math.min(start, end), Math.max(start, end)) * levelAt(column)) * middle;
+    const [low, high] = [Math.min(start, end), Math.max(start, end)];
+    const extent = Math.min(1, peakBetween(peaks, low, high) * levelAt(column, low, high)) * middle;
     if (extent > 0) context.rect(column, middle - extent, 1, extent * 2);
     start = end;
   }
   context.fill();
+};
+
+export const stemsLevel = (stems: Array<WavePeaks>, gains: Array<number>, start: number, end: number) => {
+  let mixed = 0;
+  let full = 0;
+  stems.forEach((peaks, index) => {
+    const peak = peakBetween(peaks, start, end) ** 2;
+    mixed += (gains[index] * peak) ** 2;
+    full += peak ** 2;
+  });
+  return full > 0 ? (mixed / full) ** 0.25 : 1;
 };

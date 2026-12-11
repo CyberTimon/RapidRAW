@@ -2583,7 +2583,9 @@
         "span": "För AI-grundmodellen bakom RapidRes, RapidRAW:s AI-uppskalning med 2×, som RapidRAW har finjusterat för sin egen RAW-bearbetning (av Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "För Andrea Volpatos spektralt baserade LUT:ar för filmsimulering, som används i RapidRAW:s inbyggda filmsimuleringar. Licensierade under CC BY-SA 4.0.",
         "you": "För att du använder och stöder RapidRAW. Ditt intresse håller projektet vid liv och driver det framåt.",
-        "youLabel": "Du"
+        "youLabel": "Du",
+        "deepfilternet": "För talförbättringsmodellen som skiljer röster från bakgrundsljud i videoljud (MIT/Apache-2.0).",
+        "demucs": "För Hybrid Transformer Demucs-modellen som delar upp musik i trummor, bas, sång och andra instrument (MIT)."
       },
       "title": "Särskilt tack"
     },
@@ -3170,7 +3172,9 @@
         "loudness": "Ljudstyrka",
         "captions": "Transkribering",
         "beats": "Taktslagsavkänning",
-        "upload": "Uppladdning till Immich"
+        "upload": "Uppladdning till Immich",
+        "voice": "Röstseparering",
+        "instruments": "Instrumentseparering"
       }
     },
     "keyframes": {
@@ -3615,7 +3619,26 @@
       "compressorInfo": "Tröskel {{threshold}} · Förhållande {{ratio}}:1",
       "loudnessFailed": "Kunde inte mäta ljudstyrkan.",
       "loudnessUnmeasured": "Vissa klipp är för korta eller för tysta för att mätas.",
-      "loudnessLimited": "Vissa klipp hamnar under målet eftersom volymen redan är på max."
+      "loudnessLimited": "Vissa klipp hamnar under målet eftersom volymen redan är på max.",
+      "separation": "Separering",
+      "separationModes": {
+        "voice": "Röst",
+        "instruments": "Instrument"
+      },
+      "separationTips": {
+        "voice": "Skiljer tal från bakgrundsljud",
+        "instruments": "Delar upp musik i trummor, bas, sång och andra instrument"
+      },
+      "separating": "Separerar… {{percent}} %",
+      "separationFailed": "Det gick inte att separera ljudet.",
+      "stems": {
+        "voice": "Röst",
+        "background": "Bakgrund",
+        "drums": "Trummor",
+        "bass": "Bas",
+        "other": "Övrigt",
+        "vocals": "Sång"
+      }
     },
     "timelapse": {
       "create": "Skapa timelapse",

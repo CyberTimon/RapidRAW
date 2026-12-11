@@ -320,6 +320,8 @@ impl CachePart {
                 crate::video::ai_maps::KINDS[0],
                 crate::video::ai_maps::KINDS[1],
                 crate::video::reframe::KIND,
+                crate::video::separation::KINDS[0],
+                crate::video::separation::KINDS[1],
             ],
             Self::Timelapses => &[crate::video::timelapse::KIND],
         }

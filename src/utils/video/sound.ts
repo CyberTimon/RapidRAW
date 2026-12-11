@@ -1,4 +1,4 @@
-import { Animated, ClipItem, Equalizer, MediaInfo, Ticks, TimelineItem } from '../../types/video';
+import { Animated, ClipItem, Equalizer, MediaInfo, SeparationModel, Ticks, TimelineItem } from '../../types/video';
 import { animated, valueAt } from './animation';
 
 export const SAMPLE_RATE = 48000;
@@ -8,7 +8,7 @@ export const MAX_EQ_DB = 12;
 export const MAX_LOW_CUT_HZ = 300;
 export const MIN_HIGH_CUT_HZ = 2000;
 
-export type Sound = Pick<ClipItem, 'eq' | 'lowCut' | 'highCut' | 'compress' | 'denoise'>;
+export type Sound = Pick<ClipItem, 'eq' | 'lowCut' | 'highCut' | 'compress' | 'denoise' | 'separation'>;
 export type EqBand = keyof Equalizer;
 export type EqKey = EqBand | 'lowCut' | 'highCut';
 export type SoundKey = EqKey | 'compress' | 'denoise';
@@ -21,6 +21,7 @@ export const BAND_HZ: Record<EqBand, number> = { low: 110, mid: 1000, high: 7000
 
 const SILENT = animated(0);
 const EQ_CHANNEL = 'eq.';
+const STEM_CHANNEL = 'separation.';
 
 const isBand = (key: SoundKey): key is EqBand => (EQ_BANDS as Array<SoundKey>).includes(key);
 
@@ -41,20 +42,68 @@ export const withSoundValue = <T extends Sound>(sound: T, key: SoundKey, value: 
       }
     : { ...sound, [key]: value };
 
+export const stemChannel = (index: number) => `${STEM_CHANNEL}${index}`;
+
+export const stemOf = (channel: string) => {
+  const index = channel.startsWith(STEM_CHANNEL) ? Number(channel.slice(STEM_CHANNEL.length)) : NaN;
+  return Number.isInteger(index) ? index : null;
+};
+
+export const stemChannels = (sound: Sound) =>
+  (sound.separation?.levels ?? []).map((level, index): [string, Animated] => [stemChannel(index), level]);
+
+export const mapStem = <T extends Sound>(sound: T, index: number, map: (level: Animated) => Animated): T =>
+  sound.separation
+    ? {
+        ...sound,
+        separation: {
+          ...sound.separation,
+          levels: sound.separation.levels.map((level, stem) => (stem === index ? map(level) : level)),
+        },
+      }
+    : sound;
+
 export const zipSound = <T extends Sound>(
   sound: T,
   other: Sound,
   merge: (value: Animated, partner: Animated) => Animated,
-): T =>
-  SOUND_KEYS.reduce(
+): T => {
+  const zipped = SOUND_KEYS.reduce(
     (current, key) =>
       storedValue(sound, key) || storedValue(other, key)
         ? withSoundValue(current, key, merge(soundValue(sound, key), soundValue(other, key)))
         : current,
     sound,
   );
+  const { separation } = zipped;
+  const partner = other.separation;
+  return separation && partner?.model === separation.model
+    ? {
+        ...zipped,
+        separation: {
+          ...separation,
+          levels: separation.levels.map((level, index) => merge(level, partner.levels[index])),
+        },
+      }
+    : zipped;
+};
 
 export const STEREO_CHANNELS = 2;
+
+type Stem = 'voice' | 'background' | 'drums' | 'bass' | 'other' | 'vocals';
+
+export const STEMS: Record<SeparationModel, Array<{ id: Stem; level: number }>> = {
+  voice: [
+    { id: 'voice', level: 1 },
+    { id: 'background', level: 0 },
+  ],
+  instruments: [
+    { id: 'drums', level: 1 },
+    { id: 'bass', level: 1 },
+    { id: 'other', level: 1 },
+    { id: 'vocals', level: 1 },
+  ],
+};
 
 export const canSplitChannels = (item: TimelineItem, info: MediaInfo | undefined) =>
   (item.type === 'audio' || (item.type === 'clip' && !item.freeze)) &&

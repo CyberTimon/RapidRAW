@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Invokes } from '../../../types/invokes';
+import type { SeparationModel } from '../../../types/video';
 import { getVideo, useVideoStore } from '../../../store/useVideoStore';
 import { ensureTitleRasters } from '../../../store/videoView';
 import { isSequencePath, sequenceIdOf } from '../../../utils/video/nesting';
+import { STEMS } from '../../../utils/video/sound';
 import { sequenceProject, withRevision } from '../../../utils/video/revisions';
 
 const MEDIA_TILES = 64;
@@ -28,6 +30,7 @@ export interface WavePeaks {
 interface MediaImages {
   sprite: Filmstrip;
   waveform: WavePeaks;
+  stems: Array<WavePeaks>;
 }
 
 type MediaImageKind = keyof MediaImages;
@@ -40,18 +43,18 @@ interface CachedImage<K extends MediaImageKind> {
   deflicker: boolean;
   graded: boolean;
   channel?: number;
+  separation?: SeparationModel;
 }
 
 type Caches = { [K in MediaImageKind]: Map<string, CachedImage<K>> };
 
-const caches: Caches = { sprite: new Map(), waveform: new Map() };
+const caches: Caches = { sprite: new Map(), waveform: new Map(), stems: new Map() };
 
 let tickets = 0;
 
-const wavePeaks = (buffer: ArrayBuffer): WavePeaks => {
-  const rate = new DataView(buffer).getUint32(0, true);
-  const levels = [new Uint8Array(buffer, 4)];
-  for (let level = levels[0]; level.length > 1; level = levels[levels.length - 1]) {
+const pooledPeaks = (rate: number, peaks: Uint8Array): WavePeaks => {
+  const levels = [peaks];
+  for (let level = peaks; level.length > 1; level = levels[levels.length - 1]) {
     const pooled = new Uint8Array(Math.ceil(level.length / PEAK_POOL));
     for (let index = 0; index < level.length; index++) {
       const target = Math.floor(index / PEAK_POOL);
@@ -60,6 +63,14 @@ const wavePeaks = (buffer: ArrayBuffer): WavePeaks => {
     levels.push(pooled);
   }
   return { rate, pool: PEAK_POOL, levels };
+};
+
+const wavePeaks = (buffer: ArrayBuffer, tracks = 1) => {
+  const rate = new DataView(buffer).getUint32(0, true);
+  const length = (buffer.byteLength - 4) / tracks;
+  return Array.from({ length: tracks }, (_, track) =>
+    pooledPeaks(rate, new Uint8Array(buffer, 4 + track * length, length)),
+  );
 };
 
 const sequenceStrip = async (path: string): Promise<ArrayBuffer> => {
@@ -108,6 +119,7 @@ const loaders: {
     deflicker: boolean,
     graded: boolean,
     channel?: number,
+    separation?: SeparationModel,
   ) => Promise<MediaImages[K]>;
 } = {
   sprite: async (path, ticket, deflicker, graded) =>
@@ -125,18 +137,26 @@ const loaders: {
           MEDIA_TILES,
         ),
   waveform: async (path, ticket, _deflicker, _graded, channel) =>
-    wavePeaks(await invoke<ArrayBuffer>(Invokes.VideoWaveform, { path, channel, ticket })),
+    wavePeaks(await invoke<ArrayBuffer>(Invokes.VideoWaveform, { path, channel, ticket }))[0],
+  stems: async (path, ticket, _deflicker, _graded, channel, separation) =>
+    separation
+      ? wavePeaks(
+          await invoke<ArrayBuffer>(Invokes.VideoWaveform, { path, channel, separation, ticket }),
+          STEMS[separation].length,
+        )
+      : [],
 };
 
 const disposers: { [K in MediaImageKind]: (value: MediaImages[K]) => void } = {
   sprite: (strip) => strip.tiles.forEach((tile) => tile.close()),
   waveform: () => undefined,
+  stems: () => undefined,
 };
 
 const fill = <K extends MediaImageKind>(entry: CachedImage<K>, kind: K, path: string) => {
   entry.ready = undefined;
   entry.ticket = isSequencePath(path) ? 0 : (tickets += 1);
-  entry.value = loaders[kind](path, entry.ticket, entry.deflicker, entry.graded, entry.channel)
+  entry.value = loaders[kind](path, entry.ticket, entry.deflicker, entry.graded, entry.channel, entry.separation)
     .catch(() => null)
     .then((value) => (entry.ready = value));
 };
@@ -155,11 +175,12 @@ const acquire = <K extends MediaImageKind>(
   deflicker: boolean,
   graded: boolean,
   channel?: number,
+  separation?: SeparationModel,
 ) => {
   const cache = caches[kind] as Map<string, CachedImage<K>>;
   let entry = cache.get(key);
   if (!entry) {
-    entry = { value: Promise.resolve(null), users: 0, ticket: 0, deflicker, graded, channel };
+    entry = { value: Promise.resolve(null), users: 0, ticket: 0, deflicker, graded, channel, separation };
     fill(entry, kind, path);
   }
   entry.users += 1;
@@ -213,20 +234,21 @@ interface MediaImageOptions {
   linger?: boolean;
   graded?: boolean;
   channel?: number;
+  separation?: SeparationModel;
 }
 
 export function useMediaImage<K extends MediaImageKind>(
   kind: K,
   path: string,
   enabled: boolean,
-  { revision = '', linger = false, graded = false, channel }: MediaImageOptions = {},
+  { revision = '', linger = false, graded = false, channel, separation }: MediaImageOptions = {},
 ): MediaImages[K] | null {
   const active = enabled && !(kind === 'waveform' && isSequencePath(path));
   const deflicker = useVideoStore(
     (state) =>
       kind === 'sprite' && !!state.project?.media.some((media) => media.path === path && media.timelapse?.deflicker),
   );
-  const key = `${path}|${revision}${deflicker ? '|deflicker' : ''}${graded ? '|graded' : ''}${channel === undefined ? '' : `|${channel}`}`;
+  const key = `${path}|${revision}${deflicker ? '|deflicker' : ''}${graded ? '|graded' : ''}${channel === undefined ? '' : `|${channel}`}${separation ? `|${separation}` : ''}`;
   const [image, setImage] = useState(() => ({
     path,
     value: ((caches[kind] as Map<string, CachedImage<K>>).get(key)?.ready ?? null) as MediaImages[K] | null,
@@ -245,7 +267,7 @@ export function useMediaImage<K extends MediaImageKind>(
     if (!active) return;
     let alive = true;
     let pending = true;
-    const loading = acquire(kind, path, key, deflicker, graded, channel);
+    const loading = acquire(kind, path, key, deflicker, graded, channel, separation);
     void loading.then((value) => {
       if (!alive) return;
       pending = false;
@@ -261,7 +283,7 @@ export function useMediaImage<K extends MediaImageKind>(
         else release(kind, key);
       }
     };
-  }, [kind, path, key, active, deflicker, graded, channel, linger]);
+  }, [kind, path, key, active, deflicker, graded, channel, separation, linger]);
 
   return active && image.path === path ? image.value : null;
 }

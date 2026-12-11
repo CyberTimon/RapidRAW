@@ -85,7 +85,17 @@ import {
 import { frameTicks, fromFrame, secondsToTicks, snapTicks, ticksToSeconds, toFrame } from './time';
 import { placementAt, shownQuad } from './tracking';
 import { scaleQuad } from './planar';
-import { SOUND_KEYS, soundChannel, soundKeyOf, soundValue, withSoundValue, zipSound } from './sound';
+import {
+  SOUND_KEYS,
+  mapStem,
+  soundChannel,
+  soundKeyOf,
+  soundValue,
+  stemChannels,
+  stemOf,
+  withSoundValue,
+  zipSound,
+} from './sound';
 
 const MIN_ITEM_FRAMES = 2;
 export const DEFAULT_TRANSITION_SECONDS = 0.5;
@@ -966,6 +976,7 @@ export const detachAudio = (
         link,
         ...normalizeSound(clip),
         ...(channel === undefined ? {} : { channel }),
+        ...(clip.separation ? { separation: clip.separation } : {}),
         ...(clip.reverse ? { reverse: true } : {}),
       },
       clip,
@@ -1893,6 +1904,7 @@ const valueChannels = (item: TimelineItem): Array<[string, Animated]> => [
     : []),
   ...('volume' in item ? [['volume', item.volume] as [string, Animated]] : []),
   ...('volume' in item ? SOUND_KEYS.map((key): [string, Animated] => [soundChannel(key), soundValue(item, key)]) : []),
+  ...('volume' in item ? stemChannels(item) : []),
   ...('opacity' in item ? [['opacity', item.opacity] as [string, Animated]] : []),
   ...((item.type === 'clip' || item.type === 'audio') && isRamped(item)
     ? [[SPEED_CHANNEL, speedOf(item)] as [string, Animated]]
@@ -1908,6 +1920,8 @@ const withValue = (item: TimelineItem, channel: string, map: (value: Animated) =
   if (head === 'volume' && 'volume' in item) return { ...item, volume: map(item.volume) };
   const sound = soundKeyOf(channel);
   if (sound && 'volume' in item) return withSoundValue(item, sound, map(soundValue(item, sound)));
+  const stem = stemOf(channel);
+  if (stem !== null && 'volume' in item) return mapStem(item, stem, map);
   if (head === 'opacity' && 'opacity' in item) return { ...item, opacity: map(item.opacity) };
   return item;
 };

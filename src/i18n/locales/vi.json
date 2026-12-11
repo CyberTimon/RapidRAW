@@ -2583,7 +2583,9 @@
         "span": "Mô hình AI gốc của RapidRes, tính năng phóng to 2x bằng AI của RapidRAW, được RapidRAW tinh chỉnh trên quy trình RAW riêng (của Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Các LUT giả lập phim dựa trên quang phổ của Andrea Volpato, dùng cho giả lập phim có sẵn trong RapidRAW. Giấy phép CC BY-SA 4.0.",
         "you": "Vì đã dùng và ủng hộ RapidRAW. Sự quan tâm của bạn giúp dự án tiếp tục sống và phát triển.",
-        "youLabel": "Bạn"
+        "youLabel": "Bạn",
+        "deepfilternet": "Mô hình cải thiện giọng nói giúp tách giọng nói khỏi tiếng ồn nền trong âm thanh video (MIT/Apache-2.0).",
+        "demucs": "Mô hình Hybrid Transformer Demucs giúp tách nhạc thành trống, bass, giọng hát và các nhạc cụ khác (MIT)."
       },
       "title": "Lời cảm ơn"
     },
@@ -3170,7 +3172,9 @@
         "loudness": "Độ lớn âm thanh",
         "captions": "Chuyển lời thành chữ",
         "beats": "Dò nhịp",
-        "upload": "Tải lên Immich"
+        "upload": "Tải lên Immich",
+        "voice": "Tách giọng nói",
+        "instruments": "Tách nhạc cụ"
       }
     },
     "keyframes": {
@@ -3615,7 +3619,26 @@
       "compressorInfo": "Ngưỡng {{threshold}} · Tỷ lệ {{ratio}}:1",
       "loudnessFailed": "Không đo được độ lớn âm thanh.",
       "loudnessUnmeasured": "Một số đoạn quá ngắn hoặc quá nhỏ để đo.",
-      "loudnessLimited": "Một số đoạn vẫn thấp hơn mục tiêu vì âm lượng đã ở mức tối đa."
+      "loudnessLimited": "Một số đoạn vẫn thấp hơn mục tiêu vì âm lượng đã ở mức tối đa.",
+      "separation": "Tách âm",
+      "separationModes": {
+        "voice": "Giọng nói",
+        "instruments": "Nhạc cụ"
+      },
+      "separationTips": {
+        "voice": "Tách giọng nói khỏi tiếng ồn nền",
+        "instruments": "Tách nhạc thành trống, bass, giọng hát và các nhạc cụ khác"
+      },
+      "separating": "Đang tách… {{percent}}%",
+      "separationFailed": "Không thể tách âm thanh này.",
+      "stems": {
+        "voice": "Giọng nói",
+        "background": "Nền",
+        "drums": "Trống",
+        "bass": "Bass",
+        "other": "Khác",
+        "vocals": "Giọng hát"
+      }
     },
     "timelapse": {
       "create": "Tạo timelapse",

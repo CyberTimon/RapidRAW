@@ -22,7 +22,7 @@ import { EASE_PRESETS, EaseChoice, EasePreset, easeOfKey, withEase } from '../..
 import { lookTimeOf, timelineTimeOf } from '../../../utils/video/lookAnimation';
 import { hasLook } from '../../../utils/video/model';
 import { frameTicks } from '../../../utils/video/time';
-import { formatGain, formatSoundLevel, soundKeyOf } from '../../../utils/video/sound';
+import { formatGain, formatSoundLevel, soundKeyOf, stemOf } from '../../../utils/video/sound';
 import { channelLabel } from '../timeline/KeyframeMarks';
 import CurveEditor, { easeOptions } from './CurveEditor';
 import { FieldRow, InspectorSection, KeyframeButton } from './InspectorControls';
@@ -39,7 +39,7 @@ const PERCENT_CHANNELS = new Set([
 const formatterOf = (channel: string) => (value: number) => {
   const sound = soundKeyOf(channel);
   if (sound) return formatSoundLevel(sound, value);
-  if (channel === 'volume') return formatGain(value);
+  if (channel === 'volume' || stemOf(channel) !== null) return formatGain(value);
   if (PERCENT_CHANNELS.has(channel)) return `${Number((value * 100).toFixed(1))}%`;
   if (channel === 'transform.rotation') return `${Number(value.toFixed(1))}°`;
   return String(Number(value.toFixed(2)));

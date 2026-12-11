@@ -9,6 +9,7 @@ import {
   MotionTrack,
   PinFit,
   Quad,
+  SeparationModel,
   Ticks,
   TimelineItem,
   TrackAttach,
@@ -133,15 +134,25 @@ export const stabilizeLevelOf = (clip: ClipItem): StabilizeLevel => {
   );
 };
 
-type CachedWork = 'reversed';
+type CachedWork = 'reversed' | SeparationModel;
 
-const WORK_COMMANDS: Record<CachedWork, { start: Invokes; status: Invokes }> = {
+export const SEPARATION_MODELS: Array<SeparationModel> = ['voice', 'instruments'];
+
+const WORK_COMMANDS: Record<CachedWork, { start: Invokes; status: Invokes; args?: { model: SeparationModel } }> = {
   reversed: { start: Invokes.VideoReverse, status: Invokes.VideoReverseStatus },
+  voice: { start: Invokes.VideoSeparate, status: Invokes.VideoSeparationStatus, args: { model: 'voice' } },
+  instruments: {
+    start: Invokes.VideoSeparate,
+    status: Invokes.VideoSeparationStatus,
+    args: { model: 'instruments' },
+  },
 };
 
 interface MotionState {
   analysis: Record<string, AnalysisState>;
   reversed: Record<string, AnalysisState>;
+  voice: Record<string, AnalysisState>;
+  instruments: Record<string, AnalysisState>;
   placing: { itemId: string; region: Region; quad: Quad } | null;
   tracking: { key: string; progress: number } | null;
   trackError: { key: string; message: string } | null;
@@ -157,6 +168,8 @@ interface MotionState {
 export const useVideoMotion = create<MotionState>(() => ({
   analysis: {},
   reversed: {},
+  voice: {},
+  instruments: {},
   placing: null,
   tracking: null,
   trackError: null,
@@ -185,7 +198,8 @@ const pollWork = async (work: CachedWork, path: string) => {
   polling.add(key);
   try {
     for (;;) {
-      const states = await invoke<Record<string, AnalysisState>>(WORK_COMMANDS[work].status, { paths: [path] });
+      const { status, args } = WORK_COMMANDS[work];
+      const states = await invoke<Record<string, AnalysisState>>(status, { paths: [path], ...args });
       const state = states[path] ?? { state: 'none' };
       setWorkState(work, path, state);
       if (state.state !== 'running') {
@@ -202,7 +216,7 @@ const pollWork = async (work: CachedWork, path: string) => {
 };
 
 const startWork = (work: CachedWork, paths: Array<string>) =>
-  invoke(WORK_COMMANDS[work].start, { paths })
+  invoke(WORK_COMMANDS[work].start, { paths, ...WORK_COMMANDS[work].args })
     .catch(console.error)
     .finally(() => paths.forEach((path) => void pollWork(work, path)));
 
@@ -217,6 +231,21 @@ export const reversedPaths = (project: VideoProject) =>
           const reversed = (item.type === 'clip' && !item.freeze) || item.type === 'audio' ? item.reverse : false;
           const media = reversed && 'media' in item ? mediaOf(project, item.media) : null;
           return media?.kind === 'video' ? [media.path] : [];
+        }),
+    ),
+  ].sort();
+
+export const prepareSeparation = (model: SeparationModel, paths: Array<string>) => void startWork(model, paths);
+
+export const separatedPaths = (project: VideoProject, model: SeparationModel) =>
+  [
+    ...new Set(
+      allTimelines(project)
+        .flatMap(allItems)
+        .flatMap((item) => {
+          const audible = ((item.type === 'clip' && !item.freeze) || item.type === 'audio') && !item.muted;
+          const media = audible && item.separation?.model === model ? mediaOf(project, item.media) : null;
+          return media?.kind === 'video' || media?.kind === 'audio' ? [media.path] : [];
         }),
     ),
   ].sort();
@@ -337,7 +366,8 @@ export const restoreAfterCacheClear = (part: VideoCachePart) => {
     if (project) prepareReverse(reversedPaths(project));
   }
   if (part === 'analysis') {
-    useVideoMotion.setState(({ aiEpoch }) => ({ analysis: {}, aiEpoch: aiEpoch + 1 }));
+    useVideoMotion.setState(({ aiEpoch }) => ({ analysis: {}, voice: {}, instruments: {}, aiEpoch: aiEpoch + 1 }));
+    if (project) SEPARATION_MODELS.forEach((model) => prepareSeparation(model, separatedPaths(project, model)));
     void requestProgramFrame();
     void syncAnalysis();
   }

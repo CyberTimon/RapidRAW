@@ -203,6 +203,13 @@ export interface Equalizer {
   high: Animated;
 }
 
+export type SeparationModel = 'voice' | 'instruments';
+
+export interface Separation {
+  model: SeparationModel;
+  levels: Array<Animated>;
+}
+
 interface AudioProcessing {
   eq?: Equalizer | null;
   denoise?: Animated;
@@ -210,6 +217,7 @@ interface AudioProcessing {
   highCut?: Animated;
   compress?: Animated;
   channel?: number;
+  separation?: Separation | null;
 }
 
 export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessing {

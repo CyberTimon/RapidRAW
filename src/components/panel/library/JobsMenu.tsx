@@ -20,10 +20,12 @@ import {
   FolderInput,
   FolderSymlink,
   Gauge,
+  Guitar,
   Inbox,
   ListX,
   Loader2,
   LucideIcon,
+  MicVocal,
   Mountain,
   Music,
   Pause,
@@ -97,6 +99,7 @@ const VIDEO_TASK_ICONS: Record<string, LucideIcon> = {
   captions: Captions,
   depth: Mountain,
   export: FileOutput,
+  instruments: Guitar,
   loudness: AudioLines,
   proxy: Gauge,
   reframe: Focus,
@@ -106,6 +109,7 @@ const VIDEO_TASK_ICONS: Record<string, LucideIcon> = {
   timelapse: Timer,
   tracking: Crosshair,
   upload: CloudUpload,
+  voice: MicVocal,
 };
 
 const progressFraction = ({ current = 0, total }: Progress) => (total > 0 ? Math.min(current / total, 1) : 0);

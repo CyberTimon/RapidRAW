@@ -2583,7 +2583,9 @@
         "span": "Für das KI-Basismodell von RapidRes, der 2x-KI-Hochskalierung in RapidRAW, von RapidRAW auf die eigene RAW-Pipeline feinabgestimmt (von Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Für die spektralbasierten Filmemulations-LUTs von Andrea Volpato, die RapidRAWs integrierte Filmemulationen ermöglichen. Lizenziert unter CC BY-SA 4.0.",
         "you": "Dafür, dass Sie RapidRAW nutzen. Ihr Interesse hält dieses Projekt am Leben.",
-        "youLabel": "Ihnen"
+        "youLabel": "Ihnen",
+        "deepfilternet": "Für das Sprachverbesserungsmodell, das Stimmen in Video-Audio von Hintergrundgeräuschen trennt (MIT/Apache-2.0).",
+        "demucs": "Für das Hybrid-Transformer-Demucs-Modell, das Musik in Schlagzeug, Bass, Gesang und andere Instrumente trennt (MIT)."
       },
       "title": "Besonderer Dank"
     },
@@ -3170,7 +3172,9 @@
         "loudness": "Lautheit",
         "captions": "Transkription",
         "beats": "Beat-Erkennung",
-        "upload": "Immich-Upload"
+        "upload": "Immich-Upload",
+        "voice": "Stimmtrennung",
+        "instruments": "Instrumententrennung"
       }
     },
     "keyframes": {
@@ -3615,7 +3619,26 @@
       "compressorInfo": "Schwelle {{threshold}} · Verhältnis {{ratio}}:1",
       "loudnessFailed": "Lautheit konnte nicht gemessen werden.",
       "loudnessUnmeasured": "Einige Clips sind zu kurz oder zu leise zum Messen.",
-      "loudnessLimited": "Einige Clips bleiben unter dem Ziel, weil ihre Lautstärke schon am Maximum ist."
+      "loudnessLimited": "Einige Clips bleiben unter dem Ziel, weil ihre Lautstärke schon am Maximum ist.",
+      "separation": "Trennung",
+      "separationModes": {
+        "voice": "Stimme",
+        "instruments": "Instrumente"
+      },
+      "separationTips": {
+        "voice": "Trennt Sprache von Hintergrundgeräuschen",
+        "instruments": "Trennt Musik in Schlagzeug, Bass, Gesang und andere Instrumente"
+      },
+      "separating": "Trennen… {{percent}}%",
+      "separationFailed": "Dieses Audio konnte nicht getrennt werden.",
+      "stems": {
+        "voice": "Stimme",
+        "background": "Hintergrund",
+        "drums": "Schlagzeug",
+        "bass": "Bass",
+        "other": "Andere",
+        "vocals": "Gesang"
+      }
     },
     "timelapse": {
       "create": "Zeitraffer erstellen",

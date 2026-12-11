@@ -2583,7 +2583,9 @@
         "span": "RapidRAWのAI 2倍拡大機能RapidResのベースとなるAIモデルです。RapidRAWが独自のRAW処理に合わせてファインチューニングしています（Philip Hofmann作、CC BY 4.0）。",
         "spektrafilm": "RapidRAW の内蔵フィルムエミュレーションを支える、Andrea Volpato 氏によるスペクトルベースのフィルムエミュレーション LUT を提供してくださったことに。ライセンスは CC BY-SA 4.0 です。",
         "you": "RapidRAWをご利用、ご支援いただきありがとうございます。皆様のご関心こそが、プロジェクトの存続と発展の支えです。",
-        "youLabel": "皆様"
+        "youLabel": "皆様",
+        "deepfilternet": "動画の音声で声を背景ノイズから分離する音声強調モデルを提供しています (MIT/Apache-2.0)。",
+        "demucs": "音楽をドラム、ベース、ボーカル、その他の楽器に分離する Hybrid Transformer Demucs モデルを提供しています (MIT)。"
       },
       "title": "特別な謝辞"
     },
@@ -3170,7 +3172,9 @@
         "loudness": "ラウドネス",
         "captions": "文字起こし",
         "beats": "ビート検出",
-        "upload": "Immich へのアップロード"
+        "upload": "Immich へのアップロード",
+        "voice": "ボイス分離",
+        "instruments": "楽器分離"
       }
     },
     "keyframes": {
@@ -3615,7 +3619,26 @@
       "compressorInfo": "しきい値 {{threshold}} · レシオ {{ratio}}:1",
       "loudnessFailed": "ラウドネスを測定できませんでした。",
       "loudnessUnmeasured": "短すぎるか静かすぎて測定できないクリップがあります。",
-      "loudnessLimited": "音量がすでに最大のため、目標に届かないクリップがあります。"
+      "loudnessLimited": "音量がすでに最大のため、目標に届かないクリップがあります。",
+      "separation": "分離",
+      "separationModes": {
+        "voice": "ボイス",
+        "instruments": "楽器"
+      },
+      "separationTips": {
+        "voice": "話し声を背景ノイズから分離します",
+        "instruments": "音楽をドラム、ベース、ボーカル、その他の楽器に分離します"
+      },
+      "separating": "分離中… {{percent}}%",
+      "separationFailed": "このオーディオを分離できませんでした。",
+      "stems": {
+        "voice": "ボイス",
+        "background": "背景音",
+        "drums": "ドラム",
+        "bass": "ベース",
+        "other": "その他",
+        "vocals": "ボーカル"
+      }
     },
     "timelapse": {
       "create": "タイムラプスを作成",

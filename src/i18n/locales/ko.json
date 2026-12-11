@@ -2583,7 +2583,9 @@
         "span": "RapidRAW의 AI 2배 확대 기능인 RapidRes의 기본 AI 모델로, RapidRAW가 자체 RAW 처리에 맞게 미세 조정했습니다 (Philip Hofmann 제작, CC BY 4.0).",
         "spektrafilm": "RapidRAW의 내장 필름 에뮬레이션을 구동하는, Andrea Volpato의 스펙트럼 기반 필름 에뮬레이션 LUT를 제공해 주셔서. CC BY-SA 4.0 라이선스입니다.",
         "you": "RapidRAW를 사용하고 지원해 주셔서 감사합니다. 여러분의 관심이 이 프로젝트를 살아 숨 쉬고 발전하게 합니다.",
-        "youLabel": "여러분"
+        "youLabel": "여러분",
+        "deepfilternet": "동영상 오디오에서 음성을 배경 소음과 분리하는 음성 향상 모델을 제공해 주었습니다 (MIT/Apache-2.0).",
+        "demucs": "음악을 드럼, 베이스, 보컬 및 그 외 악기로 분리하는 Hybrid Transformer Demucs 모델을 제공해 주었습니다 (MIT)."
       },
       "title": "특별한 감사"
     },
@@ -3170,7 +3172,9 @@
         "loudness": "라우드니스",
         "captions": "받아쓰기",
         "beats": "비트 감지",
-        "upload": "Immich 업로드"
+        "upload": "Immich 업로드",
+        "voice": "음성 분리",
+        "instruments": "악기 분리"
       }
     },
     "keyframes": {
@@ -3615,7 +3619,26 @@
       "compressorInfo": "임계값 {{threshold}} · 비율 {{ratio}}:1",
       "loudnessFailed": "라우드니스를 측정하지 못했습니다.",
       "loudnessUnmeasured": "너무 짧거나 조용해서 측정할 수 없는 클립이 있습니다.",
-      "loudnessLimited": "볼륨이 이미 최대라서 목표에 도달하지 못한 클립이 있습니다."
+      "loudnessLimited": "볼륨이 이미 최대라서 목표에 도달하지 못한 클립이 있습니다.",
+      "separation": "분리",
+      "separationModes": {
+        "voice": "음성",
+        "instruments": "악기"
+      },
+      "separationTips": {
+        "voice": "음성을 배경 소음에서 분리합니다",
+        "instruments": "음악을 드럼, 베이스, 보컬 및 그 외 악기로 분리합니다"
+      },
+      "separating": "분리 중… {{percent}}%",
+      "separationFailed": "이 오디오를 분리할 수 없습니다.",
+      "stems": {
+        "voice": "음성",
+        "background": "배경",
+        "drums": "드럼",
+        "bass": "베이스",
+        "other": "그 외",
+        "vocals": "보컬"
+      }
     },
     "timelapse": {
       "create": "타임랩스 만들기",

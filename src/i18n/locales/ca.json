@@ -2657,7 +2657,9 @@
         "span": "Pel model d'IA base de RapidRes, l'ampliació 2x amb IA de RapidRAW, ajustat per RapidRAW al seu propi processament RAW (de Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Per les LUTs d'emulació de pel·lícula basades en espectres, d'Andrea Volpato, que impulsen les emulacions integrades de RapidRAW. Amb llicència CC BY-SA 4.0.",
         "you": "A vosaltres, per utilitzar i donar suport a RapidRAW. El vostre interès manté aquest projecte viu i en evolució.",
-        "youLabel": "Vosaltres"
+        "youLabel": "Vosaltres",
+        "deepfilternet": "Pel model de millora de la veu que separa les veus del soroll de fons a l'àudio dels vídeos (MIT/Apache-2.0).",
+        "demucs": "Pel model Hybrid Transformer Demucs que separa la música en bateria, baix, veus i altres instruments (MIT)."
       },
       "title": "Agraïments especials"
     },
@@ -3254,7 +3256,9 @@
         "loudness": "Sonoritat",
         "captions": "Transcripció",
         "beats": "Detecció de beats",
-        "upload": "Pujada a Immich"
+        "upload": "Pujada a Immich",
+        "voice": "Separació de veu",
+        "instruments": "Separació d'instruments"
       }
     },
     "keyframes": {
@@ -3705,7 +3709,26 @@
       "compressorInfo": "Llindar {{threshold}} · Relació {{ratio}}:1",
       "loudnessFailed": "No s'ha pogut mesurar la sonoritat.",
       "loudnessUnmeasured": "Alguns clips són massa curts o massa fluixos per mesurar-los.",
-      "loudnessLimited": "Alguns clips queden per sota de l'objectiu perquè el seu volum ja és al màxim."
+      "loudnessLimited": "Alguns clips queden per sota de l'objectiu perquè el seu volum ja és al màxim.",
+      "separation": "Separació",
+      "separationModes": {
+        "voice": "Veu",
+        "instruments": "Instruments"
+      },
+      "separationTips": {
+        "voice": "Separa la veu del soroll de fons",
+        "instruments": "Separa la música en bateria, baix, veus i altres instruments"
+      },
+      "separating": "Separant… {{percent}}%",
+      "separationFailed": "No s'ha pogut separar aquest àudio.",
+      "stems": {
+        "voice": "Veu",
+        "background": "Fons",
+        "drums": "Bateria",
+        "bass": "Baix",
+        "other": "Altres",
+        "vocals": "Veus"
+      }
     },
     "timelapse": {
       "create": "Crear timelapse",

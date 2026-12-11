@@ -166,6 +166,8 @@ export enum Invokes {
   VideoReframeStatus = 'video_reframe_status',
   VideoReverse = 'video_reverse',
   VideoReverseStatus = 'video_reverse_status',
+  VideoSeparate = 'video_separate',
+  VideoSeparationStatus = 'video_separation_status',
   VideoStop = 'video_stop',
   VideoTimelapsePrepare = 'video_timelapse_prepare',
   VideoTimelapseStatus = 'video_timelapse_status',

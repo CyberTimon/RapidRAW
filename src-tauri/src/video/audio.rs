@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 use std::f64::consts::{FRAC_PI_4, SQRT_2};
+use std::fs::File;
+use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 
@@ -12,35 +14,125 @@ use crate::library::sidecars::parse_virtual_path;
 use crate::video::ffmpeg;
 use crate::video::libav::Command;
 use crate::video::model::{
-    Animated, AudioItem, Ease, Equalizer, Item, Keyframe, MediaKind, Motion, MotionKind, Sound,
-    TICKS_PER_SECOND, Track, VideoProject, seconds, ticks,
+    Animated, AudioItem, Ease, Equalizer, Item, Keyframe, MediaKind, Motion, MotionKind,
+    SeparationModel, Sound, TICKS_PER_SECOND, Track, VideoProject, seconds, ticks,
 };
 use crate::video::proxy::{cache_file, fingerprint, write_cache_file};
 use crate::video::retime::{self, Schedule};
-use crate::video::{VideoState, blocking, hash_of, reverse, speech};
+use crate::video::{VideoState, blocking, hash_of, reverse, separation, speech};
 
 pub const SAMPLE_RATE: u32 = 48000;
 pub const CHANNELS: usize = 2;
 const BYTES_PER_SAMPLE: usize = 4;
 const NESTED_AUDIO_DIR: &str = "nested-audio";
 const RETIMED_AUDIO_DIR: &str = "retimed-audio";
-const RETIMED_AUDIO_VERSION: u32 = 2;
+const RETIMED_AUDIO_VERSION: u32 = 3;
 const EASED_VOLUME_STEPS: i64 = 16;
+const WAVE_FORMAT_PCM: u16 = 1;
 const WAVE_FORMAT_FLOAT: u16 = 3;
 const DECLICK_SECONDS: f64 = 0.005;
 const RAMP_LEAD_SECONDS: f64 = 0.5;
 const TEMPO_MARGIN_SECONDS: f64 = 0.1;
 const JOIN_SECONDS: f64 = 0.001;
+const JOIN_GAIN: f64 = 1e-4;
 
-static RETIMING: LazyLock<Mutex<HashMap<u64, Arc<OnceLock<bool>>>>> =
+static CREATING: LazyLock<Mutex<HashMap<PathBuf, Arc<OnceLock<bool>>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
+
+struct Mix {
+    outputs: Vec<usize>,
+    width: usize,
+    levels: Vec<Animated>,
+}
+
+impl Mix {
+    fn filter(&self, local: &str) -> String {
+        let layout = if self.outputs.len() == 1 {
+            "mono"
+        } else {
+            "stereo"
+        };
+        let animated = self.levels.iter().any(Animated::is_animated);
+        let gains: Vec<String> = self
+            .levels
+            .iter()
+            .map(|level| {
+                if animated {
+                    format!("({})", volume_expression(&volume_pieces(level), local))
+                } else {
+                    format!("{:.5}", level.value)
+                }
+            })
+            .collect();
+        let channel = |index: usize| {
+            if animated {
+                format!("val({})", index)
+            } else {
+                format!("c{}", index)
+            }
+        };
+        let terms = self.outputs.iter().map(|output| {
+            if gains.is_empty() {
+                return channel(*output);
+            }
+            gains
+                .iter()
+                .enumerate()
+                .map(|(stem, gain)| format!("{}*{}", gain, channel(stem * self.width + output)))
+                .collect::<Vec<_>>()
+                .join("+")
+        });
+        if animated {
+            format!(
+                "aeval=exprs='{}':c={}",
+                terms.collect::<Vec<_>>().join("|"),
+                layout
+            )
+        } else {
+            let pan = format!(
+                "pan={}|{}",
+                layout,
+                terms
+                    .enumerate()
+                    .map(|(index, terms)| format!("c{}={}", index, terms))
+                    .collect::<Vec<_>>()
+                    .join("|")
+            );
+            if gains.is_empty() {
+                pan
+            } else {
+                format!("aformat=sample_fmts=flt,{}", pan)
+            }
+        }
+    }
+
+    fn joins(&self, next: &Self, end: f64) -> bool {
+        self.outputs == next.outputs
+            && self.width == next.width
+            && self.levels.len() == next.levels.len()
+            && self
+                .levels
+                .iter()
+                .zip(&next.levels)
+                .all(|(from, to)| (from.at(ticks(end)) - to.at(0)).abs() < JOIN_GAIN)
+    }
+}
 
 struct Timing {
     path: PathBuf,
+    speech: PathBuf,
+    mix: Option<Mix>,
     source_in: f64,
     schedule: Schedule,
     origin: f64,
     range: (f64, f64),
+}
+
+struct Decoded {
+    path: PathBuf,
+    speech: PathBuf,
+    source_in: f64,
+    separated: bool,
 }
 
 impl Timing {
@@ -48,16 +140,23 @@ impl Timing {
         self.source_in + self.schedule.source_at(time - self.origin)
     }
 
-    fn playable(&self) -> Option<(PathBuf, f64, f64)> {
+    fn playable(&self) -> Option<(PathBuf, f64, f64, Option<&Mix>)> {
         let schedule = &self.schedule;
         if schedule.varies() {
-            let path = retimed_audio(&self.path, self.source_in, schedule, self.range)?;
-            return Some((path, 0.0, 1.0));
+            let path = retimed_audio(
+                &self.path,
+                self.mix.is_some(),
+                self.source_in,
+                schedule,
+                self.range,
+            )?;
+            return Some((path, 0.0, 1.0, self.mix.as_ref()));
         }
         Some((
             self.path.clone(),
             self.source_in + schedule.source_at(self.range.0),
             schedule.speed_at(0.0),
+            self.mix.as_ref(),
         ))
     }
 }
@@ -73,7 +172,6 @@ pub struct AudioSource {
     crossfade_out: f64,
     gain: f64,
     pan: f64,
-    channel: Option<usize>,
     mono: bool,
     sound: Sound,
     duck: Option<Duck>,
@@ -279,11 +377,12 @@ fn has_audio(path: &std::path::Path) -> bool {
     ffmpeg::probe(path).is_ok_and(|info| info.has_audio)
 }
 
-fn pick_channel(
+fn source_mix(
     project: &VideoProject,
     media: &str,
-    channel: Option<usize>,
-) -> (Option<usize>, bool) {
+    sound: &Sound,
+    separated: bool,
+) -> (Option<Mix>, bool) {
     let channels = match project.media_path(media) {
         Some((_, MediaKind::Sequence)) => CHANNELS,
         Some((path, _)) => {
@@ -291,8 +390,26 @@ fn pick_channel(
         }
         None => 0,
     };
-    let channel = channel.filter(|channel| *channel < channels);
-    (channel, channel.is_some() || channels == 1)
+    let stems = sound.separation.as_ref().filter(|_| separated);
+    let width = stems.map_or(channels, |separation| separation.model.channels(channels));
+    let channel = sound.channel.filter(|channel| *channel < width);
+    let outputs = match (channel, stems) {
+        (Some(channel), _) => vec![channel],
+        (None, None) => return (None, channels == 1),
+        (None, Some(_)) => (0..width).collect(),
+    };
+    let mix = Mix {
+        outputs,
+        width,
+        levels: stems.map_or_else(Vec::new, |separation| {
+            separation
+                .levels
+                .iter()
+                .map(|level| level.scaled(separation::STEM_GAIN))
+                .collect()
+        }),
+    };
+    (Some(mix), channel.is_some() || channels == 1)
 }
 
 fn continues(from: &AudioSource, to: &AudioSource) -> bool {
@@ -300,7 +417,10 @@ fn continues(from: &AudioSource, to: &AudioSource) -> bool {
     (end - to.start).abs() < JOIN_SECONDS
         && from.fade_out == 0.0
         && to.fade_in == 0.0
-        && from.channel == to.channel
+        && match (&from.timing.mix, &to.timing.mix) {
+            (Some(mix), Some(next)) => mix.joins(next, from.duration),
+            (mix, next) => mix.is_none() && next.is_none(),
+        }
         && from.timing.path == to.timing.path
         && (from.timing.source_at(end) - to.timing.source_at(to.start)).abs() < JOIN_SECONDS
 }
@@ -334,18 +454,39 @@ fn audible(track: &Track, soloing: bool) -> bool {
     !track.muted && track.volume > 0.0 && (!soloing || track.solo)
 }
 
+fn separation_of(sound: &Sound) -> Option<SeparationModel> {
+    sound.separation.as_ref().map(|separation| separation.model)
+}
+
 fn source_of(
     path: &str,
     kind: MediaKind,
     reversed: bool,
     source_in: i64,
-) -> Option<(PathBuf, f64)> {
-    if !(reversed && kind == MediaKind::Video) {
-        return Some((parse_virtual_path(path).0, seconds(source_in)));
-    }
-    let app = crate::render::gpu::context::app_handle()?;
-    let (path, duration) = reverse::audio_for(app, &parse_virtual_path(path).0)?;
-    Some((path, duration - seconds(source_in)))
+    separation: Option<SeparationModel>,
+) -> Option<Decoded> {
+    let media = parse_virtual_path(path).0;
+    let reversed = reversed && kind == MediaKind::Video;
+    let app = crate::render::gpu::context::app_handle();
+    let (speech, source_in) = if reversed {
+        let (path, duration) = reverse::audio_for(app?, &media)?;
+        (path, duration - seconds(source_in))
+    } else {
+        (media.clone(), seconds(source_in))
+    };
+    let stems = separation
+        .zip(app)
+        .and_then(|(model, app)| separation::separated(app, &media, model));
+    let stems = match (stems, separation) {
+        (Some(stems), Some(model)) if reversed => Some(separation::reversed(app?, model, &stems)?),
+        (stems, _) => stems,
+    };
+    Some(Decoded {
+        separated: stems.is_some(),
+        path: stems.unwrap_or_else(|| speech.clone()),
+        speech,
+        source_in,
+    })
 }
 
 pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
@@ -373,22 +514,27 @@ pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
             {
                 continue;
             }
-            let (source, source_in) = match project.media_path(&clip.media) {
-                Some((path, MediaKind::Video)) => {
-                    match source_of(path, MediaKind::Video, clip.reverse, clip.source_in) {
-                        Some(source) => source,
-                        None => continue,
-                    }
+            let decoded = match project.media_path(&clip.media) {
+                Some((path, MediaKind::Video)) => source_of(
+                    path,
+                    MediaKind::Video,
+                    clip.reverse,
+                    clip.source_in,
+                    separation_of(&clip.sound),
+                ),
+                Some((_, MediaKind::Sequence)) => {
+                    nested_audio(project, &clip.media).map(|path| Decoded {
+                        speech: path.clone(),
+                        path,
+                        source_in: seconds(clip.source_in),
+                        separated: false,
+                    })
                 }
-                Some((_, MediaKind::Sequence)) => match nested_audio(project, &clip.media) {
-                    Some(path) => (path, seconds(clip.source_in)),
-                    None => continue,
-                },
-                _ => continue,
+                _ => None,
             };
-            if !has_audio(&source) {
+            let Some(decoded) = decoded.filter(|decoded| has_audio(&decoded.path)) else {
                 continue;
-            }
+            };
             let overlap = |a: i64, b: i64| seconds((a - b).max(0));
             let (overlap_in, overlap_out) = if track_index == 0 {
                 (
@@ -402,7 +548,7 @@ pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
             } else {
                 (0.0, 0.0)
             };
-            let (channel, mono) = pick_channel(project, &clip.media, clip.sound.channel);
+            let (mix, mono) = source_mix(project, &clip.media, &clip.sound, decoded.separated);
             lane.push(AudioSource {
                 id: clip.id.clone(),
                 start: seconds(clip.start),
@@ -414,13 +560,14 @@ pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
                 crossfade_out: overlap_out,
                 gain: track.volume,
                 pan: track.pan,
-                channel,
                 mono,
                 sound: clip.sound.clone(),
                 duck: None,
                 timing: Timing {
-                    path: source,
-                    source_in,
+                    path: decoded.path,
+                    speech: decoded.speech,
+                    mix,
+                    source_in: decoded.source_in,
                     schedule: Schedule::new(clip.pace(), clip.duration, project.settings.fps),
                     origin: seconds(clip.start),
                     range: (0.0, seconds(clip.duration)),
@@ -450,12 +597,12 @@ pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
             .collect();
         let mut lane = Vec::new();
         for (index, audio) in items.iter().enumerate() {
-            let Some((source, source_in)) = played(project, audio) else {
+            let Some(decoded) = played(project, audio) else {
                 continue;
             };
             if audio.muted
                 || (audio.volume.value <= 0.0 && !audio.volume.is_animated())
-                || !has_audio(&source)
+                || !has_audio(&decoded.path)
             {
                 continue;
             }
@@ -463,7 +610,7 @@ pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
                 .checked_sub(1)
                 .map_or(0.0, |previous| overlaps[previous]);
             let after = overlaps.get(index).copied().unwrap_or(0.0);
-            let (channel, mono) = pick_channel(project, &audio.media, audio.sound.channel);
+            let (mix, mono) = source_mix(project, &audio.media, &audio.sound, decoded.separated);
             lane.push(AudioSource {
                 id: audio.id.clone(),
                 start: seconds(audio.start) - before,
@@ -483,7 +630,6 @@ pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
                 crossfade_out: after * 2.0,
                 gain: track.volume,
                 pan: track.pan,
-                channel,
                 mono,
                 sound: audio.sound.map(|value| shift_keys(value, before)),
                 duck: audio
@@ -494,8 +640,10 @@ pub fn sources(project: &VideoProject) -> Vec<AudioSource> {
                         fade: audio.duck_fade.unwrap_or(DEFAULT_DUCK_FADE_SECONDS),
                     }),
                 timing: Timing {
-                    path: source,
-                    source_in,
+                    path: decoded.path,
+                    speech: decoded.speech,
+                    mix,
+                    source_in: decoded.source_in,
                     schedule: schedule_of(project, audio),
                     origin: seconds(audio.start),
                     range: (-before, seconds(audio.duration) + after),
@@ -549,7 +697,7 @@ fn dialogue(sources: &[AudioSource], (start, end): (f64, f64)) -> Vec<(f64, f64)
             .partition(|source| overlaps(source, (earliest as f64 * DUCK_GRID_SECONDS, until)));
         waiting = far;
         for source in near {
-            let Some(segments) = speech::segments(&source.timing.path).filter(|s| !s.is_empty())
+            let Some(segments) = speech::segments(&source.timing.speech).filter(|s| !s.is_empty())
             else {
                 continue;
             };
@@ -677,9 +825,15 @@ fn duck_filter(curve: &[(f64, f64)], amount: f64, from: f64, to: f64) -> Option<
     Some(format!("aeval=exprs='val(ch)*({})':c=same", gain))
 }
 
-fn played(project: &VideoProject, audio: &AudioItem) -> Option<(PathBuf, f64)> {
+fn played(project: &VideoProject, audio: &AudioItem) -> Option<Decoded> {
     let (path, kind) = project.media_path(&audio.media)?;
-    source_of(path, kind, audio.reverse, audio.source_in)
+    source_of(
+        path,
+        kind,
+        audio.reverse,
+        audio.source_in,
+        separation_of(&audio.sound),
+    )
 }
 
 fn schedule_of(project: &VideoProject, audio: &AudioItem) -> Schedule {
@@ -692,21 +846,45 @@ fn crossfade_overlap(project: &VideoProject, from: &AudioItem, to: &AudioItem) -
         return 0.0;
     }
     let tail = played(project, from)
-        .and_then(|(path, start)| {
+        .and_then(|decoded| {
+            let (path, start) = (decoded.path, decoded.source_in);
             let info = ffmpeg::probe(&path).ok()?;
             let schedule = schedule_of(project, from);
             let end = seconds(from.duration);
             Some((info.duration - start - schedule.source_at(end)) / schedule.speed_at(end))
         })
         .unwrap_or(0.0);
-    let head = played(project, to).map_or(0.0, |(_, start)| {
-        start / schedule_of(project, to).speed_at(0.0)
+    let head = played(project, to).map_or(0.0, |decoded| {
+        decoded.source_in / schedule_of(project, to).speed_at(0.0)
     });
     (seconds(to.crossfade) / 2.0).min(tail).min(head).max(0.0)
 }
 
+pub fn cached_once(path: PathBuf, create: impl FnOnce(&Path) -> bool) -> Option<PathBuf> {
+    let slot = Arc::clone(
+        CREATING
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .entry(path.clone())
+            .or_default(),
+    );
+    let ready = *slot.get_or_init(|| path.is_file() || create(&path));
+    let mut creating = CREATING.lock().unwrap_or_else(PoisonError::into_inner);
+    if creating
+        .get(&path)
+        .is_some_and(|current| Arc::ptr_eq(current, &slot))
+    {
+        creating.remove(&path);
+    }
+    ready.then(|| {
+        mark_used(&path);
+        path
+    })
+}
+
 fn retimed_audio(
     source: &Path,
+    mixed: bool,
     source_in: f64,
     schedule: &Schedule,
     (from, to): (f64, f64),
@@ -716,38 +894,22 @@ fn retimed_audio(
     let key = hash_of((
         RETIMED_AUDIO_VERSION,
         fingerprint(source).ok()?,
+        mixed,
         sample(source_in),
         sample(from),
         sample(to),
         schedule,
     ));
     let path = cache_file(app, RETIMED_AUDIO_DIR, &format!("{:016x}", key), "wav").ok()?;
-    let slot = Arc::clone(
-        RETIMING
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .entry(key)
-            .or_default(),
-    );
-    let ready = *slot.get_or_init(|| {
-        path.is_file() || write_retimed(&path, source, source_in, schedule, (from, to)).is_some()
-    });
-    let mut retiming = RETIMING.lock().unwrap_or_else(PoisonError::into_inner);
-    if retiming
-        .get(&key)
-        .is_some_and(|current| Arc::ptr_eq(current, &slot))
-    {
-        retiming.remove(&key);
-    }
-    ready.then(|| {
-        mark_used(&path);
-        path
+    cached_once(path, |path| {
+        write_retimed(path, source, mixed, source_in, schedule, (from, to)).is_some()
     })
 }
 
 fn write_retimed(
     path: &Path,
     source: &Path,
+    mixed: bool,
     source_in: f64,
     schedule: &Schedule,
     (from, to): (f64, f64),
@@ -755,21 +917,34 @@ fn write_retimed(
     let start = (source_in + schedule.source_at(from) - retime::MARGIN_SECONDS).max(0.0);
     let end = source_in + schedule.source_at(to) + retime::MARGIN_SECONDS;
     let length = ((to - from) * SAMPLE_RATE as f64).round() as usize;
+    let channels = if mixed {
+        ffmpeg::probe(source).ok()?.audio_channels
+    } else {
+        CHANNELS
+    };
+    let layout = if mixed {
+        format!("{}c", channels)
+    } else {
+        "stereo".to_string()
+    };
     let samples = decode(
         source,
         SAMPLE_RATE,
-        "stereo",
+        &layout,
         None,
         Some((start, end - start)),
     )
     .inspect_err(|e| log::warn!("Could not decode the audio of a speed ramp: {}", e))
     .ok()?;
-    let stretched = retime::stretch(&samples, length, |local| {
+    let stretched = retime::stretch(&samples, channels, length, |local| {
         source_in + schedule.source_at(from + local) - start
     });
-    write_cache_file(path, &wav(bytemuck::cast_slice(&stretched).to_vec()))
-        .inspect_err(|e| log::warn!("Could not save the audio of a speed ramp: {}", e))
-        .ok()
+    write_cache_file(
+        path,
+        &wav(channels, bytemuck::cast_slice(&stretched).to_vec()),
+    )
+    .inspect_err(|e| log::warn!("Could not save the audio of a speed ramp: {}", e))
+    .ok()
 }
 
 fn shift_keys(value: &Animated, by: f64) -> Animated {
@@ -922,7 +1097,7 @@ fn input_for(
     if !overlaps(source, (window_start, window_end)) {
         return None;
     }
-    let (path, source_in, speed) = source.timing.playable()?;
+    let (path, source_in, speed, mix) = source.timing.playable()?;
     let end = source.start + source.duration;
     let local_start = (window_start - source.start).max(0.0);
     let take = end.min(window_end) - source.start.max(window_start);
@@ -981,11 +1156,7 @@ fn input_for(
         format!("atrim=duration={:.6}", (take + latency) * speed + margin),
         "asetpts=PTS-STARTPTS".to_string(),
     ];
-    filters.extend(
-        source
-            .channel
-            .map(|channel| format!("pan=mono|c0=c{}", channel)),
-    );
+    filters.extend(mix.map(|mix| mix.filter(&format!("(t/{:.6}+{:.6})", speed, local_start))));
     if !tempo.is_empty() {
         filters.extend(tempo);
         filters.push(format!("atrim=duration={:.6}", take + latency));
@@ -1163,7 +1334,7 @@ fn decode_bytes(
     path: &Path,
     sample_rate: u32,
     layout: &str,
-    channel: Option<usize>,
+    mix: Option<&str>,
     span: Option<(f64, f64)>,
 ) -> Result<Vec<u8>, String> {
     let (seek, trim) = span.map_or((0.0, String::new()), |(start, duration)| {
@@ -1175,9 +1346,7 @@ fn decode_bytes(
             ),
         )
     });
-    let pick = channel.map_or(String::new(), |channel| {
-        format!("pan=mono|c0=c{},", channel)
-    });
+    let pick = mix.map_or(String::new(), |mix| format!("{},", mix));
     crate::video::libav::audio::AudioMix::open(
         &[crate::video::libav::audio::AudioInput { path, seek }],
         &format!(
@@ -1194,10 +1363,10 @@ fn decode(
     path: &Path,
     sample_rate: u32,
     layout: &str,
-    channel: Option<usize>,
+    mix: Option<&str>,
     span: Option<(f64, f64)>,
 ) -> Result<Vec<f32>, String> {
-    Ok(samples(&decode_bytes(path, sample_rate, layout, channel, span)?).collect())
+    Ok(samples(&decode_bytes(path, sample_rate, layout, mix, span)?).collect())
 }
 
 pub fn decode_mono(
@@ -1205,7 +1374,32 @@ pub fn decode_mono(
     sample_rate: u32,
     channel: Option<usize>,
 ) -> Result<Vec<f32>, String> {
-    decode(path, sample_rate, "mono", channel, None)
+    let pick = channel.map(|channel| format!("pan=mono|c0=c{}", channel));
+    decode(path, sample_rate, "mono", pick.as_deref(), None)
+}
+
+pub fn decode_tracks(
+    path: &Path,
+    sample_rate: u32,
+    tracks: &[String],
+) -> Result<Vec<Vec<f32>>, String> {
+    let count = tracks.len();
+    let mix = tracks
+        .iter()
+        .enumerate()
+        .map(|(index, track)| format!("c{}={}", index, track))
+        .collect::<Vec<_>>()
+        .join("|");
+    let samples = decode(
+        path,
+        sample_rate,
+        &format!("{}c", count),
+        Some(&format!("pan={}c|{}", count, mix)),
+        None,
+    )?;
+    Ok((0..count)
+        .map(|track| samples.iter().skip(track).step_by(count).copied().collect())
+        .collect())
 }
 
 pub fn reversed_wav(path: &Path) -> Result<Vec<u8>, String> {
@@ -1214,7 +1408,7 @@ pub fn reversed_wav(path: &Path) -> Result<Vec<u8>, String> {
         .as_chunks_mut::<{ CHANNELS * BYTES_PER_SAMPLE }>()
         .0
         .reverse();
-    Ok(wav(bytes))
+    Ok(wav(CHANNELS, bytes))
 }
 
 pub fn samples(bytes: &[u8]) -> impl Iterator<Item = f32> + '_ {
@@ -1229,26 +1423,82 @@ fn silence(duration: f64) -> Vec<u8> {
     vec![0; (duration * SAMPLE_RATE as f64).round() as usize * CHANNELS * BYTES_PER_SAMPLE]
 }
 
-fn wav(mut samples: Vec<u8>) -> Vec<u8> {
-    let size = samples.len() as u32;
-    let block = (CHANNELS * BYTES_PER_SAMPLE) as u16;
-    let header = [
+fn wav_header(channels: usize, rate: u32, sample_bytes: usize, size: u64) -> Vec<u8> {
+    let size = u32::try_from(size + 36).map_or(u32::MAX, |_| size as u32);
+    let block = (channels * sample_bytes) as u16;
+    let format = if sample_bytes == size_of::<i16>() {
+        WAVE_FORMAT_PCM
+    } else {
+        WAVE_FORMAT_FLOAT
+    };
+    [
         b"RIFF".as_slice(),
-        &(36 + size).to_le_bytes(),
+        &size.saturating_add(36).to_le_bytes(),
         b"WAVEfmt ",
         &16u32.to_le_bytes(),
-        &WAVE_FORMAT_FLOAT.to_le_bytes(),
-        &(CHANNELS as u16).to_le_bytes(),
-        &SAMPLE_RATE.to_le_bytes(),
-        &(SAMPLE_RATE * block as u32).to_le_bytes(),
+        &format.to_le_bytes(),
+        &(channels as u16).to_le_bytes(),
+        &rate.to_le_bytes(),
+        &(rate * block as u32).to_le_bytes(),
         &block.to_le_bytes(),
-        &((BYTES_PER_SAMPLE * 8) as u16).to_le_bytes(),
+        &((sample_bytes * 8) as u16).to_le_bytes(),
         b"data",
         &size.to_le_bytes(),
     ]
-    .concat();
+    .concat()
+}
+
+fn wav(channels: usize, mut samples: Vec<u8>) -> Vec<u8> {
+    let header = wav_header(
+        channels,
+        SAMPLE_RATE,
+        BYTES_PER_SAMPLE,
+        samples.len() as u64,
+    );
     samples.splice(0..0, header);
     samples
+}
+
+pub struct WavWriter {
+    file: BufWriter<File>,
+    channels: usize,
+    rate: u32,
+    size: u64,
+}
+
+impl WavWriter {
+    pub fn create(path: &Path, channels: usize, rate: u32) -> Result<Self, String> {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let mut file = BufWriter::new(File::create(path).map_err(|e| e.to_string())?);
+        file.write_all(&wav_header(channels, rate, size_of::<i16>(), 0))
+            .map_err(|e| e.to_string())?;
+        Ok(Self {
+            file,
+            channels,
+            rate,
+            size: 0,
+        })
+    }
+
+    pub fn write(&mut self, samples: &[i16]) -> Result<(), String> {
+        let bytes: &[u8] = bytemuck::cast_slice(samples);
+        self.size += bytes.len() as u64;
+        self.file.write_all(bytes).map_err(|e| e.to_string())
+    }
+
+    pub fn finish(self) -> Result<(), String> {
+        let mut file = self.file.into_inner().map_err(|e| e.to_string())?;
+        file.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
+        file.write_all(&wav_header(
+            self.channels,
+            self.rate,
+            size_of::<i16>(),
+            self.size,
+        ))
+        .map_err(|e| e.to_string())
+    }
 }
 
 fn nested_audio(project: &VideoProject, id: &str) -> Option<PathBuf> {
@@ -1257,12 +1507,13 @@ fn nested_audio(project: &VideoProject, id: &str) -> Option<PathBuf> {
     sequences.sort_by_key(|(key, _)| key.as_str());
     let app = crate::render::gpu::context::app_handle()?;
     let key = hash_of(format!(
-        "{:?}{:?}{:?}{:?}{}",
+        "{:?}{:?}{:?}{:?}{}:{}",
         nested.media,
         nested.video_tracks,
         nested.audio_tracks,
         sequences,
-        reverse::pending_audio(app, &nested)
+        reverse::pending_audio(app, &nested),
+        separation::pending(app, &nested)
     ));
     let path = cache_file(app, NESTED_AUDIO_DIR, &format!("{:016x}", key), "wav").ok()?;
     if path.is_file() {
@@ -1282,7 +1533,7 @@ fn nested_audio(project: &VideoProject, id: &str) -> Option<PathBuf> {
     )
     .inspect_err(|e| log::warn!("Could not mix a nested sequence: {}", e))
     .ok()?;
-    write_cache_file(&path, &wav(samples))
+    write_cache_file(&path, &wav(CHANNELS, samples))
         .inspect_err(|e| log::warn!("Could not save a nested sequence mix: {}", e))
         .ok()?;
     Some(path)

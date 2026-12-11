@@ -2583,7 +2583,9 @@
         "span": "RapidRAW 的 AI 2 倍放大功能 RapidRes 的基础 AI 模型，由 RapidRAW 针对自身的 RAW 处理流程进行微调（作者 Philip Hofmann，CC BY 4.0）。",
         "spektrafilm": "感谢 Andrea Volpato 提供基于光谱的胶片模拟 LUT，为 RapidRAW 的内置胶片模拟提供支持。采用 CC BY-SA 4.0 许可。",
         "you": "感谢您使用和支持 RapidRAW。您的关注使本项目持续发展。",
-        "youLabel": "您"
+        "youLabel": "您",
+        "deepfilternet": "感谢提供将视频音频中的语音与背景噪声分离的语音增强模型（MIT/Apache-2.0）。",
+        "demucs": "感谢提供将音乐分离为鼓、贝斯、人声和其他乐器的 Hybrid Transformer Demucs 模型（MIT）。"
       },
       "title": "特别鸣谢"
     },
@@ -3170,7 +3172,9 @@
         "loudness": "响度",
         "captions": "转录",
         "beats": "节拍检测",
-        "upload": "Immich 上传"
+        "upload": "Immich 上传",
+        "voice": "语音分离",
+        "instruments": "乐器分离"
       }
     },
     "keyframes": {
@@ -3615,7 +3619,26 @@
       "compressorInfo": "阈值 {{threshold}} · 比率 {{ratio}}:1",
       "loudnessFailed": "无法测量响度。",
       "loudnessUnmeasured": "部分片段太短或太安静，无法测量。",
-      "loudnessLimited": "部分片段的音量已到最大，仍低于目标。"
+      "loudnessLimited": "部分片段的音量已到最大，仍低于目标。",
+      "separation": "分离",
+      "separationModes": {
+        "voice": "语音",
+        "instruments": "乐器"
+      },
+      "separationTips": {
+        "voice": "将语音与背景噪声分离",
+        "instruments": "将音乐分离为鼓、贝斯、人声和其他乐器"
+      },
+      "separating": "正在分离… {{percent}}%",
+      "separationFailed": "无法分离此音频。",
+      "stems": {
+        "voice": "语音",
+        "background": "背景",
+        "drums": "鼓",
+        "bass": "贝斯",
+        "other": "其他",
+        "vocals": "人声"
+      }
     },
     "timelapse": {
       "create": "创建延时摄影",

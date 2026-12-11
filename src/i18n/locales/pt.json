@@ -2657,7 +2657,9 @@
         "span": "Pelo modelo de IA base do RapidRes, a ampliação 2x com IA do RapidRAW, ajustado pelo RapidRAW ao seu próprio processamento RAW (de Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Pelas LUTs de emulação de filme com base espectral, de Andrea Volpato, que alimentam as emulações integradas do RapidRAW. Licenciadas sob CC BY-SA 4.0.",
         "you": "Por usar e apoiar o RapidRAW. Seu interesse mantém este projeto vivo e em evolução.",
-        "youLabel": "Você"
+        "youLabel": "Você",
+        "deepfilternet": "Pelo modelo de melhoria de fala que separa as vozes do ruído de fundo no áudio dos vídeos (MIT/Apache-2.0).",
+        "demucs": "Pelo modelo Hybrid Transformer Demucs que separa a música em bateria, baixo, vocais e outros instrumentos (MIT)."
       },
       "title": "Agradecimentos Especiais"
     },
@@ -3254,7 +3256,9 @@
         "loudness": "Loudness",
         "captions": "Transcrição",
         "beats": "Detecção de batidas",
-        "upload": "Envio para o Immich"
+        "upload": "Envio para o Immich",
+        "voice": "Separação de voz",
+        "instruments": "Separação de instrumentos"
       }
     },
     "keyframes": {
@@ -3705,7 +3709,26 @@
       "compressorInfo": "Limiar {{threshold}} · Razão {{ratio}}:1",
       "loudnessFailed": "Não foi possível medir a loudness.",
       "loudnessUnmeasured": "Alguns clipes são curtos ou silenciosos demais para serem medidos.",
-      "loudnessLimited": "Alguns clipes ficam abaixo do alvo porque o volume já está no máximo."
+      "loudnessLimited": "Alguns clipes ficam abaixo do alvo porque o volume já está no máximo.",
+      "separation": "Separação",
+      "separationModes": {
+        "voice": "Voz",
+        "instruments": "Instrumentos"
+      },
+      "separationTips": {
+        "voice": "Separa a fala do ruído de fundo",
+        "instruments": "Separa a música em bateria, baixo, vocais e outros instrumentos"
+      },
+      "separating": "Separando… {{percent}}%",
+      "separationFailed": "Não foi possível separar este áudio.",
+      "stems": {
+        "voice": "Voz",
+        "background": "Fundo",
+        "drums": "Bateria",
+        "bass": "Baixo",
+        "other": "Outros",
+        "vocals": "Vocais"
+      }
     },
     "timelapse": {
       "create": "Criar timelapse",

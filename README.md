@@ -1158,6 +1158,8 @@ A huge thank you to the following projects and tools that were very important in
 - **[nind-denoise](https://github.com/trougnouf/nind-denoise):** For providing AI models that power the AI noise reduction capabilities in RapidRAW.
 - **[2xBHI_small_span_pretrain](https://github.com/Phhofm/models/releases/tag/2xBHI_small_span_pretrain):** For the SPAN upscaling model by Philip Hofmann (CC BY 4.0), which RapidRes is fine-tuned from.
 - **[FFTformer](https://github.com/kkkls/FFTformer):** For the AI deblurring model behind Shake Reduction, trained on the RealBlur dataset (MIT).
+- **[DeepFilterNet](https://github.com/Rikorose/DeepFilterNet):** For the speech enhancement model that separates voices from background noise in video audio (MIT/Apache-2.0).
+- **[Demucs](https://github.com/facebookresearch/demucs):** For the Hybrid Transformer Demucs model that separates music into drums, bass, vocals and other instruments (MIT).
 - **[NegPy](https://github.com/marcinz606/NegPy):** For the inspiration behind the negative conversion logic, particularly the mathematical approach to film inversion using characteristic curves.
 - **[pixls.us](https://discuss.pixls.us/):** For being an incredible community full of knowledgeable people who offered inspiration, advice, and ideas.
 - **[darktable & co.](https://github.com/darktable-org/darktable):** For some reference implementations that guided parts of this work.

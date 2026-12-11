@@ -6,8 +6,14 @@ import Slider from '../../ui/Slider';
 import Switch from '../../ui/Switch';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants } from '../../../types/typography';
-import { Animated, AudioItem, ClipItem, MediaInfo } from '../../../types/video';
+import { Animated, AudioItem, ClipItem, MediaInfo, SeparationModel } from '../../../types/video';
 import { editProject } from '../../../store/useVideoStore';
+import { SEPARATION_MODELS, prepareSeparation, useVideoMotion } from '../../../store/videoMotion';
+import {
+  selectAiModelDownloadProgress,
+  selectAiModelDownloadStatus,
+  useProcessStore,
+} from '../../../store/useProcessStore';
 import { editAudio } from '../../../store/videoPlayback';
 import {
   DEFAULT_DUCK_DB,
@@ -22,21 +28,25 @@ import { animated, easeAt, isAnimated, setEaseAt, toggleKeysAt, valueAt } from '
 import {
   EQ_KEYS,
   GAIN_DB,
+  STEMS,
   STEREO_CHANNELS,
   SoundKey,
   VOLUME_SLIDER,
   canSplitChannels,
   compressorOf,
   formatDb,
+  gainToDb,
+  mapStem,
   soundChannel,
   soundLevelsAt,
   soundValue,
+  stemChannel,
   withSoundValue,
 } from '../../../utils/video/sound';
 import EqualizerGraph from '../audio/EqualizerGraph';
 import DynamicsGraph from '../audio/DynamicsGraph';
 import OutputAnalysis from '../audio/OutputAnalysis';
-import { KeyframesRow } from '../TrackControls';
+import { JobProgress, KeyframesRow } from '../TrackControls';
 import {
   ActionButton,
   AnimatedEdit,
@@ -312,13 +322,100 @@ function EnhanceSection({ item }: { item: Audible }) {
   );
 }
 
+function SeparationSection({ item, path }: { item: Audible; path: string }) {
+  const { t } = useTranslation();
+  const separation = item.separation ?? null;
+  const work = useVideoMotion((state) => (separation ? state[separation.model][path] : undefined));
+  const downloadStatus = useProcessStore(selectAiModelDownloadStatus);
+  const downloadProgress = useProcessStore(selectAiModelDownloadProgress);
+  const downloading = work?.state === 'running' && work.progress === 0 && downloadStatus !== null;
+  const choose = (mode: SeparationModel | 'off') => {
+    if (mode === (separation?.model ?? 'off')) {
+      if (mode !== 'off' && work?.state !== 'running' && work?.state !== 'ready') prepareSeparation(mode, [path]);
+      return;
+    }
+    editItem<Audible>(
+      item.id,
+      null,
+      { separation: mode === 'off' ? null : { model: mode, levels: STEMS[mode].map(({ level }) => animated(level)) } },
+      editAudio,
+    );
+  };
+  const editLevel =
+    (index: number): AnimatedEdit =>
+    (update, merge) =>
+      editItem<Audible>(
+        item.id,
+        merge ? stemChannel(index) : null,
+        (current) => mapStem(current, index, update),
+        editAudio,
+      );
+
+  return (
+    <InspectorSection
+      id="separation"
+      title={t('video.audio.separation')}
+      menu={fieldMenu('separation', item, { separation: null }, editAudio)}
+    >
+      <SegmentedControl<SeparationModel | 'off'>
+        className="w-full mb-3"
+        options={[
+          { id: 'off', label: t('video.audio.off') },
+          ...SEPARATION_MODELS.map((id) => ({
+            id,
+            label: t(`video.audio.separationModes.${id}`),
+            tooltip: t(`video.audio.separationTips.${id}`),
+          })),
+        ]}
+        value={separation?.model ?? 'off'}
+        disabled={item.muted}
+        onChange={choose}
+      />
+      {work?.state === 'running' && (
+        <div className="mb-3">
+          <JobProgress
+            label={
+              downloading
+                ? `${t('editor.masks.settings.aiModelDownloading')}${downloadStatus}`
+                : t('video.audio.separating', { percent: Math.round(work.progress * 100) })
+            }
+            progress={downloading ? downloadProgress : work.progress}
+          />
+        </div>
+      )}
+      {work?.state === 'failed' && (
+        <Text variant={TextVariants.small} className="mb-3 text-red-400!">
+          {t('video.audio.separationFailed')}
+        </Text>
+      )}
+      {separation &&
+        STEMS[separation.model].map(({ id, level }, index) => (
+          <AnimatedSlider
+            key={id}
+            start={item.start}
+            duration={item.duration}
+            label={t(`video.audio.stems.${id}`)}
+            value={separation.levels[index]}
+            {...VOLUME_SLIDER}
+            defaultValue={gainToDb(level)}
+            unit={GAIN_DB}
+            disabled={item.muted}
+            onEdit={editLevel(index)}
+          />
+        ))}
+    </InspectorSection>
+  );
+}
+
 export default function AudioSections({
   item,
   info,
+  path,
   canDetach,
 }: {
   item: Audible;
   info?: MediaInfo;
+  path: string | null;
   canDetach: boolean;
 }) {
   return (
@@ -326,6 +423,7 @@ export default function AudioSections({
       <VolumeSection item={item} info={info} canDetach={canDetach} />
       <EqualizerSection item={item} />
       <EnhanceSection item={item} />
+      {path && <SeparationSection item={item} path={path} />}
     </>
   );
 }

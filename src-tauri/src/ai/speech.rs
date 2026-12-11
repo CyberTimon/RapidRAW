@@ -3,11 +3,10 @@ use std::path::Path;
 
 use anyhow::{Result, anyhow};
 use ort::session::Session;
-use ort::session::builder::GraphOptimizationLevel;
 use ort::value::TensorRef;
 use serde::Serialize;
 
-use crate::ai::models::session_builder;
+use crate::ai::models::load_session;
 
 pub const SAMPLE_RATE: usize = 16_000;
 const FRAME_SECONDS: f64 = 0.08;
@@ -29,12 +28,6 @@ pub struct SpeechRecognizer {
     vocab: Vec<String>,
     blank: usize,
     state_shape: [usize; 3],
-}
-
-fn load_session(path: &Path) -> ort::Result<Session> {
-    session_builder()?
-        .with_optimization_level(GraphOptimizationLevel::Level3)?
-        .commit_from_file(path)
 }
 
 fn argmax(values: &[f32]) -> usize {

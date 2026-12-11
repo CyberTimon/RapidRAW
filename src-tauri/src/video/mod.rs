@@ -28,6 +28,7 @@ pub mod retime;
 pub mod reverse;
 pub mod revisions;
 pub mod scopes;
+pub mod separation;
 pub mod speech;
 pub mod stabilization;
 pub mod timelapse;

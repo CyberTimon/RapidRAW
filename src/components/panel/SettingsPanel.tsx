@@ -624,6 +624,12 @@ const THANKS_CREDITS: Array<{ name: string; url: string; description: ParseKeys 
     url: 'https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3',
     description: 'settings.thanks.list.parakeet',
   },
+  {
+    name: 'DeepFilterNet',
+    url: 'https://github.com/Rikorose/DeepFilterNet',
+    description: 'settings.thanks.list.deepfilternet',
+  },
+  { name: 'Demucs', url: 'https://github.com/facebookresearch/demucs', description: 'settings.thanks.list.demucs' },
   { name: 'FFmpeg', url: 'https://ffmpeg.org', description: 'settings.thanks.list.ffmpeg' },
   { name: 'libgphoto2', url: 'http://gphoto.org/', description: 'settings.thanks.list.libgphoto2' },
   {

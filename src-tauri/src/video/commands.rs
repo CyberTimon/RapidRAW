@@ -27,7 +27,9 @@ use crate::video::ffmpeg::{self, MediaInfo};
 use crate::video::gpu::frame_to_working;
 use crate::video::libav;
 use crate::video::libav::video::{VideoPipe, VideoSpec};
+use crate::video::model::SeparationModel;
 use crate::video::proxy::{cache_file, fingerprint, write_cache_file};
+use crate::video::separation;
 use crate::video::timelapse::Deflicker;
 
 const LONG_MEDIA_SECONDS: f64 = 60.0;
@@ -560,30 +562,36 @@ fn grade_filmstrip(
     encode_filmstrip(&sprite)
 }
 
-fn waveform(path: &Path, channel: Option<usize>) -> Result<Vec<u8>, String> {
-    let samples = crate::video::audio::decode_mono(path, WAVEFORM_RATE, channel)?;
+fn waveform(tracks: &[Vec<f32>]) -> Vec<u8> {
     let bucket = (WAVEFORM_RATE / WAVEFORM_PEAKS_PER_SECOND) as usize;
-    let mut bytes = Vec::with_capacity(4 + samples.len().div_ceil(bucket));
-    bytes.extend_from_slice(&WAVEFORM_PEAKS_PER_SECOND.to_le_bytes());
-    bytes.extend(samples.chunks(bucket).map(|chunk| {
-        let peak = chunk
-            .iter()
-            .fold(0.0f32, |peak, sample| peak.max(sample.abs()));
-        (peak.min(1.0).sqrt() * 255.0).round() as u8
-    }));
-    Ok(bytes)
+    WAVEFORM_PEAKS_PER_SECOND
+        .to_le_bytes()
+        .into_iter()
+        .chain(tracks.iter().flat_map(|samples| {
+            samples.chunks(bucket).map(|chunk| {
+                let peak = chunk
+                    .iter()
+                    .fold(0.0f32, |peak, sample| peak.max(sample.abs()));
+                (peak.min(1.0).sqrt() * 255.0).round() as u8
+            })
+        }))
+        .collect()
 }
 
 #[tauri::command]
 pub async fn video_waveform(
     path: String,
     channel: Option<usize>,
+    separation: Option<SeparationModel>,
     ticket: Option<u64>,
     app_handle: AppHandle,
 ) -> Result<Response, String> {
-    let name = channel.map_or("waveform-peaks".to_string(), |channel| {
-        format!("waveform-peaks-{}", channel)
-    });
+    let name = format!(
+        "waveform-peaks{}{}",
+        separation.map_or(String::new(), |model| format!("-{}", model.tag())),
+        channel.map_or(String::new(), |channel| format!("-{}", channel))
+    );
+    let app = app_handle.clone();
     cached_strip(
         app_handle,
         &WAVEFORMS,
@@ -591,7 +599,19 @@ pub async fn video_waveform(
         source_path(&path),
         name,
         "bin",
-        move |source, _| waveform(source, channel),
+        move |source, _| {
+            let tracks = match separation {
+                Some(model) => {
+                    separation::decode_stems(&app, source, model, channel, WAVEFORM_RATE)?
+                }
+                None => vec![crate::video::audio::decode_mono(
+                    source,
+                    WAVEFORM_RATE,
+                    channel,
+                )?],
+            };
+            Ok(waveform(&tracks))
+        },
     )
     .await
 }

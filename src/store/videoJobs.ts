@@ -6,7 +6,14 @@ import { Invokes } from '../types/invokes';
 import { MediaInfo, VideoProject } from '../types/video';
 import { isMovingVideo } from '../utils/video/model';
 import { getVideo, useVideoStore } from './useVideoStore';
-import { followAnalysis, prepareReverse, reversedPaths } from './videoMotion';
+import {
+  SEPARATION_MODELS,
+  followAnalysis,
+  prepareReverse,
+  prepareSeparation,
+  reversedPaths,
+  separatedPaths,
+} from './videoMotion';
 import { requestProgramFrame } from './videoView';
 
 export type JobState = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
@@ -82,14 +89,20 @@ const finishedRefresh = (before: Array<VideoJob>, after: Array<VideoJob>) =>
       before.find((previous) => previous.id === job.id)?.state !== 'done',
   );
 
-let reversedKey = '';
+const preparedKeys = new Map<string, string>();
 
-const prepareReversed = (project: VideoProject | null) => {
-  const paths = project ? reversedPaths(project) : [];
+const prepareOnce = (work: string, paths: Array<string>, prepare: (paths: Array<string>) => void) => {
   const key = paths.join('\n');
-  if (key === reversedKey) return;
-  reversedKey = key;
-  if (paths.length > 0) prepareReverse(paths);
+  if (key === preparedKeys.get(work)) return;
+  preparedKeys.set(work, key);
+  if (paths.length > 0) prepare(paths);
+};
+
+const prepareCachedWork = (project: VideoProject | null) => {
+  prepareOnce('reversed', project ? reversedPaths(project) : [], prepareReverse);
+  SEPARATION_MODELS.forEach((model) =>
+    prepareOnce(model, project ? separatedPaths(project, model) : [], (paths) => prepareSeparation(model, paths)),
+  );
 };
 
 let proxiedKey = '';
@@ -119,11 +132,11 @@ export const watchVideoJobs = () => {
     .then((jobs) => useVideoJobs.setState({ jobs }))
     .catch(() => undefined);
   useVideoStore.subscribe((state, previous) => {
-    if (state.project !== previous.project) prepareReversed(state.project);
+    if (state.project !== previous.project) prepareCachedWork(state.project);
     if (state.project !== previous.project || state.session !== previous.session) followAnalysis();
     if (state.project !== previous.project || state.media !== previous.media) proxyImmichMedia(state);
   });
-  prepareReversed(getVideo().project);
+  prepareCachedWork(getVideo().project);
   followAnalysis();
   proxyImmichMedia(getVideo());
 };

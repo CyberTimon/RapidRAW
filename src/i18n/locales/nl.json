@@ -2583,7 +2583,9 @@
         "span": "Voor het basis-AI-model achter RapidRes, de 2x AI-vergroting van RapidRAW, door RapidRAW verfijnd op de eigen RAW-verwerking (door Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Voor de spectraalgebaseerde filmemulatie-LUT's door Andrea Volpato, gebruikt voor de ingebouwde filmemulaties van RapidRAW. Gelicenseerd onder CC BY-SA 4.0.",
         "you": "Voor het gebruiken en ondersteunen van RapidRAW. Uw interesse houdt dit project levend en evoluerend.",
-        "youLabel": "U"
+        "youLabel": "U",
+        "deepfilternet": "Voor het spraakverbeteringsmodel dat stemmen scheidt van achtergrondgeluid in video-audio (MIT/Apache-2.0).",
+        "demucs": "Voor het Hybrid Transformer Demucs-model dat muziek splitst in drums, bas, zang en andere instrumenten (MIT)."
       },
       "title": "Speciale dank"
     },
@@ -3170,7 +3172,9 @@
         "loudness": "Luidheid",
         "captions": "Transcriptie",
         "beats": "Beatdetectie",
-        "upload": "Immich-upload"
+        "upload": "Immich-upload",
+        "voice": "Stemscheiding",
+        "instruments": "Instrumentscheiding"
       }
     },
     "keyframes": {
@@ -3615,7 +3619,26 @@
       "compressorInfo": "Drempel {{threshold}} · Ratio {{ratio}}:1",
       "loudnessFailed": "Kon de luidheid niet meten.",
       "loudnessUnmeasured": "Sommige clips zijn te kort of te stil om te meten.",
-      "loudnessLimited": "Sommige clips blijven onder het doel omdat hun volume al op het maximum staat."
+      "loudnessLimited": "Sommige clips blijven onder het doel omdat hun volume al op het maximum staat.",
+      "separation": "Scheiding",
+      "separationModes": {
+        "voice": "Stem",
+        "instruments": "Instrumenten"
+      },
+      "separationTips": {
+        "voice": "Scheidt spraak van achtergrondgeluid",
+        "instruments": "Splitst muziek in drums, bas, zang en andere instrumenten"
+      },
+      "separating": "Scheiden… {{percent}}%",
+      "separationFailed": "Deze audio kon niet worden gescheiden.",
+      "stems": {
+        "voice": "Stem",
+        "background": "Achtergrond",
+        "drums": "Drums",
+        "bass": "Bas",
+        "other": "Overig",
+        "vocals": "Zang"
+      }
     },
     "timelapse": {
       "create": "Timelapse maken",

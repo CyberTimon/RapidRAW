@@ -2731,7 +2731,9 @@
         "span": "Za základní model AI pro RapidRes, 2x AI zvětšování v RapidRAW, který RapidRAW doladil na vlastním zpracování RAW (autor Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Pro spektrálně založené filmové emulační LUT od Andrey Volpata, použité pro vestavěné filmové emulace v RapidRAW. Licence CC BY-SA 4.0.",
         "you": "Za používání a podporu RapidRAW. Váš zájem udržuje tento projekt živý a rozvíjející se.",
-        "youLabel": "Vy"
+        "youLabel": "Vy",
+        "deepfilternet": "Za model pro vylepšení řeči, který ve zvuku videí odděluje hlasy od hluku v pozadí (MIT/Apache-2.0).",
+        "demucs": "Za model Hybrid Transformer Demucs, který rozděluje hudbu na bicí, basu, zpěv a ostatní nástroje (MIT)."
       },
       "title": "Zvláštní poděkování"
     },
@@ -3338,7 +3340,9 @@
         "loudness": "Měření hlasitosti",
         "captions": "Přepis",
         "beats": "Detekce beatů",
-        "upload": "Nahrávání do Immiche"
+        "upload": "Nahrávání do Immiche",
+        "voice": "Oddělení hlasu",
+        "instruments": "Oddělení nástrojů"
       }
     },
     "keyframes": {
@@ -3795,7 +3799,26 @@
       "compressorInfo": "Práh {{threshold}} · Poměr {{ratio}}:1",
       "loudnessFailed": "Hlasitost se nepodařilo změřit.",
       "loudnessUnmeasured": "Některé klipy jsou na měření příliš krátké nebo tiché.",
-      "loudnessLimited": "Některé klipy zůstávají pod cílem, protože jejich hlasitost už je na maximu."
+      "loudnessLimited": "Některé klipy zůstávají pod cílem, protože jejich hlasitost už je na maximu.",
+      "separation": "Oddělení",
+      "separationModes": {
+        "voice": "Hlas",
+        "instruments": "Nástroje"
+      },
+      "separationTips": {
+        "voice": "Oddělí řeč od hluku v pozadí",
+        "instruments": "Rozdělí hudbu na bicí, basu, zpěv a ostatní nástroje"
+      },
+      "separating": "Oddělování… {{percent}} %",
+      "separationFailed": "Zvuk se nepodařilo oddělit.",
+      "stems": {
+        "voice": "Hlas",
+        "background": "Pozadí",
+        "drums": "Bicí",
+        "bass": "Basa",
+        "other": "Ostatní",
+        "vocals": "Zpěv"
+      }
     },
     "timelapse": {
       "create": "Vytvořit časosběr",

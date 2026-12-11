@@ -35,6 +35,7 @@ import { BeatEntry, TimelineBeat, beatsOnTimeline } from '../../../store/videoBe
 import { MAX_DUCK_DB, useDuckCurves } from '../../../store/videoDucking';
 import { useProjectFps, useVideoStore } from '../../../store/useVideoStore';
 import { useTimelapseState } from '../../../store/videoTimelapse';
+import { useVideoMotion } from '../../../store/videoMotion';
 import { animationMenu, isAnimatedItem } from '../../../store/videoEffects';
 import { MOTION_ICONS } from '../../../utils/video/effectRegistry';
 import { valueAt } from '../../../utils/video/animation';
@@ -57,7 +58,7 @@ import Timecode from './Timecode';
 import VolumeLine from './VolumeLine';
 import { useMediaImage } from './media';
 import StripCanvas, { filmTiles, pixelRatio, watchPixelRatio } from './StripCanvas';
-import { paintPeaks } from './peaks';
+import { paintPeaks, stemsLevel } from './peaks';
 import { timeToX } from './layout';
 
 export interface ItemHandlers {
@@ -328,6 +329,15 @@ function Waveform({
   const audible = item.type === 'clip' || item.type === 'audio' ? item : null;
   const channel = (audible?.channel ?? Infinity) < (info?.audioChannels ?? 0) ? audible?.channel : undefined;
   const peaks = useMediaImage('waveform', path, duration > 0 && !!info?.hasAudio, { channel });
+  const separation = audible?.separation ?? null;
+  const separated = useVideoMotion((state) =>
+    separation && state[separation.model][path]?.state === 'ready' ? separation.model : undefined,
+  );
+  const stems = useMediaImage('stems', path, !!separated && duration > 0 && !!info?.hasAudio, {
+    channel,
+    separation: separated,
+  });
+  const levels = stems?.length === separation?.levels.length ? separation?.levels : undefined;
   const volume = audible?.volume;
   const ratio = useSyncExternalStore(watchPixelRatio, pixelRatio);
   const ref = useRef<HTMLCanvasElement>(null);
@@ -360,10 +370,21 @@ function Waveform({
         const along = end.left > start.left ? Math.min(1, Math.max(0, (x - start.left) / (end.left - start.left))) : 0;
         return start.source + (end.source - start.source) * along;
       },
-      (column) =>
-        volume ? Math.sqrt(valueAt(volume, Math.round(((left + column / ratio) / width) * item.duration))) : 1,
+      (column, start, end) => {
+        const time = Math.round(((left + column / ratio) / width) * item.duration);
+        const level = volume ? Math.sqrt(valueAt(volume, time)) : 1;
+        return stems && levels
+          ? level *
+              stemsLevel(
+                stems,
+                levels.map((value) => valueAt(value, time)),
+                start,
+                end,
+              )
+          : level;
+      },
     );
-  }, [peaks, segments, left, span, height, ratio, volume, width, item.duration]);
+  }, [peaks, stems, levels, segments, left, span, height, ratio, volume, width, item.duration]);
 
   if (!peaks || duration <= 0 || span <= 0) return null;
   return (

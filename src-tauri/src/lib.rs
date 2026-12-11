@@ -831,6 +831,8 @@ pub fn run() {
             video::audio::video_audio_chunk,
             video::audio::video_duck_curves,
             video::audio::video_item_loudness,
+            video::separation::video_separate,
+            video::separation::video_separation_status,
             video::captions::video_transcribe,
             video::captions::video_cancel_transcription,
             video::captions::video_speech_model_ready,

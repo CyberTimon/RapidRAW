@@ -36,6 +36,7 @@ import {
 } from '../../../utils/video/edit';
 import { lookOf } from '../../../utils/video/model';
 import { lookValueLabel } from '../../../utils/video/lookLabels';
+import { STEMS, stemOf } from '../../../utils/video/sound';
 import { formatTimecode, secondsToTicks, snapTicks, ticksToSeconds } from '../../../utils/video/time';
 import { easeOptions } from '../inspector/CurveEditor';
 import { revealInspectorSection } from '../inspector/InspectorControls';
@@ -66,6 +67,9 @@ export const channelLabel = (t: TFunction, project: VideoProject, item: Timeline
     const look = lookOf(project, item);
     return look ? lookValueLabel(look, path, t) : path;
   }
+  const stem = stemOf(channel);
+  if (stem !== null && (item.type === 'clip' || item.type === 'audio') && item.separation)
+    return t(`video.audio.stems.${STEMS[item.separation.model][stem].id}`);
   return VALUE_LABELS[channel] ? t(VALUE_LABELS[channel]) : channel;
 };
 

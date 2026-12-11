@@ -2731,7 +2731,9 @@
         "span": "Už bazinį DI modelį, naudojamą RapidRes – RapidRAW 2x DI didinimui, kurį RapidRAW pritaikė savo RAW apdorojimui (autorius Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Už Andrea Volpato sukurtus spektrinius juostos emuliacijos LUT failus (CC BY-SA 4.0).",
         "you": "Už tai, kad naudojate ir palaikote RapidRAW. Jūsų susidomėjimas palaiko šį projektą gyvą.",
-        "youLabel": "Jums"
+        "youLabel": "Jums",
+        "deepfilternet": "Už kalbos gerinimo modelį, kuris vaizdo įrašų garse atskiria balsus nuo foninio triukšmo (MIT/Apache-2.0).",
+        "demucs": "Už Hybrid Transformer Demucs modelį, kuris padalija muziką į būgnus, bosą, vokalą ir kitus instrumentus (MIT)."
       },
       "title": "Ypatinga padėka"
     },
@@ -3338,7 +3340,9 @@
         "loudness": "Garsumo matavimas",
         "captions": "Transkripcija",
         "beats": "Ritmo aptikimas",
-        "upload": "Įkėlimas į Immich"
+        "upload": "Įkėlimas į Immich",
+        "voice": "Balso atskyrimas",
+        "instruments": "Instrumentų atskyrimas"
       }
     },
     "keyframes": {
@@ -3795,7 +3799,26 @@
       "compressorInfo": "Slenkstis {{threshold}} · Santykis {{ratio}}:1",
       "loudnessFailed": "Nepavyko išmatuoti garsumo.",
       "loudnessUnmeasured": "Kai kurie klipai per trumpi arba per tylūs, kad būtų išmatuoti.",
-      "loudnessLimited": "Kai kurie klipai lieka žemiau tikslo, nes jų garsumas jau didžiausias."
+      "loudnessLimited": "Kai kurie klipai lieka žemiau tikslo, nes jų garsumas jau didžiausias.",
+      "separation": "Atskyrimas",
+      "separationModes": {
+        "voice": "Balsas",
+        "instruments": "Instrumentai"
+      },
+      "separationTips": {
+        "voice": "Atskiria kalbą nuo foninio triukšmo",
+        "instruments": "Padalija muziką į būgnus, bosą, vokalą ir kitus instrumentus"
+      },
+      "separating": "Atskiriama… {{percent}}%",
+      "separationFailed": "Nepavyko atskirti šio garso.",
+      "stems": {
+        "voice": "Balsas",
+        "background": "Fonas",
+        "drums": "Būgnai",
+        "bass": "Bosas",
+        "other": "Kita",
+        "vocals": "Vokalas"
+      }
     },
     "timelapse": {
       "create": "Kurti intervalinį įrašą",

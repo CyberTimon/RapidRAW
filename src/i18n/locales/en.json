@@ -2583,7 +2583,9 @@
         "span": "For the base AI model behind RapidRes, RapidRAW's 2x AI upscaling, fine-tuned by RapidRAW on its own raw pipeline (by Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "For the spectrally-based film emulation LUTs by Andrea Volpato, used to power RapidRAW's built-in film emulations. Licensed CC BY-SA 4.0.",
         "you": "For using and supporting RapidRAW. Your interest keeps this project alive and evolving.",
-        "youLabel": "You"
+        "youLabel": "You",
+        "deepfilternet": "For the speech enhancement model that separates voices from background noise in video audio (MIT/Apache-2.0).",
+        "demucs": "For the Hybrid Transformer Demucs model that separates music into drums, bass, vocals and other instruments (MIT)."
       },
       "title": "Special Thanks"
     },
@@ -3170,7 +3172,9 @@
         "loudness": "Loudness",
         "captions": "Transcription",
         "beats": "Beat Detection",
-        "upload": "Immich Upload"
+        "upload": "Immich Upload",
+        "voice": "Voice Separation",
+        "instruments": "Instrument Separation"
       }
     },
     "keyframes": {
@@ -3615,7 +3619,26 @@
       "compressorInfo": "Threshold {{threshold}} · Ratio {{ratio}}:1",
       "loudnessFailed": "Could not measure the loudness.",
       "loudnessUnmeasured": "Some clips are too short or too quiet to measure.",
-      "loudnessLimited": "Some clips stay below the target because their volume is already at the maximum."
+      "loudnessLimited": "Some clips stay below the target because their volume is already at the maximum.",
+      "separation": "Separation",
+      "separationModes": {
+        "voice": "Voice",
+        "instruments": "Instruments"
+      },
+      "separationTips": {
+        "voice": "Separates speech from background noise",
+        "instruments": "Separates music into drums, bass, vocals and other instruments"
+      },
+      "separating": "Separating… {{percent}}%",
+      "separationFailed": "Could not separate this audio.",
+      "stems": {
+        "voice": "Voice",
+        "background": "Background",
+        "drums": "Drums",
+        "bass": "Bass",
+        "other": "Other",
+        "vocals": "Vocals"
+      }
     },
     "timelapse": {
       "create": "Create Timelapse",

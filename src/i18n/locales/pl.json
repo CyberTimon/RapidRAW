@@ -2731,7 +2731,9 @@
         "span": "Za bazowy model AI w RapidRes, powiększaniu 2x AI w RapidRAW, dostrojony przez RapidRAW do własnego przetwarzania RAW (autor Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Za oparte na danych spektralnych LUT-y emulacji filmu autorstwa Andrei Volpato, napędzające wbudowane emulacje filmowe RapidRAW. Licencja CC BY-SA 4.0.",
         "you": "Za to, że używasz i wspierasz RapidRAW. Twoje zainteresowanie sprawia, że ten projekt nadal ewoluuje.",
-        "youLabel": "Ty"
+        "youLabel": "Ty",
+        "deepfilternet": "Za model poprawy mowy, który oddziela głosy od szumu tła w dźwięku filmów (MIT/Apache-2.0).",
+        "demucs": "Za model Hybrid Transformer Demucs, który rozdziela muzykę na perkusję, bas, wokal i inne instrumenty (MIT)."
       },
       "title": "Szczególne podziękowania"
     },
@@ -3338,7 +3340,9 @@
         "loudness": "Pomiar głośności",
         "captions": "Transkrypcja",
         "beats": "Wykrywanie bitów",
-        "upload": "Przesyłanie do Immich"
+        "upload": "Przesyłanie do Immich",
+        "voice": "Separacja głosu",
+        "instruments": "Separacja instrumentów"
       }
     },
     "keyframes": {
@@ -3795,7 +3799,26 @@
       "compressorInfo": "Próg {{threshold}} · Współczynnik {{ratio}}:1",
       "loudnessFailed": "Nie udało się zmierzyć głośności.",
       "loudnessUnmeasured": "Niektóre klipy są zbyt krótkie lub zbyt ciche, aby je zmierzyć.",
-      "loudnessLimited": "Niektóre klipy pozostają poniżej celu, bo ich głośność jest już maksymalna."
+      "loudnessLimited": "Niektóre klipy pozostają poniżej celu, bo ich głośność jest już maksymalna.",
+      "separation": "Separacja",
+      "separationModes": {
+        "voice": "Głos",
+        "instruments": "Instrumenty"
+      },
+      "separationTips": {
+        "voice": "Oddziela mowę od szumu tła",
+        "instruments": "Rozdziela muzykę na perkusję, bas, wokal i inne instrumenty"
+      },
+      "separating": "Separowanie… {{percent}}%",
+      "separationFailed": "Nie udało się rozdzielić tego dźwięku.",
+      "stems": {
+        "voice": "Głos",
+        "background": "Tło",
+        "drums": "Perkusja",
+        "bass": "Bas",
+        "other": "Inne",
+        "vocals": "Wokal"
+      }
     },
     "timelapse": {
       "create": "Utwórz film poklatkowy",
