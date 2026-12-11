@@ -407,6 +407,7 @@
       "deleteSelected": "僅刪除選中項",
       "denoise_one": "降噪",
       "denoise_other": "降噪",
+      "showOriginalLocation": "在原始位置顯示",
       "duplicateImage": "複製影像",
       "duplicateProject": "複製專案",
       "enable": "啟用",

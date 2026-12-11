@@ -418,6 +418,7 @@
       "denoise_one": "Débruiter",
       "denoise_many": "Débruiter",
       "denoise_other": "Débruiter",
+      "showOriginalLocation": "Afficher dans l'emplacement d'origine",
       "duplicateImage": "Dupliquer l'image",
       "duplicateProject": "Dupliquer le projet",
       "enable": "Activer",

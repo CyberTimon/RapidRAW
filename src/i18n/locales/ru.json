@@ -429,6 +429,7 @@
       "denoise_few": "Шумоподавление",
       "denoise_many": "Шумоподавление",
       "denoise_other": "Шумоподавление",
+      "showOriginalLocation": "Показать в исходной папке",
       "duplicateImage": "Дублировать изображение",
       "duplicateProject": "Дублировать проект",
       "enable": "Включить",

@@ -407,6 +407,7 @@
       "deleteSelected": "Delete Selected Only",
       "denoise_one": "Denoise",
       "denoise_other": "Denoise",
+      "showOriginalLocation": "Show in Original Location",
       "duplicateImage": "Duplicate Image",
       "duplicateProject": "Duplicate Project",
       "enable": "Enable",
