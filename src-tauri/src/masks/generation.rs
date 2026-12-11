@@ -281,13 +281,20 @@ pub fn generate_mask_bitmap(
 
     let mut final_mask = GrayImage::new(width, height);
 
-    for sub_mask in &mask_def.sub_masks {
+    for (index, sub_mask) in mask_def.sub_masks.iter().enumerate() {
         if let Some(mut sub_bitmap) =
             generate_sub_mask_bitmap(sub_mask, width, height, scale, crop_offset, content)
         {
             let invert = sub_mask.invert;
             let opacity_multiplier = (sub_mask.opacity / 100.0).clamp(0.0, 1.0);
-            let mode = sub_mask.mode;
+            // The first component is the base: subtracting from, or intersecting with, an
+            // empty matte would leave the whole mask empty (a drag-reorder or deleting the
+            // first component can leave a Subtract or Intersect in front), so it adds.
+            let mode = if index == 0 {
+                SubMaskMode::Additive
+            } else {
+                sub_mask.mode
+            };
 
             final_mask
                 .par_iter_mut()
