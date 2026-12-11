@@ -121,7 +121,9 @@ const parsePrintMargin = (value: string): number | null => {
 type PrintFit = 'fit' | 'fill' | 'actualSize';
 
 // Platforms with a native print implementation in src-tauri/src/export/print.
-const PRINT_PLATFORMS = ['linux', 'macos', 'windows'];
+const PRINT_PLATFORMS = ['linux', 'macos', 'windows', 'android'];
+// Android's PrintHelper only fits or fills the page; it has no actual size or custom margin.
+const PRINT_LAYOUT_LIMITED_PLATFORMS = ['android'];
 
 export default function ExportPanel({
   exportState,
@@ -318,13 +320,14 @@ export default function ExportPanel({
   const printResetTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isPrinting = [Status.Exporting, Status.Cancelling].includes(printStatus);
   const canPrintOnPlatform = PRINT_PLATFORMS.includes(osPlatform);
+  const hasFullPrintLayout = !PRINT_LAYOUT_LIMITED_PLATFORMS.includes(osPlatform);
   const printFitOptions = useMemo(
     () => [
       { label: t('export.print.fit.fit'), value: 'fit' as PrintFit },
       { label: t('export.print.fit.fill'), value: 'fill' as PrintFit },
-      { label: t('export.print.fit.actualSize'), value: 'actualSize' as PrintFit },
+      ...(hasFullPrintLayout ? [{ label: t('export.print.fit.actualSize'), value: 'actualSize' as PrintFit }] : []),
     ],
-    [t],
+    [t, hasFullPrintLayout],
   );
   useEffect(() => () => clearTimeout(printResetTimeout.current), []);
   const isLibraryContext = !!onClose;
@@ -1063,18 +1066,20 @@ export default function ExportPanel({
                         className="w-full"
                       />
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Text variant={TextVariants.label} className="flex-1">
-                        {t('export.print.margin')}
-                      </Text>
-                      <ValidatedNumberInput
-                        ariaLabel={t('export.print.margin')}
-                        disabled={isPrinting}
-                        field={printMarginField}
-                        max={MAX_PRINT_MARGIN_MM}
-                      />
-                      <Text variant={TextVariants.label}>{t('export.print.mm')}</Text>
-                    </div>
+                    {hasFullPrintLayout && (
+                      <div className="flex items-center gap-2">
+                        <Text variant={TextVariants.label} className="flex-1">
+                          {t('export.print.margin')}
+                        </Text>
+                        <ValidatedNumberInput
+                          ariaLabel={t('export.print.margin')}
+                          disabled={isPrinting}
+                          field={printMarginField}
+                          max={MAX_PRINT_MARGIN_MM}
+                        />
+                        <Text variant={TextVariants.label}>{t('export.print.mm')}</Text>
+                      </div>
+                    )}
                     <Text variant={TextVariants.small} color={TextColors.secondary}>
                       {t('export.print.hint')}
                     </Text>
