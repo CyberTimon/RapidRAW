@@ -2759,6 +2759,7 @@
     },
     "errors": {
       "retry": "重試",
+      "xmpWrite": "無法寫入 XMP 附屬檔案。詳情請查看記錄檔。",
       "causes": {
         "gpuMemory": "GPU 記憶體不足。",
         "permission": "權限遭拒。",

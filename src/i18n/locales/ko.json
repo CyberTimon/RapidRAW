@@ -2759,6 +2759,7 @@
     },
     "errors": {
       "retry": "다시 시도",
+      "xmpWrite": "XMP 사이드카 파일을 쓰지 못했습니다. 자세한 내용은 로그를 확인하세요.",
       "causes": {
         "gpuMemory": "GPU 메모리가 부족합니다.",
         "permission": "권한이 거부되었습니다.",

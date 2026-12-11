@@ -2834,6 +2834,7 @@
     },
     "errors": {
       "retry": "Tentar novamente",
+      "xmpWrite": "Não foi possível gravar o arquivo XMP. Verifique o log para ver os detalhes.",
       "causes": {
         "gpuMemory": "Memória da GPU esgotada.",
         "permission": "Permissão negada.",

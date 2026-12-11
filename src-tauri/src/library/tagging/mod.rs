@@ -298,6 +298,8 @@ pub async fn start_background_indexing(
     let max_concurrent_tasks = settings.tagging_thread_count.unwrap_or(3).max(1) as usize;
     let custom_ai_tags = settings.custom_ai_tags.clone();
     let ai_tag_count = settings.ai_tag_count.unwrap_or(10) as usize;
+    let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
+    let create_xmp_if_missing = settings.create_xmp_if_missing.unwrap_or(false);
 
     let clip_models = crate::ai::models::get_or_init_clip_models(
         &app_handle,
@@ -390,7 +392,7 @@ pub async fn start_background_indexing(
                             ) {
                                 println!("Found AI tags for {}: {:?}", path_str, ai_tags);
 
-                                let _ = crate::metadata::sidecar::update_sidecar(
+                                let updated = crate::metadata::sidecar::update_sidecar(
                                     &sidecar_path,
                                     &source_path,
                                     |metadata| {
@@ -410,6 +412,14 @@ pub async fn start_background_indexing(
                                         metadata.tags = Some(final_tags);
                                     },
                                 );
+                                if let Ok(metadata) = updated {
+                                    sync_xmp_for_rrdata(
+                                        &sidecar_path,
+                                        &metadata,
+                                        enable_xmp_sync,
+                                        create_xmp_if_missing,
+                                    );
+                                }
                             }
                         }
                         Err(e) => {

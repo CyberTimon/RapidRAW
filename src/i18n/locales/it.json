@@ -2834,6 +2834,7 @@
     },
     "errors": {
       "retry": "Riprova",
+      "xmpWrite": "Impossibile scrivere il file XMP. Controlla il log per i dettagli.",
       "causes": {
         "gpuMemory": "Memoria GPU esaurita.",
         "permission": "Permesso negato.",
