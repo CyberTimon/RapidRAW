@@ -269,6 +269,7 @@ fn run_shake_reduction(
     base: &DynamicImage,
     session: &Session,
     on_progress: &(dyn Fn(f32) + Sync),
+    cancel: Option<&crate::ai::tiling::CancelToken>,
 ) -> Result<Rgb32FImage, String> {
     let mut source = base.to_rgb32f();
     let gain = exposure_gain(&source);
@@ -282,8 +283,9 @@ fn run_shake_reduction(
     let encoded = Rgb32FImage::from_raw(half_w, half_h, encoded)
         .ok_or_else(|| "Shake reduction input does not match its dimensions".to_string())?;
 
-    let mut steadied = crate::ai::tiling::run_ai_shake_reduction(&encoded, session, on_progress)
-        .map_err(|e| e.to_string())?;
+    let mut steadied =
+        crate::ai::tiling::run_ai_shake_reduction(&encoded, session, on_progress, cancel)
+            .map_err(|e| e.to_string())?;
     let half = (half_w as usize, half_h as usize);
     restore_colour(encoded.as_raw(), &mut steadied, half.0, half.1);
     crate::ai::denoise::restore_low_frequencies(&mut steadied, &encoded);
@@ -335,7 +337,7 @@ pub fn ensure_generated(
         job,
         true,
         load_session(app_handle.clone()),
-        |session, base, progress| run_shake_reduction(base, &session, progress),
+        |session, base, progress| run_shake_reduction(base, &session, progress, None),
     );
 }
 
@@ -351,6 +353,7 @@ pub fn generate_for_base(
     app_handle: &tauri::AppHandle,
     path: &str,
     base: &DynamicImage,
+    cancel: Option<&crate::ai::tiling::CancelToken>,
 ) -> Result<bool, String> {
     CACHE.generate_blocking(
         app_handle,
@@ -358,7 +361,7 @@ pub fn generate_for_base(
         base,
         key(path),
         load_session(app_handle.clone()),
-        |session, base, progress| run_shake_reduction(base, &session, progress),
+        |session, base, progress| run_shake_reduction(base, &session, progress, cancel),
     )
 }
 

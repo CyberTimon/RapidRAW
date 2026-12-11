@@ -15,6 +15,7 @@ use crate::ai::commands::{self, MaskTransform};
 use crate::ai::denoise::DenoiseMethod;
 use crate::ai::models::{AiMaskModel, get_or_init_ai_models};
 use crate::ai::processing::AiDepthMaskParameters;
+use crate::ai::tiling::CancelToken;
 use crate::app::state::AppState;
 use crate::decode::image_loader::prepare_base_image;
 use crate::effects::maps::{EffectMapKind, is_map_reference, is_map_valid_for};
@@ -520,14 +521,14 @@ struct AiJobs {
     queue: Mutex<Queue>,
     wake: Condvar,
     lane: Mutex<()>,
-    interrupt_generation: AtomicU64,
+    interrupt_generation: Arc<AtomicU64>,
 }
 
 static JOBS: LazyLock<AiJobs> = LazyLock::new(|| AiJobs {
     queue: Mutex::new(Queue::default()),
     wake: Condvar::new(),
     lane: Mutex::new(()),
-    interrupt_generation: AtomicU64::new(0),
+    interrupt_generation: Arc::new(AtomicU64::new(0)),
 });
 
 fn queue() -> MutexGuard<'static, Queue> {
@@ -871,13 +872,9 @@ fn process_path(
     let source_id = source_id(&source_path).ok_or("Unable to read the source image")?;
     let adjustments = crate::metadata::sidecar::load_sidecar(&sidecar_path).adjustments;
 
-    let run = run_jobs(
-        app_handle,
-        path,
-        &adjustments,
-        &source_id,
-        interrupt_generation,
-    )?;
+    let cancel =
+        interrupt_generation.map(|generation| (Arc::clone(&JOBS.interrupt_generation), generation));
+    let run = run_jobs(app_handle, path, &adjustments, &source_id, cancel.as_ref())?;
 
     if !run.results.sub_masks.is_empty() || !run.results.maps.is_empty() {
         commit_results(app_handle, path, &source_id, run.results)?;
@@ -943,7 +940,7 @@ fn run_jobs(
     path: &str,
     adjustments: &Value,
     source_id: &str,
-    interrupt_generation: Option<u64>,
+    cancel: Option<&CancelToken>,
 ) -> Result<JobRun, String> {
     let mut results = JobResults::default();
     let jobs = plan(adjustments, path, source_id);
@@ -965,9 +962,7 @@ fn run_jobs(
     let mut outcome = Outcome::Finished;
 
     for job in jobs {
-        if interrupt_generation.is_some_and(|generation| {
-            generation != JOBS.interrupt_generation.load(Ordering::SeqCst)
-        }) {
+        if crate::ai::tiling::interrupted(cancel) {
             outcome = Outcome::Interrupted;
             break;
         }
@@ -986,7 +981,8 @@ fn run_jobs(
 
         let job_result = match &job {
             Job::ShakeReduction => {
-                match crate::ai::shake_reduction::generate_for_base(app_handle, path, &base) {
+                match crate::ai::shake_reduction::generate_for_base(app_handle, path, &base, cancel)
+                {
                     Ok(false) => {
                         outcome = Outcome::Deferred;
                         continue;
@@ -997,7 +993,7 @@ fn run_jobs(
             Job::Denoise(method) => {
                 let steady = crate::ai::shake_reduction::is_enabled(adjustments);
                 match crate::ai::denoise::generate_for_base(
-                    app_handle, path, &base, *method, steady,
+                    app_handle, path, &base, *method, steady, cancel,
                 ) {
                     Ok(false) => {
                         outcome = Outcome::Deferred;
@@ -1007,7 +1003,13 @@ fn run_jobs(
                 }
             }
             Job::Upscale => {
-                match crate::ai::upscale::generate_for_base(app_handle, path, &base, adjustments) {
+                match crate::ai::upscale::generate_for_base(
+                    app_handle,
+                    path,
+                    &base,
+                    adjustments,
+                    cancel,
+                ) {
                     Ok(false) => {
                         outcome = Outcome::Deferred;
                         continue;
@@ -1054,7 +1056,13 @@ fn run_jobs(
         };
         match job_result {
             Ok(()) => generated_any = true,
-            Err(e) => errors.push(e),
+            Err(e) => {
+                if crate::ai::tiling::interrupted(cancel) {
+                    outcome = Outcome::Interrupted;
+                    break;
+                }
+                errors.push(e);
+            }
         }
     }
     drop(warped_image);

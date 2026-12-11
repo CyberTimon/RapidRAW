@@ -401,6 +401,7 @@ fn run_upscaler(
     input: &Rgb32FImage,
     session: &Session,
     on_progress: &(dyn Fn(f32) + Sync),
+    cancel: Option<&crate::ai::tiling::CancelToken>,
 ) -> Result<Rgb32FImage, String> {
     let (w, h) = input.dimensions();
     let mut encoded = input.clone();
@@ -408,8 +409,9 @@ fn run_upscaler(
         .par_iter_mut()
         .for_each(|v| *v = v.clamp(0.0, 1.0).powf(1.0 / GAMMA));
 
-    let mut output = crate::ai::tiling::run_ai_upscale(&encoded, session, FACTOR, on_progress)
-        .map_err(|e| e.to_string())?;
+    let mut output =
+        crate::ai::tiling::run_ai_upscale(&encoded, session, FACTOR, on_progress, cancel)
+            .map_err(|e| e.to_string())?;
     drop(encoded);
     if output.dimensions() != (w * FACTOR, h * FACTOR) {
         return Err(format!(
@@ -477,7 +479,12 @@ pub fn ensure_generated(
             false,
             load_session(app_handle.clone()),
             move |session, base, progress| {
-                run_upscaler(&input_for(base, &path, input, steady)?, &session, progress)
+                run_upscaler(
+                    &input_for(base, &path, input, steady)?,
+                    &session,
+                    progress,
+                    None,
+                )
             },
         );
         return;
@@ -507,6 +514,7 @@ pub fn generate_for_base(
     path: &str,
     base: &DynamicImage,
     adjustments: &serde_json::Value,
+    cancel: Option<&crate::ai::tiling::CancelToken>,
 ) -> Result<bool, String> {
     let steady = shake_reduction::is_enabled(adjustments);
     if let Some(waiting) = shake_reduction::wait(path, steady) {
@@ -527,7 +535,12 @@ pub fn generate_for_base(
             key(path, input, steady),
             load_session(app_handle.clone()),
             |session, base, progress| {
-                run_upscaler(&input_for(base, path, input, steady)?, &session, progress)
+                run_upscaler(
+                    &input_for(base, path, input, steady)?,
+                    &session,
+                    progress,
+                    cancel,
+                )
             },
         )?;
         if !generated {

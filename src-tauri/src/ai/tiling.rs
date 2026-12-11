@@ -5,7 +5,14 @@ use ndarray::Array4;
 use ort::session::{OutputSelector, RunOptions, Session};
 use ort::value::Tensor;
 use rayon::prelude::*;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
+pub type CancelToken = (Arc<AtomicU64>, u64);
+
+pub(crate) fn interrupted(cancel: Option<&CancelToken>) -> bool {
+    cancel.is_some_and(|token| token.1 != token.0.load(Ordering::SeqCst))
+}
 
 #[derive(Clone, Copy)]
 struct TileParams {
@@ -105,6 +112,7 @@ fn run_tiled(
     params: TileParams,
     scale: u32,
     on_progress: &dyn Fn(f32),
+    cancel: Option<&CancelToken>,
 ) -> Result<Rgb32FImage> {
     let s = scale as usize;
     let (width, height) = (img.width() as usize, img.height() as usize);
@@ -132,6 +140,9 @@ fn run_tiled(
         let origins_ref = &origins;
         scope.spawn(move || {
             for &(y0, x0) in origins_ref {
+                if interrupted(cancel) {
+                    break;
+                }
                 let tile = (|| -> Result<Array4<f32>> {
                     let crop = extract_tile_mirror(img, x0, y0, params.cs);
                     let t_input = Tensor::from_array(crop)?;
@@ -155,6 +166,9 @@ fn run_tiled(
         });
 
         for (i, (&(y0, x0), tile)) in origins.iter().zip(receiver).enumerate() {
+            if interrupted(cancel) {
+                return Err(anyhow::anyhow!("Generation was cancelled"));
+            }
             on_progress(i as f32 / total as f32);
             let tile = tile?;
             let (tile_h, tile_w) = (tile.dim().2, tile.dim().3);
@@ -203,6 +217,10 @@ fn run_tiled(
         Ok(())
     })?;
 
+    if interrupted(cancel) {
+        return Err(anyhow::anyhow!("Generation was cancelled"));
+    }
+
     accumulator
         .par_chunks_exact_mut(3)
         .zip(weight_sum.par_iter())
@@ -220,8 +238,9 @@ pub fn run_ai_denoise(
     rgb_img: &Rgb32FImage,
     session: &Mutex<Session>,
     on_progress: &dyn Fn(f32),
+    cancel: Option<&CancelToken>,
 ) -> Result<DynamicImage> {
-    let out = run_tiled(rgb_img, session, DENOISE_TILE, 1, on_progress)?;
+    let out = run_tiled(rgb_img, session, DENOISE_TILE, 1, on_progress, cancel)?;
     Ok(DynamicImage::ImageRgb32F(out))
 }
 
@@ -230,14 +249,23 @@ pub fn run_ai_upscale(
     session: &Mutex<Session>,
     scale: u32,
     on_progress: &dyn Fn(f32),
+    cancel: Option<&CancelToken>,
 ) -> Result<Rgb32FImage> {
-    run_tiled(rgb_img, session, UPSCALE_TILE, scale, on_progress)
+    run_tiled(rgb_img, session, UPSCALE_TILE, scale, on_progress, cancel)
 }
 
 pub fn run_ai_shake_reduction(
     rgb_img: &Rgb32FImage,
     session: &Mutex<Session>,
     on_progress: &dyn Fn(f32),
+    cancel: Option<&CancelToken>,
 ) -> Result<Rgb32FImage> {
-    run_tiled(rgb_img, session, SHAKE_REDUCTION_TILE, 1, on_progress)
+    run_tiled(
+        rgb_img,
+        session,
+        SHAKE_REDUCTION_TILE,
+        1,
+        on_progress,
+        cancel,
+    )
 }
