@@ -245,5 +245,6 @@ export interface ExportPreset {
   lastExportPath?: string;
   destinationType?: string;
   subfolder?: string;
+  openFolderAfterExport?: boolean;
   onConflict?: ConflictAction;
 }

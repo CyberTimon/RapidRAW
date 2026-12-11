@@ -1097,6 +1097,7 @@
     },
     "destination": {
       "customFolder": "自定义文件夹",
+      "openFolderAfterExport": "导出后打开文件夹",
       "originalFolder": "原始图像文件夹",
       "subfolder": "子文件夹",
       "subfolderPlaceholder": "例如：final, WebP"

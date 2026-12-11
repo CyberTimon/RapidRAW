@@ -1146,6 +1146,7 @@
     },
     "destination": {
       "customFolder": "Cartella personalizzata",
+      "openFolderAfterExport": "Apri la cartella dopo l’esportazione",
       "originalFolder": "Cartella dell'immagine originale",
       "subfolder": "Sottocartella",
       "subfolderPlaceholder": "es. final, WebP"

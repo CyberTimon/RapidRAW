@@ -358,13 +358,17 @@ export function useTauriListeners({
       listen('batch-export-progress', (event: any) => {
         if (isEffectActive) useProcessStore.getState().setExportState({ progress: event.payload });
       }),
-      listen<{ exported: number; skipped: number }>('export-complete', (event) => {
+      listen<{ exported: number; skipped: number; revealPath?: string | null }>('export-complete', (event) => {
         if (!isEffectActive) return;
+        const { exported, skipped, revealPath } = event.payload;
         useProcessStore.getState().setExportState({
           status: Status.Success,
-          exportedCount: event.payload.exported,
-          skippedCount: event.payload.skipped,
+          exportedCount: exported,
+          skippedCount: skipped,
         });
+        if (revealPath) {
+          void invoke(Invokes.ShowInFinder, { path: revealPath, resolveVirtualCopy: false }).catch(console.error);
+        }
         refreshAfterExport();
       }),
       listen('export-error', (event: any) => {

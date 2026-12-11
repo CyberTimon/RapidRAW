@@ -1146,6 +1146,7 @@
     },
     "destination": {
       "customFolder": "Dossier personnalisé",
+      "openFolderAfterExport": "Ouvrir le dossier après l’exportation",
       "originalFolder": "Dossier de l'image d'origine",
       "subfolder": "Sous-dossier",
       "subfolderPlaceholder": "ex. final, WebP"

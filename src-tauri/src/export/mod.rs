@@ -298,6 +298,7 @@ pub(crate) async fn export_images_impl(
     is_explicit_file_path: bool,
     base_origin_folders: Vec<String>,
     export_settings: ExportSettings,
+    open_folder_after_export: bool,
     output_format: String,
     adjustments_mode: ExportAdjustmentsMode,
     state: tauri::State<'_, AppState>,
@@ -566,7 +567,7 @@ pub(crate) async fn export_images_impl(
                 let skip = || {
                     skipped_counter_clone.fetch_add(1, Ordering::SeqCst);
                     report_progress();
-                    ensure_export_not_cancelled(&cancellation_token_clone)
+                    ensure_export_not_cancelled(&cancellation_token_clone).map(|()| None)
                 };
                 if on_conflict == ConflictAction::Skip && outputs_exist {
                     return skip();
@@ -866,25 +867,26 @@ pub(crate) async fn export_images_impl(
                 if cancellation_token_clone.load(Ordering::SeqCst) {
                     Err("Export cancelled".to_string())
                 } else {
-                    result
+                    result.map(|()| open_folder_after_export.then_some(output_path))
                 }
             });
 
             join_handles.push(handle);
         }
 
-        let mut results = Vec::new();
+        let mut errors = Vec::new();
+        let mut reveal_path = None;
         for handle in join_handles {
             match handle.await {
-                Ok(res) => results.push(res),
-                Err(e) => results.push(Err(format!("Thread crashed: {}", e))),
+                Ok(Ok(path)) => reveal_path = reveal_path.or(path),
+                Ok(Err(error)) => errors.push(error),
+                Err(e) => errors.push(format!("Thread crashed: {}", e)),
             }
         }
 
         let records = Arc::clone(&export_records);
         let _ = tokio::task::spawn_blocking(move || records.save()).await;
 
-        let errors: Vec<String> = results.into_iter().filter_map(Result::err).collect();
         let error_count = errors.len();
         let skipped_count = skipped_counter.load(Ordering::SeqCst);
         let export_state = app_handle.state::<AppState>();
@@ -920,6 +922,7 @@ pub(crate) async fn export_images_impl(
                         serde_json::json!({
                             "exported": total_paths.saturating_sub(skipped_count),
                             "skipped": skipped_count,
+                            "revealPath": reveal_path,
                         }),
                     );
                 }
@@ -961,6 +964,7 @@ pub(crate) async fn export_images_and_wait(
         is_explicit_file_path,
         base_origin_folders,
         export_settings,
+        false,
         output_format,
         adjustments_mode,
         state,
@@ -1017,18 +1021,30 @@ pub async fn export_images(
     is_explicit_file_path: bool,
     base_origin_folders: Vec<String>,
     export_settings: ExportSettings,
+    open_folder_after_export: Option<bool>,
     output_format: String,
     current_edit_path: Option<String>,
     current_edit_adjustments: Option<Value>,
     state: tauri::State<'_, AppState>,
     app_handle: tauri::AppHandle,
 ) -> Result<(), String> {
+    let open_folder_after_export = open_folder_after_export.unwrap_or(false)
+        && cfg!(any(
+            target_os = "windows",
+            target_os = "macos",
+            target_os = "linux"
+        ))
+        && !matches!(
+            export_settings.destination_type.as_deref(),
+            Some("immich" | "originalFolder")
+        );
     export_images_impl(
         paths,
         output_folder_or_file,
         is_explicit_file_path,
         base_origin_folders,
         export_settings,
+        open_folder_after_export,
         output_format,
         ExportAdjustmentsMode::UseSidecars {
             active_path: current_edit_path,

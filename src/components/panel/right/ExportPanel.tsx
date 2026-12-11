@@ -77,9 +77,11 @@ interface OutputFields {
   destination: string;
   subfolder: string;
   filenameTemplate: string;
+  openFolderAfterExport: boolean;
   setDestination(value: string): void;
   setSubfolder(value: string): void;
   setFilenameTemplate(value: string): void;
+  setOpenFolderAfterExport(value: boolean): void;
 }
 
 const MAX_PAD_RATIO = 1000;
@@ -226,6 +228,8 @@ export default function ExportPanel({
     setDestinationType,
     subfolder,
     setSubfolder,
+    openFolderAfterExport,
+    setOpenFolderAfterExport,
     onConflict,
     setOnConflict,
   } = useExportSettings();
@@ -284,6 +288,7 @@ export default function ExportPanel({
         ? t('export.file.hdrPreviewOff')
         : null;
   const isAndroid = osPlatform === 'android';
+  const canRevealExports = osPlatform === 'windows' || osPlatform === 'macos' || osPlatform === 'linux';
   const canExportToImmich = useImmichExportAvailable() && !isAndroid;
   const usableDestination = (type: string) => (type === 'immich' && !canExportToImmich ? 'customFolder' : type);
   const destination = usableDestination(destinationType);
@@ -459,22 +464,24 @@ export default function ExportPanel({
     source: 'photos' | VideoExportTarget['kind'],
   ) => (
     <>
-      {(source !== 'project' || canExportToImmich) && (
+      {(source !== 'project' || canExportToImmich || canRevealExports) && (
         <PanelSection title={t('export.sections.destination')}>
           <div className="space-y-3">
-            <Dropdown
-              options={[
-                { label: t('export.destination.customFolder'), value: 'customFolder' },
-                ...(source !== 'project'
-                  ? [{ label: t('export.destination.originalFolder'), value: 'originalFolder' }]
-                  : []),
-                ...(canExportToImmich ? [{ label: t('immich.export.destination'), value: 'immich' }] : []),
-              ]}
-              value={output.destination || 'customFolder'}
-              onChange={(val) => output.setDestination(val as string)}
-              disabled={disabled}
-              className="w-full"
-            />
+            {(source !== 'project' || canExportToImmich) && (
+              <Dropdown
+                options={[
+                  { label: t('export.destination.customFolder'), value: 'customFolder' },
+                  ...(source !== 'project'
+                    ? [{ label: t('export.destination.originalFolder'), value: 'originalFolder' }]
+                    : []),
+                  ...(canExportToImmich ? [{ label: t('immich.export.destination'), value: 'immich' }] : []),
+                ]}
+                value={output.destination || 'customFolder'}
+                onChange={(val) => output.setDestination(val as string)}
+                disabled={disabled}
+                className="w-full"
+              />
+            )}
 
             {output.destination === 'immich' && (
               <ImmichExportOptions disabled={disabled} showOriginal={source === 'photos'} />
@@ -494,6 +501,15 @@ export default function ExportPanel({
                   placeholder={t('export.destination.subfolderPlaceholder')}
                 />
               </div>
+            )}
+            {canRevealExports && output.destination === 'customFolder' && (
+              <Switch
+                label={t('export.destination.openFolderAfterExport')}
+                checked={output.openFolderAfterExport}
+                onChange={output.setOpenFolderAfterExport}
+                disabled={disabled}
+                trackClassName="bg-surface"
+              />
             )}
           </div>
         </PanelSection>
@@ -628,6 +644,7 @@ export default function ExportPanel({
           isExplicitFilePath: shouldChooseOutputFile,
           baseOriginFolders: rootPaths,
           exportSettings,
+          openFolderAfterExport: canRevealExports && destination === 'customFolder' && openFolderAfterExport,
           outputFormat: selectedFormat.extensions[0],
           currentEditPath: photoEditorImage()?.path || null,
           currentEditAdjustments: adjustmentsRef.current || null,
@@ -680,6 +697,7 @@ export default function ExportPanel({
             filenameTemplate: videoOutput.filenameTemplate,
             lastExportPath: videoLastExportPath,
             immichAlbum: immichExport.album,
+            openFolderAfterExport: canRevealExports && videoOutput.openFolderAfterExport,
           }}
           notice={
             videoTarget.kind === 'videos' &&
@@ -702,6 +720,7 @@ export default function ExportPanel({
               setDestination: (destinationType) => changeVideoOutput({ destinationType }),
               setSubfolder: (subfolder) => changeVideoOutput({ subfolder }),
               setFilenameTemplate: (filenameTemplate) => changeVideoOutput({ filenameTemplate }),
+              setOpenFolderAfterExport: (openFolderAfterExport) => changeVideoOutput({ openFolderAfterExport }),
             },
             isVideoExporting,
             videoTarget.kind,
@@ -796,9 +815,11 @@ export default function ExportPanel({
                 destination,
                 subfolder,
                 filenameTemplate,
+                openFolderAfterExport,
                 setDestination: setDestinationType,
                 setSubfolder,
                 setFilenameTemplate,
+                setOpenFolderAfterExport,
               },
               isExporting,
               'photos',

@@ -107,7 +107,8 @@ interface SourceSummary {
   hasAudio: boolean;
 }
 
-const showInFolder = (path: string) => invoke(Invokes.ShowInFinder, { path }).catch(console.error);
+const showInFolder = (path: string) =>
+  invoke(Invokes.ShowInFinder, { path, resolveVirtualCopy: false }).catch(console.error);
 
 const parseSize = (text: string) => {
   const value = Number(text.trim());
@@ -382,7 +383,7 @@ export default function VideoExportSection({ target, output, notice, children }:
           <ExportPresetsList<CustomVideoExportPreset, VideoExportPreset>
             presets={customPresets ?? []}
             currentSettings={{ ...settings, ...outputSettings }}
-            onApplyPreset={applyVideoExportSettings}
+            onApplyPreset={(saved) => applyVideoExportSettings({ openFolderAfterExport: false, ...saved })}
             onPresetsChange={saveVideoExportPresets}
             builtIns={[
               { value: 'custom', label: t('video.export.preset.custom') },

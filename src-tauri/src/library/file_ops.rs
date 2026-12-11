@@ -598,8 +598,12 @@ pub async fn move_files(
 }
 
 #[tauri::command]
-pub fn show_in_finder(path: String) -> Result<(), String> {
-    let (source_path, _) = parse_virtual_path(&path);
+pub fn show_in_finder(path: String, resolve_virtual_copy: Option<bool>) -> Result<(), String> {
+    let source_path = if resolve_virtual_copy.unwrap_or(true) {
+        parse_virtual_path(&path).0
+    } else {
+        PathBuf::from(path)
+    };
 
     #[cfg(target_os = "windows")]
     {
