@@ -945,6 +945,8 @@ export interface AdjustmentGroup {
   keys: string[];
 }
 
+const CURVE_ADJUSTMENT_KEYS = ['curves', 'pointCurves', 'parametricCurve', 'curveMode'] as const;
+
 export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
   basic: [
     { label: 'adjustments.basic.toneMapper', keys: ['toneMapper'] },
@@ -957,7 +959,7 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
     { label: 'adjustments.basic.brightness', keys: [BasicAdjustment.Brightness] },
     {
       label: 'modals.copyPaste.groups.curves',
-      keys: ['curves', 'pointCurves', 'parametricCurve', 'curveMode'],
+      keys: [...CURVE_ADJUSTMENT_KEYS],
     },
   ],
   color: [
@@ -1220,15 +1222,18 @@ export const pastePatch = (
     includedAdjustments: COPYABLE_ADJUSTMENT_KEYS,
   };
   const base = defaults ?? INITIAL_ADJUSTMENTS;
-  return Object.fromEntries(
-    includedAdjustments
-      .filter((key) => hasKey(copied, key))
-      .map((key) => [key, copied[key as keyof Adjustments]] as const)
-      .filter(
-        ([key, value]) =>
-          mode !== PasteMode.Merge || JSON.stringify(value) !== JSON.stringify(base[key as keyof Adjustments]),
-      ),
-  ) as Partial<Adjustments>;
+  const entries = includedAdjustments
+    .filter((key) => hasKey(copied, key))
+    .map((key) => [key, copied[key as keyof Adjustments]] as const);
+  const changed = entries.filter(
+    ([key, value]) =>
+      mode !== PasteMode.Merge || JSON.stringify(value) !== JSON.stringify(base[key as keyof Adjustments]),
+  );
+  const keysToPaste = new Set(changed.map(([key]) => key));
+  if (CURVE_ADJUSTMENT_KEYS.some((key) => keysToPaste.has(key))) {
+    CURVE_ADJUSTMENT_KEYS.forEach((key) => keysToPaste.add(key));
+  }
+  return Object.fromEntries(entries.filter(([key]) => keysToPaste.has(key))) as Partial<Adjustments>;
 };
 
 export const ADJUSTMENT_SECTIONS: Sections = {
@@ -1242,7 +1247,7 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     BasicAdjustment.Exposure,
     'toneMapper',
   ],
-  curves: ['curves', 'pointCurves', 'parametricCurve', 'curveMode'],
+  curves: [...CURVE_ADJUSTMENT_KEYS],
   color: [
     ColorAdjustment.Saturation,
     ColorAdjustment.Temperature,
