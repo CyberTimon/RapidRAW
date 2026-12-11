@@ -1444,6 +1444,7 @@
       "title": "Thư viện",
       "viewOptions": {
         "currentFolder": "Thư mục hiện tại",
+        "deleteGroupedFiles": "Delete grouped files together",
         "displayMode": "Kiểu hiển thị",
         "exifDisabledTooltip": "Bật đọc EXIF trong Cài đặt để dùng tuỳ chọn này.",
         "filterByColorLabel": "Lọc theo nhãn màu",
