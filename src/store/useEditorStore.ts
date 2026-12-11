@@ -337,10 +337,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   goToHistoryIndex: (index) => {
+    // A pending edit can evict the oldest entry and shift every index.
+    const step = get().history[index];
+    if (!step) return;
     debouncedSetHistory.flush();
     set((state) => {
-      if (index >= 0 && index < state.history.length) {
-        return { historyIndex: index, adjustments: state.history[index] };
+      const index = state.history.indexOf(step);
+      if (index >= 0) {
+        return { historyIndex: index, adjustments: step };
       }
       return state;
     });

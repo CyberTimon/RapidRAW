@@ -37,6 +37,7 @@ import AdjustmentSliderResetProvider from './components/adjustments/AdjustmentSl
 import LookSliderKeyframes from './components/video/inspector/LookSliderKeyframes';
 import MasksPanel from './components/panel/right/MasksPanel';
 import AIPanel from './components/panel/right/AIPanel';
+import HistoryPanel from './components/panel/right/HistoryPanel';
 import PresetsPanel from './components/panel/right/PresetsPanel';
 import TetheringPanel from './components/panel/right/TetheringPanel';
 import ProjectPanel from './components/video/ProjectPanel';
@@ -908,6 +909,8 @@ function App() {
               <AIPanel />
             </LookPanelFrame>
           );
+        case Panel.History:
+          return <HistoryPanel />;
         case Panel.Presets:
           return (
             <LookPanelFrame browsable>

@@ -423,6 +423,13 @@ export const useKeyboardShortcuts = ({
           s.ui.setPanel(Panel.Presets);
         },
       },
+      toggle_history_panel: {
+        shouldFire: (s: ShortcutState) => s.ui.activeView === 'editor',
+        execute: (e: KeyboardEvent, s: ShortcutState) => {
+          e.preventDefault();
+          s.ui.setPanel(Panel.History);
+        },
+      },
       toggle_metadata: {
         shouldFire: () => true,
         execute: (e: any, s: any) => {
