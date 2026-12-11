@@ -971,7 +971,11 @@ async fn download_model(
     let tmp_path = dest.with_file_name(format!(".{}.download", file_name));
 
     let written = async {
-        let mut response = reqwest::get(asset.url).await?.error_for_status()?;
+        let client = reqwest::Client::builder()
+            .connect_timeout(Duration::from_secs(15))
+            .read_timeout(Duration::from_secs(60))
+            .build()?;
+        let mut response = client.get(asset.url).send().await?.error_for_status()?;
         let total = response.content_length().unwrap_or(0);
         let mut file = fs::File::create(&tmp_path)?;
         let mut written = 0u64;
