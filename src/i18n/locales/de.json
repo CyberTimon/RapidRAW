@@ -3045,7 +3045,9 @@
       "editLook": "Anpassungen bearbeiten",
       "eq": {
         "high": "Höhen",
+        "highMid": "Hohe Mitten",
         "low": "Tiefen",
+        "lowMid": "Tiefe Mitten",
         "mid": "Mitten"
       },
       "fade": "Blende",
@@ -3150,10 +3152,10 @@
       "channels": "Kanäle",
       "channelModes": {
         "stereo": "Stereo",
+        "mono": "Mono",
         "left": "Links",
         "right": "Rechts"
       },
-      "splitChannels": "Kanäle aufteilen",
       "duckFade": "Absenkungsübergang"
     },
     "jobs": {

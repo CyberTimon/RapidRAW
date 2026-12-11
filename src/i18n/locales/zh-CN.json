@@ -3045,7 +3045,9 @@
       "editLook": "编辑调整",
       "eq": {
         "high": "高音",
+        "highMid": "中高音",
         "low": "低音",
+        "lowMid": "中低音",
         "mid": "中音"
       },
       "fade": "淡入淡出",
@@ -3150,10 +3152,10 @@
       "channels": "声道",
       "channelModes": {
         "stereo": "立体声",
+        "mono": "单声道",
         "left": "左",
         "right": "右"
       },
-      "splitChannels": "拆分声道",
       "duckFade": "闪避淡变"
     },
     "jobs": {

@@ -976,6 +976,7 @@ export const detachAudio = (
         link,
         ...normalizeSound(clip),
         ...(channel === undefined ? {} : { channel }),
+        ...(channel === undefined && clip.mono ? { mono: true } : {}),
         ...(clip.separation ? { separation: clip.separation } : {}),
         ...(clip.reverse ? { reverse: true } : {}),
       },

@@ -35,7 +35,6 @@ import { BeatEntry, TimelineBeat, beatsOnTimeline } from '../../../store/videoBe
 import { MAX_DUCK_DB, useDuckCurves } from '../../../store/videoDucking';
 import { useProjectFps, useVideoStore } from '../../../store/useVideoStore';
 import { useTimelapseState } from '../../../store/videoTimelapse';
-import { useVideoMotion } from '../../../store/videoMotion';
 import { animationMenu, isAnimatedItem } from '../../../store/videoEffects';
 import { MOTION_ICONS } from '../../../utils/video/effectRegistry';
 import { valueAt } from '../../../utils/video/animation';
@@ -50,15 +49,16 @@ import {
   sourceTimeOf,
 } from '../../../utils/video/model';
 import type { MatteRole } from '../../../utils/video/matte';
+import { pickedChannel } from '../../../utils/video/sound';
 import { isSequencePath, sequenceIdOf, sequenceRevision } from '../../../utils/video/nesting';
 import { formatDuration, formatTimecode, frameTicks, secondsToTicks, ticksToSeconds } from '../../../utils/video/time';
 import TimelapseProgress from '../TimelapseProgress';
 import KeyframeMarks from './KeyframeMarks';
 import Timecode from './Timecode';
 import VolumeLine from './VolumeLine';
-import { useMediaImage } from './media';
+import { useMediaImage, useStemPeaks } from './media';
 import StripCanvas, { filmTiles, pixelRatio, watchPixelRatio } from './StripCanvas';
-import { paintPeaks, stemsLevel } from './peaks';
+import { paintPeaks, sourceSecondsAt, sourceSegments, stemsLevel } from './peaks';
 import { timeToX } from './layout';
 
 export interface ItemHandlers {
@@ -299,9 +299,6 @@ function Frames({
   return <StripCanvas strip={strip} from={from} to={to} height={height} tiles={tiles} className="opacity-90" />;
 }
 
-const RAMP_SEGMENT_PX = 16;
-const MAX_RAMP_SEGMENTS = 64;
-
 function Waveform({
   path,
   item,
@@ -327,49 +324,29 @@ function Waveform({
 }) {
   const duration = info?.duration ?? 0;
   const audible = item.type === 'clip' || item.type === 'audio' ? item : null;
-  const channel = (audible?.channel ?? Infinity) < (info?.audioChannels ?? 0) ? audible?.channel : undefined;
-  const peaks = useMediaImage('waveform', path, duration > 0 && !!info?.hasAudio, { channel });
-  const separation = audible?.separation ?? null;
-  const separated = useVideoMotion((state) =>
-    separation && state[separation.model][path]?.state === 'ready' ? separation.model : undefined,
-  );
-  const stems = useMediaImage('stems', path, !!separated && duration > 0 && !!info?.hasAudio, {
-    channel,
-    separation: separated,
+  const peaks = useMediaImage('waveform', path, duration > 0 && !!info?.hasAudio, {
+    channel: pickedChannel(item, info),
   });
+  const separation = audible?.separation ?? null;
+  const stems = useStemPeaks(item, path, info);
   const levels = stems?.length === separation?.levels.length ? separation?.levels : undefined;
   const volume = audible?.volume;
   const ratio = useSyncExternalStore(watchPixelRatio, pixelRatio);
   const ref = useRef<HTMLCanvasElement>(null);
-  const segments = useMemo(() => {
-    if (!('sourceIn' in item)) return [];
-    const count = isRamped(item) ? Math.min(MAX_RAMP_SEGMENTS, Math.max(1, Math.ceil(width / RAMP_SEGMENT_PX))) : 1;
-    const locals = Array.from({ length: count + 1 }, (_, index) => Math.round((item.duration * index) / count));
-    const edges = sourceOffsets(item, locals, fps).map((offset, index) => ({
-      left: (width * index) / count,
-      source: ticksToSeconds(item.sourceIn + offset),
-    }));
-    return edges.slice(1).map((edge, index) => ({ from: edges[index], to: edge }));
-  }, [item, width, fps]);
+  const segments = useMemo(() => sourceSegments(item, width, fps), [item, width, fps]);
   const left = Math.max(0, from);
   const span = Math.max(0, Math.min(width, to) - left);
 
   useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas || !peaks || segments.length === 0) return;
-    let segment = 0;
+    const secondsAt = sourceSecondsAt(segments);
     paintPeaks(
       canvas,
       peaks,
       Math.max(1, Math.round(span * ratio)),
       Math.max(1, Math.round(height * ratio)),
-      (column) => {
-        const x = left + column / ratio;
-        while (segment + 1 < segments.length && x >= segments[segment].to.left) segment += 1;
-        const { from: start, to: end } = segments[segment];
-        const along = end.left > start.left ? Math.min(1, Math.max(0, (x - start.left) / (end.left - start.left))) : 0;
-        return start.source + (end.source - start.source) * along;
-      },
+      (column) => secondsAt(left + column / ratio),
       (column, start, end) => {
         const time = Math.round(((left + column / ratio) / width) * item.duration);
         const level = volume ? Math.sqrt(valueAt(volume, time)) : 1;

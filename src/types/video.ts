@@ -199,7 +199,9 @@ interface ItemBase {
 
 export interface Equalizer {
   low: Animated;
+  lowMid: Animated;
   mid: Animated;
+  highMid: Animated;
   high: Animated;
 }
 
@@ -217,6 +219,7 @@ interface AudioProcessing {
   highCut?: Animated;
   compress?: Animated;
   channel?: number;
+  mono?: boolean;
   separation?: Separation | null;
 }
 

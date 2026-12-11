@@ -3045,7 +3045,9 @@
       "editLook": "조정 편집",
       "eq": {
         "high": "고음",
+        "highMid": "중고음",
         "low": "저음",
+        "lowMid": "중저음",
         "mid": "중음"
       },
       "fade": "페이드",
@@ -3150,10 +3152,10 @@
       "channels": "채널",
       "channelModes": {
         "stereo": "스테레오",
+        "mono": "모노",
         "left": "왼쪽",
         "right": "오른쪽"
       },
-      "splitChannels": "채널 분할",
       "duckFade": "더킹 페이드"
     },
     "jobs": {

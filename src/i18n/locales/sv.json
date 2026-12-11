@@ -3045,7 +3045,9 @@
       "editLook": "Redigera justeringar",
       "eq": {
         "high": "Diskant",
+        "highMid": "Hög mellan",
         "low": "Bas",
+        "lowMid": "Låg mellan",
         "mid": "Mellan"
       },
       "fade": "Toning",
@@ -3150,10 +3152,10 @@
       "channels": "Kanaler",
       "channelModes": {
         "stereo": "Stereo",
+        "mono": "Mono",
         "left": "Vänster",
         "right": "Höger"
       },
-      "splitChannels": "Dela upp kanaler",
       "duckFade": "Sänkningsövergång"
     },
     "jobs": {

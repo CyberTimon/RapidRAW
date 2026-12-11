@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { Rows2, Unlink } from 'lucide-react';
+import { Unlink } from 'lucide-react';
 import SegmentedControl from '../../ui/SegmentedControl';
 import Slider from '../../ui/Slider';
 import Switch from '../../ui/Switch';
@@ -23,7 +23,7 @@ import {
   MIN_DUCK_DB,
   MIN_DUCK_FADE,
 } from '../../../store/videoDucking';
-import { detachAudio, splitChannels } from '../../../utils/video/edit';
+import { detachAudio } from '../../../utils/video/edit';
 import { animated, easeAt, isAnimated, setEaseAt, toggleKeysAt, valueAt } from '../../../utils/video/animation';
 import {
   EQ_KEYS,
@@ -32,7 +32,6 @@ import {
   STEREO_CHANNELS,
   SoundKey,
   VOLUME_SLIDER,
-  canSplitChannels,
   compressorOf,
   formatDb,
   gainToDb,
@@ -44,6 +43,7 @@ import {
   withSoundValue,
 } from '../../../utils/video/sound';
 import EqualizerGraph from '../audio/EqualizerGraph';
+import StemsGraph from '../audio/StemsGraph';
 import DynamicsGraph from '../audio/DynamicsGraph';
 import OutputAnalysis from '../audio/OutputAnalysis';
 import { JobProgress, KeyframesRow } from '../TrackControls';
@@ -61,10 +61,11 @@ import {
 } from './InspectorControls';
 
 type Audible = ClipItem | AudioItem;
-type ChannelMode = 'stereo' | 'left' | 'right';
+type ChannelMode = 'stereo' | 'mono' | 'left' | 'right';
 
-const CHANNEL_MODES: Array<{ id: ChannelMode; channel?: number }> = [
+const CHANNEL_MODES: Array<{ id: ChannelMode; channel?: number; mono?: boolean }> = [
   { id: 'stereo' },
+  { id: 'mono', mono: true },
   { id: 'left', channel: 0 },
   { id: 'right', channel: 1 },
 ];
@@ -79,7 +80,6 @@ const editSound = (id: string, key: SoundKey, update: (value: Animated) => Anima
 
 function VolumeSection({ item, info, canDetach }: { item: Audible; info?: MediaInfo; canDetach: boolean }) {
   const { t } = useTranslation();
-  const canSplit = canSplitChannels(item, info);
   const detachBlocked = canDetach && item.muted;
   const editVolume: AnimatedEdit = (update, merge) =>
     editItem<Audible>(
@@ -93,10 +93,10 @@ function VolumeSection({ item, info, canDetach }: { item: Audible; info?: MediaI
       ? fieldMenu(
           'audio',
           item,
-          { volume: animated(1), muted: false, duck: null, duckFade: undefined, channel: undefined },
+          { volume: animated(1), muted: false, duck: null, duckFade: undefined, channel: undefined, mono: undefined },
           editAudio,
         )
-      : fieldMenu('audio', item, { volume: animated(1), muted: false, channel: undefined }, editAudio);
+      : fieldMenu('audio', item, { volume: animated(1), muted: false, channel: undefined, mono: undefined }, editAudio);
 
   return (
     <InspectorSection id="audio" title={t('video.inspector.audio')} menu={menu}>
@@ -124,16 +124,14 @@ function VolumeSection({ item, info, canDetach }: { item: Audible; info?: MediaI
           <SegmentedControl<ChannelMode>
             className="w-full"
             options={CHANNEL_MODES.map(({ id }) => ({ id, label: t(`video.inspector.channelModes.${id}`) }))}
-            value={CHANNEL_MODES.find(({ channel }) => channel === item.channel)?.id ?? null}
-            disabled={item.muted}
-            onChange={(mode) =>
-              editItem<Audible>(
-                item.id,
-                null,
-                { channel: CHANNEL_MODES.find(({ id }) => id === mode)?.channel },
-                editAudio,
-              )
+            value={
+              CHANNEL_MODES.find(({ channel, mono }) => channel === item.channel && !!mono === !!item.mono)?.id ?? null
             }
+            disabled={item.muted}
+            onChange={(mode) => {
+              const picked = CHANNEL_MODES.find(({ id }) => id === mode);
+              editItem<Audible>(item.id, null, { channel: picked?.channel, mono: picked?.mono }, editAudio);
+            }}
           />
         </FieldRow>
       )}
@@ -184,29 +182,18 @@ function VolumeSection({ item, info, canDetach }: { item: Audible; info?: MediaI
           )}
         </>
       )}
-      {(canDetach || canSplit) && (
+      {canDetach && (
         <div
-          className={clsx('grid gap-2', canDetach && canSplit && 'grid-cols-2', detachBlocked && 'cursor-not-allowed')}
+          className={clsx('grid', detachBlocked && 'cursor-not-allowed')}
           data-tooltip={detachBlocked ? t('video.inspector.detachMuted') : undefined}
         >
-          {canDetach && (
-            <ActionButton
-              icon={Unlink}
-              label={t('video.inspector.detachAudio')}
-              disabled={item.muted}
-              className="disabled:pointer-events-none"
-              onClick={() => editProject((project) => detachAudio(project, item.id))}
-            />
-          )}
-          {canSplit && (
-            <ActionButton
-              icon={Rows2}
-              label={t('video.inspector.splitChannels')}
-              disabled={detachBlocked}
-              className="disabled:pointer-events-none"
-              onClick={() => editProject((project) => splitChannels(project, item.id))}
-            />
-          )}
+          <ActionButton
+            icon={Unlink}
+            label={t('video.inspector.detachAudio')}
+            disabled={item.muted}
+            className="disabled:pointer-events-none"
+            onClick={() => editProject((project) => detachAudio(project, item.id))}
+          />
         </div>
       )}
     </InspectorSection>
@@ -322,7 +309,7 @@ function EnhanceSection({ item }: { item: Audible }) {
   );
 }
 
-function SeparationSection({ item, path }: { item: Audible; path: string }) {
+function SeparationSection({ item, path, info }: { item: Audible; path: string; info?: MediaInfo }) {
   const { t } = useTranslation();
   const separation = item.separation ?? null;
   const work = useVideoMotion((state) => (separation ? state[separation.model][path] : undefined));
@@ -388,6 +375,7 @@ function SeparationSection({ item, path }: { item: Audible; path: string }) {
           {t('video.audio.separationFailed')}
         </Text>
       )}
+      {work?.state === 'ready' && <StemsGraph item={item} path={path} info={info} />}
       {separation &&
         STEMS[separation.model].map(({ id, level }, index) => (
           <AnimatedSlider
@@ -423,7 +411,7 @@ export default function AudioSections({
       <VolumeSection item={item} info={info} canDetach={canDetach} />
       <EqualizerSection item={item} />
       <EnhanceSection item={item} />
-      {path && <SeparationSection item={item} path={path} />}
+      {path && <SeparationSection item={item} path={path} info={info} />}
     </>
   );
 }

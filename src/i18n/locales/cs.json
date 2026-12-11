@@ -3207,7 +3207,9 @@
       "editLook": "Otevřít úpravy",
       "eq": {
         "high": "Výšky",
+        "highMid": "Vyšší středy",
         "low": "Basy",
+        "lowMid": "Nižší středy",
         "mid": "Středy"
       },
       "fade": "Prolínání",
@@ -3318,10 +3320,10 @@
       "channels": "Kanály",
       "channelModes": {
         "stereo": "Stereo",
+        "mono": "Mono",
         "left": "Levý",
         "right": "Pravý"
       },
-      "splitChannels": "Rozdělit kanály",
       "duckFade": "Plynulost ztlumení"
     },
     "jobs": {

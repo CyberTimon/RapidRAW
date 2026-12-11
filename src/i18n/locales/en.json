@@ -3045,7 +3045,9 @@
       "editLook": "Edit Adjustments",
       "eq": {
         "high": "Treble",
+        "highMid": "High Mids",
         "low": "Bass",
+        "lowMid": "Low Mids",
         "mid": "Mids"
       },
       "fade": "Fade",
@@ -3150,10 +3152,10 @@
       "channels": "Channels",
       "channelModes": {
         "stereo": "Stereo",
+        "mono": "Mono",
         "left": "Left",
         "right": "Right"
       },
-      "splitChannels": "Split Channels",
       "duckFade": "Duck Fade"
     },
     "jobs": {

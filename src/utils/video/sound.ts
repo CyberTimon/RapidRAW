@@ -2,7 +2,7 @@ import { Animated, ClipItem, Equalizer, MediaInfo, SeparationModel, Ticks, Timel
 import { animated, valueAt } from './animation';
 
 export const SAMPLE_RATE = 48000;
-export const MIN_HZ = 20;
+export const MIN_HZ = 40;
 export const MAX_HZ = 20000;
 export const MAX_EQ_DB = 12;
 export const MAX_LOW_CUT_HZ = 300;
@@ -14,10 +14,10 @@ export type EqKey = EqBand | 'lowCut' | 'highCut';
 export type SoundKey = EqKey | 'compress' | 'denoise';
 export type SoundLevels = Record<SoundKey, number>;
 
-const EQ_BANDS: Array<EqBand> = ['low', 'mid', 'high'];
+const EQ_BANDS: Array<EqBand> = ['low', 'lowMid', 'mid', 'highMid', 'high'];
 export const EQ_KEYS: Array<EqKey> = ['lowCut', ...EQ_BANDS, 'highCut'];
 export const SOUND_KEYS: Array<SoundKey> = [...EQ_KEYS, 'compress', 'denoise'];
-export const BAND_HZ: Record<EqBand, number> = { low: 110, mid: 1000, high: 7000 };
+export const BAND_HZ: Record<EqBand, number> = { low: 110, lowMid: 330, mid: 1000, highMid: 2600, high: 7000 };
 
 const SILENT = animated(0);
 const EQ_CHANNEL = 'eq.';
@@ -29,16 +29,19 @@ const storedValue = (sound: Sound, key: SoundKey) => (isBand(key) ? sound.eq?.[k
 
 export const soundValue = (sound: Sound, key: SoundKey): Animated => storedValue(sound, key) ?? SILENT;
 
+export const equalizerOf = (band: (band: EqBand) => Animated): Equalizer => ({
+  low: band('low'),
+  lowMid: band('lowMid'),
+  mid: band('mid'),
+  highMid: band('highMid'),
+  high: band('high'),
+});
+
 export const withSoundValue = <T extends Sound>(sound: T, key: SoundKey, value: Animated): T =>
   isBand(key)
     ? {
         ...sound,
-        eq: {
-          low: soundValue(sound, 'low'),
-          mid: soundValue(sound, 'mid'),
-          high: soundValue(sound, 'high'),
-          [key]: value,
-        },
+        eq: { ...equalizerOf((band) => soundValue(sound, band)), [key]: value },
       }
     : { ...sound, [key]: value };
 
@@ -105,9 +108,15 @@ export const STEMS: Record<SeparationModel, Array<{ id: Stem; level: number }>> 
   ],
 };
 
+export const pickedChannel = (item: TimelineItem, info: MediaInfo | undefined) =>
+  (item.type === 'clip' || item.type === 'audio') && (item.channel ?? Infinity) < (info?.audioChannels ?? 0)
+    ? item.channel
+    : undefined;
+
 export const canSplitChannels = (item: TimelineItem, info: MediaInfo | undefined) =>
   (item.type === 'audio' || (item.type === 'clip' && !item.freeze)) &&
   item.channel === undefined &&
+  !item.mono &&
   info?.audioChannels === STEREO_CHANNELS;
 
 export const soundLevelsAt = (sound: Sound, time: Ticks) =>
@@ -187,7 +196,9 @@ export const soundFilters = (levels: SoundLevels): Array<Biquad> => {
   if (levels.lowCut > 0) filters.push(biquad('highpass', levels.lowCut, CUT_Q));
   if (levels.highCut > 0) filters.push(biquad('lowpass', levels.highCut, CUT_Q));
   if (levels.low) filters.push(biquad('bass', BAND_HZ.low, SHELF_Q, levels.low));
-  if (levels.mid) filters.push(biquad('equalizer', BAND_HZ.mid, PEAK_Q, levels.mid));
+  for (const band of ['lowMid', 'mid', 'highMid'] as const) {
+    if (levels[band]) filters.push(biquad('equalizer', BAND_HZ[band], PEAK_Q, levels[band]));
+  }
   if (levels.high) filters.push(biquad('treble', BAND_HZ.high, SHELF_Q, levels.high));
   return filters;
 };

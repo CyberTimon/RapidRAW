@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Invokes } from '../../../types/invokes';
-import type { SeparationModel } from '../../../types/video';
+import type { MediaInfo, SeparationModel, TimelineItem } from '../../../types/video';
 import { getVideo, useVideoStore } from '../../../store/useVideoStore';
+import { useVideoMotion } from '../../../store/videoMotion';
 import { ensureTitleRasters } from '../../../store/videoView';
 import { isSequencePath, sequenceIdOf } from '../../../utils/video/nesting';
-import { STEMS } from '../../../utils/video/sound';
+import { STEMS, pickedChannel } from '../../../utils/video/sound';
 import { sequenceProject, withRevision } from '../../../utils/video/revisions';
 
 const MEDIA_TILES = 64;
@@ -287,3 +288,12 @@ export function useMediaImage<K extends MediaImageKind>(
 
   return active && image.path === path ? image.value : null;
 }
+
+export const useStemPeaks = (item: TimelineItem, path: string, info: MediaInfo | undefined) => {
+  const model = item.type === 'clip' || item.type === 'audio' ? item.separation?.model : undefined;
+  const ready = useVideoMotion((state) => !!model && state[model][path]?.state === 'ready');
+  return useMediaImage('stems', path, ready && !!info?.hasAudio && (info?.duration ?? 0) > 0, {
+    channel: pickedChannel(item, info),
+    separation: ready ? model : undefined,
+  });
+};

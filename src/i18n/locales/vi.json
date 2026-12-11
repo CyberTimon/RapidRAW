@@ -3045,7 +3045,9 @@
       "editLook": "Sửa chỉnh màu",
       "eq": {
         "high": "Âm cao",
+        "highMid": "Âm trung cao",
         "low": "Âm trầm",
+        "lowMid": "Âm trung trầm",
         "mid": "Âm trung"
       },
       "fade": "Mờ dần",
@@ -3150,10 +3152,10 @@
       "channels": "Kênh",
       "channelModes": {
         "stereo": "Stereo",
+        "mono": "Mono",
         "left": "Trái",
         "right": "Phải"
       },
-      "splitChannels": "Tách kênh",
       "duckFade": "Độ mượt khi hạ"
     },
     "jobs": {

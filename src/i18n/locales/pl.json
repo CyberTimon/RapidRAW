@@ -3207,7 +3207,9 @@
       "editLook": "Edytuj ustawienia",
       "eq": {
         "high": "Soprany",
+        "highMid": "Wysokie średnie",
         "low": "Basy",
+        "lowMid": "Niskie średnie",
         "mid": "Średnie"
       },
       "fade": "Zanikanie",
@@ -3318,10 +3320,10 @@
       "channels": "Kanały",
       "channelModes": {
         "stereo": "Stereo",
+        "mono": "Mono",
         "left": "Lewy",
         "right": "Prawy"
       },
-      "splitChannels": "Rozdziel kanały",
       "duckFade": "Płynność ściszania"
     },
     "jobs": {

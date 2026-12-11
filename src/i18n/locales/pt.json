@@ -3126,7 +3126,9 @@
       "editLook": "Editar ajustes",
       "eq": {
         "high": "Agudos",
+        "highMid": "Médios agudos",
         "low": "Graves",
+        "lowMid": "Médios graves",
         "mid": "Médios"
       },
       "fade": "Fade",
@@ -3234,10 +3236,10 @@
       "channels": "Canais",
       "channelModes": {
         "stereo": "Estéreo",
+        "mono": "Mono",
         "left": "Esquerdo",
         "right": "Direito"
       },
-      "splitChannels": "Separar canais",
       "duckFade": "Fade do abaixamento"
     },
     "jobs": {

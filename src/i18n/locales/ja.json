@@ -3045,7 +3045,9 @@
       "editLook": "補正を編集",
       "eq": {
         "high": "高音",
+        "highMid": "中高音",
         "low": "低音",
+        "lowMid": "中低音",
         "mid": "中音"
       },
       "fade": "フェード",
@@ -3150,10 +3152,10 @@
       "channels": "チャンネル",
       "channelModes": {
         "stereo": "ステレオ",
+        "mono": "モノラル",
         "left": "左",
         "right": "右"
       },
-      "splitChannels": "チャンネルを分割",
       "duckFade": "ダッキングのフェード"
     },
     "jobs": {

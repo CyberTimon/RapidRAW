@@ -3126,7 +3126,9 @@
       "editLook": "Editar els ajustaments",
       "eq": {
         "high": "Aguts",
+        "highMid": "Mitjans aguts",
         "low": "Greus",
+        "lowMid": "Mitjans greus",
         "mid": "Mitjans"
       },
       "fade": "Fosa",
@@ -3234,10 +3236,10 @@
       "channels": "Canals",
       "channelModes": {
         "stereo": "Estèreo",
+        "mono": "Mono",
         "left": "Esquerre",
         "right": "Dret"
       },
-      "splitChannels": "Separar els canals",
       "duckFade": "Fosa de l'atenuació"
     },
     "jobs": {

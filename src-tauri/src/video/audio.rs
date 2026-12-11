@@ -40,7 +40,7 @@ static CREATING: LazyLock<Mutex<HashMap<PathBuf, Arc<OnceLock<bool>>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 struct Mix {
-    outputs: Vec<usize>,
+    outputs: Vec<Vec<usize>>,
     width: usize,
     levels: Vec<Animated>,
 }
@@ -53,32 +53,34 @@ impl Mix {
             "stereo"
         };
         let animated = self.levels.iter().any(Animated::is_animated);
-        let gains: Vec<String> = self
-            .levels
-            .iter()
-            .map(|level| {
-                if animated {
-                    format!("({})", volume_expression(&volume_pieces(level), local))
-                } else {
-                    format!("{:.5}", level.value)
-                }
-            })
-            .collect();
-        let channel = |index: usize| {
-            if animated {
-                format!("val({})", index)
-            } else {
-                format!("c{}", index)
-            }
+        let unit = [Animated {
+            value: 1.0,
+            keys: Vec::new(),
+        }];
+        let levels = if self.levels.is_empty() {
+            &unit[..]
+        } else {
+            &self.levels[..]
         };
-        let terms = self.outputs.iter().map(|output| {
-            if gains.is_empty() {
-                return channel(*output);
-            }
-            gains
+        let terms = self.outputs.iter().map(|sources| {
+            let share = 1.0 / sources.len() as f64;
+            sources
                 .iter()
-                .enumerate()
-                .map(|(stem, gain)| format!("{}*{}", gain, channel(stem * self.width + output)))
+                .flat_map(|source| {
+                    levels.iter().enumerate().map(move |(stem, level)| {
+                        let index = stem * self.width + source;
+                        if animated {
+                            format!(
+                                "({})*{:.5}*val({})",
+                                volume_expression(&volume_pieces(level), local),
+                                share,
+                                index
+                            )
+                        } else {
+                            format!("{:.5}*c{}", level.value * share, index)
+                        }
+                    })
+                })
                 .collect::<Vec<_>>()
                 .join("+")
         });
@@ -98,7 +100,7 @@ impl Mix {
                     .collect::<Vec<_>>()
                     .join("|")
             );
-            if gains.is_empty() {
+            if self.levels.is_empty() {
                 pan
             } else {
                 format!("aformat=sample_fmts=flt,{}", pan)
@@ -195,7 +197,9 @@ impl Duck {
 }
 
 const BASS_HZ: f64 = 110.0;
+const LOW_MID_HZ: f64 = 330.0;
 const MID_HZ: f64 = 1000.0;
+const HIGH_MID_HZ: f64 = 2600.0;
 const TREBLE_HZ: f64 = 7000.0;
 const DENOISE_LATENCY_SAMPLES: u32 = 1200;
 const CUT_POLES: u32 = 2;
@@ -305,9 +309,21 @@ impl Automation {
             ("bass", "low", format!("f={}:w=0.6", BASS_HZ), &eq.low),
             (
                 "equalizer",
+                "lowmid",
+                format!("f={}:t=q:w=0.8", LOW_MID_HZ),
+                &eq.low_mid,
+            ),
+            (
+                "equalizer",
                 "mid",
                 format!("f={}:t=q:w=0.8", MID_HZ),
                 &eq.mid,
+            ),
+            (
+                "equalizer",
+                "highmid",
+                format!("f={}:t=q:w=0.8", HIGH_MID_HZ),
+                &eq.high_mid,
             ),
             ("treble", "high", format!("f={}:w=0.6", TREBLE_HZ), &eq.high),
         ];
@@ -394,9 +410,10 @@ fn source_mix(
     let width = stems.map_or(channels, |separation| separation.model.channels(channels));
     let channel = sound.channel.filter(|channel| *channel < width);
     let outputs = match (channel, stems) {
-        (Some(channel), _) => vec![channel],
+        (Some(channel), _) => vec![vec![channel]],
+        (None, _) if sound.mono => vec![(0..width).collect()],
         (None, None) => return (None, channels == 1),
-        (None, Some(_)) => (0..width).collect(),
+        (None, Some(_)) => (0..width).map(|output| vec![output]).collect(),
     };
     let mix = Mix {
         outputs,
@@ -409,7 +426,8 @@ fn source_mix(
                 .collect()
         }),
     };
-    (Some(mix), channel.is_some() || channels == 1)
+    let mono = mix.outputs.len() == 1;
+    (Some(mix), mono)
 }
 
 fn continues(from: &AudioSource, to: &AudioSource) -> bool {

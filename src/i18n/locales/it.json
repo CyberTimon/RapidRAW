@@ -3126,7 +3126,9 @@
       "editLook": "Modifica regolazioni",
       "eq": {
         "high": "Alti",
+        "highMid": "Medi alti",
         "low": "Bassi",
+        "lowMid": "Medi bassi",
         "mid": "Medi"
       },
       "fade": "Dissolvenza",
@@ -3234,10 +3236,10 @@
       "channels": "Canali",
       "channelModes": {
         "stereo": "Stereo",
+        "mono": "Mono",
         "left": "Sinistro",
         "right": "Destro"
       },
-      "splitChannels": "Separa canali",
       "duckFade": "Dissolvenza attenuazione"
     },
     "jobs": {

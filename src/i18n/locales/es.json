@@ -3126,7 +3126,9 @@
       "editLook": "Editar ajustes",
       "eq": {
         "high": "Agudos",
+        "highMid": "Medios agudos",
         "low": "Graves",
+        "lowMid": "Medios graves",
         "mid": "Medios"
       },
       "fade": "Fundido",
@@ -3234,10 +3236,10 @@
       "channels": "Canales",
       "channelModes": {
         "stereo": "Estéreo",
+        "mono": "Mono",
         "left": "Izquierdo",
         "right": "Derecho"
       },
-      "splitChannels": "Separar canales",
       "duckFade": "Fundido de atenuación"
     },
     "jobs": {

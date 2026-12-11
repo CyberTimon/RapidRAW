@@ -94,11 +94,16 @@ pub struct Stabilize {
 }
 
 #[derive(Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct Equalizer {
     #[serde(default)]
     pub low: Animated,
     #[serde(default)]
+    pub low_mid: Animated,
+    #[serde(default)]
     pub mid: Animated,
+    #[serde(default)]
+    pub high_mid: Animated,
     #[serde(default)]
     pub high: Animated,
 }
@@ -118,6 +123,8 @@ pub struct Sound {
     pub compress: Animated,
     #[serde(default)]
     pub channel: Option<usize>,
+    #[serde(default)]
+    pub mono: bool,
     #[serde(default)]
     pub separation: Option<Separation>,
 }
@@ -140,7 +147,9 @@ impl Sound {
         Self {
             eq: self.eq.as_ref().map(|eq| Equalizer {
                 low: map(&eq.low),
+                low_mid: map(&eq.low_mid),
                 mid: map(&eq.mid),
+                high_mid: map(&eq.high_mid),
                 high: map(&eq.high),
             }),
             denoise: map(&self.denoise),
@@ -148,6 +157,7 @@ impl Sound {
             high_cut: map(&self.high_cut),
             compress: map(&self.compress),
             channel: self.channel,
+            mono: self.mono,
             separation: self.separation.as_ref().map(|separation| Separation {
                 model: separation.model,
                 levels: separation.levels.iter().map(&map).collect(),

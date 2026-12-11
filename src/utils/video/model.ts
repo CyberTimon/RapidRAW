@@ -32,7 +32,7 @@ import {
 } from '../../types/video';
 import type { Adjustments } from '../adjustments';
 import { animated, valueAt } from './animation';
-import type { Sound } from './sound';
+import { equalizerOf, type Sound } from './sound';
 import { DEFAULT_FPS, frameTicks, fromFrame, rateFromNumber, secondsToTicks, snapTicks, toFrame } from './time';
 
 export const STILL_SECONDS = 3;
@@ -447,11 +447,8 @@ export const normalizeSound = (item: ClipItem | AudioItem): Sound => {
     if (value) sound[key] = value;
   }
   if (item.eq !== undefined) {
-    sound.eq = item.eq && {
-      low: animatedOf(item.eq.low) ?? animated(0),
-      mid: animatedOf(item.eq.mid) ?? animated(0),
-      high: animatedOf(item.eq.high) ?? animated(0),
-    };
+    const { eq } = item;
+    sound.eq = eq && equalizerOf((band) => animatedOf(eq[band]) ?? animated(0));
   }
   return sound;
 };
