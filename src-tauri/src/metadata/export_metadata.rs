@@ -455,6 +455,20 @@ pub fn collect_metadata_from_source(
                 EXIF_DATETIME_FORMAT,
             )));
         }
+        type StringTag = fn(String) -> ExifTag;
+        let time_tags: [(&str, StringTag); 6] = [
+            ("OffsetTime", ExifTag::OffsetTime),
+            ("OffsetTimeOriginal", ExifTag::OffsetTimeOriginal),
+            ("OffsetTimeDigitized", ExifTag::OffsetTimeDigitized),
+            ("SubSecTime", ExifTag::SubSecTime),
+            ("SubSecTimeOriginal", ExifTag::SubSecTimeOriginal),
+            ("SubSecTimeDigitized", ExifTag::SubSecTimeDigitized),
+        ];
+        for (key, tag) in time_tags {
+            if let Some(val) = map.get(key).map(clean_s).filter(|v| !v.is_empty()) {
+                metadata.set_tag(tag(val));
+            }
+        }
         if let Some(val) = map.get("FNumber")
             && let Some(ur) = parse_ur64(val)
         {
@@ -1043,3 +1057,52 @@ fn rawler_to_ir64(val: rawler::formats::tiff::SRational) -> iR64 {
 const EXIF_DATETIME_FORMAT: &str = "%Y:%m:%d %H:%M:%S";
 const EXIF_COLOR_SPACE_SRGB: u16 = 1;
 const EXIF_COLOR_SPACE_UNCALIBRATED: u16 = 0xFFFF;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::metadata::sidecar::get_primary_sidecar_path;
+
+    #[test]
+    fn sidecar_exif_time_tags_are_exported_when_the_source_exif_cannot_be_copied() {
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("IMG_0001.jpg");
+        std::fs::write(&image, b"not a real jpeg").unwrap();
+
+        let exif = HashMap::from([
+            ("OffsetTime".to_string(), "+02:00".to_string()),
+            ("OffsetTimeOriginal".to_string(), "+01:00".to_string()),
+            ("OffsetTimeDigitized".to_string(), "+03:00".to_string()),
+            ("SubSecTime".to_string(), "12".to_string()),
+            ("SubSecTimeOriginal".to_string(), "345".to_string()),
+            ("SubSecTimeDigitized".to_string(), "67".to_string()),
+        ]);
+        let sidecar = ImageMetadata {
+            exif: Some(exif),
+            ..Default::default()
+        };
+        std::fs::write(
+            get_primary_sidecar_path(&image),
+            serde_json::to_string(&sidecar).unwrap(),
+        )
+        .unwrap();
+
+        let metadata =
+            collect_metadata_from_source(image.to_str().unwrap(), false, None, true).unwrap();
+        let text = |tag: ExifTag| match metadata.get_tag(&tag).next() {
+            Some(ExifTag::OffsetTime(v))
+            | Some(ExifTag::OffsetTimeOriginal(v))
+            | Some(ExifTag::OffsetTimeDigitized(v))
+            | Some(ExifTag::SubSecTime(v))
+            | Some(ExifTag::SubSecTimeOriginal(v))
+            | Some(ExifTag::SubSecTimeDigitized(v)) => v.clone(),
+            _ => String::new(),
+        };
+        assert_eq!(text(ExifTag::OffsetTime(String::new())), "+02:00");
+        assert_eq!(text(ExifTag::OffsetTimeOriginal(String::new())), "+01:00");
+        assert_eq!(text(ExifTag::OffsetTimeDigitized(String::new())), "+03:00");
+        assert_eq!(text(ExifTag::SubSecTime(String::new())), "12");
+        assert_eq!(text(ExifTag::SubSecTimeOriginal(String::new())), "345");
+        assert_eq!(text(ExifTag::SubSecTimeDigitized(String::new())), "67");
+    }
+}
