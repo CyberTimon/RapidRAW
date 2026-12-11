@@ -139,11 +139,15 @@ pub fn write_unique_output(
 
     let mut counter = 0_u64;
     loop {
-        let name = if counter == 0 {
-            format!("{stem}.{extension}")
+        let mut name = if counter == 0 {
+            stem.to_string()
         } else {
-            format!("{stem}_{counter}.{extension}")
+            format!("{stem}_{counter}")
         };
+        if !extension.is_empty() {
+            name.push('.');
+            name.push_str(extension);
+        }
         let path = dir.join(&name);
         let mut has_sidecar = sidecar_sources.contains(&name.to_lowercase());
         for suffix in [".rrdata", ".rrexif"] {
