@@ -3228,7 +3228,15 @@
         "upper": "Maiuscolo",
         "lower": "Minuscolo"
       },
-      "backdropOpacity": "Opacità riquadro"
+      "backdropOpacity": "Opacità riquadro",
+      "channels": "Canali",
+      "channelModes": {
+        "stereo": "Stereo",
+        "left": "Sinistro",
+        "right": "Destro"
+      },
+      "splitChannels": "Separa canali",
+      "duckFade": "Dissolvenza attenuazione"
     },
     "jobs": {
       "cancel": "Annulla",
@@ -3490,7 +3498,12 @@
       "dragOut": "Trascina per spostare il punto di stacco",
       "collapse": "Comprimi timeline",
       "expand": "Espandi timeline",
-      "portraitLayout": "Layout verticale"
+      "portraitLayout": "Layout verticale",
+      "splitChannels": "Separa canali",
+      "renameTrack": "Rinomina traccia",
+      "trimLinkedHint": "Trascina per rifilare, {{alt}}+trascina per spostare il taglio, {{shift}}+trascina per rifilare solo questa clip",
+      "volumeHint": "Trascina per cambiare il volume, {{alt}}+clic per aggiungere o rimuovere un fotogramma chiave",
+      "normalizeLoudness": "Normalizza loudness"
     },
     "titles": {
       "presets": {
@@ -3689,7 +3702,10 @@
       "equalizer": "Equalizzatore",
       "enhance": "Migliora",
       "off": "Disattivato",
-      "compressorInfo": "Soglia {{threshold}} · Rapporto {{ratio}}:1"
+      "compressorInfo": "Soglia {{threshold}} · Rapporto {{ratio}}:1",
+      "loudnessFailed": "Impossibile misurare la loudness.",
+      "loudnessUnmeasured": "Alcune clip sono troppo brevi o silenziose per essere misurate.",
+      "loudnessLimited": "Alcune clip restano sotto l'obiettivo perché il loro volume è già al massimo."
     },
     "timelapse": {
       "create": "Crea timelapse",

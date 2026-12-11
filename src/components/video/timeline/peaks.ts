@@ -28,6 +28,7 @@ export const paintPeaks = (
   width: number,
   height: number,
   secondsAt: (column: number) => number,
+  levelAt: (column: number) => number = () => 1,
 ) => {
   const context = canvas.getContext('2d');
   if (!context) return;
@@ -40,7 +41,8 @@ export const paintPeaks = (
   let start = secondsAt(0);
   for (let column = 0; column < width; column++) {
     const end = secondsAt(column + 1);
-    const extent = peakBetween(peaks, Math.min(start, end), Math.max(start, end)) * middle;
+    const extent =
+      Math.min(1, peakBetween(peaks, Math.min(start, end), Math.max(start, end)) * levelAt(column)) * middle;
     if (extent > 0) context.rect(column, middle - extent, 1, extent * 2);
     start = end;
   }

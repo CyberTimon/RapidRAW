@@ -3144,7 +3144,15 @@
         "upper": "Uppercase",
         "lower": "Lowercase"
       },
-      "backdropOpacity": "Backdrop Opacity"
+      "backdropOpacity": "Backdrop Opacity",
+      "channels": "Channels",
+      "channelModes": {
+        "stereo": "Stereo",
+        "left": "Left",
+        "right": "Right"
+      },
+      "splitChannels": "Split Channels",
+      "duckFade": "Duck Fade"
     },
     "jobs": {
       "cancel": "Cancel",
@@ -3404,7 +3412,12 @@
       "dragOut": "Drag to move the Out point",
       "collapse": "Collapse Timeline",
       "expand": "Expand Timeline",
-      "portraitLayout": "Portrait Layout"
+      "portraitLayout": "Portrait Layout",
+      "splitChannels": "Split Channels",
+      "renameTrack": "Rename Track",
+      "trimLinkedHint": "Drag to trim, {{alt}}+drag to roll, {{shift}}+drag to trim only this clip",
+      "volumeHint": "Drag to change the volume, {{alt}}+click to add or remove a keyframe",
+      "normalizeLoudness": "Normalize Loudness"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3612,10 @@
       "equalizer": "Equalizer",
       "enhance": "Enhance",
       "off": "Off",
-      "compressorInfo": "Threshold {{threshold}} · Ratio {{ratio}}:1"
+      "compressorInfo": "Threshold {{threshold}} · Ratio {{ratio}}:1",
+      "loudnessFailed": "Could not measure the loudness.",
+      "loudnessUnmeasured": "Some clips are too short or too quiet to measure.",
+      "loudnessLimited": "Some clips stay below the target because their volume is already at the maximum."
     },
     "timelapse": {
       "create": "Create Timelapse",

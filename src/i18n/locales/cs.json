@@ -3312,7 +3312,15 @@
         "upper": "Velká písmena",
         "lower": "Malá písmena"
       },
-      "backdropOpacity": "Neprůhlednost podkladu"
+      "backdropOpacity": "Neprůhlednost podkladu",
+      "channels": "Kanály",
+      "channelModes": {
+        "stereo": "Stereo",
+        "left": "Levý",
+        "right": "Pravý"
+      },
+      "splitChannels": "Rozdělit kanály",
+      "duckFade": "Plynulost ztlumení"
     },
     "jobs": {
       "cancel": "Zrušit",
@@ -3576,7 +3584,12 @@
       "dragOut": "Tažením posunete výstupní bod",
       "collapse": "Sbalit časovou osu",
       "expand": "Rozbalit časovou osu",
-      "portraitLayout": "Rozvržení na výšku"
+      "portraitLayout": "Rozvržení na výšku",
+      "splitChannels": "Rozdělit kanály",
+      "renameTrack": "Přejmenovat stopu",
+      "trimLinkedHint": "Tažením zkrátíte, {{alt}}+tažením posunete střih, {{shift}}+tažením zkrátíte jen tento klip",
+      "volumeHint": "Tažením změníte hlasitost, {{alt}}+kliknutím přidáte nebo odstraníte klíčový snímek",
+      "normalizeLoudness": "Normalizovat hlasitost"
     },
     "titles": {
       "presets": {
@@ -3779,7 +3792,10 @@
       "equalizer": "Ekvalizér",
       "enhance": "Vylepšit",
       "off": "Vypnuto",
-      "compressorInfo": "Práh {{threshold}} · Poměr {{ratio}}:1"
+      "compressorInfo": "Práh {{threshold}} · Poměr {{ratio}}:1",
+      "loudnessFailed": "Hlasitost se nepodařilo změřit.",
+      "loudnessUnmeasured": "Některé klipy jsou na měření příliš krátké nebo tiché.",
+      "loudnessLimited": "Některé klipy zůstávají pod cílem, protože jejich hlasitost už je na maximu."
     },
     "timelapse": {
       "create": "Vytvořit časosběr",

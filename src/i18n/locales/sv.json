@@ -3144,7 +3144,15 @@
         "upper": "Versaler",
         "lower": "Gemener"
       },
-      "backdropOpacity": "Opacitet för textbakgrund"
+      "backdropOpacity": "Opacitet för textbakgrund",
+      "channels": "Kanaler",
+      "channelModes": {
+        "stereo": "Stereo",
+        "left": "Vänster",
+        "right": "Höger"
+      },
+      "splitChannels": "Dela upp kanaler",
+      "duckFade": "Sänkningsövergång"
     },
     "jobs": {
       "cancel": "Avbryt",
@@ -3404,7 +3412,12 @@
       "dragOut": "Dra för att flytta utpunkten",
       "collapse": "Fäll ihop tidslinjen",
       "expand": "Fäll ut tidslinjen",
-      "portraitLayout": "Stående layout"
+      "portraitLayout": "Stående layout",
+      "splitChannels": "Dela upp kanaler",
+      "renameTrack": "Byt namn på spår",
+      "trimLinkedHint": "Dra för att trimma, {{alt}}+dra för att rulla, {{shift}}+dra för att bara trimma det här klippet",
+      "volumeHint": "Dra för att ändra volymen, {{alt}}+klicka för att lägga till eller ta bort en nyckelbildruta",
+      "normalizeLoudness": "Normalisera ljudstyrka"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3612,10 @@
       "equalizer": "Equalizer",
       "enhance": "Förbättra",
       "off": "Av",
-      "compressorInfo": "Tröskel {{threshold}} · Förhållande {{ratio}}:1"
+      "compressorInfo": "Tröskel {{threshold}} · Förhållande {{ratio}}:1",
+      "loudnessFailed": "Kunde inte mäta ljudstyrkan.",
+      "loudnessUnmeasured": "Vissa klipp är för korta eller för tysta för att mätas.",
+      "loudnessLimited": "Vissa klipp hamnar under målet eftersom volymen redan är på max."
     },
     "timelapse": {
       "create": "Skapa timelapse",

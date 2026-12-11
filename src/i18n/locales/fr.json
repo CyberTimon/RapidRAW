@@ -3228,7 +3228,15 @@
         "upper": "Majuscules",
         "lower": "Minuscules"
       },
-      "backdropOpacity": "Opacité du fond"
+      "backdropOpacity": "Opacité du fond",
+      "channels": "Canaux",
+      "channelModes": {
+        "stereo": "Stéréo",
+        "left": "Gauche",
+        "right": "Droite"
+      },
+      "splitChannels": "Séparer les canaux",
+      "duckFade": "Fondu d'atténuation"
     },
     "jobs": {
       "cancel": "Annuler",
@@ -3490,7 +3498,12 @@
       "dragOut": "Faites glisser pour déplacer le point de sortie",
       "collapse": "Réduire la timeline",
       "expand": "Développer la timeline",
-      "portraitLayout": "Disposition portrait"
+      "portraitLayout": "Disposition portrait",
+      "splitChannels": "Séparer les canaux",
+      "renameTrack": "Renommer la piste",
+      "trimLinkedHint": "Faites glisser pour rogner, {{alt}}+glisser pour déplacer le raccord, {{shift}}+glisser pour rogner uniquement ce clip",
+      "volumeHint": "Faites glisser pour changer le volume, {{alt}}+clic pour ajouter ou supprimer une image clé",
+      "normalizeLoudness": "Normaliser l'intensité sonore"
     },
     "titles": {
       "presets": {
@@ -3689,7 +3702,10 @@
       "equalizer": "Égaliseur",
       "enhance": "Améliorer",
       "off": "Désactivé",
-      "compressorInfo": "Seuil {{threshold}} · Ratio {{ratio}}:1"
+      "compressorInfo": "Seuil {{threshold}} · Ratio {{ratio}}:1",
+      "loudnessFailed": "Impossible de mesurer l'intensité sonore.",
+      "loudnessUnmeasured": "Certains clips sont trop courts ou trop silencieux pour être mesurés.",
+      "loudnessLimited": "Certains clips restent sous la cible car leur volume est déjà au maximum."
     },
     "timelapse": {
       "create": "Créer un timelapse",

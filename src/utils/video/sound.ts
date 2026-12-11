@@ -1,4 +1,4 @@
-import { Animated, ClipItem, Equalizer, Ticks } from '../../types/video';
+import { Animated, ClipItem, Equalizer, MediaInfo, Ticks, TimelineItem } from '../../types/video';
 import { animated, valueAt } from './animation';
 
 export const SAMPLE_RATE = 48000;
@@ -53,6 +53,13 @@ export const zipSound = <T extends Sound>(
         : current,
     sound,
   );
+
+export const STEREO_CHANNELS = 2;
+
+export const canSplitChannels = (item: TimelineItem, info: MediaInfo | undefined) =>
+  (item.type === 'audio' || (item.type === 'clip' && !item.freeze)) &&
+  item.channel === undefined &&
+  info?.audioChannels === STEREO_CHANNELS;
 
 export const soundLevelsAt = (sound: Sound, time: Ticks) =>
   Object.fromEntries(SOUND_KEYS.map((key) => [key, valueAt(soundValue(sound, key), time)])) as SoundLevels;
@@ -167,6 +174,18 @@ export const VOLUME_SLIDER = {
 };
 
 export const GAIN_DB = { toDisplay: gainToDb, fromDisplay: dbToGain };
+
+export const volumeHeadroom = ({ value, keys }: Animated) =>
+  VOLUME_SLIDER.max - gainToDb(Math.max(...(keys?.length ? keys.map((key) => key.value) : [value])));
+
+export const scaleVolume = (volume: Animated, db: number): Animated => {
+  const gain = 10 ** (db / 20);
+  return {
+    ...volume,
+    value: volume.value * gain,
+    ...(volume.keys && { keys: volume.keys.map((key) => ({ ...key, value: key.value * gain })) }),
+  };
+};
 
 export const frequencyToUnit = (frequency: number) => Math.log(frequency / MIN_HZ) / Math.log(MAX_HZ / MIN_HZ);
 export const unitToFrequency = (unit: number) => MIN_HZ * (MAX_HZ / MIN_HZ) ** unit;

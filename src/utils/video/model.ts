@@ -440,7 +440,7 @@ const fill = <T extends object>(defaults: T, value: unknown): T =>
 
 const animatedOf = (value: Animated | number | undefined) => (typeof value === 'number' ? animated(value) : value);
 
-const normalizeSound = (item: ClipItem | AudioItem): Sound => {
+export const normalizeSound = (item: ClipItem | AudioItem): Sound => {
   const sound: Sound = {};
   for (const key of ['lowCut', 'highCut', 'compress', 'denoise'] as const) {
     const value = animatedOf(item[key]);

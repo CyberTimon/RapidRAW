@@ -73,6 +73,7 @@ import {
   lookOf,
   mainTrack,
   mediaOf,
+  normalizeSound,
   sequenceDuration,
   sourceFrameTicks,
   sourceLength,
@@ -693,11 +694,12 @@ export const trimItem = (
   edge: 'start' | 'end',
   edgeTime: Ticks,
   durations: MediaDurations,
+  single = false,
 ): VideoProject => {
   const item = locateItem(project, id)?.item;
   if (!item) return project;
   const edgeOf = (member: TimelineItem) => (edge === 'start' ? member.start : itemEnd(member));
-  const located = linkedIds(project, [id]).flatMap((member) => locateItem(project, member) ?? []);
+  const located = (single ? [id] : linkedIds(project, [id])).flatMap((member) => locateItem(project, member) ?? []);
   const members = located.sort((a, b) => Number(onMain(a)) - Number(onMain(b))).map((location) => location.item);
   const ripples = located.some(onMain);
   const reach = (member: TimelineItem, wanted: Ticks) => {
@@ -719,7 +721,7 @@ export const trimItem = (
     const now = locateItem(current, member.id)?.item;
     return now ? trimOne(current, member.id, edge, edgeOf(now) + delta, durations(now), ripples) : current;
   }, project);
-  return members.length > 1 ? tidy(trimmed) : trimmed;
+  return single || members.length > 1 ? tidy(trimmed) : trimmed;
 };
 
 export interface MoveTarget {
@@ -939,37 +941,58 @@ export const makeLookUnique = (project: VideoProject, itemId: string): VideoProj
   return updateItem(setLook(project, lookId, structuredClone(source)), itemId, { look: lookId });
 };
 
-export const detachAudio = (project: VideoProject, clipId: string) => {
+export const detachAudio = (
+  project: VideoProject,
+  clipId: string,
+  channels: Array<number | undefined> = [undefined],
+) => {
   const clip = locateItem(project, clipId)?.item;
   if (!clip || clip.type !== 'clip' || clip.freeze || !mediaOf(project, clip.media)) return project;
   const link = clip.link ?? uuidv4();
-  const audio = mirrorTiming<AudioItem>(
-    {
-      id: uuidv4(),
-      type: 'audio',
-      start: clip.start,
-      duration: clip.duration,
-      media: clip.media,
-      sourceIn: clip.sourceIn,
-      speed: clip.speed,
-      volume: clip.volume,
-      muted: false,
-      fadeIn: clip.fadeIn,
-      fadeOut: clip.fadeOut,
-      link,
-      ...(clip.reverse ? { reverse: true } : {}),
-    },
-    clip,
-    project.settings.fps,
+  const detached = (channel = clip.channel) =>
+    mirrorTiming<AudioItem>(
+      {
+        id: uuidv4(),
+        type: 'audio',
+        start: clip.start,
+        duration: clip.duration,
+        media: clip.media,
+        sourceIn: clip.sourceIn,
+        speed: clip.speed,
+        volume: clip.volume,
+        muted: false,
+        fadeIn: clip.fadeIn,
+        fadeOut: clip.fadeOut,
+        link,
+        ...normalizeSound(clip),
+        ...(channel === undefined ? {} : { channel }),
+        ...(clip.reverse ? { reverse: true } : {}),
+      },
+      clip,
+      project.settings.fps,
+    );
+  return tidy(
+    channels.reduce(
+      (next, channel) => placeItem(next, detached(channel), 0),
+      updateItem<ClipItem>(project, clipId, { muted: true, link }),
+    ),
   );
-  return tidy(placeItem(updateItem<ClipItem>(project, clipId, { muted: true, link }), audio, 0));
+};
+
+export const splitChannels = (project: VideoProject, id: string) => {
+  const location = locateItem(project, id);
+  if (location?.item.type === 'clip') return detachAudio(project, id, [0, 1]);
+  if (location?.item.type !== 'audio') return project;
+  const link = location.item.link ?? uuidv4();
+  const split = updateItem<AudioItem>(project, id, { channel: 0, link });
+  return tidy(placeItem(split, { ...location.item, id: uuidv4(), channel: 1, link }, location.trackIndex + 1));
 };
 
 export const updateTrack = (
   project: VideoProject,
   kind: TrackKind,
   trackIndex: number,
-  patch: Partial<Pick<VideoTrack, 'muted' | 'hidden' | 'locked' | 'volume' | 'pan' | 'solo'>>,
+  patch: Partial<Pick<VideoTrack, 'name' | 'muted' | 'hidden' | 'locked' | 'volume' | 'pan' | 'solo'>>,
 ) =>
   withTracks(
     project,

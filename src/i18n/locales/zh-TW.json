@@ -3144,7 +3144,15 @@
         "upper": "大寫",
         "lower": "小寫"
       },
-      "backdropOpacity": "背景框不透明度"
+      "backdropOpacity": "背景框不透明度",
+      "channels": "聲道",
+      "channelModes": {
+        "stereo": "立體聲",
+        "left": "左",
+        "right": "右"
+      },
+      "splitChannels": "分割聲道",
+      "duckFade": "迴避淡變"
     },
     "jobs": {
       "cancel": "取消",
@@ -3404,7 +3412,12 @@
       "dragOut": "拖曳以移動出點",
       "collapse": "收合時間軸",
       "expand": "展開時間軸",
-      "portraitLayout": "直式版面"
+      "portraitLayout": "直式版面",
+      "splitChannels": "分割聲道",
+      "renameTrack": "重新命名軌道",
+      "trimLinkedHint": "拖曳以修剪，{{alt}}+拖曳以滾動編輯，{{shift}}+拖曳僅修剪此片段",
+      "volumeHint": "拖曳以變更音量，{{alt}}+按一下以新增或刪除關鍵影格",
+      "normalizeLoudness": "響度標準化"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3612,10 @@
       "equalizer": "等化器",
       "enhance": "增強",
       "off": "關",
-      "compressorInfo": "臨界值 {{threshold}} · 比率 {{ratio}}:1"
+      "compressorInfo": "臨界值 {{threshold}} · 比率 {{ratio}}:1",
+      "loudnessFailed": "無法測量響度。",
+      "loudnessUnmeasured": "部分片段太短或太安靜，無法測量。",
+      "loudnessLimited": "部分片段的音量已達最大，仍低於目標。"
     },
     "timelapse": {
       "create": "建立縮時攝影",

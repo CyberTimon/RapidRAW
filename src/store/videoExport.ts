@@ -129,6 +129,8 @@ export const LOUDNESS_TARGETS: Array<{ id: LoudnessTarget; lufs: number | null }
   { id: 'broadcast', lufs: -23 },
 ];
 
+export const formatLufs = (lufs: number) => `−${Math.abs(lufs)} LUFS`;
+
 type PresetSettings = Omit<
   VideoExportSettings,
   'preset' | 'bitrate' | 'width' | 'height' | 'lockAspect' | 'interpolation'

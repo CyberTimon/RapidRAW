@@ -3144,7 +3144,15 @@
         "upper": "대문자",
         "lower": "소문자"
       },
-      "backdropOpacity": "배경 상자 불투명도"
+      "backdropOpacity": "배경 상자 불투명도",
+      "channels": "채널",
+      "channelModes": {
+        "stereo": "스테레오",
+        "left": "왼쪽",
+        "right": "오른쪽"
+      },
+      "splitChannels": "채널 분할",
+      "duckFade": "더킹 페이드"
     },
     "jobs": {
       "cancel": "취소",
@@ -3404,7 +3412,12 @@
       "dragOut": "드래그하여 끝 지점 이동",
       "collapse": "타임라인 접기",
       "expand": "타임라인 펼치기",
-      "portraitLayout": "세로 레이아웃"
+      "portraitLayout": "세로 레이아웃",
+      "splitChannels": "채널 분할",
+      "renameTrack": "트랙 이름 변경",
+      "trimLinkedHint": "드래그하여 트리밍, {{alt}}+드래그하여 롤, {{shift}}+드래그하여 이 클립만 트리밍",
+      "volumeHint": "드래그하여 볼륨 변경, {{alt}}+클릭하여 키프레임 추가 또는 삭제",
+      "normalizeLoudness": "라우드니스 정규화"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3612,10 @@
       "equalizer": "이퀄라이저",
       "enhance": "향상",
       "off": "끄기",
-      "compressorInfo": "임계값 {{threshold}} · 비율 {{ratio}}:1"
+      "compressorInfo": "임계값 {{threshold}} · 비율 {{ratio}}:1",
+      "loudnessFailed": "라우드니스를 측정하지 못했습니다.",
+      "loudnessUnmeasured": "너무 짧거나 조용해서 측정할 수 없는 클립이 있습니다.",
+      "loudnessLimited": "볼륨이 이미 최대라서 목표에 도달하지 못한 클립이 있습니다."
     },
     "timelapse": {
       "create": "타임랩스 만들기",

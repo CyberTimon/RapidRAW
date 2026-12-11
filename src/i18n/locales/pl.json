@@ -3312,7 +3312,15 @@
         "upper": "Wielkie litery",
         "lower": "Małe litery"
       },
-      "backdropOpacity": "Krycie podkładu"
+      "backdropOpacity": "Krycie podkładu",
+      "channels": "Kanały",
+      "channelModes": {
+        "stereo": "Stereo",
+        "left": "Lewy",
+        "right": "Prawy"
+      },
+      "splitChannels": "Rozdziel kanały",
+      "duckFade": "Płynność ściszania"
     },
     "jobs": {
       "cancel": "Anuluj",
@@ -3576,7 +3584,12 @@
       "dragOut": "Przeciągnij, aby przesunąć punkt wyjścia",
       "collapse": "Zwiń oś czasu",
       "expand": "Rozwiń oś czasu",
-      "portraitLayout": "Układ pionowy"
+      "portraitLayout": "Układ pionowy",
+      "splitChannels": "Rozdziel kanały",
+      "renameTrack": "Zmień nazwę ścieżki",
+      "trimLinkedHint": "Przeciągnij, aby przyciąć, {{alt}}+przeciągnij, aby przesunąć cięcie, {{shift}}+przeciągnij, aby przyciąć tylko ten klip",
+      "volumeHint": "Przeciągnij, aby zmienić głośność, {{alt}}+kliknij, aby dodać lub usunąć klatkę kluczową",
+      "normalizeLoudness": "Normalizuj głośność"
     },
     "titles": {
       "presets": {
@@ -3779,7 +3792,10 @@
       "equalizer": "Korektor",
       "enhance": "Ulepsz",
       "off": "Wyłączone",
-      "compressorInfo": "Próg {{threshold}} · Współczynnik {{ratio}}:1"
+      "compressorInfo": "Próg {{threshold}} · Współczynnik {{ratio}}:1",
+      "loudnessFailed": "Nie udało się zmierzyć głośności.",
+      "loudnessUnmeasured": "Niektóre klipy są zbyt krótkie lub zbyt ciche, aby je zmierzyć.",
+      "loudnessLimited": "Niektóre klipy pozostają poniżej celu, bo ich głośność jest już maksymalna."
     },
     "timelapse": {
       "create": "Utwórz film poklatkowy",

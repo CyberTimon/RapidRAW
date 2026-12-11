@@ -39,6 +39,7 @@ interface CachedImage<K extends MediaImageKind> {
   ticket: number;
   deflicker: boolean;
   graded: boolean;
+  channel?: number;
 }
 
 type Caches = { [K in MediaImageKind]: Map<string, CachedImage<K>> };
@@ -101,7 +102,13 @@ const sliceSprite = async (bytes: ArrayBuffer, count: number): Promise<Filmstrip
 };
 
 const loaders: {
-  [K in MediaImageKind]: (path: string, ticket: number, deflicker: boolean, graded: boolean) => Promise<MediaImages[K]>;
+  [K in MediaImageKind]: (
+    path: string,
+    ticket: number,
+    deflicker: boolean,
+    graded: boolean,
+    channel?: number,
+  ) => Promise<MediaImages[K]>;
 } = {
   sprite: async (path, ticket, deflicker, graded) =>
     isSequencePath(path)
@@ -117,7 +124,8 @@ const loaders: {
           }),
           MEDIA_TILES,
         ),
-  waveform: async (path, ticket) => wavePeaks(await invoke<ArrayBuffer>(Invokes.VideoWaveform, { path, ticket })),
+  waveform: async (path, ticket, _deflicker, _graded, channel) =>
+    wavePeaks(await invoke<ArrayBuffer>(Invokes.VideoWaveform, { path, channel, ticket })),
 };
 
 const disposers: { [K in MediaImageKind]: (value: MediaImages[K]) => void } = {
@@ -128,7 +136,7 @@ const disposers: { [K in MediaImageKind]: (value: MediaImages[K]) => void } = {
 const fill = <K extends MediaImageKind>(entry: CachedImage<K>, kind: K, path: string) => {
   entry.ready = undefined;
   entry.ticket = isSequencePath(path) ? 0 : (tickets += 1);
-  entry.value = loaders[kind](path, entry.ticket, entry.deflicker, entry.graded)
+  entry.value = loaders[kind](path, entry.ticket, entry.deflicker, entry.graded, entry.channel)
     .catch(() => null)
     .then((value) => (entry.ready = value));
 };
@@ -140,11 +148,18 @@ export const retryMediaImages = (path: string) =>
     }),
   );
 
-const acquire = <K extends MediaImageKind>(kind: K, path: string, key: string, deflicker: boolean, graded: boolean) => {
+const acquire = <K extends MediaImageKind>(
+  kind: K,
+  path: string,
+  key: string,
+  deflicker: boolean,
+  graded: boolean,
+  channel?: number,
+) => {
   const cache = caches[kind] as Map<string, CachedImage<K>>;
   let entry = cache.get(key);
   if (!entry) {
-    entry = { value: Promise.resolve(null), users: 0, ticket: 0, deflicker, graded };
+    entry = { value: Promise.resolve(null), users: 0, ticket: 0, deflicker, graded, channel };
     fill(entry, kind, path);
   }
   entry.users += 1;
@@ -197,20 +212,21 @@ interface MediaImageOptions {
   revision?: string;
   linger?: boolean;
   graded?: boolean;
+  channel?: number;
 }
 
 export function useMediaImage<K extends MediaImageKind>(
   kind: K,
   path: string,
   enabled: boolean,
-  { revision = '', linger = false, graded = false }: MediaImageOptions = {},
+  { revision = '', linger = false, graded = false, channel }: MediaImageOptions = {},
 ): MediaImages[K] | null {
   const active = enabled && !(kind === 'waveform' && isSequencePath(path));
   const deflicker = useVideoStore(
     (state) =>
       kind === 'sprite' && !!state.project?.media.some((media) => media.path === path && media.timelapse?.deflicker),
   );
-  const key = `${path}|${revision}${deflicker ? '|deflicker' : ''}${graded ? '|graded' : ''}`;
+  const key = `${path}|${revision}${deflicker ? '|deflicker' : ''}${graded ? '|graded' : ''}${channel === undefined ? '' : `|${channel}`}`;
   const [image, setImage] = useState(() => ({
     path,
     value: ((caches[kind] as Map<string, CachedImage<K>>).get(key)?.ready ?? null) as MediaImages[K] | null,
@@ -229,7 +245,7 @@ export function useMediaImage<K extends MediaImageKind>(
     if (!active) return;
     let alive = true;
     let pending = true;
-    const loading = acquire(kind, path, key, deflicker, graded);
+    const loading = acquire(kind, path, key, deflicker, graded, channel);
     void loading.then((value) => {
       if (!alive) return;
       pending = false;
@@ -245,7 +261,7 @@ export function useMediaImage<K extends MediaImageKind>(
         else release(kind, key);
       }
     };
-  }, [kind, path, key, active, deflicker, graded, linger]);
+  }, [kind, path, key, active, deflicker, graded, channel, linger]);
 
   return active && image.path === path ? image.value : null;
 }

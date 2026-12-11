@@ -116,6 +116,8 @@ pub struct Sound {
     pub high_cut: Animated,
     #[serde(default)]
     pub compress: Animated,
+    #[serde(default)]
+    pub channel: Option<usize>,
 }
 
 impl Sound {
@@ -130,6 +132,7 @@ impl Sound {
             low_cut: map(&self.low_cut),
             high_cut: map(&self.high_cut),
             compress: map(&self.compress),
+            channel: self.channel,
         }
     }
 }
@@ -612,6 +615,8 @@ pub struct AudioItem {
     pub speed_ramp: Option<Vec<Keyframe>>,
     #[serde(default)]
     pub duck: Option<f64>,
+    #[serde(default)]
+    pub duck_fade: Option<f64>,
     #[serde(flatten)]
     pub sound: Sound,
 }

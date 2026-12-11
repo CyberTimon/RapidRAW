@@ -3144,7 +3144,15 @@
         "upper": "Großbuchstaben",
         "lower": "Kleinbuchstaben"
       },
-      "backdropOpacity": "Deckkraft des Texthintergrunds"
+      "backdropOpacity": "Deckkraft des Texthintergrunds",
+      "channels": "Kanäle",
+      "channelModes": {
+        "stereo": "Stereo",
+        "left": "Links",
+        "right": "Rechts"
+      },
+      "splitChannels": "Kanäle aufteilen",
+      "duckFade": "Absenkungsübergang"
     },
     "jobs": {
       "cancel": "Abbrechen",
@@ -3404,7 +3412,12 @@
       "dragOut": "Ziehen, um den Out-Punkt zu verschieben",
       "collapse": "Zeitleiste einklappen",
       "expand": "Zeitleiste ausklappen",
-      "portraitLayout": "Hochformat-Layout"
+      "portraitLayout": "Hochformat-Layout",
+      "splitChannels": "Kanäle aufteilen",
+      "renameTrack": "Spur umbenennen",
+      "trimLinkedHint": "Ziehen zum Trimmen, {{alt}}+Ziehen zum Rollen, {{shift}}+Ziehen trimmt nur diesen Clip",
+      "volumeHint": "Ziehen ändert die Lautstärke, {{alt}}+Klick fügt einen Keyframe hinzu oder entfernt ihn",
+      "normalizeLoudness": "Lautheit normalisieren"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3612,10 @@
       "equalizer": "Equalizer",
       "enhance": "Verbessern",
       "off": "Aus",
-      "compressorInfo": "Schwelle {{threshold}} · Verhältnis {{ratio}}:1"
+      "compressorInfo": "Schwelle {{threshold}} · Verhältnis {{ratio}}:1",
+      "loudnessFailed": "Lautheit konnte nicht gemessen werden.",
+      "loudnessUnmeasured": "Einige Clips sind zu kurz oder zu leise zum Messen.",
+      "loudnessLimited": "Einige Clips bleiben unter dem Ziel, weil ihre Lautstärke schon am Maximum ist."
     },
     "timelapse": {
       "create": "Zeitraffer erstellen",

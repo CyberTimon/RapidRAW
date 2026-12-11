@@ -109,7 +109,7 @@ function ClipInspector({
         />
       )}
       {hasAudio && view === 'audio' ? (
-        <AudioSections item={item} canDetach />
+        <AudioSections item={item} info={info} canDetach />
       ) : (
         <>
           <KeyframeSection item={item} project={project} />
@@ -167,10 +167,11 @@ function SolidInspector({ item, project }: { item: SolidItem; project: VideoProj
 }
 
 function AudioInspector({ item, project }: { item: AudioItem; project: VideoProject }) {
+  const info = useMediaInfo(mediaOf(project, item.media)?.path ?? null);
   return (
     <>
       <KeyframeSection item={item} project={project} />
-      <AudioSections item={item} canDetach={false} />
+      <AudioSections item={item} info={info} canDetach={false} />
       <SpeedSection item={item} />
       <FadeSection item={item} fps={project.settings.fps} />
     </>

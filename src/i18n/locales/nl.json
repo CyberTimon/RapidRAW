@@ -3144,7 +3144,15 @@
         "upper": "Hoofdletters",
         "lower": "Kleine letters"
       },
-      "backdropOpacity": "Dekking tekstachtergrond"
+      "backdropOpacity": "Dekking tekstachtergrond",
+      "channels": "Kanalen",
+      "channelModes": {
+        "stereo": "Stereo",
+        "left": "Links",
+        "right": "Rechts"
+      },
+      "splitChannels": "Kanalen splitsen",
+      "duckFade": "Verlagingsovergang"
     },
     "jobs": {
       "cancel": "Annuleren",
@@ -3404,7 +3412,12 @@
       "dragOut": "Sleep om het uit-punt te verplaatsen",
       "collapse": "Tijdlijn inklappen",
       "expand": "Tijdlijn uitklappen",
-      "portraitLayout": "Staande indeling"
+      "portraitLayout": "Staande indeling",
+      "splitChannels": "Kanalen splitsen",
+      "renameTrack": "Track hernoemen",
+      "trimLinkedHint": "Sleep om te trimmen, {{alt}}+slepen om te rollen, {{shift}}+slepen om alleen deze clip te trimmen",
+      "volumeHint": "Sleep om het volume te wijzigen, {{alt}}+klik om een keyframe toe te voegen of te verwijderen",
+      "normalizeLoudness": "Luidheid normaliseren"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3612,10 @@
       "equalizer": "Equalizer",
       "enhance": "Verbeteren",
       "off": "Uit",
-      "compressorInfo": "Drempel {{threshold}} · Ratio {{ratio}}:1"
+      "compressorInfo": "Drempel {{threshold}} · Ratio {{ratio}}:1",
+      "loudnessFailed": "Kon de luidheid niet meten.",
+      "loudnessUnmeasured": "Sommige clips zijn te kort of te stil om te meten.",
+      "loudnessLimited": "Sommige clips blijven onder het doel omdat hun volume al op het maximum staat."
     },
     "timelapse": {
       "create": "Timelapse maken",

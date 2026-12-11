@@ -1,20 +1,31 @@
 import { useTranslation } from 'react-i18next';
-import { Unlink } from 'lucide-react';
+import clsx from 'clsx';
+import { Rows2, Unlink } from 'lucide-react';
+import SegmentedControl from '../../ui/SegmentedControl';
 import Slider from '../../ui/Slider';
 import Switch from '../../ui/Switch';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants } from '../../../types/typography';
-import { Animated, AudioItem, ClipItem } from '../../../types/video';
+import { Animated, AudioItem, ClipItem, MediaInfo } from '../../../types/video';
 import { editProject } from '../../../store/useVideoStore';
 import { editAudio } from '../../../store/videoPlayback';
-import { DEFAULT_DUCK_DB, MAX_DUCK_DB, MIN_DUCK_DB } from '../../../store/videoDucking';
-import { detachAudio } from '../../../utils/video/edit';
+import {
+  DEFAULT_DUCK_DB,
+  DEFAULT_DUCK_FADE,
+  MAX_DUCK_DB,
+  MAX_DUCK_FADE,
+  MIN_DUCK_DB,
+  MIN_DUCK_FADE,
+} from '../../../store/videoDucking';
+import { detachAudio, splitChannels } from '../../../utils/video/edit';
 import { animated, easeAt, isAnimated, setEaseAt, toggleKeysAt, valueAt } from '../../../utils/video/animation';
 import {
   EQ_KEYS,
   GAIN_DB,
+  STEREO_CHANNELS,
   SoundKey,
   VOLUME_SLIDER,
+  canSplitChannels,
   compressorOf,
   formatDb,
   soundChannel,
@@ -30,6 +41,7 @@ import {
   ActionButton,
   AnimatedEdit,
   AnimatedSlider,
+  FieldRow,
   InspectorSection,
   PERCENT,
   editItem,
@@ -39,6 +51,13 @@ import {
 } from './InspectorControls';
 
 type Audible = ClipItem | AudioItem;
+type ChannelMode = 'stereo' | 'left' | 'right';
+
+const CHANNEL_MODES: Array<{ id: ChannelMode; channel?: number }> = [
+  { id: 'stereo' },
+  { id: 'left', channel: 0 },
+  { id: 'right', channel: 1 },
+];
 
 const editSound = (id: string, key: SoundKey, update: (value: Animated) => Animated, merge: boolean) =>
   editItem<Audible>(
@@ -48,8 +67,10 @@ const editSound = (id: string, key: SoundKey, update: (value: Animated) => Anima
     editAudio,
   );
 
-function VolumeSection({ item, canDetach }: { item: Audible; canDetach: boolean }) {
+function VolumeSection({ item, info, canDetach }: { item: Audible; info?: MediaInfo; canDetach: boolean }) {
   const { t } = useTranslation();
+  const canSplit = canSplitChannels(item, info);
+  const detachBlocked = canDetach && item.muted;
   const editVolume: AnimatedEdit = (update, merge) =>
     editItem<Audible>(
       item.id,
@@ -59,8 +80,13 @@ function VolumeSection({ item, canDetach }: { item: Audible; canDetach: boolean 
     );
   const menu =
     item.type === 'audio'
-      ? fieldMenu('audio', item, { volume: animated(1), muted: false, duck: null }, editAudio)
-      : fieldMenu('audio', item, { volume: animated(1), muted: false }, editAudio);
+      ? fieldMenu(
+          'audio',
+          item,
+          { volume: animated(1), muted: false, duck: null, duckFade: undefined, channel: undefined },
+          editAudio,
+        )
+      : fieldMenu('audio', item, { volume: animated(1), muted: false, channel: undefined }, editAudio);
 
   return (
     <InspectorSection id="audio" title={t('video.inspector.audio')} menu={menu}>
@@ -83,6 +109,24 @@ function VolumeSection({ item, canDetach }: { item: Audible; canDetach: boolean 
         checked={item.muted}
         onChange={(muted: boolean) => editItem<Audible>(item.id, null, { muted }, editAudio)}
       />
+      {info?.audioChannels === STEREO_CHANNELS && (
+        <FieldRow label={t('video.inspector.channels')}>
+          <SegmentedControl<ChannelMode>
+            className="w-full"
+            options={CHANNEL_MODES.map(({ id }) => ({ id, label: t(`video.inspector.channelModes.${id}`) }))}
+            value={CHANNEL_MODES.find(({ channel }) => channel === item.channel)?.id ?? null}
+            disabled={item.muted}
+            onChange={(mode) =>
+              editItem<Audible>(
+                item.id,
+                null,
+                { channel: CHANNEL_MODES.find(({ id }) => id === mode)?.channel },
+                editAudio,
+              )
+            }
+          />
+        </FieldRow>
+      )}
       {item.type === 'audio' && (
         <>
           <Switch
@@ -95,36 +139,64 @@ function VolumeSection({ item, canDetach }: { item: Audible; canDetach: boolean 
             }
           />
           {item.duck != null && (
-            <Slider
-              label={t('video.inspector.duckAmount')}
-              min={MIN_DUCK_DB}
-              max={MAX_DUCK_DB}
-              step={1}
-              value={-item.duck}
-              defaultValue={DEFAULT_DUCK_DB}
-              suffix=" dB"
-              fillOrigin="min"
-              disabled={item.muted}
-              onChange={(event) => {
-                const value = Number(event.target.value);
-                if (Number.isFinite(value)) editItem<AudioItem>(item.id, 'duck', { duck: -value }, editAudio);
-              }}
-            />
+            <>
+              <Slider
+                label={t('video.inspector.duckAmount')}
+                min={MIN_DUCK_DB}
+                max={MAX_DUCK_DB}
+                step={1}
+                value={-item.duck}
+                defaultValue={DEFAULT_DUCK_DB}
+                suffix=" dB"
+                fillOrigin="min"
+                disabled={item.muted}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  if (Number.isFinite(value)) editItem<AudioItem>(item.id, 'duck', { duck: -value }, editAudio);
+                }}
+              />
+              <Slider
+                label={t('video.inspector.duckFade')}
+                min={MIN_DUCK_FADE}
+                max={MAX_DUCK_FADE}
+                step={0.01}
+                value={item.duckFade ?? DEFAULT_DUCK_FADE}
+                defaultValue={DEFAULT_DUCK_FADE}
+                suffix=" s"
+                fillOrigin="min"
+                disabled={item.muted}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  if (Number.isFinite(value)) editItem<AudioItem>(item.id, 'duckFade', { duckFade: value }, editAudio);
+                }}
+              />
+            </>
           )}
         </>
       )}
-      {canDetach && (
+      {(canDetach || canSplit) && (
         <div
-          className={item.muted ? 'cursor-not-allowed' : undefined}
-          data-tooltip={item.muted ? t('video.inspector.detachMuted') : undefined}
+          className={clsx('grid gap-2', canDetach && canSplit && 'grid-cols-2', detachBlocked && 'cursor-not-allowed')}
+          data-tooltip={detachBlocked ? t('video.inspector.detachMuted') : undefined}
         >
-          <ActionButton
-            icon={Unlink}
-            label={t('video.inspector.detachAudio')}
-            disabled={item.muted}
-            className="disabled:pointer-events-none"
-            onClick={() => editProject((project) => detachAudio(project, item.id))}
-          />
+          {canDetach && (
+            <ActionButton
+              icon={Unlink}
+              label={t('video.inspector.detachAudio')}
+              disabled={item.muted}
+              className="disabled:pointer-events-none"
+              onClick={() => editProject((project) => detachAudio(project, item.id))}
+            />
+          )}
+          {canSplit && (
+            <ActionButton
+              icon={Rows2}
+              label={t('video.inspector.splitChannels')}
+              disabled={detachBlocked}
+              className="disabled:pointer-events-none"
+              onClick={() => editProject((project) => splitChannels(project, item.id))}
+            />
+          )}
         </div>
       )}
     </InspectorSection>
@@ -240,10 +312,18 @@ function EnhanceSection({ item }: { item: Audible }) {
   );
 }
 
-export default function AudioSections({ item, canDetach }: { item: Audible; canDetach: boolean }) {
+export default function AudioSections({
+  item,
+  info,
+  canDetach,
+}: {
+  item: Audible;
+  info?: MediaInfo;
+  canDetach: boolean;
+}) {
   return (
     <>
-      <VolumeSection item={item} canDetach={canDetach} />
+      <VolumeSection item={item} info={info} canDetach={canDetach} />
       <EqualizerSection item={item} />
       <EnhanceSection item={item} />
     </>

@@ -361,7 +361,7 @@ pub async fn video_beats(path: String, app_handle: AppHandle) -> Result<BeatAnal
         {
             return Ok(analysis);
         }
-        let analysis = analyze(&decode_mono(&source, SAMPLE_RATE as u32)?);
+        let analysis = analyze(&decode_mono(&source, SAMPLE_RATE as u32, None)?);
         let _ = write_json_cache(&cached, &analysis);
         Ok(analysis)
     })

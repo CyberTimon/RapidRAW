@@ -560,8 +560,8 @@ fn grade_filmstrip(
     encode_filmstrip(&sprite)
 }
 
-fn waveform(path: &Path) -> Result<Vec<u8>, String> {
-    let samples = crate::video::audio::decode_mono(path, WAVEFORM_RATE)?;
+fn waveform(path: &Path, channel: Option<usize>) -> Result<Vec<u8>, String> {
+    let samples = crate::video::audio::decode_mono(path, WAVEFORM_RATE, channel)?;
     let bucket = (WAVEFORM_RATE / WAVEFORM_PEAKS_PER_SECOND) as usize;
     let mut bytes = Vec::with_capacity(4 + samples.len().div_ceil(bucket));
     bytes.extend_from_slice(&WAVEFORM_PEAKS_PER_SECOND.to_le_bytes());
@@ -577,17 +577,21 @@ fn waveform(path: &Path) -> Result<Vec<u8>, String> {
 #[tauri::command]
 pub async fn video_waveform(
     path: String,
+    channel: Option<usize>,
     ticket: Option<u64>,
     app_handle: AppHandle,
 ) -> Result<Response, String> {
+    let name = channel.map_or("waveform-peaks".to_string(), |channel| {
+        format!("waveform-peaks-{}", channel)
+    });
     cached_strip(
         app_handle,
         &WAVEFORMS,
         ticket,
         source_path(&path),
-        "waveform-peaks".to_string(),
+        name,
         "bin",
-        move |source, _| waveform(source),
+        move |source, _| waveform(source, channel),
     )
     .await
 }

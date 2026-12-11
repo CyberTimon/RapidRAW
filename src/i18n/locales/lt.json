@@ -3312,7 +3312,15 @@
         "upper": "Didžiosios raidės",
         "lower": "Mažosios raidės"
       },
-      "backdropOpacity": "Pagrindo nepermatomumas"
+      "backdropOpacity": "Pagrindo nepermatomumas",
+      "channels": "Kanalai",
+      "channelModes": {
+        "stereo": "Stereo",
+        "left": "Kairysis",
+        "right": "Dešinysis"
+      },
+      "splitChannels": "Padalyti kanalus",
+      "duckFade": "Pritildymo perėjimas"
     },
     "jobs": {
       "cancel": "Atšaukti",
@@ -3576,7 +3584,12 @@
       "dragOut": "Vilkite, kad perkeltumėte išėjimo tašką",
       "collapse": "Suskleisti laiko juostą",
       "expand": "Išskleisti laiko juostą",
-      "portraitLayout": "Vertikalus išdėstymas"
+      "portraitLayout": "Vertikalus išdėstymas",
+      "splitChannels": "Padalyti kanalus",
+      "renameTrack": "Pervadinti takelį",
+      "trimLinkedHint": "Vilkite, kad patrumpintumėte, {{alt}}+vilkite, kad perstumtumėte kirpimą, {{shift}}+vilkite, kad patrumpintumėte tik šį klipą",
+      "volumeHint": "Vilkite, kad pakeistumėte garsumą, {{alt}}+spustelėkite, kad pridėtumėte arba pašalintumėte raktinį kadrą",
+      "normalizeLoudness": "Normalizuoti garsumą"
     },
     "titles": {
       "presets": {
@@ -3779,7 +3792,10 @@
       "equalizer": "Ekvalaizeris",
       "enhance": "Pagerinti",
       "off": "Išjungta",
-      "compressorInfo": "Slenkstis {{threshold}} · Santykis {{ratio}}:1"
+      "compressorInfo": "Slenkstis {{threshold}} · Santykis {{ratio}}:1",
+      "loudnessFailed": "Nepavyko išmatuoti garsumo.",
+      "loudnessUnmeasured": "Kai kurie klipai per trumpi arba per tylūs, kad būtų išmatuoti.",
+      "loudnessLimited": "Kai kurie klipai lieka žemiau tikslo, nes jų garsumas jau didžiausias."
     },
     "timelapse": {
       "create": "Kurti intervalinį įrašą",

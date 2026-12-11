@@ -119,6 +119,7 @@ export enum Invokes {
   VideoAudioChunk = 'video_audio_chunk',
   VideoBeats = 'video_beats',
   VideoDuckCurves = 'video_duck_curves',
+  VideoItemLoudness = 'video_item_loudness',
   VideoCancelExport = 'video_cancel_export',
   VideoCancelJob = 'video_cancel_job',
   VideoCancelTrack = 'video_cancel_track',

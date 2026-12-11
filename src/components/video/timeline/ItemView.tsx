@@ -37,6 +37,7 @@ import { useProjectFps, useVideoStore } from '../../../store/useVideoStore';
 import { useTimelapseState } from '../../../store/videoTimelapse';
 import { animationMenu, isAnimatedItem } from '../../../store/videoEffects';
 import { MOTION_ICONS } from '../../../utils/video/effectRegistry';
+import { valueAt } from '../../../utils/video/animation';
 import {
   clipSpeed,
   fileName,
@@ -53,6 +54,7 @@ import { formatDuration, formatTimecode, frameTicks, secondsToTicks, ticksToSeco
 import TimelapseProgress from '../TimelapseProgress';
 import KeyframeMarks from './KeyframeMarks';
 import Timecode from './Timecode';
+import VolumeLine from './VolumeLine';
 import { useMediaImage } from './media';
 import StripCanvas, { filmTiles, pixelRatio, watchPixelRatio } from './StripCanvas';
 import { paintPeaks } from './peaks';
@@ -323,7 +325,10 @@ function Waveform({
   color: string;
 }) {
   const duration = info?.duration ?? 0;
-  const peaks = useMediaImage('waveform', path, duration > 0 && !!info?.hasAudio);
+  const audible = item.type === 'clip' || item.type === 'audio' ? item : null;
+  const channel = (audible?.channel ?? Infinity) < (info?.audioChannels ?? 0) ? audible?.channel : undefined;
+  const peaks = useMediaImage('waveform', path, duration > 0 && !!info?.hasAudio, { channel });
+  const volume = audible?.volume;
   const ratio = useSyncExternalStore(watchPixelRatio, pixelRatio);
   const ref = useRef<HTMLCanvasElement>(null);
   const segments = useMemo(() => {
@@ -355,8 +360,10 @@ function Waveform({
         const along = end.left > start.left ? Math.min(1, Math.max(0, (x - start.left) / (end.left - start.left))) : 0;
         return start.source + (end.source - start.source) * along;
       },
+      (column) =>
+        volume ? Math.sqrt(valueAt(volume, Math.round(((left + column / ratio) / width) * item.duration))) : 1,
     );
-  }, [peaks, segments, left, span, height, ratio]);
+  }, [peaks, segments, left, span, height, ratio, volume, width, item.duration]);
 
   if (!peaks || duration <= 0 || span <= 0) return null;
   return (
@@ -571,18 +578,27 @@ function ItemView({
           />
           <TimelapseProgress path={path} className="absolute inset-x-1 bottom-1 bg-black/40" />
           {!nested && !muted && !item.freeze && !item.hideWaveform && info?.hasAudio && !info.isStill && (
-            <Waveform
-              path={path}
-              item={item}
-              info={info}
-              width={width}
-              from={stripFrom}
-              to={stripTo}
-              fps={fps}
-              className="bottom-0 [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.75))_drop-shadow(0_1px_2px_rgb(0_0_0/0.45))]"
-              height={waveBand(height)}
-              color="text-white/75"
-            />
+            <>
+              <Waveform
+                path={path}
+                item={item}
+                info={info}
+                width={width}
+                from={stripFrom}
+                to={stripTo}
+                fps={fps}
+                className="bottom-0 [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.75))_drop-shadow(0_1px_2px_rgb(0_0_0/0.45))]"
+                height={waveBand(height)}
+                color="text-white/75"
+              />
+              <VolumeLine
+                item={item}
+                width={width}
+                top={height - waveBand(height)}
+                height={waveBand(height)}
+                locked={isLocked || isGhost}
+              />
+            </>
           )}
         </>
       );
@@ -607,6 +623,15 @@ function ItemView({
             />
           )}
           <DuckCurve item={item} width={width} />
+          {!item.hideWaveform && !muted && (
+            <VolumeLine
+              item={item}
+              width={width}
+              top={AUDIO_WAVE_TOP}
+              height={Math.max(0, height - AUDIO_WAVE_TOP)}
+              locked={isLocked || isGhost}
+            />
+          )}
         </>
       );
   } else if (item.type === 'title') {
@@ -633,7 +658,11 @@ function ItemView({
         : ITEM_ICON[item.type];
   const isTall = item.type === 'clip';
   const alt = formatKeyCode('alt', osPlatform);
-  const trimHint = isLocked ? '' : t('video.timeline.trimHint', { alt });
+  const trimHint = isLocked
+    ? ''
+    : isLinked
+      ? t('video.timeline.trimLinkedHint', { alt, shift: formatKeyCode('shift', osPlatform) })
+      : t('video.timeline.trimHint', { alt });
   const canSlip = !isLocked && !isGhost && !slide && !trim && width >= MIN_SLIP_WIDTH && spareMedia(item, info, fps);
   const onHeader = isLeader ? 'text-button-text' : isTall ? 'text-white/95' : 'text-text-primary/90';
 

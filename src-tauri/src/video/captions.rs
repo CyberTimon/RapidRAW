@@ -4,7 +4,7 @@ use tauri::AppHandle;
 use tauri::ipc::Channel;
 
 use crate::ai::speech::{SAMPLE_RATE, SpeechRecognizer, Word};
-use crate::video::audio::{MixGraph, s16_to_f32};
+use crate::video::audio::{MixGraph, samples};
 use crate::video::blocking;
 use crate::video::model::{VideoProject, seconds};
 
@@ -52,7 +52,7 @@ fn transcribe_project(
         return Ok(Vec::new());
     }
     let total = (seconds(project.end_ticks()) * SAMPLE_RATE as f64).round() as usize;
-    let mut audio = mix.open_libav("s16", SAMPLE_RATE as u32, "mono", Some(READ_BLOCK as u32))?;
+    let mut audio = mix.open_libav("flt", SAMPLE_RATE as u32, "mono", Some(READ_BLOCK as u32))?;
     let mut recognizer = SpeechRecognizer::load(model_dir)
         .map_err(|e| format!("Could not load the speech model: {}", e))?;
     let (mut buffer, mut bytes, mut read, mut done) = (Vec::new(), Vec::new(), 0, 0);
@@ -64,8 +64,8 @@ fn transcribe_project(
         while buffer.len() < MAX_CHUNK && read < total {
             let block = READ_BLOCK.min(total - read);
             bytes.clear();
-            audio.read_interleaved(&mut bytes, block * 2)?;
-            buffer.extend(s16_to_f32(&bytes));
+            audio.read_interleaved(&mut bytes, block * size_of::<f32>())?;
+            buffer.extend(samples(&bytes));
             read += block;
         }
         let cut = if read == total && buffer.len() <= MAX_CHUNK {

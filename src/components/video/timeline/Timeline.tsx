@@ -11,6 +11,7 @@ import {
   Blend,
   Bookmark,
   Captions,
+  ChartNoAxesColumn,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -37,11 +38,13 @@ import {
   MonitorPlay,
   Merge,
   PanelBottom,
+  Pencil,
   PanelLeft,
   PanelRight,
   Play,
   RectangleVertical,
   Repeat,
+  Rows2,
   Rewind,
   Scissors,
   SkipBack,
@@ -79,7 +82,8 @@ import {
   useProjectFps,
   useVideoStore,
 } from '../../../store/useVideoStore';
-import { editAudio, holdSeekResume, playInToOut, toggleLoop } from '../../../store/videoPlayback';
+import { editAudio, holdSeekResume, normalizeLoudness, playInToOut, toggleLoop } from '../../../store/videoPlayback';
+import { LOUDNESS_TARGETS, formatLufs } from '../../../store/videoExport';
 import { nextFrame, previousFrame, toStart } from '../../../store/videoShortcuts';
 import { beatPathOf, loadBeats, useVideoBeats } from '../../../store/videoBeats';
 import { useDuckCurveSync } from '../../../store/videoDucking';
@@ -139,6 +143,7 @@ import {
   setTransitionDuration,
   slideItem,
   slipLinked,
+  splitChannels,
   trimItem,
   updateItem,
   updateTrack,
@@ -157,6 +162,7 @@ import {
   sourceTimeOf,
 } from '../../../utils/video/model';
 import { matteRoles } from '../../../utils/video/matte';
+import { canSplitChannels } from '../../../utils/video/sound';
 import {
   formatRulerTime,
   formatTimecode,
@@ -201,7 +207,7 @@ import {
 } from './layout';
 import { snapSpan, snapTargets, snapTo, snapTolerance } from './snapping';
 import { beginDropPreview, draggedPaths, endDropPreview, isDropPreviewing, useDropPlan } from './drop';
-import { usePointerDrag } from './gestures';
+import { useInlineEdit, usePointerDrag } from './gestures';
 import type { VideoDragData } from '../EffectsPanel';
 import { montageMenu } from './montageMenu';
 import { useShortcut, useShortcuts } from '../../../hooks/useShortcuts';
@@ -597,6 +603,7 @@ const TrackHeader = memo(function TrackHeader({
   hidden,
   muted,
   locked,
+  name,
   label,
   resize,
 }: {
@@ -608,24 +615,52 @@ const TrackHeader = memo(function TrackHeader({
   hidden: boolean;
   muted: boolean;
   locked: boolean;
+  name?: string;
   label: string;
   resize: ResizeHandlers;
 }) {
   const { t } = useTranslation();
+  const { showContextMenu } = useContextMenu();
+  const inlineEdit = useInlineEdit();
+  const [renaming, setRenaming] = useState(false);
   const toggle = (patch: Parameters<typeof updateTrack>[3], edit: typeof editAudio = editProject) =>
     edit((project) => updateTrack(project, kind, trackIndex, patch));
+  const rename = (value: string | null) => {
+    setRenaming(false);
+    const next = value?.trim() || undefined;
+    if (value !== null && next !== name) toggle({ name: next }, editAudio);
+  };
+  const openMenu = (event: React.MouseEvent) => {
+    event.preventDefault();
+    if (isNew) return;
+    showContextMenu(event.clientX, event.clientY, [
+      { icon: Pencil, label: t('video.timeline.renameTrack'), onClick: () => setRenaming(true) },
+    ]);
+  };
   return (
     <div
       className="sticky left-0 flex items-center gap-0.5 pl-2 pr-1.5 bg-bg-secondary border-r border-surface"
       style={{ width: HEADER_WIDTH, height }}
+      onContextMenu={openMenu}
     >
-      <Text
-        as="span"
-        variant={TextVariants.small}
-        className={clsx('flex-1 min-w-0 truncate font-medium', isNew && 'text-accent')}
-      >
-        {label}
-      </Text>
+      {renaming ? (
+        <input
+          {...inlineEdit(rename)}
+          defaultValue={name ?? ''}
+          placeholder={trackLabel({}, kind, trackIndex, t('video.timeline.main'))}
+          className="flex-1 min-w-0 h-5 px-1 rounded bg-bg-primary text-xs text-text-primary outline-hidden ring-1 ring-accent"
+        />
+      ) : (
+        <Text
+          as="span"
+          variant={TextVariants.small}
+          className={clsx('flex-1 min-w-0 truncate font-medium', isNew && 'text-accent')}
+          onDoubleClick={isNew ? undefined : () => setRenaming(true)}
+          data-tooltip={name}
+        >
+          {label}
+        </Text>
+      )}
       {!isNew && (
         <>
           {kind === 'video' ? (
@@ -843,7 +878,7 @@ type Interaction =
       additive: boolean;
       single: boolean;
     }
-  | { kind: 'trim' | 'roll'; id: string; edge: 'start' | 'end'; moved: boolean }
+  | { kind: 'trim' | 'roll'; id: string; edge: 'start' | 'end'; single: boolean; moved: boolean }
   | { kind: 'slip'; id: string; startX: number; moved: boolean }
   | { kind: 'slide'; id: string; startX: number; moved: boolean }
   | { kind: 'transition'; id: string; startX: number; side: number; duration: Ticks; moved: boolean }
@@ -1427,7 +1462,7 @@ export default function Timeline() {
     const edgeTime = edge === 'start' ? item.start : itemEnd(item);
     const rolls =
       event.altKey && rollEdit(project, item.id, edge, edgeTime, (other) => mediaDurationOf(project, other));
-    interactionRef.current = { kind: rolls ? 'roll' : 'trim', id: item.id, edge, moved: false };
+    interactionRef.current = { kind: rolls ? 'roll' : 'trim', id: item.id, edge, single: event.shiftKey, moved: false };
     if (!selection.includes(item.id)) selectItems([item.id], false);
   };
 
@@ -1487,15 +1522,15 @@ export default function Timeline() {
     interaction: Extract<Interaction, { kind: 'trim' | 'roll' }>,
     clientX: number,
   ): Preview | null => {
-    const { id, edge } = interaction;
+    const { id, edge, single } = interaction;
     if (!locateItem(base, id)) return null;
-    const targets = snapTargets(base, linkedIds(base, [id]));
+    const targets = snapTargets(base, single ? [id] : linkedIds(base, [id]));
     const { time, snap } = snapTo(snapTicks(pointerTime(clientX), base.settings.fps), targets, snapTolerance(pps));
     const durations = (other: TimelineItem) => mediaDurationOf(base, other);
     const trimmed =
       interaction.kind === 'roll'
         ? rollEdit(base, id, edge, time, durations)
-        : trimItem(base, id, edge, time, durations);
+        : trimItem(base, id, edge, time, durations, single);
     const item = trimmed && locateItem(trimmed, id)?.item;
     if (!trimmed || !item) return null;
     return { project: trimmed, snap: (edge === 'start' ? item.start : itemEnd(item)) === snap ? snap : null };
@@ -1664,7 +1699,11 @@ export default function Timeline() {
     };
     const ref = 'media' in item ? mediaOf(project, item.media) : null;
     const info = infoOf(item);
-    const hasAudio = item.type === 'clip' && !!info?.hasAudio && !info.isStill;
+    const carriesAudio = (target: TimelineItem) => {
+      const targetInfo = infoOf(target);
+      return target.type === 'clip' && !!targetInfo?.hasAudio && !targetInfo.isStill;
+    };
+    const hasAudio = carriesAudio(item);
     const detached =
       item.type === 'clip' &&
       linkedIds(project, [item.id]).some((id) => {
@@ -1682,6 +1721,13 @@ export default function Timeline() {
       editProject((current) => updateItem<TimelineItem>(current, item.id, update));
     const sharedLook = hasLook(item) && item.look && lookUsers(project, item.look).length > 1;
     const muted = 'muted' in item && item.muted;
+    const audible = targets.filter((id) => {
+      const target = locateItem(project, id)?.item;
+      return (
+        (target?.type === 'audio' && !target.muted) ||
+        (target?.type === 'clip' && !target.muted && !target.freeze && carriesAudio(target))
+      );
+    });
     const waveformHidden = (item.type === 'clip' || item.type === 'audio') && !!item.hideWaveform;
 
     const structure: Array<Option> = [
@@ -1834,6 +1880,16 @@ export default function Timeline() {
             },
           ]
         : []),
+      ...(canSplitChannels(item, info) && !(item.type === 'clip' && muted)
+        ? [
+            {
+              icon: Rows2,
+              label: t('video.timeline.splitChannels'),
+              disabled: !single,
+              onClick: () => editProject((current) => splitChannels(current, item.id)),
+            },
+          ]
+        : []),
       ...(linkedIds(project, [item.id]).length > 1
         ? [{ icon: Link2Off, label: t('video.timeline.unlink'), onClick: unlinkSelection }]
         : []),
@@ -1845,6 +1901,19 @@ export default function Timeline() {
               label: muted ? t('video.clip.unmute') : t('video.clip.mute'),
               disabled: !single,
               onClick: () => patch({ muted: !muted } as Partial<TimelineItem>),
+            },
+          ]
+        : []),
+      ...(audible.includes(item.id)
+        ? [
+            {
+              icon: ChartNoAxesColumn,
+              label: t('video.timeline.normalizeLoudness'),
+              submenu: LOUDNESS_TARGETS.flatMap(({ lufs }) =>
+                lufs === null
+                  ? []
+                  : [{ label: formatLufs(lufs), onClick: () => void normalizeLoudness(audible, lufs) }],
+              ),
             },
           ]
         : []),
@@ -2161,7 +2230,8 @@ export default function Timeline() {
                       hidden={row.track.hidden}
                       muted={row.track.muted}
                       locked={row.track.locked}
-                      label={trackLabel(row.kind, row.trackIndex, t('video.timeline.main'))}
+                      name={row.track.name}
+                      label={trackLabel(row.track, row.kind, row.trackIndex, t('video.timeline.main'))}
                       resize={resizeHandlers}
                     />
                   </div>

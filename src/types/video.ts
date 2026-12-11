@@ -209,6 +209,7 @@ interface AudioProcessing {
   lowCut?: Animated;
   highCut?: Animated;
   compress?: Animated;
+  channel?: number;
 }
 
 export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessing {
@@ -283,6 +284,7 @@ export interface AudioItem extends ItemBase, AudioProcessing {
   reverse?: boolean;
   speedRamp?: Array<Keyframe> | null;
   duck?: number | null;
+  duckFade?: number;
 }
 
 export type VisualItem = ClipItem | TitleItem | AdjustmentItem | SolidItem;
@@ -290,6 +292,7 @@ export type TimelineItem = VisualItem | AudioItem;
 
 export interface Track<T extends TimelineItem> {
   id: string;
+  name?: string;
   items: Array<T>;
   muted: boolean;
   hidden: boolean;
@@ -413,6 +416,7 @@ export interface MediaInfo {
   variableFrameRate?: boolean;
   hasVideo: boolean;
   hasAudio: boolean;
+  audioChannels?: number;
   codec: string | null;
   audioCodec: string | null;
   bitRate: number | null;

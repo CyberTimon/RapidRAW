@@ -3228,7 +3228,15 @@
         "upper": "Majúscules",
         "lower": "Minúscules"
       },
-      "backdropOpacity": "Opacitat del requadre"
+      "backdropOpacity": "Opacitat del requadre",
+      "channels": "Canals",
+      "channelModes": {
+        "stereo": "Estèreo",
+        "left": "Esquerre",
+        "right": "Dret"
+      },
+      "splitChannels": "Separar els canals",
+      "duckFade": "Fosa de l'atenuació"
     },
     "jobs": {
       "cancel": "Cancel·lar",
@@ -3490,7 +3498,12 @@
       "dragOut": "Arrossega per moure el punt de sortida",
       "collapse": "Plegar la línia de temps",
       "expand": "Desplegar la línia de temps",
-      "portraitLayout": "Disseny vertical"
+      "portraitLayout": "Disseny vertical",
+      "splitChannels": "Separar els canals",
+      "renameTrack": "Reanomenar la pista",
+      "trimLinkedHint": "Arrossega per retallar, {{alt}}+arrossegar per moure el tall, {{shift}}+arrossegar per retallar només aquest clip",
+      "volumeHint": "Arrossega per canviar el volum, {{alt}}+clic per afegir o eliminar un fotograma clau",
+      "normalizeLoudness": "Normalitzar la sonoritat"
     },
     "titles": {
       "presets": {
@@ -3689,7 +3702,10 @@
       "equalizer": "Equalitzador",
       "enhance": "Millorar",
       "off": "Desactivat",
-      "compressorInfo": "Llindar {{threshold}} · Relació {{ratio}}:1"
+      "compressorInfo": "Llindar {{threshold}} · Relació {{ratio}}:1",
+      "loudnessFailed": "No s'ha pogut mesurar la sonoritat.",
+      "loudnessUnmeasured": "Alguns clips són massa curts o massa fluixos per mesurar-los.",
+      "loudnessLimited": "Alguns clips queden per sota de l'objectiu perquè el seu volum ja és al màxim."
     },
     "timelapse": {
       "create": "Crear timelapse",

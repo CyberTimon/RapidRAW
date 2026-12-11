@@ -830,6 +830,7 @@ pub fn run() {
             video::beats::video_beats,
             video::audio::video_audio_chunk,
             video::audio::video_duck_curves,
+            video::audio::video_item_loudness,
             video::captions::video_transcribe,
             video::captions::video_cancel_transcription,
             video::captions::video_speech_model_ready,
