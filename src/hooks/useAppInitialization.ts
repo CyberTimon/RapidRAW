@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { useResolvedTheme } from './useResolvedTheme';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { layoutSlot, useUIStore, reconcileWorkspace, workspaceSettingsKey } from '../store/useUIStore';
@@ -488,18 +489,17 @@ export const useAppInitialization = ({
     }
   }, [appSettings?.enableFolderImageCounts, appSettings?.folderTreeSort?.key]);
 
-  useEffect(() => {
+  const resolvedTheme = useResolvedTheme(theme);
+
+  useLayoutEffect(() => {
     const root = document.documentElement;
-    const currentThemeId = theme || DEFAULT_THEME_ID;
 
     const baseTheme =
-      THEMES.find((t: ThemeProps) => t.id === currentThemeId) ||
+      THEMES.find((t: ThemeProps) => t.id === resolvedTheme) ||
       THEMES.find((t: ThemeProps) => t.id === DEFAULT_THEME_ID);
     if (!baseTheme) return;
 
-    const finalCssVariables: any = { ...baseTheme.cssVariables };
-
-    Object.entries(finalCssVariables).forEach(([key, value]) => {
+    Object.entries(baseTheme.cssVariables).forEach(([key, value]) => {
       root.style.setProperty(key, value as string);
     });
 
@@ -509,5 +509,5 @@ export const useAppInitialization = ({
         ? '-apple-system, BlinkMacSystemFont, system-ui, sans-serif'
         : "'Poppins', system-ui, sans-serif";
     root.style.setProperty('--font-family', fontStack);
-  }, [theme, appSettings?.fontFamily]);
+  }, [resolvedTheme, appSettings?.fontFamily]);
 };

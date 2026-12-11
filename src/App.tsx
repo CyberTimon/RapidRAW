@@ -101,6 +101,7 @@ import { useProductivityActions } from './hooks/useProductivityActions';
 
 import { useAppInitialization } from './hooks/useAppInitialization';
 import { useAndroidBackHandler } from './hooks/useAndroidBackHandler';
+import { useResolvedTheme } from './hooks/useResolvedTheme';
 import './i18n';
 
 import { Invokes } from './types/invokes';
@@ -613,7 +614,7 @@ function App() {
     return () => window.removeEventListener('contextmenu', handleGlobalContextMenu);
   }, []);
 
-  const isLightTheme = useMemo(() => [Theme.Light, Theme.Snow, Theme.Arctic].includes(theme as Theme), [theme]);
+  const isLightTheme = [Theme.Light, Theme.Snow, Theme.Arctic].includes(useResolvedTheme(theme));
 
   useEffect(() => {
     if (

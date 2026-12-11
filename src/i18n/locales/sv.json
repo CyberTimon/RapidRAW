@@ -2592,7 +2592,8 @@
     "themes": {
       "dark": "Mörkt",
       "grey": "Grått",
-      "light": "Ljust"
+      "light": "Ljust",
+      "system": "System"
     },
     "title": "Inställningar",
     "tooltips": {

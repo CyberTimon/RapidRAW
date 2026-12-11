@@ -2592,7 +2592,8 @@
     "themes": {
       "dark": "Tối",
       "grey": "Xám",
-      "light": "Sáng"
+      "light": "Sáng",
+      "system": "Hệ thống"
     },
     "title": "Cài đặt",
     "tooltips": {

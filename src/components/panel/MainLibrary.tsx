@@ -40,6 +40,7 @@ import { useLibraryStore } from '../../store/useLibraryStore';
 import { Job, useProcessStore } from '../../store/useProcessStore';
 import { useUIStore } from '../../store/useUIStore';
 import { useShortcut } from '../../hooks/useShortcuts';
+import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import SettingsPanel from './SettingsPanel';
 
 import LibraryGrid from './library/LibraryGrid';
@@ -184,6 +185,7 @@ export default function MainLibrary(props: MainLibraryProps) {
   const [isProgressHovered, setIsProgressHovered] = useState(false);
   const [selectionModeActive, setSelectionModeActive] = useState(false);
   const isSettingsOpen = useUIStore((state) => state.isSettingsOpen);
+  const resolvedTheme = useResolvedTheme(props.theme);
 
   const libraryDisplayMode = props.appSettings?.libraryDisplayMode || LibraryDisplayMode.Grid;
 
@@ -337,9 +339,8 @@ export default function MainLibrary(props: MainLibraryProps) {
       return null;
     }
     const hasLastPath = !!props.appSettings.lastRootPath || !!props.appSettings.rootFolders?.length;
-    const currentThemeId = props.theme || DEFAULT_THEME_ID;
     const selectedTheme: ThemeProps | undefined =
-      THEMES.find((t: ThemeProps) => t.id === currentThemeId) ||
+      THEMES.find((t: ThemeProps) => t.id === resolvedTheme) ||
       THEMES.find((t: ThemeProps) => t.id === DEFAULT_THEME_ID);
     const splashImage = selectedTheme?.splashImage;
 

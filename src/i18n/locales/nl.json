@@ -2592,7 +2592,8 @@
     "themes": {
       "dark": "Donker",
       "grey": "Grijs",
-      "light": "Licht"
+      "light": "Licht",
+      "system": "Systeem"
     },
     "title": "Instellingen",
     "tooltips": {
