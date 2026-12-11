@@ -224,7 +224,7 @@ export const trimRange = (settings: ClipSettings, duration: Ticks): [Ticks, Tick
 };
 
 export const mediaDurationTicks = (info: MediaInfo | undefined, kind: MediaKind): Ticks =>
-  kind === 'image' ? Number.POSITIVE_INFINITY : secondsToTicks(info?.duration ?? 0);
+  kind === 'image' || !info ? Number.POSITIVE_INFINITY : secondsToTicks(info.duration);
 
 const overlayScale = (info: MediaInfo, settings: ProjectSettings) =>
   info.width > 0 && info.height > 0
