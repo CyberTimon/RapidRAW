@@ -879,13 +879,13 @@ pub async fn import_files(
                     fs::create_dir_all(&final_dest_folder)
                         .map_err(|e| format!("Failed to create destination folder: {}", e))?;
 
-                    let new_stem = generate_filename_from_template(
+                    let new_stem = resolve_import_stem(
                         &settings.filename_template,
                         source_name_path,
                         i + 1,
                         total_files,
                         &file_date,
-                    );
+                    )?;
                     let extension = source_name_path
                         .extension()
                         .and_then(|s| s.to_str())
@@ -936,13 +936,13 @@ pub async fn import_files(
                 fs::create_dir_all(&final_dest_folder)
                     .map_err(|e| format!("Failed to create destination folder: {}", e))?;
 
-                let new_stem = generate_filename_from_template(
+                let new_stem = resolve_import_stem(
                     &settings.filename_template,
                     &source_path,
                     i + 1,
                     total_files,
                     &file_date,
-                );
+                )?;
                 let extension = source_path
                     .extension()
                     .and_then(|s| s.to_str())
@@ -1036,6 +1036,54 @@ pub async fn import_files(
     });
 
     Ok(())
+}
+
+fn resolve_import_stem(
+    template: &str,
+    source: &Path,
+    sequence: usize,
+    total: usize,
+    file_date: &DateTime<Utc>,
+) -> Result<String, String> {
+    fn valid(stem: &str) -> bool {
+        let base = stem.split('.').next().unwrap_or("").trim_end();
+        let base = base.to_ascii_uppercase();
+        let device_name = matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+            || base
+                .strip_prefix("COM")
+                .or_else(|| base.strip_prefix("LPT"))
+                .is_some_and(|suffix| {
+                    matches!(
+                        suffix,
+                        "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+                    )
+                });
+        !stem.is_empty()
+            && stem == stem.trim()
+            && !stem.starts_with('.')
+            && !stem.ends_with('.')
+            && !stem
+                .chars()
+                .any(|c| c.is_control() || r#"\/:*?"<>|"#.contains(c))
+            && !device_name
+    }
+
+    let rendered = generate_filename_from_template(template, source, sequence, total, file_date);
+    if valid(&rendered) {
+        return Ok(rendered);
+    }
+    if let Some(stem) = source
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .map(str::trim)
+        && valid(stem)
+    {
+        return Ok(stem.to_string());
+    }
+    Err(format!(
+        "Could not determine a valid filename for {}",
+        source.display()
+    ))
 }
 
 static PADDED_SEQUENCE: LazyLock<Regex> =
