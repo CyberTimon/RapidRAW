@@ -13,6 +13,7 @@ import { FilterCriteria, RawStatus, EditedStatus, FlagStatus, type FolderNode } 
 import { Invokes } from '../types/invokes';
 import { LibraryViewMode, Theme, ThumbnailSize, ThumbnailAspectRatio } from '../types/settings';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 
 interface UseAppInitializationProps {
   preloadedDataRef: React.RefObject<any>;
@@ -277,19 +278,10 @@ export const useAppInitialization = ({
             expandedAlbumGroups: new Set(settings.lastFolderState.expandedAlbumGroups || []),
           });
         }
-
-        invoke('frontend_ready')
-          .then((launch: any) => {
-            if (launch?.editSession) {
-              useProcessStore.getState().setProcess({ externalEditSession: launch.editSession });
-            } else if (launch?.openWithFiles) {
-              useProcessStore.getState().setProcess({ filesToOpen: launch.openWithFiles });
-            }
-          })
-          .catch((e) => console.error('Failed to notify backend of readiness:', e));
       })
       .catch((err) => {
         console.error('Failed to load settings:', err);
+        toast.error(String(err));
         setAppSettings({
           lastRootPath: null,
           theme: DEFAULT_THEME_ID as Theme,
@@ -299,6 +291,15 @@ export const useAppInitialization = ({
       })
       .finally(() => {
         isInitialMount.current = false;
+        invoke('frontend_ready')
+          .then((launch: any) => {
+            if (launch?.editSession) {
+              useProcessStore.getState().setProcess({ externalEditSession: launch.editSession });
+            } else if (launch?.openWithFiles) {
+              useProcessStore.getState().setProcess({ filesToOpen: launch.openWithFiles });
+            }
+          })
+          .catch((e) => console.error('Failed to notify backend of readiness:', e));
       });
   }, [
     isAndroid,
