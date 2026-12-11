@@ -174,6 +174,9 @@ const restoreStoredHistory = (path: string, initialState: Adjustments): StoredHi
   return { ...stored, history };
 };
 
+export const isAwaitingRecipe = (state: Pick<EditorState, 'selectedImage'>) =>
+  !!state.selectedImage && !state.selectedImage.isReady && historyPath !== state.selectedImage.path;
+
 export const debouncedSetHistory = debounce((newAdj: Adjustments, label?: string) => {
   useEditorStore.getState().pushHistory(newAdj, label);
 }, 500);
@@ -306,6 +309,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   resetHistory: (initialState, path) => {
+    debouncedSetHistory.cancel();
     if (path !== undefined) historyPath = path;
     const restored = path ? restoreStoredHistory(path, initialState) : null;
     set((state) => ({

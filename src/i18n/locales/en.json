@@ -965,6 +965,7 @@
       },
       "title": "Metadata"
     },
+    "pasteSkippedLoading": "The photo that is still opening was not pasted to. Paste again once it has loaded.",
     "presets": {
       "amount": "Amount",
       "defaultForAllCameras": "Default for all cameras",

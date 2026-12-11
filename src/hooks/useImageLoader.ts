@@ -8,6 +8,8 @@ import { useEditorStore } from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Invokes } from '../types/invokes';
+import { type Adjustments } from '../utils/adjustments';
+import { debouncedSave } from './useEditorActions';
 
 export function notifyEmbeddedPreview(loadImageResult: any) {
   if (loadImageResult?.is_embedded_preview) {
@@ -53,23 +55,31 @@ export function useImageLoader(cachedEditStateRef: React.RefObject<any>) {
     if (selectedImage && !selectedImage.isReady && selectedImage.path) {
       let isEffectActive = true;
 
-      const loadMetadataEarly = async () => {
+      const loadMetadataEarly = async (): Promise<Adjustments | null> => {
         try {
           await clearSessionCaches().catch((e) => console.warn('Cache clear failed:', e));
 
           const metadata: any = await invoke(Invokes.LoadMetadata, { path: selectedImage.path });
-          if (!isEffectActive) return;
+          if (!isEffectActive) return null;
 
           const initialAdjusts = adjustmentsFromMetadata(metadata.adjustments);
 
           setEditor({ adjustments: initialAdjusts });
           resetHistory(initialAdjusts, selectedImage.path);
+          return initialAdjusts;
         } catch (err) {
-          console.error('Failed to load metadata early:', err);
+          // Never mark the photo ready while `adjustments` still holds the previous photo's recipe.
+          if (isEffectActive) {
+            console.error('Failed to load metadata early:', err);
+            toast.error(`Failed to load image: ${err}`);
+            setEditor({ selectedImage: null });
+            setLibrary({ isViewLoading: false });
+          }
+          return null;
         }
       };
 
-      const loadFullImageData = async () => {
+      const loadFullImageData = async (loadedRecipe: Adjustments) => {
         try {
           const loadImageResult: any = await loadImage(selectedImage.path);
           if (!isEffectActive) return;
@@ -94,6 +104,11 @@ export function useImageLoader(cachedEditStateRef: React.RefObject<any>) {
             }
             return state;
           });
+          // Save an edit made after the recipe loaded and before the decode finished.
+          const loaded = useEditorStore.getState();
+          if (loaded.selectedImage?.path === selectedImage.path && loaded.adjustments !== loadedRecipe) {
+            debouncedSave(selectedImage.path, loaded.adjustments);
+          }
           notifyEmbeddedPreview(loadImageResult);
         } catch (err) {
           if (isEffectActive) {
@@ -109,9 +124,9 @@ export function useImageLoader(cachedEditStateRef: React.RefObject<any>) {
       };
 
       const loadAll = async () => {
-        await loadMetadataEarly();
-        if (isEffectActive) {
-          await loadFullImageData();
+        const loadedRecipe = await loadMetadataEarly();
+        if (loadedRecipe && isEffectActive) {
+          await loadFullImageData(loadedRecipe);
         }
       };
 

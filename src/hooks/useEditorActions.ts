@@ -4,7 +4,13 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { TFunction } from 'i18next';
 import { SignalHigh, SignalLow, SignalMedium } from 'lucide-react';
-import { useEditorStore, debouncedSave, debouncedSetHistory, getZoomContentSize } from '../store/useEditorStore';
+import {
+  useEditorStore,
+  debouncedSave,
+  debouncedSetHistory,
+  getZoomContentSize,
+  isAwaitingRecipe,
+} from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { adjustmentsFromMetadata, getDefaultAdjustmentsFor } from '../utils/developDefaults';
@@ -224,6 +230,7 @@ export function useEditorActions() {
       // A labelled action gets its own history step instead of merging with pending slider edits.
       if (label) debouncedSetHistory.flush();
       setEditor((state) => {
+        if (isAwaitingRecipe(state)) return state;
         const prev = state.adjustments;
         const newAdjustments = withAnchors(typeof value === 'function' ? value(prev) : { ...prev, ...value });
         if (newAdjustments === prev) return state;
@@ -475,7 +482,8 @@ export function useEditorActions() {
   const handlePasteAdjustments = useCallback(
     (paths?: string[]) => {
       if (routeLookPaste()) return;
-      const { copiedAdjustments, copiedAdjustmentsDefaults } = useEditorStore.getState();
+      const editorState = useEditorStore.getState();
+      const { copiedAdjustments, copiedAdjustmentsDefaults } = editorState;
       const selectedImage = photoEditorImage();
       const { multiSelectedPaths } = useLibraryStore.getState();
       const { appSettings } = useSettingsStore.getState();
@@ -494,8 +502,12 @@ export function useEditorActions() {
         return;
       }
 
-      const pathsToUpdate =
+      let pathsToUpdate =
         paths || (multiSelectedPaths.length > 0 ? multiSelectedPaths : selectedImage ? [selectedImage.path] : []);
+      if (selectedImage && isAwaitingRecipe(editorState) && pathsToUpdate.includes(selectedImage.path)) {
+        pathsToUpdate = pathsToUpdate.filter((p) => p !== selectedImage.path);
+        toast.info(t('editor.pasteSkippedLoading'));
+      }
       if (pathsToUpdate.length === 0) return;
 
       pathsToUpdate.forEach((p) => globalImageCache.delete(p));

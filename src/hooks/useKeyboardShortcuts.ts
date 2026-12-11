@@ -334,14 +334,16 @@ export const useKeyboardShortcuts = ({
         },
       },
       rotate_left: {
-        shouldFire: (s: any) => !!s.editor.selectedImage || !!s.library.libraryActivePath,
+        shouldFire: (s: any) =>
+          s.editor.selectedImage ? s.editor.selectedImage.isReady : !!s.library.libraryActivePath,
         execute: (e: any) => {
           e.preventDefault();
           handleRotate(-90);
         },
       },
       rotate_right: {
-        shouldFire: (s: any) => !!s.editor.selectedImage || !!s.library.libraryActivePath,
+        shouldFire: (s: any) =>
+          s.editor.selectedImage ? s.editor.selectedImage.isReady : !!s.library.libraryActivePath,
         execute: (e: any) => {
           e.preventDefault();
           handleRotate(90);
