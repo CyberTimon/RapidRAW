@@ -705,6 +705,7 @@ pub fn run() {
             ai::commands::generate_relight_normal_map,
             ai::commands::get_depth_preview,
             ai::denoise::clear_ai_denoise_cache,
+            ai::denoise::clear_ai_denoise_cache_for_path,
             ai::upscale::clear_ai_upscale_cache,
             ai::shake_reduction::clear_ai_shake_reduction_cache,
             ai::jobs::get_ai_jobs_status,

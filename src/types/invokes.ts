@@ -17,6 +17,7 @@ export enum Invokes {
   ClearAiTags = 'clear_ai_tags',
   ClearAllTags = 'clear_all_tags',
   ClearAiDenoiseCache = 'clear_ai_denoise_cache',
+  ClearAiDenoiseCacheForPath = 'clear_ai_denoise_cache_for_path',
   ClearAiUpscaleCache = 'clear_ai_upscale_cache',
   ClearAiShakeReductionCache = 'clear_ai_shake_reduction_cache',
   ClearThumbnailCache = 'clear_thumbnail_cache',
