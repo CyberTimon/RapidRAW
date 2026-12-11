@@ -1097,6 +1097,9 @@
     },
     "destination": {
       "customFolder": "Thư mục tự chọn",
+      "dialogFolder": "Start in",
+      "dialogFolderLastUsed": "Last used folder",
+      "dialogFolderSource": "Image folder",
       "originalFolder": "Thư mục ảnh gốc",
       "subfolder": "Thư mục con",
       "subfolderPlaceholder": "ví dụ: final, WebP"
