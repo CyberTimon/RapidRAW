@@ -74,6 +74,9 @@ import SettingItem, { SettingsSection, settingTitle, TooltipLabel } from './sett
 import { applyUiScale, clampUiScale, getDevicePixelRatio, UI_SCALE_PRESETS } from '../../utils/displayScale';
 import type { ParseKeys } from 'i18next';
 
+type MigraphxStatus =
+  { status: 'ready' } | { status: 'noDriver' } | { status: 'noAccess' } | { status: 'notInstalled'; folder: string };
+
 interface ConfirmModalState {
   confirmText: string;
   confirmVariant: string;
@@ -680,6 +683,14 @@ export default function SettingsPanel({
       .then(setIsWgpuSupported)
       .catch(() => setIsWgpuSupported(false));
   }, []);
+  const [migraphxStatus, setMigraphxStatus] = useState<MigraphxStatus | null>(null);
+  useEffect(() => {
+    if (osPlatform !== 'linux') return;
+    invoke<MigraphxStatus | null>(Invokes.GetMigraphxStatus)
+      .then(setMigraphxStatus)
+      .catch(() => setMigraphxStatus(null));
+  }, [osPlatform]);
+  const migraphxReady = migraphxStatus?.status === 'ready';
   const displayStatus = useDisplayStatus(DISPLAY_STATUS_INTERVAL);
   const [gpuFallbacks, setGpuFallbacks] = useState<GpuFallbacks | null>(null);
   const refreshGpuFallbacks = useCallback(() => {
@@ -1378,7 +1389,7 @@ export default function SettingsPanel({
                               description={t('settings.processing.ai.cpu.description')}
                             />
                             {(osPlatform === 'windows' || osPlatform === 'macos' || osPlatform === 'linux') && (
-                              <div className="mt-8">
+                              <div className="mt-8 space-y-8">
                                 <SettingItem
                                   inline
                                   label={t('settings.processing.ai.cpu.gpuAcceleration')}
@@ -1392,6 +1403,49 @@ export default function SettingsPanel({
                                     }
                                   />
                                 </SettingItem>
+                                {osPlatform === 'linux' && (appSettings?.aiGpuAcceleration ?? true) && (
+                                  <SettingItem
+                                    inline
+                                    label={t('settings.processing.ai.cpu.halfPrecision')}
+                                    description={t('settings.processing.ai.cpu.halfPrecisionDesc')}
+                                  >
+                                    <Switch
+                                      checked={appSettings?.aiHalfPrecision ?? false}
+                                      id="ai-half-precision-toggle"
+                                      onChange={(checked) =>
+                                        onSettingsChange({ ...appSettings, aiHalfPrecision: checked })
+                                      }
+                                    />
+                                  </SettingItem>
+                                )}
+                                {osPlatform === 'linux' &&
+                                  (appSettings?.aiGpuAcceleration ?? true) &&
+                                  migraphxStatus && (
+                                    <SettingItem
+                                      inline
+                                      label={t('settings.processing.ai.cpu.migraphx')}
+                                      description={
+                                        migraphxStatus.status === 'noDriver'
+                                          ? t('settings.processing.ai.cpu.migraphxNoDriver')
+                                          : migraphxStatus.status === 'noAccess'
+                                            ? t('settings.processing.ai.cpu.migraphxNoAccess')
+                                            : migraphxStatus.status === 'notInstalled'
+                                              ? t('settings.processing.ai.cpu.migraphxNotInstalled', {
+                                                  folder: migraphxStatus.folder,
+                                                })
+                                              : t('settings.processing.ai.cpu.migraphxDesc')
+                                      }
+                                    >
+                                      <Switch
+                                        checked={migraphxReady && (appSettings?.aiMigraphx ?? false)}
+                                        disabled={!migraphxReady}
+                                        id="ai-migraphx-toggle"
+                                        onChange={(checked) =>
+                                          onSettingsChange({ ...appSettings, aiMigraphx: checked })
+                                        }
+                                      />
+                                    </SettingItem>
+                                  )}
                               </div>
                             )}
                           </motion.div>
