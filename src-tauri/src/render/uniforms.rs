@@ -505,11 +505,14 @@ fn parse_monochrome_settings(
     }
 }
 
-fn convert_points_to_aligned(frontend_points: Vec<serde_json::Value>) -> [Point; 16] {
+fn convert_points_to_aligned(frontend_points: &[serde_json::Value]) -> ([Point; 16], u32) {
     let mut aligned_points = [Point::default(); 16];
-    for (i, point) in frontend_points.iter().enumerate().take(16) {
+    let count = frontend_points.len().min(aligned_points.len());
+    for (i, aligned_point) in aligned_points.iter_mut().take(count).enumerate() {
+        // Keep both endpoints and space the retained knots across the saved curve.
+        let point = &frontend_points[i * (frontend_points.len() - 1) / (count - 1).max(1)];
         if let (Some(x), Some(y)) = (point["x"].as_f64(), point["y"].as_f64()) {
-            aligned_points[i] = Point {
+            *aligned_point = Point {
                 x: x as f32,
                 y: y as f32,
                 _pad1: 0.0,
@@ -517,7 +520,7 @@ fn convert_points_to_aligned(frontend_points: Vec<serde_json::Value>) -> [Point;
             };
         }
     }
-    aligned_points
+    (aligned_points, count as u32)
 }
 
 fn mat3_to_gpu_mat3(m: Mat3) -> GpuMat3 {
@@ -562,46 +565,23 @@ fn get_global_adjustments_from_json(
     let default_curve = serde_json::json!([{"x": 0.0, "y": 0.0}, {"x": 255.0, "y": 255.0}]);
     let curves_obj = js_adjustments.get("curves").cloned().unwrap_or_default();
 
-    let luma_points: Vec<serde_json::Value> = if is_visible("curves") {
-        curves_obj
-            .get("luma")
-            .unwrap_or(&default_curve)
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-    } else {
-        Vec::new()
+    let curve = |channel: &str| {
+        let points = if is_visible("curves") {
+            curves_obj
+                .get(channel)
+                .unwrap_or(&default_curve)
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default()
+        } else {
+            &[]
+        };
+        convert_points_to_aligned(points)
     };
-    let red_points: Vec<serde_json::Value> = if is_visible("curves") {
-        curves_obj
-            .get("red")
-            .unwrap_or(&default_curve)
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-    } else {
-        Vec::new()
-    };
-    let green_points: Vec<serde_json::Value> = if is_visible("curves") {
-        curves_obj
-            .get("green")
-            .unwrap_or(&default_curve)
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-    } else {
-        Vec::new()
-    };
-    let blue_points: Vec<serde_json::Value> = if is_visible("curves") {
-        curves_obj
-            .get("blue")
-            .unwrap_or(&default_curve)
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-    } else {
-        Vec::new()
-    };
+    let (luma_curve, luma_curve_count) = curve("luma");
+    let (red_curve, red_curve_count) = curve("red");
+    let (green_curve, green_curve_count) = curve("green");
+    let (blue_curve, blue_curve_count) = curve("blue");
 
     let is_monochrome = js_adjustments["monochromeEnabled"]
         .as_bool()
@@ -837,14 +817,14 @@ fn get_global_adjustments_from_json(
         } else {
             [HslColor::default(); 8]
         },
-        luma_curve: convert_points_to_aligned(luma_points.clone()),
-        red_curve: convert_points_to_aligned(red_points.clone()),
-        green_curve: convert_points_to_aligned(green_points.clone()),
-        blue_curve: convert_points_to_aligned(blue_points.clone()),
-        luma_curve_count: luma_points.len() as u32,
-        red_curve_count: red_points.len() as u32,
-        green_curve_count: green_points.len() as u32,
-        blue_curve_count: blue_points.len() as u32,
+        luma_curve,
+        red_curve,
+        green_curve,
+        blue_curve,
+        luma_curve_count,
+        red_curve_count,
+        green_curve_count,
+        blue_curve_count,
         pixelate: get_val("pixelate", "pixelateAmount", 1.0, None),
         _pad_end2: 0.0,
         _pad_end3: 0.0,
@@ -892,26 +872,21 @@ fn get_mask_adjustments_from_json(
     };
 
     let curves_obj = adj.get("curves").cloned().unwrap_or_default();
-    let luma_points: Vec<serde_json::Value> = if is_visible("curves") {
-        curves_obj["luma"].as_array().cloned().unwrap_or_default()
-    } else {
-        Vec::new()
+    let curve = |channel: &str| {
+        let points = if is_visible("curves") {
+            curves_obj[channel]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default()
+        } else {
+            &[]
+        };
+        convert_points_to_aligned(points)
     };
-    let red_points: Vec<serde_json::Value> = if is_visible("curves") {
-        curves_obj["red"].as_array().cloned().unwrap_or_default()
-    } else {
-        Vec::new()
-    };
-    let green_points: Vec<serde_json::Value> = if is_visible("curves") {
-        curves_obj["green"].as_array().cloned().unwrap_or_default()
-    } else {
-        Vec::new()
-    };
-    let blue_points: Vec<serde_json::Value> = if is_visible("curves") {
-        curves_obj["blue"].as_array().cloned().unwrap_or_default()
-    } else {
-        Vec::new()
-    };
+    let (luma_curve, luma_curve_count) = curve("luma");
+    let (red_curve, red_curve_count) = curve("red");
+    let (green_curve, green_curve_count) = curve("green");
+    let (blue_curve, blue_curve_count) = curve("blue");
     let color_grading_visible = is_visible("colorGrading");
     let color_mixer_visible = is_visible("colorMixer");
 
@@ -1008,14 +983,14 @@ fn get_mask_adjustments_from_json(
         } else {
             [HslColor::default(); 8]
         },
-        luma_curve: convert_points_to_aligned(luma_points.clone()),
-        red_curve: convert_points_to_aligned(red_points.clone()),
-        green_curve: convert_points_to_aligned(green_points.clone()),
-        blue_curve: convert_points_to_aligned(blue_points.clone()),
-        luma_curve_count: luma_points.len() as u32,
-        red_curve_count: red_points.len() as u32,
-        green_curve_count: green_points.len() as u32,
-        blue_curve_count: blue_points.len() as u32,
+        luma_curve,
+        red_curve,
+        green_curve,
+        blue_curve,
+        luma_curve_count,
+        red_curve_count,
+        green_curve_count,
+        blue_curve_count,
         _pad_end4: 0.0,
         _pad_end5: 0.0,
         _pad_end6: 0.0,
