@@ -817,7 +817,8 @@ impl LookJson {
 
 impl<'de> Deserialize<'de> for LookJson {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Value::deserialize(deserializer).map(|json| {
+        Value::deserialize(deserializer).map(|mut json| {
+            crate::render::adjustment_utils::migrate_legacy_adjustment_keys(&mut json);
             Self(Arc::new(LookData {
                 json,
                 hash: OnceLock::new(),

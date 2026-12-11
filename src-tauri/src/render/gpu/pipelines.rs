@@ -109,7 +109,7 @@ pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
     set(F_MONOCHROME, g.monochrome.enabled == 1);
     set(
         F_FRAME_VIEW,
-        g.frame_view[0][3] != 0.0 && (g.vignette_amount != 0.0 || g.centré != 0.0),
+        g.frame_view[0][3] != 0.0 && (g.vignette_amount != 0.0 || g.centre != 0.0),
     );
     set(
         F_GRAIN_SHIFT,
