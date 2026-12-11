@@ -18,14 +18,23 @@ import {
   lookChannelPath,
   setChannelKeys,
 } from '../../../utils/video/edit';
-import { EASE_PRESETS, EaseChoice, EasePreset, easeOfKey, withEase } from '../../../utils/video/animation';
+import {
+  EASE_PRESETS,
+  EaseChoice,
+  EasePreset,
+  Easing,
+  easeOfKey,
+  easingOf,
+  withEase,
+  withEasing,
+} from '../../../utils/video/animation';
 import { lookTimeOf, timelineTimeOf } from '../../../utils/video/lookAnimation';
 import { hasLook } from '../../../utils/video/model';
 import { frameTicks } from '../../../utils/video/time';
 import { formatGain, formatSoundLevel, soundKeyOf, stemOf } from '../../../utils/video/sound';
 import { channelLabel } from '../timeline/KeyframeMarks';
 import CurveEditor, { easeOptions } from './CurveEditor';
-import { FieldRow, InspectorSection, KeyframeButton } from './InspectorControls';
+import { FieldRow, InspectorSection, KeyframeButton, clipboardMenu } from './InspectorControls';
 
 const PERCENT_CHANNELS = new Set([
   'transform.x',
@@ -93,6 +102,12 @@ export default function KeyframeSection({ item, project }: { item: TimelineItem;
     <InspectorSection
       id="keyframe"
       title={t('video.keyframes.keyframe')}
+      menu={clipboardMenu<Easing>(
+        'keyframeEasing',
+        () => easingOf(keys, index),
+        (easing) => commit(withEasing(keys, index, easing), false),
+        () => applyEase(index, 'easeInOut'),
+      )}
       actions={
         <>
           <KeyframeButton
