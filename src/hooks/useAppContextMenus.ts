@@ -96,6 +96,7 @@ import { ImageFlag, AlbumItem, Album, AlbumGroup, MAX_BURST_FRAMES } from '../ty
 import { Option, OPTION_SEPARATOR, Panel } from '../types/ui';
 import { EditInApp } from '../types/settings';
 import { colorLabelMenu, flagMenu, ratingMenu } from '../utils/metadataMenus';
+import { trashOrAskPermanent, type DeleteOutcome } from '../utils/permanentDelete';
 import {
   AutoAdjustMode,
   getAiDenoiseEnablePatch,
@@ -1498,7 +1499,23 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
                   isDestructive: true,
                   onClick: async () => {
                     try {
-                      await followProjectDelete([targetPath], () => invoke(Invokes.DeleteFolder, { path: targetPath }));
+                      let kept = false;
+                      await followProjectDelete(
+                        [targetPath],
+                        async () => {
+                          const result = await trashOrAskPermanent(
+                            'folder',
+                            () => invoke<DeleteOutcome>(Invokes.DeleteFolder, { path: targetPath }),
+                            () => invoke(Invokes.DeleteFolderPermanently, { path: targetPath }),
+                          );
+                          kept = result.declined;
+                        },
+                        () => (kept ? [] : [targetPath]),
+                      );
+                      if (kept) {
+                        toast.info(t('permanentDelete.kept', { count: 1 }));
+                        return;
+                      }
 
                       const isCurrentInTarget =
                         currentFolderPath === targetPath ||

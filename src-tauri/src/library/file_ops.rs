@@ -1,5 +1,6 @@
 use crate::decode::formats::{is_supported_image_file, is_video_project_file};
 use crate::library::albums::{add_to_album, sync_album_path_changes};
+use crate::library::delete::{self, DeleteOutcome};
 use crate::library::sidecars::{parse_sidecar_name, parse_virtual_path};
 use crate::metadata::exif_processing;
 #[cfg(target_os = "android")]
@@ -649,8 +650,30 @@ pub fn show_in_finder(path: String) -> Result<(), String> {
     }
 }
 
+fn trash_planned_files(
+    app_handle: &AppHandle,
+    files: Vec<PathBuf>,
+    deletions: HashSet<String>,
+) -> Result<DeleteOutcome, String> {
+    if files.is_empty() {
+        return Ok(DeleteOutcome::default());
+    }
+    let outcome = delete::trash_files(&files, &deletions);
+    let unfinished: HashSet<&String> = outcome.unfinished_requests.iter().collect();
+    let finished: HashSet<String> = deletions
+        .iter()
+        .filter(|path| !unfinished.contains(path))
+        .cloned()
+        .collect();
+    sync_album_path_changes(app_handle, None, Some(&finished), None);
+    Ok(outcome)
+}
+
 #[tauri::command]
-pub fn delete_files_from_disk(paths: Vec<String>, app_handle: AppHandle) -> Result<(), String> {
+pub fn delete_files_from_disk(
+    paths: Vec<String>,
+    app_handle: AppHandle,
+) -> Result<DeleteOutcome, String> {
     let paths = crate::integrations::immich::trash_remote(&app_handle, paths, false)?;
     let mut files_to_trash = HashSet::new();
     let mut deletions = HashSet::new();
@@ -663,67 +686,26 @@ pub fn delete_files_from_disk(paths: Vec<String>, app_handle: AppHandle) -> Resu
             if sidecar_path.exists() {
                 files_to_trash.insert(sidecar_path);
             }
-        } else {
-            if source_path.exists() {
-                match find_all_associated_files(&source_path) {
-                    Ok(associated_files) => {
-                        for file in associated_files {
-                            files_to_trash.insert(file);
-                        }
+        } else if source_path.exists() {
+            match find_all_associated_files(&source_path) {
+                Ok(associated_files) => {
+                    for file in associated_files {
+                        files_to_trash.insert(file);
                     }
-                    Err(e) => {
-                        log::warn!(
-                            "Could not find associated files for {}: {}",
-                            source_path.display(),
-                            e
-                        );
-                    }
+                }
+                Err(e) => {
+                    log::warn!(
+                        "Could not find associated files for {}: {}",
+                        source_path.display(),
+                        e
+                    );
                 }
             }
         }
-    }
-
-    if files_to_trash.is_empty() {
-        return Ok(());
     }
 
     let final_paths_to_delete: Vec<PathBuf> = files_to_trash.into_iter().collect();
-
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    if let Err(trash_error) = trash::delete_all(&final_paths_to_delete) {
-        log::warn!(
-            "Failed to move files to trash: {}. Falling back to permanent delete.",
-            trash_error
-        );
-        for path in final_paths_to_delete {
-            if path.is_file() {
-                if let Err(e) = fs::remove_file(&path) {
-                    log::warn!("Failed to delete file {}: {}", path.display(), e);
-                }
-            } else if path.is_dir()
-                && let Err(e) = fs::remove_dir_all(&path)
-            {
-                log::warn!("Failed to delete directory {}: {}", path.display(), e);
-            }
-        }
-    }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    for path in final_paths_to_delete {
-        if path.is_file() {
-            if let Err(e) = fs::remove_file(&path) {
-                log::warn!("Failed to delete file {}: {}", path.display(), e);
-            }
-        } else if path.is_dir() {
-            if let Err(e) = fs::remove_dir_all(&path) {
-                log::warn!("Failed to delete directory {}: {}", path.display(), e);
-            }
-        }
-    }
-
-    sync_album_path_changes(&app_handle, None, Some(&deletions), None);
-
-    Ok(())
+    trash_planned_files(&app_handle, final_paths_to_delete, deletions)
 }
 
 fn deletion_stem_for(filename: &str) -> Option<&str> {
@@ -745,10 +727,10 @@ fn deletion_stem_for(filename: &str) -> Option<&str> {
 pub fn delete_files_with_associated(
     paths: Vec<String>,
     app_handle: AppHandle,
-) -> Result<(), String> {
+) -> Result<DeleteOutcome, String> {
     let paths = crate::integrations::immich::trash_remote(&app_handle, paths, true)?;
     if paths.is_empty() {
-        return Ok(());
+        return Ok(DeleteOutcome::default());
     }
 
     let mut stems_by_dir: HashMap<PathBuf, HashSet<String>> = HashMap::new();
@@ -793,10 +775,6 @@ pub fn delete_files_with_associated(
         }
     }
 
-    if files_to_trash.is_empty() {
-        return Ok(());
-    }
-
     for path in &files_to_trash {
         if is_supported_image_file(path) {
             deletions.insert(path.to_string_lossy().into_owned());
@@ -804,34 +782,37 @@ pub fn delete_files_with_associated(
     }
 
     let final_paths_to_delete: Vec<PathBuf> = files_to_trash.into_iter().collect();
+    trash_planned_files(&app_handle, final_paths_to_delete, deletions)
+}
 
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    if let Err(trash_error) = trash::delete_all(&final_paths_to_delete) {
-        log::warn!(
-            "Failed to move files to trash: {}. Falling back to permanent delete.",
-            trash_error
-        );
-        for path in final_paths_to_delete {
-            if path.is_file()
-                && let Err(e) = fs::remove_file(&path)
-            {
-                log::warn!("Failed to delete file {}: {}", path.display(), e);
-            }
+#[tauri::command]
+pub fn delete_files_permanently(
+    files: Vec<String>,
+    requests: Vec<String>,
+    app_handle: AppHandle,
+) -> Result<(), String> {
+    let files: Vec<PathBuf> = files.into_iter().map(PathBuf::from).collect();
+    for file in &files {
+        if !delete::is_plain_absolute(file) {
+            return Err(format!("Not a file path: {}", file.display()));
         }
     }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    for path in final_paths_to_delete {
-        if path.is_file() {
-            if let Err(e) = fs::remove_file(&path) {
-                log::warn!("Failed to delete file {}: {}", path.display(), e);
-            }
-        }
+    let failed = delete::delete_permanently(&files);
+    let failed_paths: Vec<PathBuf> = failed.iter().map(|(path, _)| path.clone()).collect();
+    let requests: HashSet<String> = requests.into_iter().collect();
+    let unfinished: HashSet<String> = delete::unfinished_requests(&requests, &failed_paths)
+        .into_iter()
+        .collect();
+    let finished: HashSet<String> = requests.difference(&unfinished).cloned().collect();
+    sync_album_path_changes(&app_handle, None, Some(&finished), None);
+    match failed.first() {
+        None => Ok(()),
+        Some((path, error)) => Err(format!(
+            "Could not delete {} item(s); first: {}: {error}",
+            failed.len(),
+            path.display()
+        )),
     }
-
-    sync_album_path_changes(&app_handle, None, Some(&deletions), None);
-
-    Ok(())
 }
 
 #[tauri::command]
@@ -977,44 +958,12 @@ pub async fn import_files(
                 }
 
                 if settings.delete_after_import {
-                    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-                    {
-                        if let Err(trash_error) = trash::delete(&source_path) {
-                            log::warn!(
-                                "Failed to trash source file {}: {}. Deleting permanently.",
-                                source_path.display(),
-                                trash_error
-                            );
-                            fs::remove_file(&source_path).map_err(|e| e.to_string())?;
-                        }
-                        if source_sidecar.exists()
-                            && let Err(trash_error) = trash::delete(&source_sidecar)
-                        {
-                            log::warn!(
-                                "Failed to trash source sidecar {}: {}. Deleting permanently.",
-                                source_sidecar.display(),
-                                trash_error
-                            );
-                            fs::remove_file(&source_sidecar).map_err(|e| e.to_string())?;
-                        }
-                        if source_rrexif.exists() {
-                            let _ = fs::remove_file(&source_rrexif);
-                        }
+                    delete::trash_import_source(&source_path)?;
+                    if source_sidecar.exists() {
+                        delete::trash_import_source(&source_sidecar)?;
                     }
-
-                    #[cfg(not(any(
-                        target_os = "windows",
-                        target_os = "macos",
-                        target_os = "linux"
-                    )))]
-                    {
-                        fs::remove_file(&source_path).map_err(|e| e.to_string())?;
-                        if source_sidecar.exists() {
-                            fs::remove_file(&source_sidecar).map_err(|e| e.to_string())?;
-                        }
-                        if source_rrexif.exists() {
-                            let _ = fs::remove_file(&source_rrexif);
-                        }
+                    if source_rrexif.exists() {
+                        let _ = fs::remove_file(&source_rrexif);
                     }
                 }
 
