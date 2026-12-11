@@ -405,17 +405,9 @@ impl AiModels {
         if let Some(session) = slot.as_ref() {
             return Ok(Arc::clone(session));
         }
-        let path = self.models_dir.join(filename);
-        let gpu = self.use_gpu && use_gpu;
-        let compiled = gpu && gpu_compiled(&path);
-        if gpu && !compiled {
-            compile_in_background(path.clone());
-        }
-        let session = Arc::new(Mutex::new(build_session(
-            &path,
-            SessionKind::OneShot,
-            compiled,
-            None,
+        let session = Arc::new(Mutex::new(prepared_session(
+            &self.models_dir.join(filename),
+            self.use_gpu && use_gpu,
         )?));
         *slot = Some(Arc::clone(&session));
         Ok(session)
@@ -738,6 +730,14 @@ fn compile_in_background(model_path: PathBuf) {
             );
         }
     });
+}
+
+pub fn prepared_session(model_path: &Path, use_gpu: bool) -> Result<Session> {
+    let compiled = use_gpu && gpu_compiled(model_path);
+    if use_gpu && !compiled {
+        compile_in_background(model_path.to_path_buf());
+    }
+    build_session(model_path, SessionKind::OneShot, compiled, None)
 }
 
 #[cfg(target_os = "linux")]
@@ -1263,20 +1263,12 @@ static VOICE_DOWNLOAD: TokioMutex<bool> = TokioMutex::const_new(false);
 
 const STEMS_DIR: &str = "htdemucs";
 
-const STEMS_ASSETS: [ModelAsset; 2] = [
-    ModelAsset {
-        filename: "htdemucs/htdemucs_fwd.onnx",
-        url: "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/htdemucs/htdemucs_fwd.onnx?download=true",
-        sha256: Some("555f511fb653348a1c9495ab6b6091767d1920798f3fba68629a1fe5b135a45f"),
-        name: "Instrument Separation Graph",
-    },
-    ModelAsset {
-        filename: "htdemucs/htdemucs_fwd.onnx.data",
-        url: "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/htdemucs/htdemucs_fwd.onnx.data?download=true",
-        sha256: Some("23a7c68669c041363caaef94641e961dc8c4e16b9891cb87f58f0e199a5e8820"),
-        name: "Instrument Separation Weights",
-    },
-];
+const STEMS_ASSETS: [ModelAsset; 1] = [ModelAsset {
+    filename: "htdemucs/htdemucs_fwd.onnx",
+    url: "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/htdemucs_fwd.onnx?download=true",
+    sha256: Some("2d4b9ac28eb380c0d862ce157e0782871f4dfd86c316c31c1953995b79ee2b61"),
+    name: "Instrument Separation Model",
+}];
 
 static STEMS_DOWNLOAD: TokioMutex<bool> = TokioMutex::const_new(false);
 

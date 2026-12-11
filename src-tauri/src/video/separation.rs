@@ -6,7 +6,9 @@ use std::sync::atomic::AtomicBool;
 
 use tauri::AppHandle;
 
-use crate::ai::models::{get_or_download_stems_model, get_or_download_voice_model};
+use crate::ai::models::{
+    get_or_download_stems_model, get_or_download_voice_model, gpu_acceleration_enabled,
+};
 use crate::ai::separation::{
     STEM_COUNT, STEM_SEGMENT, STEMS_RATE, StemModel, VOICE_RATE, VoiceChannel, VoiceModel,
 };
@@ -229,7 +231,8 @@ fn separate_instruments(
     target: &Path,
     job: &JobContext,
 ) -> Result<(), String> {
-    let mut model = StemModel::load(&model_dir(SeparationModel::Instruments, job)?)
+    let use_gpu = crate::render::gpu::context::app_handle().is_some_and(gpu_acceleration_enabled);
+    let mut model = StemModel::load(&model_dir(SeparationModel::Instruments, job)?, use_gpu)
         .map_err(|e| format!("Could not load the instrument model: {}", e))?;
     let (mean, std) = track_moments(source, job)?;
     let half = STEM_SEGMENT / 2;
