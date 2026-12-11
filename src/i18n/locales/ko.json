@@ -244,6 +244,8 @@
       },
       "roughness": "거칠기",
       "roundness": "둥글기",
+      "oval": "타원",
+      "ovalAngle": "타원 각도",
       "size": "크기",
       "spatial": "공간",
       "needsFootage": "조정 레이어에는 깊이가 없습니다. 아래 동영상에 대신 추가하세요.",

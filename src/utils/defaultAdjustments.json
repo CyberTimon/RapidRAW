@@ -349,10 +349,12 @@
   "vibrance": 0,
   "video": null,
   "vignetteAmount": 0,
+  "vignetteAngle": 0,
   "vignetteCenterX": 0.5,
   "vignetteCenterY": 0.5,
   "vignetteFeather": 50,
   "vignetteMidpoint": 50,
+  "vignetteOval": 0,
   "vignetteRoundness": 0,
   "whiteBalance": null,
   "whites": 0

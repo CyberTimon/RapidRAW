@@ -244,6 +244,8 @@
       },
       "roughness": "Rugosidad",
       "roundness": "Redondez",
+      "oval": "Óvalo",
+      "ovalAngle": "Ángulo del óvalo",
       "size": "Tamaño",
       "spatial": "Espacial",
       "needsFootage": "Las capas de ajuste no tienen profundidad. Añádelo al vídeo de debajo.",

@@ -244,6 +244,8 @@
       },
       "roughness": "Ruvidezza",
       "roundness": "Rotondità",
+      "oval": "Ovale",
+      "ovalAngle": "Angolo dell'ovale",
       "size": "Dimensione",
       "spatial": "Spaziale",
       "needsFootage": "I livelli di regolazione non hanno profondità. Aggiungilo invece al video sottostante.",
