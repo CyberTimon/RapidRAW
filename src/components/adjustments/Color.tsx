@@ -22,6 +22,7 @@ import { AppSettings } from '../../types/settings';
 import Text from '../ui/Text';
 import SegmentedControl from '../ui/SegmentedControl';
 import AdjustmentSubSection from './AdjustmentSubSection';
+import SkinTonePanel from './SkinTone';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { canvasToolState, useEditorStore } from '../../store/useEditorStore';
 import {
@@ -1147,6 +1148,20 @@ function ColorPanel({
               </AnimatePresence>
             </div>
           )}
+        </AdjustmentSubSection>
+      )}
+
+      {!isForMask && !isMonochrome && !hiddenTools.includes('skinTone') && (
+        <AdjustmentSubSection
+          id="skinTone"
+          order={toolOrder.indexOf('skinTone')}
+          title={t('adjustments.color.skinTone.title')}
+        >
+          <SkinTonePanel
+            adjustments={adjustments}
+            setAdjustments={setAdjustments}
+            onDragStateChange={onDragStateChange}
+          />
         </AdjustmentSubSection>
       )}
 

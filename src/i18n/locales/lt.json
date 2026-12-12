@@ -115,7 +115,26 @@
       "vibrance": "Gyvumas",
       "wbPickerTooltip": "Baltos spalvos balanso pipetė",
       "wbPickerWgpuDisabled": "Baltos spalvos balanso pipetė: išjunkite WGPU nustatymuose.",
-      "whiteBalance": "Baltos spalvos balansas"
+      "whiteBalance": "Baltos spalvos balansas",
+      "skinTone": {
+        "title": "Odos tonas",
+        "detect": "Aptikti odą",
+        "detecting": "Aptinkama oda…",
+        "redetect": "Aptikti odą iš naujo",
+        "reference": "Odos etalonas",
+        "referenceTooltip": "Vidutinė odos spalva, išmatuota ten, kur veikia odos tono įrankis",
+        "scopePending": "Matuojama oda…",
+        "alignToLine": "Lygiuoti su odos tono linija",
+        "showMask": "Rodyti odos kaukę",
+        "color": "Spalva",
+        "hue": "Atspalvis",
+        "saturation": "Sodrumas",
+        "luminance": "Šviesis",
+        "uniformity": "Suvienodinimas",
+        "needsReference": "Išmatuokite odos etaloną, kad suvienodintumėte odą.",
+        "correction": "Korekcija",
+        "redness": "Paraudimas"
+      }
     },
     "curves": {
       "channels": {
@@ -244,6 +263,8 @@
       },
       "roughness": "Šiurkštumas",
       "roundness": "Apvalumas",
+      "oval": "Ovalas",
+      "ovalAngle": "Ovalo kampas",
       "size": "Dydis",
       "spatial": "Erdvinis",
       "needsFootage": "Koregavimo sluoksniai neturi gylio. Pridėkite tai prie vaizdo įrašo apačioje.",
@@ -1150,6 +1171,25 @@
       },
       "vc": "VK"
     },
+    "versions": {
+      "compareImage": "Kitas vaizdas…",
+      "compareImageFailed": "Nepavyko atidaryti vaizdo: {{error}}",
+      "compareImageFilter": "Vaizdai",
+      "compareWith": "Palyginti su",
+      "delete": "Ištrinti versiją {{number}}",
+      "deleteConfirm": "Ištrinti",
+      "deleteMessage": "Versija {{number}} ir visi jos koregavimai bus ištrinti. To negalima atšaukti.",
+      "deleteTitle": "Ištrinti redagavimo versiją",
+      "duplicate": "Dubliuoti šią versiją",
+      "exitCompare": "Baigti palyginimą",
+      "failed": "Nepavyko pakeisti redagavimo versijos: {{error}}",
+      "new": "Nauja versija (nuo nulio)",
+      "original": "Originalas",
+      "renameFailed": "Nepavyko pervadinti versijos: {{error}}",
+      "renameHint": "Dukart spustelėkite, kad pervadintumėte",
+      "tooltip": "Redagavimo versija {{number}} iš {{total}}",
+      "version": "Versija {{number}}"
+    },
     "viewer": {
       "openFailed": "Nepavyko atidaryti antrojo lango: {{error}}",
       "windowTitle": "RapidRAW žiūryklė"
@@ -1377,6 +1417,7 @@
         "depthMap": "Gylio analizė",
         "depthMask": "Gylio kaukės generavimas",
         "faceMask": "Veido kaukės generavimas",
+        "facialRefine": "Taikomas Facial Refine",
         "foregroundMask": "Pirmo plano kaukės generavimas",
         "normalMap": "Paviršių analizė",
         "shakeReduction": "Mažinamas drebėjimas",
@@ -1688,6 +1729,7 @@
       "downloading": "Atsisiunčiama {{status}}...",
       "importing": "Importuojamos nuotraukos... ({{current}}/{{total}})",
       "indexing": "Indeksuojamos nuotraukos... ({{current}}/{{total}})",
+      "loadingImages": "Įkeliamos nuotraukos...",
       "moment": "Tai gali šiek tiek užtrukti.",
       "processing": "Apdorojamos nuotraukos..."
     },
@@ -1735,7 +1777,8 @@
       "subject": "Pagrindinis objektas",
       "text": "Tekstas",
       "rectangle": "Stačiakampis",
-      "pen": "Plunksna"
+      "pen": "Plunksna",
+      "skin": "Oda"
     }
   },
   "menus": {
@@ -1800,6 +1843,7 @@
         "colorMixer": "Spalvų maišiklis",
         "cropAspectRatio": "Kadravimas ir kraštinių santykis",
         "curves": "Kreivės",
+        "facialRefine": "Facial Refine",
         "fog": "Rūkas",
         "grain": "Grūdėtumas",
         "guidedPerspective": "Valdoma perspektyva",
@@ -1819,7 +1863,8 @@
         "sharpness": "Ryškumas",
         "transformRotation": "Transformacija ir pasukimas",
         "vignette": "Vinjetė",
-        "whiteBalance": "Baltos spalvos balansas"
+        "whiteBalance": "Baltos spalvos balansas",
+        "skinTone": "Odos tonas"
       },
       "includedAdjustments": "Įtraukti koregavimai",
       "modeMerge": "Sulieti",
@@ -2890,7 +2935,16 @@
         "parade": "Spalvų paradas (Parade)",
         "rgb": "RGB persidengimas",
         "showClipping": "Rodyti persišvietimo/nukirpimo įspėjimus",
-        "vectorscope": "Vektorskopas"
+        "vectorscope": "Vektorskopas",
+        "skinTone": "Odos tonai"
+      },
+      "skin": {
+        "label": "Oda",
+        "guessed": "pagal spalvą (be odos kaukės)",
+        "none": "Oda nerasta",
+        "onLine": "Ant odos tono linijos",
+        "towardYellow": "{{degrees}} link geltonos",
+        "towardRed": "{{degrees}} link raudonos"
       }
     },
     "fontPicker": {

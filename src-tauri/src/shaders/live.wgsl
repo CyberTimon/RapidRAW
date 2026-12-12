@@ -296,7 +296,8 @@ fn fill_at(t: vec2<f32>) -> vec4<f32> {
 
 fn fill_color(texel: vec4<f32>) -> vec3<f32> {
     if (params.tone.x > 0.5) {
-        return decode(texel.rgb);
+        // tone.y: hdrScale of a face swap, whose pixels were divided by it.
+        return decode(texel.rgb) * max(params.tone.y, 1.0);
     }
     let linear = SRGB_TO_WORKING * srgb_to_linear(texel.rgb);
     if (params.linear == 1u) { return linear; }
@@ -335,7 +336,8 @@ fn lv_fill(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let texel = fill_at(t);
-    let ratio = textureLoad(t3, id.xy, 0).rgb;
+    // tone.z: a patch already in the image's own values is placed exactly.
+    let ratio = select(textureLoad(t3, id.xy, 0).rgb, vec3<f32>(0.0), params.tone.z > 0.5);
     let filled = exp2(toe_log(fill_color(texel)) + ratio) - TOE;
     textureStore(out_f16, id.xy, vec4<f32>(mix(dest.rgb, filled, fill_alpha(p, texel)), dest.a));
 }

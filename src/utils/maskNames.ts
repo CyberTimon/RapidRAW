@@ -8,6 +8,7 @@ export function formatMaskTypeName(type: string) {
   if (type === Mask.AiSky) return i18n.t('masks.types.sky');
   if (type === Mask.AiText) return i18n.t('masks.types.text');
   if (type === Mask.AiFace) return i18n.t('masks.types.face');
+  if (type === Mask.AiSkin) return i18n.t('masks.types.skin');
   if (type === Mask.All) return i18n.t('masks.types.all');
   if (type === Mask.QuickEraser) return i18n.t('masks.types.quickEraser');
   if (type === Mask.Brush) return i18n.t('masks.types.brush');

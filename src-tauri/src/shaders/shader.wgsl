@@ -46,6 +46,25 @@ struct MonochromeSettings {
     _pad3: f32,
 }
 
+struct SkinToneSettings {
+    mask_index: u32,
+    has_reference: u32,
+    show_mask: u32,
+    _pad0: u32,
+    hue_shift: f32,
+    saturation: f32,
+    luminance: f32,
+    redness: f32,
+    hue_uniformity: f32,
+    saturation_uniformity: f32,
+    luminance_uniformity: f32,
+    _pad1: f32,
+    reference_hue: f32,
+    reference_saturation: f32,
+    reference_value: f32,
+    _pad2: f32,
+}
+
 struct GlobalAdjustments {
     exposure: f32,
     brightness: f32,
@@ -90,7 +109,7 @@ struct GlobalAdjustments {
     lut_is_scene_referred: u32,
     vignette_center_x: f32,
     vignette_center_y: f32,
-    _pad_lut5: f32,
+    vignette_oval: f32,
 
     hdr_headroom: f32,
     output_peak: f32,
@@ -111,7 +130,7 @@ struct GlobalAdjustments {
     color_grading_global: ColorGradeSettings,
     color_grading_blending: f32,
     color_grading_balance: f32,
-    _pad2: f32,
+    vignette_angle: f32,
     _pad3: f32,
 
     color_calibration: ColorCalibrationSettings,
@@ -137,6 +156,7 @@ struct GlobalAdjustments {
 
     monochrome: MonochromeSettings,
     frame_view: array<vec4<f32>, 2>,
+    skin_tone: SkinToneSettings,
 }
 
 struct MaskAdjustments {
@@ -1434,7 +1454,18 @@ fn apply_vignette_at(rgb: vec3<f32>, uv_centered: vec2<f32>, aspect: f32) -> vec
     let v_round = 1.0 - adjustments.global.vignette_roundness;
     let v_feather = adjustments.global.vignette_feather * 0.5;
     let uv_round = sign(uv_centered) * pow(abs(uv_centered), vec2<f32>(v_round, v_round));
-    let d = length(uv_round * vec2<f32>(1.0, aspect)) * 0.5;
+    var p = uv_round * vec2<f32>(1.0, aspect);
+    let v_oval = adjustments.global.vignette_oval;
+    if (v_oval > 0.0) {
+        // Stretches the shape along the angle (y points down, so a positive angle turns
+        // counter-clockwise on screen) and squeezes it across, keeping its area.
+        let stretch = sqrt(1.0 + 2.0 * v_oval);
+        let angle = adjustments.global.vignette_angle;
+        let along = vec2<f32>(cos(angle), -sin(angle));
+        let across = vec2<f32>(sin(angle), cos(angle));
+        p = vec2<f32>(dot(p, along) / stretch, dot(p, across) * stretch);
+    }
+    let d = length(p) * 0.5;
     let vignette_mask = smoothstep(v_mid - v_feather, v_mid + v_feather, d);
     if (v_amount < 0.0) {
         return rgb * (1.0 + v_amount * vignette_mask);
@@ -1730,6 +1761,93 @@ fn get_mask_influence(mask_index: u32, coords: vec2<u32>) -> f32 {
     return textureLoad(mask_textures, vec2<i32>(coords), i32(mask_index), 0).r;
 }
 
+const SKIN_TONE_NO_MASK: u32 = 0xFFFFFFFFu;
+const SKIN_NEAR_HUE: f32 = 35.0;
+const SKIN_FAR_HUE: f32 = 70.0;
+const SKIN_REDNESS_SPAN: f32 = 12.0;
+const SKIN_LUMINANCE_STOPS: f32 = 0.75;
+const SKIN_MASK_DIM: f32 = 0.3;
+
+fn skin_tone_enabled() -> bool {
+    let index = adjustments.global.skin_tone.mask_index;
+    return has_feature(F_MASKS) && index != SKIN_TONE_NO_MASK && index < adjustments.mask_count
+        && index < textureNumLayers(mask_textures);
+}
+
+fn is_skin_tone_mask(index: u32) -> bool {
+    return index == adjustments.global.skin_tone.mask_index;
+}
+
+fn skin_tone_influence(coords: vec2<u32>) -> f32 {
+    if (!skin_tone_enabled()) {
+        return 0.0;
+    }
+    return get_mask_influence(adjustments.global.skin_tone.mask_index, coords);
+}
+
+fn signed_hue_difference(a: f32, b: f32) -> f32 {
+    return ((a - b + 540.0) % 360.0) - 180.0;
+}
+
+// Skin is pulled toward the reference colour sampled from it (uniformity), its redder patches
+// are evened out or deepened (redness), then shifted as a whole. Hues far from the reference,
+// such as lips or clothes the mask caught, are left alone by the uniformity and redness.
+fn apply_skin_tone(color: vec3<f32>, influence: f32) -> vec3<f32> {
+    let skin = adjustments.global.skin_tone;
+    if (influence < 0.001) {
+        return color;
+    }
+    let safe_color = max(color, vec3<f32>(0.0));
+    let hsv = working_to_hsv(safe_color);
+    if (hsv.z <= 0.0) {
+        return color;
+    }
+
+    var hue = hsv.x;
+    var sat = hsv.y;
+    var value = hsv.z;
+    let hue_defined = smoothstep(0.02, 0.10, sat);
+
+    if (skin.has_reference == 1u) {
+        var delta = signed_hue_difference(hue, skin.reference_hue);
+        let near = (1.0 - smoothstep(SKIN_NEAR_HUE, SKIN_FAR_HUE, abs(delta))) * hue_defined;
+
+        delta *= 1.0 - skin.hue_uniformity * near;
+
+        let redder = smoothstep(0.0, SKIN_REDNESS_SPAN, -delta) * near;
+        if (skin.redness < 0.0) {
+            let k = -skin.redness * redder;
+            delta *= 1.0 - k;
+            sat = mix(sat, min(sat, skin.reference_saturation), k);
+        } else if (skin.redness > 0.0) {
+            let k = skin.redness * redder;
+            delta *= 1.0 + k;
+            sat *= 1.0 + 0.3 * k;
+        }
+        hue = skin.reference_hue + delta;
+
+        if (sat > 0.0001 && skin.reference_saturation > 0.0001) {
+            sat *= pow(skin.reference_saturation / sat, skin.saturation_uniformity * near);
+        }
+        if (skin.reference_value > 0.0001) {
+            value *= pow(skin.reference_value / value, skin.luminance_uniformity * near);
+        }
+    }
+
+    hue = (hue + skin.hue_shift * hue_defined + 720.0) % 360.0;
+    sat = clamp(sat * max(1.0 + skin.saturation, 0.0), 0.0, max(hsv.y, 1.0));
+    var corrected = hsv_to_working(vec3<f32>(hue, sat, value));
+    corrected *= exp2(skin.luminance * SKIN_LUMINANCE_STOPS);
+
+    return mix(color, corrected, clamp(influence, 0.0, 1.0));
+}
+
+// Shows what the Skin Tone tool works on: skin in colour, everything else dimmed and grey.
+fn show_skin_tone_mask(display: vec3<f32>, influence: f32) -> vec3<f32> {
+    let grey = vec3<f32>(get_luma(max(display, vec3<f32>(0.0))) * SKIN_MASK_DIM);
+    return mix(grey, display, clamp(influence, 0.0, 1.0));
+}
+
 fn output_transform(display: vec3<f32>) -> vec3<f32> {
     let compression = adjustments.global.gamut_compression;
     let curve = adjustments.global.output_transfer;
@@ -1856,6 +1974,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     var h7_h = adjustments.global.hsl[7].hue; var h7_s = adjustments.global.hsl[7].saturation; var h7_l = adjustments.global.hsl[7].luminance;
 
     for (var i = 0u; has_feature(F_MASKS) && i < adjustments.mask_count; i = i + 1u) {
+        if (is_skin_tone_mask(i)) { continue; }
         let influence = get_mask_influence(i, absolute_coord);
         if (influence > 0.001) {
             let m = adjustments.mask_adjustments[i];
@@ -2008,6 +2127,10 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         store_output(id.xy, hsl_probe(composite_rgb_linear));
         return;
     }
+    let skin_influence = skin_tone_influence(absolute_coord);
+    if (!is_monochrome) {
+        composite_rgb_linear = apply_skin_tone(composite_rgb_linear, skin_influence);
+    }
     if (is_monochrome) {
         composite_rgb_linear = apply_monochrome_mix(composite_rgb_linear, adjustments.global.monochrome, final_hsl);
     } else {
@@ -2029,6 +2152,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     );
 
     for (var i = 0u; has_feature(F_MASKS) && i < adjustments.mask_count; i = i + 1u) {
+        if (is_skin_tone_mask(i)) { continue; }
         let influence = get_mask_influence(i, absolute_coord);
         if (influence > 0.001) {
             let m = adjustments.mask_adjustments[i];
@@ -2075,6 +2199,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     var final_rgb = apply_all_curves(base_srgb, CURVE_SRC_GLOBAL);
 
     for (var i = 0u; has_feature(F_MASKS) && i < adjustments.mask_count; i = i + 1u) {
+        if (is_skin_tone_mask(i)) { continue; }
         let influence = get_mask_influence(i, absolute_coord);
         if (influence > 0.001) {
             let mask_curved_srgb = apply_all_curves(final_rgb, i);
@@ -2106,6 +2231,10 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         let luma = clamp(get_luma(final_rgb), 0.0005, 0.9995);
         let grained = luma / (luma + (1.0 - luma) * exp(-grain * adjustments.global.grain_amount));
         final_rgb += vec3<f32>(grained - luma);
+    }
+
+    if (adjustments.global.skin_tone.show_mask == 1u && skin_tone_enabled()) {
+        final_rgb = show_skin_tone_mask(final_rgb, skin_influence);
     }
 
     final_rgb = output_transform(final_rgb);

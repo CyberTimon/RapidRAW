@@ -247,6 +247,55 @@ fn calculate_mask_bounds(
     Ok((min_x, max_x, min_y, max_y))
 }
 
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn encode_patch_result(
+    color_image: &RgbImage,
+    mask_image: &image::GrayImage,
+    offset_x: u32,
+    offset_y: u32,
+    width: u32,
+    height: u32,
+    is_srgb: bool,
+    is_working_space: bool,
+    quality: u8,
+    mask_as_png: bool,
+) -> Result<Value, String> {
+    let mut color_buf = Cursor::new(Vec::with_capacity(32768));
+    color_image
+        .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+            &mut color_buf,
+            quality,
+        ))
+        .map_err(|e| e.to_string())?;
+    let color_base64 = general_purpose::STANDARD.encode(color_buf.get_ref());
+
+    let mut mask_buf = Cursor::new(Vec::with_capacity(32768));
+    if mask_as_png {
+        mask_image
+            .write_to(&mut mask_buf, image::ImageFormat::Png)
+            .map_err(|e| e.to_string())?;
+    } else {
+        mask_image
+            .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+                &mut mask_buf,
+                quality,
+            ))
+            .map_err(|e| e.to_string())?;
+    }
+    let mask_base64 = general_purpose::STANDARD.encode(mask_buf.get_ref());
+
+    Ok(serde_json::json!({
+        "color": color_base64,
+        "mask": mask_base64,
+        "offsetX": offset_x,
+        "offsetY": offset_y,
+        "width": width,
+        "height": height,
+        "isSrgbEncoded": is_srgb,
+        "primaries": is_working_space.then_some(crate::retouch::live::WORKING_PRIMARIES)
+    }))
+}
+
 fn display_point_for(
     target: (f64, f64),
     guess: (f64, f64),

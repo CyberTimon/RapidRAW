@@ -47,6 +47,20 @@ export interface TransformState {
   scale: number;
 }
 
+/** Where the skin sits on the vectorscope, measured on the rendered frame. */
+export interface SkinScopeStats {
+  /** Degrees from the Cb axis, like the skin tone line (123°). */
+  degrees: number;
+  /** Degrees from the skin tone line: positive toward yellow, negative toward red. */
+  deviation: number;
+  /** Distance from the centre of the scope, 1 at its edge. */
+  saturation: number;
+  /** Share of the frame counted as skin. */
+  coverage: number;
+  /** Measured through the Skin Tone mask, or guessed from colour without one. */
+  fromMask: boolean;
+}
+
 export interface WaveformData {
   height: number;
   luma: ImageBitmap | null;

@@ -9,7 +9,7 @@ use rawler::Orientation;
 use rayon::prelude::*;
 use wgpu::util::DeviceExt;
 
-use crate::decode::gpu_fallback::{Load, on_gpu, scoped};
+use crate::decode::gpu_fallback::{Load, SharedKernels, on_gpu, shared_kernels};
 use crate::render::color_space::{GamutCompression, compression_uniform, with_shader_prelude};
 use crate::render::gpu::context::DecodeGpu;
 use crate::render::image_processing::into_rgb32f_parallel;
@@ -114,9 +114,7 @@ struct Kernels {
     pipelines: HashMap<&'static str, wgpu::ComputePipeline>,
 }
 
-type Built = (Arc<wgpu::Device>, Result<Kernels, String>);
-
-static KERNELS: Mutex<Option<Built>> = Mutex::new(None);
+static KERNELS: SharedKernels<Kernels> = Mutex::new(None);
 
 impl Kernels {
     fn new(device: &wgpu::Device) -> Self {
@@ -178,18 +176,8 @@ impl Kernels {
 }
 
 fn with_kernels<T>(device: &Arc<wgpu::Device>, f: impl FnOnce(&Kernels) -> Result<T>) -> Result<T> {
-    let mut guard = KERNELS.lock().unwrap_or_else(|e| e.into_inner());
-    if guard
-        .as_ref()
-        .is_some_and(|(owner, _)| !Arc::ptr_eq(owner, device))
-    {
-        *guard = None;
-    }
-    let (_, kernels) = guard.get_or_insert_with(|| {
-        let kernels = scoped(device, || Ok(Kernels::new(device)));
-        (Arc::clone(device), kernels.map_err(|e| e.to_string()))
-    });
-    f(kernels.as_ref().map_err(|e| anyhow!("{}", e))?)
+    let kernels = shared_kernels(&KERNELS, device, || Kernels::new(device))?;
+    f(&kernels)
 }
 
 pub fn forget() {

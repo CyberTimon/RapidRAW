@@ -1,4 +1,4 @@
-import { memo, useState, useRef, useCallback } from 'react';
+import { Fragment, memo, useState, useRef, useCallback } from 'react';
 import { motion, LayoutGroup, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
@@ -27,6 +27,7 @@ import type { ParseKeys, TFunction } from 'i18next';
 import { useShortcut } from '../../hooks/useShortcuts';
 import type { ShortcutAction } from '../../utils/keyboardUtils';
 import { actionOption } from '../ui/Overflow';
+import EditVersionsButton from './EditVersionsButton';
 
 export const PANEL_ICONS: Record<Panel, LucideIcon> = {
   [Panel.Metadata]: Info,
@@ -320,7 +321,10 @@ function PanelSwitcher({
 
       <LayoutGroup id={`switcher-${region}`}>
         {panels.map((id) => (
-          <PanelTab key={id} panel={id} region={region} side={side} />
+          <Fragment key={id}>
+            {id === Panel.Adjustments && <EditVersionsButton />}
+            <PanelTab panel={id} region={region} side={side} />
+          </Fragment>
         ))}
       </LayoutGroup>
     </div>

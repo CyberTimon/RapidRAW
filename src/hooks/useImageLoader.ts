@@ -8,6 +8,7 @@ import { useEditorStore } from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Invokes } from '../types/invokes';
+import { loadEditVersions } from '../utils/editVersions';
 
 export function notifyEmbeddedPreview(loadImageResult: any) {
   if (loadImageResult?.is_embedded_preview) {
@@ -55,6 +56,7 @@ export function useImageLoader(cachedEditStateRef: React.RefObject<any>) {
 
       const loadMetadataEarly = async () => {
         try {
+          setEditor({ editVersions: null, compareVersion: null });
           await clearSessionCaches().catch((e) => console.warn('Cache clear failed:', e));
 
           const metadata: any = await invoke(Invokes.LoadMetadata, { path: selectedImage.path });
@@ -64,6 +66,7 @@ export function useImageLoader(cachedEditStateRef: React.RefObject<any>) {
 
           setEditor({ adjustments: initialAdjusts });
           resetHistory(initialAdjusts, selectedImage.path);
+          loadEditVersions(selectedImage.path);
         } catch (err) {
           console.error('Failed to load metadata early:', err);
         }

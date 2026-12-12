@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard, Once};
+use std::sync::{Arc, Mutex, MutexGuard, Once};
 use std::time::Duration;
 
 use anyhow::{Result, anyhow};
@@ -191,6 +191,30 @@ pub(crate) fn scoped<T>(device: &wgpu::Device, run: impl FnOnce() -> Result<T>) 
         return Err(anyhow!("{}", error));
     }
     result
+}
+
+pub(crate) type SharedKernels<K> = Mutex<Option<(Arc<wgpu::Device>, Result<Arc<K>, String>)>>;
+
+/// The kernels `cache` holds for `device`, built on first use. The lock is let go before the
+/// kernels run: their work waits on rayon, and a rayon worker blocked on this lock can be the
+/// one that work waits for, which hangs every decode after it.
+pub(crate) fn shared_kernels<K>(
+    cache: &SharedKernels<K>,
+    device: &Arc<wgpu::Device>,
+    build: impl FnOnce() -> K,
+) -> Result<Arc<K>> {
+    let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+    if guard
+        .as_ref()
+        .is_some_and(|(owner, _)| !Arc::ptr_eq(owner, device))
+    {
+        *guard = None;
+    }
+    let (_, kernels) = guard.get_or_insert_with(|| {
+        let kernels = scoped(device, || Ok(Arc::new(build())));
+        (Arc::clone(device), kernels.map_err(|e| e.to_string()))
+    });
+    kernels.clone().map_err(|e| anyhow!("{}", e))
 }
 
 static KERNELS_FAILED: AtomicBool = AtomicBool::new(false);

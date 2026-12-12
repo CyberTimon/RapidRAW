@@ -248,6 +248,15 @@ function MenuItem({ option, path, hideContextMenu, iconSlot }: MenuItemProps) {
     return <div className="h-px bg-text-secondary/20 my-1 mx-2" />;
   }
 
+  if (option.customComponent) {
+    const CustomRow = option.customComponent;
+    return (
+      <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
+        <CustomRow {...option.customProps} hideContextMenu={hideContextMenu} />
+      </div>
+    );
+  }
+
   return (
     <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} className="relative">
       <button

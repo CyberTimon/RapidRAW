@@ -35,7 +35,7 @@ const FILL_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const FILL_CACHE_ENTRIES: usize = 16;
 const LOOKUP_SPACING: f64 = 16.0;
 const SAMPLED_STRING: usize = 4096;
-const WORKING_PRIMARIES: &str = "rec2020";
+pub const WORKING_PRIMARIES: &str = "rec2020";
 
 fn bilinear(at: (f64, f64), texel: impl Fn(i64, i64) -> f32) -> f32 {
     let (fx, fy) = (at.0.floor(), at.1.floor());
@@ -222,6 +222,11 @@ impl Kind {
 }
 
 fn kind_of(patch: &Value) -> Option<Kind> {
+    // Facial Refine keeps its sliders in a "retouch" sub mask, but its pixels are already
+    // finished in `patchData` and are placed like a fill.
+    if patch["faceRefine"].as_bool() == Some(true) {
+        return None;
+    }
     patch["subMasks"]
         .as_array()?
         .iter()
@@ -337,6 +342,9 @@ struct FillData<'a> {
     removal: Option<bool>,
     #[serde(borrow, default)]
     primaries: Option<&'a str>,
+    /// Face swaps store pixels already in the image's own values, divided by this so values
+    /// above white survive; they are placed as they are, without matching their edges.
+    hdr_scale: Option<f64>,
 }
 
 struct FillContent {
@@ -569,6 +577,7 @@ struct Placement {
     to_lookup: Affine,
     brush: Option<Brush>,
     working: bool,
+    hdr_scale: Option<f32>,
 }
 
 enum Effect {
@@ -607,6 +616,9 @@ impl Op {
             return None;
         }
         if space.pixels == Pixels::Mask {
+            if json["faceRefine"].as_bool() == Some(true) {
+                return None;
+            }
             let removal = data.removal.unwrap_or_else(|| {
                 json["prompt"]
                     .as_str()
@@ -722,6 +734,7 @@ impl Op {
                 ],
                 brush,
                 working: data.primaries == Some(WORKING_PRIMARIES),
+                hdr_scale: data.hdr_scale.map(|scale| scale as f32),
             }),
         })
     }
@@ -931,7 +944,12 @@ impl Op {
                     .brush
                     .as_ref()
                     .map_or([[0.0; 4]; 2], |brush| rows(&brush.to_mask));
-                params.tone = [placement.working as u32 as f32, 0.0, 0.0, 0.0];
+                params.tone = [
+                    placement.working as u32 as f32,
+                    placement.hdr_scale.unwrap_or(1.0),
+                    placement.hdr_scale.is_some() as u32 as f32,
+                    0.0,
+                ];
             }
             Effect::Clear(_) => {}
         }

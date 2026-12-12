@@ -25,6 +25,7 @@ type AiJobKind =
   | 'upscale'
   | 'depthMap'
   | 'normalMap'
+  | 'facialRefine'
   | 'foregroundMask'
   | 'skyMask'
   | 'textMask'

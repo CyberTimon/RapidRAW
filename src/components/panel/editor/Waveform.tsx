@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
-import { AlertOctagon } from 'lucide-react';
+import { AlertOctagon, ScanFace } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DisplayMode } from '../../../utils/adjustments';
 import { useEditorStore } from '../../../store/useEditorStore';
+import { SkinScopeStats } from '../../../types/editor';
+import { formatSkinDeviation } from '../../../utils/skinTone';
 
 interface WaveformProps {
   hasWaveform: boolean;
@@ -12,8 +14,28 @@ interface WaveformProps {
   setDisplayMode: (mode: string) => void;
   showClipping?: boolean;
   onToggleClipping?: () => void;
+  isVectorscopeSkin?: boolean;
+  onToggleVectorscopeSkin?: () => void;
+  skinStats?: SkinScopeStats | null;
   theme?: string;
 }
+
+const SkinScopeReadout = memo(({ stats }: { stats: SkinScopeStats | null | undefined }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="absolute top-1.5 left-2 z-20 pointer-events-none text-[10px] leading-tight font-medium text-white/80 drop-shadow">
+      <div className="text-[#ffbe8c]">{t('ui.waveform.skin.label')}</div>
+      {stats ? (
+        <>
+          <div>{formatSkinDeviation(stats.deviation, t)}</div>
+          {!stats.fromMask && <div className="text-white/50">{t('ui.waveform.skin.guessed')}</div>}
+        </>
+      ) : (
+        <div className="text-white/50">{t('ui.waveform.skin.none')}</div>
+      )}
+    </div>
+  );
+});
 
 const modeButtons = [
   {
@@ -466,6 +488,9 @@ function Waveform({
   setDisplayMode,
   showClipping,
   onToggleClipping,
+  isVectorscopeSkin = false,
+  onToggleVectorscopeSkin,
+  skinStats,
   theme,
 }: WaveformProps) {
   const { t } = useTranslation();
@@ -581,6 +606,7 @@ function Waveform({
         </AnimatePresence>
         {isReady && !isVectorscope && <SdrWhiteMarker horizontal={!isHistogram} />}
       </div>
+      {isVectorscope && isVectorscopeSkin && <SkinScopeReadout stats={skinStats} />}
 
       <AnimatePresence>
         {isHovered && (
@@ -613,6 +639,17 @@ function Waveform({
                   </button>
                   <div className="w-px h-5 bg-white/20 mx-1 shrink-0"></div>
                 </>
+              )}
+              {isVectorscope && onToggleVectorscopeSkin && (
+                <button
+                  onClick={onToggleVectorscopeSkin}
+                  data-tooltip={t('ui.waveform.tooltips.skinTone')}
+                  className={`relative flex items-center justify-center w-7 h-7 shrink-0 rounded-lg transition-colors duration-150 ${
+                    isVectorscopeSkin ? 'bg-accent text-button-text' : 'text-text-primary hover:bg-bg-tertiary'
+                  }`}
+                >
+                  <ScanFace size={14} />
+                </button>
               )}
 
               <LayoutGroup>

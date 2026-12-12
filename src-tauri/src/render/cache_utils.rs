@@ -45,7 +45,12 @@ fn hash_ai_bases(adjustments: &serde_json::Value, hasher: &mut DefaultHasher) {
     if enabled {
         hash_effect_keys(
             adjustments,
-            &["aiDenoiseMethod", "aiDenoiseAmount", "aiDenoiseDetail"],
+            &[
+                "aiDenoiseMethod",
+                "aiDenoiseAmount",
+                "aiDenoiseColor",
+                "aiDenoiseDetail",
+            ],
             hasher,
         );
         crate::ai::denoise::cache_epoch().hash(hasher);

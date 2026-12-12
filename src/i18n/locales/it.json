@@ -115,7 +115,26 @@
       "vibrance": "Vividezza",
       "wbPickerTooltip": "Selettore Bilanciamento del Bianco",
       "wbPickerWgpuDisabled": "Selettore BB: Disabilita WGPU nelle Impostazioni.",
-      "whiteBalance": "Bilanciamento del Bianco"
+      "whiteBalance": "Bilanciamento del Bianco",
+      "skinTone": {
+        "title": "Incarnato",
+        "detect": "Rileva pelle",
+        "detecting": "Rilevamento pelle…",
+        "redetect": "Rileva di nuovo la pelle",
+        "reference": "Riferimento pelle",
+        "referenceTooltip": "Colore medio della pelle, misurato dove agisce lo strumento Incarnato",
+        "scopePending": "Misurazione della pelle…",
+        "alignToLine": "Allinea alla linea dell'incarnato",
+        "showMask": "Mostra maschera pelle",
+        "color": "Colore",
+        "hue": "Tinta",
+        "saturation": "Saturazione",
+        "luminance": "Luminanza",
+        "uniformity": "Uniformità",
+        "needsReference": "Misura il riferimento pelle per uniformare la pelle.",
+        "correction": "Correzione",
+        "redness": "Rossori"
+      }
     },
     "curves": {
       "channels": {
@@ -148,6 +167,7 @@
     },
     "details": {
       "aiDenoise": "Riduzione rumore IA",
+      "aiDenoiseColor": "Rumore colore",
       "aiDenoiseDetail": "Dettaglio",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Dettaglio",
@@ -244,6 +264,8 @@
       },
       "roughness": "Ruvidezza",
       "roundness": "Rotondità",
+      "oval": "Ovale",
+      "ovalAngle": "Angolo dell'ovale",
       "size": "Dimensione",
       "spatial": "Spaziale",
       "needsFootage": "I livelli di regolazione non hanno profondità. Aggiungilo invece al video sottostante.",
@@ -1101,6 +1123,25 @@
       },
       "vc": "CV"
     },
+    "versions": {
+      "compareImage": "Altra immagine…",
+      "compareImageFailed": "Impossibile aprire l'immagine: {{error}}",
+      "compareImageFilter": "Immagini",
+      "compareWith": "Confronta con",
+      "delete": "Elimina versione {{number}}",
+      "deleteConfirm": "Elimina",
+      "deleteMessage": "La versione {{number}} e tutte le sue regolazioni verranno eliminate. L'operazione non può essere annullata.",
+      "deleteTitle": "Elimina versione di modifica",
+      "duplicate": "Duplica questa versione",
+      "exitCompare": "Esci dal confronto",
+      "failed": "Impossibile cambiare la versione di modifica: {{error}}",
+      "new": "Nuova versione (da zero)",
+      "original": "Originale",
+      "renameFailed": "Impossibile rinominare la versione: {{error}}",
+      "renameHint": "Doppio clic per rinominare",
+      "tooltip": "Versione di modifica {{number}} di {{total}}",
+      "version": "Versione {{number}}"
+    },
     "viewer": {
       "openFailed": "Impossibile aprire la seconda finestra: {{error}}",
       "windowTitle": "Visualizzatore RapidRAW"
@@ -1326,6 +1367,7 @@
         "depthMap": "Analisi della profondità",
         "depthMask": "Generazione maschera profondità",
         "faceMask": "Generazione maschera viso",
+        "facialRefine": "Applicazione di Facial Refine",
         "foregroundMask": "Generazione maschera primo piano",
         "normalMap": "Analisi delle superfici",
         "shakeReduction": "Riduzione del mosso",
@@ -1436,12 +1478,20 @@
       "addFolder": "Aggiungi cartella",
       "collapseSection": "Comprimi {{section}}",
       "expandSection": "Espandi {{section}}",
+      "flagViews": {
+        "colorEmpty": "Nessuna immagine con questa etichetta colore in questa cartella o nelle sue sottocartelle.",
+        "empty": "Nessuna immagine con questo contrassegno in questa cartella o nelle sue sottocartelle.",
+        "picked": "Scelte",
+        "rejected": "Rifiutate"
+      },
       "loading": "Caricamento cartelle...",
       "noFoldersFound": "Nessuna cartella trovata.",
       "openFolderInstruction": "Apri una cartella per vederne la struttura.",
       "searchPlaceholder": "Cerca cartelle...",
       "sections": {
         "albums": "Album",
+        "colorLabels": "Etichette colore",
+        "flags": "Contrassegni",
         "folders": "Cartelle",
         "pinned": "Fissate",
         "recentProjects": "Progetti recenti"
@@ -1629,6 +1679,7 @@
       "downloading": "Download in corso {{status}}...",
       "importing": "Importazione immagini... ({{current}}/{{total}})",
       "indexing": "Indicizzazione immagini... ({{current}}/{{total}})",
+      "loadingImages": "Caricamento foto...",
       "moment": "Questa operazione potrebbe richiedere un momento.",
       "processing": "Elaborazione immagini..."
     },
@@ -1676,7 +1727,8 @@
       "subject": "Soggetto",
       "text": "Testo",
       "rectangle": "Rettangolo",
-      "pen": "Penna"
+      "pen": "Penna",
+      "skin": "Pelle"
     }
   },
   "menus": {
@@ -1741,6 +1793,7 @@
         "colorMixer": "Mixer Colori",
         "cropAspectRatio": "Ritaglio e Proporzioni",
         "curves": "Curve",
+        "facialRefine": "Facial Refine",
         "fog": "Nebbia",
         "grain": "Grana",
         "guidedPerspective": "Prospettiva guidata",
@@ -1760,7 +1813,8 @@
         "sharpness": "Nitidezza",
         "transformRotation": "Trasformazione e Rotazione",
         "vignette": "Vignettatura",
-        "whiteBalance": "Bilanciamento del Bianco"
+        "whiteBalance": "Bilanciamento del Bianco",
+        "skinTone": "Incarnato"
       },
       "includedAdjustments": "Regolazioni Incluse",
       "modeMerge": "Unisci",
@@ -2815,7 +2869,16 @@
         "parade": "Parata",
         "rgb": "Sovrapposizione RGB",
         "showClipping": "Mostra Avvisi di Ritaglio",
-        "vectorscope": "Vettorscopio"
+        "vectorscope": "Vettorscopio",
+        "skinTone": "Incarnati"
+      },
+      "skin": {
+        "label": "Pelle",
+        "guessed": "per colore (senza maschera pelle)",
+        "none": "Nessuna pelle trovata",
+        "onLine": "Sulla linea dell'incarnato",
+        "towardYellow": "{{degrees}} verso il giallo",
+        "towardRed": "{{degrees}} verso il rosso"
       }
     },
     "fontPicker": {

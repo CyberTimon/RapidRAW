@@ -5,6 +5,7 @@ export enum Mask {
   AiSubject = 'ai-subject',
   AiText = 'ai-text',
   AiFace = 'ai-face',
+  AiSkin = 'ai-skin',
   All = 'all',
   Brush = 'brush',
   Flow = 'flow',

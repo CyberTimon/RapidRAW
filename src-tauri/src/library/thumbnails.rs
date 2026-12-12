@@ -543,10 +543,8 @@ fn generate_thumbnail_data_with_metadata(
         );
         let (preview_w, preview_h) = source.size();
 
-        let mask_definitions: Vec<MaskDefinition> = adjustments
-            .get("masks")
-            .and_then(|m| serde_json::from_value(m.clone()).ok())
-            .unwrap_or_default();
+        let mask_definitions: Vec<MaskDefinition> =
+            crate::masks::generation::mask_definitions_from(&adjustments);
 
         let mask_bitmaps = crate::masks::generation::get_cached_or_generate_masks(
             &state,

@@ -260,6 +260,7 @@ pub struct PreviewJob {
     pub request_analytics: bool,
     pub compute_waveform: bool,
     pub active_waveform_channel: Option<String>,
+    pub skin_scope: bool,
     pub responder: tokio::sync::oneshot::Sender<Vec<u8>>,
 }
 
@@ -274,6 +275,7 @@ pub struct AnalyticsJob {
     pub frame: AnalyticsFrame,
     pub compute_waveform: bool,
     pub active_waveform_channel: Option<String>,
+    pub skin: Option<crate::render::analytics::SkinScope>,
 }
 
 pub struct AnalyticsConfig {
@@ -282,6 +284,7 @@ pub struct AnalyticsConfig {
     pub active_waveform_channel: Option<String>,
     pub sender: Sender<AnalyticsJob>,
     pub space: OutputColorSpace,
+    pub skin: Option<crate::render::analytics::SkinScope>,
 }
 
 pub struct ThumbnailProgressTracker {

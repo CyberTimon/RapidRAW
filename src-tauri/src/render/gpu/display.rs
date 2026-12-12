@@ -42,7 +42,11 @@ pub struct DisplayTransform {
     pub frame_to_srgb: [[f32; 4]; 3],
     pub linear_max: f32,
     pub checker: f32,
-    pub _padding: [f32; 2],
+    /// Width in pixels of the compare divider drawn on the split; 0 draws none.
+    pub split_line: f32,
+    /// Where the divider's knob sits along the line, in pixels.
+    pub split_handle: f32,
+    pub split_color: [f32; 4],
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -72,7 +76,9 @@ impl Default for DisplayTransform {
             frame_to_srgb: frame_matrix(OutputColorSpace::Srgb),
             linear_max: f32::MAX,
             checker: 0.0,
-            _padding: [0.0; 2],
+            split_line: 0.0,
+            split_handle: 0.0,
+            split_color: [0.0; 4],
         }
     }
 }

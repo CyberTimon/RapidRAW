@@ -27,6 +27,7 @@ import { ColorSwatch } from './Color';
 import { AppSettings } from '../../types/settings';
 import Text from '../ui/Text';
 import AdjustmentSubSection from './AdjustmentSubSection';
+import FacialRefine from './FacialRefine';
 import { TextVariants } from '../../types/typography';
 import { DepthRangePicker } from './DepthRangePicker';
 import DepthScope, { DepthMapKey } from './depthScope/DepthScope';
@@ -1267,6 +1268,20 @@ function EffectsPanel({
             </AdjustmentSubSection>
           )}
 
+          {!isAiFree && !hiddenTools.includes('facialRefine') && (
+            <AdjustmentSubSection
+              id="facialRefine"
+              order={toolOrder.indexOf('facialRefine')}
+              title={t('adjustments.effects.facialRefine')}
+            >
+              <FacialRefine
+                adjustments={adjustments}
+                setAdjustments={setAdjustments}
+                onDragStateChange={onDragStateChange}
+              />
+            </AdjustmentSubSection>
+          )}
+
           {!hiddenTools.includes('lut') && (
             <AdjustmentSubSection id="lut" order={toolOrder.indexOf('lut')} title={t('adjustments.effects.lut')}>
               <LUTControl
@@ -1322,6 +1337,30 @@ function EffectsPanel({
                   onChange={(e: SliderChangeEvent) => handleAdjustmentChange(Effect.VignetteRoundness, e.target.value)}
                   step={1}
                   value={adjustments.vignetteRoundness}
+                  onDragStateChange={onDragStateChange}
+                />
+                <Slider
+                  resetKey="vignetteOval"
+                  defaultValue={0}
+                  label={t('adjustments.effects.oval')}
+                  max={100}
+                  min={0}
+                  onChange={(e: SliderChangeEvent) => handleAdjustmentChange(Effect.VignetteOval, e.target.value)}
+                  step={1}
+                  value={adjustments.vignetteOval ?? 0}
+                  onDragStateChange={onDragStateChange}
+                  fillOrigin="min"
+                />
+                <Slider
+                  resetKey="vignetteAngle"
+                  defaultValue={0}
+                  label={t('adjustments.effects.ovalAngle')}
+                  max={90}
+                  min={-90}
+                  onChange={(e: SliderChangeEvent) => handleAdjustmentChange(Effect.VignetteAngle, e.target.value)}
+                  step={1}
+                  suffix="°"
+                  value={adjustments.vignetteAngle ?? 0}
                   onDragStateChange={onDragStateChange}
                 />
                 <Slider
