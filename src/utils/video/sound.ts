@@ -1,26 +1,27 @@
-import { Animated, ClipItem, Equalizer, Ticks } from '../../types/video';
+import { Animated, ClipItem, Equalizer, MediaInfo, SeparationModel, Ticks, TimelineItem } from '../../types/video';
 import { animated, valueAt } from './animation';
 
 export const SAMPLE_RATE = 48000;
-export const MIN_HZ = 20;
+export const MIN_HZ = 40;
 export const MAX_HZ = 20000;
 export const MAX_EQ_DB = 12;
 export const MAX_LOW_CUT_HZ = 300;
 export const MIN_HIGH_CUT_HZ = 2000;
 
-export type Sound = Pick<ClipItem, 'eq' | 'lowCut' | 'highCut' | 'compress' | 'denoise'>;
+export type Sound = Pick<ClipItem, 'eq' | 'lowCut' | 'highCut' | 'compress' | 'denoise' | 'separation'>;
 export type EqBand = keyof Equalizer;
 export type EqKey = EqBand | 'lowCut' | 'highCut';
 export type SoundKey = EqKey | 'compress' | 'denoise';
 export type SoundLevels = Record<SoundKey, number>;
 
-export const EQ_BANDS: Array<EqBand> = ['low', 'mid', 'high'];
+const EQ_BANDS: Array<EqBand> = ['low', 'lowMid', 'mid', 'highMid', 'high'];
 export const EQ_KEYS: Array<EqKey> = ['lowCut', ...EQ_BANDS, 'highCut'];
 export const SOUND_KEYS: Array<SoundKey> = [...EQ_KEYS, 'compress', 'denoise'];
-export const BAND_HZ: Record<EqBand, number> = { low: 110, mid: 1000, high: 7000 };
+export const BAND_HZ: Record<EqBand, number> = { low: 110, lowMid: 330, mid: 1000, highMid: 2600, high: 7000 };
 
 const SILENT = animated(0);
 const EQ_CHANNEL = 'eq.';
+const STEM_CHANNEL = 'separation.';
 
 const isBand = (key: SoundKey): key is EqBand => (EQ_BANDS as Array<SoundKey>).includes(key);
 
@@ -28,31 +29,95 @@ const storedValue = (sound: Sound, key: SoundKey) => (isBand(key) ? sound.eq?.[k
 
 export const soundValue = (sound: Sound, key: SoundKey): Animated => storedValue(sound, key) ?? SILENT;
 
+export const equalizerOf = (band: (band: EqBand) => Animated): Equalizer => ({
+  low: band('low'),
+  lowMid: band('lowMid'),
+  mid: band('mid'),
+  highMid: band('highMid'),
+  high: band('high'),
+});
+
 export const withSoundValue = <T extends Sound>(sound: T, key: SoundKey, value: Animated): T =>
   isBand(key)
     ? {
         ...sound,
-        eq: {
-          low: soundValue(sound, 'low'),
-          mid: soundValue(sound, 'mid'),
-          high: soundValue(sound, 'high'),
-          [key]: value,
-        },
+        eq: { ...equalizerOf((band) => soundValue(sound, band)), [key]: value },
       }
     : { ...sound, [key]: value };
+
+export const stemChannel = (index: number) => `${STEM_CHANNEL}${index}`;
+
+export const stemOf = (channel: string) => {
+  const index = channel.startsWith(STEM_CHANNEL) ? Number(channel.slice(STEM_CHANNEL.length)) : NaN;
+  return Number.isInteger(index) ? index : null;
+};
+
+export const stemChannels = (sound: Sound) =>
+  (sound.separation?.levels ?? []).map((level, index): [string, Animated] => [stemChannel(index), level]);
+
+export const mapStem = <T extends Sound>(sound: T, index: number, map: (level: Animated) => Animated): T =>
+  sound.separation
+    ? {
+        ...sound,
+        separation: {
+          ...sound.separation,
+          levels: sound.separation.levels.map((level, stem) => (stem === index ? map(level) : level)),
+        },
+      }
+    : sound;
 
 export const zipSound = <T extends Sound>(
   sound: T,
   other: Sound,
   merge: (value: Animated, partner: Animated) => Animated,
-): T =>
-  SOUND_KEYS.reduce(
+): T => {
+  const zipped = SOUND_KEYS.reduce(
     (current, key) =>
       storedValue(sound, key) || storedValue(other, key)
         ? withSoundValue(current, key, merge(soundValue(sound, key), soundValue(other, key)))
         : current,
     sound,
   );
+  const { separation } = zipped;
+  const partner = other.separation;
+  return separation && partner?.model === separation.model
+    ? {
+        ...zipped,
+        separation: {
+          ...separation,
+          levels: separation.levels.map((level, index) => merge(level, partner.levels[index])),
+        },
+      }
+    : zipped;
+};
+
+export const STEREO_CHANNELS = 2;
+
+type Stem = 'voice' | 'background' | 'drums' | 'bass' | 'other' | 'vocals';
+
+export const STEMS: Record<SeparationModel, Array<{ id: Stem; level: number }>> = {
+  voice: [
+    { id: 'voice', level: 1 },
+    { id: 'background', level: 0 },
+  ],
+  instruments: [
+    { id: 'drums', level: 1 },
+    { id: 'bass', level: 1 },
+    { id: 'other', level: 1 },
+    { id: 'vocals', level: 1 },
+  ],
+};
+
+export const pickedChannel = (item: TimelineItem, info: MediaInfo | undefined) =>
+  (item.type === 'clip' || item.type === 'audio') && (item.channel ?? Infinity) < (info?.audioChannels ?? 0)
+    ? item.channel
+    : undefined;
+
+export const canSplitChannels = (item: TimelineItem, info: MediaInfo | undefined) =>
+  (item.type === 'audio' || (item.type === 'clip' && !item.freeze)) &&
+  item.channel === undefined &&
+  !item.mono &&
+  info?.audioChannels === STEREO_CHANNELS;
 
 export const soundLevelsAt = (sound: Sound, time: Ticks) =>
   Object.fromEntries(SOUND_KEYS.map((key) => [key, valueAt(soundValue(sound, key), time)])) as SoundLevels;
@@ -131,7 +196,9 @@ export const soundFilters = (levels: SoundLevels): Array<Biquad> => {
   if (levels.lowCut > 0) filters.push(biquad('highpass', levels.lowCut, CUT_Q));
   if (levels.highCut > 0) filters.push(biquad('lowpass', levels.highCut, CUT_Q));
   if (levels.low) filters.push(biquad('bass', BAND_HZ.low, SHELF_Q, levels.low));
-  if (levels.mid) filters.push(biquad('equalizer', BAND_HZ.mid, PEAK_Q, levels.mid));
+  for (const band of ['lowMid', 'mid', 'highMid'] as const) {
+    if (levels[band]) filters.push(biquad('equalizer', BAND_HZ[band], PEAK_Q, levels[band]));
+  }
   if (levels.high) filters.push(biquad('treble', BAND_HZ.high, SHELF_Q, levels.high));
   return filters;
 };
@@ -143,7 +210,7 @@ export const responseDb = (filters: Array<Biquad>, frequency: number) => {
   return filters.reduce((gain, { b, a }) => gain + 10 * Math.log10(power(b) / power(a)), 0);
 };
 
-export const formatHz = (frequency: number) =>
+const formatHz = (frequency: number) =>
   frequency >= 1000 ? `${(frequency / 1000).toFixed(frequency >= 10000 ? 1 : 2)} kHz` : `${Math.round(frequency)} Hz`;
 
 export const formatDb = (value: number) =>
@@ -167,6 +234,18 @@ export const VOLUME_SLIDER = {
 };
 
 export const GAIN_DB = { toDisplay: gainToDb, fromDisplay: dbToGain };
+
+export const volumeHeadroom = ({ value, keys }: Animated) =>
+  VOLUME_SLIDER.max - gainToDb(Math.max(...(keys?.length ? keys.map((key) => key.value) : [value])));
+
+export const scaleVolume = (volume: Animated, db: number): Animated => {
+  const gain = 10 ** (db / 20);
+  return {
+    ...volume,
+    value: volume.value * gain,
+    ...(volume.keys && { keys: volume.keys.map((key) => ({ ...key, value: key.value * gain })) }),
+  };
+};
 
 export const frequencyToUnit = (frequency: number) => Math.log(frequency / MIN_HZ) / Math.log(MAX_HZ / MIN_HZ);
 export const unitToFrequency = (unit: number) => MIN_HZ * (MAX_HZ / MIN_HZ) ** unit;

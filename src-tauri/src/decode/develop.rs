@@ -486,7 +486,7 @@ struct Band {
     slot: usize,
     first_row: usize,
     rows: usize,
-    submission: wgpu::SubmissionIndex,
+    submission: Option<wgpu::SubmissionIndex>,
 }
 
 pub(crate) fn whole(binding: u32, buffer: &wgpu::Buffer) -> wgpu::BindGroupEntry<'_> {
@@ -802,14 +802,16 @@ fn read_band(
     });
     device
         .poll(wgpu::PollType::Wait {
-            submission_index: Some(band.submission),
+            submission_index: band.submission,
             timeout: Some(Duration::from_secs(60)),
         })
         .map_err(|e| anyhow!("Develop readback poll failed: {}", e))?;
     rx.recv()?
         .map_err(|e| anyhow!("Develop readback failed: {}", e))?;
     {
-        let mapped = slice.get_mapped_range();
+        let mapped = slice
+            .get_mapped_range()
+            .map_err(|e| anyhow!("Develop map range failed: {}", e))?;
         let bytes: &mut [u8] = bytemuck::cast_slice_mut(target);
         bytes
             .par_chunks_mut(COPY_CHUNK)

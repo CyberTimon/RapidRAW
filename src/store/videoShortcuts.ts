@@ -84,7 +84,7 @@ const projectOnly = (run: () => void, enabled?: () => boolean): VideoShortcut =>
 export const toStart = () => setPlayhead(0);
 export const previousFrame = () => stepFrames(-1);
 export const nextFrame = () => stepFrames(1);
-export const exportFrame = () => void exportVideoFrame();
+const exportFrame = () => void exportVideoFrame();
 const backSecond = anySession(() => stepFrames(-secondInFrames()));
 const forwardSecond = anySession(() => stepFrames(secondInFrames()));
 const byFocus = (pool: () => void, timeline: VideoShortcut): VideoShortcut => ({

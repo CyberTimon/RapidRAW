@@ -287,15 +287,21 @@ impl AudioMix {
         }
     }
 
-    pub fn read_interleaved(&mut self, output: &mut Vec<u8>, bytes: usize) -> Result<(), String> {
-        while output.len() < bytes {
+    pub fn read_interleaved(
+        &mut self,
+        output: &mut Vec<u8>,
+        bytes: usize,
+    ) -> Result<usize, String> {
+        let start = output.len();
+        while output.len() < start + bytes {
             let Some(frame) = self.pull()? else {
                 break;
             };
             output.extend_from_slice(packed_samples(self.libav, frame));
         }
-        output.resize(bytes, 0);
-        Ok(())
+        let read = (output.len() - start).min(bytes);
+        output.resize(start + bytes, 0);
+        Ok(read)
     }
 
     pub fn read_all(&mut self) -> Result<Vec<u8>, String> {

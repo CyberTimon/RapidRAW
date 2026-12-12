@@ -43,7 +43,11 @@ impl MemoryBudget {
     }
 
     pub fn from_total_ram(fraction: f64) -> Arc<Self> {
-        let mut sys = sysinfo::System::new();
+        let mut sys = match sysinfo::System::new() {
+            Ok(sys) => sys,
+            Err(_) => sysinfo::System::new_with_specifics(sysinfo::RefreshKind::nothing())
+                .expect("sysinfo must support this platform"),
+        };
         sys.refresh_memory();
         Self::new((sys.total_memory() as f64 * fraction) as u64)
     }

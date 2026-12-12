@@ -1377,16 +1377,21 @@
       "cameraSettings": "Configuració de la càmera",
       "colorLabel": "Etiqueta de color",
       "dimensions": "Dimensions",
+      "fewerSideBySide": "Menys fotos una al costat de l'altra",
       "metadata": "Metadades",
+      "moreSideBySide": "Més fotos una al costat de l'altra",
       "noMetadataAvailable": "No hi ha metadades disponibles",
       "none": "Cap",
       "noTagsAdded": "No s'han afegit etiquetes",
       "rateAndLabel": "Puntuar i Etiquetar",
       "rating": "Puntuació",
+      "removeFromComparison": "Treu de la comparació i desselecciona",
       "selectImagesToCompare": "Seleccioneu imatges per comparar",
+      "shownOfSelected": "Es mostren {{shown}} de {{total}} seleccionades",
       "syncZoomAndPan": "Sincronitzar zoom i desplaçament",
       "tags": "Etiquetes",
       "toggleFit": "Alternar 1:1 / Ajustar",
+      "undoRemove": "Desfés la retirada",
       "vc": "CV"
     },
     "filterExit": {
@@ -2226,6 +2231,7 @@
         "copy_adjustments": "Copiar els ajustaments seleccionats",
         "copy_files": "Copiar els fitxers seleccionats",
         "copy_image_path": "Copiar camí de les imatges seleccionades",
+        "cull_remove": "Treu de la comparació de selecció",
         "cycle_zoom": "Alternar zoom",
         "delete_rejected": "Eliminar els fitxers rebutjats",
         "delete_selected": "Eliminar els fitxers seleccionats",
@@ -2657,7 +2663,9 @@
         "span": "Pel model d'IA base de RapidRes, l'ampliació 2x amb IA de RapidRAW, ajustat per RapidRAW al seu propi processament RAW (de Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Per les LUTs d'emulació de pel·lícula basades en espectres, d'Andrea Volpato, que impulsen les emulacions integrades de RapidRAW. Amb llicència CC BY-SA 4.0.",
         "you": "A vosaltres, per utilitzar i donar suport a RapidRAW. El vostre interès manté aquest projecte viu i en evolució.",
-        "youLabel": "Vosaltres"
+        "youLabel": "Vosaltres",
+        "deepfilternet": "Pel model de millora de la veu que separa les veus del soroll de fons a l'àudio dels vídeos (MIT/Apache-2.0).",
+        "demucs": "Pel model Hybrid Transformer Demucs que separa la música en bateria, baix, veus i altres instruments (MIT)."
       },
       "title": "Agraïments especials"
     },
@@ -3124,7 +3132,9 @@
       "editLook": "Editar els ajustaments",
       "eq": {
         "high": "Aguts",
+        "highMid": "Mitjans aguts",
         "low": "Greus",
+        "lowMid": "Mitjans greus",
         "mid": "Mitjans"
       },
       "fade": "Fosa",
@@ -3228,7 +3238,15 @@
         "upper": "Majúscules",
         "lower": "Minúscules"
       },
-      "backdropOpacity": "Opacitat del requadre"
+      "backdropOpacity": "Opacitat del requadre",
+      "channels": "Canals",
+      "channelModes": {
+        "stereo": "Estèreo",
+        "mono": "Mono",
+        "left": "Esquerre",
+        "right": "Dret"
+      },
+      "duckFade": "Fosa de l'atenuació"
     },
     "jobs": {
       "cancel": "Cancel·lar",
@@ -3246,7 +3264,9 @@
         "loudness": "Sonoritat",
         "captions": "Transcripció",
         "beats": "Detecció de beats",
-        "upload": "Pujada a Immich"
+        "upload": "Pujada a Immich",
+        "voice": "Separació de veu",
+        "instruments": "Separació d'instruments"
       }
     },
     "keyframes": {
@@ -3490,7 +3510,12 @@
       "dragOut": "Arrossega per moure el punt de sortida",
       "collapse": "Plegar la línia de temps",
       "expand": "Desplegar la línia de temps",
-      "portraitLayout": "Disseny vertical"
+      "portraitLayout": "Disseny vertical",
+      "splitChannels": "Separar els canals",
+      "renameTrack": "Reanomenar la pista",
+      "trimLinkedHint": "Arrossega per retallar, {{alt}}+arrossegar per moure el tall, {{shift}}+arrossegar per retallar només aquest clip",
+      "volumeHint": "Arrossega per canviar el volum, {{alt}}+clic per afegir o eliminar un fotograma clau",
+      "normalizeLoudness": "Normalitzar la sonoritat"
     },
     "titles": {
       "presets": {
@@ -3689,7 +3714,29 @@
       "equalizer": "Equalitzador",
       "enhance": "Millorar",
       "off": "Desactivat",
-      "compressorInfo": "Llindar {{threshold}} · Relació {{ratio}}:1"
+      "compressorInfo": "Llindar {{threshold}} · Relació {{ratio}}:1",
+      "loudnessFailed": "No s'ha pogut mesurar la sonoritat.",
+      "loudnessUnmeasured": "Alguns clips són massa curts o massa fluixos per mesurar-los.",
+      "loudnessLimited": "Alguns clips queden per sota de l'objectiu perquè el seu volum ja és al màxim.",
+      "separation": "Separació",
+      "separationModes": {
+        "voice": "Veu",
+        "instruments": "Instruments"
+      },
+      "separationTips": {
+        "voice": "Separa la veu del soroll de fons",
+        "instruments": "Separa la música en bateria, baix, veus i altres instruments"
+      },
+      "separating": "Separant… {{percent}}%",
+      "separationFailed": "No s'ha pogut separar aquest àudio.",
+      "stems": {
+        "voice": "Veu",
+        "background": "Fons",
+        "drums": "Bateria",
+        "bass": "Baix",
+        "other": "Altres",
+        "vocals": "Veus"
+      }
     },
     "timelapse": {
       "create": "Crear timelapse",

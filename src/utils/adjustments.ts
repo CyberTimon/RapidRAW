@@ -250,7 +250,7 @@ enum TransformAdjustment {
   TransformYOffset = 'transformYOffset',
 }
 
-export enum LensAdjustment {
+enum LensAdjustment {
   LensCorrectionMode = 'lensCorrectionMode',
   LensMaker = 'lensMaker',
   LensModel = 'lensModel',
@@ -271,7 +271,7 @@ export interface GuideLine {
   p2: Coord;
 }
 
-export interface GuidedPerspective {
+interface GuidedPerspective {
   enabled: boolean;
   lines: GuideLine[];
   autoCrop: boolean;
@@ -526,7 +526,7 @@ export enum MonochromeFilm {
   Infrared = 'infrared',
 }
 
-export interface MonochromeMix {
+interface MonochromeMix {
   [index: string]: number;
   aquas: number;
   blues: number;
@@ -931,7 +931,7 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
   } as unknown as Adjustments);
 };
 
-export const MONOCHROME_ADJUSTMENT_KEYS = [
+const MONOCHROME_ADJUSTMENT_KEYS = [
   'monochromeEnabled',
   'monochromeFilm',
   'monochromeFilterHue',
@@ -1421,7 +1421,7 @@ export interface AdjustmentSectionTool {
   subTools?: Array<string>;
 }
 
-export const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionTool>> = {
+const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionTool>> = {
   color: [
     { id: 'whiteBalance', label: 'adjustments.color.whiteBalance' },
     { id: 'colorPresence', label: 'adjustments.color.presence' },
@@ -1449,13 +1449,13 @@ export const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionToo
   ],
 };
 
-export const ALL_ADJUSTMENT_TOOLS = Object.values(ADJUSTMENT_SECTION_TOOLS).flat();
+const ALL_ADJUSTMENT_TOOLS = Object.values(ADJUSTMENT_SECTION_TOOLS).flat();
 
 export const ADJUSTMENT_TOOLS_BY_ID: Record<string, AdjustmentSectionTool> = Object.fromEntries(
   ALL_ADJUSTMENT_TOOLS.map((tool) => [tool.id, tool]),
 );
 
-export const getAdjustmentSectionToolIds = (section: string): string[] =>
+const getAdjustmentSectionToolIds = (section: string): string[] =>
   (ADJUSTMENT_SECTION_TOOLS[section] ?? []).map((tool) => tool.id);
 
 export const withToolCollapsed = (settings: AppSettings, id: string, isCollapsed: boolean): AppSettings => {

@@ -1429,16 +1429,21 @@
       "cameraSettings": "Kameros nustatymai",
       "colorLabel": "Spalvinė žyma",
       "dimensions": "Matmenys",
+      "fewerSideBySide": "Mažiau nuotraukų greta",
       "metadata": "Metaduomenys",
+      "moreSideBySide": "Daugiau nuotraukų greta",
       "noMetadataAvailable": "Metaduomenų nėra",
       "none": "Nėra",
       "noTagsAdded": "Žymų nepridėta",
       "rateAndLabel": "Įvertinti ir pažymėti",
       "rating": "Įvertinimas",
+      "removeFromComparison": "Pašalinti iš palyginimo ir atžymėti",
       "selectImagesToCompare": "Pasirinkite nuotraukas palyginimui",
+      "shownOfSelected": "Rodoma {{shown}} iš {{total}} pažymėtų",
       "syncZoomAndPan": "Sinchronizuoti mastelį ir slinkimą",
       "tags": "Žymos",
       "toggleFit": "Perjungti 1:1 / Talpinti",
+      "undoRemove": "Anuliuoti pašalinimą",
       "vc": "VK"
     },
     "filterExit": {
@@ -2300,6 +2305,7 @@
         "copy_adjustments": "Kopijuoti pasirinktus koregavimus",
         "copy_files": "Kopijuoti pasirinktus failus",
         "copy_image_path": "Kopijuoti pasirinktos nuotraukos kelią",
+        "cull_remove": "Pašalinti iš atrankos palyginimo",
         "cycle_zoom": "Perjungti mastelį",
         "delete_rejected": "Ištrinti atmestus failus",
         "delete_selected": "Ištrinti pasirinktus failus",
@@ -2731,7 +2737,9 @@
         "span": "Už bazinį DI modelį, naudojamą RapidRes – RapidRAW 2x DI didinimui, kurį RapidRAW pritaikė savo RAW apdorojimui (autorius Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Už Andrea Volpato sukurtus spektrinius juostos emuliacijos LUT failus (CC BY-SA 4.0).",
         "you": "Už tai, kad naudojate ir palaikote RapidRAW. Jūsų susidomėjimas palaiko šį projektą gyvą.",
-        "youLabel": "Jums"
+        "youLabel": "Jums",
+        "deepfilternet": "Už kalbos gerinimo modelį, kuris vaizdo įrašų garse atskiria balsus nuo foninio triukšmo (MIT/Apache-2.0).",
+        "demucs": "Už Hybrid Transformer Demucs modelį, kuris padalija muziką į būgnus, bosą, vokalą ir kitus instrumentus (MIT)."
       },
       "title": "Ypatinga padėka"
     },
@@ -3205,7 +3213,9 @@
       "editLook": "Redaguoti koregavimus",
       "eq": {
         "high": "Aukšti dažniai",
+        "highMid": "Aukšti vidutiniai dažniai",
         "low": "Žemi dažniai",
+        "lowMid": "Žemi vidutiniai dažniai",
         "mid": "Vidutiniai dažniai"
       },
       "fade": "Išblukimas",
@@ -3312,7 +3322,15 @@
         "upper": "Didžiosios raidės",
         "lower": "Mažosios raidės"
       },
-      "backdropOpacity": "Pagrindo nepermatomumas"
+      "backdropOpacity": "Pagrindo nepermatomumas",
+      "channels": "Kanalai",
+      "channelModes": {
+        "stereo": "Stereo",
+        "mono": "Mono",
+        "left": "Kairysis",
+        "right": "Dešinysis"
+      },
+      "duckFade": "Pritildymo perėjimas"
     },
     "jobs": {
       "cancel": "Atšaukti",
@@ -3330,7 +3348,9 @@
         "loudness": "Garsumo matavimas",
         "captions": "Transkripcija",
         "beats": "Ritmo aptikimas",
-        "upload": "Įkėlimas į Immich"
+        "upload": "Įkėlimas į Immich",
+        "voice": "Balso atskyrimas",
+        "instruments": "Instrumentų atskyrimas"
       }
     },
     "keyframes": {
@@ -3576,7 +3596,12 @@
       "dragOut": "Vilkite, kad perkeltumėte išėjimo tašką",
       "collapse": "Suskleisti laiko juostą",
       "expand": "Išskleisti laiko juostą",
-      "portraitLayout": "Vertikalus išdėstymas"
+      "portraitLayout": "Vertikalus išdėstymas",
+      "splitChannels": "Padalyti kanalus",
+      "renameTrack": "Pervadinti takelį",
+      "trimLinkedHint": "Vilkite, kad patrumpintumėte, {{alt}}+vilkite, kad perstumtumėte kirpimą, {{shift}}+vilkite, kad patrumpintumėte tik šį klipą",
+      "volumeHint": "Vilkite, kad pakeistumėte garsumą, {{alt}}+spustelėkite, kad pridėtumėte arba pašalintumėte raktinį kadrą",
+      "normalizeLoudness": "Normalizuoti garsumą"
     },
     "titles": {
       "presets": {
@@ -3779,7 +3804,29 @@
       "equalizer": "Ekvalaizeris",
       "enhance": "Pagerinti",
       "off": "Išjungta",
-      "compressorInfo": "Slenkstis {{threshold}} · Santykis {{ratio}}:1"
+      "compressorInfo": "Slenkstis {{threshold}} · Santykis {{ratio}}:1",
+      "loudnessFailed": "Nepavyko išmatuoti garsumo.",
+      "loudnessUnmeasured": "Kai kurie klipai per trumpi arba per tylūs, kad būtų išmatuoti.",
+      "loudnessLimited": "Kai kurie klipai lieka žemiau tikslo, nes jų garsumas jau didžiausias.",
+      "separation": "Atskyrimas",
+      "separationModes": {
+        "voice": "Balsas",
+        "instruments": "Instrumentai"
+      },
+      "separationTips": {
+        "voice": "Atskiria kalbą nuo foninio triukšmo",
+        "instruments": "Padalija muziką į būgnus, bosą, vokalą ir kitus instrumentus"
+      },
+      "separating": "Atskiriama… {{percent}}%",
+      "separationFailed": "Nepavyko atskirti šio garso.",
+      "stems": {
+        "voice": "Balsas",
+        "background": "Fonas",
+        "drums": "Būgnai",
+        "bass": "Bosas",
+        "other": "Kita",
+        "vocals": "Vokalas"
+      }
     },
     "timelapse": {
       "create": "Kurti intervalinį įrašą",

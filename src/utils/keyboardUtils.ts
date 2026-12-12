@@ -97,6 +97,12 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
     section: 'library',
   },
   {
+    action: 'cull_remove',
+    description: 'settings.keybinds.actions.cull_remove',
+    defaultCombo: ['Backspace'],
+    section: 'library',
+  },
+  {
     action: 'preview_prev',
     description: 'settings.keybinds.actions.preview_prev',
     defaultCombo: ['ArrowLeft'],
@@ -500,7 +506,7 @@ export function getDefaultCombo(def: KeybindDefinition, osPlatform?: string): st
   return (osPlatform === 'macos' && def.macDefaultCombo) || def.defaultCombo;
 }
 
-export function getEffectiveCombo(
+function getEffectiveCombo(
   def: KeybindDefinition,
   keybinds: Record<string, string[]> | undefined,
   osPlatform?: string,

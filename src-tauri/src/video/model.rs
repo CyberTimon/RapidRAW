@@ -94,11 +94,16 @@ pub struct Stabilize {
 }
 
 #[derive(Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct Equalizer {
     #[serde(default)]
     pub low: Animated,
     #[serde(default)]
+    pub low_mid: Animated,
+    #[serde(default)]
     pub mid: Animated,
+    #[serde(default)]
+    pub high_mid: Animated,
     #[serde(default)]
     pub high: Animated,
 }
@@ -116,6 +121,25 @@ pub struct Sound {
     pub high_cut: Animated,
     #[serde(default)]
     pub compress: Animated,
+    #[serde(default)]
+    pub channel: Option<usize>,
+    #[serde(default)]
+    pub mono: bool,
+    #[serde(default)]
+    pub separation: Option<Separation>,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[serde(rename_all = "camelCase")]
+pub enum SeparationModel {
+    Voice,
+    Instruments,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct Separation {
+    pub model: SeparationModel,
+    pub levels: Vec<Animated>,
 }
 
 impl Sound {
@@ -123,13 +147,21 @@ impl Sound {
         Self {
             eq: self.eq.as_ref().map(|eq| Equalizer {
                 low: map(&eq.low),
+                low_mid: map(&eq.low_mid),
                 mid: map(&eq.mid),
+                high_mid: map(&eq.high_mid),
                 high: map(&eq.high),
             }),
             denoise: map(&self.denoise),
             low_cut: map(&self.low_cut),
             high_cut: map(&self.high_cut),
             compress: map(&self.compress),
+            channel: self.channel,
+            mono: self.mono,
+            separation: self.separation.as_ref().map(|separation| Separation {
+                model: separation.model,
+                levels: separation.levels.iter().map(&map).collect(),
+            }),
         }
     }
 }
@@ -249,6 +281,20 @@ impl Animated {
 
     pub fn is_animated(&self) -> bool {
         !self.keys.is_empty()
+    }
+
+    pub fn scaled(&self, factor: f64) -> Self {
+        Self {
+            value: self.value * factor,
+            keys: self
+                .keys
+                .iter()
+                .map(|key| Keyframe {
+                    value: key.value * factor,
+                    ..*key
+                })
+                .collect(),
+        }
     }
 
     pub fn reaches(&self, predicate: impl Fn(f64) -> bool) -> bool {
@@ -612,6 +658,8 @@ pub struct AudioItem {
     pub speed_ramp: Option<Vec<Keyframe>>,
     #[serde(default)]
     pub duck: Option<f64>,
+    #[serde(default)]
+    pub duck_fade: Option<f64>,
     #[serde(flatten)]
     pub sound: Sound,
 }

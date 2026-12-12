@@ -1377,16 +1377,21 @@
       "cameraSettings": "Paramètres de l'appareil",
       "colorLabel": "Étiquette de couleur",
       "dimensions": "Dimensions",
+      "fewerSideBySide": "Moins de photos côte à côte",
       "metadata": "Métadonnées",
+      "moreSideBySide": "Plus de photos côte à côte",
       "noMetadataAvailable": "Aucune métadonnée disponible",
       "none": "Aucun",
       "noTagsAdded": "Aucun tag ajouté",
       "rateAndLabel": "Noter et Étiqueter",
       "rating": "Note",
+      "removeFromComparison": "Retirer de la comparaison et désélectionner",
       "selectImagesToCompare": "Sélectionnez des images à comparer",
+      "shownOfSelected": "{{shown}} affichées sur {{total}} sélectionnées",
       "syncZoomAndPan": "Synchroniser le zoom et le panoramique",
       "tags": "Tags",
       "toggleFit": "Basculer 1:1 / Ajuster",
+      "undoRemove": "Annuler le retrait",
       "vc": "CV"
     },
     "filterExit": {
@@ -2226,6 +2231,7 @@
         "copy_adjustments": "Copier les ajustements sélectionnés",
         "copy_files": "Copier le(s) fichier(s) sélectionné(s)",
         "copy_image_path": "Copier le chemin de la ou des images sélectionnées",
+        "cull_remove": "Retirer de la comparaison de tri",
         "cycle_zoom": "Faire défiler le zoom",
         "delete_rejected": "Supprimer le(s) fichier(s) rejeté(s)",
         "delete_selected": "Supprimer le(s) fichier(s) sélectionné(s)",
@@ -2657,7 +2663,9 @@
         "span": "Pour le modèle d'IA de base de RapidRes, l'agrandissement 2x par IA de RapidRAW, affiné par RapidRAW sur son propre traitement RAW (par Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Pour les LUTs d'émulation de film à base spectrale d'Andrea Volpato, qui alimentent les émulations intégrées de RapidRAW. Sous licence CC BY-SA 4.0.",
         "you": "À vous, pour l'utilisation et le soutien de RapidRAW. Votre intérêt maintient ce projet vivant et en évolution.",
-        "youLabel": "Vous"
+        "youLabel": "Vous",
+        "deepfilternet": "Pour le modèle d'amélioration de la parole qui sépare les voix du bruit de fond dans l'audio des vidéos (MIT/Apache-2.0).",
+        "demucs": "Pour le modèle Hybrid Transformer Demucs qui sépare la musique en batterie, basse, voix et autres instruments (MIT)."
       },
       "title": "Remerciements spéciaux"
     },
@@ -3124,7 +3132,9 @@
       "editLook": "Modifier les ajustements",
       "eq": {
         "high": "Aigus",
+        "highMid": "Haut-médiums",
         "low": "Graves",
+        "lowMid": "Bas-médiums",
         "mid": "Médiums"
       },
       "fade": "Fondu",
@@ -3228,7 +3238,15 @@
         "upper": "Majuscules",
         "lower": "Minuscules"
       },
-      "backdropOpacity": "Opacité du fond"
+      "backdropOpacity": "Opacité du fond",
+      "channels": "Canaux",
+      "channelModes": {
+        "stereo": "Stéréo",
+        "mono": "Mono",
+        "left": "Gauche",
+        "right": "Droite"
+      },
+      "duckFade": "Fondu d'atténuation"
     },
     "jobs": {
       "cancel": "Annuler",
@@ -3246,7 +3264,9 @@
         "loudness": "Intensité sonore",
         "captions": "Transcription",
         "beats": "Détection des beats",
-        "upload": "Envoi vers Immich"
+        "upload": "Envoi vers Immich",
+        "voice": "Séparation de la voix",
+        "instruments": "Séparation des instruments"
       }
     },
     "keyframes": {
@@ -3490,7 +3510,12 @@
       "dragOut": "Faites glisser pour déplacer le point de sortie",
       "collapse": "Réduire la timeline",
       "expand": "Développer la timeline",
-      "portraitLayout": "Disposition portrait"
+      "portraitLayout": "Disposition portrait",
+      "splitChannels": "Séparer les canaux",
+      "renameTrack": "Renommer la piste",
+      "trimLinkedHint": "Faites glisser pour rogner, {{alt}}+glisser pour déplacer le raccord, {{shift}}+glisser pour rogner uniquement ce clip",
+      "volumeHint": "Faites glisser pour changer le volume, {{alt}}+clic pour ajouter ou supprimer une image clé",
+      "normalizeLoudness": "Normaliser l'intensité sonore"
     },
     "titles": {
       "presets": {
@@ -3689,7 +3714,29 @@
       "equalizer": "Égaliseur",
       "enhance": "Améliorer",
       "off": "Désactivé",
-      "compressorInfo": "Seuil {{threshold}} · Ratio {{ratio}}:1"
+      "compressorInfo": "Seuil {{threshold}} · Ratio {{ratio}}:1",
+      "loudnessFailed": "Impossible de mesurer l'intensité sonore.",
+      "loudnessUnmeasured": "Certains clips sont trop courts ou trop silencieux pour être mesurés.",
+      "loudnessLimited": "Certains clips restent sous la cible car leur volume est déjà au maximum.",
+      "separation": "Séparation",
+      "separationModes": {
+        "voice": "Voix",
+        "instruments": "Instruments"
+      },
+      "separationTips": {
+        "voice": "Sépare la parole du bruit de fond",
+        "instruments": "Sépare la musique en batterie, basse, voix et autres instruments"
+      },
+      "separating": "Séparation… {{percent}} %",
+      "separationFailed": "Impossible de séparer cet audio.",
+      "stems": {
+        "voice": "Voix",
+        "background": "Fond",
+        "drums": "Batterie",
+        "bass": "Basse",
+        "other": "Autres",
+        "vocals": "Chant"
+      }
     },
     "timelapse": {
       "create": "Créer un timelapse",

@@ -53,7 +53,7 @@ const shownErrors = new Map<string, Id>();
 export const showError = (key: ParseKeys, error: unknown, { retry, values, id = key }: ErrorOptions = {}) => {
   if (error !== null) console.error(error);
   const content = createElement(ActionToast, {
-    message: String(i18n.t(key, values)),
+    message: String(i18n.t(key, values ?? {})),
     detail: error === null ? null : errorCause(error),
     action: retry ? i18n.t('ui.errors.retry') : undefined,
     onAction: retry

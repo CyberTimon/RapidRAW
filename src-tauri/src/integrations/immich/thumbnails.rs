@@ -1,8 +1,7 @@
-use once_cell::sync::Lazy;
 use serde_json::json;
 use std::collections::HashSet;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Semaphore;
 
@@ -35,7 +34,8 @@ pub fn placeholder_thumbnail(
         return Some(Some(as_strings(&small, &medium)));
     }
 
-    static IN_FLIGHT: Lazy<Mutex<HashSet<String>>> = Lazy::new(|| Mutex::new(HashSet::new()));
+    static IN_FLIGHT: LazyLock<Mutex<HashSet<String>>> =
+        LazyLock::new(|| Mutex::new(HashSet::new()));
     if !IN_FLIGHT.lock().unwrap().insert(asset_id.clone()) {
         return Some(None);
     }
@@ -75,7 +75,7 @@ async fn fetch(
     small: &Path,
     medium: &Path,
 ) -> Result<(), String> {
-    static DOWNLOADS: Lazy<Semaphore> = Lazy::new(|| Semaphore::new(MAX_DOWNLOADS));
+    static DOWNLOADS: LazyLock<Semaphore> = LazyLock::new(|| Semaphore::new(MAX_DOWNLOADS));
     let _permit = DOWNLOADS.acquire().await.map_err(|e| e.to_string())?;
     let session = session(app_handle)?;
     let bytes = session.client.thumbnail(asset_id, "preview").await?;

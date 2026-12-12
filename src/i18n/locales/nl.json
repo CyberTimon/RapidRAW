@@ -1325,16 +1325,21 @@
       "cameraSettings": "Camera-instellingen",
       "colorLabel": "Kleurlabel",
       "dimensions": "Afmetingen",
+      "fewerSideBySide": "Minder foto's naast elkaar",
       "metadata": "Metadata",
+      "moreSideBySide": "Meer foto's naast elkaar",
       "noMetadataAvailable": "Geen metadata beschikbaar",
       "none": "Geen",
       "noTagsAdded": "Geen tags toegevoegd",
       "rateAndLabel": "Beoordelen & labelen",
       "rating": "Beoordeling",
+      "removeFromComparison": "Verwijderen uit vergelijking en deselecteren",
       "selectImagesToCompare": "Selecteer afbeeldingen om te vergelijken",
+      "shownOfSelected": "{{shown}} van {{total}} geselecteerde weergegeven",
       "syncZoomAndPan": "Zoom en pan synchroniseren",
       "tags": "Tags",
       "toggleFit": "1:1 / Passend aan/uit",
+      "undoRemove": "Verwijderen ongedaan maken",
       "vc": "VK"
     },
     "filterExit": {
@@ -2152,6 +2157,7 @@
         "copy_adjustments": "Geselecteerde aanpassingen kopiëren",
         "copy_files": "Geselecteerd(e) bestand(en) kopiëren",
         "copy_image_path": "Pad van geselecteerde afbeelding(en) kopiëren",
+        "cull_remove": "Verwijderen uit selectievergelijking",
         "cycle_zoom": "Zoom wisselen",
         "delete_rejected": "Afgewezen bestand(en) verwijderen",
         "delete_selected": "Geselecteerd(e) bestand(en) verwijderen",
@@ -2583,7 +2589,9 @@
         "span": "Voor het basis-AI-model achter RapidRes, de 2x AI-vergroting van RapidRAW, door RapidRAW verfijnd op de eigen RAW-verwerking (door Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Voor de spectraalgebaseerde filmemulatie-LUT's door Andrea Volpato, gebruikt voor de ingebouwde filmemulaties van RapidRAW. Gelicenseerd onder CC BY-SA 4.0.",
         "you": "Voor het gebruiken en ondersteunen van RapidRAW. Uw interesse houdt dit project levend en evoluerend.",
-        "youLabel": "U"
+        "youLabel": "U",
+        "deepfilternet": "Voor het spraakverbeteringsmodel dat stemmen scheidt van achtergrondgeluid in video-audio (MIT/Apache-2.0).",
+        "demucs": "Voor het Hybrid Transformer Demucs-model dat muziek splitst in drums, bas, zang en andere instrumenten (MIT)."
       },
       "title": "Speciale dank"
     },
@@ -3043,7 +3051,9 @@
       "editLook": "Aanpassingen bewerken",
       "eq": {
         "high": "Hoog",
+        "highMid": "Hoog-midden",
         "low": "Laag",
+        "lowMid": "Laag-midden",
         "mid": "Midden"
       },
       "fade": "Fade",
@@ -3144,7 +3154,15 @@
         "upper": "Hoofdletters",
         "lower": "Kleine letters"
       },
-      "backdropOpacity": "Dekking tekstachtergrond"
+      "backdropOpacity": "Dekking tekstachtergrond",
+      "channels": "Kanalen",
+      "channelModes": {
+        "stereo": "Stereo",
+        "mono": "Mono",
+        "left": "Links",
+        "right": "Rechts"
+      },
+      "duckFade": "Verlagingsovergang"
     },
     "jobs": {
       "cancel": "Annuleren",
@@ -3162,7 +3180,9 @@
         "loudness": "Luidheid",
         "captions": "Transcriptie",
         "beats": "Beatdetectie",
-        "upload": "Immich-upload"
+        "upload": "Immich-upload",
+        "voice": "Stemscheiding",
+        "instruments": "Instrumentscheiding"
       }
     },
     "keyframes": {
@@ -3404,7 +3424,12 @@
       "dragOut": "Sleep om het uit-punt te verplaatsen",
       "collapse": "Tijdlijn inklappen",
       "expand": "Tijdlijn uitklappen",
-      "portraitLayout": "Staande indeling"
+      "portraitLayout": "Staande indeling",
+      "splitChannels": "Kanalen splitsen",
+      "renameTrack": "Track hernoemen",
+      "trimLinkedHint": "Sleep om te trimmen, {{alt}}+slepen om te rollen, {{shift}}+slepen om alleen deze clip te trimmen",
+      "volumeHint": "Sleep om het volume te wijzigen, {{alt}}+klik om een keyframe toe te voegen of te verwijderen",
+      "normalizeLoudness": "Luidheid normaliseren"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3624,29 @@
       "equalizer": "Equalizer",
       "enhance": "Verbeteren",
       "off": "Uit",
-      "compressorInfo": "Drempel {{threshold}} · Ratio {{ratio}}:1"
+      "compressorInfo": "Drempel {{threshold}} · Ratio {{ratio}}:1",
+      "loudnessFailed": "Kon de luidheid niet meten.",
+      "loudnessUnmeasured": "Sommige clips zijn te kort of te stil om te meten.",
+      "loudnessLimited": "Sommige clips blijven onder het doel omdat hun volume al op het maximum staat.",
+      "separation": "Scheiding",
+      "separationModes": {
+        "voice": "Stem",
+        "instruments": "Instrumenten"
+      },
+      "separationTips": {
+        "voice": "Scheidt spraak van achtergrondgeluid",
+        "instruments": "Splitst muziek in drums, bas, zang en andere instrumenten"
+      },
+      "separating": "Scheiden… {{percent}}%",
+      "separationFailed": "Deze audio kon niet worden gescheiden.",
+      "stems": {
+        "voice": "Stem",
+        "background": "Achtergrond",
+        "drums": "Drums",
+        "bass": "Bas",
+        "other": "Overig",
+        "vocals": "Zang"
+      }
     },
     "timelapse": {
       "create": "Timelapse maken",

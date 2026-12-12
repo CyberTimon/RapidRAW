@@ -72,11 +72,11 @@ import { useDelayedLoading } from '../../../hooks/useDelayedLoading';
 import ToolTile from '../../ui/ToolTile';
 import { StampControls, useVideoRetouch } from '../../../store/videoIntegration';
 
-export const STANDALONE_MASK_TYPES: Mask[] = [Mask.Clone, Mask.Heal, Mask.Liquify, Mask.Retouch];
+const STANDALONE_MASK_TYPES: Mask[] = [Mask.Clone, Mask.Heal, Mask.Liquify, Mask.Retouch];
 
-export const isStandaloneMask = (type?: Mask): boolean => Boolean(type && STANDALONE_MASK_TYPES.includes(type));
+const isStandaloneMask = (type?: Mask): boolean => Boolean(type && STANDALONE_MASK_TYPES.includes(type));
 
-export const isStandaloneContainer = (container?: AiPatch | null): boolean =>
+const isStandaloneContainer = (container?: AiPatch | null): boolean =>
   Boolean(container?.subMasks?.length === 1 && isStandaloneMask(container.subMasks[0].type));
 
 interface DragData {

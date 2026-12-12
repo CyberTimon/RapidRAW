@@ -1377,16 +1377,21 @@
       "cameraSettings": "Configurações da câmera",
       "colorLabel": "Rótulo de cor",
       "dimensions": "Dimensões",
+      "fewerSideBySide": "Menos fotos lado a lado",
       "metadata": "Metadados",
+      "moreSideBySide": "Mais fotos lado a lado",
       "noMetadataAvailable": "Nenhum metadado disponível",
       "none": "Nenhum",
       "noTagsAdded": "Nenhuma tag adicionada",
       "rateAndLabel": "Avaliar e Rotular",
       "rating": "Avaliação",
+      "removeFromComparison": "Remover da comparação e desmarcar",
       "selectImagesToCompare": "Selecione imagens para comparar",
+      "shownOfSelected": "Exibindo {{shown}} de {{total}} selecionadas",
       "syncZoomAndPan": "Sincronizar zoom e deslocamento",
       "tags": "Tags",
       "toggleFit": "Alternar 1:1 / Ajustar",
+      "undoRemove": "Desfazer remoção",
       "vc": "CV"
     },
     "filterExit": {
@@ -2226,6 +2231,7 @@
         "copy_adjustments": "Copiar ajustes selecionados",
         "copy_files": "Copiar arquivo(s) selecionado(s)",
         "copy_image_path": "Copiar o caminho da(s) imagem(ns) selecionada(s)",
+        "cull_remove": "Remover da comparação de seleção",
         "cycle_zoom": "Alternar zoom",
         "delete_rejected": "Excluir arquivo(s) rejeitado(s)",
         "delete_selected": "Excluir arquivo(s) selecionado(s)",
@@ -2657,7 +2663,9 @@
         "span": "Pelo modelo de IA base do RapidRes, a ampliação 2x com IA do RapidRAW, ajustado pelo RapidRAW ao seu próprio processamento RAW (de Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Pelas LUTs de emulação de filme com base espectral, de Andrea Volpato, que alimentam as emulações integradas do RapidRAW. Licenciadas sob CC BY-SA 4.0.",
         "you": "Por usar e apoiar o RapidRAW. Seu interesse mantém este projeto vivo e em evolução.",
-        "youLabel": "Você"
+        "youLabel": "Você",
+        "deepfilternet": "Pelo modelo de melhoria de fala que separa as vozes do ruído de fundo no áudio dos vídeos (MIT/Apache-2.0).",
+        "demucs": "Pelo modelo Hybrid Transformer Demucs que separa a música em bateria, baixo, vocais e outros instrumentos (MIT)."
       },
       "title": "Agradecimentos Especiais"
     },
@@ -3124,7 +3132,9 @@
       "editLook": "Editar ajustes",
       "eq": {
         "high": "Agudos",
+        "highMid": "Médios agudos",
         "low": "Graves",
+        "lowMid": "Médios graves",
         "mid": "Médios"
       },
       "fade": "Fade",
@@ -3228,7 +3238,15 @@
         "upper": "Maiúsculas",
         "lower": "Minúsculas"
       },
-      "backdropOpacity": "Opacidade da tarja"
+      "backdropOpacity": "Opacidade da tarja",
+      "channels": "Canais",
+      "channelModes": {
+        "stereo": "Estéreo",
+        "mono": "Mono",
+        "left": "Esquerdo",
+        "right": "Direito"
+      },
+      "duckFade": "Fade do abaixamento"
     },
     "jobs": {
       "cancel": "Cancelar",
@@ -3246,7 +3264,9 @@
         "loudness": "Loudness",
         "captions": "Transcrição",
         "beats": "Detecção de batidas",
-        "upload": "Envio para o Immich"
+        "upload": "Envio para o Immich",
+        "voice": "Separação de voz",
+        "instruments": "Separação de instrumentos"
       }
     },
     "keyframes": {
@@ -3490,7 +3510,12 @@
       "dragOut": "Arraste para mover o ponto de saída",
       "collapse": "Recolher linha do tempo",
       "expand": "Expandir linha do tempo",
-      "portraitLayout": "Layout vertical"
+      "portraitLayout": "Layout vertical",
+      "splitChannels": "Separar canais",
+      "renameTrack": "Renomear faixa",
+      "trimLinkedHint": "Arraste para aparar, {{alt}}+arraste para mover o corte, {{shift}}+arraste para aparar só este clipe",
+      "volumeHint": "Arraste para alterar o volume, {{alt}}+clique para adicionar ou remover um quadro-chave",
+      "normalizeLoudness": "Normalizar loudness"
     },
     "titles": {
       "presets": {
@@ -3689,7 +3714,29 @@
       "equalizer": "Equalizador",
       "enhance": "Aprimorar",
       "off": "Desativado",
-      "compressorInfo": "Limiar {{threshold}} · Razão {{ratio}}:1"
+      "compressorInfo": "Limiar {{threshold}} · Razão {{ratio}}:1",
+      "loudnessFailed": "Não foi possível medir a loudness.",
+      "loudnessUnmeasured": "Alguns clipes são curtos ou silenciosos demais para serem medidos.",
+      "loudnessLimited": "Alguns clipes ficam abaixo do alvo porque o volume já está no máximo.",
+      "separation": "Separação",
+      "separationModes": {
+        "voice": "Voz",
+        "instruments": "Instrumentos"
+      },
+      "separationTips": {
+        "voice": "Separa a fala do ruído de fundo",
+        "instruments": "Separa a música em bateria, baixo, vocais e outros instrumentos"
+      },
+      "separating": "Separando… {{percent}}%",
+      "separationFailed": "Não foi possível separar este áudio.",
+      "stems": {
+        "voice": "Voz",
+        "background": "Fundo",
+        "drums": "Bateria",
+        "bass": "Baixo",
+        "other": "Outros",
+        "vocals": "Vocais"
+      }
     },
     "timelapse": {
       "create": "Criar timelapse",

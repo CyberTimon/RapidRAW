@@ -33,6 +33,7 @@ import {
   AUDIO_CODECS,
   DYNAMIC_RANGES,
   LOUDNESS_TARGETS,
+  formatLufs,
   MAX_BITRATE_MBPS,
   MAX_EXPORT_SIZE,
   MAX_H264_SIZE,
@@ -649,7 +650,7 @@ export default function VideoExportSection({ target, output, notice, children }:
           <SegmentedControl
             options={LOUDNESS_TARGETS.map((entry) => ({
               id: entry.id,
-              label: entry.lufs === null ? t('video.export.loudness.off') : `−${Math.abs(entry.lufs)} LUFS`,
+              label: entry.lufs === null ? t('video.export.loudness.off') : formatLufs(entry.lufs),
               tooltip: t(`video.export.loudnessHint.${entry.id}`),
             }))}
             value={settings.loudness}

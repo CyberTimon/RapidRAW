@@ -38,6 +38,31 @@
   <url type="homepage">https://github.com/CyberTimon/RapidRAW</url>
 
   <releases>
+    <release version="v1.7.3" date="2026-12-08">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.3</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>AI Shake Reduction: Sharpens photos blurred by camera shake, from the new Enhance section in the Details panel. It keeps grain and faint detail and leaves bright lights and colors alone.</li>
+                <li>Rewritten Noise Reduction: The Luminance and Color sliders measure the noise of each photo, keep fine detail and make out-of-focus backgrounds smooth without halos.</li>
+                <li>Better RapidRes &amp; Capture Sharpening: RapidRes was retrained for more natural detail and keeps grain, and Capture Sharpening runs before AI Denoise and RapidRes.</li>
+                <li>Masks &amp; Inpainting Follow Your Edits: Clone and Heal spots, Liquify, Retouch, generative fills and masks stay in place when you rotate, flip, crop or change the lens correction or perspective.</li>
+                <li>Punchier Sharpening: The Sharpening slider brings out fine texture all the way up to 100, while strong edges stay free of halos.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Faster Processing: Hot pixel removal runs on the GPU, and demosaicing and Capture Sharpening are faster.</li>
+                <li>Cleaner AI Denoise: Fixed a faint block grid, blotches in skies and color bleeding, and AI Denoise works on JPEGs at full size.</li>
+                <li>Fixed-Width Numbers: A new {sequence:N} token numbers exports and renamed files with a fixed number of digits.</li>
+                <li>Settings: Shortcuts can be cancelled, cleared and reset while recording them, and the update check can be turned off.</li>
+                <li>Fixes: Switching the crop orientation with Original selected, subpixel chromatic aberration correction, Immich external libraries, safer file moves, and contrast pumping on video clips.</li>
+                <li>Metadata: Exports keep the RAW file's time tags, and sidecar files keep fields from other tools.</li>
+                <li>Privacy &amp; Languages: ONNX Runtime telemetry is turned off, and Vietnamese was added.</li>
+                <li>Stability &amp; Bug Fixes: General bug fixes and performance improvements.</li>
+            </ul>
+            <p>Noise Reduction, Sharpening and RapidRes were reworked, so photos that use them can look a little different after updating. Your edits and slider values are not changed.</p>
+        </description>
+    </release>
     <release version="v1.7.2" date="2026-11-30">
         <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.2</url>
         <description translate="no">

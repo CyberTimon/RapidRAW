@@ -36,8 +36,8 @@ const isRange = (scene: DepthScene): scene is RangeScene => scene.kind === 'lens
 
 export type ScenePatch = Record<string, number>;
 
-export type HandleStyle = 'plane' | 'fade' | 'range' | 'light' | 'axis';
-export type HandleDrag = 'depth' | 'x' | 'y' | 'free';
+type HandleStyle = 'plane' | 'fade' | 'range' | 'light' | 'axis';
+type HandleDrag = 'depth' | 'x' | 'y' | 'free';
 export type Vec3 = [number, number, number];
 
 export interface Handle {

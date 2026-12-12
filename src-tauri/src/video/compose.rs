@@ -1310,6 +1310,7 @@ pub fn upload_rgba8(
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         },
         wgpu::util::TextureDataOrder::MipMajor,
         straight_rgba,
@@ -1320,7 +1321,7 @@ pub fn upload_rgba8(
 
 pub struct PackedFrame {
     readback: wgpu::Buffer,
-    submission: wgpu::SubmissionIndex,
+    submission: Option<wgpu::SubmissionIndex>,
     mapped: std::sync::mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
     length: usize,
 }
@@ -1330,7 +1331,7 @@ impl PackedFrame {
         context
             .device
             .poll(wgpu::PollType::Wait {
-                submission_index: Some(self.submission),
+                submission_index: self.submission,
                 timeout: Some(std::time::Duration::from_secs(60)),
             })
             .map_err(|e| format!("Failed while polling packed frame: {}", e))?;
@@ -1338,7 +1339,12 @@ impl PackedFrame {
             .recv()
             .map_err(|e| format!("Failed receiving packed frame: {}", e))?
             .map_err(|e| e.to_string())?;
-        let bytes = self.readback.slice(..).get_mapped_range()[..self.length].to_vec();
+        let bytes = self
+            .readback
+            .slice(..)
+            .get_mapped_range()
+            .map_err(|e| format!("Failed mapping packed frame: {}", e))?[..self.length]
+            .to_vec();
         self.readback.unmap();
         Ok(bytes)
     }

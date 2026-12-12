@@ -1325,16 +1325,21 @@
       "cameraSettings": "Camera Settings",
       "colorLabel": "Color Label",
       "dimensions": "Dimensions",
+      "fewerSideBySide": "Show fewer images side by side",
       "metadata": "Metadata",
+      "moreSideBySide": "Show more images side by side",
       "noMetadataAvailable": "No metadata available",
       "none": "None",
       "noTagsAdded": "No tags added",
       "rateAndLabel": "Rate & Label",
       "rating": "Rating",
+      "removeFromComparison": "Remove from comparison and deselect",
       "selectImagesToCompare": "Select images to compare",
+      "shownOfSelected": "Showing {{shown}} of {{total}} selected",
       "syncZoomAndPan": "Sync Zoom and Pan",
       "tags": "Tags",
       "toggleFit": "Toggle 1:1 / Fit",
+      "undoRemove": "Undo removal",
       "vc": "VC"
     },
     "filterExit": {
@@ -2152,6 +2157,7 @@
         "copy_adjustments": "Copy Selected Adjustments",
         "copy_files": "Copy Selected File(s)",
         "copy_image_path": "Copy Path of Selected Image(s)",
+        "cull_remove": "Remove from Culling Comparison",
         "cycle_zoom": "Cycle Zoom",
         "delete_rejected": "Delete Rejected File(s)",
         "delete_selected": "Delete Selected File(s)",
@@ -2585,7 +2591,9 @@
         "span": "For the base AI model behind RapidRes, RapidRAW's 2x AI upscaling, fine-tuned by RapidRAW on its own raw pipeline (by Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "For the spectrally-based film emulation LUTs by Andrea Volpato, used to power RapidRAW's built-in film emulations. Licensed CC BY-SA 4.0.",
         "you": "For using and supporting RapidRAW. Your interest keeps this project alive and evolving.",
-        "youLabel": "You"
+        "youLabel": "You",
+        "deepfilternet": "For the speech enhancement model that separates voices from background noise in video audio (MIT/Apache-2.0).",
+        "demucs": "For the Hybrid Transformer Demucs model that separates music into drums, bass, vocals and other instruments (MIT)."
       },
       "title": "Special Thanks"
     },
@@ -3045,7 +3053,9 @@
       "editLook": "Edit Adjustments",
       "eq": {
         "high": "Treble",
+        "highMid": "High Mids",
         "low": "Bass",
+        "lowMid": "Low Mids",
         "mid": "Mids"
       },
       "fade": "Fade",
@@ -3146,7 +3156,15 @@
         "upper": "Uppercase",
         "lower": "Lowercase"
       },
-      "backdropOpacity": "Backdrop Opacity"
+      "backdropOpacity": "Backdrop Opacity",
+      "channels": "Channels",
+      "channelModes": {
+        "stereo": "Stereo",
+        "mono": "Mono",
+        "left": "Left",
+        "right": "Right"
+      },
+      "duckFade": "Duck Fade"
     },
     "jobs": {
       "cancel": "Cancel",
@@ -3164,7 +3182,9 @@
         "loudness": "Loudness",
         "captions": "Transcription",
         "beats": "Beat Detection",
-        "upload": "Immich Upload"
+        "upload": "Immich Upload",
+        "voice": "Voice Separation",
+        "instruments": "Instrument Separation"
       }
     },
     "keyframes": {
@@ -3406,7 +3426,12 @@
       "dragOut": "Drag to move the Out point",
       "collapse": "Collapse Timeline",
       "expand": "Expand Timeline",
-      "portraitLayout": "Portrait Layout"
+      "portraitLayout": "Portrait Layout",
+      "splitChannels": "Split Channels",
+      "renameTrack": "Rename Track",
+      "trimLinkedHint": "Drag to trim, {{alt}}+drag to roll, {{shift}}+drag to trim only this clip",
+      "volumeHint": "Drag to change the volume, {{alt}}+click to add or remove a keyframe",
+      "normalizeLoudness": "Normalize Loudness"
     },
     "titles": {
       "presets": {
@@ -3601,7 +3626,29 @@
       "equalizer": "Equalizer",
       "enhance": "Enhance",
       "off": "Off",
-      "compressorInfo": "Threshold {{threshold}} · Ratio {{ratio}}:1"
+      "compressorInfo": "Threshold {{threshold}} · Ratio {{ratio}}:1",
+      "loudnessFailed": "Could not measure the loudness.",
+      "loudnessUnmeasured": "Some clips are too short or too quiet to measure.",
+      "loudnessLimited": "Some clips stay below the target because their volume is already at the maximum.",
+      "separation": "Separation",
+      "separationModes": {
+        "voice": "Voice",
+        "instruments": "Instruments"
+      },
+      "separationTips": {
+        "voice": "Separates speech from background noise",
+        "instruments": "Separates music into drums, bass, vocals and other instruments"
+      },
+      "separating": "Separating… {{percent}}%",
+      "separationFailed": "Could not separate this audio.",
+      "stems": {
+        "voice": "Voice",
+        "background": "Background",
+        "drums": "Drums",
+        "bass": "Bass",
+        "other": "Other",
+        "vocals": "Vocals"
+      }
     },
     "timelapse": {
       "create": "Create Timelapse",

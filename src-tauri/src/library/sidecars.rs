@@ -330,7 +330,11 @@ const RAM_PER_BATCH_DECODE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 pub fn run_batch_workers<T: Send>(items: impl Iterator<Item = T> + Send, work: impl Fn(T) + Sync) {
     static WORKERS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     let workers = *WORKERS.get_or_init(|| {
-        let mut sys = sysinfo::System::new();
+        let mut sys = match sysinfo::System::new() {
+            Ok(sys) => sys,
+            Err(_) => sysinfo::System::new_with_specifics(sysinfo::RefreshKind::nothing())
+                .expect("sysinfo must support this platform"),
+        };
         sys.refresh_memory();
         let ram_limit = (sys.total_memory() / RAM_PER_BATCH_DECODE_BYTES).max(1) as usize;
         rayon::current_num_threads().min(ram_limit).max(1)

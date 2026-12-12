@@ -141,6 +141,7 @@ fn open_device(
         experimental_features: wgpu::ExperimentalFeatures::default(),
         memory_hints,
         trace: wgpu::Trace::Off,
+        default_queue: wgpu::QueueDescriptor::default(),
     }))
     .map_err(|e| e.to_string())?;
     device.on_uncaptured_error(Arc::new(move |err: wgpu::Error| {

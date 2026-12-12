@@ -133,7 +133,7 @@ const VIDEO_CACHE_PARTS: Partial<Record<StorageKey, VideoCachePart>> = {
 
 type ClearableKey = Exclude<StorageKey, 'logs'>;
 
-export interface DataConfirmRequest {
+interface DataConfirmRequest {
   confirmText: string;
   message: string;
   onConfirm(): void;

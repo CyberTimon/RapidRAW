@@ -67,14 +67,12 @@ import { isVideoShortcut, videoShortcutLive } from './videoShortcuts';
 export {
   addToProjectFile,
   canOpenInEditor,
-  createEmptyVideoProject,
   editorFramePending,
   folderOf,
   followProjectCopy,
   followProjectDelete,
   followProjectMove,
   followProjectRename,
-  isMediaCandidate,
   isProjectPath,
   isVideoPath,
   openProjectFile,
@@ -103,11 +101,9 @@ export { CLIP_MAPS, dismissClipMaps, prepareClipMaps, useClipMaps, useVideoFrame
 export type { ClipMaps, MapKind, VideoFrame } from './videoMaps';
 export type { VideoCachePart } from './videoMotion';
 export { openTimelapseDialog, timelapsePhotos } from './videoTimelapse';
-export { DEFAULT_SHUTTER } from '../utils/video/shutter';
 export { confirmProjectLeave } from './useVideoStore';
 export { pause as pausePlayback } from './videoPlayback';
 export { default as TimelapseModal } from '../components/video/TimelapseModal';
-export { default as MediaSkim } from '../components/video/mediaPool/MediaSkim';
 export { default as ProjectThumbnails } from '../components/video/mediaPool/ProjectThumbnails';
 export { default as FileDropTarget } from '../components/video/FileDropTarget';
 export { BIN_DRAG } from '../components/video/mediaPool/poolDrag';

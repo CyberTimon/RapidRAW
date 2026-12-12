@@ -1,35 +1,57 @@
 import { useTranslation } from 'react-i18next';
+import clsx from 'clsx';
 import { Unlink } from 'lucide-react';
+import SegmentedControl from '../../ui/SegmentedControl';
 import Slider from '../../ui/Slider';
 import Switch from '../../ui/Switch';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants } from '../../../types/typography';
-import { Animated, AudioItem, ClipItem } from '../../../types/video';
+import { Animated, AudioItem, ClipItem, MediaInfo, SeparationModel } from '../../../types/video';
 import { editProject } from '../../../store/useVideoStore';
+import { SEPARATION_MODELS, prepareSeparation, useVideoMotion } from '../../../store/videoMotion';
+import {
+  selectAiModelDownloadProgress,
+  selectAiModelDownloadStatus,
+  useProcessStore,
+} from '../../../store/useProcessStore';
 import { editAudio } from '../../../store/videoPlayback';
-import { DEFAULT_DUCK_DB, MAX_DUCK_DB, MIN_DUCK_DB } from '../../../store/videoDucking';
+import {
+  DEFAULT_DUCK_DB,
+  DEFAULT_DUCK_FADE,
+  MAX_DUCK_DB,
+  MAX_DUCK_FADE,
+  MIN_DUCK_DB,
+  MIN_DUCK_FADE,
+} from '../../../store/videoDucking';
 import { detachAudio } from '../../../utils/video/edit';
 import { animated, easeAt, isAnimated, setEaseAt, toggleKeysAt, valueAt } from '../../../utils/video/animation';
 import {
   EQ_KEYS,
   GAIN_DB,
+  STEMS,
+  STEREO_CHANNELS,
   SoundKey,
   VOLUME_SLIDER,
   compressorOf,
   formatDb,
+  gainToDb,
+  mapStem,
   soundChannel,
   soundLevelsAt,
   soundValue,
+  stemChannel,
   withSoundValue,
 } from '../../../utils/video/sound';
 import EqualizerGraph from '../audio/EqualizerGraph';
+import StemsGraph from '../audio/StemsGraph';
 import DynamicsGraph from '../audio/DynamicsGraph';
 import OutputAnalysis from '../audio/OutputAnalysis';
-import { KeyframesRow } from '../TrackControls';
+import { JobProgress, KeyframesRow } from '../TrackControls';
 import {
   ActionButton,
   AnimatedEdit,
   AnimatedSlider,
+  FieldRow,
   InspectorSection,
   PERCENT,
   editItem,
@@ -39,6 +61,14 @@ import {
 } from './InspectorControls';
 
 type Audible = ClipItem | AudioItem;
+type ChannelMode = 'stereo' | 'mono' | 'left' | 'right';
+
+const CHANNEL_MODES: Array<{ id: ChannelMode; channel?: number; mono?: boolean }> = [
+  { id: 'stereo' },
+  { id: 'mono', mono: true },
+  { id: 'left', channel: 0 },
+  { id: 'right', channel: 1 },
+];
 
 const editSound = (id: string, key: SoundKey, update: (value: Animated) => Animated, merge: boolean) =>
   editItem<Audible>(
@@ -48,8 +78,9 @@ const editSound = (id: string, key: SoundKey, update: (value: Animated) => Anima
     editAudio,
   );
 
-function VolumeSection({ item, canDetach }: { item: Audible; canDetach: boolean }) {
+function VolumeSection({ item, info, canDetach }: { item: Audible; info?: MediaInfo; canDetach: boolean }) {
   const { t } = useTranslation();
+  const detachBlocked = canDetach && item.muted;
   const editVolume: AnimatedEdit = (update, merge) =>
     editItem<Audible>(
       item.id,
@@ -59,8 +90,13 @@ function VolumeSection({ item, canDetach }: { item: Audible; canDetach: boolean 
     );
   const menu =
     item.type === 'audio'
-      ? fieldMenu('audio', item, { volume: animated(1), muted: false, duck: null }, editAudio)
-      : fieldMenu('audio', item, { volume: animated(1), muted: false }, editAudio);
+      ? fieldMenu(
+          'audio',
+          item,
+          { volume: animated(1), muted: false, duck: null, duckFade: undefined, channel: undefined, mono: undefined },
+          editAudio,
+        )
+      : fieldMenu('audio', item, { volume: animated(1), muted: false, channel: undefined, mono: undefined }, editAudio);
 
   return (
     <InspectorSection id="audio" title={t('video.inspector.audio')} menu={menu}>
@@ -83,6 +119,22 @@ function VolumeSection({ item, canDetach }: { item: Audible; canDetach: boolean 
         checked={item.muted}
         onChange={(muted: boolean) => editItem<Audible>(item.id, null, { muted }, editAudio)}
       />
+      {info?.audioChannels === STEREO_CHANNELS && (
+        <FieldRow label={t('video.inspector.channels')}>
+          <SegmentedControl<ChannelMode>
+            className="w-full"
+            options={CHANNEL_MODES.map(({ id }) => ({ id, label: t(`video.inspector.channelModes.${id}`) }))}
+            value={
+              CHANNEL_MODES.find(({ channel, mono }) => channel === item.channel && !!mono === !!item.mono)?.id ?? null
+            }
+            disabled={item.muted}
+            onChange={(mode) => {
+              const picked = CHANNEL_MODES.find(({ id }) => id === mode);
+              editItem<Audible>(item.id, null, { channel: picked?.channel, mono: picked?.mono }, editAudio);
+            }}
+          />
+        </FieldRow>
+      )}
       {item.type === 'audio' && (
         <>
           <Switch
@@ -95,28 +147,45 @@ function VolumeSection({ item, canDetach }: { item: Audible; canDetach: boolean 
             }
           />
           {item.duck != null && (
-            <Slider
-              label={t('video.inspector.duckAmount')}
-              min={MIN_DUCK_DB}
-              max={MAX_DUCK_DB}
-              step={1}
-              value={-item.duck}
-              defaultValue={DEFAULT_DUCK_DB}
-              suffix=" dB"
-              fillOrigin="min"
-              disabled={item.muted}
-              onChange={(event) => {
-                const value = Number(event.target.value);
-                if (Number.isFinite(value)) editItem<AudioItem>(item.id, 'duck', { duck: -value }, editAudio);
-              }}
-            />
+            <>
+              <Slider
+                label={t('video.inspector.duckAmount')}
+                min={MIN_DUCK_DB}
+                max={MAX_DUCK_DB}
+                step={1}
+                value={-item.duck}
+                defaultValue={DEFAULT_DUCK_DB}
+                suffix=" dB"
+                fillOrigin="min"
+                disabled={item.muted}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  if (Number.isFinite(value)) editItem<AudioItem>(item.id, 'duck', { duck: -value }, editAudio);
+                }}
+              />
+              <Slider
+                label={t('video.inspector.duckFade')}
+                min={MIN_DUCK_FADE}
+                max={MAX_DUCK_FADE}
+                step={0.01}
+                value={item.duckFade ?? DEFAULT_DUCK_FADE}
+                defaultValue={DEFAULT_DUCK_FADE}
+                suffix=" s"
+                fillOrigin="min"
+                disabled={item.muted}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  if (Number.isFinite(value)) editItem<AudioItem>(item.id, 'duckFade', { duckFade: value }, editAudio);
+                }}
+              />
+            </>
           )}
         </>
       )}
       {canDetach && (
         <div
-          className={item.muted ? 'cursor-not-allowed' : undefined}
-          data-tooltip={item.muted ? t('video.inspector.detachMuted') : undefined}
+          className={clsx('grid', detachBlocked && 'cursor-not-allowed')}
+          data-tooltip={detachBlocked ? t('video.inspector.detachMuted') : undefined}
         >
           <ActionButton
             icon={Unlink}
@@ -240,12 +309,109 @@ function EnhanceSection({ item }: { item: Audible }) {
   );
 }
 
-export default function AudioSections({ item, canDetach }: { item: Audible; canDetach: boolean }) {
+function SeparationSection({ item, path, info }: { item: Audible; path: string; info?: MediaInfo }) {
+  const { t } = useTranslation();
+  const separation = item.separation ?? null;
+  const work = useVideoMotion((state) => (separation ? state[separation.model][path] : undefined));
+  const downloadStatus = useProcessStore(selectAiModelDownloadStatus);
+  const downloadProgress = useProcessStore(selectAiModelDownloadProgress);
+  const downloading = work?.state === 'running' && work.progress === 0 && downloadStatus !== null;
+  const choose = (mode: SeparationModel | 'off') => {
+    if (mode === (separation?.model ?? 'off')) {
+      if (mode !== 'off' && work?.state !== 'running' && work?.state !== 'ready') prepareSeparation(mode, [path]);
+      return;
+    }
+    editItem<Audible>(
+      item.id,
+      null,
+      { separation: mode === 'off' ? null : { model: mode, levels: STEMS[mode].map(({ level }) => animated(level)) } },
+      editAudio,
+    );
+  };
+  const editLevel =
+    (index: number): AnimatedEdit =>
+    (update, merge) =>
+      editItem<Audible>(
+        item.id,
+        merge ? stemChannel(index) : null,
+        (current) => mapStem(current, index, update),
+        editAudio,
+      );
+
+  return (
+    <InspectorSection
+      id="separation"
+      title={t('video.audio.separation')}
+      menu={fieldMenu('separation', item, { separation: null }, editAudio)}
+    >
+      <SegmentedControl<SeparationModel | 'off'>
+        className="w-full mb-3"
+        options={[
+          { id: 'off', label: t('video.audio.off') },
+          ...SEPARATION_MODELS.map((id) => ({
+            id,
+            label: t(`video.audio.separationModes.${id}`),
+            tooltip: t(`video.audio.separationTips.${id}`),
+          })),
+        ]}
+        value={separation?.model ?? 'off'}
+        disabled={item.muted}
+        onChange={choose}
+      />
+      {work?.state === 'running' && (
+        <div className="mb-3">
+          <JobProgress
+            label={
+              downloading
+                ? `${t('editor.masks.settings.aiModelDownloading')}${downloadStatus}`
+                : t('video.audio.separating', { percent: Math.round(work.progress * 100) })
+            }
+            progress={downloading ? downloadProgress : work.progress}
+          />
+        </div>
+      )}
+      {work?.state === 'failed' && (
+        <Text variant={TextVariants.small} className="mb-3 text-red-400!">
+          {t('video.audio.separationFailed')}
+        </Text>
+      )}
+      {work?.state === 'ready' && <StemsGraph item={item} path={path} info={info} />}
+      {separation &&
+        STEMS[separation.model].map(({ id, level }, index) => (
+          <AnimatedSlider
+            key={id}
+            start={item.start}
+            duration={item.duration}
+            label={t(`video.audio.stems.${id}`)}
+            value={separation.levels[index]}
+            {...VOLUME_SLIDER}
+            defaultValue={gainToDb(level)}
+            unit={GAIN_DB}
+            disabled={item.muted}
+            onEdit={editLevel(index)}
+          />
+        ))}
+    </InspectorSection>
+  );
+}
+
+export default function AudioSections({
+  item,
+  info,
+  path,
+  canDetach,
+}: {
+  item: Audible;
+  info?: MediaInfo;
+  path: string | null;
+  canDetach: boolean;
+}) {
   return (
     <>
-      <VolumeSection item={item} canDetach={canDetach} />
+      <VolumeSection item={item} info={info} canDetach={canDetach} />
       <EqualizerSection item={item} />
       <EnhanceSection item={item} />
+      {path && <SeparationSection item={item} path={path} info={info} />}
     </>
   );
 }

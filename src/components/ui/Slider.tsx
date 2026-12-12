@@ -17,7 +17,7 @@ export type SliderChangeEvent =
       };
     };
 
-export interface SliderMarker {
+interface SliderMarker {
   color: string;
   value: number;
 }

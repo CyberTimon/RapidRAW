@@ -1325,16 +1325,21 @@
       "cameraSettings": "Kamerainställningar",
       "colorLabel": "Färgetikett",
       "dimensions": "Mått",
+      "fewerSideBySide": "Färre bilder sida vid sida",
       "metadata": "Metadata",
+      "moreSideBySide": "Fler bilder sida vid sida",
       "noMetadataAvailable": "Inga metadata tillgängliga",
       "none": "Ingen",
       "noTagsAdded": "Inga taggar har lagts till",
       "rateAndLabel": "Betygsätt och märk",
       "rating": "Betyg",
+      "removeFromComparison": "Ta bort från jämförelsen och avmarkera",
       "selectImagesToCompare": "Välj bilder att jämföra",
+      "shownOfSelected": "Visar {{shown}} av {{total}} markerade",
       "syncZoomAndPan": "Synkronisera zoom och panorering",
       "tags": "Taggar",
       "toggleFit": "Växla mellan 1:1 och anpassad storlek",
+      "undoRemove": "Ångra borttagning",
       "vc": "VK"
     },
     "filterExit": {
@@ -2152,6 +2157,7 @@
         "copy_adjustments": "Kopiera valda justeringar",
         "copy_files": "Kopiera markerade filer",
         "copy_image_path": "Kopiera sökvägarna till markerade bilder",
+        "cull_remove": "Ta bort från gallringsjämförelsen",
         "cycle_zoom": "Växla zoom",
         "delete_rejected": "Radera bortvalda filer",
         "delete_selected": "Radera markerade filer",
@@ -2583,7 +2589,9 @@
         "span": "För AI-grundmodellen bakom RapidRes, RapidRAW:s AI-uppskalning med 2×, som RapidRAW har finjusterat för sin egen RAW-bearbetning (av Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "För Andrea Volpatos spektralt baserade LUT:ar för filmsimulering, som används i RapidRAW:s inbyggda filmsimuleringar. Licensierade under CC BY-SA 4.0.",
         "you": "För att du använder och stöder RapidRAW. Ditt intresse håller projektet vid liv och driver det framåt.",
-        "youLabel": "Du"
+        "youLabel": "Du",
+        "deepfilternet": "För talförbättringsmodellen som skiljer röster från bakgrundsljud i videoljud (MIT/Apache-2.0).",
+        "demucs": "För Hybrid Transformer Demucs-modellen som delar upp musik i trummor, bas, sång och andra instrument (MIT)."
       },
       "title": "Särskilt tack"
     },
@@ -3043,7 +3051,9 @@
       "editLook": "Redigera justeringar",
       "eq": {
         "high": "Diskant",
+        "highMid": "Hög mellan",
         "low": "Bas",
+        "lowMid": "Låg mellan",
         "mid": "Mellan"
       },
       "fade": "Toning",
@@ -3144,7 +3154,15 @@
         "upper": "Versaler",
         "lower": "Gemener"
       },
-      "backdropOpacity": "Opacitet för textbakgrund"
+      "backdropOpacity": "Opacitet för textbakgrund",
+      "channels": "Kanaler",
+      "channelModes": {
+        "stereo": "Stereo",
+        "mono": "Mono",
+        "left": "Vänster",
+        "right": "Höger"
+      },
+      "duckFade": "Sänkningsövergång"
     },
     "jobs": {
       "cancel": "Avbryt",
@@ -3162,7 +3180,9 @@
         "loudness": "Ljudstyrka",
         "captions": "Transkribering",
         "beats": "Taktslagsavkänning",
-        "upload": "Uppladdning till Immich"
+        "upload": "Uppladdning till Immich",
+        "voice": "Röstseparering",
+        "instruments": "Instrumentseparering"
       }
     },
     "keyframes": {
@@ -3404,7 +3424,12 @@
       "dragOut": "Dra för att flytta utpunkten",
       "collapse": "Fäll ihop tidslinjen",
       "expand": "Fäll ut tidslinjen",
-      "portraitLayout": "Stående layout"
+      "portraitLayout": "Stående layout",
+      "splitChannels": "Dela upp kanaler",
+      "renameTrack": "Byt namn på spår",
+      "trimLinkedHint": "Dra för att trimma, {{alt}}+dra för att rulla, {{shift}}+dra för att bara trimma det här klippet",
+      "volumeHint": "Dra för att ändra volymen, {{alt}}+klicka för att lägga till eller ta bort en nyckelbildruta",
+      "normalizeLoudness": "Normalisera ljudstyrka"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3624,29 @@
       "equalizer": "Equalizer",
       "enhance": "Förbättra",
       "off": "Av",
-      "compressorInfo": "Tröskel {{threshold}} · Förhållande {{ratio}}:1"
+      "compressorInfo": "Tröskel {{threshold}} · Förhållande {{ratio}}:1",
+      "loudnessFailed": "Kunde inte mäta ljudstyrkan.",
+      "loudnessUnmeasured": "Vissa klipp är för korta eller för tysta för att mätas.",
+      "loudnessLimited": "Vissa klipp hamnar under målet eftersom volymen redan är på max.",
+      "separation": "Separering",
+      "separationModes": {
+        "voice": "Röst",
+        "instruments": "Instrument"
+      },
+      "separationTips": {
+        "voice": "Skiljer tal från bakgrundsljud",
+        "instruments": "Delar upp musik i trummor, bas, sång och andra instrument"
+      },
+      "separating": "Separerar… {{percent}} %",
+      "separationFailed": "Det gick inte att separera ljudet.",
+      "stems": {
+        "voice": "Röst",
+        "background": "Bakgrund",
+        "drums": "Trummor",
+        "bass": "Bas",
+        "other": "Övrigt",
+        "vocals": "Sång"
+      }
     },
     "timelapse": {
       "create": "Skapa timelapse",

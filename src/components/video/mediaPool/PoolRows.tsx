@@ -19,7 +19,7 @@ export const SCROLLBAR_WIDTH = 10;
 export const GAP_X = 8;
 export const GAP_Y = 12;
 export const NAME_HEIGHT = 20;
-export const HEADER_HEIGHT = 36;
+const HEADER_HEIGHT = 36;
 const TOP_PADDING = 4;
 const BOTTOM_PADDING = 12;
 
@@ -57,7 +57,7 @@ interface PoolRowProps {
   context: PoolRowContext;
 }
 
-export const tileKey = (tile: PoolTile) =>
+const tileKey = (tile: PoolTile) =>
   tile.type === 'media' ? tile.media.id : tile.type === 'bin' ? tile.bin.id : 'draft';
 
 export const layoutRows = (blocks: Array<PoolBlock>, columns: number): Array<PoolRow> => {

@@ -9,7 +9,7 @@ use ort::environment::Environment;
 use ort::ep::CPU;
 use ort::memory::Allocator;
 use ort::session::Session;
-use ort::session::builder::{AutoDevicePolicy, SessionBuilder};
+use ort::session::builder::{AutoDevicePolicy, GraphOptimizationLevel, SessionBuilder};
 use ort::value::{Outlet, Shape, SymbolicDimensions, Tensor, TensorElementType, ValueType};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -418,17 +418,9 @@ impl AiModels {
         if let Some(session) = slot.as_ref() {
             return Ok(Arc::clone(session));
         }
-        let path = self.models_dir.join(filename);
-        let gpu = self.use_gpu && use_gpu;
-        let compiled = gpu && gpu_compiled(&path);
-        if gpu && !compiled {
-            compile_in_background(path.clone());
-        }
-        let session = Arc::new(Mutex::new(build_session(
-            &path,
-            SessionKind::OneShot,
-            compiled,
-            None,
+        let session = Arc::new(Mutex::new(prepared_session(
+            &self.models_dir.join(filename),
+            self.use_gpu && use_gpu,
         )?));
         *slot = Some(Arc::clone(&session));
         Ok(session)
@@ -620,6 +612,12 @@ fn environment() -> ort::Result<&'static Environment> {
     })
 }
 
+pub fn load_session(path: &Path) -> ort::Result<Session> {
+    session_builder()?
+        .with_optimization_level(GraphOptimizationLevel::Level3)?
+        .commit_from_file(path)
+}
+
 pub fn session_builder() -> ort::Result<SessionBuilder> {
     let builder =
         Session::builder(environment()?)?.with_auto_device(AutoDevicePolicy::PreferCPU)?;
@@ -631,7 +629,7 @@ pub fn session_builder() -> ort::Result<SessionBuilder> {
 
 #[cfg(target_os = "macos")]
 fn performance_cores() -> Option<usize> {
-    static CORES: OnceCell<Option<usize>> = OnceCell::new();
+    static CORES: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
     *CORES.get_or_init(|| {
         let mut cores: libc::c_int = 0;
         let mut size = size_of::<libc::c_int>();
@@ -747,6 +745,14 @@ fn compile_in_background(model_path: PathBuf) {
     });
 }
 
+pub fn prepared_session(model_path: &Path, use_gpu: bool) -> Result<Session> {
+    let compiled = use_gpu && gpu_compiled(model_path);
+    if use_gpu && !compiled {
+        compile_in_background(model_path.to_path_buf());
+    }
+    build_session(model_path, SessionKind::OneShot, compiled, None)
+}
+
 #[cfg(target_os = "linux")]
 const WEBGPU_EP: &str = "WebGpuExecutionProvider";
 
@@ -784,7 +790,7 @@ fn register_webgpu_plugin(environment: &Environment) -> bool {
 
 #[cfg(target_os = "linux")]
 fn webgpu_device() -> Option<ort::device::Device<'static>> {
-    static REGISTERED: OnceCell<bool> = OnceCell::new();
+    static REGISTERED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let environment = environment().ok()?;
     if !*REGISTERED.get_or_init(|| register_webgpu_plugin(environment)) {
         return None;
@@ -1243,6 +1249,42 @@ const SPEECH_ASSETS: [ModelAsset; 4] = [
 
 static SPEECH_DOWNLOAD: TokioMutex<bool> = TokioMutex::const_new(false);
 
+const VOICE_DIR: &str = "deepfilternet3";
+
+const VOICE_ASSETS: [ModelAsset; 3] = [
+    ModelAsset {
+        filename: "deepfilternet3/enc.onnx",
+        url: "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/deepfilternet3/enc.onnx?download=true",
+        sha256: Some("7c5399d3da8a50ebef1c1a0ae421b33376aa5e45d0e92df16da7e83c9c131916"),
+        name: "Voice Isolation Encoder",
+    },
+    ModelAsset {
+        filename: "deepfilternet3/erb_dec.onnx",
+        url: "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/deepfilternet3/erb_dec.onnx?download=true",
+        sha256: Some("ab669a1d10afe20911728b33053a452071042317a90581092b325da7b2f9d895"),
+        name: "Voice Isolation Mask Decoder",
+    },
+    ModelAsset {
+        filename: "deepfilternet3/df_dec.onnx",
+        url: "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/deepfilternet3/df_dec.onnx?download=true",
+        sha256: Some("23114ce3b0f6464b763ee62f7bb8aab6b2a129a21eabd5bcfe59413db05f278a"),
+        name: "Voice Isolation Filter Decoder",
+    },
+];
+
+static VOICE_DOWNLOAD: TokioMutex<bool> = TokioMutex::const_new(false);
+
+const STEMS_DIR: &str = "htdemucs";
+
+const STEMS_ASSETS: [ModelAsset; 1] = [ModelAsset {
+    filename: "htdemucs/htdemucs_fwd.onnx",
+    url: "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/htdemucs_fwd.onnx?download=true",
+    sha256: Some("2d4b9ac28eb380c0d862ce157e0782871f4dfd86c316c31c1953995b79ee2b61"),
+    name: "Instrument Separation Model",
+}];
+
+static STEMS_DOWNLOAD: TokioMutex<bool> = TokioMutex::const_new(false);
+
 pub fn speech_model_downloaded(app_handle: &tauri::AppHandle) -> bool {
     get_models_dir(app_handle).is_ok_and(|models_dir| {
         SPEECH_ASSETS
@@ -1251,19 +1293,64 @@ pub fn speech_model_downloaded(app_handle: &tauri::AppHandle) -> bool {
     })
 }
 
-pub async fn get_or_download_speech_model(
+async fn get_or_download_assets(
     app_handle: &tauri::AppHandle,
+    assets: &[ModelAsset],
+    downloaded: &TokioMutex<bool>,
+    dir: &str,
     cancelled: Cancelled<'_>,
 ) -> Result<PathBuf> {
     let models_dir = get_models_dir(app_handle)?;
-    let mut verified = SPEECH_DOWNLOAD.lock().await;
+    let mut verified = downloaded.lock().await;
     if !*verified {
-        for asset in &SPEECH_ASSETS {
+        for asset in assets {
             download_and_verify_model_until(app_handle, &models_dir, asset, cancelled).await?;
         }
         *verified = true;
     }
-    Ok(models_dir.join(SPEECH_DIR))
+    Ok(models_dir.join(dir))
+}
+
+pub async fn get_or_download_speech_model(
+    app_handle: &tauri::AppHandle,
+    cancelled: Cancelled<'_>,
+) -> Result<PathBuf> {
+    get_or_download_assets(
+        app_handle,
+        &SPEECH_ASSETS,
+        &SPEECH_DOWNLOAD,
+        SPEECH_DIR,
+        cancelled,
+    )
+    .await
+}
+
+pub async fn get_or_download_voice_model(
+    app_handle: &tauri::AppHandle,
+    cancelled: Cancelled<'_>,
+) -> Result<PathBuf> {
+    get_or_download_assets(
+        app_handle,
+        &VOICE_ASSETS,
+        &VOICE_DOWNLOAD,
+        VOICE_DIR,
+        cancelled,
+    )
+    .await
+}
+
+pub async fn get_or_download_stems_model(
+    app_handle: &tauri::AppHandle,
+    cancelled: Cancelled<'_>,
+) -> Result<PathBuf> {
+    get_or_download_assets(
+        app_handle,
+        &STEMS_ASSETS,
+        &STEMS_DOWNLOAD,
+        STEMS_DIR,
+        cancelled,
+    )
+    .await
 }
 
 pub async fn get_or_init_denoise_model(

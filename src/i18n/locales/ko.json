@@ -1325,16 +1325,21 @@
       "cameraSettings": "카메라 설정",
       "colorLabel": "색상 라벨",
       "dimensions": "크기",
+      "fewerSideBySide": "나란히 표시할 사진 줄이기",
       "metadata": "메타데이터",
+      "moreSideBySide": "나란히 표시할 사진 늘리기",
       "noMetadataAvailable": "메타데이터 없음",
       "none": "없음",
       "noTagsAdded": "추가된 태그 없음",
       "rateAndLabel": "평가 및 라벨",
       "rating": "평가",
+      "removeFromComparison": "비교에서 제거하고 선택 해제",
       "selectImagesToCompare": "비교할 이미지 선택",
+      "shownOfSelected": "선택한 {{total}}장 중 {{shown}}장 표시",
       "syncZoomAndPan": "줌 및 이동 동기화",
       "tags": "태그",
       "toggleFit": "1:1 / 맞춤 전환",
+      "undoRemove": "제거 실행 취소",
       "vc": "VC"
     },
     "filterExit": {
@@ -2152,6 +2157,7 @@
         "copy_adjustments": "선택한 조정값 복사",
         "copy_files": "선택한 파일 복사",
         "copy_image_path": "선택한 이미지의 경로 복사",
+        "cull_remove": "선별 비교에서 제거",
         "cycle_zoom": "확대/축소 순환",
         "delete_rejected": "거부된 파일 삭제",
         "delete_selected": "선택한 파일 삭제",
@@ -2583,7 +2589,9 @@
         "span": "RapidRAW의 AI 2배 확대 기능인 RapidRes의 기본 AI 모델로, RapidRAW가 자체 RAW 처리에 맞게 미세 조정했습니다 (Philip Hofmann 제작, CC BY 4.0).",
         "spektrafilm": "RapidRAW의 내장 필름 에뮬레이션을 구동하는, Andrea Volpato의 스펙트럼 기반 필름 에뮬레이션 LUT를 제공해 주셔서. CC BY-SA 4.0 라이선스입니다.",
         "you": "RapidRAW를 사용하고 지원해 주셔서 감사합니다. 여러분의 관심이 이 프로젝트를 살아 숨 쉬고 발전하게 합니다.",
-        "youLabel": "여러분"
+        "youLabel": "여러분",
+        "deepfilternet": "동영상 오디오에서 음성을 배경 소음과 분리하는 음성 향상 모델을 제공해 주었습니다 (MIT/Apache-2.0).",
+        "demucs": "음악을 드럼, 베이스, 보컬 및 그 외 악기로 분리하는 Hybrid Transformer Demucs 모델을 제공해 주었습니다 (MIT)."
       },
       "title": "특별한 감사"
     },
@@ -3043,7 +3051,9 @@
       "editLook": "조정 편집",
       "eq": {
         "high": "고음",
+        "highMid": "중고음",
         "low": "저음",
+        "lowMid": "중저음",
         "mid": "중음"
       },
       "fade": "페이드",
@@ -3144,7 +3154,15 @@
         "upper": "대문자",
         "lower": "소문자"
       },
-      "backdropOpacity": "배경 상자 불투명도"
+      "backdropOpacity": "배경 상자 불투명도",
+      "channels": "채널",
+      "channelModes": {
+        "stereo": "스테레오",
+        "mono": "모노",
+        "left": "왼쪽",
+        "right": "오른쪽"
+      },
+      "duckFade": "더킹 페이드"
     },
     "jobs": {
       "cancel": "취소",
@@ -3162,7 +3180,9 @@
         "loudness": "라우드니스",
         "captions": "받아쓰기",
         "beats": "비트 감지",
-        "upload": "Immich 업로드"
+        "upload": "Immich 업로드",
+        "voice": "음성 분리",
+        "instruments": "악기 분리"
       }
     },
     "keyframes": {
@@ -3404,7 +3424,12 @@
       "dragOut": "드래그하여 끝 지점 이동",
       "collapse": "타임라인 접기",
       "expand": "타임라인 펼치기",
-      "portraitLayout": "세로 레이아웃"
+      "portraitLayout": "세로 레이아웃",
+      "splitChannels": "채널 분할",
+      "renameTrack": "트랙 이름 변경",
+      "trimLinkedHint": "드래그하여 트리밍, {{alt}}+드래그하여 롤, {{shift}}+드래그하여 이 클립만 트리밍",
+      "volumeHint": "드래그하여 볼륨 변경, {{alt}}+클릭하여 키프레임 추가 또는 삭제",
+      "normalizeLoudness": "라우드니스 정규화"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3624,29 @@
       "equalizer": "이퀄라이저",
       "enhance": "향상",
       "off": "끄기",
-      "compressorInfo": "임계값 {{threshold}} · 비율 {{ratio}}:1"
+      "compressorInfo": "임계값 {{threshold}} · 비율 {{ratio}}:1",
+      "loudnessFailed": "라우드니스를 측정하지 못했습니다.",
+      "loudnessUnmeasured": "너무 짧거나 조용해서 측정할 수 없는 클립이 있습니다.",
+      "loudnessLimited": "볼륨이 이미 최대라서 목표에 도달하지 못한 클립이 있습니다.",
+      "separation": "분리",
+      "separationModes": {
+        "voice": "음성",
+        "instruments": "악기"
+      },
+      "separationTips": {
+        "voice": "음성을 배경 소음에서 분리합니다",
+        "instruments": "음악을 드럼, 베이스, 보컬 및 그 외 악기로 분리합니다"
+      },
+      "separating": "분리 중… {{percent}}%",
+      "separationFailed": "이 오디오를 분리할 수 없습니다.",
+      "stems": {
+        "voice": "음성",
+        "background": "배경",
+        "drums": "드럼",
+        "bass": "베이스",
+        "other": "그 외",
+        "vocals": "보컬"
+      }
     },
     "timelapse": {
       "create": "타임랩스 만들기",

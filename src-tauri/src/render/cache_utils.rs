@@ -317,7 +317,11 @@ pub fn calculate_full_job_hash(path: &str, adjustments: &serde_json::Value) -> u
 const HALF_CONVERSION_CHUNK: usize = 64 * 1024;
 
 static DECODED_CACHE_BUDGET_BYTES: LazyLock<usize> = LazyLock::new(|| {
-    let mut sys = sysinfo::System::new();
+    let mut sys = match sysinfo::System::new() {
+        Ok(sys) => sys,
+        Err(_) => sysinfo::System::new_with_specifics(sysinfo::RefreshKind::nothing())
+            .expect("sysinfo must support this platform"),
+    };
     sys.refresh_memory();
     let total = sys.total_memory() as usize;
     if total > 0 {

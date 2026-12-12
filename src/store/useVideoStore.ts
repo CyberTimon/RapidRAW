@@ -1496,7 +1496,7 @@ const startNew = async (folder: string, project: VideoProject, current: () => bo
   if (current()) await startProject({ kind: 'project', path, draft: true, ...(ask ? { ask } : {}) }, project, current);
 };
 
-export const startNewProject = (folder: string, project: VideoProject) => startNew(folder, project, claimOpen());
+const startNewProject = (folder: string, project: VideoProject) => startNew(folder, project, claimOpen());
 
 export const startNewProjectFrom = async (paths: Array<string>, project: VideoProject) => {
   const current = claimOpen();

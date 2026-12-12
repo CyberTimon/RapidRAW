@@ -1325,16 +1325,21 @@
       "cameraSettings": "相機設定",
       "colorLabel": "顏色標籤",
       "dimensions": "尺寸",
+      "fewerSideBySide": "減少並排顯示的相片",
       "metadata": "中繼資料",
+      "moreSideBySide": "增加並排顯示的相片",
       "noMetadataAvailable": "無可用中繼資料",
       "none": "無",
       "noTagsAdded": "未新增標籤",
       "rateAndLabel": "評分與標籤",
       "rating": "評分",
+      "removeFromComparison": "從比較中移除並取消選取",
       "selectImagesToCompare": "選擇要比較的影像",
+      "shownOfSelected": "已選 {{total}} 張，顯示 {{shown}} 張",
       "syncZoomAndPan": "同步縮放與平移",
       "tags": "標籤",
       "toggleFit": "切換 1:1 / 適應",
+      "undoRemove": "復原移除",
       "vc": "VC"
     },
     "filterExit": {
@@ -2152,6 +2157,7 @@
         "copy_adjustments": "複製選中的調整",
         "copy_files": "複製選中的檔案",
         "copy_image_path": "複製所選圖片的路徑",
+        "cull_remove": "從篩選比較中移除",
         "cycle_zoom": "迴圈縮放",
         "delete_rejected": "刪除已拒絕的檔案",
         "delete_selected": "刪除選中的檔案",
@@ -2583,7 +2589,9 @@
         "span": "RapidRAW 的 AI 2 倍放大功能 RapidRes 的基礎 AI 模型，由 RapidRAW 針對自身的 RAW 處理流程進行微調（作者 Philip Hofmann，CC BY 4.0）。",
         "spektrafilm": "感謝 Andrea Volpato 提供基於光譜的底片模擬 LUT，為 RapidRAW 的內建底片模擬提供支援。採用 CC BY-SA 4.0 授權。",
         "you": "感謝您使用和支援 RapidRAW。您的關注使本專案持續發展。",
-        "youLabel": "您"
+        "youLabel": "您",
+        "deepfilternet": "感謝提供將影片音訊中的語音與背景雜訊分離的語音增強模型（MIT/Apache-2.0）。",
+        "demucs": "感謝提供將音樂分離為鼓、貝斯、人聲和其他樂器的 Hybrid Transformer Demucs 模型（MIT）。"
       },
       "title": "特別鳴謝"
     },
@@ -3043,7 +3051,9 @@
       "editLook": "編輯調整",
       "eq": {
         "high": "高音",
+        "highMid": "中高音",
         "low": "低音",
+        "lowMid": "中低音",
         "mid": "中音"
       },
       "fade": "淡入淡出",
@@ -3144,7 +3154,15 @@
         "upper": "大寫",
         "lower": "小寫"
       },
-      "backdropOpacity": "背景框不透明度"
+      "backdropOpacity": "背景框不透明度",
+      "channels": "聲道",
+      "channelModes": {
+        "stereo": "立體聲",
+        "mono": "單聲道",
+        "left": "左",
+        "right": "右"
+      },
+      "duckFade": "迴避淡變"
     },
     "jobs": {
       "cancel": "取消",
@@ -3162,7 +3180,9 @@
         "loudness": "響度",
         "captions": "轉錄",
         "beats": "節拍偵測",
-        "upload": "Immich 上傳"
+        "upload": "Immich 上傳",
+        "voice": "語音分離",
+        "instruments": "樂器分離"
       }
     },
     "keyframes": {
@@ -3404,7 +3424,12 @@
       "dragOut": "拖曳以移動出點",
       "collapse": "收合時間軸",
       "expand": "展開時間軸",
-      "portraitLayout": "直式版面"
+      "portraitLayout": "直式版面",
+      "splitChannels": "分割聲道",
+      "renameTrack": "重新命名軌道",
+      "trimLinkedHint": "拖曳以修剪，{{alt}}+拖曳以滾動編輯，{{shift}}+拖曳僅修剪此片段",
+      "volumeHint": "拖曳以變更音量，{{alt}}+按一下以新增或刪除關鍵影格",
+      "normalizeLoudness": "響度標準化"
     },
     "titles": {
       "presets": {
@@ -3599,7 +3624,29 @@
       "equalizer": "等化器",
       "enhance": "增強",
       "off": "關",
-      "compressorInfo": "臨界值 {{threshold}} · 比率 {{ratio}}:1"
+      "compressorInfo": "臨界值 {{threshold}} · 比率 {{ratio}}:1",
+      "loudnessFailed": "無法測量響度。",
+      "loudnessUnmeasured": "部分片段太短或太安靜，無法測量。",
+      "loudnessLimited": "部分片段的音量已達最大，仍低於目標。",
+      "separation": "分離",
+      "separationModes": {
+        "voice": "語音",
+        "instruments": "樂器"
+      },
+      "separationTips": {
+        "voice": "將語音與背景雜訊分離",
+        "instruments": "將音樂分離為鼓、貝斯、人聲和其他樂器"
+      },
+      "separating": "正在分離… {{percent}}%",
+      "separationFailed": "無法分離此音訊。",
+      "stems": {
+        "voice": "語音",
+        "background": "背景",
+        "drums": "鼓",
+        "bass": "貝斯",
+        "other": "其他",
+        "vocals": "人聲"
+      }
     },
     "timelapse": {
       "create": "建立縮時攝影",

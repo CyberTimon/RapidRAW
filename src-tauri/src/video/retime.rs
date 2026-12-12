@@ -1,7 +1,7 @@
 use std::f32::consts::TAU;
 use std::hash::{Hash, Hasher};
 
-use crate::video::audio::{CHANNELS, SAMPLE_RATE};
+use crate::video::audio::SAMPLE_RATE;
 use crate::video::model::{FrameRate, Pace, ramp_offsets};
 
 const WINDOW: usize = SAMPLE_RATE as usize / 24;
@@ -148,19 +148,22 @@ fn best_start(mono: &[f32], natural: isize, target: isize) -> isize {
     )
 }
 
-pub fn stretch(source: &[f32], length: usize, position: impl Fn(f64) -> f64) -> Vec<f32> {
-    let frames = source.len() / CHANNELS;
+pub fn stretch(
+    source: &[f32],
+    channels: usize,
+    length: usize,
+    position: impl Fn(f64) -> f64,
+) -> Vec<f32> {
+    let frames = source.len() / channels;
     let mono: Vec<f32> = source
-        .as_chunks::<CHANNELS>()
-        .0
-        .iter()
+        .chunks_exact(channels)
         .map(|frame| frame.iter().sum())
         .collect();
     let window: Vec<f32> = (0..WINDOW)
         .map(|index| 0.5 - 0.5 * (TAU * index as f32 / WINDOW as f32).cos())
         .collect();
     let rate = SAMPLE_RATE as f64;
-    let mut output = vec![0.0f32; length * CHANNELS];
+    let mut output = vec![0.0f32; length * channels];
     let mut previous: Option<isize> = None;
     let mut origin = -(HOP as isize);
     while origin < length as isize {
@@ -174,9 +177,9 @@ pub fn stretch(source: &[f32], length: usize, position: impl Fn(f64) -> f64) -> 
             if out < 0 || out >= length as isize || read < 0 || read >= frames as isize {
                 continue;
             }
-            for channel in 0..CHANNELS {
-                output[out as usize * CHANNELS + channel] +=
-                    weight * source[read as usize * CHANNELS + channel];
+            for channel in 0..channels {
+                output[out as usize * channels + channel] +=
+                    weight * source[read as usize * channels + channel];
             }
         }
         previous = Some(start);

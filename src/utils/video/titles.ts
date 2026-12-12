@@ -232,7 +232,7 @@ const drawUnits = (ctx: CanvasRenderingContext2D, title: TitleItem, layout: Titl
   return { characters, words: Math.max(words, 1) };
 };
 
-export interface TitleUnits {
+interface TitleUnits {
   characters: number;
   words: number;
   pixels: Uint8ClampedArray;
