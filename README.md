@@ -834,7 +834,7 @@ This project began as an intensive sprint to build the core functionality. Here'
 
 You have two options to run RapidRAW:
 
-**1. Download the Latest Release (Recommended)**
+### 1. Download the Latest Release (Recommended)
 
 The [**download page**](https://www.getrapidraw.com/download) picks the right file for your system. All builds are also on the [**Releases**](https://github.com/CyberTimon/RapidRAW/releases) page.
 
@@ -852,9 +852,22 @@ The [**download page**](https://www.getrapidraw.com/download) picks the right fi
 
 - Install the `.apk` from the [**download page**](https://www.getrapidraw.com/download). Requires a 64-bit ARM device with Android 7.0 or newer.
 
-**2. Build from Source**
+### 2. Build from Source
 
-If you want to build the project yourself, you'll need to have [Rust](https://www.rust-lang.org/tools/install) and [Node.js](https://nodejs.org/) installed.
+If you want to build the project yourself, install these first:
+
+- **Rust**, installed with [rustup](https://www.rust-lang.org/tools/install). The first build installs the exact Rust version that `src-tauri/rust-toolchain.toml` asks for.
+- **Node.js 22 LTS** from [nodejs.org](https://nodejs.org/) or a version manager such as [nvm](https://github.com/nvm-sh/nvm). The build tool (Vite) needs Node.js 20.19 or newer. The `nodejs` package in many Linux distributions is too old. Check your version with `node --version`. Node.js includes `npm`.
+- **System libraries for Tauri.** On Windows and macOS, follow the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). On Ubuntu or Debian, run:
+
+  ```bash
+  sudo apt-get update
+  sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential \
+       curl wget file libssl-dev libayatana-appindicator3-dev \
+       librsvg2-dev libdbus-1-dev patchelf pkg-config
+  ```
+
+The first build needs an internet connection. It downloads the ONNX Runtime and FFmpeg libraries.
 
 ```bash
 # 1. Clone the repository
@@ -864,22 +877,28 @@ cd RapidRAW
 # 2. Install frontend dependencies
 npm install
 
-# 3. Build and run the application
+# 3. Build and run the application (debug build)
 npm start
 ```
 
-To build the release build:
+A release build uses link-time optimization. It takes much longer than `npm start` and needs several GB of RAM. To make a release build:
 
 ```bash
-# 1. Make the release build
-npm run tauri build
+# 1. Make the release build (without installers)
+npm run tauri build -- --no-bundle
 
 # 2. Run the release build
 ./src-tauri/target/release/RapidRAW
 ```
 
-<details>
-<summary><strong>Camera Tethering Build (macOS & Linux)</strong></summary>
+Without `--no-bundle`, `npm run tauri build` also builds every installer format for your platform. On Linux, these are `.deb`, `.rpm` and `.AppImage`. They go to `src-tauri/target/release/bundle/`.
+
+```bash
+# Make the release build and all installers
+npm run tauri build
+```
+
+#### Camera Tethering Build (macOS & Linux)
 
 To build with camera tethering support, install the system dependencies first:
 
@@ -901,8 +920,6 @@ npm run start:tethering
 # Release build with Tethering
 npm run tauri build -- --features tethering
 ```
-
-</details>
 
 ## Camera Tethering
 
