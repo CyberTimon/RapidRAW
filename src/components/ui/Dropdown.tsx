@@ -14,6 +14,7 @@ export interface OptionItem<T extends React.Key> {
   value: T;
   disabled?: boolean;
   separator?: boolean;
+  fontFamily?: string;
 }
 
 interface DropdownProps<T extends React.Key> {
@@ -205,7 +206,7 @@ const Dropdown = <T extends React.Key>({
                         disabled={option.disabled}
                         className={clsx(
                           'w-full text-left px-3 py-2 rounded-md flex items-center justify-between',
-                          'transition-colors duration-150',
+                          'transition-colors duration-150 [content-visibility:auto] [contain-intrinsic-size:auto_20px]',
                           {
                             'bg-menu-hover': isSelected,
                             'hover:bg-menu-hover': !option.disabled,
@@ -218,6 +219,7 @@ const Dropdown = <T extends React.Key>({
                         <Text
                           color={TextColors.primary}
                           weight={isSelected ? TextWeights.semibold : TextWeights.normal}
+                          style={{ fontFamily: option.fontFamily }}
                         >
                           {option.label}
                         </Text>

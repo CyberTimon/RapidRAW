@@ -207,7 +207,7 @@ export interface Equalizer {
 
 export type SeparationModel = 'voice' | 'instruments';
 
-export interface Separation {
+interface Separation {
   model: SeparationModel;
   levels: Array<Animated>;
 }
