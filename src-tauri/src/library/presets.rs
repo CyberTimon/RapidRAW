@@ -2,8 +2,8 @@ use crate::app::settings::load_settings;
 use crate::app::state::AppState;
 use crate::decode::formats::is_raw_file;
 use crate::library::file_ops::write_file_atomic;
-use crate::library::preset_converter;
 use crate::library::sidecars::parse_virtual_path;
+use crate::library::xmp_presets;
 use crate::masks::generation::{
     MaskContent, MaskDefinition, generate_mask_bitmap, get_cached_or_generate_masks,
 };
@@ -550,7 +550,7 @@ fn preset_file_display_name(file_path: &str) -> String {
         .unwrap_or_else(|| file_path.to_string())
 }
 
-fn collect_top_level_preset_names(items: &[PresetItem]) -> HashSet<String> {
+pub(crate) fn collect_top_level_preset_names(items: &[PresetItem]) -> HashSet<String> {
     items
         .iter()
         .map(|item| match item {
@@ -573,7 +573,7 @@ fn read_preset_file_to_string(file_path: &str) -> Result<String, String> {
     fs::read_to_string(file_path).map_err(|e| e.to_string())
 }
 
-fn parse_preset_file(file_path: &str) -> Result<Vec<PresetItem>, String> {
+fn parse_preset_file(file_path: &str, app_handle: &AppHandle) -> Result<Vec<PresetItem>, String> {
     let lower_path = preset_file_display_name(file_path).to_lowercase();
     let content = read_preset_file_to_string(file_path)
         .map_err(|e| format!("Failed to read preset file: {}", e))?;
@@ -604,8 +604,19 @@ fn parse_preset_file(file_path: &str) -> Result<Vec<PresetItem>, String> {
         content
     };
 
-    let converted_preset = preset_converter::convert_xmp_to_preset(&xmp_content)?;
+    let profiles = xmp_presets::import::shared_profile_index(app_handle);
+    let converted_preset = xmp_presets::convert_xmp_to_preset(&xmp_content, Some(&profiles))?;
     Ok(vec![PresetItem::Preset(converted_preset)])
+}
+
+pub(crate) fn unique_name(name: &str, taken_names: &HashSet<String>) -> String {
+    let mut new_name = name.to_string();
+    let mut counter = 1;
+    while taken_names.contains(&new_name) {
+        new_name = format!("{} ({})", name, counter);
+        counter += 1;
+    }
+    new_name
 }
 
 fn merge_imported_items(
@@ -628,12 +639,7 @@ fn merge_imported_items(
             }
         };
 
-        let mut new_name = original_name.clone();
-        let mut counter = 1;
-        while taken_names.contains(&new_name) {
-            new_name = format!("{} ({})", original_name, counter);
-            counter += 1;
-        }
+        let new_name = unique_name(&original_name, taken_names);
 
         match &mut imported_item {
             PresetItem::Preset(p) => p.name = new_name.clone(),
@@ -649,7 +655,7 @@ fn import_preset_file_into_library(
     file_path: &str,
     app_handle: AppHandle,
 ) -> Result<Vec<PresetItem>, String> {
-    let imported = parse_preset_file(file_path)?;
+    let imported = parse_preset_file(file_path, &app_handle)?;
 
     let mut current_presets = load_presets(app_handle.clone())?;
     let mut taken_names = collect_top_level_preset_names(&current_presets);
@@ -660,23 +666,40 @@ fn import_preset_file_into_library(
 }
 
 #[tauri::command]
-pub fn handle_import_presets_from_file(
+pub async fn handle_import_presets_from_file(
     file_path: String,
     app_handle: AppHandle,
 ) -> Result<Vec<PresetItem>, String> {
-    import_preset_file_into_library(&file_path, app_handle)
+    tauri::async_runtime::spawn_blocking(move || {
+        import_preset_file_into_library(&file_path, app_handle)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-pub fn handle_import_legacy_presets_from_file(
+pub async fn handle_import_legacy_presets_from_file(
     file_path: String,
     app_handle: AppHandle,
 ) -> Result<Vec<PresetItem>, String> {
-    import_preset_file_into_library(&file_path, app_handle)
+    tauri::async_runtime::spawn_blocking(move || {
+        import_preset_file_into_library(&file_path, app_handle)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-pub fn handle_import_presets_from_files(
+pub async fn handle_import_presets_from_files(
+    file_paths: Vec<String>,
+    app_handle: AppHandle,
+) -> Result<PresetImportResult, String> {
+    tauri::async_runtime::spawn_blocking(move || import_presets_from_files(file_paths, app_handle))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn import_presets_from_files(
     file_paths: Vec<String>,
     app_handle: AppHandle,
 ) -> Result<PresetImportResult, String> {
@@ -687,7 +710,7 @@ pub fn handle_import_presets_from_files(
     let mut library_changed = false;
 
     for file_path in &file_paths {
-        match parse_preset_file(file_path) {
+        match parse_preset_file(file_path, &app_handle) {
             Ok(imported) => {
                 library_changed |= !imported.is_empty();
                 merge_imported_items(&mut current_presets, &mut taken_names, imported);
