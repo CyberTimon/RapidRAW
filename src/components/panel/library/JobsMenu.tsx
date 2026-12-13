@@ -32,10 +32,12 @@ import {
   Play,
   Rewind,
   RotateCcw,
+  ScanLine,
   Sparkles,
   Tags,
   Timer,
   Vibrate,
+  WandSparkles,
   X,
 } from 'lucide-react';
 import { TFunction } from 'i18next';
@@ -85,6 +87,8 @@ const JOB_KINDS_WITH_FOLDER = [JobKind.Copy, JobKind.Import, JobKind.Move];
 
 const JOB_ICONS: Record<JobKind, LucideIcon> = {
   [JobKind.AiTagging]: Tags,
+  [JobKind.AutoAdjust]: WandSparkles,
+  [JobKind.AutoStraighten]: ScanLine,
   [JobKind.Copy]: Copy,
   [JobKind.Export]: FileOutput,
   [JobKind.ImmichDownload]: Download,
