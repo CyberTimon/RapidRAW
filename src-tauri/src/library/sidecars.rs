@@ -6,16 +6,15 @@ use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
 use crate::decode::baseline_exposure::BaselineOptions;
 use crate::decode::image_loader;
-use crate::library::albums::add_to_album;
+use crate::library::albums::add_paths;
 use crate::library::file_ops::{read_file_mapped, write_file_atomic};
-use crate::library::tagging::COLOR_TAG_PREFIX;
 use crate::library::thumbnails::{
     add_to_thumbnail_queue, emit_thumbnail_cache_setup_error, emit_thumbnail_generated,
     generate_single_thumbnail_and_cache, increment_thumbnail_progress, regenerate_thumbnails,
     resolve_thumbnail_cache_dir,
 };
-use crate::metadata::sidecar::{ImageFlag, ImageMetadata};
-use crate::metadata::xmp::{sync_metadata_from_xmp, sync_metadata_to_xmp};
+use crate::metadata::history::{Kind, Record};
+use crate::metadata::sidecar::{ImageFlag, ImageMetadata, update_sidecar_recorded};
 use crate::render::adjustment_utils::{default_adjustments, effective_baseline_exposure};
 use crate::render::gpu::context::get_or_init_gpu_context;
 use anyhow::Result;
@@ -75,16 +74,22 @@ pub fn parse_virtual_path(virtual_path: &str) -> (PathBuf, PathBuf) {
 pub fn save_metadata_and_update_thumbnail(
     path: String,
     adjustments: Value,
+    history_kind: Option<Kind>,
+    history_label: Option<String>,
     app_handle: AppHandle,
     state: tauri::State<AppState>,
 ) -> Result<(), String> {
+    let record = Record {
+        kind: history_kind.unwrap_or(Kind::Edit),
+        label: history_label,
+    };
     let (source_path, sidecar_path) = parse_virtual_path(&path);
     let source_id = crate::ai::jobs::source_id(&source_path);
     let mut stripped_ai_results = false;
     let mut had_ai_work = false;
 
     let metadata =
-        crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, |metadata| {
+        update_sidecar_recorded(&sidecar_path, &source_path, Some(&record), |metadata| {
             crate::metadata::sidecar::fill_missing_exif(metadata, &source_path);
             had_ai_work = crate::ai::jobs::needs_generation(&metadata.adjustments, &source_path);
             let mut final_adjustments = adjustments;
@@ -108,13 +113,6 @@ pub fn save_metadata_and_update_thumbnail(
     } else if had_ai_work && !crate::ai::jobs::needs_generation(&metadata.adjustments, &source_path)
     {
         crate::ai::jobs::resolve(&app_handle, std::slice::from_ref(&path));
-    }
-
-    if let Ok(settings) = load_settings(app_handle.clone())
-        && settings.enable_xmp_sync.unwrap_or(false)
-    {
-        let create_if_missing = settings.create_xmp_if_missing.unwrap_or(false);
-        sync_metadata_to_xmp(&source_path, &sidecar_path, &metadata, create_if_missing);
     }
 
     let loaded_image_lock = state.original_image.lock().unwrap();
@@ -185,8 +183,14 @@ pub fn save_metadata_and_update_thumbnail(
 pub async fn apply_adjustments_to_paths(
     paths: Vec<String>,
     adjustments: Value,
+    history_kind: Option<Kind>,
+    history_label: Option<String>,
     app_handle: AppHandle,
 ) -> Result<(), String> {
+    let record = Record {
+        kind: history_kind.unwrap_or(Kind::Paste),
+        label: history_label,
+    };
     let regenerates_ai = crate::ai::jobs::has_ai_results(&adjustments);
     if regenerates_ai {
         crate::ai::jobs::reserve(&paths);
@@ -197,41 +201,46 @@ pub async fn apply_adjustments_to_paths(
         let jobs_app_handle = app_handle.clone();
         let ai_work = std::sync::Mutex::new(Vec::new());
         let ai_work_ref = &ai_work;
-        update_sidecars_and_thumbnails(paths, app_handle, move |path, source_path, metadata| {
-            crate::metadata::sidecar::fill_missing_exif(metadata, source_path);
+        update_sidecars_and_thumbnails(
+            paths,
+            app_handle,
+            record,
+            move |path, source_path, metadata| {
+                crate::metadata::sidecar::fill_missing_exif(metadata, source_path);
 
-            if metadata.adjustments.is_null() {
-                metadata.adjustments = default_adjustments(source_path);
-            }
-
-            let mut pasted = adjustments.clone();
-            crate::video::ai_maps::drop_clip_maps(&mut pasted, source_path);
-            let source_id = regenerates_ai
-                .then(|| crate::ai::jobs::source_id(source_path))
-                .flatten();
-            if let Some(source_id) = &source_id {
-                crate::ai::jobs::reconcile_ai_results(
-                    &mut pasted,
-                    &metadata.adjustments,
-                    source_id,
-                    false,
-                );
-            }
-
-            if let (Some(new_map), Some(pasted_map)) =
-                (metadata.adjustments.as_object_mut(), pasted.as_object())
-            {
-                for (k, v) in pasted_map {
-                    new_map.insert(k.clone(), v.clone());
+                if metadata.adjustments.is_null() {
+                    metadata.adjustments = default_adjustments(source_path);
                 }
-            }
 
-            if let Some(source_id) = &source_id
-                && crate::ai::jobs::has_pending_jobs(&metadata.adjustments, path, source_id)
-            {
-                ai_work_ref.lock().unwrap().push(path.to_string());
-            }
-        });
+                let mut pasted = adjustments.clone();
+                crate::video::ai_maps::drop_clip_maps(&mut pasted, source_path);
+                let source_id = regenerates_ai
+                    .then(|| crate::ai::jobs::source_id(source_path))
+                    .flatten();
+                if let Some(source_id) = &source_id {
+                    crate::ai::jobs::reconcile_ai_results(
+                        &mut pasted,
+                        &metadata.adjustments,
+                        source_id,
+                        false,
+                    );
+                }
+
+                if let (Some(new_map), Some(pasted_map)) =
+                    (metadata.adjustments.as_object_mut(), pasted.as_object())
+                {
+                    for (k, v) in pasted_map {
+                        new_map.insert(k.clone(), v.clone());
+                    }
+                }
+
+                if let Some(source_id) = &source_id
+                    && crate::ai::jobs::has_pending_jobs(&metadata.adjustments, path, source_id)
+                {
+                    ai_work_ref.lock().unwrap().push(path.to_string());
+                }
+            },
+        );
 
         if regenerates_ai {
             crate::ai::jobs::enqueue(&jobs_app_handle, &ai_work.into_inner().unwrap(), false);
@@ -254,9 +263,14 @@ pub async fn reset_adjustments_for_paths(
         Value::Null
     };
     tauri::async_runtime::spawn_blocking(move || {
-        update_sidecars_and_thumbnails(paths, app_handle, move |_, _, metadata| {
-            metadata.adjustments = reset_to.clone();
-        });
+        update_sidecars_and_thumbnails(
+            paths,
+            app_handle,
+            Record::new(Kind::Reset),
+            move |_, _, metadata| {
+                metadata.adjustments = reset_to.clone();
+            },
+        );
     })
     .await
     .map_err(|e| e.to_string())
@@ -265,14 +279,13 @@ pub async fn reset_adjustments_for_paths(
 fn update_sidecars_and_thumbnails(
     paths: Vec<String>,
     app_handle: AppHandle,
+    record: Record,
     update: impl Fn(&str, &Path, &mut ImageMetadata) + Sync,
 ) {
     let state = app_handle.state::<AppState>();
     add_to_thumbnail_queue(&state, paths.len(), &app_handle);
 
     let settings = load_settings(app_handle.clone()).unwrap_or_default();
-    let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
-    let create_xmp_if_missing = settings.create_xmp_if_missing.unwrap_or(false);
 
     let (updated_tx, updated_rx) = std::sync::mpsc::channel::<String>();
     let thumbnail_app_handle = app_handle.clone();
@@ -292,28 +305,16 @@ fn update_sidecars_and_thumbnails(
         .for_each_with(updated_tx, |updated_tx, path| {
             let (source_path, sidecar_path) = parse_virtual_path(path);
             let mut had_ai_work = false;
-            match crate::metadata::sidecar::update_sidecar(
-                &sidecar_path,
-                &source_path,
-                |metadata| {
-                    had_ai_work =
-                        crate::ai::jobs::needs_generation(&metadata.adjustments, &source_path);
-                    update(path, &source_path, metadata)
-                },
-            ) {
+            match update_sidecar_recorded(&sidecar_path, &source_path, Some(&record), |metadata| {
+                had_ai_work =
+                    crate::ai::jobs::needs_generation(&metadata.adjustments, &source_path);
+                update(path, &source_path, metadata)
+            }) {
                 Ok(metadata) => {
                     if had_ai_work
                         && !crate::ai::jobs::needs_generation(&metadata.adjustments, &source_path)
                     {
                         resolved_ai.lock().unwrap().push(path.clone());
-                    }
-                    if enable_xmp_sync {
-                        sync_metadata_to_xmp(
-                            &source_path,
-                            &sidecar_path,
-                            &metadata,
-                            create_xmp_if_missing,
-                        );
                     }
                 }
                 Err(e) => log::error!("Failed to update sidecar for {}: {}", path, e),
@@ -362,21 +363,26 @@ pub async fn apply_auto_lens_correction_to_paths(
     app_handle: tauri::AppHandle,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        update_sidecars_and_thumbnails(paths, app_handle, move |_, source_path, metadata| {
-            crate::metadata::sidecar::fill_missing_exif(metadata, source_path);
+        update_sidecars_and_thumbnails(
+            paths,
+            app_handle,
+            Record::new(Kind::Auto),
+            move |_, source_path, metadata| {
+                crate::metadata::sidecar::fill_missing_exif(metadata, source_path);
 
-            if metadata.adjustments.is_null() {
-                metadata.adjustments = default_adjustments(source_path);
-            }
-
-            if let Some(obj) = metadata.adjustments.as_object_mut() {
-                for (key, value) in
-                    crate::adjustments::develop_defaults::auto_lens_correction_adjustments()
-                {
-                    obj.insert(key.to_string(), value);
+                if metadata.adjustments.is_null() {
+                    metadata.adjustments = default_adjustments(source_path);
                 }
-            }
-        });
+
+                if let Some(obj) = metadata.adjustments.as_object_mut() {
+                    for (key, value) in
+                        crate::adjustments::develop_defaults::auto_lens_correction_adjustments()
+                    {
+                        obj.insert(key.to_string(), value);
+                    }
+                }
+            },
+        );
     })
     .await
     .map_err(|e| e.to_string())
@@ -396,8 +402,6 @@ async fn update_sidecars_from_images(
 
     tauri::async_runtime::spawn_blocking(move || {
         let settings = load_settings(app_handle.clone()).unwrap_or_default();
-        let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
-        let create_xmp_if_missing = settings.create_xmp_if_missing.unwrap_or(false);
 
         let state = app_handle.state::<AppState>();
         let thumb_cache_dir = match resolve_thumbnail_cache_dir(&app_handle) {
@@ -431,31 +435,19 @@ async fn update_sidecars_from_images(
                 )
                 .map_err(|e| e.to_string())?;
 
-                let updated_metadata = crate::metadata::sidecar::update_sidecar(
-                    &sidecar_path,
-                    &source_path,
-                    |metadata| {
-                        if metadata.adjustments.is_null() {
-                            metadata.adjustments = default_adjustments(&source_path);
-                        }
-                        update(
-                            &image,
-                            &source_path_str,
-                            &settings,
-                            &mut metadata.adjustments,
-                        );
-                    },
-                )
-                .map_err(|e| e.to_string())?;
-
-                if enable_xmp_sync {
-                    sync_metadata_to_xmp(
-                        &source_path,
-                        &sidecar_path,
-                        &updated_metadata,
-                        create_xmp_if_missing,
+                let record = Record::new(Kind::Auto);
+                update_sidecar_recorded(&sidecar_path, &source_path, Some(&record), |metadata| {
+                    if metadata.adjustments.is_null() {
+                        metadata.adjustments = default_adjustments(&source_path);
+                    }
+                    update(
+                        &image,
+                        &source_path_str,
+                        &settings,
+                        &mut metadata.adjustments,
                     );
-                }
+                })
+                .map_err(|e| e.to_string())?;
                 Ok(image)
             })()
             .map_err(|e| eprintln!("Failed to apply {} to {}: {}", operation, path, e))
@@ -572,51 +564,38 @@ pub async fn apply_auto_straighten_to_paths(
     .await
 }
 
-fn update_metadata_for_paths(
+pub(crate) fn update_metadata_for_paths(
     paths: &[String],
-    app_handle: &AppHandle,
     update: impl Fn(&mut ImageMetadata) + Sync,
 ) {
-    let settings = load_settings(app_handle.clone()).unwrap_or_default();
-    let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
-    let create_xmp_if_missing = settings.create_xmp_if_missing.unwrap_or(false);
-
     paths.par_iter().for_each(|path| {
         let (source_path, sidecar_path) = parse_virtual_path(path);
-
-        match crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, &update) {
-            Ok(metadata) if enable_xmp_sync => {
-                sync_metadata_to_xmp(
-                    &source_path,
-                    &sidecar_path,
-                    &metadata,
-                    create_xmp_if_missing,
-                );
-            }
-            Ok(_) => {}
-            Err(e) => log::error!("Failed to update sidecar for {}: {}", path, e),
-        }
-    });
-}
-
-#[tauri::command]
-pub fn set_color_label_for_paths(
-    paths: Vec<String>,
-    color: Option<String>,
-    app_handle: AppHandle,
-) -> Result<(), String> {
-    update_metadata_for_paths(&paths, &app_handle, |metadata| {
-        let mut tags = metadata.tags.take().unwrap_or_default();
-        tags.retain(|tag| !tag.starts_with(COLOR_TAG_PREFIX));
-
-        if let Some(c) = &color
-            && !c.is_empty()
+        if let Err(e) =
+            crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, &update)
         {
-            tags.push(format!("{}{}", COLOR_TAG_PREFIX, c));
+            log::error!("Failed to update sidecar for {}: {}", path, e);
         }
+    });
+}
 
-        if !tags.is_empty() {
-            metadata.tags = Some(tags);
+#[tauri::command]
+pub fn set_color_label_for_paths(paths: Vec<String>, color: Option<String>) -> Result<(), String> {
+    let label = color
+        .map(|color| color.trim().to_lowercase())
+        .filter(|color| !color.is_empty());
+    update_metadata_for_paths(&paths, |metadata| {
+        metadata.meta.label = label.clone();
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_rating_for_paths(paths: Vec<String>, rating: u8) -> Result<(), String> {
+    update_metadata_for_paths(&paths, |metadata| {
+        metadata.meta.rating = rating;
+        if rating > 0 && metadata.meta.flag == Some(ImageFlag::Reject) {
+            metadata.meta.flag = None;
         }
     });
 
@@ -624,69 +603,31 @@ pub fn set_color_label_for_paths(
 }
 
 #[tauri::command]
-pub fn set_rating_for_paths(
-    paths: Vec<String>,
-    rating: u8,
+pub fn set_flag_for_paths(paths: Vec<String>, flag: Option<ImageFlag>) -> Result<(), String> {
+    update_metadata_for_paths(&paths, |metadata| {
+        metadata.meta.flag = flag;
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn load_metadata(
+    path: String,
+    reconcile: Option<bool>,
     app_handle: AppHandle,
-) -> Result<(), String> {
-    update_metadata_for_paths(&paths, &app_handle, |metadata| {
-        metadata.rating = rating;
-        if rating > 0 && metadata.flag == Some(ImageFlag::Reject) {
-            metadata.flag = None;
-        }
-    });
-
-    Ok(())
-}
-
-#[tauri::command]
-pub fn set_flag_for_paths(
-    paths: Vec<String>,
-    flag: Option<ImageFlag>,
-    app_handle: AppHandle,
-) -> Result<(), String> {
-    update_metadata_for_paths(&paths, &app_handle, |metadata| {
-        metadata.flag = flag;
-    });
-
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn load_metadata(path: String, app_handle: AppHandle) -> Result<ImageMetadata, String> {
+) -> Result<ImageMetadata, String> {
     let (source_path, _) = parse_virtual_path(&path);
     crate::integrations::immich::fetch_edits(&app_handle, &source_path).await;
 
     tauri::async_runtime::spawn_blocking(move || {
-        let settings = load_settings(app_handle).unwrap_or_default();
-        let enable_xmp_sync = settings.enable_xmp_sync.unwrap_or(false);
-
         let (source_path, sidecar_path) = parse_virtual_path(&path);
-        let mut metadata = crate::metadata::sidecar::load_sidecar(&sidecar_path);
-
-        if enable_xmp_sync && sync_metadata_from_xmp(&source_path, &sidecar_path, &mut metadata) {
-            let _ =
-                crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, |current| {
-                    sync_metadata_from_xmp(&source_path, &sidecar_path, current);
-                });
-        }
-
-        crate::adjustments::develop_defaults::resolve_in_place(
-            &mut metadata.adjustments,
+        let mut metadata = crate::metadata::xmp::load_shown(
             &source_path,
+            &sidecar_path,
+            reconcile.unwrap_or(false),
         );
-
-        if crate::ai::jobs::has_ai_results(&metadata.adjustments)
-            && let Some(source_id) = crate::ai::jobs::source_id(&source_path)
-        {
-            crate::ai::jobs::reconcile_ai_results(
-                &mut metadata.adjustments,
-                &Value::Null,
-                &source_id,
-                true,
-            );
-        }
-
+        resolve_for_editor(&mut metadata.adjustments, &source_path);
         metadata
     })
     .await
@@ -719,13 +660,31 @@ pub fn clear_all_sidecars(root_path: String) -> Result<usize, String> {
     Ok(deleted_count)
 }
 
+pub(crate) fn resolve_for_editor(adjustments: &mut Value, source_path: &Path) {
+    crate::adjustments::develop_defaults::resolve_in_place(adjustments, source_path);
+    if crate::ai::jobs::has_ai_results(adjustments)
+        && let Some(source_id) = crate::ai::jobs::source_id(source_path)
+    {
+        crate::ai::jobs::reconcile_ai_results(adjustments, &Value::Null, &source_id, true);
+    }
+}
+
 #[tauri::command]
 pub fn create_virtual_copy(
     source_virtual_path: String,
     target_album_id: Option<String>,
     app_handle: AppHandle,
 ) -> Result<String, String> {
-    let (source_path, source_sidecar_path) = parse_virtual_path(&source_virtual_path);
+    virtual_copy(&source_virtual_path, None, target_album_id, &app_handle)
+}
+
+pub(crate) fn virtual_copy(
+    source_virtual_path: &str,
+    adjustments: Option<Value>,
+    target_album_id: Option<String>,
+    app_handle: &AppHandle,
+) -> Result<String, String> {
+    let (source_path, source_sidecar_path) = parse_virtual_path(source_virtual_path);
 
     let new_copy_id = Uuid::new_v4().to_string()[..6].to_string();
     let new_virtual_path = format!("{}?vc={}", source_path.to_string_lossy(), new_copy_id);
@@ -764,8 +723,16 @@ pub fn create_virtual_copy(
         }
     }
 
+    crate::metadata::sidecar::update_sidecar(&new_sidecar_path, &source_path, |metadata| {
+        metadata.snapshots.clear();
+        if let Some(adjustments) = adjustments {
+            metadata.adjustments = adjustments;
+        }
+    })
+    .map_err(|e| e.to_string())?;
+
     if let Some(album_id) = target_album_id {
-        let _ = add_to_album(album_id, vec![new_virtual_path.clone()], app_handle);
+        let _ = add_paths(&album_id, vec![new_virtual_path.clone()], app_handle);
     }
 
     Ok(new_virtual_path)

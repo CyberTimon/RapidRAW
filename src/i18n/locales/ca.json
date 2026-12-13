@@ -276,9 +276,6 @@
     "albums": {
       "alreadyAtRoot": "Ja és a l'arrel",
       "alreadyHere": "Ja és aquí",
-      "confirmDeleteAlbum": "Confirmar eliminació de l'àlbum",
-      "confirmDeleteGroupEmpty": "Confirmar eliminació del grup d'àlbums",
-      "confirmDeleteGroupNested": "Confirmar eliminació del grup i de tots els àlbums niuats",
       "deleteAlbum": "Eliminar àlbum",
       "deleteGroup": "Eliminar grup",
       "moveHere": "Moure aquí",
@@ -346,7 +343,6 @@
       "resetToNeutral": "Restablir a neutre",
       "stitchPanorama": "Unir panorama",
       "superResolution": "RapidRes (2x)",
-      "tagging": "Etiquetatge",
       "undo": "Desfer",
       "unflagged": "Sense marca"
     },
@@ -361,11 +357,13 @@
       "moveHere_one": "Moure imatge aquí",
       "moveHere_many": "Moure {{count}} imatges aquí",
       "moveHere_other": "Moure {{count}} imatges aquí",
+      "moveFolderHere": "Moure carpeta aquí",
+      "copyFolderHere": "Copiar carpeta aquí",
       "newFolder": "Nova carpeta",
       "paste": "Enganxar",
       "pin": "Fixar carpeta",
       "refresh": "Actualitzar carpetes",
-      "removeRoot": "Treure carpeta arrel",
+      "removeRoot": "Treure de la biblioteca",
       "renameFolder": "Reanomenar carpeta",
       "showExplorer": "Mostrar a l'Explorador de fitxers",
       "unpin": "Desfixar carpeta"
@@ -383,13 +381,6 @@
       "title": "Fusionar",
       "burstDenoise": "Reducció de soroll per ràfega",
       "longExposure": "Llarga exposició"
-    },
-    "tagging": {
-      "addTagTooltip": "Afegir etiqueta",
-      "noTags": "No s'han afegit etiquetes",
-      "placeholder": "Afegir una etiqueta...",
-      "removeTooltip": "Eliminar etiqueta \"{{tag}}\"",
-      "shortcutsHeading": "DRECERES"
     },
     "thumbnail": {
       "addToAlbum": "Afegir a l'àlbum",
@@ -465,16 +456,10 @@
       "editInWaiting": "S'està esperant {{app}}. Deseu el fitxer allà per recuperar-lo, o tanqueu aquest missatge per deixar d'esperar.",
       "failedAddToAlbum": "No s'ha pogut afegir a l'àlbum: {{err}}",
       "failedApplyAuto": "No s'han pogut aplicar els ajustaments automàtics: {{err}}",
-      "failedChangeIcon": "No s'ha pogut canviar la icona: {{err}}",
       "failedCopy": "No s'han pogut copiar els fitxers: {{err}}",
       "failedCreateVirtualCopy": "No s'ha pogut crear la còpia virtual: {{err}}",
-      "failedDelete": "No s'ha pogut eliminar: {{err}}",
       "failedDeleteFolder": "No s'ha pogut eliminar la carpeta: {{err}}",
-      "failedDuplicate": "No s'ha pogut duplicar el fitxer: {{err}}",
-      "failedMove": "No s'han pogut moure els fitxers: {{err}}",
-      "failedMoveError": "No s'ha pogut moure: {{err}}",
-      "failedMoveInvalid": "No s'ha pogut moure: el grup de destinació no s'ha trobat o no és vàlid.",
-      "failedRemoveImages": "No s'han pogut treure les imatges: {{err}}"
+      "failedDuplicate": "No s'ha pogut duplicar el fitxer: {{err}}"
     },
     "videos": {
       "copy_one": "Copiar vídeo",
@@ -850,6 +835,15 @@
       },
       "verticalLine": "Guia vertical núm. {{index}}"
     },
+    "history": {
+      "clear": "Esborrar l'historial",
+      "clearFailed": "No s'ha pogut esborrar l'historial: {{err}}",
+      "clearMessage": "S'eliminaran tots els passos de l'historial d'aquesta foto. Les edicions actuals i les instantànies es conserven.",
+      "empty": "Encara no hi ha historial",
+      "imported": "Edicions importades",
+      "initial": "Estat inicial",
+      "snapshotFromStep": "Crear una instantània a partir d'aquest pas"
+    },
     "layout": {
       "split": "Dividir"
     },
@@ -962,10 +956,6 @@
       }
     },
     "metadata": {
-      "author": {
-        "creatorDetails": "Detalls del creador",
-        "title": "Autor i Drets d'autor"
-      },
       "camera": {
         "aperture": "Obertura",
         "focalLength": "Distància focal",
@@ -975,18 +965,10 @@
         "shutterSpeed": "Velocitat d'obturació",
         "title": "Detalls de la càmera"
       },
-      "clickToEdit": "Feu clic per editar",
       "copied": "Copiat",
       "copy": "Copiar",
-      "emptyClickToAdd": "Buit (Feu clic per afegir)",
       "extendedExif": {
         "title": "EXIF ampliat"
-      },
-      "fields": {
-        "author": "Autor",
-        "comments": "Comentaris",
-        "copyright": "Drets d'autor",
-        "title": "Títol"
       },
       "fileInfo": {
         "dimensions": "{{width}} × {{height}} px • {{megapixels}} MP",
@@ -1003,13 +985,10 @@
         "title": "Ubicació GPS"
       },
       "organization": {
-        "addTagPlaceholder": "Afegir etiqueta...",
         "colorLabel": "Etiqueta de color",
         "none": "Cap",
-        "noTags": "Sense etiquetes",
         "rating": "Puntuació",
-        "ratingLabels": "Puntuació i etiquetes",
-        "tags": "Etiquetes",
+        "ratingLabels": "Puntuació, etiquetes i paraules clau",
         "title": "Organització"
       },
       "title": "Metadades"
@@ -1070,6 +1049,21 @@
         "style": "Estil",
         "tool": "Eina"
       }
+    },
+    "snapshots": {
+      "apply": "Aplicar",
+      "create": "Nova instantània",
+      "defaultName": "Instantània {{number}}",
+      "delete": "Eliminar",
+      "deleteTitle": "Vols eliminar {{name}}?",
+      "deleteMessage": "Aquesta instantània s'elimina de la foto.",
+      "empty": "Encara no hi ha instantànies",
+      "failed": "Ha fallat l'acció de la instantània: {{err}}",
+      "historyLabel": "Instantània: {{name}}",
+      "rename": "Reanomenar",
+      "title": "Instantànies",
+      "update": "Actualitzar amb els ajustos actuals",
+      "virtualCopy": "Crear una còpia virtual"
     },
     "speedEdit": {
       "copied": "<0>{{label}}</0> <1>{{value}}</1> copiat",
@@ -1371,7 +1365,6 @@
       }
     },
     "culling": {
-      "addTagPlaceholder": "Afegir etiqueta...",
       "altCullingPreviewHighRes": "Vista prèvia de cribratge d'alta resolució",
       "altThumbnailLoading": "S'està carregant la miniatura",
       "cameraSettings": "Configuració de la càmera",
@@ -1382,14 +1375,12 @@
       "moreSideBySide": "Més fotos una al costat de l'altra",
       "noMetadataAvailable": "No hi ha metadades disponibles",
       "none": "Cap",
-      "noTagsAdded": "No s'han afegit etiquetes",
       "rateAndLabel": "Puntuar i Etiquetar",
       "rating": "Puntuació",
       "removeFromComparison": "Treu de la comparació i desselecciona",
       "selectImagesToCompare": "Seleccioneu imatges per comparar",
       "shownOfSelected": "Es mostren {{shown}} de {{total}} seleccionades",
       "syncZoomAndPan": "Sincronitzar zoom i desplaçament",
-      "tags": "Etiquetes",
       "toggleFit": "Alternar 1:1 / Ajustar",
       "undoRemove": "Desfés la retirada",
       "vc": "CV"
@@ -1402,34 +1393,31 @@
       "undo": "Desfés"
     },
     "filters": {
-      "edited": {
-        "all": "Totes les imatges",
-        "editedOnly": "Només editades",
-        "uneditedOnly": "Només no editades"
-      },
+      "clearAll": "Treu-ho tot",
       "flag": {
-        "all": "Totes les imatges",
-        "excludeRejected": "Amaga les rebutjades",
         "picked": "Seleccionada",
-        "rejected": "Rebutjada"
+        "rejected": "Rebutjada",
+        "all": "Totes les imatges",
+        "excludeRejected": "Amaga les rebutjades"
       },
-      "noMatch": "No s'ha trobat cap imatge que coincideixi amb el vostre filtre.",
+      "or": "o",
       "rating": {
         "all": "Mostrar-les totes",
         "andDownSuffix": "i inferior",
         "andUpSuffix": "i superior",
-        "fiveOnly": "Només 5",
-        "fourAndUp": "4 i superior",
-        "oneAndUp": "1 i superior",
         "onlySuffix": "només",
-        "threeAndUp": "3 i superior",
-        "twoAndUp": "2 i superior",
         "unrated": "Només sense puntuació"
       },
       "raw": {
+        "rawOnly": "Només RAW",
         "all": "Tots els tipus",
-        "nonRawOnly": "Només no RAW",
-        "rawOnly": "Només RAW"
+        "nonRawOnly": "Només no RAW"
+      },
+      "shown": "{{shown}} de {{total}}",
+      "edited": {
+        "all": "Totes les imatges",
+        "editedOnly": "Només editades",
+        "uneditedOnly": "Només no editades"
       }
     },
     "folders": {
@@ -1437,9 +1425,8 @@
       "collapseSection": "Contraure {{section}}",
       "expandSection": "Expandir {{section}}",
       "loading": "S'estan carregant les carpetes...",
-      "noFoldersFound": "No s'han trobat carpetes.",
-      "openFolderInstruction": "Obriu una carpeta per veure la seva estructura.",
-      "searchPlaceholder": "Cercar carpetes...",
+      "noFoldersFound": "No s’ha trobat res",
+      "searchPlaceholder": "Cerca…",
       "sections": {
         "albums": "Àlbums",
         "folders": "Carpetes",
@@ -1462,7 +1449,8 @@
         "navForward": "Endavant",
         "sortFolders": "Ordenar carpetes"
       },
-      "noAlbums": "No hi ha àlbums"
+      "noAlbums": "No hi ha àlbums",
+      "none": "No hi ha carpetes de la biblioteca"
     },
     "grid": {
       "columns": {
@@ -1476,19 +1464,21 @@
         "shutter": "Obturador"
       },
       "emptyFolder": "No hi ha imatges en aquesta carpeta.",
-      "emptyAlbum": "No hi ha imatges en aquest àlbum."
+      "emptyAlbum": "No hi ha imatges en aquest àlbum.",
+      "emptyViews": {
+        "all": "Encara no hi ha fotos a la biblioteca.",
+        "recentlyAdded": "No hi ha fotos afegides recentment.",
+        "recentlyEdited": "No hi ha fotos editades recentment.",
+        "other": "No hi ha fotos per mostrar."
+      }
     },
     "header": {
       "cancel": "Cancel·lar",
       "deselectAll": "Desseleccionar-ho tot",
       "search": {
         "addFilterOrSearch": "Afegir filtre o cercar...",
-        "indexingImages": "S'estan indexant les imatges...",
-        "indexingProgress": "Indexant... ({{current}}/{{total}})",
-        "matchAll": "Coincidir TOTES les etiquetes",
-        "matchAny": "Coincidir QUALSEVOL etiqueta",
         "searchOrQuery": "Cercar o afegir consulta",
-        "tooltipAdvancedQueries": "Consultes avançades: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony",
+        "tooltipAdvancedQueries": "Consultes avançades: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes. Combina amb OR, exclou amb -",
         "tooltipClearSearch": "Netejar cerca",
         "tooltipSearchFilter": "Cercar o Filtrar"
       },
@@ -1500,8 +1490,6 @@
         "displayMode": "Mode de visualització",
         "exifDisabledTooltip": "Activeu la lectura EXIF a Configuració per utilitzar aquesta opció.",
         "filterByColorLabel": "Filtrar per etiqueta de color",
-        "filterByEdited": "Filtrar per estat d'edició",
-        "filterByFileType": "Filtrar per tipus de fitxer",
         "filterByFlag": "Filtrar per marca",
         "filterByRating": "Filtrar per puntuació",
         "groupEditedFiles": "Incloure fitxers editats als grups",
@@ -1526,7 +1514,9 @@
         "sortDescending": "Ordenació descendent",
         "thumbnailFit": "Ajust de la miniatura",
         "thumbnailSize": "Mida de la miniatura",
-        "title": "Opcions de visualització"
+        "title": "Opcions de visualització",
+        "filterByFileType": "Filtrar per tipus de fitxer",
+        "filterByEdited": "Filtrar per estat d'edició"
       }
     },
     "items": {
@@ -1553,13 +1543,15 @@
       "images_many": "{{count}} imatges",
       "images_other": "{{count}} imatges",
       "kinds": {
-        "aiTagging": "Etiquetatge amb IA",
         "copy": "Copia de fitxers",
         "export": "Exportació",
         "import": "Importació",
+        "libraryScan": "Escaneig de la biblioteca",
         "modelDownload": "Baixada del model d'IA",
         "move": "Moure fitxers",
-        "immichDownload": "Baixada d'Immich"
+        "immichDownload": "Baixada d'Immich",
+        "keywordSuggestions": "Suggeriments de paraules clau",
+        "keywordRewrite": "Actualització de paraules clau"
       },
       "openInLibrary": "Obre a la biblioteca",
       "recent": "Recents",
@@ -1570,7 +1562,11 @@
       "transferred": "{{current}} de {{total}}",
       "rate": "{{size}}/s",
       "remaining": "{{time}} restants",
-      "cancelDownload": "Cancel·la la baixada"
+      "cancelDownload": "Cancel·la la baixada",
+      "scanStages": {
+        "folders": "Cercant fotos",
+        "photos": "Llegint fotos"
+      }
     },
     "opened": {
       "title": "Fitxers oberts",
@@ -1590,9 +1586,7 @@
       "virtualCopiesWarning_other": "També s'eliminaran {{count}} còpies virtuals no rebutjades perquè els seus originals estan rebutjats."
     },
     "search": {
-      "noResults": "No s'han trobat resultats",
-      "noResultsAiHint": " Per a una cerca més completa, activeu l'etiquetatge automàtic a Configuració.",
-      "noResultsDesc": "No s'ha pogut trobar una imatge basada en el nom de fitxer o les etiquetes."
+      "noResults": "No s'han trobat resultats"
     },
     "sort": {
       "aperture": "Obertura",
@@ -1628,7 +1622,6 @@
     "status": {
       "downloading": "S'està baixant {{status}}...",
       "importing": "S'estan important les imatges... ({{current}}/{{total}})",
-      "indexing": "S'estan indexant les imatges... ({{current}}/{{total}})",
       "moment": "Això pot trigar un moment.",
       "processing": "S'estan processant les imatges..."
     },
@@ -1650,6 +1643,388 @@
       "culling": "Vista de cribratge",
       "grid": "Vista de graella",
       "list": "Vista de llista"
+    },
+    "keywording": {
+      "title": "Paraules clau",
+      "menu": "Opcions de paraules clau",
+      "none": "Sense paraules clau",
+      "placeholder": "Afegeix una paraula clau...",
+      "add": "Afegeix una paraula clau",
+      "remove": "Treu {{keyword}}",
+      "partialTooltip": "{{keyword}} · en {{fits}} de {{total}} fotos",
+      "implied": "{{keyword}} · implícita per una paraula clau filla",
+      "painter": "Pinzell de paraules clau",
+      "painterArmed": "Pinzell de paraules clau · {{keyword}}",
+      "useAsPainter": "Fes servir com a pinzell",
+      "addToSet": "Afegeix al conjunt de paraules clau",
+      "removeKeyword": "Treu",
+      "suggestionCount": "{{keyword}} · {{fits}} de {{total}}",
+      "dismiss": "Descarta el suggeriment",
+      "suggest": "Suggereix paraules clau",
+      "noSuggestions": "Cap suggeriment",
+      "suggestFailed": "Els suggeriments de paraules clau han fallat: {{error}}",
+      "removeAi": "Treu les paraules clau d’IA",
+      "keywordSets": "Conjunts de paraules clau",
+      "setName": "Conjunt {{number}}",
+      "editSets": "Edita els conjunts de paraules clau…",
+      "setShortcut": "Paraula clau {{number}} del conjunt actiu",
+      "aiRemoved_one": "Paraules clau d’IA tretes de {{count}} foto",
+      "aiRemoved_many": "Paraules clau d’IA tretes de {{count}} fotos",
+      "aiRemoved_other": "Paraules clau d’IA tretes de {{count}} fotos",
+      "undo": {
+        "added_one": "S'ha afegit {{name}} a {{count}} foto",
+        "added_many": "S'ha afegit {{name}} a {{count}} fotos",
+        "added_other": "S'ha afegit {{name}} a {{count}} fotos",
+        "removed_one": "S'ha tret {{name}} de {{count}} foto",
+        "removed_many": "S'ha tret {{name}} de {{count}} fotos",
+        "removed_other": "S'ha tret {{name}} de {{count}} fotos",
+        "remove_one": "Treu {{name}} de {{count}} foto",
+        "remove_many": "Treu {{name}} de {{count}} fotos",
+        "remove_other": "Treu {{name}} de {{count}} fotos",
+        "painted_one": "Pinzell de paraules clau · {{name}}: {{count}} foto",
+        "painted_many": "Pinzell de paraules clau · {{name}}: {{count}} fotos",
+        "painted_other": "Pinzell de paraules clau · {{name}}: {{count}} fotos"
+      },
+      "sets": {
+        "title": "Conjunts de paraules clau",
+        "name": "Nom del conjunt",
+        "newSet": "Conjunt nou",
+        "deleteSet": "Suprimeix el conjunt",
+        "slot": "Paraula clau {{number}}",
+        "clear": "Buida",
+        "save": "Desa",
+        "cancel": "Cancel·la"
+      }
+    },
+    "smartAlbum": {
+      "save": "Desa com a àlbum intel·ligent",
+      "newTitle": "Àlbum intel·ligent nou",
+      "editTitle": "Edita l’àlbum intel·ligent",
+      "namePlaceholder": "Nom de l’àlbum intel·ligent",
+      "rules": "Regles",
+      "query": "Consulta",
+      "queryOnly": "Aquesta consulta no té vista de regles",
+      "addRule": "Afegeix una regla",
+      "addGroup": "Afegeix un grup",
+      "removeRule": "Treu la regla",
+      "removeGroup": "Treu el grup",
+      "clearValue": "Buida",
+      "and": "i",
+      "create": "Crea",
+      "saveChanges": "Desa",
+      "cancel": "Cancel·la",
+      "matches_one": "{{count}} foto coincideix",
+      "matches_many": "{{count}} fotos coincideixen",
+      "matches_other": "{{count}} fotos coincideixen",
+      "goToFolder": "Vés a la carpeta",
+      "match": {
+        "all": "Totes les regles",
+        "any": "Alguna regla",
+        "none": "Cap regla"
+      },
+      "fields": {
+        "rating": "Valoració",
+        "flag": "Marca",
+        "label": "Etiqueta de color",
+        "kw": "Paraula clau",
+        "taken": "Data de captura",
+        "edited": "Editada",
+        "added": "Afegida a la biblioteca",
+        "camera": "Càmera",
+        "lens": "Objectiu",
+        "iso": "ISO",
+        "aperture": "Obertura",
+        "shutter": "Velocitat d’obturació",
+        "focal": "Distància focal",
+        "type": "Tipus",
+        "ext": "Extensió del fitxer",
+        "name": "Nom del fitxer",
+        "folder": "Carpeta",
+        "title": "Títol",
+        "caption": "Peu de foto",
+        "text": "Qualsevol text",
+        "dur": "Durada",
+        "fps": "Fotogrames per segon",
+        "city": "Ciutat",
+        "country": "País",
+        "dup": "Té duplicats"
+      },
+      "ops": {
+        "is": "és",
+        "isNot": "no és",
+        "atLeast": "és com a mínim",
+        "atMost": "és com a màxim",
+        "above": "és més gran que",
+        "below": "és més petit que",
+        "between": "és entre",
+        "before": "és abans de",
+        "after": "és després de",
+        "inLast": "és dins dels darrers",
+        "contains": "conté",
+        "notContains": "no conté",
+        "isEmpty": "no en té cap",
+        "isNotEmpty": "en té alguna",
+        "never": "mai",
+        "ever": "en qualsevol moment"
+      },
+      "values": {
+        "pick": "Seleccionada",
+        "reject": "Rebutjada",
+        "none": "Cap",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "Foto",
+        "video": "Vídeo",
+        "project": "Projecte",
+        "yes": "Sí",
+        "no": "No"
+      },
+      "units": {
+        "d": "dies",
+        "w": "setmanes",
+        "m": "mesos",
+        "y": "anys"
+      },
+      "quick": {
+        "unedited": "Sense editar",
+        "noKeywords": "Sense paraules clau"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "Importa des de Lightroom",
+        "darktable": "Importa des de darktable",
+        "digikam": "Importa des de digiKam",
+        "captureone": "Importa des de Capture One"
+      },
+      "menu": {
+        "anotherApp": "Importa des d’una altra aplicació…"
+      },
+      "fileTypes": {
+        "lightroom": "Catàleg de Lightroom",
+        "darktable": "Biblioteca de darktable",
+        "digikam": "Base de dades de digiKam",
+        "captureone": "Sessió o catàleg de Capture One"
+      },
+      "reading": {
+        "catalog": "S’està llegint el catàleg…",
+        "library": "S’està llegint la biblioteca…",
+        "database": "S’està llegint la base de dades…",
+        "session": "S’està llegint la sessió…"
+      },
+      "failed": {
+        "catalog": "No s’ha pogut llegir el catàleg: {{error}}",
+        "library": "No s’ha pogut llegir la biblioteca: {{error}}",
+        "database": "No s’ha pogut llegir la base de dades: {{error}}",
+        "session": "No s’ha pogut llegir la sessió: {{error}}"
+      },
+      "empty": {
+        "catalog": "No hi ha fotos en aquest catàleg",
+        "library": "No hi ha fotos en aquesta biblioteca",
+        "database": "No hi ha fotos en aquesta base de dades",
+        "session": "No hi ha fotos en aquesta sessió"
+      },
+      "counts": {
+        "roots": "Carpetes de la biblioteca",
+        "images": "Fotos",
+        "virtualCopies": "Còpies virtuals",
+        "rated": "Valorades",
+        "picks": "Seleccionades",
+        "rejects": "Rebutjades",
+        "labeled": "Etiquetes de color",
+        "withText": "Títols o peus de foto",
+        "withKeywords": "Amb paraules clau",
+        "withGps": "Amb GPS",
+        "withDevelop": "Amb edicions",
+        "keywords": "Paraules clau",
+        "albums": "Àlbums",
+        "groups": "Grups",
+        "smartAlbums": "Àlbums intel·ligents",
+        "smartAsAlbums": "Àlbums intel·ligents desats com a àlbums"
+      },
+      "startFromEdits": "Parteix de les edicions de Lightroom",
+      "startFromEditsTooltip": "Les fotos encara no editades a RapidRAW parteixen de les edicions de Lightroom, inclosos el retall i l’adreçament. Les màscares, l’eliminació de taques, les correccions d’objectiu i els perfils de càmera no es traslladen.",
+      "warnings_one": "{{count}} avís",
+      "warnings_many": "{{count}} avisos",
+      "warnings_other": "{{count}} avisos",
+      "import": "Importa",
+      "cancel": "Cancel·la",
+      "heading": "Importa des d’una altra aplicació",
+      "choose": {
+        "lightroom": "Tria el catàleg…",
+        "darktable": "Tria la biblioteca…",
+        "digikam": "Tria la base de dades…",
+        "captureone": "Tria el catàleg o la sessió…"
+      },
+      "done": "Importació acabada.",
+      "doneDetail": "Fotos: {{photos}} · Àlbums: {{albums}} · Paraules clau noves: {{keywords}}",
+      "showPhotos": "Mostra les fotos",
+      "synced_one": "{{count}} canvi de {{name}} aplicat",
+      "synced_many": "{{count}} canvis de {{name}} aplicats",
+      "synced_other": "{{count}} canvis de {{name}} aplicats",
+      "keepSynced": "Mantén sincronitzat amb Lightroom",
+      "keepSyncedTooltip": "RapidRAW recull els canvis d’aquest catàleg sempre que Lightroom el té tancat. Amb el connector de RapidRAW a Lightroom, els canvis fets aquí també tornen al catàleg."
+    },
+    "navigator": {
+      "sections": {
+        "library": "Biblioteca",
+        "keywords": "Paraules clau",
+        "browseBy": "Navega per"
+      },
+      "views": {
+        "all": "Totes les fotos",
+        "recentlyAdded": "Afegides recentment",
+        "quick": "Àlbum ràpid",
+        "recentlyEdited": "Editades recentment",
+        "offline": "Sense connexió"
+      },
+      "facets": {
+        "dates": "Dates",
+        "cameras": "Càmeres",
+        "lenses": "Objectius",
+        "places": "Llocs",
+        "types": "Tipus de fitxer"
+      },
+      "targetAlbum": "Àlbum de destinació",
+      "folderState": {
+        "scanning": "S'està escanejant"
+      },
+      "synonyms": "Sinònims: {{list}}",
+      "menu": {
+        "addToLibrary": "Afegeix a la biblioteca",
+        "rescan": "Torna a escanejar",
+        "setTargetAlbum": "Defineix com a àlbum de destinació",
+        "addToTarget": "Afegeix a {{name}}",
+        "showPhotos": "Mostra les fotos",
+        "addToFilter": "Afegeix al filtre",
+        "assignToSelection_one": "Assigna a {{count}} foto seleccionada",
+        "assignToSelection_many": "Assigna a {{count}} fotos seleccionades",
+        "assignToSelection_other": "Assigna a {{count}} fotos seleccionades",
+        "newKeyword": "Paraula clau nova",
+        "newKeywordHere": "Paraula clau nova aquí…",
+        "renameKeyword": "Canvia el nom de la paraula clau…",
+        "editSynonyms": "Edita els sinònims…",
+        "mergeInto": "Fusiona amb",
+        "mergeHere": "Fusiona aquí",
+        "moveTo": "Mou a",
+        "topLevel": "Nivell superior",
+        "exportRules": "Regles d'exportació",
+        "includeOnExport": "Inclou en exportar",
+        "exportParents": "Exporta les paraules clau superiors",
+        "exportSynonyms": "Exporta els sinònims",
+        "private": "Privada",
+        "deleteKeyword": "Suprimeix la paraula clau",
+        "deleteItems_one": "Suprimeix {{count}} element",
+        "deleteItems_many": "Suprimeix {{count}} elements",
+        "deleteItems_other": "Suprimeix {{count}} elements",
+        "undoAction": "Desfés: {{action}}",
+        "redoAction": "Refés: {{action}}"
+      },
+      "modals": {
+        "newKeyword": "Paraula clau nova",
+        "renameKeyword": "Canvia el nom de la paraula clau",
+        "editSynonyms": "Sinònims de {{name}}",
+        "keywordPlaceholder": "Nom de la paraula clau",
+        "synonymPlaceholder": "Sinònim"
+      },
+      "undo": {
+        "undone": "Desfet: {{action}}",
+        "redone": "Refet: {{action}}",
+        "redo": "Refés",
+        "deleted": "S’ha suprimit {{name}}",
+        "merged": "S’ha fusionat {{name}} amb {{target}}",
+        "removedFolder": "S’ha tret {{name}} de la biblioteca"
+      },
+      "actions": {
+        "addToAlbum_one": "Afegeix {{count}} foto a {{name}}",
+        "addToAlbum_many": "Afegeix {{count}} fotos a {{name}}",
+        "addToAlbum_other": "Afegeix {{count}} fotos a {{name}}",
+        "removeFromAlbum_one": "Treu {{count}} foto de {{name}}",
+        "removeFromAlbum_many": "Treu {{count}} fotos de {{name}}",
+        "removeFromAlbum_other": "Treu {{count}} fotos de {{name}}",
+        "assignKeyword_one": "Assigna {{name}} a {{count}} foto",
+        "assignKeyword_many": "Assigna {{name}} a {{count}} fotos",
+        "assignKeyword_other": "Assigna {{name}} a {{count}} fotos",
+        "moveFiles_one": "Mou {{count}} fitxer a {{name}}",
+        "moveFiles_many": "Mou {{count}} fitxers a {{name}}",
+        "moveFiles_other": "Mou {{count}} fitxers a {{name}}",
+        "copyFiles_one": "Copia {{count}} fitxer a {{name}}",
+        "copyFiles_many": "Copia {{count}} fitxers a {{name}}",
+        "copyFiles_other": "Copia {{count}} fitxers a {{name}}",
+        "create": "Crea {{name}}",
+        "rename": "Canvia el nom de {{name}}",
+        "changeIcon": "Canvia la icona de {{name}}",
+        "move": "Mou {{name}}",
+        "copy": "Copia {{name}}",
+        "delete": "Suprimeix {{name}}",
+        "edit": "Edita {{name}}",
+        "addFolder": "Afegeix {{name}} a la biblioteca",
+        "removeFolder": "Treu {{name}} de la biblioteca",
+        "merge": "Fusiona {{name}} amb {{target}}",
+        "rating_one": "Canvia la puntuació de {{count}} foto",
+        "rating_many": "Canvia la puntuació de {{count}} fotos",
+        "rating_other": "Canvia la puntuació de {{count}} fotos",
+        "flag_one": "Canvia la marca de {{count}} foto",
+        "flag_many": "Canvia la marca de {{count}} fotos",
+        "flag_other": "Canvia la marca de {{count}} fotos",
+        "colorLabel_one": "Canvia l'etiqueta de color de {{count}} foto",
+        "colorLabel_many": "Canvia l'etiqueta de color de {{count}} fotos",
+        "colorLabel_other": "Canvia l'etiqueta de color de {{count}} fotos"
+      },
+      "cancelJob": "Cancel·la",
+      "failed": "No s'ha pogut completar: {{err}}",
+      "cantMoveFolder": "No es pot moure {{name}} aquí",
+      "photoOffline": "Aquesta foto està fora de línia."
+    },
+    "duplicates": {
+      "title": "Duplicats",
+      "menu": {
+        "find": "Cerca duplicats…",
+        "clear": "Esborra els resultats"
+      },
+      "none": "No hi ha duplicats a {{name}}",
+      "found_one": "{{count}} grup de duplicats a {{name}}",
+      "found_many": "{{count}} grups de duplicats a {{name}}",
+      "found_other": "{{count}} grups de duplicats a {{name}}",
+      "show": "Mostra",
+      "groups_one": "{{count}} grup",
+      "groups_many": "{{count}} grups",
+      "groups_other": "{{count}} grups",
+      "photos_one": "{{count}} foto",
+      "photos_many": "{{count}} fotos",
+      "photos_other": "{{count}} fotos",
+      "keep": "Conserva",
+      "reject": "Rebutja",
+      "keepTooltip": "Marca aquesta foto com a seleccionada i les altres del grup com a rebutjades",
+      "actions": {
+        "keep": "Conserva {{name}}",
+        "reject": "Rebutja {{name}}"
+      },
+      "allResolved": "No queden duplicats en aquesta vista",
+      "selectionName_one": "{{count}} foto seleccionada",
+      "selectionName_many": "{{count}} fotos seleccionades",
+      "selectionName_other": "{{count}} fotos seleccionades",
+      "search": {
+        "yes": "Amb duplicats",
+        "no": "Sense duplicats"
+      }
+    },
+    "review": {
+      "culling": "Cribratge",
+      "reasons": {
+        "fingerprint": "Fitxers idèntics",
+        "capture": "Mateixa captura",
+        "similar": "Fotos similars",
+        "blurry": "Imatges borroses",
+        "closedEyes": "Ulls tancats"
+      },
+      "best": "Millor",
+      "score": "Puntuació: {{score}}",
+      "sharpness": "Nitidesa: {{sharpness}}",
+      "rejectSuggested_one": "Rebutja {{count}} foto suggerida",
+      "rejectSuggested_many": "Rebutja {{count}} fotos suggerides",
+      "rejectSuggested_other": "Rebutja {{count}} fotos suggerides",
+      "allReviewed": "No queda res per revisar en aquesta vista"
     }
   },
   "masks": {
@@ -1677,15 +2052,6 @@
       "text": "Text",
       "rectangle": "Rectangle",
       "pen": "Ploma"
-    }
-  },
-  "menus": {
-    "tagging": {
-      "addTagTooltip": "Afegir etiqueta",
-      "noTags": "No s'han afegit etiquetes",
-      "placeholder": "Afegir una etiqueta...",
-      "removeTooltip": "Eliminar etiqueta \"{{tag}}\"",
-      "shortcutsHeading": "DRECERES"
     }
   },
   "modals": {
@@ -1784,53 +2150,32 @@
       "placeholder": "Introduïu el nom del grup..."
     },
     "culling": {
-      "actionDelete": "Moure a la paperera",
-      "actionRateOne": "Establir puntuació a 1 estrella",
-      "actionReject": "Marcar com a rebutjada",
-      "applyButton_many": "Aplicar a {{count}} imatges",
-      "applyButton_one": "Aplicar a {{count}} imatge",
-      "applyButton_other": "Aplicar a {{count}} imatges",
-      "bestImage": "Millor",
       "blurLevels": {
         "high": "També marca fotos lleugerament suaus",
         "low": "Només fotos clarament borroses",
         "medium": "Fotos borroses i desenfocades"
       },
-      "blurryImagesTab": "Imatges borroses",
       "cancel": "Cancel·lar",
       "close": "Tancar",
-      "closedEyesTab": "Ulls tancats",
       "cullingFailed": "El cribratge ha fallat",
-      "cullingSuggestions": "Suggeriments de cribratge",
       "detectClosedEyes": "Marcar ulls tancats",
       "detectClosedEyesDesc": "Troba fotos on algú ha parpellejat. Fa servir el model d'IA de cares, de manera que la selecció triga més.",
-      "done": "Fet",
       "downloadingModel": "S'està baixant el model d'IA de cares…",
-      "eyesClosed": "Ulls tancats",
       "failedNote_many": "{{count}} fotos no s'han pogut analitzar i s'han omès.",
       "failedNote_one": "{{count}} foto no s'ha pogut analitzar i s'ha omès.",
       "failedNote_other": "{{count}} fotos no s'han pogut analitzar i s'han omès.",
       "filterBlurry": "Filtrar imatges borroses",
       "filterBlurryDesc": "Troba fotos on res no està enfocat.",
-      "groupHeader_many": "Grup {{index}} · {{count}} fotos",
-      "groupHeader_one": "Grup {{index}} · {{count}} foto",
-      "groupHeader_other": "Grup {{index}} · {{count}} fotos",
       "groupSimilar": "Agrupar imatges similars",
       "groupSimilarDesc": "Agrupa ràfegues i preses repetides del mateix moment i tria la millor.",
       "noIssuesDesc": "Res a netejar: no s'han trobat duplicats, fotos borroses ni ulls tancats.",
-      "noIssuesFound": "No s'ha trobat cap problema!",
       "progressCount": "{{current}} de {{total}}",
-      "protected": "Valorada o seleccionada",
       "protectedNote": "Les fotos seleccionades i les valorades amb 2 estrelles o més mai no es proposen per eliminar.",
-      "score": "Puntuació: {{score}}",
-      "selectionHint": "Les fotos esvaïdes s'eliminaran. Feu clic en una foto per conservar-la o eliminar-la.",
       "sensitivity": {
         "high": "Alta",
         "low": "Baixa",
         "medium": "Mitjana"
       },
-      "sharpness": "Nitidesa: {{sharpness}}",
-      "similarGroupsTab": "Grups similars",
       "similarityLevels": {
         "high": "També agrupa preses amb petits canvis d'enquadrament",
         "low": "Només preses gairebé idèntiques",
@@ -2085,29 +2430,29 @@
       "zoomDesc": "Velocitat del zoom del llenç amb la roda o el gest de pessigar."
     },
     "data": {
-      "aiTags": "Esborrar etiquetes d'IA",
-      "aiTagsDesc": "Elimina les etiquetes d'IA de les fotos de les teves carpetes arrel. Les teves etiquetes es conserven.",
-      "allTags": "Esborrar totes les etiquetes",
-      "allTagsDesc": "Elimina totes les etiquetes de les fotos de les teves carpetes arrel. Les etiquetes de color es conserven.",
+      "aiTags": "Elimina les paraules clau d'IA de totes les fotos",
+      "aiTagsDesc": "Elimina les paraules clau d'IA de les fotos de les carpetes de la biblioteca. Les teves paraules clau es conserven.",
+      "allTags": "Elimina totes les paraules clau de totes les fotos…",
+      "allTagsDesc": "Elimina totes les paraules clau de les fotos de les carpetes de la biblioteca. Les etiquetes de color es conserven.",
       "clear": "Buidar",
       "delete": "Eliminar",
       "deleteEdits": "Eliminar totes les edicions",
-      "deleteEditsDesc": "Elimina tots els fitxers auxiliars .rrdata de les teves carpetes arrel. No es pot desfer.",
+      "deleteEditsDesc": "Elimina tots els fitxers auxiliars .rrdata de les carpetes de la biblioteca. No es pot desfer.",
       "libraryAndWorkspace": "Biblioteca i espai de treball",
       "limit": "Límit",
       "modals": {
         "aiDenoiseMessage": "Segur que vols esborrar la memòria cau de reducció de soroll IA?\n\nLes imatges amb la reducció de soroll IA activada s'hauran de tornar a processar, cosa que pot trigar diversos minuts per imatge.",
         "aiMapsMessage": "Segur que vols buidar els mapes de profunditat i normals?\n\nLes imatges que fan servir desenfocament d’objectiu, boira o reil·luminació regeneraran els mapes el proper cop que s’obrin.",
-        "aiMessage": "Esteu segur que voleu eliminar totes les etiquetes generades per IA de totes les imatges a totes les carpetes arrel actives?\n\nAixò no afectarà les etiquetes afegides pels usuaris. Aquesta acció no es pot desfer.",
+        "aiMessage": "Vols eliminar les paraules clau d'IA de totes les fotos de les carpetes de la biblioteca?\n\nLes paraules clau que hagis afegit tu es conserven. No es pot desfer.",
         "aiUpscaleMessage": "Segur que vols esborrar la memòria cau de RapidRes?\n\nLes imatges amb RapidRes activat s'hauran de tornar a ampliar.",
         "aiShakeReductionMessage": "Segur que vols esborrar la memòria cau de la reducció de la trepidació?\n\nLes imatges amb la reducció de la trepidació activada s'hauran de tornar a processar.",
-        "allMessage": "Esteu segur que voleu eliminar totes les etiquetes generades per IA i les afegides pels usuaris de totes les imatges a totes les carpetes arrel actives?\n\nAquesta acció no es pot desfer.",
+        "allMessage": "Vols eliminar totes les paraules clau de totes les fotos de les carpetes de la biblioteca, incloses les que hagis afegit tu?\n\nNo es pot desfer.",
         "cacheMessage": "Esteu segur que voleu esborrar la memòria cau de miniatures?\n\nTotes les miniatures s'hauran de tornar a generar, la qual cosa pot ser lent en carpetes grans.",
-        "confirmAiTitle": "Confirmar eliminació d'etiquetes d'IA",
-        "confirmAllTitle": "Confirmar eliminació de totes les etiquetes",
+        "confirmAiTitle": "Vols eliminar les paraules clau d'IA?",
+        "confirmAllTitle": "Vols eliminar totes les paraules clau?",
         "confirmClear": "Esborrar",
-        "confirmClearAi": "Esborrar etiquetes d'IA",
-        "confirmClearAll": "Esborrar totes les etiquetes",
+        "confirmClearAi": "Elimina les paraules clau d'IA",
+        "confirmClearAll": "Elimina totes les paraules clau",
         "confirmDeleteAllEdits": "Eliminar totes les edicions",
         "confirmResetLayout": "Restablir disseny",
         "confirmResetLayoutTitle": "Restablir el disseny de l'espai de treball",
@@ -2116,7 +2461,7 @@
         "metadataMessage": "Segur que vols buidar la memòria cau de metadades?\n\nLes metadades es tornaran a llegir dels teus fitxers mentre navegues.",
         "modelsMessage": "Segur que vols eliminar els models d’IA descarregats?\n\nEs tornaran a descarregar el proper cop que utilitzis una funció d’IA.",
         "resetLayoutMessage": "Esteu segur que voleu restablir el disseny de l'espai de treball? Tots els panells acoblats, les amplades i les posicions dels commutadors es restauraran als seus valors predeterminats.",
-        "sidecarMessage": "Esteu segur que voleu suprimir tots els fitxers sidecar?\n\nAixò eliminarà permanentment totes les vostres edicions per a totes les imatges dins de totes les carpetes arrel actives i les seves subcarpetes.",
+        "sidecarMessage": "Esteu segur que voleu suprimir tots els fitxers sidecar?\n\nAixò eliminarà permanentment totes les vostres edicions per a totes les imatges dins de totes les carpetes de la biblioteca i les seves subcarpetes.",
         "videoProxiesMessage": "Segur que vols esborrar els intermediaris de vídeo?\n\nEs tornen a crear quan s'utilitzen intermediaris.",
         "videoReversedMessage": "Segur que vols esborrar els clips invertits?\n\nEls clips invertits es tornen a preparar el proper cop que es facin servir.",
         "videoAnalysisMessage": "Segur que vols esborrar l'anàlisi de vídeo?\n\nCaldrà tornar a analitzar l'estabilització, les màscares d'IA que segueixen cada fotograma, els beats i les tires de miniatures.",
@@ -2124,21 +2469,22 @@
       },
       "noFolders": "No s'ha seleccionat cap carpeta",
       "refresh": "Actualitzar",
+      "remove": "Elimina",
       "reset": "Restablir",
       "resetLayoutDesc": "Restaura els acoblaments, les mides i els commutadors dels taulers a la disposició predeterminada.",
       "resetLayoutTitle": "Restablir el disseny de l'espai de treball",
       "show": "Mostrar",
       "statuses": {
         "aiDenoiseSuccess": "Memòria cau de reducció de soroll IA esborrada correctament.",
-        "aiSuccess": "{{count}} fitxers actualitzats. S'han eliminat les etiquetes d'IA.",
-        "aiSuccess_one": "{{count}} fitxer actualitzat. S'han eliminat les etiquetes d'IA.",
-        "aiSuccess_many": "{{count}} fitxers actualitzats. S'han eliminat les etiquetes d'IA.",
-        "aiSuccess_other": "{{count}} fitxers actualitzats. S'han eliminat les etiquetes d'IA.",
+        "aiSuccess": "{{count}} fotos actualitzades. S'han eliminat les paraules clau d'IA.",
+        "aiSuccess_one": "{{count}} foto actualitzada. S'han eliminat les paraules clau d'IA.",
+        "aiSuccess_many": "{{count}} fotos actualitzades. S'han eliminat les paraules clau d'IA.",
+        "aiSuccess_other": "{{count}} fotos actualitzades. S'han eliminat les paraules clau d'IA.",
         "aiUpscaleSuccess": "Memòria cau de RapidRes esborrada correctament.",
-        "allSuccess": "{{count}} fitxers actualitzats. S'han eliminat totes les etiquetes no relacionades amb el color.",
-        "allSuccess_one": "{{count}} fitxer actualitzat. S'han eliminat totes les etiquetes no relacionades amb el color.",
-        "allSuccess_many": "{{count}} fitxers actualitzats. S'han eliminat totes les etiquetes no relacionades amb el color.",
-        "allSuccess_other": "{{count}} fitxers actualitzats. S'han eliminat totes les etiquetes no relacionades amb el color.",
+        "allSuccess": "{{count}} fotos actualitzades. S'han eliminat totes les paraules clau.",
+        "allSuccess_one": "{{count}} foto actualitzada. S'han eliminat totes les paraules clau.",
+        "allSuccess_many": "{{count}} fotos actualitzades. S'han eliminat totes les paraules clau.",
+        "allSuccess_other": "{{count}} fotos actualitzades. S'han eliminat totes les paraules clau.",
         "cacheSuccess": "La memòria cau de miniatures s'ha esborrat correctament.",
         "cleared": "S’ha buidat correctament.",
         "layoutResetSuccess": "El disseny de l'espai de treball s'ha restablert.",
@@ -2187,13 +2533,13 @@
       "checkForUpdates": "Cercar actualitzacions",
       "checkForUpdatesDesc": "Consulta la darrera versió a GitHub en obrir la pantalla d'inici.",
       "createXmp": "Crear fitxers XMP que falten",
-      "createXmpDesc": "Escriu un fitxer XMP per a les fotos que no en tenen, perquè altres aplicacions vegin les puntuacions, etiquetes de color i etiquetes.",
+      "createXmpDesc": "Escriu un fitxer XMP per a les fotos que no en tenen, perquè altres aplicacions vegin les puntuacions, etiquetes de color i paraules clau.",
       "displayEditIcon": "Mostrar icona d'edició",
       "displayEditIconDesc": "Marca les fotos editades amb una icona a la biblioteca.",
       "focusMode": "Mode de concentració",
       "focusModeDesc": "Tanca els altres taulers quan n'obres un.",
       "folderImageCounts": "Recomptes d'imatges a les carpetes",
-      "folderImageCountsDesc": "Es mostra en passar el ratolí per una carpeta de l'arbre de carpetes.",
+      "folderImageCountsDesc": "Es mostra al costat de carpetes, àlbums i paraules clau en passar el ratolí pel tauler Fonts.",
       "font": "Tipus de lletra",
       "fontDesc": "Tipus de lletra de la interfície.",
       "hideCollapsedPanels": "Amagar els panells plegats",
@@ -2215,7 +2561,7 @@
       "uiScaleDesc": "Independent de l'escalat de pantalla del sistema. Les mides compactes mostren més contingut en pantalles petites.",
       "uiScaleLarge": "Gran",
       "xmpSync": "Sincronització de metadades XMP",
-      "xmpSyncDesc": "Sincronitza puntuacions, etiquetes de color i etiquetes amb fitxers sidecar XMP."
+      "xmpSyncDesc": "Sincronitza puntuacions, etiquetes de color i paraules clau amb fitxers sidecar XMP."
     },
     "keybinds": {
       "actions": {
@@ -2346,7 +2692,8 @@
         "video_panel_inspector": "Alternar tauler d'Inspector",
         "video_panel_effects": "Alternar tauler de Títols i transicions",
         "video_panel_captions": "Alternar tauler de Subtítols",
-        "video_panel_mixer": "Alternar tauler de Mesclador d'àudio"
+        "video_panel_mixer": "Alternar tauler de Mesclador d'àudio",
+        "toggle_history": "Mostrar/amagar el tauler d'historial"
       },
       "tips": {
         "cycle_zoom": "Passa per Ajustar, 2x Ajustar i 100%.",
@@ -2615,26 +2962,26 @@
       "wgpuDesc": "Dibuixa la previsualització directament a la GPU en lloc de passar per la vista web, per a previsualitzacions en directe més ràpides."
     },
     "tagging": {
-      "addCustomPlaceholder": "Afegir etiquetes d'IA personalitzades (separades per comes)...",
-      "addCustomTooltip": "Afegir etiqueta d'IA",
-      "addShortcutsPlaceholder": "Afegir dreceres (separades per comes)...",
-      "addShortcutTooltip": "Afegir drecera",
-      "aiTagging": "Etiquetatge per IA",
-      "aiTaggingDesc": "Etiqueta les fotos amb un model CLIP local per a la cerca. Baixa el model i alenteix la navegació per carpetes.",
+      "addCustomPlaceholder": "Afegeix paraules clau d'IA personalitzades (separades per comes)…",
+      "addCustomTooltip": "Afegeix una paraula clau d'IA",
+      "aiTagging": "Suggeriments automàtics de paraules clau",
+      "aiTaggingDesc": "Mostra suggeriments de paraules clau sota el camp de paraules clau tan bon punt se seleccionen fotos, amb un model CLIP local que es baixa el primer cop que s’utilitza. No s’afegeix res fins que s’accepta un suggeriment.",
       "amount": "Quantitat",
-      "clearCustomTooltip": "Esborrar la llista d'etiquetes d'IA",
-      "clearShortcutsTooltip": "Esborrar les dreceres d'etiquetatge",
-      "customList": "Llista d'etiquetes d'IA personalitzada",
-      "customListDesc": "Si s'especifica, l'etiquetatge amb IA només fa servir aquestes etiquetes en lloc de la llista integrada. Només en anglès.",
-      "maxAiTags": "Màxim d'etiquetes d'IA",
-      "maxAiTagsDesc": "El màxim d'etiquetes que l'etiquetatge amb IA afegeix a una foto.",
-      "noCustomTags": "Cap etiqueta d'IA personalitzada, s'utilitza la llista integrada",
-      "noShortcuts": "No s'han afegit dreceres",
-      "removeCustomTooltip": "Eliminar etiqueta \"{{tag}}\"",
-      "removeShortcutTooltip": "Eliminar drecera \"{{shortcut}}\"",
-      "shortcuts": "Dreceres d'etiquetatge",
-      "shortcutsDesc": "Etiquetes que s'ofereixen al menú contextual d'etiquetatge.",
-      "title": "Etiquetatge"
+      "clearCustomTooltip": "Buida la llista de paraules clau d'IA",
+      "customList": "Llista personalitzada de paraules clau d'IA",
+      "customListDesc": "Si s'especifica, els suggeriments de paraules clau amb IA només fan servir aquestes paraules clau en lloc de la llista integrada. Només en anglès.",
+      "noCustomTags": "Cap paraula clau d'IA personalitzada, s'usa la llista integrada",
+      "removeCustomTooltip": "Elimina la paraula clau \"{{tag}}\"",
+      "title": "Paraules clau",
+      "keywordList": "Llista de paraules clau",
+      "keywordListDesc": "Importa o exporta les paraules clau com a fitxer de text en el format que fa servir Lightroom Classic.",
+      "importList": "Importa…",
+      "exportList": "Exporta…",
+      "listFile": "Llista de paraules clau",
+      "listExported": "Llista de paraules clau exportada",
+      "listImported_one": "{{count}} paraula clau nova importada",
+      "listImported_many": "{{count}} paraules clau noves importades",
+      "listImported_other": "{{count}} paraules clau noves importades"
     },
     "thanks": {
       "description": "Un enorme agraïment als projectes següents que van ser molt importants per al desenvolupament de RapidRAW:",
@@ -2671,6 +3018,36 @@
     "title": "Configuració",
     "tooltips": {
       "goHome": "Anar a l'inici"
+    },
+    "library": {
+      "title": "Biblioteca",
+      "description": "Comparteix puntuacions, etiquetes i paraules clau amb altres aplicacions mitjançant fitxers XMP, i també àlbums amb Lightroom Classic.",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "Envia puntuacions, marques, etiquetes de color, paraules clau i àlbums als catàlegs de Lightroom Classic importats.",
+        "install": "Instal·la el connector de Lightroom…",
+        "chooseFolder": "Tria la carpeta Modules de Lightroom",
+        "installed": "Connector instal·lat a {{path}}",
+        "pluginMissing": "El connector de Lightroom no està instal·lat",
+        "applying": "Lightroom està aplicant els canvis…",
+        "missing_one": "{{count}} foto no és en aquest catàleg",
+        "missing_many": "{{count}} fotos no són en aquest catàleg",
+        "missing_other": "{{count}} fotos no són en aquest catàleg",
+        "failed_one": "{{count}} canvi que Lightroom no ha pogut aplicar",
+        "failed_many": "{{count}} canvis que Lightroom no ha pogut aplicar",
+        "failed_other": "{{count}} canvis que Lightroom no ha pogut aplicar",
+        "waiting_one": "{{count}} canvi esperant Lightroom",
+        "waiting_many": "{{count}} canvis esperant Lightroom",
+        "waiting_other": "{{count}} canvis esperant Lightroom",
+        "upToDate": "Al dia · darrera aplicació {{date}}",
+        "neverApplied": "Encara no s’ha enviat cap canvi",
+        "syncNow": "Sincronitza ara",
+        "stopSyncing": "Deixa de sincronitzar",
+        "lastRead": "llegit de Lightroom {{date}}",
+        "closeLightroom": "Lightroom té aquest catàleg obert. Els canvis es llegeixen quan es tanca Lightroom.",
+        "stopSyncingMessage": "RapidRAW deixarà de llegir canvis de {{name}} i d’enviar-n’hi. Les fotos, paraules clau i àlbums ja importats es conserven."
+      },
+      "importDescription": "Porta puntuacions, etiquetes, paraules clau i àlbums des de Lightroom Classic, Capture One, darktable o digiKam."
     }
   },
   "tethering": {
@@ -3050,6 +3427,9 @@
       "buttonMultiple_many": "Exportar {{count}} vídeos",
       "buttonMultiple_other": "Exportar {{count}} vídeos",
       "uploading": "S'està pujant a Immich… {{percent}}%",
+      "waiting_one": "Esperant els originals · {{count}} clip fora de línia",
+      "waiting_many": "Esperant els originals · {{count}} clips fora de línia",
+      "waiting_other": "Esperant els originals · {{count}} clips fora de línia",
       "keptLocally": "No s'ha pujat a Immich ({{reason}}). S'ha desat a {{folder}}."
     },
     "inspector": {
@@ -3810,6 +4190,25 @@
       "reset": "Restableix la miniatura",
       "failed": "No s’ha pogut establir la miniatura.",
       "imageFiles": "Imatges"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "Descripció",
+      "details": "Títol, autor i ubicació",
+      "mixed": "Diversos",
+      "location": "Ubicació",
+      "fields": {
+        "title": "Títol",
+        "caption": "Peu de foto",
+        "creator": "Autor",
+        "copyright": "Drets d’autor",
+        "sublocation": "Indret",
+        "city": "Ciutat",
+        "state": "Província / Regió",
+        "country": "País",
+        "countryCode": "Codi de país"
+      }
     }
   }
 }

@@ -30,10 +30,10 @@ const KIND_TYPES: Record<MediaKind, Array<keyof SupportedTypes>> = {
 
 export const mediaName = (media: MediaRef) => media.name ?? fileName(media.path);
 
-const searchableTag = (tag: string) => (tag.startsWith('color:') ? '' : tag.replace(/^user:/, '').toLowerCase());
-
-export const matchesQuery = (media: MediaRef, query: string, tags?: Array<string> | null) =>
-  !query || mediaName(media).toLowerCase().includes(query) || !!tags?.some((tag) => searchableTag(tag).includes(query));
+export const matchesQuery = (media: MediaRef, query: string, keywords?: Array<Array<string>> | null) =>
+  !query ||
+  mediaName(media).toLowerCase().includes(query) ||
+  !!keywords?.some((path) => path.some((segment) => segment.toLowerCase().includes(query)));
 
 export const timelineUses = (project: VideoProject, ids: Array<string>) => {
   const wanted = new Set(ids);

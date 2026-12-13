@@ -6,6 +6,7 @@ use crate::metadata::exif_cache::save_exif_to_rrcache;
 use crate::metadata::exif_processing::{
     read_exif_data_from_bytes, read_rrexif_sidecar, truncate_large_exif,
 };
+use crate::metadata::history;
 use crate::render::adjustment_utils::{
     differs_from_default, is_default_adjustments, is_effect_enabled, is_tool_active, is_unedited,
 };
@@ -45,35 +46,237 @@ where
     Ok(serde_json::from_value(Value::deserialize(deserializer)?).unwrap_or(None))
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+pub const COLOR_TAG_PREFIX: &str = "color:";
+pub const USER_TAG_PREFIX: &str = "user:";
+pub const KEYWORD_SEPARATOR: char = '|';
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(default)]
-pub struct ImageMetadata {
-    pub version: u32,
+pub struct Location {
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub sublocation: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub city: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub state: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub country: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub country_code: String,
+}
+
+impl Location {
+    pub fn is_empty(&self) -> bool {
+        *self == Location::default()
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
+pub struct Gps {
+    pub lat: f64,
+    pub lon: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alt: Option<f64>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
+#[serde(default)]
+pub struct Meta {
     pub rating: u8,
     #[serde(
-        default,
         deserialize_with = "deserialize_image_flag",
         skip_serializing_if = "Option::is_none"
     )]
     pub flag: Option<ImageFlag>,
-    pub adjustments: Value,
-    #[serde(default)]
-    pub tags: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub exif: Option<std::collections::HashMap<String, String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<Vec<String>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub from_ai: Vec<Vec<String>>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub title: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub caption: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub creator: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub copyright: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub location: Option<Location>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gps: Option<Gps>,
+}
+
+impl Meta {
+    pub fn is_default(&self) -> bool {
+        *self == Meta::default()
+    }
+}
+
+pub fn keyword_path(text: &str) -> Vec<String> {
+    text.split(KEYWORD_SEPARATOR)
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+pub fn keyword_text(path: &[String]) -> String {
+    path.join(&KEYWORD_SEPARATOR.to_string())
+}
+
+fn same_keyword(a: &[String], b: &[String]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(a, b)| a.to_lowercase() == b.to_lowercase())
+}
+
+fn meta_from_tags(meta: &mut Meta, tags: Vec<String>) {
+    for tag in tags {
+        if let Some(color) = tag.strip_prefix(COLOR_TAG_PREFIX) {
+            if meta.label.is_none() && !color.trim().is_empty() {
+                meta.label = Some(color.trim().to_lowercase());
+            }
+            continue;
+        }
+        let (text, from_ai) = match tag.strip_prefix(USER_TAG_PREFIX) {
+            Some(text) => (text, false),
+            None => (tag.as_str(), true),
+        };
+        let path = keyword_path(text);
+        if path.is_empty() || meta.keywords.iter().any(|known| same_keyword(known, &path)) {
+            continue;
+        }
+        if from_ai {
+            meta.from_ai.push(path.clone());
+        }
+        meta.keywords.push(path);
+    }
+}
+
+fn tags_from_meta(meta: &Meta) -> Option<Vec<String>> {
+    let mut tags = Vec::new();
+    if let Some(label) = &meta.label {
+        tags.push(format!("{}{}", COLOR_TAG_PREFIX, label));
+    }
+    for path in &meta.keywords {
+        let text = keyword_text(path);
+        if meta.from_ai.iter().any(|ai| same_keyword(ai, path)) {
+            tags.push(text);
+        } else {
+            tags.push(format!("{}{}", USER_TAG_PREFIX, text));
+        }
+    }
+    (!tags.is_empty()).then_some(tags)
+}
+
+#[derive(Serialize, Deserialize, Default)]
+#[serde(default)]
+struct StoredMetadata {
+    version: u32,
+    rating: u8,
+    #[serde(
+        deserialize_with = "deserialize_image_flag",
+        skip_serializing_if = "Option::is_none"
+    )]
+    flag: Option<ImageFlag>,
+    adjustments: Value,
+    tags: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    title: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    caption: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    creator: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    copyright: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    location: Option<Location>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gps: Option<Gps>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    exif: Option<HashMap<String, String>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    snapshots: Vec<history::Snapshot>,
+    #[serde(skip_serializing_if = "history::Blobs::is_empty")]
+    blobs: history::Blobs,
     #[serde(flatten)]
+    extra: serde_json::Map<String, Value>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(from = "StoredMetadata", into = "StoredMetadata")]
+pub struct ImageMetadata {
+    pub version: u32,
+    pub meta: Meta,
+    pub adjustments: Value,
+    pub exif: Option<HashMap<String, String>>,
+    pub snapshots: Vec<history::Snapshot>,
+    pub blobs: history::Blobs,
     pub extra: serde_json::Map<String, Value>,
+}
+
+impl From<StoredMetadata> for ImageMetadata {
+    fn from(stored: StoredMetadata) -> Self {
+        let mut meta = Meta {
+            rating: stored.rating,
+            flag: stored.flag,
+            title: stored.title,
+            caption: stored.caption,
+            creator: stored.creator,
+            copyright: stored.copyright,
+            location: stored.location.filter(|location| !location.is_empty()),
+            gps: stored.gps,
+            ..Meta::default()
+        };
+        meta_from_tags(&mut meta, stored.tags.unwrap_or_default());
+        ImageMetadata {
+            version: stored.version.max(1),
+            meta,
+            adjustments: stored.adjustments,
+            exif: stored.exif,
+            snapshots: stored.snapshots,
+            blobs: stored.blobs,
+            extra: stored.extra,
+        }
+    }
+}
+
+impl From<ImageMetadata> for StoredMetadata {
+    fn from(metadata: ImageMetadata) -> Self {
+        let tags = tags_from_meta(&metadata.meta);
+        let meta = metadata.meta;
+        StoredMetadata {
+            version: metadata.version,
+            rating: meta.rating,
+            flag: meta.flag,
+            adjustments: metadata.adjustments,
+            tags,
+            title: meta.title,
+            caption: meta.caption,
+            creator: meta.creator,
+            copyright: meta.copyright,
+            location: meta.location.filter(|location| !location.is_empty()),
+            gps: meta.gps,
+            exif: metadata.exif,
+            snapshots: metadata.snapshots,
+            blobs: metadata.blobs,
+            extra: metadata.extra,
+        }
+    }
 }
 
 impl Default for ImageMetadata {
     fn default() -> Self {
         ImageMetadata {
             version: 1,
-            rating: 0,
-            flag: None,
+            meta: Meta::default(),
             adjustments: Value::Null,
-            tags: None,
             exif: None,
+            snapshots: Vec::new(),
+            blobs: history::Blobs::new(),
             extra: serde_json::Map::new(),
         }
     }
@@ -279,8 +482,27 @@ fn read_sidecar(sidecar_path: &Path) -> std::io::Result<(ImageMetadata, bool)> {
 }
 
 fn write_sidecar_json(sidecar_path: &Path, metadata: &ImageMetadata) -> std::io::Result<()> {
-    let json = serde_json::to_string_pretty(metadata).map_err(std::io::Error::other)?;
-    file_ops::write_file_atomic(sidecar_path, json.as_bytes())
+    let json = history::to_sidecar_json(metadata).map_err(std::io::Error::other)?;
+    file_ops::write_file_atomic(sidecar_path, &json)
+}
+
+pub fn try_load(sidecar_path: &Path) -> std::io::Result<ImageMetadata> {
+    read_sidecar(sidecar_path).map(|(metadata, _)| metadata)
+}
+
+pub fn try_load_stamped(
+    sidecar_path: &Path,
+) -> std::io::Result<(ImageMetadata, Option<crate::catalog::index::rows::Stamp>)> {
+    use crate::catalog::index::rows::Stamp;
+    for _ in 0..3 {
+        let before = Stamp::read(sidecar_path);
+        let (metadata, _) = read_sidecar(sidecar_path)?;
+        let after = Stamp::read(sidecar_path);
+        if before == after {
+            return Ok((metadata, after));
+        }
+    }
+    Err(std::io::Error::other("sidecar keeps changing"))
 }
 
 pub fn load_sidecar(sidecar_path: &Path) -> ImageMetadata {
@@ -345,14 +567,30 @@ pub fn update_sidecar(
     source_path: &Path,
     update: impl FnOnce(&mut ImageMetadata),
 ) -> std::io::Result<ImageMetadata> {
+    update_sidecar_recorded(sidecar_path, source_path, None, update)
+}
+
+pub fn update_sidecar_recorded(
+    sidecar_path: &Path,
+    source_path: &Path,
+    record: Option<&history::Record>,
+    update: impl FnOnce(&mut ImageMetadata),
+) -> std::io::Result<ImageMetadata> {
     if crate::decode::formats::is_video_project_file(source_path) {
         return Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
             "video projects have no sidecar",
         ));
     }
+    let recorded = (!sidecar_path.exists())
+        .then(|| crate::metadata::xmp::recorded_meta(source_path, sidecar_path))
+        .flatten();
     let _guard = lock_sidecar(sidecar_path);
+    let existed = sidecar_path.exists();
     let (mut metadata, _) = read_sidecar(sidecar_path)?;
+    if !existed && let Some(recorded) = &recorded {
+        crate::metadata::xmp::seed(&mut metadata, recorded);
+    }
     let previous_adjustments = metadata.adjustments.clone();
     update(&mut metadata);
     if metadata.adjustments != previous_adjustments
@@ -361,13 +599,34 @@ pub fn update_sidecar(
     {
         metadata.adjustments = Value::Null;
     }
+    history::prune(&mut metadata);
     if crate::integrations::immich::is_placeholder(source_path)
         && let Some(parent) = sidecar_path.parent()
     {
         fs::create_dir_all(parent)?;
     }
     write_sidecar(sidecar_path, source_path, &metadata)?;
+    if let Some(record) = record {
+        history::record(
+            source_path,
+            sidecar_path,
+            &previous_adjustments,
+            &metadata.adjustments,
+            record,
+        );
+    }
+    notify_written(source_path, sidecar_path, &metadata);
     Ok(metadata)
+}
+
+pub fn notify_written(source_path: &Path, sidecar_path: &Path, metadata: &ImageMetadata) {
+    if sidecar_path.exists() {
+        crate::catalog::index::note_sidecar_written(source_path, sidecar_path, metadata);
+    } else {
+        crate::catalog::index::note_sidecar_removed(source_path, sidecar_path);
+    }
+    crate::metadata::xmp::schedule_write(source_path, sidecar_path);
+    crate::catalog::lrbridge::record_change(&[source_path.to_path_buf()]);
 }
 
 fn has_virtual_copy_sidecars(source_path: &Path) -> bool {
@@ -393,9 +652,8 @@ fn is_default_sidecar(sidecar_path: &Path, source_path: &Path, metadata: &ImageM
     if sidecar_path != get_primary_sidecar_path(source_path) {
         return false;
     }
-    if metadata.rating != 0
-        || metadata.flag.is_some()
-        || metadata.tags.as_ref().is_some_and(|tags| !tags.is_empty())
+    if !metadata.meta.is_default()
+        || !metadata.snapshots.is_empty()
         || !metadata.extra.is_empty()
         || !is_default_adjustments(&metadata.adjustments, source_path)
     {

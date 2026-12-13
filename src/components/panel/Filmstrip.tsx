@@ -86,7 +86,7 @@ const FilmstripThumbnail = memo(
 
     const isInitialLoad = useRef(true);
 
-    const { path, tags, is_edited: isEdited, flag, is_video: isVideo, is_video_project: isVideoProject } = imageFile;
+    const { path, label, is_edited: isEdited, flag, is_video: isVideo, is_video_project: isVideoProject } = imageFile;
     const duration = useVideoDuration(path, isVideo);
 
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -94,8 +94,7 @@ const FilmstripThumbnail = memo(
       data: { type: 'library-image', path },
     });
 
-    const colorTag = tags?.find((t: string) => t.startsWith('color:'))?.substring(6);
-    const colorLabel = COLOR_LABELS.find((c: Color) => c.name === colorTag);
+    const colorLabel = COLOR_LABELS.find((c: Color) => c.name === label);
     const isVirtualCopy = path.includes('?vc=');
     const displayEditIcon = useSettingsStore((s) => s.appSettings?.displayEditIcon ?? true);
     const showEditIcon = isEdited && displayEditIcon;

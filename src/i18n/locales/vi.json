@@ -276,9 +276,6 @@
     "albums": {
       "alreadyAtRoot": "Đã ở thư mục gốc",
       "alreadyHere": "Đã ở đây",
-      "confirmDeleteAlbum": "Xác nhận xoá album",
-      "confirmDeleteGroupEmpty": "Xác nhận xoá nhóm album",
-      "confirmDeleteGroupNested": "Xác nhận xoá nhóm và mọi album bên trong",
       "deleteAlbum": "Xoá album",
       "deleteGroup": "Xoá nhóm",
       "moveHere": "Chuyển tới đây",
@@ -345,7 +342,6 @@
       "resetToNeutral": "Về trung tính",
       "stitchPanorama": "Ghép ảnh toàn cảnh",
       "superResolution": "RapidRes (2x)",
-      "tagging": "Gắn thẻ",
       "undo": "Hoàn tác",
       "unflagged": "Chưa đánh dấu"
     },
@@ -358,11 +354,13 @@
       "importImages": "Nhập ảnh",
       "moveHere_one": "Chuyển ảnh vào đây",
       "moveHere_other": "Chuyển {{count}} ảnh vào đây",
+      "moveFolderHere": "Chuyển thư mục tới đây",
+      "copyFolderHere": "Chép thư mục vào đây",
       "newFolder": "Thư mục mới",
       "paste": "Dán",
       "pin": "Ghim thư mục",
       "refresh": "Làm mới thư mục",
-      "removeRoot": "Bỏ thư mục gốc",
+      "removeRoot": "Bỏ khỏi thư viện",
       "renameFolder": "Đổi tên thư mục",
       "showExplorer": "Hiện trong File Explorer",
       "unpin": "Bỏ ghim thư mục"
@@ -379,13 +377,6 @@
       "title": "Ghép ảnh",
       "burstDenoise": "Khử nhiễu từ ảnh chụp liên tiếp",
       "longExposure": "Phơi sáng dài"
-    },
-    "tagging": {
-      "addTagTooltip": "Thêm thẻ",
-      "noTags": "Chưa có thẻ nào",
-      "placeholder": "Thêm thẻ...",
-      "removeTooltip": "Xoá thẻ \"{{tag}}\"",
-      "shortcutsHeading": "PHÍM TẮT"
     },
     "thumbnail": {
       "addToAlbum": "Thêm vào album",
@@ -445,16 +436,10 @@
       "editInWaiting": "Đang chờ {{app}}. Lưu tệp trong đó để đưa ảnh trở lại, hoặc đóng thông báo này để thôi chờ.",
       "failedAddToAlbum": "Không thêm được vào album: {{err}}",
       "failedApplyAuto": "Không tự chỉnh được: {{err}}",
-      "failedChangeIcon": "Không đổi được biểu tượng: {{err}}",
       "failedCopy": "Không chép được tệp: {{err}}",
       "failedCreateVirtualCopy": "Không tạo được bản sao ảo: {{err}}",
-      "failedDelete": "Không xoá được: {{err}}",
       "failedDeleteFolder": "Không xoá được thư mục: {{err}}",
-      "failedDuplicate": "Không nhân đôi được tệp: {{err}}",
-      "failedMove": "Không chuyển được tệp: {{err}}",
-      "failedMoveError": "Không chuyển được: {{err}}",
-      "failedMoveInvalid": "Không chuyển được: không tìm thấy nhóm đích hoặc nhóm không hợp lệ.",
-      "failedRemoveImages": "Không bỏ được ảnh: {{err}}"
+      "failedDuplicate": "Không nhân đôi được tệp: {{err}}"
     },
     "videos": {
       "copy_one": "Chép video",
@@ -802,6 +787,15 @@
       },
       "verticalLine": "Đường dẫn dọc #{{index}}"
     },
+    "history": {
+      "clear": "Xoá lịch sử",
+      "clearFailed": "Không xoá được lịch sử: {{err}}",
+      "clearMessage": "Mọi bước lịch sử của ảnh này sẽ bị xoá. Các chỉnh sửa hiện tại và bản chụp nhanh vẫn được giữ.",
+      "empty": "Chưa có lịch sử",
+      "imported": "Chỉnh sửa đã nhập",
+      "initial": "Trạng thái ban đầu",
+      "snapshotFromStep": "Tạo bản chụp nhanh từ bước này"
+    },
     "layout": {
       "split": "Chia đôi"
     },
@@ -913,10 +907,6 @@
       }
     },
     "metadata": {
-      "author": {
-        "creatorDetails": "Thông tin tác giả",
-        "title": "Tác giả và bản quyền"
-      },
       "camera": {
         "aperture": "Khẩu độ",
         "focalLength": "Tiêu cự",
@@ -926,18 +916,10 @@
         "shutterSpeed": "Tốc độ màn trập",
         "title": "Thông tin máy ảnh"
       },
-      "clickToEdit": "Bấm để sửa",
       "copied": "Đã sao chép",
       "copy": "Sao chép",
-      "emptyClickToAdd": "Trống (bấm để thêm)",
       "extendedExif": {
         "title": "EXIF mở rộng"
-      },
-      "fields": {
-        "author": "Tác giả",
-        "comments": "Ghi chú",
-        "copyright": "Bản quyền",
-        "title": "Tiêu đề"
       },
       "fileInfo": {
         "dimensions": "{{width}} × {{height}} px · {{megapixels}} MP",
@@ -954,13 +936,10 @@
         "title": "Vị trí GPS"
       },
       "organization": {
-        "addTagPlaceholder": "Thêm thẻ...",
         "colorLabel": "Nhãn màu",
         "none": "Không",
-        "noTags": "Chưa có thẻ",
         "rating": "Chấm sao",
-        "ratingLabels": "Sao và nhãn",
-        "tags": "Thẻ",
+        "ratingLabels": "Sao, nhãn và từ khóa",
         "title": "Sắp xếp"
       },
       "title": "Thông tin ảnh"
@@ -1021,6 +1000,21 @@
         "style": "Phong cách",
         "tool": "Công cụ"
       }
+    },
+    "snapshots": {
+      "apply": "Áp dụng",
+      "create": "Bản chụp nhanh mới",
+      "defaultName": "Bản chụp nhanh {{number}}",
+      "delete": "Xoá",
+      "deleteTitle": "Xoá {{name}}?",
+      "deleteMessage": "Bản chụp nhanh này sẽ bị xoá khỏi ảnh.",
+      "empty": "Chưa có bản chụp nhanh",
+      "failed": "Thao tác với bản chụp nhanh thất bại: {{err}}",
+      "historyLabel": "Bản chụp nhanh: {{name}}",
+      "rename": "Đổi tên",
+      "title": "Bản chụp nhanh",
+      "update": "Cập nhật bằng cài đặt hiện tại",
+      "virtualCopy": "Tạo bản sao ảo"
     },
     "speedEdit": {
       "copied": "Đã chép <0>{{label}}</0> <1>{{value}}</1>",
@@ -1319,7 +1313,6 @@
       }
     },
     "culling": {
-      "addTagPlaceholder": "Thêm thẻ...",
       "altCullingPreviewHighRes": "Ảnh lọc xem trước độ phân giải cao",
       "altThumbnailLoading": "Đang tải ảnh nhỏ",
       "cameraSettings": "Thông số máy",
@@ -1330,14 +1323,12 @@
       "moreSideBySide": "Nhiều ảnh cạnh nhau hơn",
       "noMetadataAvailable": "Không có thông tin ảnh",
       "none": "Không",
-      "noTagsAdded": "Chưa có thẻ nào",
       "rateAndLabel": "Chấm sao và gắn nhãn",
       "rating": "Chấm sao",
       "removeFromComparison": "Xóa khỏi so sánh và bỏ chọn",
       "selectImagesToCompare": "Chọn ảnh để so sánh",
       "shownOfSelected": "Đang hiển thị {{shown}} / {{total}} ảnh đã chọn",
       "syncZoomAndPan": "Đồng bộ phóng to và di chuyển",
-      "tags": "Thẻ",
       "toggleFit": "Chuyển 1:1 / vừa khung",
       "undoRemove": "Hoàn tác xóa",
       "vc": "BSA"
@@ -1349,34 +1340,31 @@
       "undo": "Hoàn tác"
     },
     "filters": {
-      "edited": {
-        "all": "Mọi ảnh",
-        "editedOnly": "Chỉ ảnh đã chỉnh",
-        "uneditedOnly": "Chỉ ảnh chưa chỉnh"
-      },
+      "clearAll": "Xóa tất cả",
       "flag": {
-        "all": "Mọi ảnh",
-        "excludeRejected": "Ẩn ảnh đã loại",
         "picked": "Đã chọn",
-        "rejected": "Đã loại"
+        "rejected": "Đã loại",
+        "all": "Mọi ảnh",
+        "excludeRejected": "Ẩn ảnh đã loại"
       },
-      "noMatch": "Không có ảnh nào khớp bộ lọc.",
+      "or": "hoặc",
       "rating": {
         "all": "Hiện tất cả",
         "andDownSuffix": "trở xuống",
         "andUpSuffix": "trở lên",
-        "fiveOnly": "Chỉ 5 sao",
-        "fourAndUp": "4 sao trở lên",
-        "oneAndUp": "1 sao trở lên",
         "onlySuffix": "chỉ",
-        "threeAndUp": "3 sao trở lên",
-        "twoAndUp": "2 sao trở lên",
         "unrated": "Chỉ ảnh chưa chấm"
       },
       "raw": {
+        "rawOnly": "Chỉ ảnh RAW",
         "all": "Mọi loại",
-        "nonRawOnly": "Chỉ ảnh không phải RAW",
-        "rawOnly": "Chỉ ảnh RAW"
+        "nonRawOnly": "Chỉ ảnh không phải RAW"
+      },
+      "shown": "{{shown}}/{{total}}",
+      "edited": {
+        "all": "Mọi ảnh",
+        "editedOnly": "Chỉ ảnh đã chỉnh",
+        "uneditedOnly": "Chỉ ảnh chưa chỉnh"
       }
     },
     "folders": {
@@ -1384,9 +1372,8 @@
       "collapseSection": "Thu gọn {{section}}",
       "expandSection": "Mở rộng {{section}}",
       "loading": "Đang tải thư mục...",
-      "noFoldersFound": "Không tìm thấy thư mục nào.",
-      "openFolderInstruction": "Mở một thư mục để xem cấu trúc.",
-      "searchPlaceholder": "Tìm thư mục...",
+      "noFoldersFound": "Không tìm thấy gì",
+      "searchPlaceholder": "Tìm…",
       "sections": {
         "albums": "Album",
         "folders": "Thư mục",
@@ -1409,7 +1396,8 @@
         "navForward": "Tiến tới",
         "sortFolders": "Sắp xếp thư mục"
       },
-      "noAlbums": "Chưa có album"
+      "noAlbums": "Chưa có album",
+      "none": "Chưa có thư mục thư viện"
     },
     "grid": {
       "columns": {
@@ -1423,19 +1411,21 @@
         "shutter": "Màn trập"
       },
       "emptyFolder": "Thư mục này chưa có ảnh.",
-      "emptyAlbum": "Album này chưa có ảnh."
+      "emptyAlbum": "Album này chưa có ảnh.",
+      "emptyViews": {
+        "all": "Thư viện chưa có ảnh nào.",
+        "recentlyAdded": "Không có ảnh mới thêm gần đây.",
+        "recentlyEdited": "Không có ảnh mới sửa gần đây.",
+        "other": "Không có ảnh để hiển thị."
+      }
     },
     "header": {
       "cancel": "Huỷ",
       "deselectAll": "Bỏ chọn tất cả",
       "search": {
         "addFilterOrSearch": "Thêm bộ lọc hoặc tìm...",
-        "indexingImages": "Đang lập chỉ mục ảnh...",
-        "indexingProgress": "Đang lập chỉ mục... ({{current}}/{{total}})",
-        "matchAll": "Khớp TẤT CẢ thẻ",
-        "matchAny": "Khớp BẤT KỲ thẻ nào",
         "searchOrQuery": "Tìm hoặc thêm điều kiện",
-        "tooltipAdvancedQueries": "Tìm nâng cao: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony",
+        "tooltipAdvancedQueries": "Tìm nâng cao: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes. Kết hợp bằng OR, loại trừ bằng -",
         "tooltipClearSearch": "Xoá ô tìm",
         "tooltipSearchFilter": "Tìm hoặc lọc"
       },
@@ -1447,8 +1437,6 @@
         "displayMode": "Kiểu hiển thị",
         "exifDisabledTooltip": "Bật đọc EXIF trong Cài đặt để dùng tuỳ chọn này.",
         "filterByColorLabel": "Lọc theo nhãn màu",
-        "filterByEdited": "Lọc theo trạng thái chỉnh",
-        "filterByFileType": "Lọc theo loại tệp",
         "filterByFlag": "Lọc theo đánh dấu",
         "filterByRating": "Lọc theo số sao",
         "groupEditedFiles": "Gộp cả tệp đã chỉnh vào nhóm",
@@ -1473,7 +1461,9 @@
         "sortDescending": "Sắp xếp giảm dần",
         "thumbnailFit": "Kiểu ảnh nhỏ",
         "thumbnailSize": "Cỡ ảnh nhỏ",
-        "title": "Tuỳ chọn hiển thị"
+        "title": "Tuỳ chọn hiển thị",
+        "filterByFileType": "Lọc theo loại tệp",
+        "filterByEdited": "Lọc theo trạng thái chỉnh"
       }
     },
     "items": {
@@ -1498,13 +1488,15 @@
       "images_one": "{{count}} ảnh",
       "images_other": "{{count}} ảnh",
       "kinds": {
-        "aiTagging": "Gắn thẻ bằng AI",
         "copy": "Chép tệp",
         "export": "Xuất ảnh",
         "import": "Nhập ảnh",
+        "libraryScan": "Quét thư viện",
         "modelDownload": "Tải mô hình AI",
         "move": "Chuyển tệp",
-        "immichDownload": "Tải từ Immich"
+        "immichDownload": "Tải từ Immich",
+        "keywordSuggestions": "Gợi ý từ khóa",
+        "keywordRewrite": "Cập nhật từ khóa"
       },
       "openInLibrary": "Mở trong thư viện",
       "recent": "Gần đây",
@@ -1514,7 +1506,11 @@
       "transferred": "{{current}}/{{total}}",
       "rate": "{{size}}/giây",
       "remaining": "còn {{time}}",
-      "cancelDownload": "Huỷ tải"
+      "cancelDownload": "Huỷ tải",
+      "scanStages": {
+        "folders": "Đang tìm ảnh",
+        "photos": "Đang đọc ảnh"
+      }
     },
     "opened": {
       "title": "Tệp đã mở",
@@ -1531,9 +1527,7 @@
       "virtualCopiesWarning_other": "{{count}} bản sao ảo chưa bị loại cũng sẽ bị xoá vì ảnh gốc của chúng đã bị loại."
     },
     "search": {
-      "noResults": "Không tìm thấy kết quả",
-      "noResultsAiHint": " Để tìm kỹ hơn, hãy bật gắn thẻ tự động trong Cài đặt.",
-      "noResultsDesc": "Không tìm thấy ảnh theo tên tệp hoặc thẻ."
+      "noResults": "Không tìm thấy kết quả"
     },
     "sort": {
       "aperture": "Khẩu độ",
@@ -1569,7 +1563,6 @@
     "status": {
       "downloading": "Đang tải {{status}}...",
       "importing": "Đang nhập ảnh... ({{current}}/{{total}})",
-      "indexing": "Đang lập chỉ mục ảnh... ({{current}}/{{total}})",
       "moment": "Việc này có thể mất một lúc.",
       "processing": "Đang xử lý ảnh..."
     },
@@ -1591,6 +1584,342 @@
       "culling": "Màn lọc ảnh",
       "grid": "Dạng lưới",
       "list": "Dạng danh sách"
+    },
+    "keywording": {
+      "title": "Từ khóa",
+      "menu": "Tùy chọn từ khóa",
+      "none": "Không có từ khóa",
+      "placeholder": "Thêm từ khóa...",
+      "add": "Thêm từ khóa",
+      "remove": "Xóa {{keyword}}",
+      "partialTooltip": "{{keyword}} · trên {{fits}}/{{total}} ảnh",
+      "implied": "{{keyword}} · suy ra từ từ khóa con",
+      "painter": "Cọ từ khóa",
+      "painterArmed": "Cọ từ khóa · {{keyword}}",
+      "useAsPainter": "Dùng làm cọ",
+      "addToSet": "Thêm vào bộ từ khóa",
+      "removeKeyword": "Xóa",
+      "suggestionCount": "{{keyword}} · {{fits}}/{{total}}",
+      "dismiss": "Bỏ qua gợi ý",
+      "suggest": "Gợi ý từ khóa",
+      "noSuggestions": "Không có gợi ý",
+      "suggestFailed": "Gợi ý từ khóa thất bại: {{error}}",
+      "removeAi": "Xóa từ khóa AI",
+      "keywordSets": "Bộ từ khóa",
+      "setName": "Bộ {{number}}",
+      "editSets": "Sửa bộ từ khóa…",
+      "setShortcut": "Từ khóa {{number}} của bộ đang dùng",
+      "aiRemoved_other": "Đã xóa từ khóa AI khỏi {{count}} ảnh",
+      "undo": {
+        "added_other": "Đã thêm {{name}} cho {{count}} ảnh",
+        "removed_other": "Đã xóa {{name}} khỏi {{count}} ảnh",
+        "remove_other": "Xóa {{name}} khỏi {{count}} ảnh",
+        "painted_other": "Cọ từ khóa · {{name}}: {{count}} ảnh"
+      },
+      "sets": {
+        "title": "Bộ từ khóa",
+        "name": "Tên bộ",
+        "newSet": "Bộ mới",
+        "deleteSet": "Xóa bộ",
+        "slot": "Từ khóa {{number}}",
+        "clear": "Xóa",
+        "save": "Lưu",
+        "cancel": "Huỷ"
+      }
+    },
+    "smartAlbum": {
+      "save": "Lưu thành album thông minh",
+      "newTitle": "Album thông minh mới",
+      "editTitle": "Sửa album thông minh",
+      "namePlaceholder": "Tên album thông minh",
+      "rules": "Quy tắc",
+      "query": "Truy vấn",
+      "queryOnly": "Truy vấn này không có dạng quy tắc",
+      "addRule": "Thêm quy tắc",
+      "addGroup": "Thêm nhóm",
+      "removeRule": "Xóa quy tắc",
+      "removeGroup": "Xóa nhóm",
+      "clearValue": "Xóa",
+      "and": "và",
+      "create": "Tạo",
+      "saveChanges": "Lưu",
+      "cancel": "Huỷ",
+      "matches_other": "{{count}} ảnh khớp",
+      "goToFolder": "Đến thư mục",
+      "match": {
+        "all": "Khớp tất cả",
+        "any": "Khớp bất kỳ",
+        "none": "Không khớp quy tắc nào"
+      },
+      "fields": {
+        "rating": "Đánh giá",
+        "flag": "Đánh dấu",
+        "label": "Nhãn màu",
+        "kw": "Từ khóa",
+        "taken": "Ngày chụp",
+        "edited": "Đã chỉnh",
+        "added": "Ngày thêm vào thư viện",
+        "camera": "Máy ảnh",
+        "lens": "Ống kính",
+        "iso": "ISO",
+        "aperture": "Khẩu độ",
+        "shutter": "Tốc độ màn trập",
+        "focal": "Tiêu cự",
+        "type": "Loại",
+        "ext": "Phần mở rộng tệp",
+        "name": "Tên tệp",
+        "folder": "Thư mục",
+        "title": "Tiêu đề",
+        "caption": "Chú thích",
+        "text": "Văn bản bất kỳ",
+        "dur": "Thời lượng",
+        "fps": "Tốc độ khung hình",
+        "city": "Thành phố",
+        "country": "Quốc gia",
+        "dup": "Có ảnh trùng"
+      },
+      "ops": {
+        "is": "là",
+        "isNot": "không phải",
+        "atLeast": "ít nhất là",
+        "atMost": "nhiều nhất là",
+        "above": "lớn hơn",
+        "below": "nhỏ hơn",
+        "between": "nằm giữa",
+        "before": "trước",
+        "after": "sau",
+        "inLast": "trong vòng",
+        "contains": "chứa",
+        "notContains": "không chứa",
+        "isEmpty": "không có",
+        "isNotEmpty": "có ít nhất một",
+        "never": "chưa bao giờ",
+        "ever": "bất kỳ lúc nào"
+      },
+      "values": {
+        "pick": "Đã chọn",
+        "reject": "Đã loại",
+        "none": "Không có",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "Ảnh",
+        "video": "Video",
+        "project": "Dự án",
+        "yes": "Có",
+        "no": "Không"
+      },
+      "units": {
+        "d": "ngày",
+        "w": "tuần",
+        "m": "tháng",
+        "y": "năm"
+      },
+      "quick": {
+        "unedited": "Chưa chỉnh",
+        "noKeywords": "Không có từ khóa"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "Nhập từ Lightroom",
+        "darktable": "Nhập từ darktable",
+        "digikam": "Nhập từ digiKam",
+        "captureone": "Nhập từ Capture One"
+      },
+      "menu": {
+        "anotherApp": "Nhập từ ứng dụng khác…"
+      },
+      "fileTypes": {
+        "lightroom": "Danh mục Lightroom",
+        "darktable": "Thư viện darktable",
+        "digikam": "Cơ sở dữ liệu digiKam",
+        "captureone": "Phiên hoặc danh mục Capture One"
+      },
+      "reading": {
+        "catalog": "Đang đọc danh mục…",
+        "library": "Đang đọc thư viện…",
+        "database": "Đang đọc cơ sở dữ liệu…",
+        "session": "Đang đọc phiên…"
+      },
+      "failed": {
+        "catalog": "Không đọc được danh mục: {{error}}",
+        "library": "Không đọc được thư viện: {{error}}",
+        "database": "Không đọc được cơ sở dữ liệu: {{error}}",
+        "session": "Không đọc được phiên: {{error}}"
+      },
+      "empty": {
+        "catalog": "Danh mục này không có ảnh",
+        "library": "Thư viện này không có ảnh",
+        "database": "Cơ sở dữ liệu này không có ảnh",
+        "session": "Phiên này không có ảnh"
+      },
+      "counts": {
+        "roots": "Thư mục thư viện",
+        "images": "Ảnh",
+        "virtualCopies": "Bản sao ảo",
+        "rated": "Đã đánh giá",
+        "picks": "Đã chọn",
+        "rejects": "Đã loại",
+        "labeled": "Nhãn màu",
+        "withText": "Có tiêu đề hoặc chú thích",
+        "withKeywords": "Có từ khóa",
+        "withGps": "Có GPS",
+        "withDevelop": "Có chỉnh sửa",
+        "keywords": "Từ khóa",
+        "albums": "Album",
+        "groups": "Nhóm",
+        "smartAlbums": "Album thông minh",
+        "smartAsAlbums": "Album thông minh giữ dạng album thường"
+      },
+      "startFromEdits": "Bắt đầu từ chỉnh sửa của Lightroom",
+      "startFromEditsTooltip": "Ảnh chưa chỉnh trong RapidRAW sẽ bắt đầu từ chỉnh sửa của Lightroom, gồm cả cắt và làm thẳng. Mặt nạ, xóa vết, hiệu chỉnh ống kính và cấu hình máy ảnh không được chuyển sang.",
+      "warnings_other": "{{count}} cảnh báo",
+      "import": "Nhập",
+      "cancel": "Huỷ",
+      "heading": "Nhập từ ứng dụng khác",
+      "choose": {
+        "lightroom": "Chọn danh mục…",
+        "darktable": "Chọn thư viện…",
+        "digikam": "Chọn cơ sở dữ liệu…",
+        "captureone": "Chọn danh mục hoặc phiên…"
+      },
+      "done": "Đã nhập xong.",
+      "doneDetail": "Ảnh: {{photos}} · Album: {{albums}} · Từ khóa mới: {{keywords}}",
+      "showPhotos": "Hiện ảnh",
+      "synced_other": "Đã áp dụng {{count}} thay đổi từ {{name}}",
+      "keepSynced": "Giữ đồng bộ với Lightroom",
+      "keepSyncedTooltip": "RapidRAW nhận các thay đổi của danh mục này mỗi khi Lightroom đã đóng nó. Khi cài plugin RapidRAW trong Lightroom, các thay đổi ở đây cũng được gửi về danh mục."
+    },
+    "navigator": {
+      "sections": {
+        "library": "Thư viện",
+        "keywords": "Từ khóa",
+        "browseBy": "Duyệt theo"
+      },
+      "views": {
+        "all": "Tất cả ảnh",
+        "recentlyAdded": "Mới thêm gần đây",
+        "quick": "Album nhanh",
+        "recentlyEdited": "Mới sửa gần đây",
+        "offline": "Ngoại tuyến"
+      },
+      "facets": {
+        "dates": "Ngày",
+        "cameras": "Máy ảnh",
+        "lenses": "Ống kính",
+        "places": "Địa điểm",
+        "types": "Loại tệp"
+      },
+      "targetAlbum": "Album đích",
+      "folderState": {
+        "scanning": "Đang quét"
+      },
+      "synonyms": "Từ đồng nghĩa: {{list}}",
+      "menu": {
+        "addToLibrary": "Thêm vào thư viện",
+        "rescan": "Quét lại",
+        "setTargetAlbum": "Đặt làm album đích",
+        "addToTarget": "Thêm vào {{name}}",
+        "showPhotos": "Hiện ảnh",
+        "addToFilter": "Thêm vào bộ lọc",
+        "assignToSelection_other": "Gán cho {{count}} ảnh đã chọn",
+        "newKeyword": "Từ khóa mới",
+        "newKeywordHere": "Từ khóa mới tại đây…",
+        "renameKeyword": "Đổi tên từ khóa…",
+        "editSynonyms": "Sửa từ đồng nghĩa…",
+        "mergeInto": "Gộp vào",
+        "mergeHere": "Gộp tại đây",
+        "moveTo": "Chuyển tới",
+        "topLevel": "Cấp cao nhất",
+        "exportRules": "Quy tắc xuất",
+        "includeOnExport": "Bao gồm khi xuất",
+        "exportParents": "Xuất từ khóa cha",
+        "exportSynonyms": "Xuất từ đồng nghĩa",
+        "private": "Riêng tư",
+        "deleteKeyword": "Xóa từ khóa",
+        "deleteItems_other": "Xóa {{count}} mục",
+        "undoAction": "Hoàn tác: {{action}}",
+        "redoAction": "Làm lại: {{action}}"
+      },
+      "modals": {
+        "newKeyword": "Từ khóa mới",
+        "renameKeyword": "Đổi tên từ khóa",
+        "editSynonyms": "Từ đồng nghĩa của {{name}}",
+        "keywordPlaceholder": "Tên từ khóa",
+        "synonymPlaceholder": "Từ đồng nghĩa"
+      },
+      "undo": {
+        "undone": "Đã hoàn tác: {{action}}",
+        "redone": "Đã làm lại: {{action}}",
+        "redo": "Làm lại",
+        "deleted": "Đã xóa {{name}}",
+        "merged": "Đã gộp {{name}} vào {{target}}",
+        "removedFolder": "Đã bỏ {{name}} khỏi thư viện"
+      },
+      "actions": {
+        "addToAlbum_other": "Thêm {{count}} ảnh vào {{name}}",
+        "removeFromAlbum_other": "Bỏ {{count}} ảnh khỏi {{name}}",
+        "assignKeyword_other": "Gán {{name}} cho {{count}} ảnh",
+        "moveFiles_other": "Chuyển {{count}} tệp tới {{name}}",
+        "copyFiles_other": "Sao chép {{count}} tệp tới {{name}}",
+        "create": "Tạo {{name}}",
+        "rename": "Đổi tên {{name}}",
+        "changeIcon": "Đổi biểu tượng của {{name}}",
+        "move": "Chuyển {{name}}",
+        "copy": "Sao chép {{name}}",
+        "delete": "Xóa {{name}}",
+        "edit": "Sửa {{name}}",
+        "addFolder": "Thêm {{name}} vào thư viện",
+        "removeFolder": "Bỏ {{name}} khỏi thư viện",
+        "merge": "Gộp {{name}} vào {{target}}",
+        "rating_other": "Đổi chấm sao của {{count}} ảnh",
+        "flag_other": "Đổi đánh dấu của {{count}} ảnh",
+        "colorLabel_other": "Đổi nhãn màu của {{count}} ảnh"
+      },
+      "cancelJob": "Hủy",
+      "failed": "Không thể hoàn tất: {{err}}",
+      "cantMoveFolder": "Không thể chuyển {{name}} tới đây",
+      "photoOffline": "Ảnh này đang ngoại tuyến."
+    },
+    "duplicates": {
+      "title": "Ảnh trùng",
+      "menu": {
+        "find": "Tìm ảnh trùng…",
+        "clear": "Xoá kết quả"
+      },
+      "none": "Không có ảnh trùng trong {{name}}",
+      "found_other": "{{count}} nhóm ảnh trùng trong {{name}}",
+      "show": "Hiện",
+      "groups_other": "{{count}} nhóm",
+      "photos_other": "{{count}} ảnh",
+      "keep": "Giữ",
+      "reject": "Loại",
+      "keepTooltip": "Đánh dấu ảnh này là đã chọn và các ảnh khác trong nhóm là đã loại",
+      "actions": {
+        "keep": "Giữ {{name}}",
+        "reject": "Loại {{name}}"
+      },
+      "allResolved": "Không còn ảnh trùng trong chế độ xem này",
+      "selectionName_other": "{{count}} ảnh đã chọn",
+      "search": {
+        "yes": "Có ảnh trùng",
+        "no": "Không có ảnh trùng"
+      }
+    },
+    "review": {
+      "culling": "Lọc ảnh",
+      "reasons": {
+        "fingerprint": "Tệp giống hệt",
+        "capture": "Cùng lần chụp",
+        "similar": "Ảnh giống nhau",
+        "blurry": "Ảnh bị mờ",
+        "closedEyes": "Nhắm mắt"
+      },
+      "best": "Tốt nhất",
+      "score": "Điểm {{score}}",
+      "sharpness": "Độ nét {{sharpness}}",
+      "rejectSuggested_other": "Loại {{count}} ảnh được gợi ý",
+      "allReviewed": "Không còn gì để xem lại trong chế độ xem này"
     }
   },
   "masks": {
@@ -1618,15 +1947,6 @@
       "text": "Gõ chữ",
       "rectangle": "Hình chữ nhật",
       "pen": "Bút vẽ đường"
-    }
-  },
-  "menus": {
-    "tagging": {
-      "addTagTooltip": "Thêm thẻ",
-      "noTags": "Chưa có thẻ nào",
-      "placeholder": "Thêm thẻ...",
-      "removeTooltip": "Xoá thẻ \"{{tag}}\"",
-      "shortcutsHeading": "PHÍM TẮT"
     }
   },
   "modals": {
@@ -1725,50 +2045,31 @@
       "placeholder": "Nhập tên nhóm..."
     },
     "culling": {
-      "actionDelete": "Chuyển vào thùng rác",
-      "actionRateOne": "Đặt 1 sao",
-      "actionReject": "Đánh dấu loại",
-      "applyButton_one": "Áp cho {{count}} ảnh",
-      "applyButton_other": "Áp cho {{count}} ảnh",
-      "bestImage": "Tốt nhất",
       "blurLevels": {
         "high": "Đánh dấu cả ảnh hơi mềm",
         "low": "Chỉ ảnh mờ rõ ràng",
         "medium": "Ảnh mờ và ảnh trượt nét"
       },
-      "blurryImagesTab": "Ảnh bị mờ",
       "cancel": "Huỷ",
       "close": "Đóng",
-      "closedEyesTab": "Nhắm mắt",
       "cullingFailed": "Lọc ảnh không thành công",
-      "cullingSuggestions": "Gợi ý lọc ảnh",
       "detectClosedEyes": "Đánh dấu ảnh nhắm mắt",
       "detectClosedEyesDesc": "Tìm ảnh có người chớp mắt. Dùng mô hình AI khuôn mặt nên lọc lâu hơn.",
-      "done": "Xong",
       "downloadingModel": "Đang tải mô hình AI khuôn mặt…",
-      "eyesClosed": "Nhắm mắt",
       "failedNote_one": "{{count}} ảnh không phân tích được nên đã bị bỏ qua.",
       "failedNote_other": "{{count}} ảnh không phân tích được nên đã bị bỏ qua.",
       "filterBlurry": "Đánh dấu ảnh bị mờ",
       "filterBlurryDesc": "Tìm ảnh không có chỗ nào nét.",
-      "groupHeader_one": "Nhóm {{index}} · {{count}} ảnh",
-      "groupHeader_other": "Nhóm {{index}} · {{count}} ảnh",
       "groupSimilar": "Gom ảnh giống nhau",
       "groupSimilarDesc": "Gom các ảnh chụp liên tiếp và chụp lặp lại cùng một khoảnh khắc, rồi chọn tấm tốt nhất.",
       "noIssuesDesc": "Không có gì cần dọn: không có ảnh trùng, ảnh mờ hay ảnh nhắm mắt.",
-      "noIssuesFound": "Không thấy vấn đề gì!",
       "progressCount": "{{current}}/{{total}}",
-      "protected": "Đã chấm sao hoặc đã chọn",
       "protectedNote": "Ảnh đã đánh dấu chọn và ảnh từ 2 sao trở lên không bao giờ bị gợi ý xoá.",
-      "score": "Điểm {{score}}",
-      "selectionHint": "Ảnh mờ đi sẽ bị bỏ. Bấm vào ảnh để giữ hoặc bỏ.",
       "sensitivity": {
         "high": "Cao",
         "low": "Thấp",
         "medium": "Vừa"
       },
-      "sharpness": "Độ nét {{sharpness}}",
-      "similarGroupsTab": "Ảnh giống nhau",
       "similarityLevels": {
         "high": "Gom cả ảnh khác nhau chút ít về khung hình",
         "low": "Chỉ ảnh gần như giống hệt",
@@ -2014,29 +2315,29 @@
       "zoomDesc": "Tốc độ phóng to, thu nhỏ khi lăn chuột hoặc chụm hai ngón tay."
     },
     "data": {
-      "aiTags": "Xoá thẻ AI",
-      "aiTagsDesc": "Xoá thẻ AI khỏi ảnh trong các thư mục gốc. Thẻ bạn tự thêm được giữ lại.",
-      "allTags": "Xoá mọi thẻ",
-      "allTagsDesc": "Xoá mọi thẻ khỏi ảnh trong các thư mục gốc. Nhãn màu được giữ lại.",
+      "aiTags": "Xoá từ khóa AI khỏi mọi ảnh",
+      "aiTagsDesc": "Xoá từ khóa AI khỏi ảnh trong các thư mục thư viện. Từ khóa bạn tự thêm được giữ lại.",
+      "allTags": "Xoá mọi từ khóa khỏi mọi ảnh…",
+      "allTagsDesc": "Xoá mọi từ khóa khỏi ảnh trong các thư mục thư viện. Nhãn màu được giữ lại.",
       "clear": "Xoá",
       "delete": "Xoá",
       "deleteEdits": "Xoá mọi chỉnh sửa",
-      "deleteEditsDesc": "Xoá mọi tệp .rrdata trong các thư mục gốc. Không thể hoàn tác.",
+      "deleteEditsDesc": "Xoá mọi tệp .rrdata trong các thư mục thư viện. Không thể hoàn tác.",
       "libraryAndWorkspace": "Thư viện và không gian làm việc",
       "limit": "Giới hạn",
       "modals": {
         "aiDenoiseMessage": "Bạn có chắc muốn xoá bộ nhớ đệm khử nhiễu AI?\n\nẢnh đang bật khử nhiễu AI sẽ phải khử nhiễu lại, mỗi ảnh có thể mất vài phút.",
         "aiMapsMessage": "Bạn có chắc muốn xoá bản đồ độ sâu và bề mặt?\n\nẢnh dùng Xoá phông ống kính, Sương mù hoặc Chiếu sáng lại sẽ tạo lại bản đồ ở lần mở sau.",
-        "aiMessage": "Bạn có chắc muốn xoá mọi thẻ do AI tạo khỏi mọi ảnh trong mọi thư mục gốc đang dùng?\n\nThẻ bạn tự thêm không bị ảnh hưởng. Không thể hoàn tác.",
+        "aiMessage": "Xoá từ khóa AI khỏi mọi ảnh trong các thư mục thư viện?\n\nTừ khóa bạn tự thêm được giữ lại. Không thể hoàn tác.",
         "aiUpscaleMessage": "Bạn có chắc muốn xoá bộ nhớ đệm RapidRes?\n\nẢnh đang bật RapidRes sẽ phải phóng to lại.",
         "aiShakeReductionMessage": "Bạn có chắc muốn xoá bộ nhớ đệm giảm rung máy?\n\nẢnh đang bật giảm rung máy sẽ phải xử lý lại.",
-        "allMessage": "Bạn có chắc muốn xoá mọi thẻ do AI tạo và thẻ bạn tự thêm khỏi mọi ảnh trong mọi thư mục gốc đang dùng?\n\nKhông thể hoàn tác.",
+        "allMessage": "Xoá mọi từ khóa khỏi mọi ảnh trong các thư mục thư viện, kể cả từ khóa bạn tự thêm?\n\nKhông thể hoàn tác.",
         "cacheMessage": "Bạn có chắc muốn xoá bộ nhớ đệm ảnh nhỏ?\n\nMọi ảnh nhỏ sẽ phải tạo lại, có thể chậm với thư mục lớn.",
-        "confirmAiTitle": "Xác nhận xoá thẻ AI",
-        "confirmAllTitle": "Xác nhận xoá mọi thẻ",
+        "confirmAiTitle": "Xoá từ khóa AI?",
+        "confirmAllTitle": "Xoá mọi từ khóa?",
         "confirmClear": "Xoá",
-        "confirmClearAi": "Xoá thẻ AI",
-        "confirmClearAll": "Xoá mọi thẻ",
+        "confirmClearAi": "Xoá từ khóa AI",
+        "confirmClearAll": "Xoá mọi từ khóa",
         "confirmDeleteAllEdits": "Xoá mọi chỉnh sửa",
         "confirmResetLayout": "Đặt lại bố cục",
         "confirmResetLayoutTitle": "Đặt lại bố cục làm việc",
@@ -2045,7 +2346,7 @@
         "metadataMessage": "Bạn có chắc muốn xoá bộ nhớ đệm thông tin ảnh?\n\nThông tin ảnh sẽ được đọc lại từ tệp khi bạn duyệt.",
         "modelsMessage": "Bạn có chắc muốn xoá các mô hình AI đã tải?\n\nChúng sẽ được tải lại lần sau khi dùng một tính năng AI.",
         "resetLayoutMessage": "Bạn có chắc muốn đặt lại bố cục làm việc? Mọi bảng đã gắn, độ rộng và vị trí nút chuyển bảng sẽ về mặc định.",
-        "sidecarMessage": "Bạn có chắc muốn xoá mọi tệp chỉnh sửa kèm ảnh?\n\nViệc này xoá vĩnh viễn mọi chỉnh sửa của bạn cho mọi ảnh trong mọi thư mục gốc đang dùng và thư mục con.",
+        "sidecarMessage": "Bạn có chắc muốn xoá mọi tệp chỉnh sửa kèm ảnh?\n\nViệc này xoá vĩnh viễn mọi chỉnh sửa của bạn cho mọi ảnh trong mọi thư mục thư viện và thư mục con.",
         "videoProxiesMessage": "Bạn có chắc muốn xoá bản xem nhẹ của video?\n\nChúng sẽ được tạo lại khi cần dùng.",
         "videoReversedMessage": "Bạn có chắc muốn xoá các đoạn phim chạy ngược?\n\nĐoạn phim chạy ngược sẽ được chuẩn bị lại lần sau khi dùng.",
         "videoAnalysisMessage": "Bạn có chắc muốn xoá dữ liệu phân tích video?\n\nChống rung, mask AI bám theo từng khung hình, nhịp nhạc và dải ảnh sẽ phải phân tích lại.",
@@ -2053,6 +2354,7 @@
       },
       "noFolders": "Chưa chọn thư mục nào",
       "refresh": "Làm mới",
+      "remove": "Xoá",
       "reset": "Đặt lại",
       "resetLayoutDesc": "Đưa các bảng gắn, kích thước và nút chuyển bảng về bố cục mặc định.",
       "resetLayoutTitle": "Đặt lại bố cục làm việc",
@@ -2060,13 +2362,13 @@
       "statuses": {
         "aiDenoiseSuccess": "Đã xoá bộ nhớ đệm khử nhiễu AI.",
         "aiShakeReductionSuccess": "Đã xoá bộ nhớ đệm giảm rung máy.",
-        "aiSuccess": "Đã cập nhật {{count}} tệp. Đã xoá thẻ AI.",
-        "aiSuccess_one": "Đã cập nhật {{count}} tệp. Đã xoá thẻ AI.",
-        "aiSuccess_other": "Đã cập nhật {{count}} tệp. Đã xoá thẻ AI.",
+        "aiSuccess": "Đã cập nhật {{count}} ảnh. Đã xoá từ khóa AI.",
+        "aiSuccess_one": "Đã cập nhật {{count}} ảnh. Đã xoá từ khóa AI.",
+        "aiSuccess_other": "Đã cập nhật {{count}} ảnh. Đã xoá từ khóa AI.",
         "aiUpscaleSuccess": "Đã xoá bộ nhớ đệm RapidRes.",
-        "allSuccess": "Đã cập nhật {{count}} tệp. Đã xoá mọi thẻ trừ nhãn màu.",
-        "allSuccess_one": "Đã cập nhật {{count}} tệp. Đã xoá mọi thẻ trừ nhãn màu.",
-        "allSuccess_other": "Đã cập nhật {{count}} tệp. Đã xoá mọi thẻ trừ nhãn màu.",
+        "allSuccess": "Đã cập nhật {{count}} ảnh. Đã xoá mọi từ khóa.",
+        "allSuccess_one": "Đã cập nhật {{count}} ảnh. Đã xoá mọi từ khóa.",
+        "allSuccess_other": "Đã cập nhật {{count}} ảnh. Đã xoá mọi từ khóa.",
         "cacheSuccess": "Đã xoá bộ nhớ đệm ảnh nhỏ.",
         "cleared": "Đã xoá.",
         "layoutResetSuccess": "Đã đưa bố cục làm việc về mặc định.",
@@ -2113,13 +2415,13 @@
       "checkForUpdates": "Kiểm tra cập nhật",
       "checkForUpdatesDesc": "Kiểm tra phiên bản mới nhất trên GitHub khi mở màn hình khởi động.",
       "createXmp": "Tạo tệp XMP còn thiếu",
-      "createXmpDesc": "Ghi tệp XMP cho ảnh chưa có, để phần mềm khác thấy số sao, nhãn và thẻ của bạn.",
+      "createXmpDesc": "Ghi tệp XMP cho ảnh chưa có, để phần mềm khác thấy số sao, nhãn màu và từ khóa của bạn.",
       "displayEditIcon": "Hiện biểu tượng đã chỉnh",
       "displayEditIconDesc": "Đánh dấu ảnh đã chỉnh bằng một biểu tượng trong thư viện.",
       "focusMode": "Chế độ tập trung",
       "focusModeDesc": "Đóng các bảng khác khi bạn mở một bảng.",
       "folderImageCounts": "Số ảnh trong thư mục",
-      "folderImageCountsDesc": "Hiện khi bạn rê chuột lên một thư mục trong cây thư mục.",
+      "folderImageCountsDesc": "Hiện bên cạnh thư mục, album và từ khóa khi bạn rê chuột lên bảng Nguồn ảnh.",
       "font": "Phông chữ",
       "fontDesc": "Kiểu chữ của giao diện.",
       "hideCollapsedPanels": "Ẩn hẳn bảng đã thu gọn",
@@ -2141,7 +2443,7 @@
       "uiScaleDesc": "Không phụ thuộc thiết lập phóng to màn hình của hệ thống. Cỡ gọn chứa được nhiều hơn trên màn hình nhỏ.",
       "uiScaleLarge": "Lớn",
       "xmpSync": "Đồng bộ thông tin XMP",
-      "xmpSyncDesc": "Đồng bộ số sao, nhãn màu và thẻ với tệp XMP kèm ảnh."
+      "xmpSyncDesc": "Đồng bộ số sao, nhãn màu và từ khóa với tệp XMP kèm ảnh."
     },
     "keybinds": {
       "actions": {
@@ -2272,7 +2574,8 @@
         "video_panel_inspector": "Bật/tắt bảng Thuộc tính",
         "video_panel_effects": "Bật/tắt bảng Tiêu đề và Chuyển cảnh",
         "video_panel_captions": "Bật/tắt bảng Phụ đề",
-        "video_panel_mixer": "Bật/tắt bảng Trộn âm thanh"
+        "video_panel_mixer": "Bật/tắt bảng Trộn âm thanh",
+        "toggle_history": "Bật/tắt bảng lịch sử"
       },
       "tips": {
         "cycle_zoom": "Lần lượt qua vừa khung, 2x vừa khung và 100%.",
@@ -2541,26 +2844,24 @@
       "wgpuDesc": "Vẽ ảnh xem trước trực tiếp trên card đồ hoạ thay vì qua webview, để xem trước trực tiếp nhanh hơn."
     },
     "tagging": {
-      "addCustomPlaceholder": "Thêm thẻ AI tuỳ chọn (cách nhau bằng dấu phẩy)...",
-      "addCustomTooltip": "Thêm thẻ AI",
-      "addShortcutsPlaceholder": "Thêm thẻ nhanh (cách nhau bằng dấu phẩy)...",
-      "addShortcutTooltip": "Thêm thẻ nhanh",
-      "aiTagging": "Gắn thẻ bằng AI",
-      "aiTaggingDesc": "Gắn thẻ ảnh bằng mô hình CLIP chạy trên máy để tìm kiếm. Sẽ tải mô hình về và làm chậm khi duyệt thư mục.",
+      "addCustomPlaceholder": "Thêm từ khóa AI tùy chỉnh (cách nhau bằng dấu phẩy)…",
+      "addCustomTooltip": "Thêm từ khóa AI",
+      "aiTagging": "Tự động gợi ý từ khóa",
+      "aiTaggingDesc": "Hiển thị gợi ý từ khóa bên dưới ô từ khóa ngay khi chọn ảnh, bằng mô hình CLIP cục bộ được tải xuống ở lần dùng đầu tiên. Không có gì được thêm cho đến khi bạn chấp nhận một gợi ý.",
       "amount": "Số lượng",
-      "clearCustomTooltip": "Xoá danh sách thẻ AI",
-      "clearShortcutsTooltip": "Xoá thẻ nhanh",
-      "customList": "Danh sách thẻ AI tuỳ chọn",
-      "customListDesc": "Khi có, gắn thẻ AI chỉ dùng các thẻ này thay cho danh sách có sẵn. Chỉ tiếng Anh.",
-      "maxAiTags": "Số thẻ AI tối đa",
-      "maxAiTagsDesc": "Số thẻ tối đa AI gắn cho một ảnh.",
-      "noCustomTags": "Chưa có thẻ AI tuỳ chọn, đang dùng danh sách có sẵn",
-      "noShortcuts": "Chưa có thẻ nhanh",
-      "removeCustomTooltip": "Xoá thẻ \"{{tag}}\"",
-      "removeShortcutTooltip": "Xoá thẻ nhanh \"{{shortcut}}\"",
-      "shortcuts": "Thẻ nhanh",
-      "shortcutsDesc": "Các thẻ có sẵn trong menu gắn thẻ.",
-      "title": "Gắn thẻ"
+      "clearCustomTooltip": "Xoá danh sách từ khóa AI",
+      "customList": "Danh sách từ khóa AI tùy chỉnh",
+      "customListDesc": "Khi có, gợi ý từ khóa bằng AI chỉ dùng các từ khóa này thay cho danh sách có sẵn. Chỉ tiếng Anh.",
+      "noCustomTags": "Không có từ khóa AI tùy chỉnh, đang dùng danh sách có sẵn",
+      "removeCustomTooltip": "Xoá từ khóa \"{{tag}}\"",
+      "title": "Từ khóa",
+      "keywordList": "Danh sách từ khóa",
+      "keywordListDesc": "Nhập hoặc xuất từ khóa dưới dạng tệp văn bản theo định dạng Lightroom Classic dùng.",
+      "importList": "Nhập…",
+      "exportList": "Xuất…",
+      "listFile": "Danh sách từ khóa",
+      "listExported": "Đã xuất danh sách từ khóa",
+      "listImported_other": "Đã nhập {{count}} từ khóa mới"
     },
     "thanks": {
       "description": "Xin cảm ơn các dự án sau, rất quan trọng trong quá trình phát triển RapidRAW:",
@@ -2597,6 +2898,30 @@
     "title": "Cài đặt",
     "tooltips": {
       "goHome": "Về trang đầu"
+    },
+    "library": {
+      "title": "Thư viện",
+      "description": "Chia sẻ xếp hạng, nhãn và từ khóa với phần mềm khác qua tệp XMP, và cả album với Lightroom Classic.",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "Gửi điểm đánh giá, đánh dấu, nhãn màu, từ khóa và album trở lại các danh mục Lightroom Classic đã nhập.",
+        "install": "Cài plugin Lightroom…",
+        "chooseFolder": "Chọn thư mục Modules của Lightroom",
+        "installed": "Đã cài plugin vào {{path}}",
+        "pluginMissing": "Chưa cài plugin Lightroom",
+        "applying": "Lightroom đang áp dụng thay đổi…",
+        "missing_other": "{{count}} ảnh không có trong danh mục này",
+        "failed_other": "{{count}} thay đổi Lightroom không áp dụng được",
+        "waiting_other": "{{count}} thay đổi đang chờ Lightroom",
+        "upToDate": "Đã cập nhật · áp dụng lần cuối {{date}}",
+        "neverApplied": "Chưa gửi thay đổi nào",
+        "syncNow": "Đồng bộ ngay",
+        "stopSyncing": "Ngừng đồng bộ",
+        "lastRead": "đọc từ Lightroom {{date}}",
+        "closeLightroom": "Lightroom đang mở danh mục này. Các thay đổi sẽ được đọc khi Lightroom đóng.",
+        "stopSyncingMessage": "RapidRAW sẽ ngừng đọc thay đổi từ {{name}} và ngừng gửi thay đổi đến đó. Ảnh, từ khóa và album đã nhập vẫn được giữ nguyên."
+      },
+      "importDescription": "Chuyển điểm đánh giá, nhãn, từ khóa và album từ Lightroom Classic, Capture One, darktable hoặc digiKam."
     }
   },
   "tethering": {
@@ -2969,6 +3294,7 @@
       "buttonMultiple_one": "Xuất {{count}} video",
       "buttonMultiple_other": "Xuất {{count}} video",
       "uploading": "Đang tải lên Immich… {{percent}}%",
+      "waiting_other": "Đang chờ tệp gốc · {{count}} clip ngoại tuyến",
       "keptLocally": "Chưa tải lên Immich ({{reason}}). Đã lưu trong {{folder}}."
     },
     "inspector": {
@@ -3713,6 +4039,25 @@
       "reset": "Đặt lại ảnh bìa",
       "failed": "Không đặt được ảnh bìa.",
       "imageFiles": "Ảnh"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "Mô tả",
+      "details": "Tiêu đề, tác giả và vị trí",
+      "mixed": "Hỗn hợp",
+      "location": "Vị trí",
+      "fields": {
+        "title": "Tiêu đề",
+        "caption": "Chú thích",
+        "creator": "Tác giả",
+        "copyright": "Bản quyền",
+        "sublocation": "Địa điểm cụ thể",
+        "city": "Thành phố",
+        "state": "Tỉnh / Bang",
+        "country": "Quốc gia",
+        "countryCode": "Mã quốc gia"
+      }
     }
   }
 }

@@ -276,9 +276,6 @@
     "albums": {
       "alreadyAtRoot": "Zaten Kökte",
       "alreadyHere": "Zaten Burada",
-      "confirmDeleteAlbum": "Albüm Silmeyi Onayla",
-      "confirmDeleteGroupEmpty": "Albüm Grubu Silmeyi Onayla",
-      "confirmDeleteGroupNested": "Grubu ve İçindeki Tüm Albümleri Silmeyi Onayla",
       "deleteAlbum": "Albümü Sil",
       "deleteGroup": "Grubu Sil",
       "moveHere": "Buraya Taşı",
@@ -345,7 +342,6 @@
       "resetToNeutral": "Nötre Sıfırla",
       "stitchPanorama": "Panorama Birleştir",
       "superResolution": "RapidRes (2x)",
-      "tagging": "Etiketleme",
       "undo": "Geri Al",
       "unflagged": "Bayraksız"
     },
@@ -358,11 +354,13 @@
       "importImages": "Görüntüleri İçe Aktar",
       "moveHere_one": "Görüntüyü Buraya Taşı",
       "moveHere_other": "{{count}} Görüntüyü Buraya Taşı",
+      "moveFolderHere": "Klasörü Buraya Taşı",
+      "copyFolderHere": "Klasörü Buraya Kopyala",
       "newFolder": "Yeni Klasör",
       "paste": "Yapıştır",
       "pin": "Klasörü Sabitle",
       "refresh": "Klasörleri Yenile",
-      "removeRoot": "Kök Klasörü Kaldır",
+      "removeRoot": "Kitaplıktan Kaldır",
       "renameFolder": "Klasörü Yeniden Adlandır",
       "showExplorer": "Dosya Gezgini'nde Göster",
       "unpin": "Klasörün Sabitlemesini Kaldır"
@@ -379,13 +377,6 @@
       "title": "Birleştir",
       "burstDenoise": "Seri Çekim Gürültü Giderme",
       "longExposure": "Uzun Pozlama"
-    },
-    "tagging": {
-      "addTagTooltip": "Etiket ekle",
-      "noTags": "Etiket eklenmedi",
-      "placeholder": "Etiket ekleyin...",
-      "removeTooltip": "\"{{tag}}\" etiketini kaldır",
-      "shortcutsHeading": "KISAYOLLAR"
     },
     "thumbnail": {
       "addToAlbum": "Albüme Ekle",
@@ -445,16 +436,10 @@
       "editInWaiting": "{{app}} bekleniyor. Dosyayı geri getirmek için orada kaydedin veya beklemeyi durdurmak için bu iletiyi kapatın.",
       "failedAddToAlbum": "Albüme eklenemedi: {{err}}",
       "failedApplyAuto": "Otomatik ayarlar uygulanamadı: {{err}}",
-      "failedChangeIcon": "Simge değiştirilemedi: {{err}}",
       "failedCopy": "Dosyalar kopyalanamadı: {{err}}",
       "failedCreateVirtualCopy": "Sanal kopya oluşturulamadı: {{err}}",
-      "failedDelete": "Silinemedi: {{err}}",
       "failedDeleteFolder": "Klasör silinemedi: {{err}}",
-      "failedDuplicate": "Dosya çoğaltılamadı: {{err}}",
-      "failedMove": "Dosyalar taşınamadı: {{err}}",
-      "failedMoveError": "Taşınamadı: {{err}}",
-      "failedMoveInvalid": "Taşınamadı: Hedef grup bulunamadı veya geçersiz.",
-      "failedRemoveImages": "Görüntüler kaldırılamadı: {{err}}"
+      "failedDuplicate": "Dosya çoğaltılamadı: {{err}}"
     },
     "videos": {
       "copy_one": "Videoyu Kopyala",
@@ -802,6 +787,15 @@
       },
       "verticalLine": "Dikey Kılavuz #{{index}}"
     },
+    "history": {
+      "clear": "Geçmişi Temizle",
+      "clearFailed": "Geçmiş temizlenemedi: {{err}}",
+      "clearMessage": "Bu fotoğrafın tüm geçmiş adımları silinecek. Mevcut düzenlemeleri ve anlık görüntüleri korunur.",
+      "empty": "Henüz geçmiş yok",
+      "imported": "İçe Aktarılan Düzenlemeler",
+      "initial": "Başlangıç Durumu",
+      "snapshotFromStep": "Bu Adımdan Anlık Görüntü Oluştur"
+    },
     "layout": {
       "split": "Böl"
     },
@@ -913,10 +907,6 @@
       }
     },
     "metadata": {
-      "author": {
-        "creatorDetails": "Oluşturan Ayrıntıları",
-        "title": "Yazar ve Telif Hakkı"
-      },
       "camera": {
         "aperture": "Diyafram",
         "focalLength": "Odak Uzaklığı",
@@ -926,18 +916,10 @@
         "shutterSpeed": "Enstantane Hızı",
         "title": "Kamera Ayrıntıları"
       },
-      "clickToEdit": "Düzenlemek için tıklayın",
       "copied": "Kopyalandı",
       "copy": "Kopyala",
-      "emptyClickToAdd": "Boş (Eklemek için tıklayın)",
       "extendedExif": {
         "title": "Genişletilmiş EXIF"
-      },
-      "fields": {
-        "author": "Yazar",
-        "comments": "Yorumlar",
-        "copyright": "Telif Hakkı",
-        "title": "Başlık"
       },
       "fileInfo": {
         "dimensions": "{{width}} × {{height}} px • {{megapixels}} MP",
@@ -954,13 +936,10 @@
         "title": "GPS Konumu"
       },
       "organization": {
-        "addTagPlaceholder": "Etiket ekle...",
         "colorLabel": "Renk Etiketi",
         "none": "Yok",
-        "noTags": "Etiket yok",
         "rating": "Puan",
-        "ratingLabels": "Puan ve Etiketler",
-        "tags": "Etiketler",
+        "ratingLabels": "Puan, Etiketler ve Anahtar Kelimeler",
         "title": "Sınıflandırma"
       },
       "title": "Meta Veriler"
@@ -1021,6 +1000,21 @@
         "style": "Stil",
         "tool": "Araç"
       }
+    },
+    "snapshots": {
+      "apply": "Uygula",
+      "create": "Yeni Anlık Görüntü",
+      "defaultName": "Anlık Görüntü {{number}}",
+      "delete": "Sil",
+      "deleteTitle": "{{name}} silinsin mi?",
+      "deleteMessage": "Bu anlık görüntü fotoğraftan kaldırılır.",
+      "empty": "Henüz anlık görüntü yok",
+      "failed": "Anlık görüntü işlemi başarısız oldu: {{err}}",
+      "historyLabel": "Anlık Görüntü: {{name}}",
+      "rename": "Yeniden Adlandır",
+      "title": "Anlık Görüntüler",
+      "update": "Mevcut Ayarlarla Güncelle",
+      "virtualCopy": "Sanal Kopya Oluştur"
     },
     "speedEdit": {
       "copied": "<0>{{label}}</0> <1>{{value}}</1> kopyalandı",
@@ -1319,7 +1313,6 @@
       }
     },
     "culling": {
-      "addTagPlaceholder": "Etiket ekle...",
       "altCullingPreviewHighRes": "Eleme Önizlemesi Yüksek Çözünürlük",
       "altThumbnailLoading": "Küçük Resim Yükleniyor",
       "cameraSettings": "Kamera Ayarları",
@@ -1330,14 +1323,12 @@
       "moreSideBySide": "Yan yana daha fazla görüntü göster",
       "noMetadataAvailable": "Meta veri yok",
       "none": "Yok",
-      "noTagsAdded": "Etiket eklenmedi",
       "rateAndLabel": "Puan ve Etiket",
       "rating": "Puan",
       "removeFromComparison": "Karşılaştırmadan kaldır ve seçimi bırak",
       "selectImagesToCompare": "Karşılaştırmak için görüntü seçin",
       "shownOfSelected": "Seçilen {{total}} görüntüden {{shown}} tanesi gösteriliyor",
       "syncZoomAndPan": "Yakınlaştırmayı ve Kaydırmayı Eşitle",
-      "tags": "Etiketler",
       "toggleFit": "1:1 / Sığdır Arasında Geçiş Yap",
       "undoRemove": "Kaldırmayı geri al",
       "vc": "SK"
@@ -1349,34 +1340,31 @@
       "undo": "Geri Al"
     },
     "filters": {
-      "edited": {
-        "all": "Tüm Görüntüler",
-        "editedOnly": "Yalnızca Düzenlenenler",
-        "uneditedOnly": "Yalnızca Düzenlenmeyenler"
-      },
+      "clearAll": "Tümünü Temizle",
       "flag": {
-        "all": "Tüm Görüntüler",
-        "excludeRejected": "Reddedilenleri Gizle",
         "picked": "Seçilen",
-        "rejected": "Reddedilen"
+        "rejected": "Reddedilen",
+        "all": "Tüm Görüntüler",
+        "excludeRejected": "Reddedilenleri Gizle"
       },
-      "noMatch": "Filtrenizle eşleşen görüntü bulunamadı.",
+      "or": "veya",
       "rating": {
         "all": "Tümünü Göster",
         "andDownSuffix": "ve altı",
         "andUpSuffix": "ve üstü",
-        "fiveOnly": "yalnızca 5",
-        "fourAndUp": "4 ve üstü",
-        "oneAndUp": "1 ve üstü",
         "onlySuffix": "yalnızca",
-        "threeAndUp": "3 ve üstü",
-        "twoAndUp": "2 ve üstü",
         "unrated": "Yalnızca Puansızlar"
       },
       "raw": {
+        "rawOnly": "Yalnızca RAW",
         "all": "Tüm Türler",
-        "nonRawOnly": "Yalnızca RAW Olmayanlar",
-        "rawOnly": "Yalnızca RAW"
+        "nonRawOnly": "Yalnızca RAW Olmayanlar"
+      },
+      "shown": "{{shown}} / {{total}}",
+      "edited": {
+        "all": "Tüm Görüntüler",
+        "editedOnly": "Yalnızca Düzenlenenler",
+        "uneditedOnly": "Yalnızca Düzenlenmeyenler"
       }
     },
     "folders": {
@@ -1384,9 +1372,8 @@
       "collapseSection": "{{section}} Bölümünü Daralt",
       "expandSection": "{{section}} Bölümünü Genişlet",
       "loading": "Klasörler yükleniyor...",
-      "noFoldersFound": "Klasör bulunamadı.",
-      "openFolderInstruction": "Yapısını görmek için bir klasör açın.",
-      "searchPlaceholder": "Klasörlerde ara...",
+      "noFoldersFound": "Hiçbir şey bulunamadı",
+      "searchPlaceholder": "Ara…",
       "sections": {
         "albums": "Albümler",
         "folders": "Klasörler",
@@ -1409,7 +1396,8 @@
         "navForward": "İleri Git",
         "sortFolders": "Klasörleri Sırala"
       },
-      "noAlbums": "Albüm yok"
+      "noAlbums": "Albüm yok",
+      "none": "Kitaplık klasörü yok"
     },
     "grid": {
       "columns": {
@@ -1423,19 +1411,21 @@
         "shutter": "Enstantane"
       },
       "emptyFolder": "Bu klasörde görüntü yok.",
-      "emptyAlbum": "Bu albümde görüntü yok."
+      "emptyAlbum": "Bu albümde görüntü yok.",
+      "emptyViews": {
+        "all": "Kitaplıkta henüz fotoğraf yok.",
+        "recentlyAdded": "Son eklenen fotoğraf yok.",
+        "recentlyEdited": "Son düzenlenen fotoğraf yok.",
+        "other": "Gösterilecek fotoğraf yok."
+      }
     },
     "header": {
       "cancel": "İptal",
       "deselectAll": "Seçimi Kaldır",
       "search": {
         "addFilterOrSearch": "Filtre veya arama ekleyin...",
-        "indexingImages": "Görüntüler İndeksleniyor...",
-        "indexingProgress": "İndeksleniyor... ({{current}}/{{total}})",
-        "matchAll": "TÜM etiketlerle eşleş",
-        "matchAny": "HERHANGİ BİR etiketle eşleş",
         "searchOrQuery": "Ara veya sorgu ekle",
-        "tooltipAdvancedQueries": "Gelişmiş Sorgular: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony",
+        "tooltipAdvancedQueries": "Gelişmiş Sorgular: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes. OR ile birleştirin, - ile hariç tutun",
         "tooltipClearSearch": "Aramayı temizle",
         "tooltipSearchFilter": "Ara veya Filtrele"
       },
@@ -1447,8 +1437,6 @@
         "displayMode": "Görünüm Modu",
         "exifDisabledTooltip": "Bu seçeneği kullanmak için Ayarlardan EXIF Okumayı etkinleştirin.",
         "filterByColorLabel": "Renk Etiketine Göre Filtrele",
-        "filterByEdited": "Düzenleme Durumuna Göre Filtrele",
-        "filterByFileType": "Dosya Türüne Göre Filtrele",
         "filterByFlag": "Bayrağa Göre Filtrele",
         "filterByRating": "Puana Göre Filtrele",
         "groupEditedFiles": "Düzenlenmiş dosyaları gruplara dahil et",
@@ -1473,7 +1461,9 @@
         "sortDescending": "Azalan Sırala",
         "thumbnailFit": "Küçük Resim Sığdırma",
         "thumbnailSize": "Küçük Resim Boyutu",
-        "title": "Görünüm Seçenekleri"
+        "title": "Görünüm Seçenekleri",
+        "filterByFileType": "Dosya Türüne Göre Filtrele",
+        "filterByEdited": "Düzenleme Durumuna Göre Filtrele"
       }
     },
     "items": {
@@ -1498,13 +1488,15 @@
       "images_one": "{{count}} görüntü",
       "images_other": "{{count}} görüntü",
       "kinds": {
-        "aiTagging": "Yapay zekâ etiketleme",
         "copy": "Dosyaları kopyala",
         "export": "Dışa Aktar",
         "import": "İçe Aktar",
+        "libraryScan": "Kitaplık taraması",
         "modelDownload": "Yapay zekâ modeli indirme",
         "move": "Dosyaları taşı",
-        "immichDownload": "Immich indirme"
+        "immichDownload": "Immich indirme",
+        "keywordSuggestions": "Anahtar kelime önerileri",
+        "keywordRewrite": "Anahtar kelime güncellemesi"
       },
       "openInLibrary": "Kitaplıkta Aç",
       "recent": "Son Kullanılanlar",
@@ -1514,7 +1506,11 @@
       "transferred": "{{current}} / {{total}}",
       "rate": "{{size}}/sn",
       "remaining": "{{time}} kaldı",
-      "cancelDownload": "İndirmeyi İptal Et"
+      "cancelDownload": "İndirmeyi İptal Et",
+      "scanStages": {
+        "folders": "Fotoğraflar bulunuyor",
+        "photos": "Fotoğraflar okunuyor"
+      }
     },
     "opened": {
       "title": "Açılan Dosyalar",
@@ -1531,9 +1527,7 @@
       "virtualCopiesWarning_other": "Orijinalleri reddedildiği için reddedilmemiş {{count}} sanal kopya da silinecek."
     },
     "search": {
-      "noResults": "Sonuç Bulunamadı",
-      "noResultsAiHint": " Daha kapsamlı bir arama için Ayarlardan otomatik etiketlemeyi etkinleştirin.",
-      "noResultsDesc": "Dosya adına veya etiketlere göre görüntü bulunamadı."
+      "noResults": "Sonuç Bulunamadı"
     },
     "sort": {
       "aperture": "Diyafram",
@@ -1569,7 +1563,6 @@
     "status": {
       "downloading": "{{status}} indiriliyor...",
       "importing": "Görüntüler içe aktarılıyor... ({{current}}/{{total}})",
-      "indexing": "Görüntüler indeksleniyor... ({{current}}/{{total}})",
       "moment": "Bu biraz zaman alabilir.",
       "processing": "Görüntüler işleniyor..."
     },
@@ -1591,6 +1584,365 @@
       "culling": "Eleme Görünümü",
       "grid": "Izgara Görünümü",
       "list": "Liste Görünümü"
+    },
+    "keywording": {
+      "title": "Anahtar Kelimeler",
+      "menu": "Anahtar kelime seçenekleri",
+      "none": "Anahtar kelime yok",
+      "placeholder": "Anahtar kelime ekle...",
+      "add": "Anahtar kelime ekle",
+      "remove": "{{keyword}} anahtar kelimesini kaldır",
+      "partialTooltip": "{{keyword}} · {{total}} fotoğraftan {{fits}} tanesinde",
+      "implied": "{{keyword}} · bir alt anahtar kelime aracılığıyla dahil",
+      "painter": "Anahtar kelime fırçası",
+      "painterArmed": "Anahtar kelime fırçası · {{keyword}}",
+      "useAsPainter": "Fırça Olarak Kullan",
+      "addToSet": "Anahtar Kelime Kümesine Ekle",
+      "removeKeyword": "Kaldır",
+      "suggestionCount": "{{keyword}} · {{fits}}/{{total}}",
+      "dismiss": "Öneriyi yok say",
+      "suggest": "Anahtar kelime öner",
+      "noSuggestions": "Öneri yok",
+      "suggestFailed": "Anahtar kelime önerileri alınamadı: {{error}}",
+      "removeAi": "Yapay Zekâ Anahtar Kelimelerini Kaldır",
+      "keywordSets": "Anahtar kelime kümeleri",
+      "setName": "Küme {{number}}",
+      "editSets": "Anahtar kelime kümelerini düzenle…",
+      "setShortcut": "Etkin kümedeki {{number}}. anahtar kelime",
+      "aiRemoved_one": "Yapay zekâ anahtar kelimeleri {{count}} fotoğraftan kaldırıldı",
+      "aiRemoved_other": "Yapay zekâ anahtar kelimeleri {{count}} fotoğraftan kaldırıldı",
+      "undo": {
+        "added_one": "{{count}} fotoğrafa {{name}} eklendi",
+        "added_other": "{{count}} fotoğrafa {{name}} eklendi",
+        "removed_one": "{{count}} fotoğraftan {{name}} kaldırıldı",
+        "removed_other": "{{count}} fotoğraftan {{name}} kaldırıldı",
+        "remove_one": "{{name}} anahtar kelimesini {{count}} fotoğraftan kaldır",
+        "remove_other": "{{name}} anahtar kelimesini {{count}} fotoğraftan kaldır",
+        "painted_one": "Anahtar kelime fırçası · {{name}}: {{count}} fotoğraf",
+        "painted_other": "Anahtar kelime fırçası · {{name}}: {{count}} fotoğraf"
+      },
+      "sets": {
+        "title": "Anahtar Kelime Kümeleri",
+        "name": "Küme adı",
+        "newSet": "Yeni küme",
+        "deleteSet": "Kümeyi sil",
+        "slot": "Anahtar kelime {{number}}",
+        "clear": "Temizle",
+        "save": "Kaydet",
+        "cancel": "İptal"
+      }
+    },
+    "smartAlbum": {
+      "save": "Akıllı Albüm Olarak Kaydet…",
+      "newTitle": "Yeni Akıllı Albüm",
+      "editTitle": "Akıllı Albümü Düzenle",
+      "namePlaceholder": "Akıllı albüm adı",
+      "rules": "Kurallar",
+      "query": "Sorgu",
+      "queryOnly": "Bu sorgunun kural görünümü yok",
+      "addRule": "Kural ekle",
+      "addGroup": "Grup ekle",
+      "removeRule": "Kuralı kaldır",
+      "removeGroup": "Grubu kaldır",
+      "clearValue": "Temizle",
+      "and": "ve",
+      "create": "Oluştur",
+      "saveChanges": "Kaydet",
+      "cancel": "İptal",
+      "matches_one": "{{count}} fotoğraf eşleşiyor",
+      "matches_other": "{{count}} fotoğraf eşleşiyor",
+      "goToFolder": "Klasöre Git",
+      "match": {
+        "all": "Tümü eşleşsin",
+        "any": "Herhangi biri eşleşsin",
+        "none": "Hiçbiri eşleşmesin"
+      },
+      "fields": {
+        "rating": "Puan",
+        "flag": "Bayrak",
+        "label": "Renk etiketi",
+        "kw": "Anahtar kelime",
+        "taken": "Çekim tarihi",
+        "edited": "Düzenlenmiş",
+        "added": "Kitaplığa eklenme",
+        "camera": "Kamera",
+        "lens": "Lens",
+        "iso": "ISO",
+        "aperture": "Diyafram",
+        "shutter": "Enstantane hızı",
+        "focal": "Odak uzaklığı",
+        "type": "Tür",
+        "ext": "Dosya uzantısı",
+        "name": "Dosya adı",
+        "folder": "Klasör",
+        "title": "Başlık",
+        "caption": "Resim yazısı",
+        "text": "Herhangi bir metin",
+        "dur": "Süre",
+        "fps": "Kare hızı",
+        "city": "Şehir",
+        "country": "Ülke",
+        "dup": "Yinelenenleri var"
+      },
+      "ops": {
+        "is": "eşittir",
+        "isNot": "eşit değildir",
+        "atLeast": "en az",
+        "atMost": "en fazla",
+        "above": "büyüktür",
+        "below": "küçüktür",
+        "between": "arasında",
+        "before": "şundan önce",
+        "after": "şundan sonra",
+        "inLast": "son",
+        "contains": "içerir",
+        "notContains": "içermez",
+        "isEmpty": "yok",
+        "isNotEmpty": "var",
+        "never": "hiçbir zaman",
+        "ever": "herhangi bir zamanda"
+      },
+      "values": {
+        "pick": "Seçilen",
+        "reject": "Reddedilen",
+        "none": "Yok",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "Fotoğraf",
+        "video": "Video",
+        "project": "Proje",
+        "yes": "Evet",
+        "no": "Hayır"
+      },
+      "units": {
+        "d": "gün",
+        "w": "hafta",
+        "m": "ay",
+        "y": "yıl"
+      },
+      "quick": {
+        "unedited": "Düzenlenmemiş",
+        "noKeywords": "Anahtar kelime yok"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "Lightroom'dan İçe Aktar",
+        "darktable": "darktable'dan İçe Aktar",
+        "digikam": "digiKam'dan İçe Aktar",
+        "captureone": "Capture One'dan İçe Aktar"
+      },
+      "menu": {
+        "anotherApp": "Başka Bir Uygulamadan İçe Aktar…"
+      },
+      "fileTypes": {
+        "lightroom": "Lightroom kataloğu",
+        "darktable": "darktable kitaplığı",
+        "digikam": "digiKam veritabanı",
+        "captureone": "Capture One oturumu veya kataloğu"
+      },
+      "reading": {
+        "catalog": "Katalog okunuyor…",
+        "library": "Kitaplık okunuyor…",
+        "database": "Veritabanı okunuyor…",
+        "session": "Oturum okunuyor…"
+      },
+      "failed": {
+        "catalog": "Katalog okunamadı: {{error}}",
+        "library": "Kitaplık okunamadı: {{error}}",
+        "database": "Veritabanı okunamadı: {{error}}",
+        "session": "Oturum okunamadı: {{error}}"
+      },
+      "empty": {
+        "catalog": "Bu katalogda fotoğraf yok",
+        "library": "Bu kitaplıkta fotoğraf yok",
+        "database": "Bu veritabanında fotoğraf yok",
+        "session": "Bu oturumda fotoğraf yok"
+      },
+      "counts": {
+        "roots": "Kitaplık klasörleri",
+        "images": "Fotoğraflar",
+        "virtualCopies": "Sanal kopyalar",
+        "rated": "Puanlı",
+        "picks": "Seçilenler",
+        "rejects": "Reddedilenler",
+        "labeled": "Renk etiketleri",
+        "withText": "Başlıklar veya açıklamalar",
+        "withKeywords": "Anahtar kelimesi olan",
+        "withGps": "GPS verisi olan",
+        "withDevelop": "Düzenlemesi olan",
+        "keywords": "Anahtar kelimeler",
+        "albums": "Albümler",
+        "groups": "Gruplar",
+        "smartAlbums": "Akıllı albümler",
+        "smartAsAlbums": "Albüm olarak tutulan akıllı albümler"
+      },
+      "startFromEdits": "Lightroom düzenlemeleriyle başla",
+      "startFromEditsTooltip": "RapidRAW'da henüz düzenlenmemiş fotoğraflar, kırpma ve düzeltme dahil Lightroom düzenlemeleriyle başlar. Maskeler, leke giderme, lens düzeltmeleri ve kamera profilleri aktarılmaz.",
+      "warnings_one": "{{count}} uyarı",
+      "warnings_other": "{{count}} uyarı",
+      "import": "İçe Aktar",
+      "cancel": "İptal",
+      "heading": "Başka Bir Uygulamadan İçe Aktar",
+      "choose": {
+        "lightroom": "Katalog Seç…",
+        "darktable": "Kitaplık Seç…",
+        "digikam": "Veritabanı Seç…",
+        "captureone": "Katalog veya Oturum Seç…"
+      },
+      "done": "İçe aktarma tamamlandı.",
+      "doneDetail": "Fotoğraflar: {{photos}} · Albümler: {{albums}} · Yeni anahtar kelimeler: {{keywords}}",
+      "showPhotos": "Fotoğrafları Göster",
+      "synced_one": "{{name}} kaynağından {{count}} değişiklik uygulandı",
+      "synced_other": "{{name}} kaynağından {{count}} değişiklik uygulandı",
+      "keepSynced": "Lightroom ile eşitlenmiş tut",
+      "keepSyncedTooltip": "RapidRAW, Lightroom bu kataloğu kapattığında katalogdaki değişiklikleri alır. Lightroom'daki RapidRAW eklentisiyle burada yapılan değişiklikler de kataloğa geri yazılır."
+    },
+    "navigator": {
+      "sections": {
+        "library": "Kitaplık",
+        "keywords": "Anahtar Kelimeler",
+        "browseBy": "Göz at"
+      },
+      "views": {
+        "all": "Tüm fotoğraflar",
+        "recentlyAdded": "Son eklenenler",
+        "quick": "Hızlı albüm",
+        "recentlyEdited": "Son düzenlenenler",
+        "offline": "Çevrimdışı"
+      },
+      "facets": {
+        "dates": "Tarihler",
+        "cameras": "Kameralar",
+        "lenses": "Lensler",
+        "places": "Yerler",
+        "types": "Dosya türleri"
+      },
+      "targetAlbum": "Hedef albüm",
+      "folderState": {
+        "scanning": "Taranıyor"
+      },
+      "synonyms": "Eş anlamlılar: {{list}}",
+      "menu": {
+        "addToLibrary": "Kitaplığa Ekle",
+        "rescan": "Yeniden Tara",
+        "setTargetAlbum": "Hedef Albüm Olarak Ayarla",
+        "addToTarget": "{{name}} Albümüne Ekle",
+        "showPhotos": "Fotoğrafları Göster",
+        "addToFilter": "Filtreye Ekle",
+        "assignToSelection_one": "Seçili Fotoğrafa Ata",
+        "assignToSelection_other": "{{count}} Seçili Fotoğrafa Ata",
+        "newKeyword": "Yeni Anahtar Kelime",
+        "newKeywordHere": "Buraya Yeni Anahtar Kelime…",
+        "renameKeyword": "Anahtar Kelimeyi Yeniden Adlandır…",
+        "editSynonyms": "Eş Anlamlıları Düzenle…",
+        "mergeInto": "Şununla Birleştir",
+        "mergeHere": "Burada Birleştir",
+        "moveTo": "Şuraya Taşı",
+        "topLevel": "En Üst Düzey",
+        "exportRules": "Dışa Aktarma Kuralları",
+        "includeOnExport": "Dışa Aktarmaya Dahil Et",
+        "exportParents": "Üst Anahtar Kelimeleri Dışa Aktar",
+        "exportSynonyms": "Eş Anlamlıları Dışa Aktar",
+        "private": "Gizli",
+        "deleteKeyword": "Anahtar Kelimeyi Sil",
+        "deleteItems_one": "{{count}} Öğeyi Sil",
+        "deleteItems_other": "{{count}} Öğeyi Sil",
+        "undoAction": "Geri Al: {{action}}",
+        "redoAction": "Yinele: {{action}}"
+      },
+      "modals": {
+        "newKeyword": "Yeni Anahtar Kelime",
+        "renameKeyword": "Anahtar Kelimeyi Yeniden Adlandır",
+        "editSynonyms": "{{name}} İçin Eş Anlamlılar",
+        "keywordPlaceholder": "Anahtar kelime adı",
+        "synonymPlaceholder": "Eş anlamlı"
+      },
+      "undo": {
+        "undone": "Geri alındı: {{action}}",
+        "redone": "Yinelendi: {{action}}",
+        "redo": "Yinele",
+        "deleted": "{{name}} silindi",
+        "merged": "{{name}}, {{target}} ile birleştirildi",
+        "removedFolder": "{{name}} kitaplıktan kaldırıldı"
+      },
+      "actions": {
+        "addToAlbum_one": "{{count}} fotoğrafı {{name}} albümüne ekle",
+        "addToAlbum_other": "{{count}} fotoğrafı {{name}} albümüne ekle",
+        "removeFromAlbum_one": "{{count}} fotoğrafı {{name}} albümünden kaldır",
+        "removeFromAlbum_other": "{{count}} fotoğrafı {{name}} albümünden kaldır",
+        "assignKeyword_one": "{{name}} anahtar kelimesini {{count}} fotoğrafa ata",
+        "assignKeyword_other": "{{name}} anahtar kelimesini {{count}} fotoğrafa ata",
+        "moveFiles_one": "{{count}} dosyayı {{name}} klasörüne taşı",
+        "moveFiles_other": "{{count}} dosyayı {{name}} klasörüne taşı",
+        "copyFiles_one": "{{count}} dosyayı {{name}} klasörüne kopyala",
+        "copyFiles_other": "{{count}} dosyayı {{name}} klasörüne kopyala",
+        "create": "{{name}} öğesini oluştur",
+        "rename": "{{name}} öğesini yeniden adlandır",
+        "changeIcon": "{{name}} öğesinin simgesini değiştir",
+        "move": "{{name}} öğesini taşı",
+        "copy": "{{name}} öğesini kopyala",
+        "delete": "{{name}} öğesini sil",
+        "edit": "{{name}} öğesini düzenle",
+        "addFolder": "{{name}} klasörünü kitaplığa ekle",
+        "removeFolder": "{{name}} klasörünü kitaplıktan kaldır",
+        "merge": "{{name}} öğesini {{target}} ile birleştir",
+        "rating_one": "{{count}} fotoğrafın puanını değiştir",
+        "rating_other": "{{count}} fotoğrafın puanını değiştir",
+        "flag_one": "{{count}} fotoğrafın bayrağını değiştir",
+        "flag_other": "{{count}} fotoğrafın bayrağını değiştir",
+        "colorLabel_one": "{{count}} fotoğrafın renk etiketini değiştir",
+        "colorLabel_other": "{{count}} fotoğrafın renk etiketini değiştir"
+      },
+      "cancelJob": "İptal",
+      "failed": "Bu işlem tamamlanamadı: {{err}}",
+      "cantMoveFolder": "{{name}} oraya taşınamaz",
+      "photoOffline": "Bu fotoğraf çevrimdışı."
+    },
+    "duplicates": {
+      "title": "Yinelenenler",
+      "menu": {
+        "find": "Yinelenenleri Bul…",
+        "clear": "Sonuçları temizle"
+      },
+      "none": "{{name}} içinde yinelenen yok",
+      "found_one": "{{name}} içinde {{count}} yinelenen grubu bulundu",
+      "found_other": "{{name}} içinde {{count}} yinelenen grubu bulundu",
+      "show": "Göster",
+      "groups_one": "{{count}} grup",
+      "groups_other": "{{count}} grup",
+      "photos_one": "{{count}} fotoğraf",
+      "photos_other": "{{count}} fotoğraf",
+      "keep": "Tut",
+      "reject": "Reddet",
+      "keepTooltip": "Bu fotoğrafı seçilen, gruptaki diğerlerini reddedilen olarak işaretle",
+      "actions": {
+        "keep": "Tut: {{name}}",
+        "reject": "Reddet: {{name}}"
+      },
+      "allResolved": "Bu görünümde yinelenen kalmadı",
+      "selectionName_one": "{{count}} seçili fotoğraf",
+      "selectionName_other": "{{count}} seçili fotoğraf",
+      "search": {
+        "yes": "Yinelenen var",
+        "no": "Yinelenen yok"
+      }
+    },
+    "review": {
+      "culling": "Eleme",
+      "reasons": {
+        "fingerprint": "Özdeş dosyalar",
+        "capture": "Aynı çekim",
+        "similar": "Benzer kareler",
+        "blurry": "Bulanık fotoğraflar",
+        "closedEyes": "Kapalı gözler"
+      },
+      "best": "En iyi",
+      "score": "Skor {{score}}",
+      "sharpness": "Keskinlik {{sharpness}}",
+      "rejectSuggested_one": "Önerilen {{count}} fotoğrafı reddet",
+      "rejectSuggested_other": "Önerilen {{count}} fotoğrafı reddet",
+      "allReviewed": "Bu görünümde incelenecek bir şey kalmadı"
     }
   },
   "masks": {
@@ -1618,15 +1970,6 @@
       "text": "Metin",
       "rectangle": "Dikdörtgen",
       "pen": "Kalem"
-    }
-  },
-  "menus": {
-    "tagging": {
-      "addTagTooltip": "Etiket ekle",
-      "noTags": "Etiket eklenmedi",
-      "placeholder": "Etiket ekleyin...",
-      "removeTooltip": "\"{{tag}}\" etiketini kaldır",
-      "shortcutsHeading": "KISAYOLLAR"
     }
   },
   "modals": {
@@ -1725,50 +2068,31 @@
       "placeholder": "Grup adı girin..."
     },
     "culling": {
-      "actionDelete": "Çöp Kutusuna Taşı",
-      "actionRateOne": "Puanı 1 Yıldız Yap",
-      "actionReject": "Reddedildi Olarak İşaretle",
-      "applyButton_one": "{{count}} Görüntüye Uygula",
-      "applyButton_other": "{{count}} Görüntüye Uygula",
-      "bestImage": "En İyi",
       "blurLevels": {
         "high": "Biraz bulanık fotoğrafları da işaretler",
         "low": "Yalnızca belirgin şekilde bulanık fotoğraflar",
         "medium": "Bulanık ve odak dışı fotoğraflar"
       },
-      "blurryImagesTab": "Bulanık Fotoğraflar",
       "cancel": "İptal",
       "close": "Kapat",
-      "closedEyesTab": "Kapalı Gözler",
       "cullingFailed": "Eleme Başarısız Oldu",
-      "cullingSuggestions": "Eleme Önerileri",
       "detectClosedEyes": "Kapalı Gözleri İşaretle",
       "detectClosedEyesDesc": "Birinin göz kırptığı fotoğrafları bulur. Yüz yapay zekâ modelini kullanır, bu nedenle eleme daha uzun sürer.",
-      "done": "Bitti",
       "downloadingModel": "Yüz yapay zekâ modeli indiriliyor…",
-      "eyesClosed": "Gözler kapalı",
       "failedNote_one": "{{count}} fotoğraf analiz edilemedi ve atlandı.",
       "failedNote_other": "{{count}} fotoğraf analiz edilemedi ve atlandı.",
       "filterBlurry": "Bulanık Fotoğrafları İşaretle",
       "filterBlurryDesc": "Hiçbir yerin netlenmediği fotoğrafları bulur.",
-      "groupHeader_one": "Grup {{index}} · {{count}} fotoğraf",
-      "groupHeader_other": "Grup {{index}} · {{count}} fotoğraf",
       "groupSimilar": "Benzer Fotoğrafları Grupla",
       "groupSimilarDesc": "Seri çekimleri ve aynı anın tekrarlanan karelerini gruplar ve en iyisini seçer.",
       "noIssuesDesc": "Temizlenecek bir şey yok: yinelenen, bulanık veya gözleri kapalı fotoğraf bulunamadı.",
-      "noIssuesFound": "Sorun bulunamadı!",
       "progressCount": "{{current}} / {{total}}",
-      "protected": "Puanlanmış veya seçilmiş",
       "protectedNote": "Seçilen fotoğraflar ve 2 yıldız veya üzeri puanlanan fotoğraflar asla kaldırma için önerilmez.",
-      "score": "Skor {{score}}",
-      "selectionHint": "Soluk fotoğraflar kaldırılacak. Bir fotoğrafı tutmak veya kaldırmak için üzerine tıklayın.",
       "sensitivity": {
         "high": "Yüksek",
         "low": "Düşük",
         "medium": "Orta"
       },
-      "sharpness": "Keskinlik {{sharpness}}",
-      "similarGroupsTab": "Benzer Fotoğraflar",
       "similarityLevels": {
         "high": "Kadrajda küçük değişiklikler olan kareleri de gruplar",
         "low": "Yalnızca neredeyse aynı kareler",
@@ -2014,29 +2338,29 @@
       "zoomDesc": "Tuvalin fare tekerleği veya çimdikle ne kadar hızlı yakınlaştığı."
     },
     "data": {
-      "aiTags": "Yapay Zekâ Etiketlerini Temizle",
-      "aiTagsDesc": "Kök klasörlerinizdeki fotoğraflardan yapay zekâ etiketlerini kaldırır. Kendi etiketleriniz kalır.",
-      "allTags": "Tüm Etiketleri Temizle",
-      "allTagsDesc": "Kök klasörlerinizdeki fotoğraflardan tüm etiketleri kaldırır. Renk etiketleri kalır.",
+      "aiTags": "Tüm Fotoğraflardan Yapay Zekâ Anahtar Kelimelerini Kaldır",
+      "aiTagsDesc": "Kitaplık klasörlerinizdeki fotoğraflardan yapay zekâ anahtar kelimelerini kaldırır. Kendi anahtar kelimeleriniz kalır.",
+      "allTags": "Tüm Fotoğraflardan Tüm Anahtar Kelimeleri Kaldır…",
+      "allTagsDesc": "Kitaplık klasörlerinizdeki fotoğraflardan tüm anahtar kelimeleri kaldırır. Renk etiketleri kalır.",
       "clear": "Temizle",
       "delete": "Sil",
       "deleteEdits": "Tüm Düzenlemeleri Sil",
-      "deleteEditsDesc": "Kök klasörlerinizdeki tüm .rrdata yan dosyalarını kaldırır. Geri alınamaz.",
+      "deleteEditsDesc": "Kitaplık klasörlerinizdeki tüm .rrdata yan dosyalarını kaldırır. Geri alınamaz.",
       "libraryAndWorkspace": "Kitaplık ve Çalışma Alanı",
       "limit": "Sınır",
       "modals": {
         "aiDenoiseMessage": "Yapay Zekâ Gürültü Giderme önbelleğini temizlemek istediğinizden emin misiniz?\n\nYapay Zekâ Gürültü Giderme etkin görüntülerde gürültü gidermenin yeniden yapılması gerekir; bu işlem görüntü başına birkaç dakika sürebilir.",
         "aiMapsMessage": "Derinlik ve normal haritalarını temizlemek istediğinizden emin misiniz?\n\nLens Bulanıklığı, Sis veya Yeniden Aydınlatma kullanan görüntüler haritalarını bir sonraki açılışta yeniden oluşturur.",
-        "aiMessage": "Tüm etkin kök klasörlerdeki tüm görüntülerden yapay zekâ tarafından oluşturulan tüm etiketleri kaldırmak istediğinizden emin misiniz?\n\nBu işlem kullanıcı tarafından eklenen etiketleri etkilemez. Bu işlem geri alınamaz.",
+        "aiMessage": "Kitaplık klasörlerinizdeki tüm fotoğraflardan yapay zekâ anahtar kelimeleri kaldırılsın mı?\n\nKendi eklediğiniz anahtar kelimeler kalır. Bu işlem geri alınamaz.",
         "aiUpscaleMessage": "RapidRes önbelleğini temizlemek istediğinizden emin misiniz?\n\nRapidRes etkin görüntülerin yeniden büyütülmesi gerekir.",
         "aiShakeReductionMessage": "Sarsıntı Azaltma önbelleğini temizlemek istediğinizden emin misiniz?\n\nSarsıntı Azaltma etkin görüntülerin yeniden işlenmesi gerekir.",
-        "allMessage": "Tüm etkin kök klasörlerdeki tüm görüntülerden yapay zekâ tarafından oluşturulan ve kullanıcı tarafından eklenen tüm etiketleri kaldırmak istediğinizden emin misiniz?\n\nBu işlem geri alınamaz.",
+        "allMessage": "Kendi eklediğiniz anahtar kelimeler dahil, kitaplık klasörlerinizdeki tüm fotoğraflardan tüm anahtar kelimeler kaldırılsın mı?\n\nBu işlem geri alınamaz.",
         "cacheMessage": "Küçük resim önbelleğini temizlemek istediğinizden emin misiniz?\n\nTüm küçük resimlerin yeniden oluşturulması gerekir; büyük klasörlerde bu yavaş olabilir.",
-        "confirmAiTitle": "Yapay Zekâ Etiketi Silmeyi Onayla",
-        "confirmAllTitle": "Tüm Etiketleri Silmeyi Onayla",
+        "confirmAiTitle": "Yapay Zekâ Anahtar Kelimeleri Kaldırılsın mı?",
+        "confirmAllTitle": "Tüm Anahtar Kelimeler Kaldırılsın mı?",
         "confirmClear": "Temizle",
-        "confirmClearAi": "Yapay Zekâ Etiketlerini Temizle",
-        "confirmClearAll": "Tüm Etiketleri Temizle",
+        "confirmClearAi": "Yapay Zekâ Anahtar Kelimelerini Kaldır",
+        "confirmClearAll": "Tüm Anahtar Kelimeleri Kaldır",
         "confirmDeleteAllEdits": "Tüm Düzenlemeleri Sil",
         "confirmResetLayout": "Düzeni Sıfırla",
         "confirmResetLayoutTitle": "Çalışma Alanı Düzenini Sıfırla",
@@ -2045,7 +2369,7 @@
         "metadataMessage": "Meta veri önbelleğini temizlemek istediğinizden emin misiniz?\n\nMeta veriler gezindikçe dosyalarınızdan yeniden okunur.",
         "modelsMessage": "İndirilen yapay zekâ modellerini kaldırmak istediğinizden emin misiniz?\n\nBir yapay zekâ özelliği bir sonraki kullanıldığında yeniden indirilirler.",
         "resetLayoutMessage": "Çalışma alanı düzenini sıfırlamak istediğinizden emin misiniz? Tüm yerleşik paneller, genişlikler ve geçiş konumları varsayılanlarına döndürülecek.",
-        "sidecarMessage": "Tüm yan dosyaları silmek istediğinizden emin misiniz?\n\nBu işlem, tüm etkin kök klasörlerdeki ve alt klasörlerindeki tüm görüntülerin düzenlemelerini kalıcı olarak kaldırır.",
+        "sidecarMessage": "Tüm yan dosyaları silmek istediğinizden emin misiniz?\n\nBu işlem, tüm kitaplık klasörlerindeki ve alt klasörlerindeki tüm görüntülerin düzenlemelerini kalıcı olarak kaldırır.",
         "videoProxiesMessage": "Video vekillerini temizlemek istediğinizden emin misiniz?\n\nVekiller kullanıldığında yeniden oluşturulur.",
         "videoReversedMessage": "Tersine çevrilmiş klipleri temizlemek istediğinizden emin misiniz?\n\nTersine çevrilmiş klipler bir sonraki kullanıldıklarında yeniden hazırlanır.",
         "videoAnalysisMessage": "Video analizini temizlemek istediğinizden emin misiniz?\n\nStabilizasyon, her kareyi izleyen yapay zekâ maskeleri, vuruşlar ve film şeritlerinin yeniden analiz edilmesi gerekir.",
@@ -2053,6 +2377,7 @@
       },
       "noFolders": "Klasör seçilmedi",
       "refresh": "Yenile",
+      "remove": "Kaldır",
       "reset": "Sıfırla",
       "resetLayoutDesc": "Panel yuvalarını, boyutlarını ve geçişleri varsayılan düzene döndürür.",
       "resetLayoutTitle": "Çalışma Alanı Düzenini Sıfırla",
@@ -2060,13 +2385,13 @@
       "statuses": {
         "aiDenoiseSuccess": "Yapay Zekâ Gürültü Giderme önbelleği başarıyla temizlendi.",
         "aiShakeReductionSuccess": "Sarsıntı Azaltma önbelleği başarıyla temizlendi.",
-        "aiSuccess": "{{count}} dosya güncellendi. Yapay zekâ etiketleri kaldırıldı.",
-        "aiSuccess_one": "{{count}} dosya güncellendi. Yapay zekâ etiketleri kaldırıldı.",
-        "aiSuccess_other": "{{count}} dosya güncellendi. Yapay zekâ etiketleri kaldırıldı.",
+        "aiSuccess": "{{count}} fotoğraf güncellendi. Yapay zekâ anahtar kelimeleri kaldırıldı.",
+        "aiSuccess_one": "{{count}} fotoğraf güncellendi. Yapay zekâ anahtar kelimeleri kaldırıldı.",
+        "aiSuccess_other": "{{count}} fotoğraf güncellendi. Yapay zekâ anahtar kelimeleri kaldırıldı.",
         "aiUpscaleSuccess": "RapidRes önbelleği başarıyla temizlendi.",
-        "allSuccess": "{{count}} dosya güncellendi. Renk dışındaki tüm etiketler kaldırıldı.",
-        "allSuccess_one": "{{count}} dosya güncellendi. Renk dışındaki tüm etiketler kaldırıldı.",
-        "allSuccess_other": "{{count}} dosya güncellendi. Renk dışındaki tüm etiketler kaldırıldı.",
+        "allSuccess": "{{count}} fotoğraf güncellendi. Tüm anahtar kelimeler kaldırıldı.",
+        "allSuccess_one": "{{count}} fotoğraf güncellendi. Tüm anahtar kelimeler kaldırıldı.",
+        "allSuccess_other": "{{count}} fotoğraf güncellendi. Tüm anahtar kelimeler kaldırıldı.",
         "cacheSuccess": "Küçük resim önbelleği başarıyla temizlendi.",
         "cleared": "Başarıyla temizlendi.",
         "layoutResetSuccess": "Çalışma alanı düzeni varsayılana sıfırlandı.",
@@ -2113,13 +2438,13 @@
       "checkForUpdates": "Güncellemeleri Denetle",
       "checkForUpdatesDesc": "Başlangıç ekranı açıldığında GitHub'daki en son sürümü sorgular.",
       "createXmp": "Eksik XMP Dosyalarını Oluştur",
-      "createXmpDesc": "XMP dosyası olmayan fotoğraflar için bir XMP dosyası yazar; böylece diğer uygulamalar puanlarınızı, etiketlerinizi ve etiketlerinizi görür.",
+      "createXmpDesc": "XMP dosyası olmayan fotoğraflar için bir XMP dosyası yazar; böylece diğer uygulamalar puanlarınızı, etiketlerinizi ve anahtar kelimelerinizi görür.",
       "displayEditIcon": "Düzenleme Simgesini Göster",
       "displayEditIconDesc": "Düzenlenen fotoğrafları kitaplıkta bir simgeyle işaretler.",
       "focusMode": "Odak Modu",
       "focusModeDesc": "Birini açtığınızda diğer panelleri kapatır.",
       "folderImageCounts": "Klasör Görüntü Sayıları",
-      "folderImageCountsDesc": "Klasör ağacında bir klasörün üzerine gelince gösterilir.",
+      "folderImageCountsDesc": "Kaynaklar panelinin üzerine geldiğinizde klasörlerin, albümlerin ve anahtar kelimelerin yanında gösterilir.",
       "font": "Yazı Tipi",
       "fontDesc": "Arayüzün yazı tipi.",
       "hideCollapsedPanels": "Daraltılmış Panelleri Gizle",
@@ -2141,7 +2466,7 @@
       "uiScaleDesc": "Sistem ekran ölçeklemesinden bağımsızdır. Kompakt, küçük ekranlara daha fazla öğe sığdırır.",
       "uiScaleLarge": "Büyük",
       "xmpSync": "XMP Meta Veri Eşitleme",
-      "xmpSyncDesc": "Puanları, renk etiketlerini ve etiketleri XMP yan dosyalarıyla eşitler."
+      "xmpSyncDesc": "Puanları, renk etiketlerini ve anahtar kelimeleri XMP yan dosyalarıyla eşitler."
     },
     "keybinds": {
       "actions": {
@@ -2272,7 +2597,8 @@
         "video_panel_inspector": "Denetçi Panelini Aç/Kapat",
         "video_panel_effects": "Başlıklar ve Geçişler Panelini Aç/Kapat",
         "video_panel_captions": "Altyazılar Panelini Aç/Kapat",
-        "video_panel_mixer": "Ses Mikseri Panelini Aç/Kapat"
+        "video_panel_mixer": "Ses Mikseri Panelini Aç/Kapat",
+        "toggle_history": "Geçmiş Panelini Aç/Kapat"
       },
       "tips": {
         "cycle_zoom": "Sığdır, 2x Sığdır ve %100 arasında sırayla geçer.",
@@ -2541,26 +2867,25 @@
       "wgpuDesc": "Önizlemeyi web görünümü yerine doğrudan GPU üzerinde çizer; canlı önizlemeler daha hızlı olur."
     },
     "tagging": {
-      "addCustomPlaceholder": "Özel yapay zekâ etiketleri ekleyin (virgülle ayırın)...",
-      "addCustomTooltip": "Yapay Zekâ Etiketi Ekle",
-      "addShortcutsPlaceholder": "Kısayollar ekleyin (virgülle ayırın)...",
-      "addShortcutTooltip": "Kısayol Ekle",
-      "aiTagging": "Yapay Zekâ Etiketleme",
-      "aiTaggingDesc": "Fotoğrafları arama için yerel bir CLIP modeliyle etiketler. Modeli indirir ve klasörlere göz atmayı yavaşlatır.",
+      "addCustomPlaceholder": "Özel yapay zekâ anahtar kelimeleri ekleyin (virgülle ayırın)…",
+      "addCustomTooltip": "Yapay Zekâ Anahtar Kelimesi Ekle",
+      "aiTagging": "Otomatik Anahtar Kelime Önerileri",
+      "aiTaggingDesc": "Fotoğraflar seçilir seçilmez anahtar kelime alanının altında, ilk kullanımda indirilen yerel bir CLIP modeliyle anahtar kelime önerileri gösterir. Bir öneri kabul edilmeden hiçbir şey eklenmez.",
       "amount": "Miktar",
-      "clearCustomTooltip": "Yapay Zekâ Etiket Listesini Temizle",
-      "clearShortcutsTooltip": "Etiketleme Kısayollarını Temizle",
-      "customList": "Özel Yapay Zekâ Etiket Listesi",
-      "customListDesc": "Ayarlandığında yapay zekâ etiketleme yerleşik liste yerine yalnızca bu etiketleri kullanır. Yalnızca İngilizce.",
-      "maxAiTags": "En Fazla Yapay Zekâ Etiketi",
-      "maxAiTagsDesc": "Yapay zekâ etiketlemenin bir fotoğrafa ekleyeceği en fazla etiket sayısı.",
-      "noCustomTags": "Özel yapay zekâ etiketi yok, yerleşik liste kullanılıyor",
-      "noShortcuts": "Kısayol eklenmedi",
-      "removeCustomTooltip": "\"{{tag}}\" Etiketini Kaldır",
-      "removeShortcutTooltip": "\"{{shortcut}}\" Kısayolunu Kaldır",
-      "shortcuts": "Etiketleme Kısayolları",
-      "shortcutsDesc": "Etiketleme bağlam menüsünde sunulan etiketler.",
-      "title": "Etiketleme"
+      "clearCustomTooltip": "Yapay Zekâ Anahtar Kelime Listesini Temizle",
+      "customList": "Özel Yapay Zekâ Anahtar Kelime Listesi",
+      "customListDesc": "Ayarlandığında yapay zekâ anahtar kelime önerileri yerleşik liste yerine yalnızca bu anahtar kelimeleri kullanır. Yalnızca İngilizce.",
+      "noCustomTags": "Özel yapay zekâ anahtar kelimesi yok, yerleşik liste kullanılıyor",
+      "removeCustomTooltip": "\"{{tag}}\" Anahtar Kelimesini Kaldır",
+      "title": "Anahtar Kelimeler",
+      "keywordList": "Anahtar Kelime Listesi",
+      "keywordListDesc": "Anahtar kelimelerinizi Lightroom Classic'in kullandığı biçimde bir metin dosyası olarak içe veya dışa aktarır.",
+      "importList": "İçe Aktar…",
+      "exportList": "Dışa Aktar…",
+      "listFile": "Anahtar kelime listesi",
+      "listExported": "Anahtar kelime listesi dışa aktarıldı",
+      "listImported_one": "{{count}} yeni anahtar kelime içe aktarıldı",
+      "listImported_other": "{{count}} yeni anahtar kelime içe aktarıldı"
     },
     "thanks": {
       "description": "RapidRAW'ın geliştirilmesinde çok önemli olan aşağıdaki projelere çok teşekkürler:",
@@ -2597,6 +2922,33 @@
     "title": "Ayarlar",
     "tooltips": {
       "goHome": "Ana Sayfaya Git"
+    },
+    "library": {
+      "title": "Kitaplık",
+      "description": "Puanları, etiketleri ve anahtar kelimeleri XMP dosyaları aracılığıyla diğer uygulamalarla, albümleri de Lightroom Classic ile paylaşır.",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "Puanları, bayrakları, renk etiketlerini, anahtar kelimeleri ve albümleri içe aktarılan Lightroom Classic kataloglarına geri gönderir.",
+        "install": "Lightroom Eklentisini Yükle…",
+        "chooseFolder": "Lightroom Modules klasörünü seçin",
+        "installed": "Eklenti şu konuma yüklendi: {{path}}",
+        "pluginMissing": "Lightroom eklentisi yüklü değil",
+        "applying": "Lightroom değişiklikleri uyguluyor…",
+        "missing_one": "{{count}} fotoğraf bu katalogda yok",
+        "missing_other": "{{count}} fotoğraf bu katalogda yok",
+        "failed_one": "{{count}} değişiklik Lightroom tarafından uygulanamadı",
+        "failed_other": "{{count}} değişiklik Lightroom tarafından uygulanamadı",
+        "waiting_one": "{{count}} değişiklik Lightroom'u bekliyor",
+        "waiting_other": "{{count}} değişiklik Lightroom'u bekliyor",
+        "upToDate": "Güncel · son uygulama: {{date}}",
+        "neverApplied": "Henüz değişiklik gönderilmedi",
+        "syncNow": "Şimdi Eşitle",
+        "stopSyncing": "Eşitlemeyi Durdur",
+        "lastRead": "Lightroom'dan son okuma: {{date}}",
+        "closeLightroom": "Bu katalog Lightroom'da açık. Değişiklikler, Lightroom kapatıldığında okunur.",
+        "stopSyncingMessage": "RapidRAW, {{name}} kataloğundaki değişiklikleri okumayı ve bu kataloğa değişiklik göndermeyi bırakır. Daha önce içe aktarılmış fotoğraflar, anahtar kelimeler ve albümler kalır."
+      },
+      "importDescription": "Puanları, etiketleri, anahtar kelimeleri ve albümleri Lightroom Classic, Capture One, darktable veya digiKam'dan aktarır."
     }
   },
   "tethering": {
@@ -2969,6 +3321,8 @@
       "buttonMultiple_one": "{{count}} Videoyu Dışa Aktar",
       "buttonMultiple_other": "{{count}} Videoyu Dışa Aktar",
       "uploading": "Immich'e yükleniyor… %{{percent}}",
+      "waiting_one": "Orijinaller bekleniyor · {{count}} klip çevrimdışı",
+      "waiting_other": "Orijinaller bekleniyor · {{count}} klip çevrimdışı",
       "keptLocally": "Immich'e yüklenmedi ({{reason}}). {{folder}} klasörüne kaydedildi."
     },
     "inspector": {
@@ -3713,6 +4067,25 @@
       "reset": "Küçük Resmi Sıfırla",
       "failed": "Küçük resim ayarlanamadı.",
       "imageFiles": "Görüntü"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "Açıklama",
+      "details": "Başlık, Oluşturan ve Konum",
+      "mixed": "Karışık",
+      "location": "Konum",
+      "fields": {
+        "title": "Başlık",
+        "caption": "Resim Yazısı",
+        "creator": "Oluşturan",
+        "copyright": "Telif Hakkı",
+        "sublocation": "Alt Konum",
+        "city": "Şehir",
+        "state": "Eyalet / İl",
+        "country": "Ülke",
+        "countryCode": "Ülke Kodu"
+      }
     }
   }
 }

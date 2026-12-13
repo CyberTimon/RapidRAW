@@ -1,9 +1,9 @@
+use crate::catalog::export_keywords::{self, KeywordTarget};
 use crate::decode::formats::is_raw_file;
-use crate::library::tagging::{COLOR_TAG_PREFIX, USER_TAG_PREFIX};
 use crate::metadata::exif_processing::{
     format_creation_datetime, read_raw_metadata_from_path, read_rrexif_sidecar,
 };
-use crate::metadata::sidecar::{ImageFlag, ImageMetadata};
+use crate::metadata::sidecar::{Gps, ImageFlag, ImageMetadata, Location};
 use crate::metadata::xmp;
 use crate::render::color_space::working_icc_profile;
 use image::ImageDecoder;
@@ -313,6 +313,7 @@ pub fn write_image_with_metadata(
         original_path_str,
         file_type,
         strip_gps,
+        xmp,
         dpi,
         is_srgb,
     )?;
@@ -326,6 +327,7 @@ fn write_exif_metadata(
     original_path_str: &str,
     file_type: FileExtension,
     strip_gps: bool,
+    xmp: &ExportXmp,
     dpi: Option<u16>,
     is_srgb: bool,
 ) -> Result<(), String> {
@@ -339,6 +341,10 @@ fn write_exif_metadata(
     else {
         return Ok(());
     };
+    xmp.apply_exif(&mut metadata);
+    if !strip_gps {
+        xmp.apply_gps(&mut metadata);
+    }
 
     if matches!(file_type, FileExtension::JPEG) {
         metadata.set_tag(ExifTag::ComponentsConfiguration(vec![1, 2, 3, 0]));
@@ -616,29 +622,131 @@ pub fn collect_metadata_from_source(
     Some(metadata)
 }
 
+#[derive(Clone)]
 pub struct ExportXmp {
     keywords: Vec<String>,
+    hierarchical: Vec<String>,
+    withheld: Option<Vec<String>>,
+    gps: Option<Gps>,
     rating: Option<String>,
     label: Option<String>,
+    title: Option<String>,
+    caption: Option<String>,
+    creator: Option<String>,
+    copyright: Option<String>,
+    location: Option<Location>,
+}
+
+fn meta_text(value: &str) -> Option<String> {
+    let value = value.trim();
+    (!value.is_empty()).then(|| value.to_string())
+}
+
+fn exif_text(value: &str) -> Option<String> {
+    let value = value.trim();
+    let value = value
+        .strip_prefix('"')
+        .and_then(|inner| inner.strip_suffix('"'))
+        .unwrap_or(value)
+        .trim();
+    (!value.is_empty() && value != "..." && !value.starts_with("0x")).then(|| value.to_string())
+}
+
+fn edited_exif(metadata: &ImageMetadata, key: &str) -> Option<String> {
+    exif_text(metadata.exif.as_ref()?.get(key)?)
 }
 
 impl ExportXmp {
     pub fn from_metadata(metadata: &ImageMetadata) -> Self {
-        let tags = metadata.tags.as_deref().unwrap_or_default();
-        let mut keywords = Vec::new();
-        for tag in tags.iter().filter(|t| !t.starts_with(COLOR_TAG_PREFIX)) {
-            push_keyword(
-                &mut keywords,
-                tag.strip_prefix(USER_TAG_PREFIX).unwrap_or(tag),
-            );
-        }
+        let meta = &metadata.meta;
+        let tree = export_keywords::rules();
+        let (keywords, hierarchical) = tree
+            .as_deref()
+            .map(|tree| {
+                export_keywords::export_keywords(&meta.keywords, tree, KeywordTarget::Export)
+            })
+            .unwrap_or_default();
+        let withheld = tree
+            .as_deref()
+            .map(|tree| export_keywords::withheld(&meta.keywords, tree));
+        let edited_exif = |key: &str| edited_exif(metadata, key);
         Self {
             keywords,
-            rating: (metadata.rating > 0 || metadata.flag == Some(ImageFlag::Reject))
+            hierarchical,
+            withheld,
+            gps: meta.gps.clone(),
+            rating: (meta.rating > 0 || meta.flag == Some(ImageFlag::Reject))
                 .then(|| xmp::xmp_rating(metadata)),
-            label: xmp::xmp_label(tags),
+            label: xmp::xmp_label(meta.label.as_deref()),
+            title: meta_text(&meta.title),
+            caption: meta_text(&meta.caption),
+            creator: meta_text(&meta.creator).or_else(|| edited_exif("Artist")),
+            copyright: meta_text(&meta.copyright).or_else(|| edited_exif("Copyright")),
+            location: meta
+                .location
+                .clone()
+                .filter(|location| !location.is_empty()),
         }
     }
+
+    pub fn apply_exif(&self, metadata: &mut Metadata) {
+        if let Some(creator) = &self.creator {
+            metadata.set_tag(ExifTag::Artist(creator.clone()));
+        }
+        if let Some(copyright) = &self.copyright {
+            metadata.set_tag(ExifTag::Copyright(copyright.clone()));
+        }
+        if let Some(caption) = &self.caption {
+            metadata.set_tag(ExifTag::ImageDescription(caption.clone()));
+        }
+    }
+
+    pub fn apply_gps(&self, metadata: &mut Metadata) {
+        let Some(gps) = &self.gps else {
+            return;
+        };
+        let rational = |nominator: f64, denominator: u32| uR64 {
+            nominator: nominator.round().max(0.0) as u32,
+            denominator,
+        };
+        let dms = |value: f64| {
+            let value = value.abs();
+            let degrees = value.trunc();
+            let minutes = ((value - degrees) * 60.0).trunc();
+            let seconds = ((value - degrees) * 60.0 - minutes) * 60.0;
+            vec![
+                rational(degrees, 1),
+                rational(minutes, 1),
+                rational(seconds * 10000.0, 10000),
+            ]
+        };
+        metadata.set_tag(ExifTag::GPSLatitude(dms(gps.lat)));
+        metadata.set_tag(ExifTag::GPSLatitudeRef(
+            if gps.lat < 0.0 { "S" } else { "N" }.to_string(),
+        ));
+        metadata.set_tag(ExifTag::GPSLongitude(dms(gps.lon)));
+        metadata.set_tag(ExifTag::GPSLongitudeRef(
+            if gps.lon < 0.0 { "W" } else { "E" }.to_string(),
+        ));
+        if let Some(alt) = gps.alt {
+            metadata.set_tag(ExifTag::GPSAltitude(vec![rational(alt.abs() * 100.0, 100)]));
+            metadata.set_tag(ExifTag::GPSAltitudeRef(vec![u8::from(alt < 0.0)]));
+        }
+    }
+}
+
+fn xmp_alt(name: &str, value: &str) -> String {
+    format!(
+        "   <{name}>\n    <rdf:Alt>\n     <rdf:li xml:lang=\"x-default\">{}</rdf:li>\n    </rdf:Alt>\n   </{name}>\n",
+        escape(value)
+    )
+}
+
+fn xmp_simple(name: &str, value: &str) -> String {
+    if value.is_empty() {
+        return String::new();
+    }
+    format!("   <{name}>{}</{name}>\n", escape(value))
 }
 
 fn push_keyword(keywords: &mut Vec<String>, keyword: &str) {
@@ -659,6 +767,17 @@ fn embed_xmp(
         None
     } else {
         read_source_xmp(Path::new(original_path_str))
+    };
+    let unlocated;
+    let xmp = if strip_gps && (xmp.location.is_some() || xmp.gps.is_some()) {
+        unlocated = ExportXmp {
+            location: None,
+            gps: None,
+            ..xmp.clone()
+        };
+        &unlocated
+    } else {
+        xmp
     };
     let Some(packet) = build_export_xmp(xmp, source_xmp.as_deref()) else {
         return;
@@ -685,14 +804,30 @@ fn read_source_xmp(path: &Path) -> Option<String> {
 
 fn build_export_xmp(xmp: &ExportXmp, source_xmp: Option<&str>) -> Option<String> {
     let mut keywords = xmp.keywords.clone();
-    for tag in source_xmp.map(xmp::extract_xmp_tags).unwrap_or_default() {
-        push_keyword(
+    let mut hierarchical = xmp.hierarchical.clone();
+    let shared = source_xmp.zip(xmp.withheld.as_ref());
+    for (list, tags) in [
+        (
             &mut keywords,
-            &unescape(&tag).unwrap_or(Cow::Borrowed(&tag)),
-        );
+            shared.map(|(source, withheld)| (xmp::extract_xmp_tags(source), withheld)),
+        ),
+        (
+            &mut hierarchical,
+            shared.map(|(source, withheld)| (xmp::extract_xmp_hierarchy(source), withheld)),
+        ),
+    ] {
+        let Some((tags, withheld)) = tags else {
+            continue;
+        };
+        for tag in tags {
+            let tag = unescape(&tag).unwrap_or(Cow::Borrowed(&tag)).into_owned();
+            if !withheld.contains(&tag) {
+                push_keyword(list, &tag);
+            }
+        }
     }
 
-    let description = export_xmp_description(xmp, &keywords);
+    let description = export_xmp_description(xmp, &keywords, &hierarchical);
     if let Some(merged) = source_xmp.and_then(|source| merge_source_xmp(source, &description, xmp))
     {
         return Some(merged);
@@ -712,7 +847,7 @@ fn build_export_xmp(xmp: &ExportXmp, source_xmp: Option<&str>) -> Option<String>
     ))
 }
 
-fn export_xmp_description(xmp: &ExportXmp, keywords: &[String]) -> String {
+fn export_xmp_description(xmp: &ExportXmp, keywords: &[String], hierarchical: &[String]) -> String {
     let mut properties = String::new();
     if let Some(rating) = &xmp.rating {
         properties.push_str(&format!("   <xmp:Rating>{}</xmp:Rating>\n", rating));
@@ -727,12 +862,41 @@ fn export_xmp_description(xmp: &ExportXmp, keywords: &[String]) -> String {
         let escaped: Vec<Cow<str>> = keywords.iter().map(|k| escape(k.as_str())).collect();
         properties.push_str(&format!("   {}\n", xmp::xmp_subject_bag(&escaped)));
     }
+    if !hierarchical.is_empty() {
+        let escaped: Vec<Cow<str>> = hierarchical.iter().map(|k| escape(k.as_str())).collect();
+        properties.push_str(&format!("   {}\n", xmp::xmp_hierarchy_bag(&escaped)));
+    }
+    if let Some(title) = &xmp.title {
+        properties.push_str(&xmp_alt("dc:title", title));
+    }
+    if let Some(caption) = &xmp.caption {
+        properties.push_str(&xmp_alt("dc:description", caption));
+    }
+    if let Some(creator) = &xmp.creator {
+        properties.push_str(&format!(
+            "   <dc:creator>\n    <rdf:Seq>\n     <rdf:li>{}</rdf:li>\n    </rdf:Seq>\n   </dc:creator>\n",
+            escape(creator.as_str())
+        ));
+    }
+    if let Some(copyright) = &xmp.copyright {
+        properties.push_str(&xmp_alt("dc:rights", copyright));
+    }
+    if let Some(location) = &xmp.location {
+        properties.push_str(&xmp_simple("Iptc4xmpCore:Location", &location.sublocation));
+        properties.push_str(&xmp_simple("photoshop:City", &location.city));
+        properties.push_str(&xmp_simple("photoshop:State", &location.state));
+        properties.push_str(&xmp_simple("photoshop:Country", &location.country));
+        properties.push_str(&xmp_simple(
+            "Iptc4xmpCore:CountryCode",
+            &location.country_code,
+        ));
+    }
     if properties.is_empty() {
         return properties;
     }
 
     format!(
-        "  <rdf:Description rdf:about=\"\"\n    xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\"\n    xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n{}  </rdf:Description>\n",
+        "  <rdf:Description rdf:about=\"\"\n    xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\"\n    xmlns:dc=\"http://purl.org/dc/elements/1.1/\"\n    xmlns:lr=\"http://ns.adobe.com/lightroom/1.0/\"\n    xmlns:photoshop=\"http://ns.adobe.com/photoshop/1.0/\"\n    xmlns:Iptc4xmpCore=\"http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/\">\n{}  </rdf:Description>\n",
         properties
     )
 }
@@ -742,6 +906,7 @@ fn is_replaced_xmp_property(name: &str, xmp: &ExportXmp) -> bool {
         || matches!(
             name,
             "dc:subject"
+                | "lr:hierarchicalSubject"
                 | "tiff:Orientation"
                 | "tiff:ImageWidth"
                 | "tiff:ImageLength"
@@ -751,6 +916,19 @@ fn is_replaced_xmp_property(name: &str, xmp: &ExportXmp) -> bool {
         )
         || (xmp.rating.is_some() && name == "xmp:Rating")
         || (xmp.label.is_some() && name == "xmp:Label")
+        || (xmp.title.is_some() && name == "dc:title")
+        || (xmp.caption.is_some() && name == "dc:description")
+        || (xmp.creator.is_some() && name == "dc:creator")
+        || (xmp.copyright.is_some() && name == "dc:rights")
+        || (xmp.location.is_some()
+            && matches!(
+                name,
+                "Iptc4xmpCore:Location"
+                    | "Iptc4xmpCore:CountryCode"
+                    | "photoshop:City"
+                    | "photoshop:State"
+                    | "photoshop:Country"
+            ))
 }
 
 fn without_replaced_attributes(element: &BytesStart, xmp: &ExportXmp) -> BytesStart<'static> {

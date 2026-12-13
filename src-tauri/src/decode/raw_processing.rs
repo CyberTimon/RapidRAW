@@ -466,7 +466,7 @@ fn mosaic_crop(raw_image: &RawImage, domain: Rect) -> Rect {
     )
 }
 
-pub fn developed_dimensions(file_bytes: &[u8]) -> Option<(u32, u32)> {
+pub fn developed_frame(file_bytes: &[u8]) -> Option<((u32, u32), Orientation)> {
     let source = RawSource::new_from_slice(file_bytes);
     let decoder = rawler::get_decoder(&source).ok()?;
     let raw_image = decoder
@@ -477,13 +477,15 @@ pub fn developed_dimensions(file_bytes: &[u8]) -> Option<(u32, u32)> {
         _ => linear_crop(&raw_image),
     };
     let (width, height) = (crop.d.w as u32, crop.d.h as u32);
-    Some(
-        if develop::swaps_axes(metadata_orientation(decoder.as_ref(), &source).ok()?) {
+    let orientation = metadata_orientation(decoder.as_ref(), &source).ok()?;
+    Some((
+        if develop::swaps_axes(orientation) {
             (height, width)
         } else {
             (width, height)
         },
-    )
+        orientation,
+    ))
 }
 
 fn default_crop(

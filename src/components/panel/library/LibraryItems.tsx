@@ -27,6 +27,24 @@ import { isImmichAlbumId } from '../../../utils/immichApi';
 import { photoItems, videoFactItems } from '../editor/ExifIcons';
 import { useCtrlClickMenuGuard } from '../../../hooks/useCtrlClickMenuGuard';
 import { VideoBadge, VideoSkim } from './VideoOverlays';
+import { usePainterArmed } from '../../../store/useOrganizeStore';
+
+const BRUSH_PATHS = [
+  'm14.622 17.897-10.68-2.913',
+  'M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z',
+  'M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15',
+];
+
+const brushLayer = (stroke: string, width: number) =>
+  `<g fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${BRUSH_PATHS.map((d) => `<path d="${d}"/>`).join('')}</g>`;
+
+const BRUSH_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${brushLayer('black', 4)}${brushLayer('white', 2)}</svg>`,
+)}") 4 18, crosshair`;
+
+const usePaintCursor = () => {
+  return usePainterArmed() ? { cursor: BRUSH_CURSOR } : undefined;
+};
 
 const LIST_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 const LIST_TIME_FORMAT = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
@@ -49,10 +67,11 @@ const ThumbnailComponent = ({
   path,
   rating,
   flag,
-  tags,
+  label,
   aspectRatio: thumbnailAspectRatio,
   isEdited,
   isCloudPlaceholder,
+  isOffline,
   isVideo,
   isVideoProject,
   groupBadgeLabel,
@@ -82,6 +101,7 @@ const ThumbnailComponent = ({
   );
   const exifOverlay = useSettingsStore((s) => s.appSettings?.exifOverlay || ExifOverlay.Off);
   const displayEditIcon = useSettingsStore((s) => s.appSettings?.displayEditIcon ?? true);
+  const paintCursor = usePaintCursor();
   const showEditIcon = isEdited && displayEditIcon;
 
   const [showPlaceholder, setShowPlaceholder] = useState(false);
@@ -168,8 +188,6 @@ const ThumbnailComponent = ({
     });
   }, []);
 
-  const colorTag = tags?.find((t: string) => t.startsWith('color:'))?.substring(6);
-
   const isAlways = exifOverlay === ExifOverlay.Always;
   const isHover = exifOverlay === ExifOverlay.Hover;
 
@@ -185,6 +203,7 @@ const ThumbnailComponent = ({
         isDragging && 'opacity-50 ring-2 ring-accent z-50',
       )}
       data-bench-id="thumbnail"
+      style={paintCursor}
       {...ctrlClickMenuGuard}
       onClick={(e: any) => {
         e.stopPropagation();
@@ -279,13 +298,13 @@ const ThumbnailComponent = ({
             </div>
           ))}
 
-        {layers.length > 0 && (isVideo || isVideoProject || isCloudPlaceholder) && (
+        {layers.length > 0 && (isVideo || isVideoProject || isCloudPlaceholder || isOffline) && (
           <div className="absolute top-1.5 left-1.5 z-10 flex items-center gap-1 pointer-events-none">
             {(isVideo || isVideoProject) && <VideoBadge project={isVideoProject} duration={duration} />}
-            {isCloudPlaceholder && (
+            {(isCloudPlaceholder || isOffline) && (
               <div
                 className="rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md"
-                data-tooltip={t(cloudTooltip)}
+                data-tooltip={t(isOffline ? 'library.navigator.views.offline' : cloudTooltip)}
               >
                 <CloudOff size={12} className="text-white" />
               </div>
@@ -297,7 +316,7 @@ const ThumbnailComponent = ({
       <ThumbnailBadges
         rating={rating}
         flag={flag}
-        color={colorTag}
+        color={label}
         isEdited={!!showEditIcon}
         groupLabel={groupBadgeLabel}
         aiPending={isAiPending}
@@ -447,11 +466,12 @@ const ListItemComponent = ({
   path,
   rating,
   flag,
-  tags,
+  label,
   modified,
   aspectRatio: thumbnailAspectRatio,
   columnWidths,
   isCloudPlaceholder,
+  isOffline,
   isPrevSelected,
   isNextSelected,
 }: any) => {
@@ -475,6 +495,7 @@ const ListItemComponent = ({
     isImmichAlbumId(s.activeAlbumId) ? 'library.items.immichPlaceholder' : 'library.items.cloudPlaceholder',
   );
   const exifOverlay = useSettingsStore((s) => s.appSettings?.exifOverlay || ExifOverlay.Off);
+  const paintCursor = usePaintCursor();
 
   const [showPlaceholder, setShowPlaceholder] = useState(false);
   const [layers, setLayers] = useState<ImageLayer[]>([]);
@@ -571,8 +592,7 @@ const ListItemComponent = ({
     });
   }, []);
 
-  const colorTag = tags?.find((t: string) => t.startsWith('color:'))?.substring(6);
-  const colorLabel = COLOR_LABELS.find((c: Color) => c.name === colorTag);
+  const colorLabel = COLOR_LABELS.find((c: Color) => c.name === label);
   const isRejected = flag === ImageFlag.Reject;
 
   const dateObj = new Date(modified > 1e11 ? modified : modified * 1000);
@@ -608,6 +628,7 @@ const ListItemComponent = ({
       {...listeners}
       {...attributes}
       className={`flex items-center w-full h-full cursor-pointer transition-all duration-150 ${borderClass} ${roundingClass} ${stateClass} ${isDragging ? 'opacity-50 ring-2 ring-accent z-50' : ''}`}
+      style={paintCursor}
       {...ctrlClickMenuGuard}
       onClick={(e: any) => {
         e.stopPropagation();
@@ -687,10 +708,10 @@ const ListItemComponent = ({
               </div>
             ))}
 
-          {isCloudPlaceholder && layers.length > 0 && (
+          {(isCloudPlaceholder || isOffline) && layers.length > 0 && (
             <div
               className="absolute top-0.5 left-0.5 z-10 rounded-full h-3.5 w-3.5 flex items-center justify-center bg-black/40 pointer-events-none"
-              data-tooltip={t(cloudTooltip)}
+              data-tooltip={t(isOffline ? 'library.navigator.views.offline' : cloudTooltip)}
             >
               <CloudOff size={9} className="text-white" />
             </div>
@@ -954,11 +975,12 @@ export const Row = ({
                 path={imageFile.path}
                 rating={imageRatings?.[imageFile.path] || 0}
                 flag={imageFile.flag}
-                tags={imageFile.tags}
+                label={imageFile.label}
                 aspectRatio={thumbnailAspectRatio}
                 modified={imageFile.modified}
                 columnWidths={columnWidths}
                 isCloudPlaceholder={imageFile.is_cloud_placeholder}
+                isOffline={imageFile.is_offline}
                 isPrevSelected={isPrevSelected}
                 isNextSelected={isNextSelected}
               />
@@ -974,10 +996,11 @@ export const Row = ({
                 path={imageFile.path}
                 rating={imageRatings?.[imageFile.path] || 0}
                 flag={imageFile.flag}
-                tags={imageFile.tags}
+                label={imageFile.label}
                 isEdited={imageFile.is_edited}
                 aspectRatio={thumbnailAspectRatio}
                 isCloudPlaceholder={imageFile.is_cloud_placeholder}
+                isOffline={imageFile.is_offline}
                 isVideo={imageFile.is_video}
                 isVideoProject={imageFile.is_video_project}
                 groupBadgeLabel={imageFile.group_id && groupBadgeInfo?.get(imageFile.group_id)?.label}

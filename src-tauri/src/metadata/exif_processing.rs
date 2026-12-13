@@ -221,7 +221,7 @@ fn apex_f_number(aperture_value: f32) -> f32 {
     2f32.powf(aperture_value / 2.0)
 }
 
-fn exposure_time_in(map: &HashMap<String, String>) -> Option<f32> {
+pub fn exposure_time_in(map: &HashMap<String, String>) -> Option<f32> {
     let Some(text) = map.get("ExposureTime") else {
         return map
             .get("ShutterSpeedValue")?
@@ -241,7 +241,7 @@ fn exposure_time_in(map: &HashMap<String, String>) -> Option<f32> {
     }
 }
 
-fn iso_in(map: &HashMap<String, String>) -> Option<u32> {
+pub fn iso_in(map: &HashMap<String, String>) -> Option<u32> {
     map.get("ISOSpeed")
         .or(map.get("PhotographicSensitivity"))
         .or(map.get("ISOSpeedRatings"))?

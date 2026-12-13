@@ -1,93 +1,131 @@
-import { useState, useEffect, useRef } from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import { X, Plus } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Eraser, Loader2, Sparkles, type LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence, Variants } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Invokes } from '../../../types/invokes';
+import clsx from 'clsx';
+import Chip from '../../ui/Chip';
+import Shortcut from '../../ui/Shortcut';
 import Text from '../../ui/Text';
 import { TextVariants } from '../../../types/typography';
+import {
+  activeKeywordSet,
+  activeKeywordSetIndex,
+  rememberKeyword,
+  removeAiKeywords,
+} from '../../../store/useOrganizeStore';
+import { suggestKeywords, useKeywordSuggestions } from '../../../store/useKeywordSuggestions';
 import { useLibraryStore } from '../../../store/useLibraryStore';
-import { expandGroupedPaths } from '../../../utils/imageGrouping';
+import { useShortcuts } from '../../../hooks/useShortcuts';
+import {
+  KeywordChange,
+  KeywordPath,
+  hasKeyword,
+  keywordKey,
+  keywordLabel,
+  keywordLeaf,
+  sortKeywords,
+} from '../../../utils/keywords';
+import KeywordField from './KeywordField';
+import KeywordSuggestionChips from './KeywordSuggestionChips';
 
 interface TaggingSubMenuProps {
   paths: string[];
-  initialTags: { tag: string; isUser: boolean }[];
-  onTagsChanged: (paths: string[], newTags: { tag: string; isUser: boolean }[]) => void;
+  initialKeywords: Array<KeywordPath>;
+  onKeywordsChanged: (paths: string[], change: KeywordChange) => Promise<boolean>;
   appSettings: any;
   hideContextMenu: () => void;
 }
-
-const USER_TAG_PREFIX = 'user:';
 
 const tagVariants: Variants = {
   visible: { opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 500, damping: 30 } },
   exit: { opacity: 0, scale: 0.8, transition: { duration: 0.15 } },
 };
 
+const SET_SLOTS = 9;
+
+const anyAiKeywords = (paths: string[]) => {
+  const wanted = new Set(paths);
+  return useLibraryStore
+    .getState()
+    .imageList.some((image) => wanted.has(image.path) && (image.from_ai?.length ?? 0) > 0);
+};
+
+function ActionRow({
+  icon: Icon,
+  iconClassName,
+  label,
+  disabled = false,
+  onClick,
+}: {
+  icon: LucideIcon;
+  iconClassName?: string;
+  label: string;
+  disabled?: boolean;
+  onClick(): void;
+}) {
+  return (
+    <button
+      className={clsx(
+        'w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 transition-colors duration-150',
+        disabled ? 'text-text-secondary cursor-not-allowed' : 'text-text-primary hover:bg-menu-hover',
+      )}
+      disabled={disabled}
+      onClick={onClick}
+      role="menuitem"
+    >
+      <Icon size={16} className={iconClassName} />
+      <span>{label}</span>
+    </button>
+  );
+}
+
 export default function TaggingSubMenu({
   paths,
-  initialTags,
-  onTagsChanged,
-  appSettings,
+  initialKeywords,
+  onKeywordsChanged,
   hideContextMenu,
 }: TaggingSubMenuProps) {
   const { t } = useTranslation();
-  const [tags, setTags] = useState<{ tag: string; isUser: boolean }[]>(initialTags);
-  const [inputValue, setInputValue] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
+  const shortcutFor = useShortcuts();
+  const [keywords, setKeywords] = useState<Array<KeywordPath>>(initialKeywords);
+  const [hasAiKeywords] = useState(() => anyAiKeywords(paths));
+  const { suggestions, isLoading: isSuggesting, isRequested, isEmpty } = useKeywordSuggestions(paths);
+  const canSuggest = !suggestions || (isEmpty && !isRequested);
 
   useEffect(() => {
-    setTags(initialTags);
-  }, [initialTags]);
+    setKeywords(initialKeywords);
+  }, [initialKeywords]);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+  const handleAddKeywords = async (list: Array<KeywordPath>) => {
+    const missing = list.filter((keyword) => keyword.length > 0 && !hasKeyword(keywords, keyword));
+    if (missing.length === 0) return true;
+    const changed = await onKeywordsChanged(paths, { add: missing });
+    if (changed) {
+      missing.forEach(rememberKeyword);
+      setKeywords((current) => sortKeywords([...current, ...missing]));
+    }
+    return changed;
+  };
 
-  const getPathsToUpdate = () =>
-    expandGroupedPaths(useLibraryStore.getState().imageList, paths, appSettings?.grouping ?? 'off');
+  const handleAddKeyword = (keyword: KeywordPath) => handleAddKeywords([keyword]);
 
-  const handleAddTag = async (tagToAdd: string) => {
-    const newTagValue = tagToAdd.trim().toLowerCase();
-    if (newTagValue && !tags.some((t) => t.tag === newTagValue)) {
-      try {
-        const prefixedTag = `${USER_TAG_PREFIX}${newTagValue}`;
-        const pathsToUpdate = getPathsToUpdate();
-        await invoke(Invokes.AddTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
-        const newTags = [...tags, { tag: newTagValue, isUser: true }].sort((a, b) => a.tag.localeCompare(b.tag));
-        setTags(newTags);
-        onTagsChanged(paths, newTags);
-        setInputValue('');
-      } catch (err) {
-        console.error(`Failed to add tag: ${err}`);
-      }
+  const handleAcceptSuggestion = async (keyword: KeywordPath, targets: Array<string>) => {
+    if (targets.length === paths.length) return handleAddKeyword(keyword);
+    const changed = await onKeywordsChanged(targets, { add: [keyword] });
+    if (changed) rememberKeyword(keyword);
+    return changed;
+  };
+
+  const handleRemoveKeyword = async (keyword: KeywordPath) => {
+    if (await onKeywordsChanged(paths, { remove: [keyword] })) {
+      setKeywords((current) => current.filter((path) => keywordKey(path) !== keywordKey(keyword)));
     }
   };
 
-  const handleRemoveTag = async (tagToRemove: { tag: string; isUser: boolean }) => {
-    try {
-      const prefixedTag = tagToRemove.isUser ? `${USER_TAG_PREFIX}${tagToRemove.tag}` : tagToRemove.tag;
-      const pathsToUpdate = getPathsToUpdate();
-      await invoke(Invokes.RemoveTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
-      const newTags = tags.filter((t) => t.tag !== tagToRemove.tag);
-      setTags(newTags);
-      onTagsChanged(paths, newTags);
-    } catch (err) {
-      console.error(`Failed to remove tag: ${err}`);
-    }
-  };
-
-  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleAddTag(inputValue);
-    }
-    if (e.key === 'Escape') {
-      hideContextMenu();
-    }
-  };
-
-  const shortcuts = appSettings?.taggingShortcuts || [];
+  const keywordSet = activeKeywordSet();
+  const slotKeywords = keywordSet.keywords
+    .map((keyword, index) => ({ keyword, slot: index + 1 }))
+    .filter(({ keyword }) => keyword.length > 0);
 
   return (
     <div
@@ -98,28 +136,29 @@ export default function TaggingSubMenu({
       <div className="mb-2">
         <div className="flex flex-wrap gap-1 p-1 bg-surface rounded-md min-h-[32px] items-center">
           <AnimatePresence>
-            {tags.length > 0 ? (
-              tags.map((tagItem) => (
+            {keywords.length > 0 ? (
+              keywords.map((keyword) => (
                 <motion.div
-                  key={tagItem.tag}
+                  key={keywordKey(keyword)}
                   layout
                   variants={tagVariants}
                   initial={false}
                   animate="visible"
                   exit="exit"
-                  onClick={() => handleRemoveTag(tagItem)}
-                  data-tooltip={t('menus.tagging.removeTooltip', { tag: tagItem.tag })}
-                  className="flex items-center gap-1 max-w-full bg-bg-primary text-text-primary text-xs font-medium px-2 py-1 rounded-sm group cursor-pointer"
+                  className="min-w-0"
                 >
-                  <span className="min-w-0 break-all">{tagItem.tag}</span>
-                  <span className="shrink-0 rounded-full group-hover:bg-black/20 p-0.5 transition-colors">
-                    <X size={12} />
-                  </span>
+                  <Chip
+                    tooltip={keywordLabel(keyword)}
+                    removeLabel={t('library.keywording.remove', { keyword: keywordLabel(keyword) })}
+                    onRemove={() => void handleRemoveKeyword(keyword)}
+                  >
+                    {keywordLeaf(keyword)}
+                  </Chip>
                 </motion.div>
               ))
             ) : (
               <motion.span
-                key="no-tags-placeholder"
+                key="no-keywords-placeholder"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -127,7 +166,7 @@ export default function TaggingSubMenu({
                 className="p-1 select-none"
               >
                 <Text variant={TextVariants.small} className="italic">
-                  {t('menus.tagging.noTags')}
+                  {t('library.keywording.none')}
                 </Text>
               </motion.span>
             )}
@@ -135,41 +174,64 @@ export default function TaggingSubMenu({
         </div>
       </div>
 
-      <div className="relative mb-2">
-        <input
-          ref={inputRef}
-          type="text"
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          onKeyDown={handleInputKeyDown}
-          placeholder={t('menus.tagging.placeholder')}
-          className="w-full bg-surface border border-border-color rounded-md pl-2 pr-8 py-1.5 text-sm focus:outline-hidden"
-        />
-        <button
-          onClick={() => handleAddTag(inputValue)}
-          className="absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded-full text-text-secondary hover:text-text-primary hover:bg-surface"
-          data-tooltip={t('menus.tagging.addTagTooltip')}
-        >
-          <Plus size={16} />
-        </button>
-      </div>
+      <KeywordField
+        autoFocus
+        className="mb-2 w-full bg-surface border border-border-color rounded-md pl-2 pr-1 py-1.5"
+        inputClassName="text-sm"
+        onSubmit={handleAddKeyword}
+        onSubmitList={handleAddKeywords}
+        onEscape={hideContextMenu}
+        placeholder={t('library.keywording.placeholder')}
+        addLabel={t('library.keywording.add')}
+      />
 
-      {shortcuts.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold text-text-primary px-1 py-1">{t('menus.tagging.shortcutsHeading')}</p>
-          <div className="flex flex-wrap gap-1">
-            {shortcuts.map((shortcut: string) => (
+      <KeywordSuggestionChips
+        className="mb-2 px-1"
+        paths={paths}
+        existing={keywords}
+        onAccept={handleAcceptSuggestion}
+      />
+
+      {slotKeywords.length > 0 && (
+        <div className="mb-1">
+          <p className="text-xs font-semibold text-text-primary px-1 py-1 truncate">
+            {keywordSet.name || t('library.keywording.setName', { number: activeKeywordSetIndex() + 1 })}
+          </p>
+          <div className="flex flex-col">
+            {slotKeywords.map(({ keyword, slot }) => (
               <button
-                key={shortcut}
-                onClick={() => handleAddTag(shortcut)}
-                className="bg-surface text-text-secondary hover:bg-card-active hover:text-text-primary text-xs font-medium px-2 py-1 rounded-sm"
+                key={keywordKey(keyword)}
+                onClick={() => handleAddKeyword(keyword)}
+                className="flex items-center justify-between gap-2 px-1 py-1 rounded-sm text-xs font-medium text-text-secondary hover:bg-card-active hover:text-text-primary"
+                data-tooltip={keywordLabel(keyword)}
               >
-                {shortcut}
+                <span className="truncate">{keywordLeaf(keyword)}</span>
+                {slot <= SET_SLOTS && <Shortcut keys={shortcutFor(`keyword_set_${slot}`)['data-shortcut']} />}
               </button>
             ))}
           </div>
         </div>
       )}
+
+      <div className="h-px bg-text-secondary/20 my-1 mx-2" />
+      {canSuggest && (
+        <ActionRow
+          icon={isSuggesting ? Loader2 : Sparkles}
+          iconClassName={isSuggesting ? 'animate-spin' : undefined}
+          label={t('library.keywording.suggest')}
+          disabled={isSuggesting}
+          onClick={() => void suggestKeywords(paths, 'menu')}
+        />
+      )}
+      <ActionRow
+        icon={Eraser}
+        label={t('library.keywording.removeAi')}
+        disabled={!hasAiKeywords}
+        onClick={() => {
+          hideContextMenu();
+          void removeAiKeywords(paths);
+        }}
+      />
     </div>
   );
 }

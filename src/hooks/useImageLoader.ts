@@ -57,13 +57,13 @@ export function useImageLoader(cachedEditStateRef: React.RefObject<any>) {
         try {
           await clearSessionCaches().catch((e) => console.warn('Cache clear failed:', e));
 
-          const metadata: any = await invoke(Invokes.LoadMetadata, { path: selectedImage.path });
+          const metadata: any = await invoke(Invokes.LoadMetadata, { path: selectedImage.path, reconcile: true });
           if (!isEffectActive) return;
 
           const initialAdjusts = adjustmentsFromMetadata(metadata.adjustments);
 
           setEditor({ adjustments: initialAdjusts });
-          resetHistory(initialAdjusts, selectedImage.path);
+          resetHistory(initialAdjusts, selectedImage.path, true);
         } catch (err) {
           console.error('Failed to load metadata early:', err);
         }

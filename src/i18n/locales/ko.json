@@ -276,9 +276,6 @@
     "albums": {
       "alreadyAtRoot": "이미 루트에 있음",
       "alreadyHere": "이미 여기에 있음",
-      "confirmDeleteAlbum": "앨범 삭제 확인",
-      "confirmDeleteGroupEmpty": "앨범 그룹 삭제 확인",
-      "confirmDeleteGroupNested": "그룹 및 모든 하위 앨범 삭제 확인",
       "deleteAlbum": "앨범 삭제",
       "deleteGroup": "그룹 삭제",
       "moveHere": "여기로 이동",
@@ -345,7 +342,6 @@
       "resetToNeutral": "중립 값으로 초기화",
       "stitchPanorama": "파노라마 스티칭",
       "superResolution": "RapidRes (2x)",
-      "tagging": "태그 지정",
       "undo": "실행 취소",
       "unflagged": "플래그 없음"
     },
@@ -358,11 +354,13 @@
       "importImages": "이미지 가져오기",
       "moveHere_one": "여기로 이미지 이동",
       "moveHere_other": "여기로 이미지 {{count}}개 이동",
+      "moveFolderHere": "여기로 폴더 이동",
+      "copyFolderHere": "여기에 폴더 복사",
       "newFolder": "새 폴더",
       "paste": "붙여넣기",
       "pin": "폴더 고정",
       "refresh": "폴더 새로고침",
-      "removeRoot": "루트 폴더 제거",
+      "removeRoot": "라이브러리에서 제거",
       "renameFolder": "폴더 이름 변경",
       "showExplorer": "파일 탐색기에서 표시",
       "unpin": "폴더 고정 해제"
@@ -379,13 +377,6 @@
       "title": "병합",
       "burstDenoise": "연사 노이즈 제거",
       "longExposure": "장노출"
-    },
-    "tagging": {
-      "addTagTooltip": "태그 추가",
-      "noTags": "추가된 태그 없음",
-      "placeholder": "태그 추가...",
-      "removeTooltip": "\"{{tag}}\" 태그 제거",
-      "shortcutsHeading": "단축키"
     },
     "thumbnail": {
       "addToAlbum": "앨범에 추가",
@@ -445,16 +436,10 @@
       "editInWaiting": "{{app}}을(를) 기다리는 중입니다. 그 프로그램에서 파일을 저장하면 다시 가져옵니다. 기다리지 않으려면 이 메시지를 닫으세요.",
       "failedAddToAlbum": "앨범에 추가하지 못했습니다: {{err}}",
       "failedApplyAuto": "자동 조정을 적용하지 못했습니다: {{err}}",
-      "failedChangeIcon": "아이콘을 변경하지 못했습니다: {{err}}",
       "failedCopy": "파일을 복사하지 못했습니다: {{err}}",
       "failedCreateVirtualCopy": "가상 복사본을 만들지 못했습니다: {{err}}",
-      "failedDelete": "삭제하지 못했습니다: {{err}}",
       "failedDeleteFolder": "폴더를 삭제하지 못했습니다: {{err}}",
-      "failedDuplicate": "파일을 복제하지 못했습니다: {{err}}",
-      "failedMove": "파일을 이동하지 못했습니다: {{err}}",
-      "failedMoveError": "이동하지 못했습니다: {{err}}",
-      "failedMoveInvalid": "이동하지 못했습니다: 대상 그룹을 찾을 수 없거나 유효하지 않습니다.",
-      "failedRemoveImages": "이미지를 제거하지 못했습니다: {{err}}"
+      "failedDuplicate": "파일을 복제하지 못했습니다: {{err}}"
     },
     "videos": {
       "copy_one": "동영상 복사",
@@ -802,6 +787,15 @@
       },
       "verticalLine": "수직 안내선 {{index}}"
     },
+    "history": {
+      "clear": "기록 지우기",
+      "clearFailed": "기록을 지우지 못했습니다: {{err}}",
+      "clearMessage": "이 사진의 모든 기록 단계가 삭제됩니다. 현재 편집과 스냅숏은 유지됩니다.",
+      "empty": "아직 기록이 없습니다",
+      "imported": "가져온 편집",
+      "initial": "초기 상태",
+      "snapshotFromStep": "이 단계에서 스냅숏 만들기"
+    },
     "layout": {
       "split": "분할"
     },
@@ -913,10 +907,6 @@
       }
     },
     "metadata": {
-      "author": {
-        "creatorDetails": "제작자 세부 정보",
-        "title": "작성자 및 저작권"
-      },
       "camera": {
         "aperture": "조리개",
         "focalLength": "초점 거리",
@@ -926,18 +916,10 @@
         "shutterSpeed": "셔터 속도",
         "title": "카메라 세부 정보"
       },
-      "clickToEdit": "클릭하여 편집",
       "copied": "복사됨",
       "copy": "복사",
-      "emptyClickToAdd": "비어 있음 (클릭하여 추가)",
       "extendedExif": {
         "title": "확장 EXIF"
-      },
-      "fields": {
-        "author": "작성자",
-        "comments": "설명",
-        "copyright": "저작권",
-        "title": "제목"
       },
       "fileInfo": {
         "dimensions": "{{width}} × {{height}} px • {{megapixels}} MP",
@@ -954,13 +936,10 @@
         "title": "GPS 위치"
       },
       "organization": {
-        "addTagPlaceholder": "태그 추가...",
         "colorLabel": "색상 레이블",
         "none": "없음",
-        "noTags": "태그 없음",
         "rating": "평점",
-        "ratingLabels": "평점 및 레이블",
-        "tags": "태그",
+        "ratingLabels": "평점, 레이블 및 키워드",
         "title": "정리"
       },
       "title": "메타데이터"
@@ -1021,6 +1000,21 @@
         "style": "스타일",
         "tool": "도구"
       }
+    },
+    "snapshots": {
+      "apply": "적용",
+      "create": "새 스냅숏",
+      "defaultName": "스냅숏 {{number}}",
+      "delete": "삭제",
+      "deleteTitle": "{{name}}을(를) 삭제할까요?",
+      "deleteMessage": "이 스냅숏이 사진에서 삭제됩니다.",
+      "empty": "아직 스냅숏이 없습니다",
+      "failed": "스냅숏 작업에 실패했습니다: {{err}}",
+      "historyLabel": "스냅숏: {{name}}",
+      "rename": "이름 변경",
+      "title": "스냅숏",
+      "update": "현재 설정으로 업데이트",
+      "virtualCopy": "가상 복사본 만들기"
     },
     "speedEdit": {
       "copied": "<0>{{label}}</0> <1>{{value}}</1> 복사됨",
@@ -1319,7 +1313,6 @@
       }
     },
     "culling": {
-      "addTagPlaceholder": "태그 추가...",
       "altCullingPreviewHighRes": "고해상도 선별 미리보기",
       "altThumbnailLoading": "썸네일 로딩 중",
       "cameraSettings": "카메라 설정",
@@ -1330,14 +1323,12 @@
       "moreSideBySide": "나란히 표시할 사진 늘리기",
       "noMetadataAvailable": "메타데이터 없음",
       "none": "없음",
-      "noTagsAdded": "추가된 태그 없음",
       "rateAndLabel": "평가 및 라벨",
       "rating": "평가",
       "removeFromComparison": "비교에서 제거하고 선택 해제",
       "selectImagesToCompare": "비교할 이미지 선택",
       "shownOfSelected": "선택한 {{total}}장 중 {{shown}}장 표시",
       "syncZoomAndPan": "줌 및 이동 동기화",
-      "tags": "태그",
       "toggleFit": "1:1 / 맞춤 전환",
       "undoRemove": "제거 실행 취소",
       "vc": "VC"
@@ -1349,34 +1340,31 @@
       "undo": "실행 취소"
     },
     "filters": {
-      "edited": {
-        "all": "모든 이미지",
-        "editedOnly": "편집된 항목만",
-        "uneditedOnly": "편집되지 않은 항목만"
-      },
+      "clearAll": "모두 지우기",
       "flag": {
-        "all": "모든 이미지",
-        "excludeRejected": "거부됨 숨기기",
         "picked": "선택됨",
-        "rejected": "거부됨"
+        "rejected": "거부됨",
+        "all": "모든 이미지",
+        "excludeRejected": "거부됨 숨기기"
       },
-      "noMatch": "필터와 일치하는 이미지를 찾을 수 없습니다.",
+      "or": "또는",
       "rating": {
         "all": "모두 표시",
         "andDownSuffix": "이하",
         "andUpSuffix": "이상",
-        "fiveOnly": "5점만",
-        "fourAndUp": "4점 이상",
-        "oneAndUp": "1점 이상",
         "onlySuffix": "점만",
-        "threeAndUp": "3점 이상",
-        "twoAndUp": "2점 이상",
         "unrated": "미평가 항목만"
       },
       "raw": {
+        "rawOnly": "RAW만",
         "all": "모든 유형",
-        "nonRawOnly": "RAW가 아닌 항목만",
-        "rawOnly": "RAW만"
+        "nonRawOnly": "RAW가 아닌 항목만"
+      },
+      "shown": "{{total}} 중 {{shown}}",
+      "edited": {
+        "all": "모든 이미지",
+        "editedOnly": "편집된 항목만",
+        "uneditedOnly": "편집되지 않은 항목만"
       }
     },
     "folders": {
@@ -1384,9 +1372,8 @@
       "collapseSection": "{{section}} 접기",
       "expandSection": "{{section}} 펼치기",
       "loading": "폴더 로딩 중...",
-      "noFoldersFound": "폴더를 찾을 수 없습니다.",
-      "openFolderInstruction": "폴더를 열어 구조를 확인하세요.",
-      "searchPlaceholder": "폴더 검색...",
+      "noFoldersFound": "찾은 항목 없음",
+      "searchPlaceholder": "검색…",
       "sections": {
         "albums": "앨범",
         "folders": "폴더",
@@ -1409,7 +1396,8 @@
         "navForward": "앞으로",
         "sortFolders": "폴더 정렬"
       },
-      "noAlbums": "앨범 없음"
+      "noAlbums": "앨범 없음",
+      "none": "라이브러리 폴더 없음"
     },
     "grid": {
       "columns": {
@@ -1423,19 +1411,21 @@
         "shutter": "셔터"
       },
       "emptyFolder": "이 폴더에 이미지가 없습니다.",
-      "emptyAlbum": "이 앨범에 이미지가 없습니다."
+      "emptyAlbum": "이 앨범에 이미지가 없습니다.",
+      "emptyViews": {
+        "all": "라이브러리에 아직 사진이 없습니다.",
+        "recentlyAdded": "최근에 추가된 사진이 없습니다.",
+        "recentlyEdited": "최근에 편집한 사진이 없습니다.",
+        "other": "표시할 사진이 없습니다."
+      }
     },
     "header": {
       "cancel": "취소",
       "deselectAll": "모두 선택 해제",
       "search": {
         "addFilterOrSearch": "필터 추가 또는 검색...",
-        "indexingImages": "이미지 색인 중...",
-        "indexingProgress": "색인 중... ({{current}}/{{total}})",
-        "matchAll": "모든 태그 일치",
-        "matchAny": "임의의 태그 일치",
         "searchOrQuery": "검색 또는 쿼리 추가",
-        "tooltipAdvancedQueries": "고급 쿼리: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony",
+        "tooltipAdvancedQueries": "고급 쿼리: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes. OR로 조합하고 -로 제외",
         "tooltipClearSearch": "검색 지우기",
         "tooltipSearchFilter": "검색 또는 필터"
       },
@@ -1447,8 +1437,6 @@
         "displayMode": "표시 모드",
         "exifDisabledTooltip": "이 옵션을 사용하려면 설정에서 EXIF 읽기를 활성화하세요.",
         "filterByColorLabel": "색상 레이블로 필터링",
-        "filterByEdited": "편집 상태로 필터링",
-        "filterByFileType": "파일 유형으로 필터링",
         "filterByFlag": "플래그로 필터링",
         "filterByRating": "평점으로 필터링",
         "groupEditedFiles": "편집한 파일도 그룹에 포함",
@@ -1473,7 +1461,9 @@
         "sortDescending": "내림차순 정렬",
         "thumbnailFit": "썸네일 맞춤",
         "thumbnailSize": "썸네일 크기",
-        "title": "보기 옵션"
+        "title": "보기 옵션",
+        "filterByFileType": "파일 유형으로 필터링",
+        "filterByEdited": "편집 상태로 필터링"
       }
     },
     "items": {
@@ -1498,13 +1488,15 @@
       "images_one": "이미지 {{count}}개",
       "images_other": "이미지 {{count}}개",
       "kinds": {
-        "aiTagging": "AI 태그 지정",
         "copy": "파일 복사",
         "export": "내보내기",
         "import": "가져오기",
+        "libraryScan": "라이브러리 스캔",
         "modelDownload": "AI 모델 다운로드",
         "move": "파일 이동",
-        "immichDownload": "Immich 다운로드"
+        "immichDownload": "Immich 다운로드",
+        "keywordSuggestions": "키워드 제안",
+        "keywordRewrite": "키워드 업데이트"
       },
       "openInLibrary": "라이브러리에서 열기",
       "recent": "최근",
@@ -1514,7 +1506,11 @@
       "transferred": "{{total}} 중 {{current}}",
       "rate": "{{size}}/s",
       "remaining": "{{time}} 남음",
-      "cancelDownload": "다운로드 취소"
+      "cancelDownload": "다운로드 취소",
+      "scanStages": {
+        "folders": "사진 찾는 중",
+        "photos": "사진 읽는 중"
+      }
     },
     "opened": {
       "title": "열린 파일",
@@ -1531,9 +1527,7 @@
       "virtualCopiesWarning_other": "원본이 거부되었기 때문에 거부되지 않은 가상 복사본 {{count}}개도 삭제됩니다."
     },
     "search": {
-      "noResults": "결과를 찾을 수 없습니다",
-      "noResultsAiHint": " 더 포괄적인 검색을 원하시면 설정에서 자동 태그 지정을 활성화하세요.",
-      "noResultsDesc": "파일 이름 또는 태그를 기반으로 이미지를 찾을 수 없습니다."
+      "noResults": "결과를 찾을 수 없습니다"
     },
     "sort": {
       "aperture": "조리개",
@@ -1569,7 +1563,6 @@
     "status": {
       "downloading": "{{status}} 다운로드 중...",
       "importing": "이미지 가져오는 중... ({{current}}/{{total}})",
-      "indexing": "이미지 색인 중... ({{current}}/{{total}})",
       "moment": "잠시 시간이 걸릴 수 있습니다.",
       "processing": "이미지 처리 중..."
     },
@@ -1591,6 +1584,342 @@
       "culling": "선별 보기",
       "grid": "그리드 보기",
       "list": "목록 보기"
+    },
+    "keywording": {
+      "title": "키워드",
+      "menu": "키워드 옵션",
+      "none": "키워드 없음",
+      "placeholder": "키워드 추가...",
+      "add": "키워드 추가",
+      "remove": "{{keyword}} 제거",
+      "partialTooltip": "{{keyword}} · 사진 {{total}}장 중 {{fits}}장",
+      "implied": "{{keyword}} · 하위 키워드에서 포함됨",
+      "painter": "키워드 브러시",
+      "painterArmed": "키워드 브러시 · {{keyword}}",
+      "useAsPainter": "브러시로 사용",
+      "addToSet": "키워드 세트에 추가",
+      "removeKeyword": "제거",
+      "suggestionCount": "{{keyword}} · {{total}}장 중 {{fits}}장",
+      "dismiss": "제안 숨기기",
+      "suggest": "키워드 제안",
+      "noSuggestions": "제안 없음",
+      "suggestFailed": "키워드 제안 실패: {{error}}",
+      "removeAi": "AI 키워드 제거",
+      "keywordSets": "키워드 세트",
+      "setName": "세트 {{number}}",
+      "editSets": "키워드 세트 편집…",
+      "setShortcut": "활성 세트의 키워드 {{number}}",
+      "aiRemoved_other": "사진 {{count}}장에서 AI 키워드를 제거했습니다",
+      "undo": {
+        "added_other": "사진 {{count}}장에 {{name}}을(를) 추가했습니다",
+        "removed_other": "사진 {{count}}장에서 {{name}}을(를) 제거했습니다",
+        "remove_other": "사진 {{count}}장에서 {{name}} 제거",
+        "painted_other": "키워드 브러시 · {{name}}: 사진 {{count}}장"
+      },
+      "sets": {
+        "title": "키워드 세트",
+        "name": "세트 이름",
+        "newSet": "새 세트",
+        "deleteSet": "세트 삭제",
+        "slot": "키워드 {{number}}",
+        "clear": "지우기",
+        "save": "저장",
+        "cancel": "취소"
+      }
+    },
+    "smartAlbum": {
+      "save": "스마트 앨범으로 저장",
+      "newTitle": "새 스마트 앨범",
+      "editTitle": "스마트 앨범 편집",
+      "namePlaceholder": "스마트 앨범 이름",
+      "rules": "규칙",
+      "query": "쿼리",
+      "queryOnly": "이 쿼리는 규칙 보기가 없습니다",
+      "addRule": "규칙 추가",
+      "addGroup": "그룹 추가",
+      "removeRule": "규칙 제거",
+      "removeGroup": "그룹 제거",
+      "clearValue": "지우기",
+      "and": "~",
+      "create": "만들기",
+      "saveChanges": "저장",
+      "cancel": "취소",
+      "matches_other": "사진 {{count}}장 일치",
+      "goToFolder": "폴더로 이동",
+      "match": {
+        "all": "모두 일치",
+        "any": "하나라도 일치",
+        "none": "모두 불일치"
+      },
+      "fields": {
+        "rating": "별점",
+        "flag": "플래그",
+        "label": "색상 라벨",
+        "kw": "키워드",
+        "taken": "촬영 날짜",
+        "edited": "편집됨",
+        "added": "라이브러리에 추가됨",
+        "camera": "카메라",
+        "lens": "렌즈",
+        "iso": "ISO",
+        "aperture": "조리개",
+        "shutter": "셔터 속도",
+        "focal": "초점 거리",
+        "type": "종류",
+        "ext": "파일 확장자",
+        "name": "파일 이름",
+        "folder": "폴더",
+        "title": "제목",
+        "caption": "캡션",
+        "text": "모든 텍스트",
+        "dur": "길이",
+        "fps": "프레임 속도",
+        "city": "도시",
+        "country": "국가",
+        "dup": "중복 있음"
+      },
+      "ops": {
+        "is": "같음",
+        "isNot": "같지 않음",
+        "atLeast": "이상",
+        "atMost": "이하",
+        "above": "초과",
+        "below": "미만",
+        "between": "범위",
+        "before": "이전",
+        "after": "이후",
+        "inLast": "최근",
+        "contains": "포함",
+        "notContains": "포함하지 않음",
+        "isEmpty": "없음",
+        "isNotEmpty": "있음",
+        "never": "한 번도 없음",
+        "ever": "언제든"
+      },
+      "values": {
+        "pick": "선택됨",
+        "reject": "거부됨",
+        "none": "없음",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "사진",
+        "video": "동영상",
+        "project": "프로젝트",
+        "yes": "예",
+        "no": "아니요"
+      },
+      "units": {
+        "d": "일",
+        "w": "주",
+        "m": "개월",
+        "y": "년"
+      },
+      "quick": {
+        "unedited": "편집 안 됨",
+        "noKeywords": "키워드 없음"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "Lightroom에서 가져오기",
+        "darktable": "darktable에서 가져오기",
+        "digikam": "digiKam에서 가져오기",
+        "captureone": "Capture One에서 가져오기"
+      },
+      "menu": {
+        "anotherApp": "다른 앱에서 가져오기…"
+      },
+      "fileTypes": {
+        "lightroom": "Lightroom 카탈로그",
+        "darktable": "darktable 라이브러리",
+        "digikam": "digiKam 데이터베이스",
+        "captureone": "Capture One 세션 또는 카탈로그"
+      },
+      "reading": {
+        "catalog": "카탈로그 읽는 중…",
+        "library": "라이브러리 읽는 중…",
+        "database": "데이터베이스 읽는 중…",
+        "session": "세션 읽는 중…"
+      },
+      "failed": {
+        "catalog": "카탈로그를 읽을 수 없습니다: {{error}}",
+        "library": "라이브러리를 읽을 수 없습니다: {{error}}",
+        "database": "데이터베이스를 읽을 수 없습니다: {{error}}",
+        "session": "세션을 읽을 수 없습니다: {{error}}"
+      },
+      "empty": {
+        "catalog": "이 카탈로그에 사진이 없습니다",
+        "library": "이 라이브러리에 사진이 없습니다",
+        "database": "이 데이터베이스에 사진이 없습니다",
+        "session": "이 세션에 사진이 없습니다"
+      },
+      "counts": {
+        "roots": "라이브러리 폴더",
+        "images": "사진",
+        "virtualCopies": "가상 사본",
+        "rated": "별점 있음",
+        "picks": "선택됨",
+        "rejects": "거부됨",
+        "labeled": "색상 라벨",
+        "withText": "제목 또는 캡션",
+        "withKeywords": "키워드 있음",
+        "withGps": "GPS 있음",
+        "withDevelop": "편집 있음",
+        "keywords": "키워드",
+        "albums": "앨범",
+        "groups": "그룹",
+        "smartAlbums": "스마트 앨범",
+        "smartAsAlbums": "일반 앨범으로 유지되는 스마트 앨범"
+      },
+      "startFromEdits": "Lightroom 편집에서 시작",
+      "startFromEditsTooltip": "RapidRAW에서 아직 편집하지 않은 사진은 자르기와 수평 맞추기를 포함한 Lightroom 편집에서 시작합니다. 마스크, 잡티 제거, 렌즈 보정, 카메라 프로필은 옮겨지지 않습니다.",
+      "warnings_other": "경고 {{count}}개",
+      "import": "가져오기",
+      "cancel": "취소",
+      "heading": "다른 앱에서 가져오기",
+      "choose": {
+        "lightroom": "카탈로그 선택…",
+        "darktable": "라이브러리 선택…",
+        "digikam": "데이터베이스 선택…",
+        "captureone": "카탈로그 또는 세션 선택…"
+      },
+      "done": "가져오기가 완료되었습니다.",
+      "doneDetail": "사진: {{photos}} · 앨범: {{albums}} · 새 키워드: {{keywords}}",
+      "showPhotos": "사진 보기",
+      "synced_other": "{{name}}에서 변경 사항 {{count}}개를 적용했습니다",
+      "keepSynced": "Lightroom과 계속 동기화",
+      "keepSyncedTooltip": "Lightroom에서 이 카탈로그가 닫혀 있을 때마다 RapidRAW가 변경 사항을 가져옵니다. Lightroom에 RapidRAW 플러그인을 설치하면 여기서 한 변경도 카탈로그로 돌아갑니다."
+    },
+    "navigator": {
+      "sections": {
+        "library": "라이브러리",
+        "keywords": "키워드",
+        "browseBy": "다음으로 찾아보기"
+      },
+      "views": {
+        "all": "모든 사진",
+        "recentlyAdded": "최근 추가됨",
+        "quick": "빠른 앨범",
+        "recentlyEdited": "최근 편집됨",
+        "offline": "오프라인"
+      },
+      "facets": {
+        "dates": "날짜",
+        "cameras": "카메라",
+        "lenses": "렌즈",
+        "places": "장소",
+        "types": "파일 형식"
+      },
+      "targetAlbum": "대상 앨범",
+      "folderState": {
+        "scanning": "스캔 중"
+      },
+      "synonyms": "동의어: {{list}}",
+      "menu": {
+        "addToLibrary": "라이브러리에 추가",
+        "rescan": "다시 스캔",
+        "setTargetAlbum": "대상 앨범으로 설정",
+        "addToTarget": "{{name}}에 추가",
+        "showPhotos": "사진 보기",
+        "addToFilter": "필터에 추가",
+        "assignToSelection_other": "선택한 사진 {{count}}장에 지정",
+        "newKeyword": "새 키워드",
+        "newKeywordHere": "여기에 새 키워드…",
+        "renameKeyword": "키워드 이름 변경…",
+        "editSynonyms": "동의어 편집…",
+        "mergeInto": "병합 대상",
+        "mergeHere": "여기에 병합",
+        "moveTo": "이동 위치",
+        "topLevel": "최상위",
+        "exportRules": "내보내기 규칙",
+        "includeOnExport": "내보낼 때 포함",
+        "exportParents": "상위 키워드 내보내기",
+        "exportSynonyms": "동의어 내보내기",
+        "private": "비공개",
+        "deleteKeyword": "키워드 삭제",
+        "deleteItems_other": "항목 {{count}}개 삭제",
+        "undoAction": "실행 취소: {{action}}",
+        "redoAction": "다시 실행: {{action}}"
+      },
+      "modals": {
+        "newKeyword": "새 키워드",
+        "renameKeyword": "키워드 이름 변경",
+        "editSynonyms": "{{name}}의 동의어",
+        "keywordPlaceholder": "키워드 이름",
+        "synonymPlaceholder": "동의어"
+      },
+      "undo": {
+        "undone": "실행 취소됨: {{action}}",
+        "redone": "다시 실행됨: {{action}}",
+        "redo": "다시 실행",
+        "deleted": "{{name}} 삭제됨",
+        "merged": "{{name}}을(를) {{target}}에 병합함",
+        "removedFolder": "{{name}}을(를) 라이브러리에서 제거함"
+      },
+      "actions": {
+        "addToAlbum_other": "사진 {{count}}장을 {{name}}에 추가",
+        "removeFromAlbum_other": "사진 {{count}}장을 {{name}}에서 제거",
+        "assignKeyword_other": "{{name}}을(를) 사진 {{count}}장에 지정",
+        "moveFiles_other": "파일 {{count}}개를 {{name}}(으)로 이동",
+        "copyFiles_other": "파일 {{count}}개를 {{name}}(으)로 복사",
+        "create": "{{name}} 만들기",
+        "rename": "{{name}} 이름 변경",
+        "changeIcon": "{{name}} 아이콘 변경",
+        "move": "{{name}} 이동",
+        "copy": "{{name}} 복사",
+        "delete": "{{name}} 삭제",
+        "edit": "{{name}} 편집",
+        "addFolder": "{{name}}을(를) 라이브러리에 추가",
+        "removeFolder": "{{name}}을(를) 라이브러리에서 제거",
+        "merge": "{{name}}을(를) {{target}}에 병합",
+        "rating_other": "사진 {{count}}장의 평점 변경",
+        "flag_other": "사진 {{count}}장의 플래그 변경",
+        "colorLabel_other": "사진 {{count}}장의 색상 레이블 변경"
+      },
+      "cancelJob": "취소",
+      "failed": "완료하지 못했습니다: {{err}}",
+      "cantMoveFolder": "{{name}}을(를) 여기로 이동할 수 없습니다",
+      "photoOffline": "이 사진은 오프라인 상태입니다."
+    },
+    "duplicates": {
+      "title": "중복",
+      "menu": {
+        "find": "중복 찾기…",
+        "clear": "결과 지우기"
+      },
+      "none": "{{name}}에 중복 없음",
+      "found_other": "{{name}}에서 중복 그룹 {{count}}개",
+      "show": "보기",
+      "groups_other": "그룹 {{count}}개",
+      "photos_other": "사진 {{count}}장",
+      "keep": "유지",
+      "reject": "거부",
+      "keepTooltip": "이 사진은 선택됨으로, 그룹의 나머지 사진은 거부됨으로 표시",
+      "actions": {
+        "keep": "{{name}} 유지",
+        "reject": "{{name}} 거부"
+      },
+      "allResolved": "이 보기에 남은 중복 없음",
+      "selectionName_other": "선택한 사진 {{count}}장",
+      "search": {
+        "yes": "중복 있음",
+        "no": "중복 없음"
+      }
+    },
+    "review": {
+      "culling": "선별",
+      "reasons": {
+        "fingerprint": "동일한 파일",
+        "capture": "같은 촬영",
+        "similar": "유사한 사진",
+        "blurry": "흐릿한 이미지",
+        "closedEyes": "감은 눈"
+      },
+      "best": "베스트",
+      "score": "점수: {{score}}",
+      "sharpness": "선명도: {{sharpness}}",
+      "rejectSuggested_other": "제안된 사진 {{count}}장 거부",
+      "allReviewed": "이 보기에서 더 검토할 항목이 없습니다"
     }
   },
   "masks": {
@@ -1618,15 +1947,6 @@
       "text": "텍스트",
       "rectangle": "사각형",
       "pen": "펜"
-    }
-  },
-  "menus": {
-    "tagging": {
-      "addTagTooltip": "태그 추가",
-      "noTags": "추가된 태그 없음",
-      "placeholder": "태그 추가...",
-      "removeTooltip": "\"{{tag}}\" 태그 제거",
-      "shortcutsHeading": "단축키"
     }
   },
   "modals": {
@@ -1725,50 +2045,31 @@
       "placeholder": "그룹 이름 입력..."
     },
     "culling": {
-      "actionDelete": "휴지통으로 이동",
-      "actionRateOne": "평점을 1점으로 설정",
-      "actionReject": "거부됨으로 표시",
-      "applyButton_one": "이미지 {{count}}개에 적용",
-      "applyButton_other": "이미지 {{count}}개에 적용",
-      "bestImage": "베스트",
       "blurLevels": {
         "high": "살짝 흐릿한 사진도 표시",
         "low": "확실히 흐릿한 사진만",
         "medium": "흐릿하거나 초점이 빗나간 사진"
       },
-      "blurryImagesTab": "흐릿한 이미지",
       "cancel": "취소",
       "close": "닫기",
-      "closedEyesTab": "감은 눈",
       "cullingFailed": "선별 실패",
-      "cullingSuggestions": "선별 제안",
       "detectClosedEyes": "감은 눈 표시",
       "detectClosedEyesDesc": "누군가 눈을 깜빡인 사진을 찾습니다. 얼굴 AI 모델을 사용하므로 선별 시간이 더 걸립니다.",
-      "done": "완료",
       "downloadingModel": "얼굴 AI 모델 다운로드 중…",
-      "eyesClosed": "눈 감음",
       "failedNote_one": "사진 {{count}}장을 분석하지 못해 건너뛰었습니다.",
       "failedNote_other": "사진 {{count}}장을 분석하지 못해 건너뛰었습니다.",
       "filterBlurry": "흐릿한 이미지 필터링",
       "filterBlurryDesc": "초점이 맞은 곳이 없는 사진을 찾습니다.",
-      "groupHeader_one": "그룹 {{index}} · 사진 {{count}}장",
-      "groupHeader_other": "그룹 {{index}} · 사진 {{count}}장",
       "groupSimilar": "유사한 이미지 그룹화",
       "groupSimilarDesc": "연사와 같은 순간의 반복 촬영을 묶고 가장 좋은 사진을 고릅니다.",
       "noIssuesDesc": "정리할 것이 없습니다. 중복, 흐릿한 사진, 감은 눈이 없습니다.",
-      "noIssuesFound": "문제를 찾을 수 없습니다!",
       "progressCount": "{{current}} / {{total}}",
-      "protected": "평가됨 또는 선택됨",
       "protectedNote": "선택한 사진과 별점 2개 이상인 사진은 삭제 대상으로 제안되지 않습니다.",
-      "score": "점수: {{score}}",
-      "selectionHint": "흐리게 표시된 사진은 삭제됩니다. 사진을 클릭해 유지하거나 삭제하세요.",
       "sensitivity": {
         "high": "높음",
         "low": "낮음",
         "medium": "보통"
       },
-      "sharpness": "선명도: {{sharpness}}",
-      "similarGroupsTab": "유사한 그룹",
       "similarityLevels": {
         "high": "구도가 조금 다른 사진도 묶기",
         "low": "거의 동일한 사진만",
@@ -2014,29 +2315,29 @@
       "zoomDesc": "스크롤 휠이나 핀치로 캔버스가 확대/축소되는 속도입니다."
     },
     "data": {
-      "aiTags": "AI 태그 지우기",
-      "aiTagsDesc": "루트 폴더의 사진에서 AI 태그를 제거합니다. 직접 추가한 태그는 유지됩니다.",
-      "allTags": "모든 태그 지우기",
-      "allTagsDesc": "루트 폴더의 사진에서 모든 태그를 제거합니다. 색상 레이블은 유지됩니다.",
+      "aiTags": "모든 사진에서 AI 키워드 제거",
+      "aiTagsDesc": "라이브러리 폴더의 사진에서 AI 키워드를 제거합니다. 직접 추가한 키워드는 유지됩니다.",
+      "allTags": "모든 사진에서 모든 키워드 제거…",
+      "allTagsDesc": "라이브러리 폴더의 사진에서 모든 키워드를 제거합니다. 색상 레이블은 유지됩니다.",
       "clear": "지우기",
       "delete": "삭제",
       "deleteEdits": "모든 편집 삭제",
-      "deleteEditsDesc": "루트 폴더의 모든 .rrdata 사이드카를 삭제합니다. 되돌릴 수 없습니다.",
+      "deleteEditsDesc": "라이브러리 폴더의 모든 .rrdata 사이드카를 삭제합니다. 되돌릴 수 없습니다.",
       "libraryAndWorkspace": "라이브러리 및 작업 공간",
       "limit": "한도",
       "modals": {
         "aiDenoiseMessage": "AI 노이즈 제거 캐시를 지우시겠습니까?\n\nAI 노이즈 제거가 켜진 이미지는 다시 처리해야 하며, 이미지당 몇 분이 걸릴 수 있습니다.",
         "aiMapsMessage": "깊이 및 노멀 맵을 지우시겠습니까?\n\n렌즈 블러, 안개 또는 리라이트를 사용하는 이미지는 다음에 열 때 맵을 다시 생성합니다.",
-        "aiMessage": "모든 활성 루트 폴더의 모든 이미지에서 AI가 생성한 태그를 모두 제거하시겠습니까?\n\n사용자가 추가한 태그에는 영향을 주지 않습니다. 이 작업은 취소할 수 없습니다.",
+        "aiMessage": "라이브러리 폴더의 모든 사진에서 AI 키워드를 제거할까요?\n\n직접 추가한 키워드는 유지됩니다. 되돌릴 수 없습니다.",
         "aiUpscaleMessage": "RapidRes 캐시를 지우시겠습니까?\n\nRapidRes가 켜진 이미지는 다시 확대 처리해야 합니다.",
         "aiShakeReductionMessage": "흔들림 감소 캐시를 지우시겠습니까?\n\n흔들림 감소가 켜진 이미지는 다시 처리해야 합니다.",
-        "allMessage": "모든 활성 루트 폴더의 모든 이미지에서 AI가 생성한 태그와 사용자가 추가한 태그를 모두 제거하시겠습니까?\n\n이 작업은 취소할 수 없습니다.",
+        "allMessage": "직접 추가한 키워드를 포함해 라이브러리 폴더의 모든 사진에서 모든 키워드를 제거할까요?\n\n되돌릴 수 없습니다.",
         "cacheMessage": "썸네일 캐시를 지우시겠습니까?\n\n모든 썸네일을 다시 생성해야 하며, 대용량 폴더의 경우 느릴 수 있습니다.",
-        "confirmAiTitle": "AI 태그 삭제 확인",
-        "confirmAllTitle": "모든 태그 삭제 확인",
+        "confirmAiTitle": "AI 키워드를 제거할까요?",
+        "confirmAllTitle": "모든 키워드를 제거할까요?",
         "confirmClear": "지우기",
-        "confirmClearAi": "AI 태그 지우기",
-        "confirmClearAll": "모든 태그 지우기",
+        "confirmClearAi": "AI 키워드 제거",
+        "confirmClearAll": "모든 키워드 제거",
         "confirmDeleteAllEdits": "모든 편집 삭제",
         "confirmResetLayout": "레이아웃 초기화",
         "confirmResetLayoutTitle": "작업 공간 레이아웃 초기화",
@@ -2045,7 +2346,7 @@
         "metadataMessage": "메타데이터 캐시를 지우시겠습니까?\n\n탐색하는 동안 파일에서 메타데이터를 다시 읽어옵니다.",
         "modelsMessage": "다운로드된 AI 모델을 삭제하시겠습니까?\n\n다음에 AI 기능을 사용할 때 다시 다운로드됩니다.",
         "resetLayoutMessage": "작업 공간 레이아웃을 초기화하시겠습니까? 도킹된 모든 패널, 너비 및 전환기 위치가 기본값으로 복원됩니다.",
-        "sidecarMessage": "모든 사이드카 파일을 삭제하시겠습니까?\n\n모든 활성 루트 폴더 및 하위 폴더 내의 모든 이미지에 대한 편집 내용이 영구적으로 제거됩니다.",
+        "sidecarMessage": "모든 사이드카 파일을 삭제하시겠습니까?\n\n모든 라이브러리 폴더 및 하위 폴더 내의 모든 이미지에 대한 편집 내용이 영구적으로 제거됩니다.",
         "videoProxiesMessage": "동영상 프록시를 지우시겠습니까?\n\n프록시를 사용할 때 다시 만들어집니다.",
         "videoReversedMessage": "역재생 클립을 지우시겠습니까?\n\n역재생 클립은 다음에 사용할 때 다시 준비됩니다.",
         "videoAnalysisMessage": "동영상 분석을 지우시겠습니까?\n\n안정화, 모든 프레임을 따라가는 AI 마스크, 비트, 필름스트립을 다시 분석해야 합니다.",
@@ -2053,6 +2354,7 @@
       },
       "noFolders": "선택된 폴더 없음",
       "refresh": "새로고침",
+      "remove": "제거",
       "reset": "초기화",
       "resetLayoutDesc": "패널 도크, 크기, 전환기를 기본 레이아웃으로 복원합니다.",
       "resetLayoutTitle": "작업 공간 레이아웃 초기화",
@@ -2060,13 +2362,13 @@
       "statuses": {
         "aiDenoiseSuccess": "AI 노이즈 제거 캐시를 지웠습니다.",
         "aiShakeReductionSuccess": "흔들림 감소 캐시를 지웠습니다.",
-        "aiSuccess": "{{count}}개 파일이 업데이트되었습니다. AI 태그가 제거되었습니다.",
-        "aiSuccess_one": "{{count}}개 파일이 업데이트되었습니다. AI 태그가 제거되었습니다.",
-        "aiSuccess_other": "{{count}}개 파일이 업데이트되었습니다. AI 태그가 제거되었습니다.",
+        "aiSuccess": "사진 {{count}}장을 업데이트했습니다. AI 키워드를 제거했습니다.",
+        "aiSuccess_one": "사진 {{count}}장을 업데이트했습니다. AI 키워드를 제거했습니다.",
+        "aiSuccess_other": "사진 {{count}}장을 업데이트했습니다. AI 키워드를 제거했습니다.",
         "aiUpscaleSuccess": "RapidRes 캐시를 지웠습니다.",
-        "allSuccess": "{{count}}개 파일이 업데이트되었습니다. 색상을 제외한 모든 태그가 제거되었습니다.",
-        "allSuccess_one": "{{count}}개 파일이 업데이트되었습니다. 색상을 제외한 모든 태그가 제거되었습니다.",
-        "allSuccess_other": "{{count}}개 파일이 업데이트되었습니다. 색상을 제외한 모든 태그가 제거되었습니다.",
+        "allSuccess": "사진 {{count}}장을 업데이트했습니다. 모든 키워드를 제거했습니다.",
+        "allSuccess_one": "사진 {{count}}장을 업데이트했습니다. 모든 키워드를 제거했습니다.",
+        "allSuccess_other": "사진 {{count}}장을 업데이트했습니다. 모든 키워드를 제거했습니다.",
         "cacheSuccess": "썸네일 캐시가 성공적으로 지워졌습니다.",
         "cleared": "성공적으로 지웠습니다.",
         "layoutResetSuccess": "작업 공간 레이아웃이 기본값으로 초기화되었습니다.",
@@ -2113,13 +2415,13 @@
       "checkForUpdates": "업데이트 확인",
       "checkForUpdatesDesc": "시작 화면을 열 때 GitHub에서 최신 버전을 확인합니다.",
       "createXmp": "누락된 XMP 파일 생성",
-      "createXmpDesc": "XMP 파일이 없는 사진에 XMP 파일을 만들어 다른 앱에서도 별점, 색상 라벨, 태그를 볼 수 있게 합니다.",
+      "createXmpDesc": "XMP 파일이 없는 사진에 XMP 파일을 만들어 다른 앱에서도 평점, 색상 라벨, 키워드를 볼 수 있게 합니다.",
       "displayEditIcon": "편집 아이콘 표시",
       "displayEditIconDesc": "라이브러리에서 편집된 사진에 아이콘을 표시합니다.",
       "focusMode": "집중 모드",
       "focusModeDesc": "패널을 열면 다른 패널을 닫습니다.",
       "folderImageCounts": "폴더 이미지 개수",
-      "folderImageCountsDesc": "폴더 트리에서 폴더 위에 마우스를 올리면 표시됩니다.",
+      "folderImageCountsDesc": "소스 패널에 마우스를 올리면 폴더, 앨범, 키워드 옆에 표시됩니다.",
       "font": "글꼴",
       "fontDesc": "인터페이스 글꼴입니다.",
       "hideCollapsedPanels": "접힌 패널 숨기기",
@@ -2141,7 +2443,7 @@
       "uiScaleDesc": "시스템 디스플레이 배율과 별개로 적용됩니다. 컴팩트는 작은 화면에 더 많은 내용을 표시합니다.",
       "uiScaleLarge": "크게",
       "xmpSync": "XMP 메타데이터 동기화",
-      "xmpSyncDesc": "평점, 색상 레이블, 태그를 XMP 사이드카 파일과 동기화합니다."
+      "xmpSyncDesc": "평점, 색상 라벨, 키워드를 XMP 사이드카 파일과 동기화합니다."
     },
     "keybinds": {
       "actions": {
@@ -2272,7 +2574,8 @@
         "video_panel_inspector": "인스펙터 패널 전환",
         "video_panel_effects": "타이틀 및 전환 효과 패널 전환",
         "video_panel_captions": "캡션 패널 전환",
-        "video_panel_mixer": "오디오 믹서 패널 전환"
+        "video_panel_mixer": "오디오 믹서 패널 전환",
+        "toggle_history": "기록 패널 전환"
       },
       "tips": {
         "cycle_zoom": "맞춤, 2배 맞춤, 100%를 차례로 전환합니다.",
@@ -2541,26 +2844,24 @@
       "wgpuDesc": "웹뷰를 거치지 않고 GPU에서 미리보기를 직접 그려 실시간 미리보기를 빠르게 합니다."
     },
     "tagging": {
-      "addCustomPlaceholder": "사용자 지정 AI 태그 추가 (쉼표로 구분)...",
-      "addCustomTooltip": "AI 태그 추가",
-      "addShortcutsPlaceholder": "단축키 추가 (쉼표로 구분)...",
-      "addShortcutTooltip": "단축키 추가",
-      "aiTagging": "AI 태그 지정",
-      "aiTaggingDesc": "검색을 위해 로컬 CLIP 모델로 사진에 태그를 지정합니다. 모델을 다운로드하며 폴더 탐색이 느려집니다.",
+      "addCustomPlaceholder": "사용자 지정 AI 키워드 추가(쉼표로 구분)…",
+      "addCustomTooltip": "AI 키워드 추가",
+      "aiTagging": "자동 키워드 제안",
+      "aiTaggingDesc": "사진을 선택하면 바로 키워드 입력란 아래에 키워드 제안을 표시합니다. 로컬 CLIP 모델을 사용하며, 모델은 처음 사용할 때 다운로드됩니다. 제안을 수락하기 전에는 아무것도 추가되지 않습니다.",
       "amount": "양",
-      "clearCustomTooltip": "AI 태그 목록 지우기",
-      "clearShortcutsTooltip": "태그 단축키 지우기",
-      "customList": "사용자 지정 AI 태그 목록",
-      "customListDesc": "설정하면 AI 태그 지정은 내장 목록 대신 이 태그만 사용합니다. 영어만 지원합니다.",
-      "maxAiTags": "최대 AI 태그 수",
-      "maxAiTagsDesc": "AI 태그 지정이 사진 한 장에 추가하는 최대 태그 수입니다.",
-      "noCustomTags": "사용자 지정 AI 태그 없음, 내장 목록 사용 중",
-      "noShortcuts": "추가된 단축키 없음",
-      "removeCustomTooltip": "\"{{tag}}\" 태그 제거",
-      "removeShortcutTooltip": "\"{{shortcut}}\" 단축키 제거",
-      "shortcuts": "태그 지정 단축키",
-      "shortcutsDesc": "태그 지정 컨텍스트 메뉴에 표시되는 태그입니다.",
-      "title": "태그 지정"
+      "clearCustomTooltip": "AI 키워드 목록 지우기",
+      "customList": "사용자 지정 AI 키워드 목록",
+      "customListDesc": "설정하면 AI 키워드 제안은 내장 목록 대신 이 키워드만 사용합니다. 영어만 지원합니다.",
+      "noCustomTags": "사용자 지정 AI 키워드가 없어 내장 목록을 사용합니다",
+      "removeCustomTooltip": "\"{{tag}}\" 키워드 제거",
+      "title": "키워드",
+      "keywordList": "키워드 목록",
+      "keywordListDesc": "키워드를 Lightroom Classic과 같은 형식의 텍스트 파일로 가져오거나 내보냅니다.",
+      "importList": "가져오기…",
+      "exportList": "내보내기…",
+      "listFile": "키워드 목록",
+      "listExported": "키워드 목록을 내보냈습니다",
+      "listImported_other": "새 키워드 {{count}}개를 가져왔습니다"
     },
     "thanks": {
       "description": "RapidRAW 개발에 매우 중요한 역할을 한 다음 프로젝트들에 깊은 감사를 드립니다:",
@@ -2597,6 +2898,30 @@
     "title": "설정",
     "tooltips": {
       "goHome": "홈으로 이동"
+    },
+    "library": {
+      "title": "라이브러리",
+      "description": "XMP 파일을 통해 다른 앱과 평점, 라벨, 키워드를 공유하고, Lightroom Classic과는 앨범도 공유합니다.",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "평점, 플래그, 색상 라벨, 키워드, 앨범을 가져온 Lightroom Classic 카탈로그로 다시 보냅니다.",
+        "install": "Lightroom 플러그인 설치…",
+        "chooseFolder": "Lightroom Modules 폴더 선택",
+        "installed": "{{path}}에 플러그인 설치됨",
+        "pluginMissing": "Lightroom 플러그인이 설치되지 않음",
+        "applying": "Lightroom에서 변경 사항을 적용하는 중…",
+        "missing_other": "이 카탈로그에 없는 사진 {{count}}장",
+        "failed_other": "Lightroom에서 적용하지 못한 변경 {{count}}개",
+        "waiting_other": "Lightroom을 기다리는 변경 {{count}}개",
+        "upToDate": "최신 상태 · 마지막 적용 {{date}}",
+        "neverApplied": "아직 보낸 변경 없음",
+        "syncNow": "지금 동기화",
+        "stopSyncing": "동기화 중지",
+        "lastRead": "Lightroom에서 읽음 {{date}}",
+        "closeLightroom": "Lightroom에서 이 카탈로그가 열려 있습니다. Lightroom을 닫으면 변경 사항을 읽습니다.",
+        "stopSyncingMessage": "RapidRAW가 {{name}}에서 변경 사항을 읽거나 보내는 것을 중지합니다. 이미 가져온 사진, 키워드, 앨범은 그대로 남습니다."
+      },
+      "importDescription": "Lightroom Classic, Capture One, darktable 또는 digiKam에서 평점, 라벨, 키워드, 앨범을 가져옵니다."
     }
   },
   "tethering": {
@@ -2969,6 +3294,7 @@
       "buttonMultiple_one": "동영상 {{count}}개 내보내기",
       "buttonMultiple_other": "동영상 {{count}}개 내보내기",
       "uploading": "Immich에 업로드하는 중… {{percent}}%",
+      "waiting_other": "원본을 기다리는 중 · 클립 {{count}}개 오프라인",
       "keptLocally": "Immich에 업로드하지 못했습니다 ({{reason}}). {{folder}}에 저장했습니다."
     },
     "inspector": {
@@ -3713,6 +4039,25 @@
       "reset": "썸네일 재설정",
       "failed": "썸네일을 설정할 수 없습니다.",
       "imageFiles": "이미지"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "설명",
+      "details": "제목, 작성자 및 위치",
+      "mixed": "혼합",
+      "location": "위치",
+      "fields": {
+        "title": "제목",
+        "caption": "캡션",
+        "creator": "작성자",
+        "copyright": "저작권",
+        "sublocation": "세부 위치",
+        "city": "도시",
+        "state": "시/도",
+        "country": "국가",
+        "countryCode": "국가 코드"
+      }
     }
   }
 }

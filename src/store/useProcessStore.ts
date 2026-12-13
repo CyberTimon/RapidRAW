@@ -41,11 +41,13 @@ export interface AiJobsStatus {
 }
 
 export enum JobKind {
-  AiTagging = 'aiTagging',
   Copy = 'copy',
   Export = 'export',
   ImmichDownload = 'immichDownload',
   Import = 'import',
+  KeywordRewrite = 'keywordRewrite',
+  KeywordSuggestions = 'keywordSuggestions',
+  LibraryScan = 'libraryScan',
   ModelDownload = 'modelDownload',
   Move = 'move',
 }
@@ -70,14 +72,18 @@ export interface Job {
   status: JobStatus;
   progress: Progress;
   detail: string | null;
+  stage?: string;
   error: string | null;
   skipped?: number;
   startedAt: number;
   finishedAt: number | null;
   transfer?: TransferRate;
+  libraryJobId?: string;
 }
 
-type JobUpdate = Partial<Pick<Job, 'status' | 'progress' | 'detail' | 'error' | 'skipped'>>;
+export type JobUpdate = Partial<
+  Pick<Job, 'status' | 'progress' | 'detail' | 'stage' | 'error' | 'skipped' | 'libraryJobId'>
+>;
 
 export const isJobActive = (status: JobStatus) => status === JobStatus.Running || status === JobStatus.Cancelling;
 
@@ -100,8 +106,6 @@ const sampleTransfer = (job: Job, progress: Progress, now: number): TransferRate
 
 const findActiveJob = (jobs: Record<string, Job>, kind: JobKind) =>
   Object.values(jobs).find((job) => job.kind === kind && isJobActive(job.status));
-
-export const selectAiTaggingJob = (state: ProcessState) => findActiveJob(state.jobs, JobKind.AiTagging) ?? null;
 
 export const selectAiModelDownloadProgress = (state: ProcessState) => {
   const progress = findActiveJob(state.jobs, JobKind.ModelDownload)?.progress;

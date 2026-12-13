@@ -805,7 +805,7 @@ pub fn generate_single_thumbnail_and_cache(
             let is_raw = crate::decode::formats::is_raw_file(path_str);
             let tm = resolve_tonemapper_override(settings, is_raw);
             let info = (
-                meta.rating,
+                meta.meta.rating,
                 is_image_edited(&meta.adjustments, &source_path, is_raw, tm),
                 serde_json::to_vec(&meta.adjustments).unwrap_or_default(),
             );

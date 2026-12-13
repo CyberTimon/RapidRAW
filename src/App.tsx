@@ -38,6 +38,7 @@ import LookSliderKeyframes from './components/video/inspector/LookSliderKeyframe
 import MasksPanel from './components/panel/right/MasksPanel';
 import AIPanel from './components/panel/right/AIPanel';
 import PresetsPanel from './components/panel/right/PresetsPanel';
+import HistoryPanel from './components/panel/right/HistoryPanel';
 import TetheringPanel from './components/panel/right/TetheringPanel';
 import ProjectPanel from './components/video/ProjectPanel';
 import InspectorPanel from './components/video/inspector/InspectorPanel';
@@ -79,14 +80,14 @@ import {
 } from './store/useUIStore';
 import { findAlbum, useLibraryStore } from './store/useLibraryStore';
 import { canvasToolState, useEditorStore } from './store/useEditorStore';
-import { JobKind, useProcessStore } from './store/useProcessStore';
+import { useProcessStore } from './store/useProcessStore';
 import { useShallow } from 'zustand/react/shallow';
 
 import { useThumbnails } from './hooks/useThumbnails';
 import { ImageDimensions } from './hooks/useImageRenderSize';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useTauriListeners } from './hooks/useTauriListeners';
-import { transferFiles, useFileOperations } from './hooks/useFileOperations';
+import { useFileOperations } from './hooks/useFileOperations';
 import { useAppContextMenus } from './hooks/useAppContextMenus';
 import { useSortedLibrary } from './hooks/useSortedLibrary';
 import { useImagePreloader } from './hooks/useImagePreloader';
@@ -100,6 +101,7 @@ import { useLibraryActions } from './hooks/useLibraryActions';
 import { useProductivityActions } from './hooks/useProductivityActions';
 
 import { useAppInitialization } from './hooks/useAppInitialization';
+import { useUserActivity } from './hooks/useUserActivity';
 import { useAndroidBackHandler } from './hooks/useAndroidBackHandler';
 import './i18n';
 
@@ -114,6 +116,11 @@ import { isImmichAlbumId } from './utils/immichApi';
 import { guardWindowClose, watchWindowClose } from './utils/windowClose';
 import { MODAL_ROOT_ID } from './utils/modalRoot';
 import { useImmichEvents } from './hooks/useImmichEvents';
+import { useLibraryNavigator } from './hooks/useLibraryNavigator';
+import LibraryFileDrop, { photoAtPoint } from './components/panel/right/LibraryFileDrop';
+import { dropNavigatorItem, dropPhotosOnNavigator, isNavigatorDrag } from './components/panel/right/navigatorDrag';
+import { isLibraryViewId, isPathsViewId } from './store/useNavigatorStore';
+import { setFolderOpener } from './store/useOrganizeStore';
 
 const DND_MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 const LAYOUT_SENSOR_OPTIONS = { activationConstraint: { distance: 5 } };
@@ -239,7 +246,7 @@ function ImageDragOverlayNode({ activeItem }: { activeItem: { path: string; path
 
 function App() {
   const [activeImageDragItem, setActiveImageDragItem] = useState<{ path: string; paths: string[] } | null>(null);
-  const [activeVideoDrag, setActiveVideoDrag] = useState<
+  const [activeChipDrag, setActiveChipDrag] = useState<
     (Pick<VideoDragData, 'label' | 'icon'> & { tile: boolean }) | null
   >(null);
   const [dragGrab, setDragGrab] = useState<Grab | null>(null);
@@ -293,10 +300,9 @@ function App() {
     })),
   );
 
-  const { rootPaths, currentFolderPath, expandedFolders, multiSelectedPaths, setLibrary } = useLibraryStore(
+  const { rootPaths, expandedFolders, multiSelectedPaths, setLibrary } = useLibraryStore(
     useShallow((state) => ({
       rootPaths: state.rootPaths,
-      currentFolderPath: state.currentFolderPath,
       expandedFolders: state.expandedFolders,
       multiSelectedPaths: state.multiSelectedPaths,
       setLibrary: state.setLibrary,
@@ -476,7 +482,6 @@ function App() {
     handleClearSelection,
     handleLibraryImageSingleClick,
     handleImageClick,
-    handleSetFlag,
     refreshAllFolderTrees,
     handleTogglePinFolder,
     handleCreateAlbumItem,
@@ -489,24 +494,33 @@ function App() {
     return () => setImageSelectHandler(null);
   }, [handleImageSelect]);
 
-  const { displayList: sortedImageList, badges: groupBadgeInfo } = useSortedLibrary();
+  const { displayList: sortedImageList, badges: groupBadgeInfo, total: unfilteredCount } = useSortedLibrary();
   useImagePreloader(sortedImageList);
 
   const handleLibraryRefresh = useCallback(async () => {
+    const { currentFolderPath, activeAlbumId, albumTree } = useLibraryStore.getState();
     if (currentFolderPath) {
       if (currentFolderPath.startsWith('Album: ')) {
-        const { activeAlbumId, albumTree } = useLibraryStore.getState();
         if (activeAlbumId) {
           const album = findAlbum(albumTree, activeAlbumId);
-          if (album) await handleSelectAlbum(album.id, album.name, album.images, true);
-          else if (isImmichAlbumId(activeAlbumId))
-            await handleSelectAlbum(activeAlbumId, currentFolderPath.slice('Album: '.length), [], true);
+          const shownName = currentFolderPath.slice('Album: '.length);
+          if (album)
+            await handleSelectAlbum(album.id, album.kind === 'quick' ? shownName : album.name, album.images, true);
+          else if (isImmichAlbumId(activeAlbumId) || isLibraryViewId(activeAlbumId))
+            await handleSelectAlbum(activeAlbumId, shownName, [], true);
+          else if (isPathsViewId(activeAlbumId))
+            await handleSelectAlbum(
+              activeAlbumId,
+              shownName,
+              useLibraryStore.getState().imageList.map((image) => image.path),
+              true,
+            );
         }
       } else {
         await handleSelectSubfolder(currentFolderPath, false, undefined, false, true);
       }
     }
-  }, [currentFolderPath, handleSelectSubfolder, handleSelectAlbum]);
+  }, [handleSelectSubfolder, handleSelectAlbum]);
 
   useEffect(() => {
     const { setLibraryRefreshHandler } = useUIStore.getState();
@@ -542,6 +556,7 @@ function App() {
     handleFolderTreeContextMenu,
     handleAlbumTreeContextMenu,
     handleMainLibraryContextMenu,
+    handleFolderDrop,
   } = useAppContextMenus({
     handleImageSelect,
     handleBackToLibrary,
@@ -566,6 +581,7 @@ function App() {
   });
 
   useAndroidBackHandler();
+  useUserActivity();
 
   useKeyboardShortcuts({
     sortedImageList,
@@ -843,6 +859,14 @@ function App() {
     [handleSelectSubfolder],
   );
 
+  useEffect(() => setFolderOpener(handleOpenContainingFolder), [handleOpenContainingFolder]);
+
+  useLibraryNavigator({
+    handleSelectAlbum: handleTreeSelectAlbum,
+    handleSelectSubfolder: handleNavigateToFolder,
+    refreshAllFolderTrees,
+  });
+
   const renderAppPanel = useCallback(
     (panelId: Panel) => {
       switch (panelId) {
@@ -914,6 +938,8 @@ function App() {
               <PresetsPanel onNavigateToCommunity={() => setUI({ activeView: 'community' })} />
             </LookPanelFrame>
           );
+        case Panel.History:
+          return <HistoryPanel />;
         case Panel.Tethering:
           return <TetheringPanel onLibraryRefresh={handleLibraryRefresh} onImageSelect={handleImageSelect} />;
         case Panel.MediaPool:
@@ -1001,7 +1027,10 @@ function App() {
     } else if (String(e.active.data.current?.type).startsWith('video-') || e.active.data.current?.type === BIN_DRAG) {
       const { label, icon, type } = e.active.data.current as
         VideoDragData | { type: typeof BIN_DRAG; label: string; icon: VideoDragData['icon'] };
-      setActiveVideoDrag({ label, icon, tile: type !== BIN_DRAG });
+      setActiveChipDrag({ label, icon, tile: type !== BIN_DRAG });
+    } else if (isNavigatorDrag(e.active.data.current)) {
+      const { label, icon } = e.active.data.current;
+      setActiveChipDrag({ label, icon, tile: false });
     } else if (e.active.data.current?.type === 'library-image') {
       const { path, paths } = e.active.data.current;
       setActiveImageDragItem({ path, paths: draggedPaths(path, paths) });
@@ -1027,7 +1056,7 @@ function App() {
     window.removeEventListener('pointermove', trackPointer, true);
     setLayoutDragItem(null);
     setActiveImageDragItem(null);
-    setActiveVideoDrag(null);
+    setActiveChipDrag(null);
   };
 
   const handleDragEnd = (e: any) => {
@@ -1060,39 +1089,26 @@ function App() {
       dropEffectOnTimeline(active.data.current as VideoDragData, point.x, point.y);
     }
 
-    if (!isPoolTile && active.data.current?.type === 'library-image' && over?.data.current?.type === 'folder') {
-      const targetFolder = over.data.current.path;
-      const sourcePaths = activeImageDragItem?.paths || [active.data.current.path];
+    const dropFolder = over?.data.current?.type === 'folder' ? (over.data.current.path as string) : null;
 
-      transferFiles(JobKind.Move, sourcePaths, targetFolder)
-        .then(() => {
-          refreshAllFolderTrees();
-          handleLibraryRefresh();
-          useLibraryStore.getState().setLibrary({ multiSelectedPaths: [] });
-        })
-        .catch((err) => {
-          toast.error(`Failed to move files: ${err}`);
-        });
+    if (!isPoolTile && active.data.current?.type === 'library-image') {
+      const paths = activeImageDragItem?.paths || [active.data.current.path];
+      if (dropFolder) handleFolderDrop(dropPoint(e), dropFolder, { paths });
+      else dropPhotosOnNavigator(paths, over?.data.current);
+    }
+
+    if (isNavigatorDrag(active.data.current)) {
+      const point = dropPoint(e);
+      if (active.data.current.type !== 'navigator-folder') {
+        dropNavigatorItem(active.data.current, over?.data.current, photoAtPoint(point.x, point.y));
+      } else if (dropFolder) {
+        handleFolderDrop(point, dropFolder, { folder: active.data.current.path });
+      }
     }
 
     if (active.data.current?.type === 'library-image' && over?.data.current?.type === 'video-timeline') {
       const point = dropPoint(e);
       dropMediaOnTimeline(activeImageDragItem?.paths || [active.data.current.path], point.x, point.y);
-    }
-
-    if (!isPoolTile && active.data.current?.type === 'library-image' && over?.data.current?.type === 'album') {
-      const targetAlbumId = over.data.current.id;
-      const sourcePaths = activeImageDragItem?.paths || [active.data.current.path];
-
-      invoke(Invokes.AddToAlbum, { albumId: targetAlbumId, paths: sourcePaths })
-        .then(() => invoke(Invokes.GetAlbums))
-        .then((updatedTree: any) => {
-          useLibraryStore.getState().setLibrary({ albumTree: updatedTree, multiSelectedPaths: [] });
-          handleLibraryRefresh();
-        })
-        .catch((err) => {
-          toast.error(`Failed to add to album: ${err}`);
-        });
     }
 
     if (over?.data.current?.type === 'video-project') {
@@ -1158,7 +1174,7 @@ function App() {
       <div
         id={MODAL_ROOT_ID}
         className={clsx(
-          'relative isolate flex flex-col h-screen font-sans text-text-primary overflow-hidden select-none',
+          'relative isolate flex flex-col h-screen font-sans text-text-primary overflow-hidden',
           useMacWindowShell && 'macos-window-shell',
         )}
       >
@@ -1252,6 +1268,7 @@ function App() {
                 >
                   <LibraryView
                     sortedImageList={sortedImageList}
+                    unfilteredCount={unfilteredCount}
                     groupBadgeInfo={groupBadgeInfo}
                     thumbnailSize={thumbnailSize}
                     thumbnailAspectRatio={thumbnailAspectRatio}
@@ -1302,17 +1319,17 @@ function App() {
                 </div>
               ) : null}
             </DragOverlay>
-            {(activeImageDragItem || activeVideoDrag) && (
+            {(activeImageDragItem || activeChipDrag) && (
               <CursorChip grab={dragGrab}>
                 <TimelineDragOverlay>
                   {activeImageDragItem ? <ImageDragOverlayNode activeItem={activeImageDragItem} /> : null}
-                  {activeVideoDrag?.tile ? (
-                    <ToolTileOverlay icon={activeVideoDrag.icon} label={activeVideoDrag.label} />
-                  ) : activeVideoDrag ? (
+                  {activeChipDrag?.tile ? (
+                    <ToolTileOverlay icon={activeChipDrag.icon} label={activeChipDrag.label} />
+                  ) : activeChipDrag ? (
                     <DragChip>
                       <div className="flex items-center gap-2 pl-2.5 pr-3.5 h-8 rounded-full bg-surface/95 backdrop-blur-sm shadow-xl ring-1 ring-border-color/60 text-text-primary text-[13px] font-medium whitespace-nowrap">
-                        <activeVideoDrag.icon size={15} className="text-accent" />
-                        {activeVideoDrag.label}
+                        <activeChipDrag.icon size={15} className="text-accent" />
+                        {activeChipDrag.label}
                       </div>
                     </DragChip>
                   ) : null}
@@ -1320,6 +1337,7 @@ function App() {
               </CursorChip>
             )}
             <FileDropTarget />
+            <LibraryFileDrop />
           </DndContext>
         </div>
         <ProjectThumbnails onRequestThumbnails={requestThumbnails} />
@@ -1332,9 +1350,6 @@ function App() {
           handleRenameFolder={handleRenameFolder}
           handleSaveRename={handleSaveRename}
           handleStartImport={handleStartImport}
-          handleSetFlag={handleSetFlag}
-          handleRate={handleRate}
-          executeDelete={executeDelete}
           handleSaveCollage={handleSaveCollage}
           handleCreateAlbumItem={handleCreateAlbumItem}
           handleRenameAlbumItem={handleRenameAlbumItem}

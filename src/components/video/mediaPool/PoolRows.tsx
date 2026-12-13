@@ -6,7 +6,6 @@ import { ChevronDown, Folder, FolderOpen } from 'lucide-react';
 import Text from '../../ui/Text';
 import { TextVariants, TextWeights } from '../../../types/typography';
 import { ProxyState } from '../../../store/videoProxies';
-import { colorLabelOf } from '../../../hooks/useSortedLibrary';
 import BinTile from './BinTile';
 import MediaTile, { KIND_ICONS } from './MediaTile';
 import { PROJECT_DRAG_PREFIX } from './poolDrag';
@@ -141,7 +140,7 @@ function renderTile(tile: PoolTile, context: PoolRowContext) {
         range={media.range}
         rating={meta?.rating}
         flag={meta?.flag}
-        color={colorLabelOf(meta?.tags)}
+        color={meta?.label ?? undefined}
         onSelect={context.onSelect}
         onActivate={context.onActivate}
         onLocate={context.onLocate}

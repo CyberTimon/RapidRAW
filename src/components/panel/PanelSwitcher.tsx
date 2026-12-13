@@ -19,6 +19,7 @@ import {
   Clapperboard,
   SquareMousePointer,
   SlidersVertical,
+  History,
   type LucideIcon,
 } from 'lucide-react';
 import { Panel, PanelRegion } from '../../types/ui';
@@ -35,6 +36,7 @@ export const PANEL_ICONS: Record<Panel, LucideIcon> = {
   [Panel.Masks]: Layers,
   [Panel.Ai]: Paintbrush,
   [Panel.Presets]: SwatchBook,
+  [Panel.History]: History,
   [Panel.Export]: FileInput,
   [Panel.FolderTree]: FolderIcon,
   [Panel.Tethering]: Camera,
@@ -53,6 +55,7 @@ const PANEL_TITLES: Record<Panel, ParseKeys> = {
   [Panel.Masks]: 'editor.masks.maskingTitle',
   [Panel.Ai]: 'editor.ai.inpaintingTitle',
   [Panel.Presets]: 'editor.presets.title',
+  [Panel.History]: 'editor.toolbar.history',
   [Panel.Export]: 'export.title',
   [Panel.FolderTree]: 'library.folders.sourcesTitle',
   [Panel.Tethering]: 'tethering.title',
@@ -71,6 +74,7 @@ const PANEL_SHORTCUTS: Partial<Record<Panel, ShortcutAction>> = {
   [Panel.Masks]: 'toggle_masks',
   [Panel.Ai]: 'toggle_ai',
   [Panel.Presets]: 'toggle_presets',
+  [Panel.History]: 'toggle_history',
   [Panel.Export]: 'toggle_export',
   [Panel.FolderTree]: 'toggle_folder_tree',
   [Panel.MediaPool]: 'video_panel_project',

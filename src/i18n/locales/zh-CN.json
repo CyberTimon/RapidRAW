@@ -276,9 +276,6 @@
     "albums": {
       "alreadyAtRoot": "已在根目录",
       "alreadyHere": "已在此处",
-      "confirmDeleteAlbum": "确认删除相册",
-      "confirmDeleteGroupEmpty": "确认删除相册组",
-      "confirmDeleteGroupNested": "确认删除组及所有嵌套相册",
       "deleteAlbum": "删除相册",
       "deleteGroup": "删除组",
       "moveHere": "移动至此",
@@ -345,7 +342,6 @@
       "resetToNeutral": "重置为中性值",
       "stitchPanorama": "拼接全景图",
       "superResolution": "RapidRes (2x)",
-      "tagging": "标签",
       "undo": "撤销",
       "unflagged": "无标记"
     },
@@ -358,11 +354,13 @@
       "importImages": "导入图像",
       "moveHere_one": "移动图像至此",
       "moveHere_other": "移动 {{count}} 张图像至此",
+      "moveFolderHere": "移动文件夹至此",
+      "copyFolderHere": "复制文件夹至此",
       "newFolder": "新建文件夹",
       "paste": "粘贴",
       "pin": "固定文件夹",
       "refresh": "刷新文件夹",
-      "removeRoot": "移除根文件夹",
+      "removeRoot": "从图库中移除",
       "renameFolder": "重命名文件夹",
       "showExplorer": "在文件资源管理器中显示",
       "unpin": "取消固定文件夹"
@@ -379,13 +377,6 @@
       "title": "合并",
       "burstDenoise": "连拍降噪",
       "longExposure": "长曝光"
-    },
-    "tagging": {
-      "addTagTooltip": "添加标签",
-      "noTags": "未添加标签",
-      "placeholder": "添加标签...",
-      "removeTooltip": "移除标签 \"{{tag}}\"",
-      "shortcutsHeading": "快捷方式"
     },
     "thumbnail": {
       "addToAlbum": "添加到相册",
@@ -445,16 +436,10 @@
       "editInWaiting": "正在等待 {{app}}。在该程序中保存文件即可将其带回，关闭此消息可停止等待。",
       "failedAddToAlbum": "添加到相册失败：{{err}}",
       "failedApplyAuto": "应用自动调整失败：{{err}}",
-      "failedChangeIcon": "更换图标失败：{{err}}",
       "failedCopy": "复制文件失败：{{err}}",
       "failedCreateVirtualCopy": "创建虚拟副本失败：{{err}}",
-      "failedDelete": "删除失败：{{err}}",
       "failedDeleteFolder": "删除文件夹失败：{{err}}",
-      "failedDuplicate": "复制文件失败：{{err}}",
-      "failedMove": "移动文件失败：{{err}}",
-      "failedMoveError": "移动失败：{{err}}",
-      "failedMoveInvalid": "移动失败：未找到目标组或目标组无效。",
-      "failedRemoveImages": "移除图像失败：{{err}}"
+      "failedDuplicate": "复制文件失败：{{err}}"
     },
     "videos": {
       "copy_one": "复制视频",
@@ -802,6 +787,15 @@
       },
       "verticalLine": "垂直引导线 {{index}}"
     },
+    "history": {
+      "clear": "清除历史记录",
+      "clearFailed": "无法清除历史记录：{{err}}",
+      "clearMessage": "将删除此照片的所有历史步骤。当前的编辑和快照会保留。",
+      "empty": "暂无历史记录",
+      "imported": "导入的编辑",
+      "initial": "初始状态",
+      "snapshotFromStep": "从此步骤创建快照"
+    },
     "layout": {
       "split": "拆分"
     },
@@ -913,10 +907,6 @@
       }
     },
     "metadata": {
-      "author": {
-        "creatorDetails": "创作者详情",
-        "title": "作者与版权"
-      },
       "camera": {
         "aperture": "光圈",
         "focalLength": "焦距",
@@ -926,18 +916,10 @@
         "shutterSpeed": "快门速度",
         "title": "相机详情"
       },
-      "clickToEdit": "点击编辑",
       "copied": "已复制",
       "copy": "复制",
-      "emptyClickToAdd": "空（点击添加）",
       "extendedExif": {
         "title": "扩展 EXIF"
-      },
-      "fields": {
-        "author": "作者",
-        "comments": "备注",
-        "copyright": "版权",
-        "title": "标题"
       },
       "fileInfo": {
         "dimensions": "{{width}} × {{height}} 像素 · {{megapixels}} MP",
@@ -954,13 +936,10 @@
         "title": "GPS 位置"
       },
       "organization": {
-        "addTagPlaceholder": "添加标签...",
         "colorLabel": "颜色标签",
         "none": "无",
-        "noTags": "无标签",
         "rating": "评分",
-        "ratingLabels": "评分与标签",
-        "tags": "标签",
+        "ratingLabels": "评分、标签与关键字",
         "title": "组织"
       },
       "title": "元数据"
@@ -1021,6 +1000,21 @@
         "style": "风格",
         "tool": "工具"
       }
+    },
+    "snapshots": {
+      "apply": "应用",
+      "create": "新建快照",
+      "defaultName": "快照 {{number}}",
+      "delete": "删除",
+      "deleteTitle": "删除 {{name}}？",
+      "deleteMessage": "此快照将从照片中删除。",
+      "empty": "暂无快照",
+      "failed": "快照操作失败：{{err}}",
+      "historyLabel": "快照：{{name}}",
+      "rename": "重命名",
+      "title": "快照",
+      "update": "用当前设置更新",
+      "virtualCopy": "创建虚拟副本"
     },
     "speedEdit": {
       "copied": "已复制 <0>{{label}}</0> <1>{{value}}</1>",
@@ -1319,7 +1313,6 @@
       }
     },
     "culling": {
-      "addTagPlaceholder": "添加标签...",
       "altCullingPreviewHighRes": "高分辨率筛选预览",
       "altThumbnailLoading": "缩略图加载中",
       "cameraSettings": "相机设置",
@@ -1330,14 +1323,12 @@
       "moreSideBySide": "增加并排显示的照片",
       "noMetadataAvailable": "无可用元数据",
       "none": "无",
-      "noTagsAdded": "未添加标签",
       "rateAndLabel": "评分与标签",
       "rating": "评分",
       "removeFromComparison": "从对比中移除并取消选择",
       "selectImagesToCompare": "选择要比较的图像",
       "shownOfSelected": "已选 {{total}} 张，显示 {{shown}} 张",
       "syncZoomAndPan": "同步缩放和平移",
-      "tags": "标签",
       "toggleFit": "切换 1:1 / 适应",
       "undoRemove": "撤销移除",
       "vc": "VC"
@@ -1349,34 +1340,31 @@
       "undo": "撤销"
     },
     "filters": {
-      "edited": {
-        "all": "所有图像",
-        "editedOnly": "仅已编辑",
-        "uneditedOnly": "仅未编辑"
-      },
+      "clearAll": "全部清除",
       "flag": {
-        "all": "所有图像",
-        "excludeRejected": "隐藏已拒绝",
         "picked": "留用",
-        "rejected": "已拒绝"
+        "rejected": "已拒绝",
+        "all": "所有图像",
+        "excludeRejected": "隐藏已拒绝"
       },
-      "noMatch": "未找到匹配过滤条件的图像。",
+      "or": "或",
       "rating": {
         "all": "显示全部",
         "andDownSuffix": "及以下",
         "andUpSuffix": "及以上",
-        "fiveOnly": "仅 5 星",
-        "fourAndUp": "4 星及以上",
-        "oneAndUp": "1 星及以上",
         "onlySuffix": "仅",
-        "threeAndUp": "3 星及以上",
-        "twoAndUp": "2 星及以上",
         "unrated": "仅未评分"
       },
       "raw": {
+        "rawOnly": "仅 RAW",
         "all": "所有类型",
-        "nonRawOnly": "仅非 RAW",
-        "rawOnly": "仅 RAW"
+        "nonRawOnly": "仅非 RAW"
+      },
+      "shown": "{{shown}} / {{total}}",
+      "edited": {
+        "all": "所有图像",
+        "editedOnly": "仅已编辑",
+        "uneditedOnly": "仅未编辑"
       }
     },
     "folders": {
@@ -1384,9 +1372,8 @@
       "collapseSection": "折叠 {{section}}",
       "expandSection": "展开 {{section}}",
       "loading": "加载文件夹中...",
-      "noFoldersFound": "未找到文件夹。",
-      "openFolderInstruction": "打开一个文件夹以查看其结构。",
-      "searchPlaceholder": "搜索文件夹...",
+      "noFoldersFound": "未找到任何内容",
+      "searchPlaceholder": "搜索…",
       "sections": {
         "albums": "相册",
         "folders": "文件夹",
@@ -1409,7 +1396,8 @@
         "navForward": "前进",
         "sortFolders": "对文件夹排序"
       },
-      "noAlbums": "无相册"
+      "noAlbums": "无相册",
+      "none": "无图库文件夹"
     },
     "grid": {
       "columns": {
@@ -1423,19 +1411,21 @@
         "shutter": "快门"
       },
       "emptyFolder": "此文件夹中没有图像。",
-      "emptyAlbum": "此相册中没有图像。"
+      "emptyAlbum": "此相册中没有图像。",
+      "emptyViews": {
+        "all": "图库中还没有照片。",
+        "recentlyAdded": "没有最近添加的照片。",
+        "recentlyEdited": "没有最近编辑的照片。",
+        "other": "没有可显示的照片。"
+      }
     },
     "header": {
       "cancel": "取消",
       "deselectAll": "取消全选",
       "search": {
         "addFilterOrSearch": "添加过滤或搜索...",
-        "indexingImages": "索引图像中...",
-        "indexingProgress": "索引中...（{{current}}/{{total}}）",
-        "matchAll": "匹配所有标签",
-        "matchAny": "匹配任意标签",
         "searchOrQuery": "搜索或添加查询",
-        "tooltipAdvancedQueries": "高级查询：iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony",
+        "tooltipAdvancedQueries": "高级查询：iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes。用 OR 组合，用 - 排除",
         "tooltipClearSearch": "清除搜索",
         "tooltipSearchFilter": "搜索或过滤"
       },
@@ -1447,8 +1437,6 @@
         "displayMode": "显示模式",
         "exifDisabledTooltip": "在设置中启用 EXIF 读取以使用此选项。",
         "filterByColorLabel": "按颜色标签过滤",
-        "filterByEdited": "按编辑状态过滤",
-        "filterByFileType": "按文件类型过滤",
         "filterByFlag": "按标记过滤",
         "filterByRating": "按评分过滤",
         "groupEditedFiles": "将已编辑的文件纳入分组",
@@ -1473,7 +1461,9 @@
         "sortDescending": "降序排列",
         "thumbnailFit": "缩略图适应",
         "thumbnailSize": "缩略图大小",
-        "title": "视图选项"
+        "title": "视图选项",
+        "filterByFileType": "按文件类型过滤",
+        "filterByEdited": "按编辑状态过滤"
       }
     },
     "items": {
@@ -1498,13 +1488,15 @@
       "images_one": "{{count}} 张图片",
       "images_other": "{{count}} 张图片",
       "kinds": {
-        "aiTagging": "AI 标签",
         "copy": "复制文件",
         "export": "导出",
         "import": "导入",
+        "libraryScan": "图库扫描",
         "modelDownload": "AI 模型下载",
         "move": "移动文件",
-        "immichDownload": "Immich 下载"
+        "immichDownload": "Immich 下载",
+        "keywordSuggestions": "关键字建议",
+        "keywordRewrite": "关键词更新"
       },
       "openInLibrary": "在图库中打开",
       "recent": "最近",
@@ -1514,7 +1506,11 @@
       "transferred": "{{current}} / {{total}}",
       "rate": "{{size}}/s",
       "remaining": "剩余 {{time}}",
-      "cancelDownload": "取消下载"
+      "cancelDownload": "取消下载",
+      "scanStages": {
+        "folders": "正在查找照片",
+        "photos": "正在读取照片"
+      }
     },
     "opened": {
       "title": "已打开的文件",
@@ -1531,9 +1527,7 @@
       "virtualCopiesWarning_other": "由于原始图像已被拒绝，{{count}} 个未被拒绝的虚拟副本也将被删除。"
     },
     "search": {
-      "noResults": "未找到结果",
-      "noResultsAiHint": " 如需更全面的搜索，请在设置中启用自动标签。",
-      "noResultsDesc": "无法根据文件名或标签找到图像。"
+      "noResults": "未找到结果"
     },
     "sort": {
       "aperture": "光圈",
@@ -1569,7 +1563,6 @@
     "status": {
       "downloading": "下载中 {{status}}...",
       "importing": "导入图像中...（{{current}}/{{total}}）",
-      "indexing": "索引图像中...（{{current}}/{{total}}）",
       "moment": "这可能需要一些时间。",
       "processing": "处理图像中..."
     },
@@ -1591,6 +1584,342 @@
       "culling": "筛选视图",
       "grid": "网格视图",
       "list": "列表视图"
+    },
+    "keywording": {
+      "title": "关键字",
+      "menu": "关键字选项",
+      "none": "无关键字",
+      "placeholder": "添加关键字...",
+      "add": "添加关键字",
+      "remove": "移除 {{keyword}}",
+      "partialTooltip": "{{keyword}} · {{total}} 张中的 {{fits}} 张",
+      "implied": "{{keyword}} · 由子关键字隐含",
+      "painter": "关键字喷涂",
+      "painterArmed": "关键字喷涂 · {{keyword}}",
+      "useAsPainter": "用作喷涂工具",
+      "addToSet": "添加到关键字集",
+      "removeKeyword": "移除",
+      "suggestionCount": "{{keyword}} · {{fits}}/{{total}}",
+      "dismiss": "忽略建议",
+      "suggest": "建议关键字",
+      "noSuggestions": "没有建议",
+      "suggestFailed": "关键字建议失败：{{error}}",
+      "removeAi": "移除 AI 关键字",
+      "keywordSets": "关键字集",
+      "setName": "关键字集 {{number}}",
+      "editSets": "编辑关键字集…",
+      "setShortcut": "当前关键字集的第 {{number}} 个关键字",
+      "aiRemoved_other": "已从 {{count}} 张照片移除 AI 关键字",
+      "undo": {
+        "added_other": "已为 {{count}} 张照片添加 {{name}}",
+        "removed_other": "已从 {{count}} 张照片移除 {{name}}",
+        "remove_other": "从 {{count}} 张照片移除 {{name}}",
+        "painted_other": "关键字喷涂 · {{name}}：{{count}} 张照片"
+      },
+      "sets": {
+        "title": "关键字集",
+        "name": "关键字集名称",
+        "newSet": "新建关键字集",
+        "deleteSet": "删除关键字集",
+        "slot": "关键字 {{number}}",
+        "clear": "清除",
+        "save": "保存",
+        "cancel": "取消"
+      }
+    },
+    "smartAlbum": {
+      "save": "存储为智能相册",
+      "newTitle": "新建智能相册",
+      "editTitle": "编辑智能相册",
+      "namePlaceholder": "智能相册名称",
+      "rules": "规则",
+      "query": "查询",
+      "queryOnly": "此查询无法以规则显示",
+      "addRule": "添加规则",
+      "addGroup": "添加组",
+      "removeRule": "移除规则",
+      "removeGroup": "移除组",
+      "clearValue": "清除",
+      "and": "至",
+      "create": "创建",
+      "saveChanges": "保存",
+      "cancel": "取消",
+      "matches_other": "{{count}} 张照片符合",
+      "goToFolder": "转到文件夹",
+      "match": {
+        "all": "符合全部",
+        "any": "符合任一",
+        "none": "全部不符合"
+      },
+      "fields": {
+        "rating": "星级",
+        "flag": "标记",
+        "label": "颜色标签",
+        "kw": "关键字",
+        "taken": "拍摄日期",
+        "edited": "编辑",
+        "added": "添加到图库",
+        "camera": "相机",
+        "lens": "镜头",
+        "iso": "ISO",
+        "aperture": "光圈",
+        "shutter": "快门速度",
+        "focal": "焦距",
+        "type": "类型",
+        "ext": "文件扩展名",
+        "name": "文件名",
+        "folder": "文件夹",
+        "title": "标题",
+        "caption": "说明",
+        "text": "任意文本",
+        "dur": "时长",
+        "fps": "帧率",
+        "city": "城市",
+        "country": "国家/地区",
+        "dup": "有重复项"
+      },
+      "ops": {
+        "is": "是",
+        "isNot": "不是",
+        "atLeast": "至少为",
+        "atMost": "至多为",
+        "above": "大于",
+        "below": "小于",
+        "between": "介于",
+        "before": "早于",
+        "after": "晚于",
+        "inLast": "在最近",
+        "contains": "包含",
+        "notContains": "不包含",
+        "isEmpty": "没有",
+        "isNotEmpty": "有",
+        "never": "从未",
+        "ever": "任何时候"
+      },
+      "values": {
+        "pick": "留用",
+        "reject": "已拒绝",
+        "none": "无",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "照片",
+        "video": "视频",
+        "project": "项目",
+        "yes": "是",
+        "no": "否"
+      },
+      "units": {
+        "d": "天",
+        "w": "周",
+        "m": "个月",
+        "y": "年"
+      },
+      "quick": {
+        "unedited": "未编辑",
+        "noKeywords": "无关键字"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "从 Lightroom 导入",
+        "darktable": "从 darktable 导入",
+        "digikam": "从 digiKam 导入",
+        "captureone": "从 Capture One 导入"
+      },
+      "menu": {
+        "anotherApp": "从其他应用导入…"
+      },
+      "fileTypes": {
+        "lightroom": "Lightroom 目录",
+        "darktable": "darktable 图库",
+        "digikam": "digiKam 数据库",
+        "captureone": "Capture One 会话或目录"
+      },
+      "reading": {
+        "catalog": "正在读取目录…",
+        "library": "正在读取图库…",
+        "database": "正在读取数据库…",
+        "session": "正在读取会话…"
+      },
+      "failed": {
+        "catalog": "无法读取目录：{{error}}",
+        "library": "无法读取图库：{{error}}",
+        "database": "无法读取数据库：{{error}}",
+        "session": "无法读取会话：{{error}}"
+      },
+      "empty": {
+        "catalog": "此目录中没有照片",
+        "library": "此图库中没有照片",
+        "database": "此数据库中没有照片",
+        "session": "此会话中没有照片"
+      },
+      "counts": {
+        "roots": "图库文件夹",
+        "images": "照片",
+        "virtualCopies": "虚拟副本",
+        "rated": "已评星",
+        "picks": "留用",
+        "rejects": "已拒绝",
+        "labeled": "颜色标签",
+        "withText": "有标题或说明",
+        "withKeywords": "有关键字",
+        "withGps": "有 GPS",
+        "withDevelop": "有编辑",
+        "keywords": "关键字",
+        "albums": "相册",
+        "groups": "组",
+        "smartAlbums": "智能相册",
+        "smartAsAlbums": "作为普通相册保留的智能相册"
+      },
+      "startFromEdits": "从 Lightroom 的编辑开始",
+      "startFromEditsTooltip": "尚未在 RapidRAW 中编辑的照片将从其 Lightroom 编辑开始，包括裁剪和拉直。蒙版、污点去除、镜头校正和相机配置文件不会转换。",
+      "warnings_other": "{{count}} 个警告",
+      "import": "导入",
+      "cancel": "取消",
+      "heading": "从其他应用导入",
+      "choose": {
+        "lightroom": "选择目录…",
+        "darktable": "选择图库…",
+        "digikam": "选择数据库…",
+        "captureone": "选择目录或会话…"
+      },
+      "done": "导入已完成。",
+      "doneDetail": "照片：{{photos}} · 相册：{{albums}} · 新关键字：{{keywords}}",
+      "showPhotos": "显示照片",
+      "synced_other": "已应用来自 {{name}} 的 {{count}} 项更改",
+      "keepSynced": "与 Lightroom 保持同步",
+      "keepSyncedTooltip": "只要 Lightroom 关闭了此目录，RapidRAW 就会读取其中的更改。在 Lightroom 中安装 RapidRAW 插件后，这里所做的更改也会写回目录。"
+    },
+    "navigator": {
+      "sections": {
+        "library": "图库",
+        "keywords": "关键词",
+        "browseBy": "浏览方式"
+      },
+      "views": {
+        "all": "所有照片",
+        "recentlyAdded": "最近添加",
+        "quick": "快速相册",
+        "recentlyEdited": "最近编辑",
+        "offline": "离线"
+      },
+      "facets": {
+        "dates": "日期",
+        "cameras": "相机",
+        "lenses": "镜头",
+        "places": "地点",
+        "types": "文件类型"
+      },
+      "targetAlbum": "目标相册",
+      "folderState": {
+        "scanning": "正在扫描"
+      },
+      "synonyms": "同义词：{{list}}",
+      "menu": {
+        "addToLibrary": "添加到图库",
+        "rescan": "重新扫描",
+        "setTargetAlbum": "设为目标相册",
+        "addToTarget": "添加到 {{name}}",
+        "showPhotos": "显示照片",
+        "addToFilter": "添加到筛选",
+        "assignToSelection_other": "分配给所选的 {{count}} 张照片",
+        "newKeyword": "新建关键词",
+        "newKeywordHere": "在此新建关键词…",
+        "renameKeyword": "重命名关键词…",
+        "editSynonyms": "编辑同义词…",
+        "mergeInto": "合并到",
+        "mergeHere": "合并到此处",
+        "moveTo": "移动到",
+        "topLevel": "顶层",
+        "exportRules": "导出规则",
+        "includeOnExport": "导出时包含",
+        "exportParents": "导出父级关键词",
+        "exportSynonyms": "导出同义词",
+        "private": "私密",
+        "deleteKeyword": "删除关键词",
+        "deleteItems_other": "删除 {{count}} 项",
+        "undoAction": "撤销：{{action}}",
+        "redoAction": "重做：{{action}}"
+      },
+      "modals": {
+        "newKeyword": "新建关键词",
+        "renameKeyword": "重命名关键词",
+        "editSynonyms": "{{name}} 的同义词",
+        "keywordPlaceholder": "关键词名称",
+        "synonymPlaceholder": "同义词"
+      },
+      "undo": {
+        "undone": "已撤销：{{action}}",
+        "redone": "已重做：{{action}}",
+        "redo": "重做",
+        "deleted": "已删除 {{name}}",
+        "merged": "已将 {{name}} 合并到 {{target}}",
+        "removedFolder": "已从图库中移除 {{name}}"
+      },
+      "actions": {
+        "addToAlbum_other": "将 {{count}} 张照片添加到 {{name}}",
+        "removeFromAlbum_other": "从 {{name}} 移除 {{count}} 张照片",
+        "assignKeyword_other": "将 {{name}} 分配给 {{count}} 张照片",
+        "moveFiles_other": "将 {{count}} 个文件移动到 {{name}}",
+        "copyFiles_other": "将 {{count}} 个文件复制到 {{name}}",
+        "create": "创建 {{name}}",
+        "rename": "重命名 {{name}}",
+        "changeIcon": "更改 {{name}} 的图标",
+        "move": "移动 {{name}}",
+        "copy": "复制 {{name}}",
+        "delete": "删除 {{name}}",
+        "edit": "编辑 {{name}}",
+        "addFolder": "将 {{name}} 添加到图库",
+        "removeFolder": "从图库中移除 {{name}}",
+        "merge": "将 {{name}} 合并到 {{target}}",
+        "rating_other": "更改 {{count}} 张照片的评分",
+        "flag_other": "更改 {{count}} 张照片的标记",
+        "colorLabel_other": "更改 {{count}} 张照片的颜色标签"
+      },
+      "cancelJob": "取消",
+      "failed": "无法完成：{{err}}",
+      "cantMoveFolder": "无法将 {{name}} 移动到此处",
+      "photoOffline": "此照片处于离线状态。"
+    },
+    "duplicates": {
+      "title": "重复项",
+      "menu": {
+        "find": "查找重复项…",
+        "clear": "清除结果"
+      },
+      "none": "{{name}} 中没有重复项",
+      "found_other": "{{name}} 中有 {{count}} 组重复项",
+      "show": "显示",
+      "groups_other": "{{count}} 组",
+      "photos_other": "{{count}} 张照片",
+      "keep": "保留",
+      "reject": "拒绝",
+      "keepTooltip": "将这张照片标记为留用，并将组中的其他照片标记为已拒绝",
+      "actions": {
+        "keep": "保留 {{name}}",
+        "reject": "拒绝 {{name}}"
+      },
+      "allResolved": "此视图中已没有重复项",
+      "selectionName_other": "所选的 {{count}} 张照片",
+      "search": {
+        "yes": "有重复项",
+        "no": "无重复项"
+      }
+    },
+    "review": {
+      "culling": "筛选",
+      "reasons": {
+        "fingerprint": "相同文件",
+        "capture": "同一次拍摄",
+        "similar": "相似照片",
+        "blurry": "模糊图像",
+        "closedEyes": "闭眼"
+      },
+      "best": "最佳",
+      "score": "评分：{{score}}",
+      "sharpness": "锐度：{{sharpness}}",
+      "rejectSuggested_other": "拒绝 {{count}} 张建议的照片",
+      "allReviewed": "此视图中已没有需要检查的照片"
     }
   },
   "masks": {
@@ -1618,15 +1947,6 @@
       "text": "文本",
       "rectangle": "矩形",
       "pen": "钢笔"
-    }
-  },
-  "menus": {
-    "tagging": {
-      "addTagTooltip": "添加标签",
-      "noTags": "未添加标签",
-      "placeholder": "添加标签...",
-      "removeTooltip": "移除标签 \"{{tag}}\"",
-      "shortcutsHeading": "快捷方式"
     }
   },
   "modals": {
@@ -1725,50 +2045,31 @@
       "placeholder": "输入组名称..."
     },
     "culling": {
-      "actionDelete": "移至回收站",
-      "actionRateOne": "将评分设为 1 星",
-      "actionReject": "标记为已拒绝",
-      "applyButton_one": "应用到 {{count}} 张图像",
-      "applyButton_other": "应用到 {{count}} 张图像",
-      "bestImage": "最佳",
       "blurLevels": {
         "high": "也标记略微发软的照片",
         "low": "仅明显模糊的照片",
         "medium": "模糊和失焦的照片"
       },
-      "blurryImagesTab": "模糊图像",
       "cancel": "取消",
       "close": "关闭",
-      "closedEyesTab": "闭眼",
       "cullingFailed": "筛选失败",
-      "cullingSuggestions": "筛选建议",
       "detectClosedEyes": "标记闭眼",
       "detectClosedEyesDesc": "查找有人眨眼的照片。使用人脸 AI 模型，因此筛选耗时更长。",
-      "done": "完成",
       "downloadingModel": "正在下载人脸 AI 模型…",
-      "eyesClosed": "闭眼",
       "failedNote_one": "{{count}} 张照片无法分析，已跳过。",
       "failedNote_other": "{{count}} 张照片无法分析，已跳过。",
       "filterBlurry": "过滤模糊图像",
       "filterBlurryDesc": "查找没有任何清晰对焦区域的照片。",
-      "groupHeader_one": "第 {{index}} 组 · {{count}} 张",
-      "groupHeader_other": "第 {{index}} 组 · {{count}} 张",
       "groupSimilar": "分组相似图像",
       "groupSimilarDesc": "将连拍和同一时刻的重复拍摄归为一组，并挑选最佳的一张。",
       "noIssuesDesc": "无需清理：未发现重复、模糊照片或闭眼。",
-      "noIssuesFound": "未发现问题！",
       "progressCount": "{{current}} / {{total}}",
-      "protected": "已评分或已留用",
       "protectedNote": "已留用的照片和评分 2 星及以上的照片永远不会被建议移除。",
-      "score": "评分：{{score}}",
-      "selectionHint": "变暗的照片将被移除。点击照片可保留或移除。",
       "sensitivity": {
         "high": "高",
         "low": "低",
         "medium": "中"
       },
-      "sharpness": "锐度：{{sharpness}}",
-      "similarGroupsTab": "相似组",
       "similarityLevels": {
         "high": "也归组构图略有变化的照片",
         "low": "仅几乎相同的照片",
@@ -2014,29 +2315,29 @@
       "zoomDesc": "使用滚轮或捏合手势时画布缩放的速度。"
     },
     "data": {
-      "aiTags": "清除 AI 标签",
-      "aiTagsDesc": "从根文件夹中的照片移除 AI 标签。你自己的标签会保留。",
-      "allTags": "清除所有标签",
-      "allTagsDesc": "从根文件夹中的照片移除所有标签。颜色标签会保留。",
+      "aiTags": "从所有照片移除 AI 关键字",
+      "aiTagsDesc": "从图库文件夹中的照片移除 AI 关键字。你自己添加的关键字会保留。",
+      "allTags": "从所有照片移除所有关键字…",
+      "allTagsDesc": "从图库文件夹中的照片移除所有关键字。颜色标签会保留。",
       "clear": "清除",
       "delete": "删除",
       "deleteEdits": "删除所有编辑",
-      "deleteEditsDesc": "删除根文件夹中的所有 .rrdata 附属文件。此操作无法撤销。",
+      "deleteEditsDesc": "删除图库文件夹中的所有 .rrdata 附属文件。此操作无法撤销。",
       "libraryAndWorkspace": "图库与工作区",
       "limit": "上限",
       "modals": {
         "aiDenoiseMessage": "确定要清除 AI 降噪缓存吗？\n\n启用了 AI 降噪的图像需要重新降噪，每张图像可能需要几分钟。",
         "aiMapsMessage": "确定要清除深度与法线贴图吗？\n\n使用镜头模糊、雾效或重新打光的图像会在下次打开时重新生成贴图。",
-        "aiMessage": "您确定要从所有活动根文件夹中的所有图像中移除所有 AI 生成的标签吗？\n\n这不会影响用户添加的标签。此操作无法撤销。",
+        "aiMessage": "要从图库文件夹中的所有照片移除 AI 关键字吗？\n\n你自己添加的关键字会保留。此操作无法撤销。",
         "aiUpscaleMessage": "确定要清除 RapidRes 缓存吗？\n\n启用了 RapidRes 的图像需要重新放大。",
         "aiShakeReductionMessage": "确定要清除防抖修复缓存吗？\n\n启用了防抖修复的图像需要重新处理。",
-        "allMessage": "您确定要从所有活动根文件夹中的所有图像中移除所有 AI 生成和用户添加的标签吗？\n\n此操作无法撤销。",
+        "allMessage": "要从图库文件夹中的所有照片移除所有关键字（包括你自己添加的）吗？\n\n此操作无法撤销。",
         "cacheMessage": "您确定要清除缩略图缓存吗？\n\n所有缩略图将需要重新生成，对于大型文件夹可能会很慢。",
-        "confirmAiTitle": "确认删除 AI 标签",
-        "confirmAllTitle": "确认删除所有标签",
+        "confirmAiTitle": "移除 AI 关键字？",
+        "confirmAllTitle": "移除所有关键字？",
         "confirmClear": "清除",
-        "confirmClearAi": "清除 AI 标签",
-        "confirmClearAll": "清除所有标签",
+        "confirmClearAi": "移除 AI 关键字",
+        "confirmClearAll": "移除所有关键字",
         "confirmDeleteAllEdits": "删除所有编辑",
         "confirmResetLayout": "重置布局",
         "confirmResetLayoutTitle": "重置工作区布局",
@@ -2045,7 +2346,7 @@
         "metadataMessage": "确定要清除元数据缓存吗？\n\n浏览时会重新从文件中读取元数据。",
         "modelsMessage": "确定要移除已下载的 AI 模型吗？\n\n下次使用 AI 功能时会重新下载。",
         "resetLayoutMessage": "是否确定要重置工作区布局？所有停靠的面板、宽度和切换器位置都将恢复为默认值。",
-        "sidecarMessage": "您确定要删除所有附属文件吗？\n\n这将永久删除所有活动根文件夹及其子文件夹中所有图像的所有编辑数据。",
+        "sidecarMessage": "您确定要删除所有附属文件吗？\n\n这将永久删除所有图库文件夹及其子文件夹中所有图像的所有编辑数据。",
         "videoProxiesMessage": "确定要清除视频代理吗？\n\n使用代理时会重新创建。",
         "videoReversedMessage": "确定要清除倒放片段吗？\n\n倒放片段会在下次使用时重新准备。",
         "videoAnalysisMessage": "确定要清除视频分析吗？\n\n稳定、逐帧跟随的 AI 蒙版、节拍和胶片条都需要重新分析。",
@@ -2053,6 +2354,7 @@
       },
       "noFolders": "未选择文件夹",
       "refresh": "刷新",
+      "remove": "移除",
       "reset": "重置",
       "resetLayoutDesc": "将面板停靠区、尺寸和切换器恢复为默认布局。",
       "resetLayoutTitle": "重置工作区布局",
@@ -2060,13 +2362,13 @@
       "statuses": {
         "aiDenoiseSuccess": "AI 降噪缓存已成功清除。",
         "aiShakeReductionSuccess": "防抖修复缓存已成功清除。",
-        "aiSuccess": "{{count}} 个文件已更新。AI 标签已移除。",
-        "aiSuccess_one": "{{count}} 个文件已更新。AI 标签已移除。",
-        "aiSuccess_other": "{{count}} 个文件已更新。AI 标签已移除。",
+        "aiSuccess": "已更新 {{count}} 张照片。AI 关键字已移除。",
+        "aiSuccess_one": "已更新 {{count}} 张照片。AI 关键字已移除。",
+        "aiSuccess_other": "已更新 {{count}} 张照片。AI 关键字已移除。",
         "aiUpscaleSuccess": "RapidRes 缓存已成功清除。",
-        "allSuccess": "{{count}} 个文件已更新。所有非颜色标签已移除。",
-        "allSuccess_one": "{{count}} 个文件已更新。所有非颜色标签已移除。",
-        "allSuccess_other": "{{count}} 个文件已更新。所有非颜色标签已移除。",
+        "allSuccess": "已更新 {{count}} 张照片。所有关键字已移除。",
+        "allSuccess_one": "已更新 {{count}} 张照片。所有关键字已移除。",
+        "allSuccess_other": "已更新 {{count}} 张照片。所有关键字已移除。",
         "cacheSuccess": "缩略图缓存已成功清除。",
         "cleared": "已成功清除。",
         "layoutResetSuccess": "工作区布局已重置为默认值。",
@@ -2113,13 +2415,13 @@
       "checkForUpdates": "检查更新",
       "checkForUpdatesDesc": "打开启动界面时从 GitHub 查询最新版本。",
       "createXmp": "创建缺失的 XMP 文件",
-      "createXmpDesc": "为没有 XMP 文件的照片写入一个，让其他应用也能看到评分、颜色标签和标签。",
+      "createXmpDesc": "为没有 XMP 文件的照片写入一个，让其他应用也能看到评分、颜色标签和关键字。",
       "displayEditIcon": "显示编辑图标",
       "displayEditIconDesc": "在图库中用图标标记已编辑的照片。",
       "focusMode": "专注模式",
       "focusModeDesc": "打开一个面板时关闭其他面板。",
       "folderImageCounts": "文件夹图像计数",
-      "folderImageCountsDesc": "在文件夹树中悬停于文件夹上时显示。",
+      "folderImageCountsDesc": "将鼠标悬停在“来源”面板上时，显示在文件夹、相册和关键字旁边。",
       "font": "字体",
       "fontDesc": "界面的字体。",
       "hideCollapsedPanels": "隐藏折叠的面板",
@@ -2141,7 +2443,7 @@
       "uiScaleDesc": "独立于系统显示缩放。紧凑尺寸可在小屏幕上显示更多内容。",
       "uiScaleLarge": "大",
       "xmpSync": "XMP 元数据同步",
-      "xmpSyncDesc": "将评分、颜色标签和标签与 XMP 附属文件同步。"
+      "xmpSyncDesc": "将评分、颜色标签和关键字与 XMP 附属文件同步。"
     },
     "keybinds": {
       "actions": {
@@ -2272,7 +2574,8 @@
         "video_panel_inspector": "切换检查器面板",
         "video_panel_effects": "切换标题和转场面板",
         "video_panel_captions": "切换字幕面板",
-        "video_panel_mixer": "切换音频混合器面板"
+        "video_panel_mixer": "切换音频混合器面板",
+        "toggle_history": "切换历史记录面板"
       },
       "tips": {
         "cycle_zoom": "在适应、2倍适应和 100% 之间切换。",
@@ -2541,26 +2844,24 @@
       "wgpuDesc": "直接在 GPU 上绘制预览，而不经过网页视图，从而获得更快的实时预览。"
     },
     "tagging": {
-      "addCustomPlaceholder": "添加自定义 AI 标签（逗号分隔）...",
-      "addCustomTooltip": "添加 AI 标签",
-      "addShortcutsPlaceholder": "添加快捷方式（逗号分隔）...",
-      "addShortcutTooltip": "添加快捷方式",
-      "aiTagging": "AI 标签",
-      "aiTaggingDesc": "使用本地 CLIP 模型为照片添加标签以便搜索。会下载模型，并减慢文件夹浏览速度。",
+      "addCustomPlaceholder": "添加自定义 AI 关键字（以逗号分隔）…",
+      "addCustomTooltip": "添加 AI 关键字",
+      "aiTagging": "自动关键字建议",
+      "aiTaggingDesc": "选择照片后立即在关键字输入框下方显示关键字建议，使用本地 CLIP 模型，模型会在首次使用时下载。在接受建议之前不会添加任何内容。",
       "amount": "数量",
-      "clearCustomTooltip": "清除 AI 标签列表",
-      "clearShortcutsTooltip": "清除标签快捷方式",
-      "customList": "自定义 AI 标签列表",
-      "customListDesc": "设置后，AI 标签仅使用这些标签，而非内置列表。仅支持英文。",
-      "maxAiTags": "最大 AI 标签数",
-      "maxAiTagsDesc": "AI 标签为一张照片添加的最多标签数。",
-      "noCustomTags": "无自定义 AI 标签，使用内置列表",
-      "noShortcuts": "未添加快捷方式",
-      "removeCustomTooltip": "移除标签 \"{{tag}}\"",
-      "removeShortcutTooltip": "移除快捷方式 \"{{shortcut}}\"",
-      "shortcuts": "标签快捷方式",
-      "shortcutsDesc": "标签上下文菜单中提供的标签。",
-      "title": "标签"
+      "clearCustomTooltip": "清空 AI 关键字列表",
+      "customList": "自定义 AI 关键字列表",
+      "customListDesc": "设置后，AI 关键字建议仅使用这些关键字，而非内置列表。仅支持英文。",
+      "noCustomTags": "没有自定义 AI 关键字，正在使用内置列表",
+      "removeCustomTooltip": "移除关键字 \"{{tag}}\"",
+      "title": "关键字",
+      "keywordList": "关键字列表",
+      "keywordListDesc": "以 Lightroom Classic 使用的格式，将关键字导入或导出为文本文件。",
+      "importList": "导入…",
+      "exportList": "导出…",
+      "listFile": "关键字列表",
+      "listExported": "关键字列表已导出",
+      "listImported_other": "已导入 {{count}} 个新关键字"
     },
     "thanks": {
       "description": "衷心感谢以下项目，它们在 RapidRAW 的开发过程中非常重要：",
@@ -2597,6 +2898,30 @@
     "title": "设置",
     "tooltips": {
       "goHome": "返回首页"
+    },
+    "library": {
+      "title": "图库",
+      "description": "通过 XMP 文件与其他应用共享评级、标签和关键字，并与 Lightroom Classic 共享相册。",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "将评分、标记、颜色标签、关键字和相册发送回已导入的 Lightroom Classic 目录。",
+        "install": "安装 Lightroom 插件…",
+        "chooseFolder": "选择 Lightroom 的 Modules 文件夹",
+        "installed": "插件已安装到 {{path}}",
+        "pluginMissing": "未安装 Lightroom 插件",
+        "applying": "Lightroom 正在应用更改…",
+        "missing_other": "{{count}} 张照片不在此目录中",
+        "failed_other": "{{count}} 项更改 Lightroom 未能应用",
+        "waiting_other": "{{count}} 项更改正在等待 Lightroom",
+        "upToDate": "已是最新 · 上次应用于 {{date}}",
+        "neverApplied": "尚未发送任何更改",
+        "syncNow": "立即同步",
+        "stopSyncing": "停止同步",
+        "lastRead": "已从 Lightroom 读取 {{date}}",
+        "closeLightroom": "Lightroom 正在打开此目录。关闭 Lightroom 后会读取更改。",
+        "stopSyncingMessage": "RapidRAW 将停止读取 {{name}} 中的更改，也不再向其发送更改。已导入的照片、关键字和相册会保留。"
+      },
+      "importDescription": "从 Lightroom Classic、Capture One、darktable 或 digiKam 导入评分、标签、关键字和相册。"
     }
   },
   "tethering": {
@@ -2969,6 +3294,7 @@
       "buttonMultiple_one": "导出 {{count}} 个视频",
       "buttonMultiple_other": "导出 {{count}} 个视频",
       "uploading": "正在上传到 Immich… {{percent}}%",
+      "waiting_other": "正在等待原始文件 · {{count}} 个片段离线",
       "keptLocally": "未上传到 Immich（{{reason}}）。已保存到 {{folder}}。"
     },
     "inspector": {
@@ -3713,6 +4039,25 @@
       "reset": "重置缩略图",
       "failed": "无法设置缩略图。",
       "imageFiles": "图像"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "描述",
+      "details": "标题、创作者和位置",
+      "mixed": "混合",
+      "location": "位置",
+      "fields": {
+        "title": "标题",
+        "caption": "说明",
+        "creator": "创作者",
+        "copyright": "版权",
+        "sublocation": "具体位置",
+        "city": "城市",
+        "state": "省 / 州",
+        "country": "国家/地区",
+        "countryCode": "国家/地区代码"
+      }
     }
   }
 }

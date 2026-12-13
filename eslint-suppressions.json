@@ -1,7 +1,7 @@
 {
   "src/App.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 17
+      "count": 16
     }
   },
   "src/components/adjustments/AdjustmentSection.tsx": {
@@ -41,7 +41,7 @@
   },
   "src/components/modals/AppModals.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/modals/CollageModal.tsx": {
@@ -111,7 +111,7 @@
   },
   "src/components/panel/SettingsPanel.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 28
+      "count": 27
     }
   },
   "src/components/panel/editor/EditorToolbar.tsx": {
@@ -131,7 +131,7 @@
   },
   "src/components/panel/library/CullingView.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 5
     }
   },
   "src/components/panel/library/LibraryGrid.tsx": {
@@ -141,7 +141,7 @@
   },
   "src/components/panel/library/LibraryHeader.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 5
+      "count": 4
     }
   },
   "src/components/panel/library/LibraryItems.tsx": {
@@ -176,7 +176,7 @@
   },
   "src/components/panel/right/FolderTree.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 21
+      "count": 16
     }
   },
   "src/components/panel/right/Masks.tsx": {
@@ -241,7 +241,7 @@
   },
   "src/hooks/useAppContextMenus.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 20
+      "count": 10
     }
   },
   "src/hooks/useAppInitialization.ts": {
@@ -251,7 +251,7 @@
   },
   "src/hooks/useAppNavigation.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 11
+      "count": 10
     }
   },
   "src/hooks/useEditorActions.ts": {
@@ -276,7 +276,7 @@
   },
   "src/hooks/useKeyboardShortcuts.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 121
+      "count": 119
     }
   },
   "src/hooks/useLibraryActions.ts": {
@@ -291,12 +291,12 @@
   },
   "src/hooks/useSortedLibrary.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 8
+      "count": 4
     }
   },
   "src/hooks/useTauriListeners.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 17
+      "count": 15
     }
   },
   "src/store/useCloudStore.ts": {

@@ -75,6 +75,7 @@ export function useImageProcessing(
   const inFlightCountRef = useRef(0);
   const pendingApplyRef = useRef<{ adjustments: Adjustments; targetRes?: number } | null>(null);
   const dragIdleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const idleRenderAt = useRef(0);
   const activeWaveformChannelRef = useRef(activeWaveformChannel);
   activeWaveformChannelRef.current = activeWaveformChannel;
 
@@ -528,10 +529,15 @@ export function useImageProcessing(
         applyAdjustments(renderAdjustments, true, targetRes);
       }
     } else {
-      dragIdleTimer.current = setTimeout(() => {
+      const render = () => {
+        idleRenderAt.current = performance.now();
         currentResRef.current = targetRes;
-
         if (!isPlaying && !onlyClipSettingsChanged) applyAdjustments(renderAdjustments, false, targetRes);
+      };
+      const immediate = performance.now() - idleRenderAt.current >= 50;
+      if (immediate) render();
+      dragIdleTimer.current = setTimeout(() => {
+        if (!immediate) render();
 
         const prev = prevAdjustmentsRef.current;
 

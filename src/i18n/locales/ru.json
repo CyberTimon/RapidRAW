@@ -276,9 +276,6 @@
     "albums": {
       "alreadyAtRoot": "Уже в корневом каталоге",
       "alreadyHere": "Уже здесь",
-      "confirmDeleteAlbum": "Подтвердить удаление альбома",
-      "confirmDeleteGroupEmpty": "Подтвердить удаление группы альбомов",
-      "confirmDeleteGroupNested": "Удалить группу и все вложенные альбомы",
       "deleteAlbum": "Удалить альбом",
       "deleteGroup": "Удалить группу",
       "moveHere": "Переместить сюда",
@@ -347,7 +344,6 @@
       "resetToNeutral": "Сбросить к нейтральным",
       "stitchPanorama": "Сшить панораму",
       "superResolution": "RapidRes (2x)",
-      "tagging": "Теги",
       "undo": "Отменить",
       "unflagged": "Без отметки"
     },
@@ -364,11 +360,13 @@
       "moveHere_few": "Переместить {{count}} изображений сюда",
       "moveHere_many": "Переместить {{count}} изображений сюда",
       "moveHere_other": "Переместить {{count}} изображений сюда",
+      "moveFolderHere": "Переместить папку сюда",
+      "copyFolderHere": "Копировать папку сюда",
       "newFolder": "Новая папка",
       "paste": "Вставить",
       "pin": "Закрепить папку",
       "refresh": "Обновить папки",
-      "removeRoot": "Удалить корневую папку",
+      "removeRoot": "Убрать из библиотеки",
       "renameFolder": "Переименовать папку",
       "showExplorer": "Показать в проводнике",
       "unpin": "Открепить папку"
@@ -387,13 +385,6 @@
       "title": "Объединить",
       "burstDenoise": "Шумоподавление по серии",
       "longExposure": "Длинная выдержка"
-    },
-    "tagging": {
-      "addTagTooltip": "Добавить тег",
-      "noTags": "Теги не добавлены",
-      "placeholder": "Добавить тег...",
-      "removeTooltip": "Удалить тег \"{{tag}}\"",
-      "shortcutsHeading": "БЫСТРЫЕ КЛАВИШИ"
     },
     "thumbnail": {
       "addToAlbum": "Добавить в альбом",
@@ -485,16 +476,10 @@
       "editInWaiting": "Ожидание {{app}}. Сохраните там файл, чтобы вернуть его, или закройте это сообщение, чтобы прекратить ожидание.",
       "failedAddToAlbum": "Не удалось добавить в альбом: {{err}}",
       "failedApplyAuto": "Не удалось применить автонастройки: {{err}}",
-      "failedChangeIcon": "Не удалось изменить значок: {{err}}",
       "failedCopy": "Не удалось скопировать файлы: {{err}}",
       "failedCreateVirtualCopy": "Не удалось создать виртуальную копию: {{err}}",
-      "failedDelete": "Не удалось удалить: {{err}}",
       "failedDeleteFolder": "Не удалось удалить папку: {{err}}",
-      "failedDuplicate": "Не удалось дублировать файл: {{err}}",
-      "failedMove": "Не удалось переместить файлы: {{err}}",
-      "failedMoveError": "Не удалось переместить: {{err}}",
-      "failedMoveInvalid": "Не удалось переместить: целевая группа не найдена или недействительна.",
-      "failedRemoveImages": "Не удалось удалить изображения: {{err}}"
+      "failedDuplicate": "Не удалось дублировать файл: {{err}}"
     },
     "videos": {
       "copy_one": "Копировать {{count}} видео",
@@ -898,6 +883,15 @@
       },
       "verticalLine": "Вертикальная направляющая {{index}}"
     },
+    "history": {
+      "clear": "Очистить историю",
+      "clearFailed": "Не удалось очистить историю: {{err}}",
+      "clearMessage": "Все шаги истории этого фото будут удалены. Текущие правки и снимки сохранятся.",
+      "empty": "Истории пока нет",
+      "imported": "Импортированные правки",
+      "initial": "Исходное состояние",
+      "snapshotFromStep": "Создать снимок из этого шага"
+    },
     "layout": {
       "split": "Разделить"
     },
@@ -1011,10 +1005,6 @@
       }
     },
     "metadata": {
-      "author": {
-        "creatorDetails": "Информация об авторе",
-        "title": "Автор и авторские права"
-      },
       "camera": {
         "aperture": "Диафрагма",
         "focalLength": "Фокусное расстояние",
@@ -1024,18 +1014,10 @@
         "shutterSpeed": "Выдержка",
         "title": "Параметры съемки"
       },
-      "clickToEdit": "Нажмите для редактирования",
       "copied": "Скопировано",
       "copy": "Копировать",
-      "emptyClickToAdd": "Пусто (нажмите, чтобы добавить)",
       "extendedExif": {
         "title": "Расширенный EXIF"
-      },
-      "fields": {
-        "author": "Автор",
-        "comments": "Комментарии",
-        "copyright": "Авторские права",
-        "title": "Название"
       },
       "fileInfo": {
         "dimensions": "{{width}} × {{height}} пикс • {{megapixels}} Мп",
@@ -1052,13 +1034,10 @@
         "title": "Координаты GPS"
       },
       "organization": {
-        "addTagPlaceholder": "Добавить тег...",
         "colorLabel": "Цветовая метка",
         "none": "Нет",
-        "noTags": "Нет тегов",
         "rating": "Рейтинг",
-        "ratingLabels": "Рейтинг и метки",
-        "tags": "Теги",
+        "ratingLabels": "Рейтинг, метки и ключевые слова",
         "title": "Организация"
       },
       "title": "Метаданные"
@@ -1119,6 +1098,21 @@
         "style": "Стиль",
         "tool": "Инструмент"
       }
+    },
+    "snapshots": {
+      "apply": "Применить",
+      "create": "Новый снимок",
+      "defaultName": "Снимок {{number}}",
+      "delete": "Удалить",
+      "deleteTitle": "Удалить {{name}}?",
+      "deleteMessage": "Этот снимок будет удалён из фото.",
+      "empty": "Снимков пока нет",
+      "failed": "Не удалось выполнить действие со снимком: {{err}}",
+      "historyLabel": "Снимок: {{name}}",
+      "rename": "Переименовать",
+      "title": "Снимки",
+      "update": "Обновить текущими настройками",
+      "virtualCopy": "Создать виртуальную копию"
     },
     "speedEdit": {
       "copied": "Скопировано: <0>{{label}}</0> <1>{{value}}</1>",
@@ -1423,7 +1417,6 @@
       }
     },
     "culling": {
-      "addTagPlaceholder": "Добавить тег...",
       "altCullingPreviewHighRes": "Предпросмотр отбора в высоком разрешении",
       "altThumbnailLoading": "Загрузка миниатюры",
       "cameraSettings": "Настройки камеры",
@@ -1434,14 +1427,12 @@
       "moreSideBySide": "Больше снимков рядом",
       "noMetadataAvailable": "Метаданные недоступны",
       "none": "Нет",
-      "noTagsAdded": "Теги не добавлены",
       "rateAndLabel": "Оценка и метка",
       "rating": "Оценка",
       "removeFromComparison": "Убрать из сравнения и снять выделение",
       "selectImagesToCompare": "Выберите изображения для сравнения",
       "shownOfSelected": "Показано {{shown}} из {{total}} выбранных",
       "syncZoomAndPan": "Синхронизировать масштаб и панорамирование",
-      "tags": "Теги",
       "toggleFit": "Переключить 1:1 / Вписать",
       "undoRemove": "Отменить удаление из сравнения",
       "vc": "ВК"
@@ -1455,34 +1446,31 @@
       "undo": "Отменить"
     },
     "filters": {
-      "edited": {
-        "all": "Все изображения",
-        "editedOnly": "Только измененные",
-        "uneditedOnly": "Только исходные"
-      },
+      "clearAll": "Сбросить все",
       "flag": {
-        "all": "Все изображения",
-        "excludeRejected": "Скрыть отклоненные",
         "picked": "Выбрано",
-        "rejected": "Отклонено"
+        "rejected": "Отклонено",
+        "all": "Все изображения",
+        "excludeRejected": "Скрыть отклоненные"
       },
-      "noMatch": "Нет изображений, соответствующих фильтру.",
+      "or": "или",
       "rating": {
         "all": "Показать все",
         "andDownSuffix": "и ниже",
         "andUpSuffix": "и выше",
-        "fiveOnly": "Только 5",
-        "fourAndUp": "4 и выше",
-        "oneAndUp": "1 и выше",
         "onlySuffix": "только",
-        "threeAndUp": "3 и выше",
-        "twoAndUp": "2 и выше",
         "unrated": "Без рейтинга"
       },
       "raw": {
+        "rawOnly": "Только RAW",
         "all": "Все типы файлов",
-        "nonRawOnly": "Только не-RAW",
-        "rawOnly": "Только RAW"
+        "nonRawOnly": "Только не-RAW"
+      },
+      "shown": "{{shown}} из {{total}}",
+      "edited": {
+        "all": "Все изображения",
+        "editedOnly": "Только измененные",
+        "uneditedOnly": "Только исходные"
       }
     },
     "folders": {
@@ -1490,9 +1478,8 @@
       "collapseSection": "Свернуть {{section}}",
       "expandSection": "Развернуть {{section}}",
       "loading": "Загрузка папок...",
-      "noFoldersFound": "Папки не найдены.",
-      "openFolderInstruction": "Откройте папку, чтобы просмотреть ее структуру.",
-      "searchPlaceholder": "Поиск папок...",
+      "noFoldersFound": "Ничего не найдено",
+      "searchPlaceholder": "Поиск…",
       "sections": {
         "albums": "Альбомы",
         "folders": "Папки",
@@ -1515,7 +1502,8 @@
         "navForward": "Вперед",
         "sortFolders": "Сортировать папки"
       },
-      "noAlbums": "Нет альбомов"
+      "noAlbums": "Нет альбомов",
+      "none": "Нет папок библиотеки"
     },
     "grid": {
       "columns": {
@@ -1529,19 +1517,21 @@
         "shutter": "Выдержка"
       },
       "emptyFolder": "В этой папке нет изображений.",
-      "emptyAlbum": "В этом альбоме нет изображений."
+      "emptyAlbum": "В этом альбоме нет изображений.",
+      "emptyViews": {
+        "all": "В библиотеке пока нет фото.",
+        "recentlyAdded": "Нет недавно добавленных фото.",
+        "recentlyEdited": "Нет недавно изменённых фото.",
+        "other": "Нет фото для показа."
+      }
     },
     "header": {
       "cancel": "Отмена",
       "deselectAll": "Снять выделение со всех",
       "search": {
         "addFilterOrSearch": "Добавить фильтр или найти...",
-        "indexingImages": "Индексация изображений...",
-        "indexingProgress": "Индексация... ({{current}}/{{total}})",
-        "matchAll": "Совпадение по ВСЕМ тегам",
-        "matchAny": "Совпадение по ЛЮБОМУ тегу",
         "searchOrQuery": "Поиск или поисковый запрос",
-        "tooltipAdvancedQueries": "Расширенные запросы: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony",
+        "tooltipAdvancedQueries": "Расширенные запросы: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes. Объединяйте через OR, исключайте через -",
         "tooltipClearSearch": "Очистить поиск",
         "tooltipSearchFilter": "Поиск или фильтрация"
       },
@@ -1553,8 +1543,6 @@
         "displayMode": "Режим отображения",
         "exifDisabledTooltip": "Включите чтение EXIF в настройках, чтобы использовать эту функцию.",
         "filterByColorLabel": "Фильтр по цвету",
-        "filterByEdited": "Фильтр по редактированию",
-        "filterByFileType": "Фильтр по формату",
         "filterByFlag": "Фильтр по отметке",
         "filterByRating": "Фильтр по рейтингу",
         "groupEditedFiles": "Включать отредактированные файлы в группы",
@@ -1579,7 +1567,9 @@
         "sortDescending": "По убыванию",
         "thumbnailFit": "Масштаб превью",
         "thumbnailSize": "Размер превью",
-        "title": "Вид"
+        "title": "Вид",
+        "filterByFileType": "Фильтр по формату",
+        "filterByEdited": "Фильтр по редактированию"
       }
     },
     "items": {
@@ -1608,13 +1598,15 @@
       "images_many": "{{count}} изображений",
       "images_other": "{{count}} изображения",
       "kinds": {
-        "aiTagging": "ИИ-теги",
         "copy": "Копирование файлов",
         "export": "Экспорт",
         "import": "Импорт",
+        "libraryScan": "Сканирование библиотеки",
         "modelDownload": "Загрузка модели ИИ",
         "move": "Перемещение файлов",
-        "immichDownload": "Загрузка из Immich"
+        "immichDownload": "Загрузка из Immich",
+        "keywordSuggestions": "Подсказки ключевых слов",
+        "keywordRewrite": "Обновление ключевых слов"
       },
       "openInLibrary": "Открыть в библиотеке",
       "recent": "Недавние",
@@ -1626,7 +1618,11 @@
       "transferred": "{{current}} из {{total}}",
       "rate": "{{size}}/с",
       "remaining": "осталось {{time}}",
-      "cancelDownload": "Отменить загрузку"
+      "cancelDownload": "Отменить загрузку",
+      "scanStages": {
+        "folders": "Поиск фото",
+        "photos": "Чтение фото"
+      }
     },
     "opened": {
       "title": "Открытые файлы",
@@ -1649,9 +1645,7 @@
       "virtualCopiesWarning_other": "Также будут удалены {{count}} неотклоненных виртуальных копий, так как их оригиналы отклонены."
     },
     "search": {
-      "noResults": "Результатов не найдено",
-      "noResultsAiHint": " Для более точного поиска включите автотегирование в настройках.",
-      "noResultsDesc": "Не удалось найти изображение по названию или тегам."
+      "noResults": "Результатов не найдено"
     },
     "sort": {
       "aperture": "Диафрагме",
@@ -1687,7 +1681,6 @@
     "status": {
       "downloading": "Загрузка {{status}}...",
       "importing": "Импорт изображений... ({{current}}/{{total}})",
-      "indexing": "Индексация изображений... ({{current}}/{{total}})",
       "moment": "Это может занять некоторое время.",
       "processing": "Обработка изображений..."
     },
@@ -1709,6 +1702,411 @@
       "culling": "Режим отбора",
       "grid": "Сетка",
       "list": "Список"
+    },
+    "keywording": {
+      "title": "Ключевые слова",
+      "menu": "Параметры ключевых слов",
+      "none": "Нет ключевых слов",
+      "placeholder": "Добавить ключевое слово...",
+      "add": "Добавить ключевое слово",
+      "remove": "Удалить {{keyword}}",
+      "partialTooltip": "{{keyword}} · на {{fits}} из {{total}} фото",
+      "implied": "{{keyword}} · следует из вложенного ключевого слова",
+      "painter": "Кисть ключевых слов",
+      "painterArmed": "Кисть ключевых слов · {{keyword}}",
+      "useAsPainter": "Использовать как кисть",
+      "addToSet": "Добавить в набор ключевых слов",
+      "removeKeyword": "Удалить",
+      "suggestionCount": "{{keyword}} · {{fits}} из {{total}}",
+      "dismiss": "Скрыть предложение",
+      "suggest": "Подсказать ключевые слова",
+      "noSuggestions": "Нет подсказок",
+      "suggestFailed": "Не удалось подобрать ключевые слова: {{error}}",
+      "removeAi": "Удалить ключевые слова ИИ",
+      "keywordSets": "Наборы ключевых слов",
+      "setName": "Набор {{number}}",
+      "editSets": "Изменить наборы ключевых слов…",
+      "setShortcut": "Ключевое слово {{number}} активного набора",
+      "aiRemoved_one": "Ключевые слова ИИ удалены с {{count}} фото",
+      "aiRemoved_few": "Ключевые слова ИИ удалены с {{count}} фото",
+      "aiRemoved_many": "Ключевые слова ИИ удалены с {{count}} фото",
+      "aiRemoved_other": "Ключевые слова ИИ удалены с {{count}} фото",
+      "undo": {
+        "added_one": "{{name}} добавлено к {{count}} фото",
+        "added_few": "{{name}} добавлено к {{count}} фото",
+        "added_many": "{{name}} добавлено к {{count}} фото",
+        "added_other": "{{name}} добавлено к {{count}} фото",
+        "removed_one": "{{name}} удалено из {{count}} фото",
+        "removed_few": "{{name}} удалено из {{count}} фото",
+        "removed_many": "{{name}} удалено из {{count}} фото",
+        "removed_other": "{{name}} удалено из {{count}} фото",
+        "remove_one": "Удалить {{name}} из {{count}} фото",
+        "remove_few": "Удалить {{name}} из {{count}} фото",
+        "remove_many": "Удалить {{name}} из {{count}} фото",
+        "remove_other": "Удалить {{name}} из {{count}} фото",
+        "painted_one": "Кисть ключевых слов · {{name}}: {{count}} фото",
+        "painted_few": "Кисть ключевых слов · {{name}}: {{count}} фото",
+        "painted_many": "Кисть ключевых слов · {{name}}: {{count}} фото",
+        "painted_other": "Кисть ключевых слов · {{name}}: {{count}} фото"
+      },
+      "sets": {
+        "title": "Наборы ключевых слов",
+        "name": "Название набора",
+        "newSet": "Новый набор",
+        "deleteSet": "Удалить набор",
+        "slot": "Ключевое слово {{number}}",
+        "clear": "Очистить",
+        "save": "Сохранить",
+        "cancel": "Отмена"
+      }
+    },
+    "smartAlbum": {
+      "save": "Сохранить как умный альбом",
+      "newTitle": "Новый умный альбом",
+      "editTitle": "Изменить умный альбом",
+      "namePlaceholder": "Название умного альбома",
+      "rules": "Правила",
+      "query": "Запрос",
+      "queryOnly": "У этого запроса нет вида правил",
+      "addRule": "Добавить правило",
+      "addGroup": "Добавить группу",
+      "removeRule": "Удалить правило",
+      "removeGroup": "Удалить группу",
+      "clearValue": "Очистить",
+      "and": "и",
+      "create": "Создать",
+      "saveChanges": "Сохранить",
+      "cancel": "Отмена",
+      "matches_one": "Подходит {{count}} фото",
+      "matches_few": "Подходят {{count}} фото",
+      "matches_many": "Подходят {{count}} фото",
+      "matches_other": "Подходят {{count}} фото",
+      "goToFolder": "Перейти к папке",
+      "match": {
+        "all": "Все правила",
+        "any": "Любое правило",
+        "none": "Ни одно правило"
+      },
+      "fields": {
+        "rating": "Рейтинг",
+        "flag": "Флажок",
+        "label": "Цветная метка",
+        "kw": "Ключевое слово",
+        "taken": "Дата съёмки",
+        "edited": "Изменено",
+        "added": "Добавлено в библиотеку",
+        "camera": "Камера",
+        "lens": "Объектив",
+        "iso": "ISO",
+        "aperture": "Диафрагма",
+        "shutter": "Выдержка",
+        "focal": "Фокусное расстояние",
+        "type": "Тип",
+        "ext": "Расширение файла",
+        "name": "Имя файла",
+        "folder": "Папка",
+        "title": "Заголовок",
+        "caption": "Подпись",
+        "text": "Любой текст",
+        "dur": "Длительность",
+        "fps": "Частота кадров",
+        "city": "Город",
+        "country": "Страна",
+        "dup": "Есть дубликаты"
+      },
+      "ops": {
+        "is": "равно",
+        "isNot": "не равно",
+        "atLeast": "не меньше",
+        "atMost": "не больше",
+        "above": "больше",
+        "below": "меньше",
+        "between": "между",
+        "before": "раньше",
+        "after": "позже",
+        "inLast": "за последние",
+        "contains": "содержит",
+        "notContains": "не содержит",
+        "isEmpty": "нет ни одного",
+        "isNotEmpty": "есть хотя бы одно",
+        "never": "никогда",
+        "ever": "когда-либо"
+      },
+      "values": {
+        "pick": "Выбрано",
+        "reject": "Отклонено",
+        "none": "Нет",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "Фото",
+        "video": "Видео",
+        "project": "Проект",
+        "yes": "Да",
+        "no": "Нет"
+      },
+      "units": {
+        "d": "дн.",
+        "w": "нед.",
+        "m": "мес.",
+        "y": "г."
+      },
+      "quick": {
+        "unedited": "Без изменений",
+        "noKeywords": "Без ключевых слов"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "Импорт из Lightroom",
+        "darktable": "Импорт из darktable",
+        "digikam": "Импорт из digiKam",
+        "captureone": "Импорт из Capture One"
+      },
+      "menu": {
+        "anotherApp": "Импорт из другого приложения…"
+      },
+      "fileTypes": {
+        "lightroom": "Каталог Lightroom",
+        "darktable": "Библиотека darktable",
+        "digikam": "База данных digiKam",
+        "captureone": "Сессия или каталог Capture One"
+      },
+      "reading": {
+        "catalog": "Чтение каталога…",
+        "library": "Чтение библиотеки…",
+        "database": "Чтение базы данных…",
+        "session": "Чтение сессии…"
+      },
+      "failed": {
+        "catalog": "Не удалось прочитать каталог: {{error}}",
+        "library": "Не удалось прочитать библиотеку: {{error}}",
+        "database": "Не удалось прочитать базу данных: {{error}}",
+        "session": "Не удалось прочитать сессию: {{error}}"
+      },
+      "empty": {
+        "catalog": "В этом каталоге нет фото",
+        "library": "В этой библиотеке нет фото",
+        "database": "В этой базе данных нет фото",
+        "session": "В этой сессии нет фото"
+      },
+      "counts": {
+        "roots": "Папки библиотеки",
+        "images": "Фото",
+        "virtualCopies": "Виртуальные копии",
+        "rated": "С рейтингом",
+        "picks": "Выбранные",
+        "rejects": "Отклонённые",
+        "labeled": "Цветные метки",
+        "withText": "Заголовки или подписи",
+        "withKeywords": "С ключевыми словами",
+        "withGps": "С GPS",
+        "withDevelop": "С правками",
+        "keywords": "Ключевые слова",
+        "albums": "Альбомы",
+        "groups": "Группы",
+        "smartAlbums": "Умные альбомы",
+        "smartAsAlbums": "Умные альбомы, сохранённые как обычные"
+      },
+      "startFromEdits": "Начать с правок Lightroom",
+      "startFromEditsTooltip": "Фото, ещё не изменённые в RapidRAW, начинают с правок Lightroom, включая кадрирование и выравнивание. Маски, удаление пятен, коррекция объектива и профили камеры не переносятся.",
+      "warnings_one": "{{count}} предупреждение",
+      "warnings_few": "{{count}} предупреждения",
+      "warnings_many": "{{count}} предупреждений",
+      "warnings_other": "{{count}} предупреждения",
+      "import": "Импорт",
+      "cancel": "Отмена",
+      "heading": "Импорт из другого приложения",
+      "choose": {
+        "lightroom": "Выбрать каталог…",
+        "darktable": "Выбрать библиотеку…",
+        "digikam": "Выбрать базу данных…",
+        "captureone": "Выбрать каталог или сессию…"
+      },
+      "done": "Импорт завершён.",
+      "doneDetail": "Фото: {{photos}} · Альбомы: {{albums}} · Новые ключевые слова: {{keywords}}",
+      "showPhotos": "Показать фото",
+      "synced_one": "Применено {{count}} изменение из {{name}}",
+      "synced_few": "Применено {{count}} изменения из {{name}}",
+      "synced_many": "Применено {{count}} изменений из {{name}}",
+      "synced_other": "Применено {{count}} изменения из {{name}}",
+      "keepSynced": "Синхронизировать с Lightroom",
+      "keepSyncedTooltip": "RapidRAW подхватывает изменения этого каталога, когда он закрыт в Lightroom. С плагином RapidRAW в Lightroom изменения, сделанные здесь, тоже возвращаются в каталог."
+    },
+    "navigator": {
+      "sections": {
+        "library": "Библиотека",
+        "keywords": "Ключевые слова",
+        "browseBy": "Обзор по"
+      },
+      "views": {
+        "all": "Все фото",
+        "recentlyAdded": "Недавно добавленные",
+        "quick": "Быстрый альбом",
+        "recentlyEdited": "Недавно изменённые",
+        "offline": "Офлайн"
+      },
+      "facets": {
+        "dates": "Даты",
+        "cameras": "Камеры",
+        "lenses": "Объективы",
+        "places": "Места",
+        "types": "Типы файлов"
+      },
+      "targetAlbum": "Целевой альбом",
+      "folderState": {
+        "scanning": "Сканирование"
+      },
+      "synonyms": "Синонимы: {{list}}",
+      "menu": {
+        "addToLibrary": "Добавить в библиотеку",
+        "rescan": "Пересканировать",
+        "setTargetAlbum": "Сделать целевым альбомом",
+        "addToTarget": "Добавить в {{name}}",
+        "showPhotos": "Показать фото",
+        "addToFilter": "Добавить в фильтр",
+        "assignToSelection_one": "Назначить {{count}} выбранному фото",
+        "assignToSelection_few": "Назначить {{count}} выбранным фото",
+        "assignToSelection_many": "Назначить {{count}} выбранным фото",
+        "assignToSelection_other": "Назначить {{count}} выбранным фото",
+        "newKeyword": "Новое ключевое слово",
+        "newKeywordHere": "Новое ключевое слово здесь…",
+        "renameKeyword": "Переименовать ключевое слово…",
+        "editSynonyms": "Изменить синонимы…",
+        "mergeInto": "Объединить с",
+        "mergeHere": "Объединить здесь",
+        "moveTo": "Переместить в",
+        "topLevel": "Верхний уровень",
+        "exportRules": "Правила экспорта",
+        "includeOnExport": "Включать при экспорте",
+        "exportParents": "Экспортировать родительские ключевые слова",
+        "exportSynonyms": "Экспортировать синонимы",
+        "private": "Личное",
+        "deleteKeyword": "Удалить ключевое слово",
+        "deleteItems_one": "Удалить {{count}} элемент",
+        "deleteItems_few": "Удалить {{count}} элемента",
+        "deleteItems_many": "Удалить {{count}} элементов",
+        "deleteItems_other": "Удалить {{count}} элемента",
+        "undoAction": "Отменить: {{action}}",
+        "redoAction": "Повторить: {{action}}"
+      },
+      "modals": {
+        "newKeyword": "Новое ключевое слово",
+        "renameKeyword": "Переименовать ключевое слово",
+        "editSynonyms": "Синонимы для {{name}}",
+        "keywordPlaceholder": "Название ключевого слова",
+        "synonymPlaceholder": "Синоним"
+      },
+      "undo": {
+        "undone": "Отменено: {{action}}",
+        "redone": "Повторено: {{action}}",
+        "redo": "Повторить",
+        "deleted": "{{name}} удалено",
+        "merged": "{{name}} объединено с {{target}}",
+        "removedFolder": "{{name}} убрано из библиотеки"
+      },
+      "actions": {
+        "addToAlbum_one": "Добавить {{count}} фото в {{name}}",
+        "addToAlbum_few": "Добавить {{count}} фото в {{name}}",
+        "addToAlbum_many": "Добавить {{count}} фото в {{name}}",
+        "addToAlbum_other": "Добавить {{count}} фото в {{name}}",
+        "removeFromAlbum_one": "Убрать {{count}} фото из {{name}}",
+        "removeFromAlbum_few": "Убрать {{count}} фото из {{name}}",
+        "removeFromAlbum_many": "Убрать {{count}} фото из {{name}}",
+        "removeFromAlbum_other": "Убрать {{count}} фото из {{name}}",
+        "assignKeyword_one": "Назначить {{name}} для {{count}} фото",
+        "assignKeyword_few": "Назначить {{name}} для {{count}} фото",
+        "assignKeyword_many": "Назначить {{name}} для {{count}} фото",
+        "assignKeyword_other": "Назначить {{name}} для {{count}} фото",
+        "moveFiles_one": "Переместить {{count}} файл в {{name}}",
+        "moveFiles_few": "Переместить {{count}} файла в {{name}}",
+        "moveFiles_many": "Переместить {{count}} файлов в {{name}}",
+        "moveFiles_other": "Переместить {{count}} файла в {{name}}",
+        "copyFiles_one": "Копировать {{count}} файл в {{name}}",
+        "copyFiles_few": "Копировать {{count}} файла в {{name}}",
+        "copyFiles_many": "Копировать {{count}} файлов в {{name}}",
+        "copyFiles_other": "Копировать {{count}} файла в {{name}}",
+        "create": "Создать {{name}}",
+        "rename": "Переименовать {{name}}",
+        "changeIcon": "Изменить значок {{name}}",
+        "move": "Переместить {{name}}",
+        "copy": "Копировать {{name}}",
+        "delete": "Удалить {{name}}",
+        "edit": "Изменить {{name}}",
+        "addFolder": "Добавить {{name}} в библиотеку",
+        "removeFolder": "Убрать {{name}} из библиотеки",
+        "merge": "Объединить {{name}} с {{target}}",
+        "rating_one": "Изменить рейтинг {{count}} фото",
+        "rating_few": "Изменить рейтинг {{count}} фото",
+        "rating_many": "Изменить рейтинг {{count}} фото",
+        "rating_other": "Изменить рейтинг {{count}} фото",
+        "flag_one": "Изменить отметку {{count}} фото",
+        "flag_few": "Изменить отметку {{count}} фото",
+        "flag_many": "Изменить отметку {{count}} фото",
+        "flag_other": "Изменить отметку {{count}} фото",
+        "colorLabel_one": "Изменить цветовую метку {{count}} фото",
+        "colorLabel_few": "Изменить цветовую метку {{count}} фото",
+        "colorLabel_many": "Изменить цветовую метку {{count}} фото",
+        "colorLabel_other": "Изменить цветовую метку {{count}} фото"
+      },
+      "cancelJob": "Отмена",
+      "failed": "Не удалось выполнить: {{err}}",
+      "cantMoveFolder": "Нельзя переместить {{name}} сюда",
+      "photoOffline": "Это фото недоступно (офлайн)."
+    },
+    "duplicates": {
+      "title": "Дубликаты",
+      "menu": {
+        "find": "Найти дубликаты…",
+        "clear": "Очистить результаты"
+      },
+      "none": "{{name}}: дубликатов нет",
+      "found_one": "{{name}}: {{count}} группа дубликатов",
+      "found_few": "{{name}}: {{count}} группы дубликатов",
+      "found_many": "{{name}}: {{count}} групп дубликатов",
+      "found_other": "{{name}}: {{count}} группы дубликатов",
+      "show": "Показать",
+      "groups_one": "{{count}} группа",
+      "groups_few": "{{count}} группы",
+      "groups_many": "{{count}} групп",
+      "groups_other": "{{count}} группы",
+      "photos_one": "{{count}} фото",
+      "photos_few": "{{count}} фото",
+      "photos_many": "{{count}} фото",
+      "photos_other": "{{count}} фото",
+      "keep": "Оставить",
+      "reject": "Отклонить",
+      "keepTooltip": "Отметить это фото как выбранное, а остальные в группе — как отклонённые",
+      "actions": {
+        "keep": "Оставить {{name}}",
+        "reject": "Отклонить {{name}}"
+      },
+      "allResolved": "В этом представлении дубликатов больше нет",
+      "selectionName_one": "{{count}} выбранное фото",
+      "selectionName_few": "{{count}} выбранных фото",
+      "selectionName_many": "{{count}} выбранных фото",
+      "selectionName_other": "{{count}} выбранного фото",
+      "search": {
+        "yes": "Есть дубликаты",
+        "no": "Нет дубликатов"
+      }
+    },
+    "review": {
+      "culling": "Отбор",
+      "reasons": {
+        "fingerprint": "Одинаковые файлы",
+        "capture": "Один и тот же кадр",
+        "similar": "Похожие снимки",
+        "blurry": "Размытые кадры",
+        "closedEyes": "Закрытые глаза"
+      },
+      "best": "Лучший",
+      "score": "Рейтинг: {{score}}",
+      "sharpness": "Резкость: {{sharpness}}",
+      "rejectSuggested_one": "Отклонить {{count}} предложенное фото",
+      "rejectSuggested_few": "Отклонить {{count}} предложенных фото",
+      "rejectSuggested_many": "Отклонить {{count}} предложенных фото",
+      "rejectSuggested_other": "Отклонить {{count}} предложенного фото",
+      "allReviewed": "В этом представлении больше нечего проверять"
     }
   },
   "masks": {
@@ -1736,15 +2134,6 @@
       "text": "Текст",
       "rectangle": "Прямоугольник",
       "pen": "Перо"
-    }
-  },
-  "menus": {
-    "tagging": {
-      "addTagTooltip": "Добавить тег",
-      "noTags": "Теги не добавлены",
-      "placeholder": "Добавить тег...",
-      "removeTooltip": "Удалить тег \"{{tag}}\"",
-      "shortcutsHeading": "ГОРЯЧИЕ КЛАВИШИ"
     }
   },
   "modals": {
@@ -1843,56 +2232,33 @@
       "placeholder": "Введите название группы..."
     },
     "culling": {
-      "actionDelete": "Переместить в корзину",
-      "actionRateOne": "Установить оценку: 1 звезда",
-      "actionReject": "Пометить как отклоненное",
-      "applyButton_few": "Применить к {{count}} изображениям",
-      "applyButton_many": "Применить к {{count}} изображениям",
-      "applyButton_one": "Применить к {{count}} изображению",
-      "applyButton_other": "Применить к {{count}} изображения",
-      "bestImage": "Лучший",
       "blurLevels": {
         "high": "Отмечает и слегка мягкие кадры",
         "low": "Только явно размытые кадры",
         "medium": "Размытые кадры и кадры с промахом фокуса"
       },
-      "blurryImagesTab": "Размытые кадры",
       "cancel": "Отмена",
       "close": "Закрыть",
-      "closedEyesTab": "Закрытые глаза",
       "cullingFailed": "Отбор не удался",
-      "cullingSuggestions": "Рекомендации по отбору",
       "detectClosedEyes": "Отмечать закрытые глаза",
       "detectClosedEyesDesc": "Находит кадры, где кто-то моргнул. Использует ИИ-модель лиц, поэтому отбор занимает больше времени.",
-      "done": "Готово",
       "downloadingModel": "Загрузка ИИ-модели лиц…",
-      "eyesClosed": "Глаза закрыты",
       "failedNote_few": "{{count}} кадра не удалось проанализировать, они пропущены.",
       "failedNote_many": "{{count}} кадров не удалось проанализировать, они пропущены.",
       "failedNote_one": "{{count}} кадр не удалось проанализировать, он пропущен.",
       "failedNote_other": "{{count}} кадра не удалось проанализировать, они пропущены.",
       "filterBlurry": "Фильтровать смазанные кадры",
       "filterBlurryDesc": "Находит кадры, где ничего не в фокусе.",
-      "groupHeader_few": "Группа {{index}} · {{count}} кадра",
-      "groupHeader_many": "Группа {{index}} · {{count}} кадров",
-      "groupHeader_one": "Группа {{index}} · {{count}} кадр",
-      "groupHeader_other": "Группа {{index}} · {{count}} кадра",
       "groupSimilar": "Группировать похожие изображения",
       "groupSimilarDesc": "Объединяет серии и повторные снимки одного момента и выбирает лучший.",
       "noIssuesDesc": "Убирать нечего: нет дубликатов, размытых кадров и закрытых глаз.",
-      "noIssuesFound": "Проблем не обнаружено!",
       "progressCount": "{{current}} из {{total}}",
-      "protected": "Оценено или выбрано",
       "protectedNote": "Выбранные кадры и кадры с оценкой от 2 звёзд никогда не предлагаются к удалению.",
-      "score": "Рейтинг: {{score}}",
-      "selectionHint": "Затемнённые кадры будут удалены. Нажмите на кадр, чтобы оставить или удалить его.",
       "sensitivity": {
         "high": "Высокая",
         "low": "Низкая",
         "medium": "Средняя"
       },
-      "sharpness": "Резкость: {{sharpness}}",
-      "similarGroupsTab": "Похожие группы",
       "similarityLevels": {
         "high": "Также объединяет кадры с небольшим изменением кадрирования",
         "low": "Только почти одинаковые кадры",
@@ -2156,29 +2522,29 @@
       "zoomDesc": "Скорость масштабирования холста колесом мыши или жестом сведения пальцев."
     },
     "data": {
-      "aiTags": "Удалить теги ИИ",
-      "aiTagsDesc": "Удаляет ИИ-теги с фото в корневых папках. Ваши теги сохраняются.",
-      "allTags": "Удалить абсолютно все теги",
-      "allTagsDesc": "Удаляет все теги с фото в корневых папках. Цветовые метки сохраняются.",
+      "aiTags": "Удалить ключевые слова ИИ со всех фото",
+      "aiTagsDesc": "Удаляет ключевые слова ИИ с фото в папках библиотеки. Ваши ключевые слова сохраняются.",
+      "allTags": "Удалить все ключевые слова со всех фото…",
+      "allTagsDesc": "Удаляет все ключевые слова с фото в папках библиотеки. Цветовые метки сохраняются.",
       "clear": "Очистить",
       "delete": "Удалить",
       "deleteEdits": "Удалить все правки",
-      "deleteEditsDesc": "Удаляет все файлы .rrdata в корневых папках. Это нельзя отменить.",
+      "deleteEditsDesc": "Удаляет все файлы .rrdata в папках библиотеки. Это нельзя отменить.",
       "libraryAndWorkspace": "Библиотека и рабочая область",
       "limit": "Лимит",
       "modals": {
         "aiDenoiseMessage": "Вы уверены, что хотите очистить кэш ИИ-шумоподавления?\n\nИзображения с включённым ИИ-шумоподавлением придётся обработать заново, что может занять несколько минут на изображение.",
         "aiMapsMessage": "Вы уверены, что хотите очистить карты глубины и нормалей?\n\nИзображения с размытием объектива, туманом или переосвещением создадут карты заново при следующем открытии.",
-        "aiMessage": "Вы уверены, что хотите удалить все сгенерированные ИИ теги из файлов во всех активных корневых папках?\n\nЭто не затронет теги, добавленные пользователем. Данное действие нельзя отменить.",
+        "aiMessage": "Удалить ключевые слова ИИ со всех фото в папках библиотеки?\n\nКлючевые слова, добавленные вами, сохранятся. Это нельзя отменить.",
         "aiUpscaleMessage": "Вы уверены, что хотите очистить кэш RapidRes?\n\nИзображения с включённым RapidRes придётся увеличить заново.",
         "aiShakeReductionMessage": "Вы уверены, что хотите очистить кэш подавления шевелёнки?\n\nИзображения с включённым подавлением шевелёнки придётся обработать заново.",
-        "allMessage": "Вы уверены, что хотите удалить все теги (сгенерированные ИИ и созданные вручную) у всех изображений во всех активных корневых папках?\n\nДанное действие нельзя отменить.",
+        "allMessage": "Удалить все ключевые слова со всех фото в папках библиотеки, включая добавленные вами?\n\nЭто нельзя отменить.",
         "cacheMessage": "Вы уверены, что хотите очистить кеш миниатюр?\n\nВсе эскизы кадров будут генерироваться заново, что может снизить скорость работы при открытии больших папок.",
-        "confirmAiTitle": "Подтверждение удаления ИИ-тегов",
-        "confirmAllTitle": "Подтверждение удаления всех тегов",
+        "confirmAiTitle": "Удалить ключевые слова ИИ?",
+        "confirmAllTitle": "Удалить все ключевые слова?",
         "confirmClear": "Очистить",
-        "confirmClearAi": "Очистить ИИ-теги",
-        "confirmClearAll": "Очистить все теги",
+        "confirmClearAi": "Удалить ключевые слова ИИ",
+        "confirmClearAll": "Удалить все ключевые слова",
         "confirmDeleteAllEdits": "Удалить все изменения",
         "confirmResetLayout": "Сбросить макет",
         "confirmResetLayoutTitle": "Сбросить макет рабочей области",
@@ -2187,7 +2553,7 @@
         "metadataMessage": "Вы уверены, что хотите очистить кэш метаданных?\n\nМетаданные будут снова считаны из файлов при просмотре.",
         "modelsMessage": "Вы уверены, что хотите удалить загруженные модели ИИ?\n\nОни будут загружены снова при следующем использовании функции ИИ.",
         "resetLayoutMessage": "Вы уверены, что хотите сбросить макет рабочей области? Все закрепленные панели, ширина и позиции переключателей будут восстановлены по умолчанию.",
-        "sidecarMessage": "Вы уверены, что хотите удалить все сопутствующие файлы?\n\nЭто безвозвратно удалит все настройки коррекции для всех снимков внутри активных корневых папок и их подкаталогов.",
+        "sidecarMessage": "Вы уверены, что хотите удалить все сопутствующие файлы?\n\nЭто безвозвратно удалит все настройки коррекции для всех снимков внутри папок библиотеки и их подкаталогов.",
         "videoProxiesMessage": "Вы уверены, что хотите очистить прокси-файлы видео?\n\nОни будут созданы снова при использовании прокси.",
         "videoReversedMessage": "Вы уверены, что хотите очистить реверсированные клипы?\n\nРеверсированные клипы будут подготовлены заново при следующем использовании.",
         "videoAnalysisMessage": "Вы уверены, что хотите очистить анализ видео?\n\nСтабилизацию, ИИ-маски, следующие за каждым кадром, биты и ленты кадров придется анализировать заново.",
@@ -2195,23 +2561,24 @@
       },
       "noFolders": "Папки не выбраны",
       "refresh": "Обновить",
+      "remove": "Удалить",
       "reset": "Сбросить",
       "resetLayoutDesc": "Восстанавливает стандартное расположение, размеры и переключатели панелей.",
       "resetLayoutTitle": "Сбросить макет рабочей области",
       "show": "Показать",
       "statuses": {
         "aiDenoiseSuccess": "Кэш ИИ-шумоподавления успешно очищен.",
-        "aiSuccess": "Файлов обновлено: {{count}}. ИИ-теги удалены.",
-        "aiSuccess_one": "Файлов обновлено: {{count}}. ИИ-теги удалены.",
-        "aiSuccess_few": "Файлов обновлено: {{count}}. ИИ-теги удалены.",
-        "aiSuccess_many": "Файлов обновлено: {{count}}. ИИ-теги удалены.",
-        "aiSuccess_other": "Файлов обновлено: {{count}}. ИИ-теги удалены.",
+        "aiSuccess": "Обновлено фото: {{count}}. Ключевые слова ИИ удалены.",
+        "aiSuccess_one": "Обновлено фото: {{count}}. Ключевые слова ИИ удалены.",
+        "aiSuccess_few": "Обновлено фото: {{count}}. Ключевые слова ИИ удалены.",
+        "aiSuccess_many": "Обновлено фото: {{count}}. Ключевые слова ИИ удалены.",
+        "aiSuccess_other": "Обновлено фото: {{count}}. Ключевые слова ИИ удалены.",
         "aiUpscaleSuccess": "Кэш RapidRes успешно очищен.",
-        "allSuccess": "Файлов обновлено: {{count}}. Все теги, кроме цветовых меток, удалены.",
-        "allSuccess_one": "Файлов обновлено: {{count}}. Все теги, кроме цветовых меток, удалены.",
-        "allSuccess_few": "Файлов обновлено: {{count}}. Все теги, кроме цветовых меток, удалены.",
-        "allSuccess_many": "Файлов обновлено: {{count}}. Все теги, кроме цветовых меток, удалены.",
-        "allSuccess_other": "Файлов обновлено: {{count}}. Все теги, кроме цветовых меток, удалены.",
+        "allSuccess": "Обновлено фото: {{count}}. Все ключевые слова удалены.",
+        "allSuccess_one": "Обновлено фото: {{count}}. Все ключевые слова удалены.",
+        "allSuccess_few": "Обновлено фото: {{count}}. Все ключевые слова удалены.",
+        "allSuccess_many": "Обновлено фото: {{count}}. Все ключевые слова удалены.",
+        "allSuccess_other": "Обновлено фото: {{count}}. Все ключевые слова удалены.",
         "cacheSuccess": "Кеш миниатюр успешно очищен.",
         "cleared": "Успешно очищено.",
         "layoutResetSuccess": "Макет рабочей области сброшен по умолчанию.",
@@ -2261,13 +2628,13 @@
       "checkForUpdates": "Проверять обновления",
       "checkForUpdatesDesc": "При открытии стартового экрана запрашивает последнюю версию на GitHub.",
       "createXmp": "Создавать недостающие файлы XMP",
-      "createXmpDesc": "Создаёт XMP-файл для фото, у которых его нет, чтобы другие приложения видели оценки, цветовые метки и теги.",
+      "createXmpDesc": "Создаёт XMP-файл для фото, у которых его нет, чтобы другие приложения видели оценки, цветовые метки и ключевые слова.",
       "displayEditIcon": "Показывать индикатор изменений",
       "displayEditIconDesc": "Отмечает изменённые фото значком в библиотеке.",
       "focusMode": "Фокусный режим",
       "focusModeDesc": "Закрывает другие панели при открытии одной из них.",
       "folderImageCounts": "Количество кадров в папках",
-      "folderImageCountsDesc": "Показывается при наведении на папку в дереве папок.",
+      "folderImageCountsDesc": "Показывается рядом с папками, альбомами и ключевыми словами при наведении на панель «Источники».",
       "font": "Шрифт",
       "fontDesc": "Шрифт интерфейса.",
       "hideCollapsedPanels": "Скрывать свёрнутые панели",
@@ -2289,7 +2656,7 @@
       "uiScaleDesc": "Не зависит от системного масштабирования экрана. Компактный размер вмещает больше на маленьких экранах.",
       "uiScaleLarge": "Крупный",
       "xmpSync": "Синхронизация метаданных XMP",
-      "xmpSyncDesc": "Синхронизирует рейтинги, цветовые метки и теги с сопутствующими файлами XMP."
+      "xmpSyncDesc": "Синхронизирует оценки, цветовые метки и ключевые слова с сопутствующими файлами XMP."
     },
     "keybinds": {
       "actions": {
@@ -2420,7 +2787,8 @@
         "video_panel_inspector": "Показать/скрыть инспектор",
         "video_panel_effects": "Показать/скрыть панель титров и переходов",
         "video_panel_captions": "Показать/скрыть панель субтитров",
-        "video_panel_mixer": "Показать/скрыть аудиомикшер"
+        "video_panel_mixer": "Показать/скрыть аудиомикшер",
+        "toggle_history": "Показать/скрыть панель истории"
       },
       "tips": {
         "cycle_zoom": "Переключает По экрану, 2x и 100%.",
@@ -2689,26 +3057,27 @@
       "wgpuDesc": "Отрисовывает предпросмотр прямо на GPU, а не через WebView, для более быстрого интерактивного просмотра."
     },
     "tagging": {
-      "addCustomPlaceholder": "Добавить пользовательские AI-теги (через запятую)...",
-      "addCustomTooltip": "Добавить ИИ-тег",
-      "addShortcutsPlaceholder": "Добавить ярлыки (через запятую)...",
-      "addShortcutTooltip": "Добавить быстрый выбор",
-      "aiTagging": "Тегирование силами ИИ",
-      "aiTaggingDesc": "Расставляет теги для поиска с помощью локальной модели CLIP. Загружает модель и замедляет просмотр папок.",
+      "addCustomPlaceholder": "Добавить свои ключевые слова ИИ (через запятую)…",
+      "addCustomTooltip": "Добавить ключевое слово ИИ",
+      "aiTagging": "Автоматические подсказки ключевых слов",
+      "aiTaggingDesc": "Показывает подсказки ключевых слов под полем ключевых слов сразу после выбора фото с помощью локальной модели CLIP, которая загружается при первом использовании. Ничего не добавляется, пока подсказка не принята.",
       "amount": "Интенсивность",
-      "clearCustomTooltip": "Очистить список тегов ИИ",
-      "clearShortcutsTooltip": "Очистить ярлыки тегов",
-      "customList": "Индивидуальный ИИ-словарь",
-      "customListDesc": "Если задан, ИИ-тегирование использует только эти теги вместо встроенного списка. Только на английском.",
-      "maxAiTags": "Максимум ИИ-тегов",
-      "maxAiTagsDesc": "Наибольшее число тегов, которое ИИ добавляет к одному фото.",
-      "noCustomTags": "Нет своих ИИ-тегов, используется встроенный список",
-      "noShortcuts": "Ярлыки быстрого выбора не настроены",
-      "removeCustomTooltip": "Удалить тег \"{{tag}}\"",
-      "removeShortcutTooltip": "Удалить ярлык \"{{shortcut}}\"",
-      "shortcuts": "Ярлыки быстрого тегирования",
-      "shortcutsDesc": "Теги, предлагаемые в контекстном меню тегов.",
-      "title": "Тегирование"
+      "clearCustomTooltip": "Очистить список ключевых слов ИИ",
+      "customList": "Свой список ключевых слов ИИ",
+      "customListDesc": "Если задан, подсказки ключевых слов ИИ используют только эти ключевые слова вместо встроенного списка. Только на английском.",
+      "noCustomTags": "Своих ключевых слов ИИ нет, используется встроенный список",
+      "removeCustomTooltip": "Удалить ключевое слово \"{{tag}}\"",
+      "title": "Ключевые слова",
+      "keywordList": "Список ключевых слов",
+      "keywordListDesc": "Импортирует или экспортирует ключевые слова в виде текстового файла в формате Lightroom Classic.",
+      "importList": "Импорт…",
+      "exportList": "Экспорт…",
+      "listFile": "Список ключевых слов",
+      "listExported": "Список ключевых слов экспортирован",
+      "listImported_one": "Импортировано {{count}} новое ключевое слово",
+      "listImported_few": "Импортировано {{count}} новых ключевых слова",
+      "listImported_many": "Импортировано {{count}} новых ключевых слов",
+      "listImported_other": "Импортировано {{count}} нового ключевого слова"
     },
     "thanks": {
       "description": "Мы выражаем искреннюю благодарность разработчикам и сообществам следующих проектов, сыгравших ключевую роль в создании RapidRAW:",
@@ -2745,6 +3114,39 @@
     "title": "Настройки",
     "tooltips": {
       "goHome": "На главную"
+    },
+    "library": {
+      "title": "Библиотека",
+      "description": "Обмен оценками, метками и ключевыми словами с другими приложениями через файлы XMP, а с Lightroom Classic — ещё и альбомами.",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "Передаёт рейтинги, флажки, цветные метки, ключевые слова и альбомы обратно в импортированные каталоги Lightroom Classic.",
+        "install": "Установить плагин Lightroom…",
+        "chooseFolder": "Выберите папку Modules Lightroom",
+        "installed": "Плагин установлен в {{path}}",
+        "pluginMissing": "Плагин Lightroom не установлен",
+        "applying": "Lightroom применяет изменения…",
+        "missing_one": "{{count}} фото нет в этом каталоге",
+        "missing_few": "{{count}} фото нет в этом каталоге",
+        "missing_many": "{{count}} фото нет в этом каталоге",
+        "missing_other": "{{count}} фото нет в этом каталоге",
+        "failed_one": "{{count}} изменение не удалось применить в Lightroom",
+        "failed_few": "{{count}} изменения не удалось применить в Lightroom",
+        "failed_many": "{{count}} изменений не удалось применить в Lightroom",
+        "failed_other": "{{count}} изменения не удалось применить в Lightroom",
+        "waiting_one": "{{count}} изменение ждёт Lightroom",
+        "waiting_few": "{{count}} изменения ждут Lightroom",
+        "waiting_many": "{{count}} изменений ждут Lightroom",
+        "waiting_other": "{{count}} изменения ждут Lightroom",
+        "upToDate": "Актуально · последнее применение {{date}}",
+        "neverApplied": "Изменения ещё не отправлялись",
+        "syncNow": "Синхронизировать",
+        "stopSyncing": "Остановить синхронизацию",
+        "lastRead": "прочитано из Lightroom {{date}}",
+        "closeLightroom": "Каталог открыт в Lightroom. Изменения будут прочитаны после закрытия Lightroom.",
+        "stopSyncingMessage": "RapidRAW перестанет читать изменения из {{name}} и отправлять их туда. Уже импортированные фото, ключевые слова и альбомы останутся."
+      },
+      "importDescription": "Переносит оценки, метки, ключевые слова и альбомы из Lightroom Classic, Capture One, darktable или digiKam."
     }
   },
   "tethering": {
@@ -3131,6 +3533,10 @@
       "buttonMultiple_many": "Экспортировать {{count}} видео",
       "buttonMultiple_other": "Экспортировать {{count}} видео",
       "uploading": "Загрузка в Immich… {{percent}}%",
+      "waiting_one": "Ожидание оригиналов · {{count}} клип офлайн",
+      "waiting_few": "Ожидание оригиналов · {{count}} клипа офлайн",
+      "waiting_many": "Ожидание оригиналов · {{count}} клипов офлайн",
+      "waiting_other": "Ожидание оригиналов · {{count}} клипа офлайн",
       "keptLocally": "Не загружено в Immich ({{reason}}). Сохранено в папке {{folder}}."
     },
     "inspector": {
@@ -3907,6 +4313,25 @@
       "reset": "Сбросить миниатюру",
       "failed": "Не удалось установить миниатюру.",
       "imageFiles": "Изображения"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "Описание",
+      "details": "Заголовок, автор и место",
+      "mixed": "Разные",
+      "location": "Место",
+      "fields": {
+        "title": "Заголовок",
+        "caption": "Подпись",
+        "creator": "Автор",
+        "copyright": "Авторские права",
+        "sublocation": "Уточнение места",
+        "city": "Город",
+        "state": "Регион / Область",
+        "country": "Страна",
+        "countryCode": "Код страны"
+      }
     }
   }
 }

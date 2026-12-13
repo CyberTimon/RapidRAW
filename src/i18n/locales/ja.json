@@ -276,9 +276,6 @@
     "albums": {
       "alreadyAtRoot": "すでにルートに存在します",
       "alreadyHere": "すでにここに存在します",
-      "confirmDeleteAlbum": "アルバムの削除を確認",
-      "confirmDeleteGroupEmpty": "アルバムグループの削除を確認",
-      "confirmDeleteGroupNested": "グループとすべてのネストされたアルバムの削除を確認",
       "deleteAlbum": "アルバムを削除",
       "deleteGroup": "グループを削除",
       "moveHere": "ここに移動",
@@ -345,7 +342,6 @@
       "resetToNeutral": "ニュートラルにリセット",
       "stitchPanorama": "パノラマ写真を作成",
       "superResolution": "RapidRes (2x)",
-      "tagging": "タグ付け",
       "undo": "元に戻す",
       "unflagged": "フラグなし"
     },
@@ -358,11 +354,13 @@
       "importImages": "画像をインポート",
       "moveHere_one": "画像をここに移動",
       "moveHere_other": "{{count}} 枚の画像をここに移動",
+      "moveFolderHere": "フォルダをここに移動",
+      "copyFolderHere": "フォルダをここにコピー",
       "newFolder": "新規フォルダ",
       "paste": "貼り付け",
       "pin": "フォルダをピン留め",
       "refresh": "フォルダを更新",
-      "removeRoot": "ルートフォルダを解除",
+      "removeRoot": "ライブラリから外す",
       "renameFolder": "フォルダ名を変更",
       "showExplorer": "エクスプローラーで表示",
       "unpin": "フォルダのピン留めを解除"
@@ -379,13 +377,6 @@
       "title": "結合",
       "burstDenoise": "連写ノイズ除去",
       "longExposure": "長時間露光"
-    },
-    "tagging": {
-      "addTagTooltip": "タグを追加",
-      "noTags": "タグが追加されていません",
-      "placeholder": "タグを追加...",
-      "removeTooltip": "タグ「{{tag}}」を削除",
-      "shortcutsHeading": "ショートカット"
     },
     "thumbnail": {
       "addToAlbum": "アルバムに追加",
@@ -445,16 +436,10 @@
       "editInWaiting": "{{app}} を待っています。そちらでファイルを保存すると取り込まれます。待機をやめるにはこのメッセージを閉じてください。",
       "failedAddToAlbum": "アルバムへの追加に失敗しました: {{err}}",
       "failedApplyAuto": "自動補正の適用に失敗しました: {{err}}",
-      "failedChangeIcon": "アイコンの変更に失敗しました: {{err}}",
       "failedCopy": "ファイルのコピーに失敗しました: {{err}}",
       "failedCreateVirtualCopy": "仮想コピーの作成に失敗しました: {{err}}",
-      "failedDelete": "削除に失敗しました: {{err}}",
       "failedDeleteFolder": "フォルダの削除に失敗しました: {{err}}",
-      "failedDuplicate": "ファイルの複製に失敗しました: {{err}}",
-      "failedMove": "ファイルの移動に失敗しました: {{err}}",
-      "failedMoveError": "移動に失敗しました: {{err}}",
-      "failedMoveInvalid": "移動に失敗しました: 対象グループが見つからないか無効です。",
-      "failedRemoveImages": "画像の削除に失敗しました: {{err}}"
+      "failedDuplicate": "ファイルの複製に失敗しました: {{err}}"
     },
     "videos": {
       "copy_one": "動画をコピー",
@@ -802,6 +787,15 @@
       },
       "verticalLine": "垂直ガイド {{index}}"
     },
+    "history": {
+      "clear": "履歴を消去",
+      "clearFailed": "履歴を消去できませんでした: {{err}}",
+      "clearMessage": "この写真の履歴ステップがすべて削除されます。現在の編集とスナップショットは残ります。",
+      "empty": "履歴はまだありません",
+      "imported": "読み込んだ編集",
+      "initial": "初期状態",
+      "snapshotFromStep": "このステップからスナップショットを作成"
+    },
     "layout": {
       "split": "分割"
     },
@@ -913,10 +907,6 @@
       }
     },
     "metadata": {
-      "author": {
-        "creatorDetails": "制作者の詳細",
-        "title": "作成者と著作権"
-      },
       "camera": {
         "aperture": "絞り値",
         "focalLength": "焦点距離",
@@ -926,18 +916,10 @@
         "shutterSpeed": "シャッタースピード",
         "title": "カメラ情報"
       },
-      "clickToEdit": "クリックして編集",
       "copied": "コピーしました",
       "copy": "コピー",
-      "emptyClickToAdd": "未設定 (クリックして追加)",
       "extendedExif": {
         "title": "拡張EXIF"
-      },
-      "fields": {
-        "author": "作成者",
-        "comments": "コメント",
-        "copyright": "著作権",
-        "title": "タイトル"
       },
       "fileInfo": {
         "dimensions": "{{width}} × {{height}} px • {{megapixels}} MP",
@@ -954,13 +936,10 @@
         "title": "GPS位置情報"
       },
       "organization": {
-        "addTagPlaceholder": "タグを追加...",
         "colorLabel": "カラーラベル",
         "none": "なし",
-        "noTags": "タグなし",
         "rating": "評価",
-        "ratingLabels": "評価とラベル",
-        "tags": "タグ",
+        "ratingLabels": "評価、ラベル、キーワード",
         "title": "整理"
       },
       "title": "メタデータ"
@@ -1021,6 +1000,21 @@
         "style": "スタイル",
         "tool": "ツール"
       }
+    },
+    "snapshots": {
+      "apply": "適用",
+      "create": "新規スナップショット",
+      "defaultName": "スナップショット {{number}}",
+      "delete": "削除",
+      "deleteTitle": "{{name}} を削除しますか？",
+      "deleteMessage": "このスナップショットは写真から削除されます。",
+      "empty": "スナップショットはまだありません",
+      "failed": "スナップショットの操作に失敗しました: {{err}}",
+      "historyLabel": "スナップショット: {{name}}",
+      "rename": "名前を変更",
+      "title": "スナップショット",
+      "update": "現在の設定で更新",
+      "virtualCopy": "仮想コピーを作成"
     },
     "speedEdit": {
       "copied": "<0>{{label}}</0> <1>{{value}}</1> をコピーしました",
@@ -1319,7 +1313,6 @@
       }
     },
     "culling": {
-      "addTagPlaceholder": "タグを追加...",
       "altCullingPreviewHighRes": "高解像度選別プレビュー",
       "altThumbnailLoading": "サムネイル読み込み中",
       "cameraSettings": "カメラ設定",
@@ -1330,14 +1323,12 @@
       "moreSideBySide": "並べる枚数を増やす",
       "noMetadataAvailable": "メタデータがありません",
       "none": "なし",
-      "noTagsAdded": "タグが追加されていません",
       "rateAndLabel": "評価とラベル",
       "rating": "評価",
       "removeFromComparison": "比較から外して選択を解除",
       "selectImagesToCompare": "比較する画像を選択",
       "shownOfSelected": "選択した {{total}} 枚中 {{shown}} 枚を表示",
       "syncZoomAndPan": "ズームとパンを同期",
-      "tags": "タグ",
       "toggleFit": "1:1 / 全体表示の切り替え",
       "undoRemove": "外した操作を元に戻す",
       "vc": "VC"
@@ -1349,34 +1340,31 @@
       "undo": "元に戻す"
     },
     "filters": {
-      "edited": {
-        "all": "すべての画像",
-        "editedOnly": "編集済みのみ",
-        "uneditedOnly": "未編集のみ"
-      },
+      "clearAll": "すべてクリア",
       "flag": {
-        "all": "すべての画像",
-        "excludeRejected": "除外を非表示",
         "picked": "採用",
-        "rejected": "除外"
+        "rejected": "除外",
+        "all": "すべての画像",
+        "excludeRejected": "除外を非表示"
       },
-      "noMatch": "フィルターに一致する画像が見つかりません。",
+      "or": "または",
       "rating": {
         "all": "すべて表示",
         "andDownSuffix": "以下",
         "andUpSuffix": "以上",
-        "fiveOnly": "5のみ",
-        "fourAndUp": "4以上",
-        "oneAndUp": "1以上",
         "onlySuffix": "のみ",
-        "threeAndUp": "3以上",
-        "twoAndUp": "2以上",
         "unrated": "未評価のみ"
       },
       "raw": {
+        "rawOnly": "RAWのみ",
         "all": "すべての種類",
-        "nonRawOnly": "非RAWのみ",
-        "rawOnly": "RAWのみ"
+        "nonRawOnly": "非RAWのみ"
+      },
+      "shown": "{{total}} 中 {{shown}}",
+      "edited": {
+        "all": "すべての画像",
+        "editedOnly": "編集済みのみ",
+        "uneditedOnly": "未編集のみ"
       }
     },
     "folders": {
@@ -1384,9 +1372,8 @@
       "collapseSection": "{{section}}をたたむ",
       "expandSection": "{{section}}を展開",
       "loading": "フォルダを読み込み中...",
-      "noFoldersFound": "フォルダが見つかりません。",
-      "openFolderInstruction": "フォルダを開くと、その構造が表示されます。",
-      "searchPlaceholder": "フォルダを検索...",
+      "noFoldersFound": "見つかりません",
+      "searchPlaceholder": "検索…",
       "sections": {
         "albums": "アルバム",
         "folders": "フォルダ",
@@ -1409,7 +1396,8 @@
         "navForward": "進む",
         "sortFolders": "フォルダーを並べ替え"
       },
-      "noAlbums": "アルバムなし"
+      "noAlbums": "アルバムなし",
+      "none": "ライブラリフォルダーなし"
     },
     "grid": {
       "columns": {
@@ -1423,19 +1411,21 @@
         "shutter": "シャッタースピード"
       },
       "emptyFolder": "このフォルダには画像がありません。",
-      "emptyAlbum": "このアルバムには画像がありません。"
+      "emptyAlbum": "このアルバムには画像がありません。",
+      "emptyViews": {
+        "all": "ライブラリにはまだ写真がありません。",
+        "recentlyAdded": "最近追加された写真はありません。",
+        "recentlyEdited": "最近編集した写真はありません。",
+        "other": "表示する写真はありません。"
+      }
     },
     "header": {
       "cancel": "キャンセル",
       "deselectAll": "すべての選択を解除",
       "search": {
         "addFilterOrSearch": "フィルターまたは検索を追加...",
-        "indexingImages": "画像をインデックス中...",
-        "indexingProgress": "インデックス中... ({{current}}/{{total}})",
-        "matchAll": "すべてのタグに一致",
-        "matchAny": "いずれかのタグに一致",
         "searchOrQuery": "検索またはクエリを入力",
-        "tooltipAdvancedQueries": "高度なクエリ: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony",
+        "tooltipAdvancedQueries": "高度なクエリ: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes。OR で組み合わせ、- で除外",
         "tooltipClearSearch": "検索をクリア",
         "tooltipSearchFilter": "検索またはフィルター"
       },
@@ -1447,8 +1437,6 @@
         "displayMode": "表示モード",
         "exifDisabledTooltip": "このオプションを使用するには、設定でEXIF読み込みを有効にしてください。",
         "filterByColorLabel": "カラーラベルでフィルター",
-        "filterByEdited": "編集状態でフィルター",
-        "filterByFileType": "ファイル形式でフィルター",
         "filterByFlag": "フラグでフィルター",
         "filterByRating": "評価でフィルター",
         "groupEditedFiles": "編集済みファイルもグループに含める",
@@ -1473,7 +1461,9 @@
         "sortDescending": "降順で並べ替え",
         "thumbnailFit": "サムネイルのフィット",
         "thumbnailSize": "サムネイルサイズ",
-        "title": "表示オプション"
+        "title": "表示オプション",
+        "filterByFileType": "ファイル形式でフィルター",
+        "filterByEdited": "編集状態でフィルター"
       }
     },
     "items": {
@@ -1498,13 +1488,15 @@
       "images_one": "{{count}} 枚",
       "images_other": "{{count}} 枚",
       "kinds": {
-        "aiTagging": "AI タグ付け",
         "copy": "ファイルのコピー",
         "export": "書き出し",
         "import": "読み込み",
+        "libraryScan": "ライブラリのスキャン",
         "modelDownload": "AI モデルのダウンロード",
         "move": "ファイルの移動",
-        "immichDownload": "Immich からのダウンロード"
+        "immichDownload": "Immich からのダウンロード",
+        "keywordSuggestions": "キーワード候補",
+        "keywordRewrite": "キーワードの更新"
       },
       "openInLibrary": "ライブラリで開く",
       "recent": "最近",
@@ -1514,7 +1506,11 @@
       "transferred": "{{total}} 中 {{current}}",
       "rate": "{{size}}/s",
       "remaining": "残り {{time}}",
-      "cancelDownload": "ダウンロードをキャンセル"
+      "cancelDownload": "ダウンロードをキャンセル",
+      "scanStages": {
+        "folders": "写真を検索中",
+        "photos": "写真を読み込み中"
+      }
     },
     "opened": {
       "title": "開いたファイル",
@@ -1531,9 +1527,7 @@
       "virtualCopiesWarning_other": "元画像が除外されているため、除外されていない仮想コピー {{count}} 件も削除されます。"
     },
     "search": {
-      "noResults": "結果が見つかりません",
-      "noResultsAiHint": " より包括的な検索を行うには、設定で自動タグ付けを有効にしてください。",
-      "noResultsDesc": "ファイル名またはタグに基づく画像が見つかりませんでした。"
+      "noResults": "結果が見つかりません"
     },
     "sort": {
       "aperture": "絞り値",
@@ -1569,7 +1563,6 @@
     "status": {
       "downloading": "{{status}}をダウンロード中...",
       "importing": "画像をインポート中... ({{current}}/{{total}})",
-      "indexing": "画像をインデックス中... ({{current}}/{{total}})",
       "moment": "これにはしばらく時間がかかる場合があります。",
       "processing": "画像を処理中..."
     },
@@ -1591,6 +1584,342 @@
       "culling": "選別表示",
       "grid": "グリッド表示",
       "list": "リスト表示"
+    },
+    "keywording": {
+      "title": "キーワード",
+      "menu": "キーワードのオプション",
+      "none": "キーワードなし",
+      "placeholder": "キーワードを追加...",
+      "add": "キーワードを追加",
+      "remove": "{{keyword}} を削除",
+      "partialTooltip": "{{keyword}} · {{total}} 枚中 {{fits}} 枚",
+      "implied": "{{keyword}} · 下位キーワードから継承",
+      "painter": "キーワードペインター",
+      "painterArmed": "キーワードペインター · {{keyword}}",
+      "useAsPainter": "ペインターとして使用",
+      "addToSet": "キーワードセットに追加",
+      "removeKeyword": "削除",
+      "suggestionCount": "{{keyword}} · {{total}} 枚中 {{fits}} 枚",
+      "dismiss": "候補を非表示",
+      "suggest": "キーワード候補を表示",
+      "noSuggestions": "候補はありません",
+      "suggestFailed": "キーワード候補の取得に失敗しました: {{error}}",
+      "removeAi": "AI キーワードを削除",
+      "keywordSets": "キーワードセット",
+      "setName": "セット {{number}}",
+      "editSets": "キーワードセットを編集…",
+      "setShortcut": "アクティブなセットのキーワード {{number}}",
+      "aiRemoved_other": "{{count}} 枚の写真から AI キーワードを削除しました",
+      "undo": {
+        "added_other": "{{count}} 枚の写真に {{name}} を追加しました",
+        "removed_other": "{{count}} 枚の写真から {{name}} を削除しました",
+        "remove_other": "{{count}} 枚の写真から {{name}} を削除",
+        "painted_other": "キーワードペインター · {{name}}: {{count}} 枚の写真"
+      },
+      "sets": {
+        "title": "キーワードセット",
+        "name": "セット名",
+        "newSet": "新規セット",
+        "deleteSet": "セットを削除",
+        "slot": "キーワード {{number}}",
+        "clear": "クリア",
+        "save": "保存",
+        "cancel": "キャンセル"
+      }
+    },
+    "smartAlbum": {
+      "save": "スマートアルバムとして保存",
+      "newTitle": "新規スマートアルバム",
+      "editTitle": "スマートアルバムを編集",
+      "namePlaceholder": "スマートアルバム名",
+      "rules": "ルール",
+      "query": "クエリ",
+      "queryOnly": "このクエリはルール表示できません",
+      "addRule": "ルールを追加",
+      "addGroup": "グループを追加",
+      "removeRule": "ルールを削除",
+      "removeGroup": "グループを削除",
+      "clearValue": "クリア",
+      "and": "から",
+      "create": "作成",
+      "saveChanges": "保存",
+      "cancel": "キャンセル",
+      "matches_other": "{{count}} 枚の写真が一致",
+      "goToFolder": "フォルダーへ移動",
+      "match": {
+        "all": "すべてに一致",
+        "any": "いずれかに一致",
+        "none": "どれにも一致しない"
+      },
+      "fields": {
+        "rating": "レーティング",
+        "flag": "フラグ",
+        "label": "カラーラベル",
+        "kw": "キーワード",
+        "taken": "撮影日",
+        "edited": "編集日",
+        "added": "ライブラリへの追加日",
+        "camera": "カメラ",
+        "lens": "レンズ",
+        "iso": "ISO",
+        "aperture": "絞り",
+        "shutter": "シャッタースピード",
+        "focal": "焦点距離",
+        "type": "種類",
+        "ext": "ファイル拡張子",
+        "name": "ファイル名",
+        "folder": "フォルダー",
+        "title": "タイトル",
+        "caption": "キャプション",
+        "text": "任意のテキスト",
+        "dur": "長さ",
+        "fps": "フレームレート",
+        "city": "都市",
+        "country": "国",
+        "dup": "重複あり"
+      },
+      "ops": {
+        "is": "等しい",
+        "isNot": "等しくない",
+        "atLeast": "以上",
+        "atMost": "以下",
+        "above": "より大きい",
+        "below": "より小さい",
+        "between": "範囲内",
+        "before": "より前",
+        "after": "より後",
+        "inLast": "過去",
+        "contains": "含む",
+        "notContains": "含まない",
+        "isEmpty": "なし",
+        "isNotEmpty": "あり",
+        "never": "一度もない",
+        "ever": "いつでも"
+      },
+      "values": {
+        "pick": "採用",
+        "reject": "除外",
+        "none": "なし",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "写真",
+        "video": "動画",
+        "project": "プロジェクト",
+        "yes": "はい",
+        "no": "いいえ"
+      },
+      "units": {
+        "d": "日",
+        "w": "週間",
+        "m": "か月",
+        "y": "年"
+      },
+      "quick": {
+        "unedited": "未編集",
+        "noKeywords": "キーワードなし"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "Lightroom から読み込む",
+        "darktable": "darktable から読み込む",
+        "digikam": "digiKam から読み込む",
+        "captureone": "Capture One から読み込む"
+      },
+      "menu": {
+        "anotherApp": "別のアプリから読み込む…"
+      },
+      "fileTypes": {
+        "lightroom": "Lightroom カタログ",
+        "darktable": "darktable ライブラリ",
+        "digikam": "digiKam データベース",
+        "captureone": "Capture One セッションまたはカタログ"
+      },
+      "reading": {
+        "catalog": "カタログを読み込み中…",
+        "library": "ライブラリを読み込み中…",
+        "database": "データベースを読み込み中…",
+        "session": "セッションを読み込み中…"
+      },
+      "failed": {
+        "catalog": "カタログを読み込めませんでした: {{error}}",
+        "library": "ライブラリを読み込めませんでした: {{error}}",
+        "database": "データベースを読み込めませんでした: {{error}}",
+        "session": "セッションを読み込めませんでした: {{error}}"
+      },
+      "empty": {
+        "catalog": "このカタログに写真はありません",
+        "library": "このライブラリに写真はありません",
+        "database": "このデータベースに写真はありません",
+        "session": "このセッションに写真はありません"
+      },
+      "counts": {
+        "roots": "ライブラリフォルダー",
+        "images": "写真",
+        "virtualCopies": "仮想コピー",
+        "rated": "レーティングあり",
+        "picks": "採用",
+        "rejects": "除外",
+        "labeled": "カラーラベル",
+        "withText": "タイトルまたはキャプション",
+        "withKeywords": "キーワードあり",
+        "withGps": "GPS あり",
+        "withDevelop": "編集あり",
+        "keywords": "キーワード",
+        "albums": "アルバム",
+        "groups": "グループ",
+        "smartAlbums": "スマートアルバム",
+        "smartAsAlbums": "通常アルバムとして保持されるスマートアルバム"
+      },
+      "startFromEdits": "Lightroom の編集から始める",
+      "startFromEditsTooltip": "RapidRAW でまだ編集していない写真は、切り抜きと角度補正を含む Lightroom の編集から始まります。マスク、スポット修正、レンズ補正、カメラプロファイルは引き継がれません。",
+      "warnings_other": "警告 {{count}} 件",
+      "import": "読み込む",
+      "cancel": "キャンセル",
+      "heading": "別のアプリから読み込む",
+      "choose": {
+        "lightroom": "カタログを選択…",
+        "darktable": "ライブラリを選択…",
+        "digikam": "データベースを選択…",
+        "captureone": "カタログまたはセッションを選択…"
+      },
+      "done": "読み込みが完了しました。",
+      "doneDetail": "写真: {{photos}} · アルバム: {{albums}} · 新しいキーワード: {{keywords}}",
+      "showPhotos": "写真を表示",
+      "synced_other": "{{name}} から {{count}} 件の変更を適用しました",
+      "keepSynced": "Lightroom と同期を続ける",
+      "keepSyncedTooltip": "Lightroom でこのカタログが閉じられているときに、RapidRAW がその変更を取り込みます。Lightroom に RapidRAW プラグインを入れると、ここでの変更もカタログに戻ります。"
+    },
+    "navigator": {
+      "sections": {
+        "library": "ライブラリ",
+        "keywords": "キーワード",
+        "browseBy": "条件で参照"
+      },
+      "views": {
+        "all": "すべての写真",
+        "recentlyAdded": "最近追加した項目",
+        "quick": "クイックアルバム",
+        "recentlyEdited": "最近編集した項目",
+        "offline": "オフライン"
+      },
+      "facets": {
+        "dates": "日付",
+        "cameras": "カメラ",
+        "lenses": "レンズ",
+        "places": "場所",
+        "types": "ファイル形式"
+      },
+      "targetAlbum": "ターゲットアルバム",
+      "folderState": {
+        "scanning": "スキャン中"
+      },
+      "synonyms": "同義語: {{list}}",
+      "menu": {
+        "addToLibrary": "ライブラリに追加",
+        "rescan": "再スキャン",
+        "setTargetAlbum": "ターゲットアルバムに設定",
+        "addToTarget": "{{name}} に追加",
+        "showPhotos": "写真を表示",
+        "addToFilter": "フィルターに追加",
+        "assignToSelection_other": "選択した {{count}} 枚の写真に割り当て",
+        "newKeyword": "新しいキーワード",
+        "newKeywordHere": "ここに新しいキーワード…",
+        "renameKeyword": "キーワード名を変更…",
+        "editSynonyms": "同義語を編集…",
+        "mergeInto": "統合先",
+        "mergeHere": "ここに統合",
+        "moveTo": "移動先",
+        "topLevel": "最上位",
+        "exportRules": "書き出しルール",
+        "includeOnExport": "書き出し時に含める",
+        "exportParents": "親キーワードを書き出す",
+        "exportSynonyms": "同義語を書き出す",
+        "private": "非公開",
+        "deleteKeyword": "キーワードを削除",
+        "deleteItems_other": "{{count}} 項目を削除",
+        "undoAction": "取り消す: {{action}}",
+        "redoAction": "やり直す: {{action}}"
+      },
+      "modals": {
+        "newKeyword": "新しいキーワード",
+        "renameKeyword": "キーワード名を変更",
+        "editSynonyms": "{{name}} の同義語",
+        "keywordPlaceholder": "キーワード名",
+        "synonymPlaceholder": "同義語"
+      },
+      "undo": {
+        "undone": "取り消しました: {{action}}",
+        "redone": "やり直しました: {{action}}",
+        "redo": "やり直す",
+        "deleted": "{{name}} を削除しました",
+        "merged": "{{name}} を {{target}} に統合しました",
+        "removedFolder": "{{name}} をライブラリから外しました"
+      },
+      "actions": {
+        "addToAlbum_other": "{{count}} 枚の写真を {{name}} に追加",
+        "removeFromAlbum_other": "{{count}} 枚の写真を {{name}} から削除",
+        "assignKeyword_other": "{{name}} を {{count}} 枚の写真に割り当て",
+        "moveFiles_other": "{{count}} 個のファイルを {{name}} に移動",
+        "copyFiles_other": "{{count}} 個のファイルを {{name}} にコピー",
+        "create": "{{name}} を作成",
+        "rename": "{{name}} の名前を変更",
+        "changeIcon": "{{name}} のアイコンを変更",
+        "move": "{{name}} を移動",
+        "copy": "{{name}} をコピー",
+        "delete": "{{name}} を削除",
+        "edit": "{{name}} を編集",
+        "addFolder": "{{name}} をライブラリに追加",
+        "removeFolder": "{{name}} をライブラリから外す",
+        "merge": "{{name}} を {{target}} に統合",
+        "rating_other": "{{count}} 枚の写真の評価を変更",
+        "flag_other": "{{count}} 枚の写真のフラグを変更",
+        "colorLabel_other": "{{count}} 枚の写真のカラーラベルを変更"
+      },
+      "cancelJob": "キャンセル",
+      "failed": "完了できませんでした: {{err}}",
+      "cantMoveFolder": "{{name}} をここに移動できません",
+      "photoOffline": "この写真はオフラインです。"
+    },
+    "duplicates": {
+      "title": "重複",
+      "menu": {
+        "find": "重複を検索…",
+        "clear": "結果をクリア"
+      },
+      "none": "{{name}} に重複はありません",
+      "found_other": "{{name}} に重複グループが {{count}} 件あります",
+      "show": "表示",
+      "groups_other": "{{count}} グループ",
+      "photos_other": "{{count}} 枚",
+      "keep": "残す",
+      "reject": "除外",
+      "keepTooltip": "この写真を採用にし、グループ内の他の写真を除外にします",
+      "actions": {
+        "keep": "{{name}} を残す",
+        "reject": "{{name}} を除外"
+      },
+      "allResolved": "この表示に重複は残っていません",
+      "selectionName_other": "選択した {{count}} 枚の写真",
+      "search": {
+        "yes": "重複あり",
+        "no": "重複なし"
+      }
+    },
+    "review": {
+      "culling": "選別",
+      "reasons": {
+        "fingerprint": "同一ファイル",
+        "capture": "同じ撮影",
+        "similar": "類似した写真",
+        "blurry": "ぼやけた画像",
+        "closedEyes": "目つぶり"
+      },
+      "best": "ベスト",
+      "score": "スコア: {{score}}",
+      "sharpness": "シャープネス: {{sharpness}}",
+      "rejectSuggested_other": "候補の {{count}} 枚を除外",
+      "allReviewed": "このビューで確認するものはもうありません"
     }
   },
   "masks": {
@@ -1618,15 +1947,6 @@
       "text": "テキスト",
       "rectangle": "長方形",
       "pen": "ペン"
-    }
-  },
-  "menus": {
-    "tagging": {
-      "addTagTooltip": "タグを追加",
-      "noTags": "タグが追加されていません",
-      "placeholder": "タグを追加...",
-      "removeTooltip": "タグ「{{tag}}」を削除",
-      "shortcutsHeading": "ショートカット"
     }
   },
   "modals": {
@@ -1725,50 +2045,31 @@
       "placeholder": "グループ名を入力..."
     },
     "culling": {
-      "actionDelete": "ゴミ箱に移動",
-      "actionRateOne": "評価を星1に設定",
-      "actionReject": "除外としてマーク",
-      "applyButton_one": "{{count}} 枚の画像に適用",
-      "applyButton_other": "{{count}} 枚の画像に適用",
-      "bestImage": "ベスト",
       "blurLevels": {
         "high": "わずかに甘い写真もマーク",
         "low": "明らかにぼやけた写真のみ",
         "medium": "ぼやけた写真とピンボケ写真"
       },
-      "blurryImagesTab": "ぼやけた画像",
       "cancel": "キャンセル",
       "close": "閉じる",
-      "closedEyesTab": "目つぶり",
       "cullingFailed": "選別失敗",
-      "cullingSuggestions": "選別の提案",
       "detectClosedEyes": "目つぶりをマーク",
       "detectClosedEyesDesc": "まばたきした写真を見つけます。顔AIモデルを使用するため、選別に時間がかかります。",
-      "done": "完了",
       "downloadingModel": "顔AIモデルをダウンロード中…",
-      "eyesClosed": "目つぶり",
       "failedNote_one": "{{count}} 枚の写真を解析できず、スキップしました。",
       "failedNote_other": "{{count}} 枚の写真を解析できず、スキップしました。",
       "filterBlurry": "ぼやけた画像をフィルタリング",
       "filterBlurryDesc": "どこにもピントが合っていない写真を見つけます。",
-      "groupHeader_one": "グループ {{index}} · {{count}} 枚",
-      "groupHeader_other": "グループ {{index}} · {{count}} 枚",
       "groupSimilar": "類似画像をグループ化",
       "groupSimilarDesc": "連写や同じ瞬間の撮り直しをまとめ、最良の1枚を選びます。",
       "noIssuesDesc": "整理するものはありません。重複、ぼやけた写真、目つぶりは見つかりませんでした。",
-      "noIssuesFound": "問題は見つかりませんでした！",
       "progressCount": "{{current}} / {{total}}",
-      "protected": "評価済みまたは採用",
       "protectedNote": "採用した写真と星2つ以上の写真は、削除候補になりません。",
-      "score": "スコア: {{score}}",
-      "selectionHint": "薄く表示された写真は削除されます。写真をクリックすると、残すか削除するかを切り替えます。",
       "sensitivity": {
         "high": "高",
         "low": "低",
         "medium": "中"
       },
-      "sharpness": "シャープネス: {{sharpness}}",
-      "similarGroupsTab": "類似グループ",
       "similarityLevels": {
         "high": "構図がわずかに違う写真もまとめる",
         "low": "ほぼ同一の写真のみ",
@@ -2014,29 +2315,29 @@
       "zoomDesc": "スクロールホイールやピンチでキャンバスをズームする速さです。"
     },
     "data": {
-      "aiTags": "AIタグをクリア",
-      "aiTagsDesc": "ルートフォルダ内の写真から AI タグを削除します。自分で追加したタグは残ります。",
-      "allTags": "すべてのタグをクリア",
-      "allTagsDesc": "ルートフォルダ内の写真からすべてのタグを削除します。カラーラベルは残ります。",
+      "aiTags": "すべての写真から AI キーワードを削除",
+      "aiTagsDesc": "ライブラリフォルダー内の写真から AI キーワードを削除します。自分で追加したキーワードは残ります。",
+      "allTags": "すべての写真からすべてのキーワードを削除…",
+      "allTagsDesc": "ライブラリフォルダー内の写真からすべてのキーワードを削除します。カラーラベルは残ります。",
       "clear": "クリア",
       "delete": "削除",
       "deleteEdits": "すべての編集を削除",
-      "deleteEditsDesc": "ルートフォルダ内の .rrdata サイドカーをすべて削除します。元に戻せません。",
+      "deleteEditsDesc": "ライブラリフォルダー内の .rrdata サイドカーをすべて削除します。元に戻せません。",
       "libraryAndWorkspace": "ライブラリとワークスペース",
       "limit": "上限",
       "modals": {
         "aiDenoiseMessage": "AIノイズ除去キャッシュを消去してもよろしいですか？\n\nAIノイズ除去が有効な画像は再度処理する必要があり、1枚あたり数分かかる場合があります。",
         "aiMapsMessage": "深度・法線マップをクリアしてもよろしいですか？\n\nレンズブラー、フォグ、リライトを使用している画像は、次に開いたときにマップを再生成します。",
-        "aiMessage": "本当にすべてのアクティブなルートフォルダ内の画像から、AI生成されたタグをすべて削除しますか？\n\n手動で追加したタグには影響しません。この操作は取り消せません。",
+        "aiMessage": "ライブラリフォルダー内のすべての写真から AI キーワードを削除しますか？\n\n自分で追加したキーワードは残ります。この操作は取り消せません。",
         "aiUpscaleMessage": "RapidResキャッシュを消去してもよろしいですか？\n\nRapidResが有効な画像は再度拡大処理する必要があります。",
         "aiShakeReductionMessage": "手ぶれ軽減キャッシュを消去してもよろしいですか？\n\n手ぶれ軽減が有効な画像は再度処理する必要があります。",
-        "allMessage": "本当にすべてのアクティブなルートフォルダ内の画像から、AI生成および手動追加されたタグをすべて削除しますか？\n\nこの操作は取り消せません。",
+        "allMessage": "自分で追加したものも含め、ライブラリフォルダー内のすべての写真からすべてのキーワードを削除しますか？\n\nこの操作は取り消せません。",
         "cacheMessage": "本当にサムネイルキャッシュを削除しますか？\n\nすべてのサムネイルが再生成されるため、大きなフォルダでは時間がかかる場合があります。",
-        "confirmAiTitle": "AIタグ削除の確認",
-        "confirmAllTitle": "全タグ削除の確認",
+        "confirmAiTitle": "AI キーワードを削除しますか？",
+        "confirmAllTitle": "すべてのキーワードを削除しますか？",
         "confirmClear": "削除",
-        "confirmClearAi": "AIタグを削除",
-        "confirmClearAll": "すべてのタグを削除",
+        "confirmClearAi": "AI キーワードを削除",
+        "confirmClearAll": "すべてのキーワードを削除",
         "confirmDeleteAllEdits": "すべての編集を削除",
         "confirmResetLayout": "レイアウトをリセット",
         "confirmResetLayoutTitle": "ワークスペースレイアウトのリセット",
@@ -2045,7 +2346,7 @@
         "metadataMessage": "メタデータキャッシュをクリアしてもよろしいですか？\n\nメタデータは閲覧中にファイルから再度読み込まれます。",
         "modelsMessage": "ダウンロード済みの AI モデルを削除してもよろしいですか？\n\n次に AI 機能を使うときに再度ダウンロードされます。",
         "resetLayoutMessage": "ワークスペースのレイアウトをリセットしてもよろしいですか？ドッキングされたすべてのパネル、幅、および切り替えボタンの位置がデフォルトに復元されます。",
-        "sidecarMessage": "本当にすべてのサイドカーファイルを削除しますか？\n\nアクティブなルートフォルダとそのサブフォルダ内にある、すべての画像の編集内容が完全に削除されます。",
+        "sidecarMessage": "本当にすべてのサイドカーファイルを削除しますか？\n\nすべてのライブラリフォルダーとそのサブフォルダ内にある、すべての画像の編集内容が完全に削除されます。",
         "videoProxiesMessage": "動画プロキシをクリアしてもよろしいですか？\n\nプロキシを使用するときに再作成されます。",
         "videoReversedMessage": "逆再生クリップをクリアしてもよろしいですか？\n\n逆再生クリップは次に使用するときに再び準備されます。",
         "videoAnalysisMessage": "動画解析をクリアしてもよろしいですか？\n\nスタビライズ、全フレームに追従する AI マスク、ビート、フィルムストリップは再解析が必要になります。",
@@ -2053,6 +2354,7 @@
       },
       "noFolders": "フォルダが選択されていません",
       "refresh": "更新",
+      "remove": "削除",
       "reset": "リセット",
       "resetLayoutDesc": "パネルのドック、サイズ、切り替えボタンをデフォルトの配置に戻します。",
       "resetLayoutTitle": "ワークスペースレイアウトのリセット",
@@ -2060,13 +2362,13 @@
       "statuses": {
         "aiDenoiseSuccess": "AIノイズ除去キャッシュを消去しました。",
         "aiShakeReductionSuccess": "手ぶれ軽減キャッシュを消去しました。",
-        "aiSuccess": "{{count}} 件のファイルを更新しました。AIタグを削除しました。",
-        "aiSuccess_one": "{{count}} 件のファイルを更新しました。AIタグを削除しました。",
-        "aiSuccess_other": "{{count}} 件のファイルを更新しました。AIタグを削除しました。",
+        "aiSuccess": "{{count}} 枚の写真を更新しました。AI キーワードを削除しました。",
+        "aiSuccess_one": "{{count}} 枚の写真を更新しました。AI キーワードを削除しました。",
+        "aiSuccess_other": "{{count}} 枚の写真を更新しました。AI キーワードを削除しました。",
         "aiUpscaleSuccess": "RapidResキャッシュを消去しました。",
-        "allSuccess": "{{count}} 件のファイルを更新しました。カラーラベル以外のタグをすべて削除しました。",
-        "allSuccess_one": "{{count}} 件のファイルを更新しました。カラーラベル以外のタグをすべて削除しました。",
-        "allSuccess_other": "{{count}} 件のファイルを更新しました。カラーラベル以外のタグをすべて削除しました。",
+        "allSuccess": "{{count}} 枚の写真を更新しました。すべてのキーワードを削除しました。",
+        "allSuccess_one": "{{count}} 枚の写真を更新しました。すべてのキーワードを削除しました。",
+        "allSuccess_other": "{{count}} 枚の写真を更新しました。すべてのキーワードを削除しました。",
         "cacheSuccess": "サムネイルキャッシュを正常に削除しました。",
         "cleared": "正常にクリアされました。",
         "layoutResetSuccess": "ワークスペースレイアウトがデフォルトにリセットされました。",
@@ -2113,13 +2415,13 @@
       "checkForUpdates": "アップデートを確認",
       "checkForUpdatesDesc": "スタート画面を開いたときに GitHub で最新バージョンを確認します。",
       "createXmp": "見つからないXMPファイルを作成",
-      "createXmpDesc": "XMP ファイルがない写真に作成し、他のアプリでもレーティング、カラーラベル、タグが見えるようにします。",
+      "createXmpDesc": "XMP ファイルがない写真に作成し、他のアプリでも評価、カラーラベル、キーワードが見えるようにします。",
       "displayEditIcon": "編集アイコンを表示",
       "displayEditIconDesc": "編集済みの写真にライブラリでアイコンを表示します。",
       "focusMode": "フォーカスモード",
       "focusModeDesc": "パネルを開くと、他のパネルを閉じます。",
       "folderImageCounts": "フォルダ内画像数",
-      "folderImageCountsDesc": "フォルダツリーでフォルダにカーソルを合わせると表示されます。",
+      "folderImageCountsDesc": "ソースパネルにカーソルを合わせると、フォルダ、アルバム、キーワードの横に表示されます。",
       "font": "フォント",
       "fontDesc": "インターフェースの書体です。",
       "hideCollapsedPanels": "折りたたんだパネルを非表示",
@@ -2141,7 +2443,7 @@
       "uiScaleDesc": "システムの表示スケーリングとは別に設定します。コンパクトにすると小さな画面により多く表示できます。",
       "uiScaleLarge": "大",
       "xmpSync": "XMPメタデータ同期",
-      "xmpSyncDesc": "評価、カラーラベル、タグを XMP サイドカーファイルと同期します。"
+      "xmpSyncDesc": "評価、カラーラベル、キーワードを XMP サイドカーファイルと同期します。"
     },
     "keybinds": {
       "actions": {
@@ -2272,7 +2574,8 @@
         "video_panel_inspector": "インスペクタパネルの表示/非表示",
         "video_panel_effects": "タイトルとトランジションパネルの表示/非表示",
         "video_panel_captions": "キャプションパネルの表示/非表示",
-        "video_panel_mixer": "オーディオミキサーパネルの表示/非表示"
+        "video_panel_mixer": "オーディオミキサーパネルの表示/非表示",
+        "toggle_history": "履歴パネルの表示切り替え"
       },
       "tips": {
         "cycle_zoom": "全体表示、2倍拡大、100% を順に切り替えます。",
@@ -2541,26 +2844,24 @@
       "wgpuDesc": "Webビューを介さずにプレビューを GPU で直接描画し、ライブプレビューを高速化します。"
     },
     "tagging": {
-      "addCustomPlaceholder": "カスタムAIタグを入力（カンマ区切り）...",
-      "addCustomTooltip": "AIタグを追加",
-      "addShortcutsPlaceholder": "ショートカットを入力（カンマ区切り）...",
-      "addShortcutTooltip": "ショートカットを追加",
-      "aiTagging": "AIタグ付け",
-      "aiTaggingDesc": "検索用にローカルの CLIP モデルで写真にタグを付けます。モデルがダウンロードされ、フォルダの閲覧が遅くなります。",
+      "addCustomPlaceholder": "カスタム AI キーワードを追加（カンマ区切り）…",
+      "addCustomTooltip": "AI キーワードを追加",
+      "aiTagging": "キーワード候補を自動表示",
+      "aiTaggingDesc": "写真を選択するとすぐに、キーワード欄の下にキーワード候補を表示します。ローカルの CLIP モデルを使用し、モデルは初回使用時にダウンロードされます。候補を承認するまで何も追加されません。",
       "amount": "適用度",
-      "clearCustomTooltip": "AIタグリストをクリア",
-      "clearShortcutsTooltip": "タグのショートカットをクリア",
-      "customList": "カスタムAIタグリスト",
-      "customListDesc": "設定すると、AI タグ付けは内蔵リストの代わりにこれらのタグのみを使用します。英語のみ対応です。",
-      "maxAiTags": "最大AIタグ数",
-      "maxAiTagsDesc": "AI タグ付けで 1 枚の写真に追加されるタグの上限です。",
-      "noCustomTags": "カスタムAIタグなし、内蔵リストを使用中",
-      "noShortcuts": "ショートカット未登録",
-      "removeCustomTooltip": "タグ「{{tag}}」を削除",
-      "removeShortcutTooltip": "ショートカット「{{shortcut}}」を削除",
-      "shortcuts": "タグ用ショートカット",
-      "shortcutsDesc": "タグ付けのコンテキストメニューに表示されるタグ。",
-      "title": "タグ付け"
+      "clearCustomTooltip": "AI キーワードリストをクリア",
+      "customList": "カスタム AI キーワードリスト",
+      "customListDesc": "設定すると、AI キーワード候補は内蔵リストの代わりにこれらのキーワードのみを使用します。英語のみ対応です。",
+      "noCustomTags": "カスタム AI キーワードはありません。内蔵リストを使用します",
+      "removeCustomTooltip": "キーワード「{{tag}}」を削除",
+      "title": "キーワード",
+      "keywordList": "キーワードリスト",
+      "keywordListDesc": "キーワードを Lightroom Classic と同じ形式のテキストファイルとして読み込み・書き出しします。",
+      "importList": "読み込む…",
+      "exportList": "書き出す…",
+      "listFile": "キーワードリスト",
+      "listExported": "キーワードリストを書き出しました",
+      "listImported_other": "新しいキーワードを {{count}} 件読み込みました"
     },
     "thanks": {
       "description": "RapidRAWの開発において、非常に重要な役割を果たしてくれた以下のプロジェクトに心より感謝いたします:",
@@ -2597,6 +2898,30 @@
     "title": "設定",
     "tooltips": {
       "goHome": "ホームへ移動"
+    },
+    "library": {
+      "title": "ライブラリ",
+      "description": "XMP ファイルを通じて他のアプリと評価、ラベル、キーワードを共有し、Lightroom Classic とはアルバムも共有します。",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "評価、フラグ、カラーラベル、キーワード、アルバムを読み込んだ Lightroom Classic カタログに送り返します。",
+        "install": "Lightroom プラグインをインストール…",
+        "chooseFolder": "Lightroom の Modules フォルダーを選択",
+        "installed": "プラグインを {{path}} にインストールしました",
+        "pluginMissing": "Lightroom プラグインがインストールされていません",
+        "applying": "Lightroom が変更を適用しています…",
+        "missing_other": "このカタログにない写真 {{count}} 枚",
+        "failed_other": "Lightroom で適用できなかった変更: {{count}} 件",
+        "waiting_other": "Lightroom を待っている変更: {{count}} 件",
+        "upToDate": "最新 · 前回の適用 {{date}}",
+        "neverApplied": "まだ変更を送信していません",
+        "syncNow": "今すぐ同期",
+        "stopSyncing": "同期を停止",
+        "lastRead": "Lightroom から読み込み {{date}}",
+        "closeLightroom": "このカタログは Lightroom で開かれています。Lightroom を閉じると変更が読み込まれます。",
+        "stopSyncingMessage": "RapidRAW は {{name}} からの変更の読み取りと、そこへの変更の送信を停止します。読み込み済みの写真、キーワード、アルバムはそのまま残ります。"
+      },
+      "importDescription": "Lightroom Classic、Capture One、darktable、digiKam から評価、ラベル、キーワード、アルバムを取り込みます。"
     }
   },
   "tethering": {
@@ -2969,6 +3294,7 @@
       "buttonMultiple_one": "{{count}} 本の動画を書き出し",
       "buttonMultiple_other": "{{count}} 本の動画を書き出し",
       "uploading": "Immich にアップロード中… {{percent}}%",
+      "waiting_other": "元のファイルを待っています · {{count}} 件のクリップがオフライン",
       "keptLocally": "Immich にアップロードされませんでした ({{reason}})。{{folder}} に保存しました。"
     },
     "inspector": {
@@ -3713,6 +4039,25 @@
       "reset": "サムネイルをリセット",
       "failed": "サムネイルを設定できませんでした。",
       "imageFiles": "画像"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "説明",
+      "details": "タイトル、作成者、場所",
+      "mixed": "混在",
+      "location": "場所",
+      "fields": {
+        "title": "タイトル",
+        "caption": "キャプション",
+        "creator": "作成者",
+        "copyright": "著作権",
+        "sublocation": "詳細な場所",
+        "city": "市区町村",
+        "state": "都道府県 / 州",
+        "country": "国",
+        "countryCode": "国コード"
+      }
     }
   }
 }

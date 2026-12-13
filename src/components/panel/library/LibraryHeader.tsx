@@ -1,17 +1,14 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { invoke } from '@tauri-apps/api/core';
+import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Loader2, X, SlidersHorizontal, HelpCircle } from 'lucide-react';
+import { Search, X, SlidersHorizontal, HelpCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { ParseKeys } from 'i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useLibraryStore } from '../../../store/useLibraryStore';
-import {
-  FilterCriteria,
-  RawStatus,
-  EditedStatus,
-  FlagStatus,
-  SortCriteria,
-  SortDirection,
-} from '../../../types/library';
+import { SortCriteria, SortDirection } from '../../../types/library';
 import {
   LibraryViewMode,
   ExifOverlay,
@@ -19,16 +16,16 @@ import {
   ThumbnailSize,
   ThumbnailAspectRatio,
 } from '../../../types/settings';
-import Text from '../../ui/Text';
-import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import Button from '../../ui/Button';
 import Switch from '../../ui/Switch';
 import Dropdown from '../../ui/Dropdown';
 import SegmentedControl from '../../ui/SegmentedControl';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
-import { ADVANCED_QUERY_REGEX } from '../../../hooks/useSortedLibrary';
+import { splitPills } from '../../../utils/libraryFilter';
 import { useShortcut } from '../../../hooks/useShortcuts';
+import { Invokes } from '../../../types/invokes';
+import { CompletionItem } from '../../../types/organize';
 import {
   ColorLabelFilter,
   RatingSegmentedSwitch,
@@ -36,6 +33,11 @@ import {
   SortOrderButton,
   ViewOptionSection,
 } from './ViewOptionControls';
+import { ALL_COLORS, useFilterPills } from '../QuickFilter';
+
+const FILE_TYPE_PILLS = ['type:raw', '-type:raw'];
+const EDITED_PILLS = ['edited:yes', 'edited:no'];
+const FLAG_PILLS = ['flag:pick', '-flag:reject', 'flag:reject', 'flag:none'];
 
 function DropdownMenu({ buttonContent, buttonTitle, children, contentClassName = 'w-56' }: any) {
   const [isOpen, setOpen] = useState(false);
@@ -86,21 +88,103 @@ function DropdownMenu({ buttonContent, buttonTitle, children, contentClassName =
   );
 }
 
-export function SearchInput({ indexingProgress, isIndexing }: any) {
+const KEYWORD_FIELDS = new Set(['kw', 'keyword', 'tag']);
+const BOOLEAN_COMPLETIONS: Record<string, Array<{ value: string; detail: ParseKeys }>> = {
+  dup: [
+    { value: 'yes', detail: 'library.duplicates.search.yes' },
+    { value: 'no', detail: 'library.duplicates.search.no' },
+  ],
+};
+const COMPLETION_TOKEN = /(^|\s)(-?)([a-z]+):([^\s"]*)$/i;
+const COMPLETION_DELAY_MS = 120;
+const MAX_COMPLETIONS = 8;
+
+const completionValue = (field: string, item: CompletionItem) => {
+  const value =
+    KEYWORD_FIELDS.has(field.toLowerCase()) && item.detail
+      ? [...item.detail.split(' › '), item.value].join('>')
+      : item.value;
+  return /[\s()"<>=:]|^-/.test(value) ? `"${value.replace(/"/g, '')}"` : value;
+};
+
+export function SearchInput() {
   const { t } = useTranslation();
   const searchShortcut = useShortcut('focus_search');
   const { searchCriteria, setSearchCriteria } = useLibraryStore(
-    useShallow((state) => ({ searchCriteria: state.searchCriteria, setSearchCriteria: state.setSearchCriteria })),
+    useShallow((state) => ({
+      searchCriteria: state.searchCriteria,
+      setSearchCriteria: state.setSearchCriteria,
+    })),
   );
   const [isSearchActive, setIsSearchActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const { tags, text, mode } = searchCriteria;
+  const { tags, text } = searchCriteria;
   const searchFocusRequest = useUIStore((state) => state.searchFocusRequest);
   const lastSearchFocusRequest = useRef(searchFocusRequest);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [completions, setCompletions] = useState<Array<CompletionItem>>([]);
+  const [completionIndex, setCompletionIndex] = useState(0);
+  const [completionRect, setCompletionRect] = useState<DOMRect | null>(null);
 
   const [contentWidth, setContentWidth] = useState(0);
+
+  const completionToken = useMemo(() => {
+    const match = text.match(COMPLETION_TOKEN);
+    if (!match) return null;
+    return {
+      start: (match.index ?? 0) + match[1].length,
+      negated: match[2],
+      field: match[3],
+      prefix: match[4],
+    };
+  }, [text]);
+
+  useEffect(() => {
+    setCompletions([]);
+    if (!completionToken) return;
+    let cancelled = false;
+    const field = completionToken.field.toLowerCase();
+    const prefix = completionToken.prefix.toLocaleLowerCase();
+    const request = (): Promise<Array<CompletionItem>> => {
+      if (BOOLEAN_COMPLETIONS[field]) {
+        return Promise.resolve(
+          BOOLEAN_COMPLETIONS[field]
+            .filter((item) => item.value.startsWith(prefix))
+            .map((item) => ({ value: item.value, detail: t(item.detail) })),
+        );
+      }
+      return invoke<Array<CompletionItem>>(Invokes.LibraryComplete, { field, prefix: completionToken.prefix });
+    };
+    const timer = setTimeout(() => {
+      request()
+        .then((items) => {
+          if (cancelled) return;
+          setCompletions(items.slice(0, MAX_COMPLETIONS));
+          setCompletionIndex(0);
+          if (barRef.current) setCompletionRect(barRef.current.getBoundingClientRect());
+        })
+        .catch((err) => console.error('Search completion failed:', err));
+    }, COMPLETION_DELAY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [completionToken?.field, completionToken?.prefix, t]);
+
+  const acceptCompletion = (item: CompletionItem) => {
+    if (!completionToken) return;
+    const term = `${completionToken.negated}${completionToken.field}:${completionValue(completionToken.field, item)}`;
+    const before = text.slice(0, completionToken.start);
+    setCompletions([]);
+    if (!before.trim()) {
+      setSearchCriteria((prev) => ({ ...prev, tags: [...prev.tags, term], text: '' }));
+    } else {
+      setSearchCriteria((prev) => ({ ...prev, text: `${before}${term} ` }));
+    }
+    inputRef.current?.focus();
+  };
 
   useEffect(() => {
     if (isSearchActive) {
@@ -117,7 +201,7 @@ export function SearchInput({ indexingProgress, isIndexing }: any) {
 
   useEffect(() => {
     function handleClickOutside(event: any) {
-      if (containerRef.current && !containerRef.current.contains(event.target) && tags.length === 0 && !text) {
+      if (containerRef.current && !containerRef.current.contains(event.target) && !text) {
         setIsSearchActive(false);
       }
     }
@@ -125,7 +209,7 @@ export function SearchInput({ indexingProgress, isIndexing }: any) {
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [tags, text]);
+  }, [text]);
 
   useEffect(() => {
     if (contentRef.current) {
@@ -136,63 +220,50 @@ export function SearchInput({ indexingProgress, isIndexing }: any) {
       }, 0);
       return () => clearTimeout(timer);
     }
-  }, [tags, text, isSearchActive]);
+  }, [text, isSearchActive]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchCriteria((prev) => ({ ...prev, text: e.target.value }));
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if ((e.key === ',' || e.key === 'Enter') && text.trim()) {
+    if (completions.length > 0) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        setCompletionIndex((index) => (index + step + completions.length) % completions.length);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        acceptCompletion(completions[completionIndex] ?? completions[0]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setCompletions([]);
+        return;
+      }
+    }
+    if ((e.key === 'Enter' || e.key === ',') && text.trim()) {
       e.preventDefault();
       setSearchCriteria((prev) => ({
         ...prev,
-        tags: [...prev.tags, text.trim()],
+        tags: [...prev.tags, ...splitPills(text)],
         text: '',
-      }));
-    } else if (e.key === 'Backspace' && !text && tags.length > 0) {
-      e.preventDefault();
-      const lastTag = tags[tags.length - 1];
-      setSearchCriteria((prev) => ({
-        ...prev,
-        tags: prev.tags.slice(0, -1),
-        text: lastTag,
       }));
     }
   };
 
-  const removeTag = (tagToRemove: string) => {
-    setSearchCriteria((prev) => ({
-      ...prev,
-      tags: prev.tags.filter((tag) => tag !== tagToRemove),
-    }));
-  };
-
-  const clearSearch = () => {
-    setSearchCriteria({ tags: [], text: '', mode: 'OR' });
+  const clearText = () => {
+    setSearchCriteria((prev) => ({ ...prev, text: '' }));
     setIsSearchActive(false);
     inputRef.current?.blur();
   };
 
-  const toggleMode = () => {
-    setSearchCriteria((prev) => ({
-      ...prev,
-      mode: prev.mode === 'AND' ? 'OR' : 'AND',
-    }));
-  };
-
-  const isActive = isSearchActive || tags.length > 0 || !!text;
+  const isActive = isSearchActive || !!text;
   const placeholderText =
-    isIndexing && indexingProgress.total > 0
-      ? t('library.header.search.indexingProgress', {
-          current: indexingProgress.current,
-          total: indexingProgress.total,
-        })
-      : isIndexing
-        ? t('library.header.search.indexingImages')
-        : tags.length > 0
-          ? t('library.header.search.addFilterOrSearch')
-          : t('library.header.search.searchOrQuery');
+    tags.length > 0 ? t('library.header.search.addFilterOrSearch') : t('library.header.search.searchOrQuery');
 
   const INACTIVE_WIDTH = 48;
   const PADDING_AND_ICONS_WIDTH = 100;
@@ -202,6 +273,7 @@ export function SearchInput({ indexingProgress, isIndexing }: any) {
 
   return (
     <motion.div
+      ref={barRef}
       animate={{ width: isActive ? calculatedWidth : INACTIVE_WIDTH }}
       className="relative flex items-center bg-surface rounded-md h-12 overflow-hidden"
       initial={false}
@@ -225,45 +297,11 @@ export function SearchInput({ indexingProgress, isIndexing }: any) {
         style={{ opacity: isActive ? 1 : 0, pointerEvents: isActive ? 'auto' : 'none', transition: 'opacity 0.2s' }}
       >
         <div ref={contentRef} className="flex items-center gap-2 h-full flex-nowrap min-w-[250px] pr-2">
-          {tags.map((tag) => {
-            const match = tag.match(ADVANCED_QUERY_REGEX);
-            const isQuery = !!match;
-
-            return (
-              <motion.div
-                key={tag}
-                layout
-                initial={{ opacity: 0, scale: 0.5 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.5 }}
-                className="flex items-center gap-1 bg-bg-primary px-2 py-1 rounded-sm group cursor-pointer shrink-0"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeTag(tag);
-                }}
-              >
-                <Text variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.medium}>
-                  {isQuery ? (
-                    <span className="flex gap-0.5">
-                      <span className="uppercase opacity-70">{match[1]}</span>
-                      <span>{match[2] || ':'}</span>
-                      <span>{match[3]}</span>
-                    </span>
-                  ) : (
-                    tag
-                  )}
-                </Text>
-                <span className="rounded-full group-hover:bg-black/20 p-0.5 transition-colors">
-                  <X size={12} />
-                </span>
-              </motion.div>
-            );
-          })}
           <input
             className="grow w-full h-full bg-transparent text-text-primary placeholder-text-secondary border-none focus:outline-hidden min-w-[150px]"
-            disabled={isIndexing}
             onBlur={() => {
-              if (tags.length === 0 && !text) setIsSearchActive(false);
+              setCompletions([]);
+              if (!text) setIsSearchActive(false);
             }}
             onChange={handleInputChange}
             onFocus={() => setIsSearchActive(true)}
@@ -279,40 +317,56 @@ export function SearchInput({ indexingProgress, isIndexing }: any) {
         className="shrink-0 flex items-center gap-1 pr-2 bg-surface z-10"
         style={{ opacity: isActive ? 1 : 0, pointerEvents: isActive ? 'auto' : 'none', transition: 'opacity 0.2s' }}
       >
-        {tags.length > 0 && (
-          <button
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={toggleMode}
-            className="p-1.5 rounded-md hover:bg-bg-primary w-10 shrink-0 flex items-center justify-center outline-hidden"
-            data-tooltip={mode === 'AND' ? t('library.header.search.matchAll') : t('library.header.search.matchAny')}
-          >
-            <Text variant={TextVariants.small} color={TextColors.primary} weight={TextWeights.semibold}>
-              {mode}
-            </Text>
-          </button>
-        )}
         <div
           className="p-1.5 rounded-md text-text-secondary hover:text-text-primary transition-colors cursor-help shrink-0 outline-hidden"
           data-tooltip={t('library.header.search.tooltipAdvancedQueries')}
         >
           <HelpCircle size={16} />
         </div>
-        {(tags.length > 0 || text) && !isIndexing && (
+        {text && (
           <button
             onMouseDown={(e) => e.preventDefault()}
-            onClick={clearSearch}
+            onClick={clearText}
             className="p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-primary shrink-0 outline-hidden"
             data-tooltip={t('library.header.search.tooltipClearSearch')}
           >
             <X className="h-5 w-5" />
           </button>
         )}
-        {isIndexing && (
-          <div className="flex items-center pr-1 pointer-events-none shrink-0">
-            <Loader2 className="h-5 w-5 text-text-secondary animate-spin" />
-          </div>
-        )}
       </div>
+      {completions.length > 0 &&
+        completionToken &&
+        completionRect &&
+        createPortal(
+          <div
+            role="listbox"
+            className="fixed z-60 bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-1"
+            style={{
+              left: completionRect.left,
+              top: completionRect.bottom + 6,
+              width: Math.min(completionRect.width, 420),
+            }}
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            {completions.map((item, index) => (
+              <button
+                key={`${item.value}\u001f${item.detail}`}
+                role="option"
+                aria-selected={index === completionIndex}
+                onMouseEnter={() => setCompletionIndex(index)}
+                onClick={() => acceptCompletion(item)}
+                className={clsx(
+                  'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left text-sm',
+                  index === completionIndex ? 'bg-menu-hover' : 'hover:bg-menu-hover',
+                )}
+              >
+                <span className="truncate text-text-primary font-medium">{item.value}</span>
+                {item.detail && <span className="truncate text-text-tertiary ml-auto pl-3 text-xs">{item.detail}</span>}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </motion.div>
   );
 }
@@ -333,10 +387,6 @@ interface ViewOptionsDropdownProps {
   thumbnailAspectRatio: ThumbnailAspectRatio;
   thumbnailSizeOptions: Array<{ id: ThumbnailSize; size: number }>;
   thumbnailAspectRatioOptions: Array<{ id: ThumbnailAspectRatio; label: string }>;
-  ratingFilterOptions: Array<{ value: number; label: string }>;
-  rawStatusOptions: Array<{ key: RawStatus; label: string }>;
-  editedStatusOptions: Array<{ key: EditedStatus; label: string }>;
-  flagStatusOptions: Array<{ key: FlagStatus; label: string }>;
   sortOptions: Array<{ key: string; label: string; disabled?: boolean }>;
 }
 
@@ -350,17 +400,11 @@ export function ViewOptionsDropdown({
   thumbnailAspectRatio,
   thumbnailSizeOptions,
   thumbnailAspectRatioOptions,
-  ratingFilterOptions,
-  rawStatusOptions,
-  editedStatusOptions,
-  flagStatusOptions,
   sortOptions,
 }: ViewOptionsDropdownProps) {
   const { t } = useTranslation();
-  const { filterCriteria, setFilterCriteria, sortCriteria, setSortCriteria } = useLibraryStore(
+  const { sortCriteria, setSortCriteria } = useLibraryStore(
     useShallow((state) => ({
-      filterCriteria: state.filterCriteria,
-      setFilterCriteria: state.setFilterCriteria,
       sortCriteria: state.sortCriteria,
       setSortCriteria: state.setSortCriteria,
     })),
@@ -386,14 +430,48 @@ export function ViewOptionsDropdown({
   const groupingMode: GroupingMode = appSettings?.grouping ?? 'off';
   const requireMatchingExif = appSettings?.requireMatchingExif ?? false;
 
-  const isFilterActive =
-    filterCriteria.rating !== 0 ||
-    (filterCriteria.rawStatus && filterCriteria.rawStatus !== RawStatus.All) ||
-    (filterCriteria.editedStatus && filterCriteria.editedStatus !== EditedStatus.All) ||
-    (filterCriteria.flagStatus && filterCriteria.flagStatus !== FlagStatus.All) ||
-    (filterCriteria.colors && filterCriteria.colors.length > 0);
-
+  const filters = useFilterPills();
   const lastClickedColor = useRef<string | null>(null);
+  const chosen = (pills: Array<string>) => {
+    const active = pills.filter(filters.isOn);
+    return active.length === 0 ? '' : active.length === 1 ? active[0] : null;
+  };
+
+  const ratingFilterOptions = useMemo(
+    () => [
+      { value: 0, label: t('library.filters.rating.all') },
+      { value: -1, label: t('library.filters.rating.unrated') },
+    ],
+    [t],
+  );
+
+  const fileTypeOptions = useMemo(
+    () => [
+      { id: '', label: t('library.filters.raw.all') },
+      { id: FILE_TYPE_PILLS[0], label: t('library.filters.raw.rawOnly') },
+      { id: FILE_TYPE_PILLS[1], label: t('library.filters.raw.nonRawOnly') },
+    ],
+    [t],
+  );
+
+  const editedOptions = useMemo(
+    () => [
+      { id: '', label: t('library.filters.edited.all') },
+      { id: EDITED_PILLS[0], label: t('library.filters.edited.editedOnly') },
+      { id: EDITED_PILLS[1], label: t('library.filters.edited.uneditedOnly') },
+    ],
+    [t],
+  );
+
+  const flagOptions = useMemo(
+    () => [
+      { id: '', label: t('library.filters.flag.all') },
+      { id: FLAG_PILLS[0], label: t('library.filters.flag.picked') },
+      { id: FLAG_PILLS[1], label: t('library.filters.flag.excludeRejected') },
+      { id: FLAG_PILLS[2], label: t('library.filters.flag.rejected') },
+    ],
+    [t],
+  );
 
   const metadataOptions = useMemo(
     () => [
@@ -409,7 +487,7 @@ export function ViewOptionsDropdown({
       buttonContent={
         <>
           <SlidersHorizontal className="w-8 h-8" />
-          {isFilterActive && <div className="absolute top-1 right-1 bg-accent rounded-full w-2.5 h-2.5" />}
+          {filters.tags.length > 0 && <div className="absolute top-1 right-1 bg-accent rounded-full w-2.5 h-2.5" />}
         </>
       }
       buttonTitle={t('library.header.viewOptions.title')}
@@ -489,10 +567,10 @@ export function ViewOptionsDropdown({
         <div className="library-view-options-section w-1/2 py-4 px-2 space-y-5">
           <ViewOptionSection title={t('library.header.viewOptions.filterByRating')}>
             <RatingSegmentedSwitch
-              rating={filterCriteria.rating}
-              operator={filterCriteria.ratingOperator ?? 'gte'}
-              onOperatorChange={(op) => setFilterCriteria((prev: FilterCriteria) => ({ ...prev, ratingOperator: op }))}
-              onChange={(val) => setFilterCriteria((prev: FilterCriteria) => ({ ...prev, rating: val }))}
+              rating={filters.ratingValue}
+              operator={filters.operator}
+              onOperatorChange={filters.setOperator}
+              onChange={(value) => filters.setRating(value === 0 ? null : value, filters.operator)}
               ratingFilterOptions={ratingFilterOptions}
             />
           </ViewOptionSection>
@@ -500,27 +578,27 @@ export function ViewOptionsDropdown({
           <ViewOptionSection title={t('library.header.viewOptions.filterByFileType')}>
             <SegmentedControl
               tone="subtle"
-              options={rawStatusOptions.map((o) => ({ id: o.key, label: o.label }))}
-              value={filterCriteria.rawStatus || RawStatus.All}
-              onChange={(val) => setFilterCriteria((prev: FilterCriteria) => ({ ...prev, rawStatus: val }))}
+              options={fileTypeOptions}
+              value={chosen(FILE_TYPE_PILLS)}
+              onChange={(pill) => filters.choose(FILE_TYPE_PILLS, pill ? [pill] : [])}
             />
           </ViewOptionSection>
 
-          <ViewOptionSection title={t('library.header.viewOptions.filterByEdited', 'Filter by Edit Status')}>
+          <ViewOptionSection title={t('library.header.viewOptions.filterByEdited')}>
             <SegmentedControl
               tone="subtle"
-              options={editedStatusOptions.map((o) => ({ id: o.key, label: o.label }))}
-              value={filterCriteria.editedStatus || EditedStatus.All}
-              onChange={(val) => setFilterCriteria((prev: FilterCriteria) => ({ ...prev, editedStatus: val }))}
+              options={editedOptions}
+              value={chosen(EDITED_PILLS)}
+              onChange={(pill) => filters.choose(EDITED_PILLS, pill ? [pill] : [])}
             />
           </ViewOptionSection>
 
           <ViewOptionSection title={t('library.header.viewOptions.filterByFlag')}>
             <SegmentedControl
               tone="subtle"
-              options={flagStatusOptions.map((o) => ({ id: o.key, label: o.label }))}
-              value={filterCriteria.flagStatus || FlagStatus.All}
-              onChange={(val) => setFilterCriteria((prev: FilterCriteria) => ({ ...prev, flagStatus: val }))}
+              options={flagOptions}
+              value={chosen(FLAG_PILLS)}
+              onChange={(pill) => filters.choose(FLAG_PILLS, pill ? [pill] : [])}
             />
           </ViewOptionSection>
 
@@ -577,9 +655,14 @@ export function ViewOptionsDropdown({
 
           <ViewOptionSection title={t('library.header.viewOptions.filterByColorLabel')} bodyClassName="px-3">
             <ColorLabelFilter
-              value={filterCriteria.colors || []}
+              value={ALL_COLORS.map((color) => color.name).filter((name) => filters.isOn(`label:${name}`))}
               lastClicked={lastClickedColor}
-              onChange={(colors) => setFilterCriteria((prev: FilterCriteria) => ({ ...prev, colors }))}
+              onChange={(colors) =>
+                filters.choose(
+                  ALL_COLORS.map((color) => `label:${color.name}`),
+                  colors.map((name) => `label:${name}`),
+                )
+              }
             />
           </ViewOptionSection>
         </div>

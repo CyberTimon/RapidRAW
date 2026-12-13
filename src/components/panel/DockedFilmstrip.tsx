@@ -246,7 +246,10 @@ export default function DockedFilmstrip({
         )}
       >
         <div className="min-h-0 overflow-hidden">
-          <QuickFilterControls className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 border-b border-surface" />
+          <QuickFilterControls
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 border-b border-surface"
+            canSave
+          />
         </div>
       </div>
       <div

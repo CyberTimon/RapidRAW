@@ -24,6 +24,7 @@ import {
   canOpenInEditor,
   newVideoProject,
   openProjectSwitcher,
+  photoEditHistory,
   programCanvas,
   projectMediaRating,
   shortcutEditorState,
@@ -31,6 +32,7 @@ import {
   videoShortcutMatcher,
 } from '../store/videoIntegration';
 import { deleteActivePenPoint, hasActivePenPoint } from '../components/panel/editor/overlays/ShapeMaskOverlay';
+import { toggleSetKeyword } from '../store/useOrganizeStore';
 
 const SPEED_EDIT_IMAGE_DIRECTIONS: Record<string, number> = { KeyQ: -1, KeyE: 1 };
 export const NON_TEXT_INPUT_TYPES = new Set([
@@ -348,23 +350,17 @@ export const useKeyboardShortcuts = ({
         },
       },
       undo: {
-        shouldFire: (s: any) =>
-          s.ui.activeView === 'editor' &&
-          !!s.editor.selectedImage &&
-          (s.editor.historyIndex > 0 || s.editor.adjustments !== s.editor.history[s.editor.historyIndex]),
-        execute: (e: any, s: any) => {
+        shouldFire: (s: any) => s.ui.activeView === 'editor' && !!s.editor.selectedImage && photoEditHistory().canUndo,
+        execute: (e: any) => {
           e.preventDefault();
-          s.editor.undo();
+          photoEditHistory().undo();
         },
       },
       redo: {
-        shouldFire: (s: any) =>
-          s.ui.activeView === 'editor' &&
-          !!s.editor.selectedImage &&
-          s.editor.historyIndex < s.editor.history.length - 1,
-        execute: (e: any, s: any) => {
+        shouldFire: (s: any) => s.ui.activeView === 'editor' && !!s.editor.selectedImage && photoEditHistory().canRedo,
+        execute: (e: any) => {
           e.preventDefault();
-          s.editor.redo();
+          photoEditHistory().redo();
         },
       },
       toggle_fullscreen: {
@@ -421,6 +417,13 @@ export const useKeyboardShortcuts = ({
         execute: (e: any, s: any) => {
           e.preventDefault();
           s.ui.setPanel(Panel.Presets);
+        },
+      },
+      toggle_history: {
+        shouldFire: () => true,
+        execute: (e: KeyboardEvent, s: ShortcutState) => {
+          e.preventDefault();
+          s.ui.setPanel(Panel.History);
         },
       },
       toggle_metadata: {
@@ -656,6 +659,18 @@ export const useKeyboardShortcuts = ({
           handleSetColorLabel('purple');
         },
       },
+      ...Object.fromEntries(
+        Array.from({ length: 9 }, (_, index) => [
+          `keyword_set_${index + 1}`,
+          {
+            shouldFire: (s: ShortcutState) => s.ui.activeView === 'library' || !!s.editor.selectedImage,
+            execute: (e: KeyboardEvent) => {
+              e.preventDefault();
+              toggleSetKeyword(index);
+            },
+          },
+        ]),
+      ),
       brush_size_up: {
         shouldFire: (s: any) =>
           s.ui.activeView === 'editor' &&

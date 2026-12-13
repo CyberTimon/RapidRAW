@@ -88,8 +88,12 @@ pub fn warm_up() {
     });
 }
 
+pub fn is_busy() -> bool {
+    BUSY.load(Ordering::SeqCst) > 0
+}
+
 pub fn wait_while_busy() {
-    while BUSY.load(Ordering::SeqCst) > 0 {
+    while is_busy() {
         std::thread::sleep(BUSY_POLL);
     }
 }

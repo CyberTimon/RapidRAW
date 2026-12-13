@@ -9,7 +9,6 @@ use serde::{Deserialize, Serialize};
 use sysinfo::Disks;
 use tokio::sync::Mutex as TokioMutex;
 use tokio::sync::Notify;
-use tokio::task::JoinHandle;
 use wgpu::{Texture, TextureView};
 
 use crate::adjustments::lut_processing::LutCache;
@@ -313,6 +312,8 @@ pub struct PendingMetadata {
     pub virtual_path: String,
     pub image_path: PathBuf,
     pub sidecar_path: PathBuf,
+    pub attempts: u32,
+    pub due: Option<std::time::Instant>,
 }
 
 pub struct MetadataManager {
@@ -355,7 +356,6 @@ pub struct AppState {
     pub export_task_token: Arc<Mutex<Option<Arc<AtomicBool>>>>,
     pub merge_session: Arc<Mutex<Option<Box<dyn MergeSession>>>>,
     pub merge_generation: Arc<AtomicU64>,
-    pub indexing_task_handle: Mutex<Option<JoinHandle<()>>>,
     pub lut_cache: Mutex<LutCache>,
     pub swatch_lut_cache: Mutex<LutCache>,
     pub pending_open_paths: Mutex<Vec<String>>,

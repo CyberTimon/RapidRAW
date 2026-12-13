@@ -544,7 +544,7 @@ fn exif_orientation(exif: Option<&exif::Exif>) -> Option<Orientation> {
     .and_then(|orientation| Orientation::from_u16(orientation as u16))
 }
 
-pub fn still_dimensions(source_path: &Path, settings: &AppSettings) -> Option<(u32, u32)> {
+pub fn still_frame(source_path: &Path, settings: &AppSettings) -> Option<((u32, u32), u16)> {
     if crate::library::file_ops::is_cloud_placeholder(source_path) {
         return None;
     }
@@ -553,9 +553,10 @@ pub fn still_dimensions(source_path: &Path, settings: &AppSettings) -> Option<(u
         if settings.use_apple_raw9.unwrap_or(false) {
             return None;
         }
-        return panic::catch_unwind(|| crate::decode::raw_processing::developed_dimensions(&bytes))
+        return panic::catch_unwind(|| crate::decode::raw_processing::developed_frame(&bytes))
             .ok()
-            .flatten();
+            .flatten()
+            .map(|(size, orientation)| (size, orientation.to_u16()));
     }
     if crate::decode::avif::is_avif(&bytes) || crate::decode::heic::is_heif(&bytes) {
         return None;
@@ -568,10 +569,13 @@ pub fn still_dimensions(source_path: &Path, settings: &AppSettings) -> Option<(u
     let exif = ExifReader::new()
         .read_from_container(&mut Cursor::new(&bytes[..]))
         .ok();
-    Some(match exif_orientation(exif.as_ref()) {
-        Some(orientation) if crate::decode::develop::swaps_axes(orientation) => (height, width),
-        _ => (width, height),
-    })
+    let orientation = exif_orientation(exif.as_ref()).unwrap_or(Orientation::Normal);
+    let size = if crate::decode::develop::swaps_axes(orientation) {
+        (height, width)
+    } else {
+        (width, height)
+    };
+    Some((size, orientation.to_u16()))
 }
 
 fn source_profile(icc: Option<Vec<u8>>, exif: Option<&exif::Exif>) -> Option<ColorProfile> {

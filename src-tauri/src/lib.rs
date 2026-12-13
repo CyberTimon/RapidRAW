@@ -22,6 +22,7 @@ macro_rules! cli_eprintln {
 mod adjustments;
 mod ai;
 mod app;
+mod catalog;
 mod decode;
 mod effects;
 mod export;
@@ -267,6 +268,7 @@ pub fn run() {
 
             if !is_headless {
                 crate::integrations::immich::start(&app_handle);
+                crate::catalog::init(&app_handle);
             }
 
             if let Ok(cache_dir) = app_handle.path().app_cache_dir() {
@@ -398,6 +400,7 @@ pub fn run() {
             library::thumbnails::start_thumbnail_workers(app_handle.clone());
             library::listing::start_metadata_workers(app_handle.clone());
             ai::jobs::start_worker(app_handle.clone());
+            crate::catalog::start();
 
             let window_cfg = app.config().app.windows.first().unwrap().clone();
             let decorations = settings.decorations.unwrap_or(window_cfg.decorations);
@@ -605,7 +608,6 @@ pub fn run() {
             export_task_token: Arc::new(Mutex::new(None)),
             merge_session: Arc::new(Mutex::new(None)),
             merge_generation: Arc::new(AtomicU64::new(0)),
-            indexing_task_handle: Mutex::new(None),
             lut_cache: Mutex::new(LutCache::new(LUT_CACHE_BUDGET_BYTES)),
             swatch_lut_cache: Mutex::new(LutCache::new(SWATCH_LUT_CACHE_BUDGET_BYTES)),
             pending_open_paths: Mutex::new(Vec::new()),
@@ -748,6 +750,8 @@ pub fn run() {
             library::folders::get_pinned_folder_trees,
             library::thumbnails::update_thumbnail_queue,
             library::folders::create_folder,
+            library::folders::move_folder,
+            library::folders::copy_folder,
             library::folders::delete_folder,
             library::file_ops::copy_files,
             library::file_ops::move_files,
@@ -785,15 +789,61 @@ pub fn run() {
             library::file_ops::import_files,
             library::sidecars::create_virtual_copy,
             library::albums::get_albums,
-            library::albums::save_albums,
+            library::albums::album_create,
+            library::albums::album_update,
+            library::albums::album_delete,
+            library::albums::album_restore,
             library::albums::add_to_album,
+            library::albums::album_remove,
             library::albums::set_opened_album,
             library::albums::get_album_images,
-            library::tagging::start_background_indexing,
+            library::history::history_list,
+            library::history::history_state,
+            library::history::history_clear,
+            library::history::snapshot_list,
+            library::history::snapshot_create,
+            library::history::snapshot_from_step,
+            library::history::snapshot_rename,
+            library::history::snapshot_update,
+            library::history::snapshot_delete,
+            library::history::snapshot_state,
+            library::history::snapshot_to_virtual_copy,
             library::tagging::clear_ai_tags,
             library::tagging::clear_all_tags,
-            library::tagging::add_tag_for_paths,
-            library::tagging::remove_tag_for_paths,
+            library::tagging::remove_ai_keywords,
+            library::tagging::add_keywords_for_paths,
+            library::tagging::remove_keywords_for_paths,
+            catalog::background::note_user_activity,
+            catalog::folders::library_roots,
+            catalog::folders::library_rescan,
+            catalog::jobs::library_cancel_job,
+            catalog::query::library_query,
+            catalog::facets::library_list,
+            catalog::facets::library_counts,
+            catalog::facets::library_facets,
+            catalog::facets::library_complete,
+            catalog::keywords::keyword_tree,
+            catalog::keywords::keyword_create,
+            catalog::keywords::keyword_rename,
+            catalog::keywords::keyword_move,
+            catalog::keywords::keyword_merge,
+            catalog::keywords::keyword_delete,
+            catalog::keywords::keyword_restore,
+            catalog::keywords::keyword_set_synonyms,
+            catalog::keywords::keyword_set_flags,
+            catalog::keywords::keyword_export_list,
+            catalog::keywords::keyword_import_list,
+            catalog::suggest::keyword_suggestions,
+            catalog::suggest::keyword_dismiss_suggestion,
+            catalog::duplicates::duplicates_find,
+            catalog::iptc::set_meta_for_paths,
+            catalog::iptc::load_meta_for_paths,
+            catalog::importers::apply::import_catalog_preview,
+            catalog::importers::apply::import_catalog_apply,
+            catalog::importers::linked::linked_sync,
+            catalog::importers::linked::unlink_catalog,
+            catalog::lrbridge::lr_bridge_status,
+            catalog::lrbridge::lr_bridge_install_plugin,
             library::culling::cull_images,
             adjustments::lens_correction::get_lensfun_makers,
             adjustments::lens_correction::get_lensfun_lenses_for_maker,
@@ -899,6 +949,8 @@ pub fn run() {
                     api.prevent_exit();
                     video::export::cancel_for_exit(app_handle);
                     video::project_files::finish_writes();
+                    metadata::xmp::flush_pending();
+                    catalog::index::flush();
                     let code = resolve_exit_code(code, process_exit_code());
                     render::gpu::fallback::abandon_attempt();
 
@@ -911,6 +963,8 @@ pub fn run() {
                 tauri::RunEvent::Exit => {
                     video::export::cancel_for_exit(app_handle);
                     video::project_files::finish_writes();
+                    metadata::xmp::flush_pending();
+                    catalog::index::flush();
                     let code = process_exit_code();
                     render::gpu::fallback::abandon_attempt();
 

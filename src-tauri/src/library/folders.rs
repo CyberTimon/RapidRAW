@@ -1,10 +1,12 @@
 use crate::library::albums::sync_album_path_changes;
+use crate::library::file_ops::copy_entry;
+use crate::library::listing::{is_skipped_dir, skipped_dir};
 use anyhow::Result;
 use rayon::prelude::*;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tauri::AppHandle;
 #[cfg(not(target_os = "android"))]
 use tauri::Manager;
@@ -26,13 +28,10 @@ pub struct FolderNode {
 fn has_subdirs(path: &Path) -> bool {
     if let Ok(entries) = std::fs::read_dir(path) {
         for entry in entries.filter_map(Result::ok) {
-            if let Ok(file_type) = entry.file_type()
-                && file_type.is_dir()
+            if entry.file_type().is_ok_and(|file_type| file_type.is_dir())
+                && !is_skipped_dir(&entry)
             {
-                let name = entry.file_name();
-                if !name.to_string_lossy().starts_with('.') {
-                    return true;
-                }
+                return true;
             }
         }
     }
@@ -66,7 +65,9 @@ fn scan_dir_lazy(
         }
 
         if file_type.is_dir() {
-            subdirs.push(entry);
+            if !is_skipped_dir(&entry) {
+                subdirs.push(entry);
+            }
         } else if show_image_counts
             && file_type.is_file()
             && crate::decode::formats::is_supported_image_file(&file_name)
@@ -108,6 +109,14 @@ fn scan_dir_lazy(
                 let count = if show_image_counts {
                     WalkDir::new(&current_path)
                         .into_iter()
+                        .filter_entry(|e| {
+                            e.depth() == 0
+                                || !e.file_type().is_dir()
+                                || !skipped_dir(
+                                    e.path(),
+                                    fs::symlink_metadata(e.path()).ok().as_ref(),
+                                )
+                        })
                         .filter_map(Result::ok)
                         .filter(|e| {
                             e.file_type().is_file()
@@ -314,6 +323,7 @@ pub fn rename_folder(path: String, new_name: String, app_handle: AppHandle) -> R
         }
         let new_path = parent.join(&new_name);
         fs::rename(p, &new_path).map_err(|e| e.to_string())?;
+        crate::catalog::index::note_paths_moved(&[(p.to_path_buf(), new_path.clone())]);
 
         let new_folder_str = new_path.to_string_lossy().into_owned();
         sync_album_path_changes(&app_handle, None, None, Some((&path, &new_folder_str)));
@@ -322,6 +332,101 @@ pub fn rename_folder(path: String, new_name: String, app_handle: AppHandle) -> R
     } else {
         Err("Could not determine parent directory.".to_string())
     }
+}
+
+#[tauri::command]
+pub fn move_folder(
+    path: String,
+    destination: String,
+    app_handle: AppHandle,
+) -> Result<String, String> {
+    let source = Path::new(&path);
+    let name = source
+        .file_name()
+        .ok_or_else(|| "Could not determine the folder name.".to_string())?;
+    let target = Path::new(&destination).join(name);
+    if target.starts_with(source) {
+        return Err("A folder cannot be moved into itself.".to_string());
+    }
+    if target.exists() {
+        return Err("A folder with that name already exists.".to_string());
+    }
+    fs::rename(source, &target).map_err(|e| e.to_string())?;
+    crate::catalog::index::note_paths_moved(&[(source.to_path_buf(), target.clone())]);
+    let target = target.to_string_lossy().into_owned();
+    sync_album_path_changes(&app_handle, None, None, Some((&path, &target)));
+    Ok(target)
+}
+
+#[tauri::command]
+pub async fn copy_folder(
+    path: String,
+    destination: String,
+    app_handle: AppHandle,
+) -> Result<String, String> {
+    let source = PathBuf::from(&path);
+    let name = source
+        .file_name()
+        .ok_or_else(|| "Could not determine the folder name.".to_string())?;
+    let target = Path::new(&destination).join(name);
+    if target.starts_with(&source) {
+        return Err("A folder cannot be copied into itself.".to_string());
+    }
+    if target.exists() {
+        return Err("A folder with that name already exists.".to_string());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        copy_tree(&app_handle, &source, &target)?;
+        Ok(target.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn copy_tree(app_handle: &AppHandle, source: &Path, target: &Path) -> Result<(), String> {
+    fs::create_dir(target).map_err(|e| e.to_string())?;
+    let mut created = vec![(target.to_path_buf(), true)];
+    let copied = WalkDir::new(source)
+        .min_depth(1)
+        .into_iter()
+        .try_for_each(|entry| {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let relative = entry
+                .path()
+                .strip_prefix(source)
+                .map_err(|e| e.to_string())?;
+            let dest = target.join(relative);
+            if entry.file_type().is_dir() {
+                fs::create_dir(&dest).map_err(|e| e.to_string())?;
+                created.push((dest, true));
+            } else if entry.file_type().is_file()
+                || (entry.path_is_symlink() && entry.path().is_file())
+            {
+                created.push((dest.clone(), false));
+                copy_entry(app_handle, entry.path(), &dest)
+                    .map_err(|e| format!("Copy failed for {}: {}", entry.path().display(), e))?;
+            }
+            Ok(())
+        });
+    if copied.is_err() {
+        for (path, is_dir) in created.iter().rev() {
+            let removed = if *is_dir {
+                fs::remove_dir(path)
+            } else {
+                fs::remove_file(path)
+            };
+            if let Err(err) = removed
+                && err.kind() != std::io::ErrorKind::NotFound
+            {
+                log::warn!(
+                    "Could not remove {} from the partial copy: {}",
+                    path.display(),
+                    err
+                );
+            }
+        }
+    }
+    copied
 }
 
 #[tauri::command]
@@ -342,6 +447,7 @@ pub fn delete_folder(path: String, app_handle: AppHandle) -> Result<(), String> 
         fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
     }
 
+    crate::catalog::index::note_paths_deleted(&[Path::new(&path).to_path_buf()]);
     let mut deletions = HashSet::new();
     deletions.insert(path);
     sync_album_path_changes(&app_handle, None, Some(&deletions), None);

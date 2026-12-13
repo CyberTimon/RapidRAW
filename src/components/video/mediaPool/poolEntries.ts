@@ -61,7 +61,7 @@ const matchesFilters = (source: PoolSource, media: MediaRef) => {
     (filters.kind === 'all' || media.kind === filters.kind) &&
     matchesRatingFilter(meta?.rating ?? 0, filters.rating, filters.ratingOperator) &&
     matchesFlagFilter(meta?.flag ?? null, filters.flag) &&
-    matchesColorFilter(meta?.tags, filters.colors)
+    matchesColorFilter(meta?.label, filters.colors)
   );
 };
 
@@ -170,7 +170,7 @@ export const buildPoolContent = (source: PoolSource): PoolContent => {
   const bins = searching ? [] : binTiles(source);
   const visible = sortMedia(
     source,
-    scoped.filter((media) => matchesFilters(source, media) && matchesQuery(media, query, files[media.path]?.tags)),
+    scoped.filter((media) => matchesFilters(source, media) && matchesQuery(media, query, files[media.path]?.keywords)),
   );
   const isEmpty = bins.length === 0 && scoped.length === 0;
   if (view.group === 'none') {

@@ -1,8 +1,9 @@
-import { memo, useCallback, useRef, useState, type MouseEvent } from 'react';
+import { memo, useCallback, type MouseEvent } from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { Folder, FolderOpen } from 'lucide-react';
+import NameInput from '../../ui/NameInput';
 import Text from '../../ui/Text';
 import { TextVariants } from '../../../types/typography';
 import { BIN_DRAG, BIN_DRAG_PREFIX, BIN_TARGET, acceptsBinDrop } from './poolDrag';
@@ -16,37 +17,6 @@ interface BinTileProps {
   onMenu(event: MouseEvent, id: string): void;
   onRename(id: string | null, name: string | null): void;
   onStartRename(id: string): void;
-}
-
-const stop = (event: { stopPropagation(): void }) => event.stopPropagation();
-
-function BinName({ initial, onDone }: { initial: string; onDone(name: string | null): void }) {
-  const { t } = useTranslation();
-  const [value, setValue] = useState(initial);
-  const cancelled = useRef(false);
-  return (
-    <input
-      autoFocus
-      className="w-full min-w-0 h-5 -my-0.5 -mx-0.5 px-1 rounded-sm bg-bg-primary text-xs text-text-primary ring-1 ring-accent focus:outline-hidden"
-      value={value}
-      placeholder={t('video.mediaPool.newBin')}
-      spellCheck={false}
-      onFocus={(event) => event.currentTarget.select()}
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={() => onDone(cancelled.current ? null : value.trim())}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === 'Enter') event.currentTarget.blur();
-        if (event.key === 'Escape') {
-          cancelled.current = true;
-          event.currentTarget.blur();
-        }
-      }}
-      onPointerDown={stop}
-      onClick={stop}
-      onDoubleClick={stop}
-    />
-  );
 }
 
 function BinTile({ id, name, count, isEditing, onOpen, onMenu, onRename, onStartRename }: BinTileProps) {
@@ -133,7 +103,12 @@ function BinTile({ id, name, count, isEditing, onOpen, onMenu, onRename, onStart
       </div>
       <div className="flex items-center h-4 px-0.5 min-w-0">
         {isEditing ? (
-          <BinName initial={name} onDone={(value) => onRename(id, value)} />
+          <NameInput
+            className="w-full min-w-0 h-5 -my-0.5 -mx-0.5 px-1 rounded-sm bg-bg-primary text-xs text-text-primary ring-1 ring-accent focus:outline-hidden"
+            initial={name}
+            placeholder={t('video.mediaPool.newBin')}
+            onDone={(value) => onRename(id, value)}
+          />
         ) : (
           <Text variant={TextVariants.small} className="truncate leading-4">
             {name}

@@ -276,9 +276,6 @@
     "albums": {
       "alreadyAtRoot": "Al in de hoofdmap",
       "alreadyHere": "Al hier",
-      "confirmDeleteAlbum": "Album verwijderen bevestigen",
-      "confirmDeleteGroupEmpty": "Albumgroep verwijderen bevestigen",
-      "confirmDeleteGroupNested": "Groep en alle geneste albums verwijderen bevestigen",
       "deleteAlbum": "Album verwijderen",
       "deleteGroup": "Groep verwijderen",
       "moveHere": "Hier naartoe verplaatsen",
@@ -345,7 +342,6 @@
       "resetToNeutral": "Herstellen naar neutraal",
       "stitchPanorama": "Panorama samenvoegen",
       "superResolution": "RapidRes (2x)",
-      "tagging": "Tags toevoegen",
       "undo": "Ongedaan maken",
       "unflagged": "Niet gemarkeerd"
     },
@@ -358,11 +354,13 @@
       "importImages": "Afbeeldingen importeren",
       "moveHere_one": "Afbeelding hier naartoe verplaatsen",
       "moveHere_other": "{{count}} afbeeldingen hier naartoe verplaatsen",
+      "moveFolderHere": "Map hier naartoe verplaatsen",
+      "copyFolderHere": "Map hier kopiëren",
       "newFolder": "Nieuwe map",
       "paste": "Plakken",
       "pin": "Map vastzetten",
       "refresh": "Mappen vernieuwen",
-      "removeRoot": "Hoofdmap verwijderen",
+      "removeRoot": "Verwijderen uit bibliotheek",
       "renameFolder": "Map hernoemen",
       "showExplorer": "Weergeven in Verkenner",
       "unpin": "Map losmaken"
@@ -379,13 +377,6 @@
       "title": "Samenvoegen",
       "burstDenoise": "Burst-ruisonderdrukking",
       "longExposure": "Lange belichting"
-    },
-    "tagging": {
-      "addTagTooltip": "Tag toevoegen",
-      "noTags": "Geen tags toegevoegd",
-      "placeholder": "Tag toevoegen...",
-      "removeTooltip": "Tag \"{{tag}}\" verwijderen",
-      "shortcutsHeading": "SNELKOPPELINGEN"
     },
     "thumbnail": {
       "addToAlbum": "Aan album toevoegen",
@@ -445,16 +436,10 @@
       "editInWaiting": "Wachten op {{app}}. Sla het bestand daar op om het terug te halen, of sluit dit bericht om te stoppen met wachten.",
       "failedAddToAlbum": "Kan niet aan album toevoegen: {{err}}",
       "failedApplyAuto": "Automatische aanpassingen konden niet worden toegepast: {{err}}",
-      "failedChangeIcon": "Pictogram kon niet worden gewijzigd: {{err}}",
       "failedCopy": "Bestanden kopiëren mislukt: {{err}}",
       "failedCreateVirtualCopy": "Virtuele kopie maken mislukt: {{err}}",
-      "failedDelete": "Verwijderen mislukt: {{err}}",
       "failedDeleteFolder": "Map verwijderen mislukt: {{err}}",
-      "failedDuplicate": "Bestand dupliceren mislukt: {{err}}",
-      "failedMove": "Bestanden verplaatsen mislukt: {{err}}",
-      "failedMoveError": "Verplaatsen mislukt: {{err}}",
-      "failedMoveInvalid": "Verplaatsen mislukt: doelgroep niet gevonden of ongeldig.",
-      "failedRemoveImages": "Afbeeldingen verwijderen mislukt: {{err}}"
+      "failedDuplicate": "Bestand dupliceren mislukt: {{err}}"
     },
     "videos": {
       "copy_one": "Video kopiëren",
@@ -802,6 +787,15 @@
       },
       "verticalLine": "Verticale hulplijn {{index}}"
     },
+    "history": {
+      "clear": "Geschiedenis wissen",
+      "clearFailed": "Geschiedenis wissen mislukt: {{err}}",
+      "clearMessage": "Alle geschiedenisstappen van deze foto worden verwijderd. De huidige bewerkingen en momentopnamen blijven behouden.",
+      "empty": "Nog geen geschiedenis",
+      "imported": "Geïmporteerde bewerkingen",
+      "initial": "Beginstatus",
+      "snapshotFromStep": "Momentopname maken van deze stap"
+    },
     "layout": {
       "split": "Splitsen"
     },
@@ -913,10 +907,6 @@
       }
     },
     "metadata": {
-      "author": {
-        "creatorDetails": "Makerdetails",
-        "title": "Auteur & auteursrecht"
-      },
       "camera": {
         "aperture": "Diafragma",
         "focalLength": "Brandpuntsafstand",
@@ -926,18 +916,10 @@
         "shutterSpeed": "Sluitertijd",
         "title": "Cameradetails"
       },
-      "clickToEdit": "Klik om te bewerken",
       "copied": "Gekopieerd",
       "copy": "Kopiëren",
-      "emptyClickToAdd": "Leeg (klik om toe te voegen)",
       "extendedExif": {
         "title": "Uitgebreide EXIF"
-      },
-      "fields": {
-        "author": "Auteur",
-        "comments": "Opmerkingen",
-        "copyright": "Auteursrecht",
-        "title": "Titel"
       },
       "fileInfo": {
         "dimensions": "{{width}} × {{height}} px • {{megapixels}} MP",
@@ -954,13 +936,10 @@
         "title": "GPS-locatie"
       },
       "organization": {
-        "addTagPlaceholder": "Tag toevoegen...",
         "colorLabel": "Kleurlabel",
         "none": "Geen",
-        "noTags": "Geen tags",
         "rating": "Beoordeling",
-        "ratingLabels": "Beoordeling & labels",
-        "tags": "Tags",
+        "ratingLabels": "Beoordeling, labels & trefwoorden",
         "title": "Organisatie"
       },
       "title": "Metadata"
@@ -1021,6 +1000,21 @@
         "style": "Stijl",
         "tool": "Gereedschap"
       }
+    },
+    "snapshots": {
+      "apply": "Toepassen",
+      "create": "Nieuwe momentopname",
+      "defaultName": "Momentopname {{number}}",
+      "delete": "Verwijderen",
+      "deleteTitle": "{{name}} verwijderen?",
+      "deleteMessage": "Deze momentopname wordt van de foto verwijderd.",
+      "empty": "Nog geen momentopnamen",
+      "failed": "Actie met momentopname mislukt: {{err}}",
+      "historyLabel": "Momentopname: {{name}}",
+      "rename": "Hernoemen",
+      "title": "Momentopnamen",
+      "update": "Bijwerken met huidige instellingen",
+      "virtualCopy": "Virtuele kopie maken"
     },
     "speedEdit": {
       "copied": "<0>{{label}}</0> <1>{{value}}</1> gekopieerd",
@@ -1319,7 +1313,6 @@
       }
     },
     "culling": {
-      "addTagPlaceholder": "Tag toevoegen...",
       "altCullingPreviewHighRes": "Selectievoorbeeld hoge resolutie",
       "altThumbnailLoading": "Miniatuur laden",
       "cameraSettings": "Camera-instellingen",
@@ -1330,14 +1323,12 @@
       "moreSideBySide": "Meer foto's naast elkaar",
       "noMetadataAvailable": "Geen metadata beschikbaar",
       "none": "Geen",
-      "noTagsAdded": "Geen tags toegevoegd",
       "rateAndLabel": "Beoordelen & labelen",
       "rating": "Beoordeling",
       "removeFromComparison": "Verwijderen uit vergelijking en deselecteren",
       "selectImagesToCompare": "Selecteer afbeeldingen om te vergelijken",
       "shownOfSelected": "{{shown}} van {{total}} geselecteerde weergegeven",
       "syncZoomAndPan": "Zoom en pan synchroniseren",
-      "tags": "Tags",
       "toggleFit": "1:1 / Passend aan/uit",
       "undoRemove": "Verwijderen ongedaan maken",
       "vc": "VK"
@@ -1349,34 +1340,31 @@
       "undo": "Ongedaan maken"
     },
     "filters": {
-      "edited": {
-        "all": "Alle afbeeldingen",
-        "editedOnly": "Alleen bewerkte",
-        "uneditedOnly": "Alleen onbewerkte"
-      },
+      "clearAll": "Alles wissen",
       "flag": {
-        "all": "Alle afbeeldingen",
-        "excludeRejected": "Afgewezen verbergen",
         "picked": "Gekozen",
-        "rejected": "Afgewezen"
+        "rejected": "Afgewezen",
+        "all": "Alle afbeeldingen",
+        "excludeRejected": "Afgewezen verbergen"
       },
-      "noMatch": "Geen afbeeldingen gevonden die overeenkomen met uw filter.",
+      "or": "of",
       "rating": {
         "all": "Alles weergeven",
         "andDownSuffix": "& lager",
         "andUpSuffix": "& hoger",
-        "fiveOnly": "Alleen 5",
-        "fourAndUp": "4 & hoger",
-        "oneAndUp": "1 & hoger",
         "onlySuffix": "alleen",
-        "threeAndUp": "3 & hoger",
-        "twoAndUp": "2 & hoger",
         "unrated": "Alleen zonder beoordeling"
       },
       "raw": {
+        "rawOnly": "Alleen RAW",
         "all": "Alle typen",
-        "nonRawOnly": "Alleen niet-RAW",
-        "rawOnly": "Alleen RAW"
+        "nonRawOnly": "Alleen niet-RAW"
+      },
+      "shown": "{{shown}} van {{total}}",
+      "edited": {
+        "all": "Alle afbeeldingen",
+        "editedOnly": "Alleen bewerkte",
+        "uneditedOnly": "Alleen onbewerkte"
       }
     },
     "folders": {
@@ -1384,9 +1372,8 @@
       "collapseSection": "{{section}} inklappen",
       "expandSection": "{{section}} uitklappen",
       "loading": "Mappen laden...",
-      "noFoldersFound": "Geen mappen gevonden.",
-      "openFolderInstruction": "Open een map om de structuur te zien.",
-      "searchPlaceholder": "Mappen zoeken...",
+      "noFoldersFound": "Niets gevonden",
+      "searchPlaceholder": "Zoeken…",
       "sections": {
         "albums": "Albums",
         "folders": "Mappen",
@@ -1409,7 +1396,8 @@
         "navForward": "Vooruit",
         "sortFolders": "Mappen sorteren"
       },
-      "noAlbums": "Geen albums"
+      "noAlbums": "Geen albums",
+      "none": "Geen bibliotheekmappen"
     },
     "grid": {
       "columns": {
@@ -1423,19 +1411,21 @@
         "shutter": "Sluitertijd"
       },
       "emptyFolder": "Geen afbeeldingen in deze map.",
-      "emptyAlbum": "Geen afbeeldingen in dit album."
+      "emptyAlbum": "Geen afbeeldingen in dit album.",
+      "emptyViews": {
+        "all": "Nog geen foto's in de bibliotheek.",
+        "recentlyAdded": "Geen onlangs toegevoegde foto's.",
+        "recentlyEdited": "Geen onlangs bewerkte foto's.",
+        "other": "Geen foto's om te tonen."
+      }
     },
     "header": {
       "cancel": "Annuleren",
       "deselectAll": "Alles deselecteren",
       "search": {
         "addFilterOrSearch": "Filter toevoegen of zoeken...",
-        "indexingImages": "Afbeeldingen indexeren...",
-        "indexingProgress": "Indexeren... ({{current}}/{{total}})",
-        "matchAll": "Alle tags overeenkomen",
-        "matchAny": "Elke tag overeenkomen",
         "searchOrQuery": "Zoeken of query toevoegen",
-        "tooltipAdvancedQueries": "Geavanceerde query's: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony",
+        "tooltipAdvancedQueries": "Geavanceerde query's: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes. Combineer met OR, sluit uit met -",
         "tooltipClearSearch": "Zoekopdracht wissen",
         "tooltipSearchFilter": "Zoeken of filteren"
       },
@@ -1447,8 +1437,6 @@
         "displayMode": "Weergavemodus",
         "exifDisabledTooltip": "Schakel EXIF-lezen in bij instellingen om deze optie te gebruiken.",
         "filterByColorLabel": "Filteren op kleurlabel",
-        "filterByEdited": "Filteren op bewerkingsstatus",
-        "filterByFileType": "Filteren op bestandstype",
         "filterByFlag": "Filteren op markering",
         "filterByRating": "Filteren op beoordeling",
         "groupEditedFiles": "Bewerkte bestanden in groepen opnemen",
@@ -1473,7 +1461,9 @@
         "sortDescending": "Aflopend sorteren",
         "thumbnailFit": "Miniatuur aanpassen",
         "thumbnailSize": "Miniatuurgrootte",
-        "title": "Weergaveopties"
+        "title": "Weergaveopties",
+        "filterByFileType": "Filteren op bestandstype",
+        "filterByEdited": "Filteren op bewerkingsstatus"
       }
     },
     "items": {
@@ -1498,13 +1488,15 @@
       "images_one": "{{count}} afbeelding",
       "images_other": "{{count}} afbeeldingen",
       "kinds": {
-        "aiTagging": "AI-tagging",
         "copy": "Bestanden kopiëren",
         "export": "Export",
         "import": "Import",
+        "libraryScan": "Bibliotheekscan",
         "modelDownload": "AI-model downloaden",
         "move": "Bestanden verplaatsen",
-        "immichDownload": "Downloaden van Immich"
+        "immichDownload": "Downloaden van Immich",
+        "keywordSuggestions": "Trefwoordsuggesties",
+        "keywordRewrite": "Trefwoorden bijwerken"
       },
       "openInLibrary": "Openen in bibliotheek",
       "recent": "Recent",
@@ -1514,7 +1506,11 @@
       "transferred": "{{current}} van {{total}}",
       "rate": "{{size}}/s",
       "remaining": "nog {{time}}",
-      "cancelDownload": "Download annuleren"
+      "cancelDownload": "Download annuleren",
+      "scanStages": {
+        "folders": "Foto's zoeken",
+        "photos": "Foto's lezen"
+      }
     },
     "opened": {
       "title": "Geopende bestanden",
@@ -1531,9 +1527,7 @@
       "virtualCopiesWarning_other": "{{count}} virtuele kopieën die niet zijn afgewezen, worden ook verwijderd omdat hun originelen zijn afgewezen."
     },
     "search": {
-      "noResults": "Geen resultaten gevonden",
-      "noResultsAiHint": " Voor een uitgebreidere zoekopdracht kunt u automatische tags inschakelen bij instellingen.",
-      "noResultsDesc": "Kon geen afbeelding vinden op basis van bestandsnaam of tags."
+      "noResults": "Geen resultaten gevonden"
     },
     "sort": {
       "aperture": "Diafragma",
@@ -1569,7 +1563,6 @@
     "status": {
       "downloading": "Downloaden {{status}}...",
       "importing": "Afbeeldingen importeren... ({{current}}/{{total}})",
-      "indexing": "Afbeeldingen indexeren... ({{current}}/{{total}})",
       "moment": "Dit kan even duren.",
       "processing": "Afbeeldingen verwerken..."
     },
@@ -1591,6 +1584,365 @@
       "culling": "Selectieweergave",
       "grid": "Rasterweergave",
       "list": "Lijstweergave"
+    },
+    "keywording": {
+      "title": "Trefwoorden",
+      "menu": "Trefwoordopties",
+      "none": "Geen trefwoorden",
+      "placeholder": "Trefwoord toevoegen...",
+      "add": "Trefwoord toevoegen",
+      "remove": "{{keyword}} verwijderen",
+      "partialTooltip": "{{keyword}} · op {{fits}} van {{total}} foto’s",
+      "implied": "{{keyword}} · afgeleid van een onderliggend trefwoord",
+      "painter": "Trefwoordpenseel",
+      "painterArmed": "Trefwoordpenseel · {{keyword}}",
+      "useAsPainter": "Als penseel gebruiken",
+      "addToSet": "Toevoegen aan trefwoordset",
+      "removeKeyword": "Verwijderen",
+      "suggestionCount": "{{keyword}} · {{fits}} van {{total}}",
+      "dismiss": "Suggestie negeren",
+      "suggest": "Trefwoorden voorstellen",
+      "noSuggestions": "Geen suggesties",
+      "suggestFailed": "Trefwoordsuggesties mislukt: {{error}}",
+      "removeAi": "AI-trefwoorden verwijderen",
+      "keywordSets": "Trefwoordsets",
+      "setName": "Set {{number}}",
+      "editSets": "Trefwoordsets bewerken…",
+      "setShortcut": "Trefwoord {{number}} van de actieve set",
+      "aiRemoved_one": "AI-trefwoorden verwijderd van {{count}} foto",
+      "aiRemoved_other": "AI-trefwoorden verwijderd van {{count}} foto’s",
+      "undo": {
+        "added_one": "{{name}} toegevoegd aan {{count}} foto",
+        "added_other": "{{name}} toegevoegd aan {{count}} foto's",
+        "removed_one": "{{name}} verwijderd van {{count}} foto",
+        "removed_other": "{{name}} verwijderd van {{count}} foto's",
+        "remove_one": "{{name}} verwijderen van {{count}} foto",
+        "remove_other": "{{name}} verwijderen van {{count}} foto's",
+        "painted_one": "Trefwoordpenseel · {{name}}: {{count}} foto",
+        "painted_other": "Trefwoordpenseel · {{name}}: {{count}} foto's"
+      },
+      "sets": {
+        "title": "Trefwoordsets",
+        "name": "Naam van de set",
+        "newSet": "Nieuwe set",
+        "deleteSet": "Set verwijderen",
+        "slot": "Trefwoord {{number}}",
+        "clear": "Leegmaken",
+        "save": "Opslaan",
+        "cancel": "Annuleren"
+      }
+    },
+    "smartAlbum": {
+      "save": "Opslaan als slim album",
+      "newTitle": "Nieuw slim album",
+      "editTitle": "Slim album bewerken",
+      "namePlaceholder": "Naam van het slimme album",
+      "rules": "Regels",
+      "query": "Zoekopdracht",
+      "queryOnly": "Deze zoekopdracht heeft geen regelweergave",
+      "addRule": "Regel toevoegen",
+      "addGroup": "Groep toevoegen",
+      "removeRule": "Regel verwijderen",
+      "removeGroup": "Groep verwijderen",
+      "clearValue": "Leegmaken",
+      "and": "en",
+      "create": "Maken",
+      "saveChanges": "Opslaan",
+      "cancel": "Annuleren",
+      "matches_one": "{{count}} foto voldoet",
+      "matches_other": "{{count}} foto’s voldoen",
+      "goToFolder": "Naar map",
+      "match": {
+        "all": "Alle regels",
+        "any": "Een van de regels",
+        "none": "Geen van de regels"
+      },
+      "fields": {
+        "rating": "Beoordeling",
+        "flag": "Markering",
+        "label": "Kleurlabel",
+        "kw": "Trefwoord",
+        "taken": "Opnamedatum",
+        "edited": "Bewerkt",
+        "added": "Toegevoegd aan bibliotheek",
+        "camera": "Camera",
+        "lens": "Objectief",
+        "iso": "ISO",
+        "aperture": "Diafragma",
+        "shutter": "Sluitertijd",
+        "focal": "Brandpuntsafstand",
+        "type": "Soort",
+        "ext": "Bestandsextensie",
+        "name": "Bestandsnaam",
+        "folder": "Map",
+        "title": "Titel",
+        "caption": "Bijschrift",
+        "text": "Willekeurige tekst",
+        "dur": "Duur",
+        "fps": "Framesnelheid",
+        "city": "Stad",
+        "country": "Land",
+        "dup": "Heeft duplicaten"
+      },
+      "ops": {
+        "is": "is",
+        "isNot": "is niet",
+        "atLeast": "is minstens",
+        "atMost": "is hoogstens",
+        "above": "is hoger dan",
+        "below": "is lager dan",
+        "between": "ligt tussen",
+        "before": "is voor",
+        "after": "is na",
+        "inLast": "ligt in de laatste",
+        "contains": "bevat",
+        "notContains": "bevat niet",
+        "isEmpty": "heeft er geen",
+        "isNotEmpty": "heeft er een",
+        "never": "nooit",
+        "ever": "ooit"
+      },
+      "values": {
+        "pick": "Gekozen",
+        "reject": "Afgewezen",
+        "none": "Geen",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "Foto",
+        "video": "Video",
+        "project": "Project",
+        "yes": "Ja",
+        "no": "Nee"
+      },
+      "units": {
+        "d": "dagen",
+        "w": "weken",
+        "m": "maanden",
+        "y": "jaar"
+      },
+      "quick": {
+        "unedited": "Onbewerkt",
+        "noKeywords": "Zonder trefwoorden"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "Importeren uit Lightroom",
+        "darktable": "Importeren uit darktable",
+        "digikam": "Importeren uit digiKam",
+        "captureone": "Importeren uit Capture One"
+      },
+      "menu": {
+        "anotherApp": "Importeren uit andere app…"
+      },
+      "fileTypes": {
+        "lightroom": "Lightroom-catalogus",
+        "darktable": "darktable-bibliotheek",
+        "digikam": "digiKam-database",
+        "captureone": "Capture One-sessie of -catalogus"
+      },
+      "reading": {
+        "catalog": "Catalogus lezen…",
+        "library": "Bibliotheek lezen…",
+        "database": "Database lezen…",
+        "session": "Sessie lezen…"
+      },
+      "failed": {
+        "catalog": "De catalogus kon niet worden gelezen: {{error}}",
+        "library": "De bibliotheek kon niet worden gelezen: {{error}}",
+        "database": "De database kon niet worden gelezen: {{error}}",
+        "session": "De sessie kon niet worden gelezen: {{error}}"
+      },
+      "empty": {
+        "catalog": "Geen foto’s in deze catalogus",
+        "library": "Geen foto’s in deze bibliotheek",
+        "database": "Geen foto’s in deze database",
+        "session": "Geen foto’s in deze sessie"
+      },
+      "counts": {
+        "roots": "Bibliotheekmappen",
+        "images": "Foto’s",
+        "virtualCopies": "Virtuele kopieën",
+        "rated": "Beoordeeld",
+        "picks": "Gekozen",
+        "rejects": "Afgewezen",
+        "labeled": "Kleurlabels",
+        "withText": "Titels of bijschriften",
+        "withKeywords": "Met trefwoorden",
+        "withGps": "Met gps",
+        "withDevelop": "Met bewerkingen",
+        "keywords": "Trefwoorden",
+        "albums": "Albums",
+        "groups": "Groepen",
+        "smartAlbums": "Slimme albums",
+        "smartAsAlbums": "Slimme albums bewaard als gewone albums"
+      },
+      "startFromEdits": "Beginnen vanaf Lightroom-bewerkingen",
+      "startFromEditsTooltip": "Foto’s die nog niet in RapidRAW zijn bewerkt, beginnen met hun Lightroom-bewerkingen, inclusief uitsnijden en rechtzetten. Maskers, vlekverwijdering, lenscorrecties en cameraprofielen worden niet overgenomen.",
+      "warnings_one": "{{count}} waarschuwing",
+      "warnings_other": "{{count}} waarschuwingen",
+      "import": "Importeren",
+      "cancel": "Annuleren",
+      "heading": "Importeren uit andere app",
+      "choose": {
+        "lightroom": "Catalogus kiezen…",
+        "darktable": "Bibliotheek kiezen…",
+        "digikam": "Database kiezen…",
+        "captureone": "Catalogus of sessie kiezen…"
+      },
+      "done": "Import voltooid.",
+      "doneDetail": "Foto's: {{photos}} · Albums: {{albums}} · Nieuwe trefwoorden: {{keywords}}",
+      "showPhotos": "Foto's tonen",
+      "synced_one": "{{count}} wijziging uit {{name}} toegepast",
+      "synced_other": "{{count}} wijzigingen uit {{name}} toegepast",
+      "keepSynced": "Gesynchroniseerd houden met Lightroom",
+      "keepSyncedTooltip": "RapidRAW neemt wijzigingen in deze catalogus over zodra Lightroom hem gesloten heeft. Met de RapidRAW-plug-in in Lightroom gaan wijzigingen van hier ook terug naar de catalogus."
+    },
+    "navigator": {
+      "sections": {
+        "library": "Bibliotheek",
+        "keywords": "Trefwoorden",
+        "browseBy": "Bladeren op"
+      },
+      "views": {
+        "all": "Alle foto's",
+        "recentlyAdded": "Onlangs toegevoegd",
+        "quick": "Snel album",
+        "recentlyEdited": "Onlangs bewerkt",
+        "offline": "Offline"
+      },
+      "facets": {
+        "dates": "Datums",
+        "cameras": "Camera's",
+        "lenses": "Objectieven",
+        "places": "Plaatsen",
+        "types": "Bestandstypen"
+      },
+      "targetAlbum": "Doelalbum",
+      "folderState": {
+        "scanning": "Bezig met scannen"
+      },
+      "synonyms": "Synoniemen: {{list}}",
+      "menu": {
+        "addToLibrary": "Toevoegen aan bibliotheek",
+        "rescan": "Opnieuw scannen",
+        "setTargetAlbum": "Instellen als doelalbum",
+        "addToTarget": "Toevoegen aan {{name}}",
+        "showPhotos": "Foto's tonen",
+        "addToFilter": "Toevoegen aan filter",
+        "assignToSelection_one": "Toewijzen aan {{count}} geselecteerde foto",
+        "assignToSelection_other": "Toewijzen aan {{count}} geselecteerde foto's",
+        "newKeyword": "Nieuw trefwoord",
+        "newKeywordHere": "Nieuw trefwoord hier…",
+        "renameKeyword": "Trefwoord hernoemen…",
+        "editSynonyms": "Synoniemen bewerken…",
+        "mergeInto": "Samenvoegen met",
+        "mergeHere": "Hier samenvoegen",
+        "moveTo": "Verplaatsen naar",
+        "topLevel": "Hoogste niveau",
+        "exportRules": "Exportregels",
+        "includeOnExport": "Opnemen bij export",
+        "exportParents": "Bovenliggende trefwoorden exporteren",
+        "exportSynonyms": "Synoniemen exporteren",
+        "private": "Privé",
+        "deleteKeyword": "Trefwoord verwijderen",
+        "deleteItems_one": "{{count}} item verwijderen",
+        "deleteItems_other": "{{count}} items verwijderen",
+        "undoAction": "Ongedaan maken: {{action}}",
+        "redoAction": "Opnieuw: {{action}}"
+      },
+      "modals": {
+        "newKeyword": "Nieuw trefwoord",
+        "renameKeyword": "Trefwoord hernoemen",
+        "editSynonyms": "Synoniemen voor {{name}}",
+        "keywordPlaceholder": "Naam van trefwoord",
+        "synonymPlaceholder": "Synoniem"
+      },
+      "undo": {
+        "undone": "Ongedaan gemaakt: {{action}}",
+        "redone": "Opnieuw uitgevoerd: {{action}}",
+        "redo": "Opnieuw",
+        "deleted": "{{name}} verwijderd",
+        "merged": "{{name}} samengevoegd met {{target}}",
+        "removedFolder": "{{name}} verwijderd uit de bibliotheek"
+      },
+      "actions": {
+        "addToAlbum_one": "{{count}} foto toevoegen aan {{name}}",
+        "addToAlbum_other": "{{count}} foto's toevoegen aan {{name}}",
+        "removeFromAlbum_one": "{{count}} foto verwijderen uit {{name}}",
+        "removeFromAlbum_other": "{{count}} foto's verwijderen uit {{name}}",
+        "assignKeyword_one": "{{name}} toewijzen aan {{count}} foto",
+        "assignKeyword_other": "{{name}} toewijzen aan {{count}} foto's",
+        "moveFiles_one": "{{count}} bestand verplaatsen naar {{name}}",
+        "moveFiles_other": "{{count}} bestanden verplaatsen naar {{name}}",
+        "copyFiles_one": "{{count}} bestand kopiëren naar {{name}}",
+        "copyFiles_other": "{{count}} bestanden kopiëren naar {{name}}",
+        "create": "{{name}} maken",
+        "rename": "{{name}} hernoemen",
+        "changeIcon": "Pictogram van {{name}} wijzigen",
+        "move": "{{name}} verplaatsen",
+        "copy": "{{name}} kopiëren",
+        "delete": "{{name}} verwijderen",
+        "edit": "{{name}} bewerken",
+        "addFolder": "{{name}} toevoegen aan de bibliotheek",
+        "removeFolder": "{{name}} verwijderen uit de bibliotheek",
+        "merge": "{{name}} samenvoegen met {{target}}",
+        "rating_one": "Beoordeling van {{count}} foto wijzigen",
+        "rating_other": "Beoordeling van {{count}} foto's wijzigen",
+        "flag_one": "Markering van {{count}} foto wijzigen",
+        "flag_other": "Markering van {{count}} foto's wijzigen",
+        "colorLabel_one": "Kleurlabel van {{count}} foto wijzigen",
+        "colorLabel_other": "Kleurlabel van {{count}} foto's wijzigen"
+      },
+      "cancelJob": "Annuleren",
+      "failed": "Kon dit niet voltooien: {{err}}",
+      "cantMoveFolder": "{{name}} kan daar niet naartoe worden verplaatst",
+      "photoOffline": "Deze foto is offline."
+    },
+    "duplicates": {
+      "title": "Duplicaten",
+      "menu": {
+        "find": "Duplicaten zoeken…",
+        "clear": "Resultaten wissen"
+      },
+      "none": "Geen duplicaten in {{name}}",
+      "found_one": "{{count}} groep duplicaten in {{name}}",
+      "found_other": "{{count}} groepen duplicaten in {{name}}",
+      "show": "Tonen",
+      "groups_one": "{{count}} groep",
+      "groups_other": "{{count}} groepen",
+      "photos_one": "{{count}} foto",
+      "photos_other": "{{count}} foto's",
+      "keep": "Behouden",
+      "reject": "Afwijzen",
+      "keepTooltip": "Deze foto als gekozen markeren en de andere in de groep als afgewezen",
+      "actions": {
+        "keep": "{{name}} behouden",
+        "reject": "{{name}} afwijzen"
+      },
+      "allResolved": "Geen duplicaten meer in deze weergave",
+      "selectionName_one": "{{count}} geselecteerde foto",
+      "selectionName_other": "{{count}} geselecteerde foto's",
+      "search": {
+        "yes": "Heeft duplicaten",
+        "no": "Geen duplicaten"
+      }
+    },
+    "review": {
+      "culling": "Selectie",
+      "reasons": {
+        "fingerprint": "Identieke bestanden",
+        "capture": "Zelfde opname",
+        "similar": "Vergelijkbare foto's",
+        "blurry": "Onscherpe afbeeldingen",
+        "closedEyes": "Gesloten ogen"
+      },
+      "best": "Beste",
+      "score": "Score: {{score}}",
+      "sharpness": "Scherpte: {{sharpness}}",
+      "rejectSuggested_one": "{{count}} voorgestelde foto afwijzen",
+      "rejectSuggested_other": "{{count}} voorgestelde foto's afwijzen",
+      "allReviewed": "Niets meer te beoordelen in deze weergave"
     }
   },
   "masks": {
@@ -1618,15 +1970,6 @@
       "text": "Tekst",
       "rectangle": "Rechthoek",
       "pen": "Pen"
-    }
-  },
-  "menus": {
-    "tagging": {
-      "addTagTooltip": "Tag toevoegen",
-      "noTags": "Geen tags toegevoegd",
-      "placeholder": "Tag toevoegen...",
-      "removeTooltip": "Tag \"{{tag}}\" verwijderen",
-      "shortcutsHeading": "SNELKOPPELINGEN"
     }
   },
   "modals": {
@@ -1725,50 +2068,31 @@
       "placeholder": "Groepsnaam invoeren..."
     },
     "culling": {
-      "actionDelete": "Naar prullenbak verplaatsen",
-      "actionRateOne": "Beoordeling instellen op 1 ster",
-      "actionReject": "Markeren als afgewezen (rood label)",
-      "applyButton_one": "Toepassen op {{count}} afbeelding",
-      "applyButton_other": "Toepassen op {{count}} afbeeldingen",
-      "bestImage": "Beste",
       "blurLevels": {
         "high": "Markeert ook licht zachte foto's",
         "low": "Alleen duidelijk onscherpe foto's",
         "medium": "Onscherpe en onjuist scherpgestelde foto's"
       },
-      "blurryImagesTab": "Onscherpe afbeeldingen",
       "cancel": "Annuleren",
       "close": "Sluiten",
-      "closedEyesTab": "Gesloten ogen",
       "cullingFailed": "Selectie mislukt",
-      "cullingSuggestions": "Selectiesuggesties",
       "detectClosedEyes": "Gesloten ogen markeren",
       "detectClosedEyesDesc": "Vindt foto's waarop iemand knipperde. Gebruikt het AI-gezichtsmodel, waardoor het selecteren langer duurt.",
-      "done": "Gereed",
       "downloadingModel": "AI-gezichtsmodel downloaden…",
-      "eyesClosed": "Ogen gesloten",
       "failedNote_one": "{{count}} foto kon niet worden geanalyseerd en is overgeslagen.",
       "failedNote_other": "{{count}} foto's konden niet worden geanalyseerd en zijn overgeslagen.",
       "filterBlurry": "Onscherpe afbeeldingen filteren",
       "filterBlurryDesc": "Vindt foto's waarop niets scherp is.",
-      "groupHeader_one": "Groep {{index}} · {{count}} foto",
-      "groupHeader_other": "Groep {{index}} · {{count}} foto's",
       "groupSimilar": "Vergelijkbare afbeeldingen groeperen",
       "groupSimilarDesc": "Groepeert reeksen en herhaalde opnamen van hetzelfde moment en kiest de beste.",
       "noIssuesDesc": "Niets op te ruimen: geen duplicaten, onscherpe foto's of gesloten ogen gevonden.",
-      "noIssuesFound": "Geen problemen gevonden!",
       "progressCount": "{{current}} van {{total}}",
-      "protected": "Beoordeeld of gekozen",
       "protectedNote": "Gekozen foto's en foto's met 2 of meer sterren worden nooit voorgesteld om te verwijderen.",
-      "score": "Score: {{score}}",
-      "selectionHint": "Vervaagde foto's worden verwijderd. Klik op een foto om die te behouden of te verwijderen.",
       "sensitivity": {
         "high": "Hoog",
         "low": "Laag",
         "medium": "Gemiddeld"
       },
-      "sharpness": "Scherpte: {{sharpness}}",
-      "similarGroupsTab": "Vergelijkbare groepen",
       "similarityLevels": {
         "high": "Groepeert ook opnamen met kleine verschillen in kadrering",
         "low": "Alleen vrijwel identieke opnamen",
@@ -2014,29 +2338,29 @@
       "zoomDesc": "Hoe snel het canvas zoomt met het scrollwiel of een knijpgebaar."
     },
     "data": {
-      "aiTags": "AI-tags wissen",
-      "aiTagsDesc": "Verwijdert AI-tags van foto's in je hoofdmappen. Je eigen tags blijven behouden.",
-      "allTags": "Alle tags wissen",
-      "allTagsDesc": "Verwijdert alle tags van foto's in je hoofdmappen. Kleurlabels blijven behouden.",
+      "aiTags": "AI-trefwoorden van alle foto's verwijderen",
+      "aiTagsDesc": "Verwijdert AI-trefwoorden van foto's in je bibliotheekmappen. Je eigen trefwoorden blijven behouden.",
+      "allTags": "Alle trefwoorden van alle foto's verwijderen…",
+      "allTagsDesc": "Verwijdert alle trefwoorden van foto's in je bibliotheekmappen. Kleurlabels blijven behouden.",
       "clear": "Wissen",
       "delete": "Verwijderen",
       "deleteEdits": "Alle bewerkingen verwijderen",
-      "deleteEditsDesc": "Verwijdert alle .rrdata-sidecarbestanden in je hoofdmappen. Kan niet ongedaan worden gemaakt.",
+      "deleteEditsDesc": "Verwijdert alle .rrdata-sidecarbestanden in je bibliotheekmappen. Kan niet ongedaan worden gemaakt.",
       "libraryAndWorkspace": "Bibliotheek & werkruimte",
       "limit": "Limiet",
       "modals": {
         "aiDenoiseMessage": "Weet je zeker dat je de AI-ruisonderdrukkingscache wilt wissen?\n\nAfbeeldingen met AI-ruisonderdrukking ingeschakeld moeten opnieuw worden verwerkt, wat per afbeelding enkele minuten kan duren.",
         "aiMapsMessage": "Weet je zeker dat je de diepte- en normal maps wilt wissen?\n\nAfbeeldingen met lensvervaging, mist of herbelichting maken hun maps opnieuw aan wanneer ze weer worden geopend.",
-        "aiMessage": "Weet u zeker dat u alle door AI gegenereerde tags van alle afbeeldingen in alle actieve hoofdmappen wilt verwijderen?\n\nDit heeft geen invloed op door gebruikers toegevoegde tags. Deze actie kan niet ongedaan worden gemaakt.",
+        "aiMessage": "AI-trefwoorden van alle foto's in je bibliotheekmappen verwijderen?\n\nTrefwoorden die je zelf hebt toegevoegd blijven behouden. Dit kan niet ongedaan worden gemaakt.",
         "aiUpscaleMessage": "Weet je zeker dat je de RapidRes-cache wilt wissen?\n\nAfbeeldingen met RapidRes ingeschakeld moeten opnieuw worden vergroot.",
         "aiShakeReductionMessage": "Weet je zeker dat je de cache van Bewegingsonscherpte verminderen wilt wissen?\n\nAfbeeldingen waarbij dit is ingeschakeld moeten opnieuw worden verwerkt.",
-        "allMessage": "Weet u zeker dat u alle door AI gegenereerde en door gebruikers toegevoegde tags van alle afbeeldingen in alle actieve hoofdmappen wilt verwijderen?\n\nDeze actie kan niet ongedaan worden gemaakt.",
+        "allMessage": "Alle trefwoorden van alle foto's in je bibliotheekmappen verwijderen, ook de trefwoorden die je zelf hebt toegevoegd?\n\nDit kan niet ongedaan worden gemaakt.",
         "cacheMessage": "Weet u zeker dat u de miniatuurcache wilt wissen?\n\nAlle miniaturen moeten opnieuw worden gegenereerd, wat langzaam kan zijn voor grote mappen.",
-        "confirmAiTitle": "AI-tagverwijdering bevestigen",
-        "confirmAllTitle": "Alle tagverwijdering bevestigen",
+        "confirmAiTitle": "AI-trefwoorden verwijderen?",
+        "confirmAllTitle": "Alle trefwoorden verwijderen?",
         "confirmClear": "Wissen",
-        "confirmClearAi": "AI-tags wissen",
-        "confirmClearAll": "Alle tags wissen",
+        "confirmClearAi": "AI-trefwoorden verwijderen",
+        "confirmClearAll": "Alle trefwoorden verwijderen",
         "confirmDeleteAllEdits": "Alle bewerkingen verwijderen",
         "confirmResetLayout": "Indeling herstellen",
         "confirmResetLayoutTitle": "Werkruimte-indeling herstellen",
@@ -2045,7 +2369,7 @@
         "metadataMessage": "Weet je zeker dat je de metadatacache wilt wissen?\n\nMetadata wordt opnieuw uit je bestanden gelezen terwijl je bladert.",
         "modelsMessage": "Weet je zeker dat je de gedownloade AI-modellen wilt verwijderen?\n\nZe worden opnieuw gedownload wanneer je weer een AI-functie gebruikt.",
         "resetLayoutMessage": "Weet u zeker dat u de werkruimte-indeling wilt herstellen? Alle gedockte panelen, breedtes en schakelposities worden teruggezet naar hun standaardwaarden.",
-        "sidecarMessage": "Weet u zeker dat u alle sidecar-bestanden wilt verwijderen?\n\nDit verwijdert permanent al uw bewerkingen voor alle afbeeldingen in alle actieve hoofdmappen en hun submappen.",
+        "sidecarMessage": "Weet u zeker dat u alle sidecar-bestanden wilt verwijderen?\n\nDit verwijdert permanent al uw bewerkingen voor alle afbeeldingen in alle bibliotheekmappen en hun submappen.",
         "videoProxiesMessage": "Weet je zeker dat je de videoproxy's wilt wissen?\n\nZe worden opnieuw gemaakt wanneer proxy's worden gebruikt.",
         "videoReversedMessage": "Weet je zeker dat je de omgekeerde clips wilt wissen?\n\nOmgekeerde clips worden opnieuw voorbereid wanneer ze weer worden gebruikt.",
         "videoAnalysisMessage": "Weet je zeker dat je de videoanalyse wilt wissen?\n\nStabilisatie, AI-maskers die elk frame volgen, beats en filmstrips moeten opnieuw worden geanalyseerd.",
@@ -2053,6 +2377,7 @@
       },
       "noFolders": "Geen mappen geselecteerd",
       "refresh": "Vernieuwen",
+      "remove": "Verwijderen",
       "reset": "Herstellen",
       "resetLayoutDesc": "Herstelt paneeldocks, formaten en schakelaars naar de standaardindeling.",
       "resetLayoutTitle": "Werkruimte-indeling herstellen",
@@ -2060,13 +2385,13 @@
       "statuses": {
         "aiDenoiseSuccess": "AI-ruisonderdrukkingscache succesvol gewist.",
         "aiShakeReductionSuccess": "Cache van Bewegingsonscherpte verminderen succesvol gewist.",
-        "aiSuccess": "{{count}} bestanden bijgewerkt. AI-tags verwijderd.",
-        "aiSuccess_one": "{{count}} bestand bijgewerkt. AI-tags verwijderd.",
-        "aiSuccess_other": "{{count}} bestanden bijgewerkt. AI-tags verwijderd.",
+        "aiSuccess": "{{count}} foto's bijgewerkt. AI-trefwoorden verwijderd.",
+        "aiSuccess_one": "{{count}} foto bijgewerkt. AI-trefwoorden verwijderd.",
+        "aiSuccess_other": "{{count}} foto's bijgewerkt. AI-trefwoorden verwijderd.",
         "aiUpscaleSuccess": "RapidRes-cache succesvol gewist.",
-        "allSuccess": "{{count}} bestanden bijgewerkt. Alle niet-kleur-tags verwijderd.",
-        "allSuccess_one": "{{count}} bestand bijgewerkt. Alle niet-kleur-tags verwijderd.",
-        "allSuccess_other": "{{count}} bestanden bijgewerkt. Alle niet-kleur-tags verwijderd.",
+        "allSuccess": "{{count}} foto's bijgewerkt. Alle trefwoorden verwijderd.",
+        "allSuccess_one": "{{count}} foto bijgewerkt. Alle trefwoorden verwijderd.",
+        "allSuccess_other": "{{count}} foto's bijgewerkt. Alle trefwoorden verwijderd.",
         "cacheSuccess": "Miniatuurcache succesvol gewist.",
         "cleared": "Succesvol gewist.",
         "layoutResetSuccess": "Werkruimte-indeling hersteld naar standaard.",
@@ -2113,13 +2438,13 @@
       "checkForUpdates": "Controleren op updates",
       "checkForUpdatesDesc": "Vraagt bij het openen van het startscherm de nieuwste versie op bij GitHub.",
       "createXmp": "Ontbrekende XMP-bestanden maken",
-      "createXmpDesc": "Schrijft een XMP-bestand voor foto's zonder, zodat andere apps je beoordelingen, kleurlabels en tags zien.",
+      "createXmpDesc": "Schrijft een XMP-bestand voor foto’s zonder, zodat andere apps je beoordelingen, kleurlabels en trefwoorden zien.",
       "displayEditIcon": "Bewerkingspictogram weergeven",
       "displayEditIconDesc": "Markeert bewerkte foto's in de bibliotheek met een pictogram.",
       "focusMode": "Focusmodus",
       "focusModeDesc": "Sluit andere panelen wanneer je er een opent.",
       "folderImageCounts": "Aantal afbeeldingen in map",
-      "folderImageCountsDesc": "Wordt getoond wanneer je een map in de mappenstructuur aanwijst.",
+      "folderImageCountsDesc": "Wordt naast mappen, albums en trefwoorden getoond wanneer je het paneel Bronnen aanwijst.",
       "font": "Lettertype",
       "fontDesc": "Lettertype van de interface.",
       "hideCollapsedPanels": "Ingeklapte panelen verbergen",
@@ -2141,7 +2466,7 @@
       "uiScaleDesc": "Los van de schermschaal van het systeem. Compact past meer op kleine schermen.",
       "uiScaleLarge": "Groot",
       "xmpSync": "XMP-metadatasynchronisatie",
-      "xmpSyncDesc": "Synchroniseert beoordelingen, kleurlabels en tags met XMP-sidecarbestanden."
+      "xmpSyncDesc": "Synchroniseert beoordelingen, kleurlabels en trefwoorden met XMP-sidecarbestanden."
     },
     "keybinds": {
       "actions": {
@@ -2272,7 +2597,8 @@
         "video_panel_inspector": "Inspectorpaneel aan/uit",
         "video_panel_effects": "Paneel Titels en overgangen aan/uit",
         "video_panel_captions": "Ondertitelpaneel aan/uit",
-        "video_panel_mixer": "Audiomixerpaneel aan/uit"
+        "video_panel_mixer": "Audiomixerpaneel aan/uit",
+        "toggle_history": "Geschiedenispaneel tonen/verbergen"
       },
       "tips": {
         "cycle_zoom": "Wisselt tussen passend, 2x passend en 100%.",
@@ -2541,26 +2867,25 @@
       "wgpuDesc": "Tekent het voorbeeld direct op de GPU in plaats van via de webweergave, voor snellere live voorbeelden."
     },
     "tagging": {
-      "addCustomPlaceholder": "Aangepaste AI-tags toevoegen (komma gescheiden)...",
-      "addCustomTooltip": "AI-tag toevoegen",
-      "addShortcutsPlaceholder": "Snelkoppelingen toevoegen (komma gescheiden)...",
-      "addShortcutTooltip": "Snelkoppeling toevoegen",
-      "aiTagging": "AI-tagging",
-      "aiTaggingDesc": "Tagt foto's met een lokaal CLIP-model om te zoeken. Het model wordt gedownload en het bladeren door mappen wordt trager.",
+      "addCustomPlaceholder": "Eigen AI-trefwoorden toevoegen (gescheiden door komma's)…",
+      "addCustomTooltip": "AI-trefwoord toevoegen",
+      "aiTagging": "Automatische trefwoordsuggesties",
+      "aiTaggingDesc": "Toont trefwoordsuggesties onder het trefwoordveld zodra foto’s zijn geselecteerd, met een lokaal CLIP-model dat bij het eerste gebruik wordt gedownload. Er wordt niets toegevoegd tot een suggestie is geaccepteerd.",
       "amount": "Hoeveelheid",
-      "clearCustomTooltip": "Aangepaste AI-taglijst wissen",
-      "clearShortcutsTooltip": "Tagsnelkoppelingen wissen",
-      "customList": "Aangepaste AI-taglijst",
-      "customListDesc": "Indien ingesteld gebruikt AI-tagging alleen deze tags in plaats van de ingebouwde lijst. Alleen Engels.",
-      "maxAiTags": "Maximum AI-tags",
-      "maxAiTagsDesc": "Het hoogste aantal tags dat AI-tagging aan één foto toevoegt.",
-      "noCustomTags": "Geen aangepaste AI-tags, ingebouwde lijst wordt gebruikt",
-      "noShortcuts": "Geen snelkoppelingen toegevoegd",
-      "removeCustomTooltip": "Tag \"{{tag}}\" verwijderen",
-      "removeShortcutTooltip": "Snelkoppeling \"{{shortcut}}\" verwijderen",
-      "shortcuts": "Tagsnelkoppelingen",
-      "shortcutsDesc": "Tags die in het tagcontextmenu worden aangeboden.",
-      "title": "Tagging"
+      "clearCustomTooltip": "Lijst met AI-trefwoorden wissen",
+      "customList": "Eigen lijst met AI-trefwoorden",
+      "customListDesc": "Indien ingesteld gebruiken de AI-trefwoordsuggesties alleen deze trefwoorden in plaats van de ingebouwde lijst. Alleen Engels.",
+      "noCustomTags": "Geen eigen AI-trefwoorden, de ingebouwde lijst wordt gebruikt",
+      "removeCustomTooltip": "Trefwoord \"{{tag}}\" verwijderen",
+      "title": "Trefwoorden",
+      "keywordList": "Trefwoordenlijst",
+      "keywordListDesc": "Importeert of exporteert je trefwoorden als tekstbestand in de indeling die Lightroom Classic gebruikt.",
+      "importList": "Importeren…",
+      "exportList": "Exporteren…",
+      "listFile": "Trefwoordenlijst",
+      "listExported": "Trefwoordenlijst geëxporteerd",
+      "listImported_one": "{{count}} nieuw trefwoord geïmporteerd",
+      "listImported_other": "{{count}} nieuwe trefwoorden geïmporteerd"
     },
     "thanks": {
       "description": "Veel dank aan de volgende projecten die zeer belangrijk waren bij de ontwikkeling van RapidRAW:",
@@ -2597,6 +2922,33 @@
     "title": "Instellingen",
     "tooltips": {
       "goHome": "Naar startpagina"
+    },
+    "library": {
+      "title": "Bibliotheek",
+      "description": "Beoordelingen, labels en trefwoorden delen met andere apps via XMP-bestanden, en met Lightroom Classic ook albums.",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "Stuurt beoordelingen, markeringen, kleurlabels, trefwoorden en albums terug naar geïmporteerde Lightroom Classic-catalogi.",
+        "install": "Lightroom-plug-in installeren…",
+        "chooseFolder": "Kies de map Modules van Lightroom",
+        "installed": "Plug-in geïnstalleerd in {{path}}",
+        "pluginMissing": "Lightroom-plug-in niet geïnstalleerd",
+        "applying": "Lightroom past wijzigingen toe…",
+        "missing_one": "{{count}} foto niet in deze catalogus",
+        "missing_other": "{{count}} foto's niet in deze catalogus",
+        "failed_one": "{{count}} wijziging kon Lightroom niet toepassen",
+        "failed_other": "{{count}} wijzigingen kon Lightroom niet toepassen",
+        "waiting_one": "{{count}} wijziging wacht op Lightroom",
+        "waiting_other": "{{count}} wijzigingen wachten op Lightroom",
+        "upToDate": "Bijgewerkt · laatst toegepast {{date}}",
+        "neverApplied": "Nog geen wijzigingen verzonden",
+        "syncNow": "Nu synchroniseren",
+        "stopSyncing": "Synchronisatie stoppen",
+        "lastRead": "gelezen uit Lightroom {{date}}",
+        "closeLightroom": "Lightroom heeft deze catalogus geopend. De wijzigingen worden gelezen zodra Lightroom gesloten is.",
+        "stopSyncingMessage": "RapidRAW leest dan geen wijzigingen meer uit {{name}} en stuurt er geen meer naartoe. Al geïmporteerde foto’s, trefwoorden en albums blijven behouden."
+      },
+      "importDescription": "Haalt beoordelingen, labels, trefwoorden en albums over uit Lightroom Classic, Capture One, darktable of digiKam."
     }
   },
   "tethering": {
@@ -2969,6 +3321,8 @@
       "buttonMultiple_one": "{{count}} video exporteren",
       "buttonMultiple_other": "{{count}} video's exporteren",
       "uploading": "Uploaden naar Immich… {{percent}}%",
+      "waiting_one": "Wachten op originelen · {{count}} clip offline",
+      "waiting_other": "Wachten op originelen · {{count}} clips offline",
       "keptLocally": "Niet geüpload naar Immich ({{reason}}). Opgeslagen in {{folder}}."
     },
     "inspector": {
@@ -3713,6 +4067,25 @@
       "reset": "Miniatuur herstellen",
       "failed": "Kan de miniatuur niet instellen.",
       "imageFiles": "Afbeeldingen"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "Beschrijving",
+      "details": "Titel, maker en locatie",
+      "mixed": "Gemengd",
+      "location": "Locatie",
+      "fields": {
+        "title": "Titel",
+        "caption": "Bijschrift",
+        "creator": "Maker",
+        "copyright": "Auteursrecht",
+        "sublocation": "Sublocatie",
+        "city": "Stad",
+        "state": "Provincie / Staat",
+        "country": "Land",
+        "countryCode": "Landcode"
+      }
     }
   }
 }

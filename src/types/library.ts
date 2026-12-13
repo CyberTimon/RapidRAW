@@ -1,5 +1,4 @@
 export enum RawStatus {
-  All = 'all',
   NonRawOnly = 'nonRawOnly',
   RawOnly = 'rawOnly',
 }
@@ -63,6 +62,8 @@ export interface FilterCriteria {
   rawStatus: RawStatus;
   editedStatus?: EditedStatus;
   flagStatus?: FlagStatus;
+  noKeywords?: boolean;
+  editedSinceExport?: boolean;
 }
 
 export interface Folder {
@@ -78,7 +79,9 @@ export interface ImageFile {
   path: string;
   rating: number;
   flag: ImageFlag | null;
-  tags: Array<string> | null;
+  label: string | null;
+  keywords: Array<Array<string>>;
+  from_ai: Array<Array<string>>;
   exif: { [key: string]: string } | null;
   is_virtual_copy: boolean;
   is_cloud_placeholder: boolean;
@@ -87,6 +90,7 @@ export interface ImageFile {
   is_video_project?: boolean;
   group_id: string | null;
   needs_ai: boolean;
+  is_offline?: boolean;
 }
 
 export interface SortCriteria {
@@ -218,12 +222,17 @@ export interface CullingSuggestions {
 
 export type AlbumItem = Album | AlbumGroup;
 
+export type AlbumKind = 'manual' | 'smart' | 'quick';
+
 export interface Album {
   type: 'album';
   id: string;
   name: string;
   icon?: string;
   images: string[];
+  kind?: AlbumKind;
+  rule?: string;
+  count?: number;
 }
 
 export interface AlbumGroup {
@@ -232,6 +241,7 @@ export interface AlbumGroup {
   name: string;
   icon?: string;
   children: AlbumItem[];
+  count?: number;
 }
 
 export interface FolderNode {
