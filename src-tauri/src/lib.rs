@@ -873,6 +873,7 @@ pub fn run() {
             video::commands::video_ffmpeg_version,
             video::encoders::video_encoders,
             video::commands::video_probe,
+            video::commands::video_existing_files,
             video::commands::video_seek,
             video::commands::video_filmstrip,
             video::commands::video_waveform,

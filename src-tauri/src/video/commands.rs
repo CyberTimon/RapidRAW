@@ -75,6 +75,17 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
     .await?
 }
 
+#[tauri::command]
+pub async fn video_existing_files(paths: Vec<String>) -> Result<Vec<String>, String> {
+    blocking(move || {
+        paths
+            .into_iter()
+            .filter(|path| source_path(path).is_file())
+            .collect()
+    })
+    .await
+}
+
 pub fn shown_info(
     app: &AppHandle,
     source: &Path,

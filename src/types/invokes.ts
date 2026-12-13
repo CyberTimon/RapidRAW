@@ -136,6 +136,7 @@ export enum Invokes {
   VideoCreateProxies = 'video_create_proxies',
   VideoDepthPreview = 'video_depth_preview',
   VideoEncoders = 'video_encoders',
+  VideoExistingFiles = 'video_existing_files',
   VideoExport = 'video_export',
   VideoExportFrame = 'video_export_frame',
   VideoFfmpegVersion = 'video_ffmpeg_version',

@@ -1530,7 +1530,7 @@ export default function Timeline() {
     const trimmed =
       interaction.kind === 'roll'
         ? rollEdit(base, id, edge, time, durations)
-        : trimItem(base, id, edge, time, durations, single);
+        : trimItem(base, id, edge, time, durations, single, true);
     const item = trimmed && locateItem(trimmed, id)?.item;
     if (!trimmed || !item) return null;
     return { project: trimmed, snap: (edge === 'start' ? item.start : itemEnd(item)) === snap ? snap : null };
