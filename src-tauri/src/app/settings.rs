@@ -699,6 +699,8 @@ pub struct AppSettings {
     pub ai_denoise_model: Option<String>,
     #[serde(default = "default_ai_gpu_acceleration")]
     pub ai_gpu_acceleration: bool,
+    #[serde(default)]
+    pub clear_denoise_cache_on_disable: Option<bool>,
     #[serde(default = "default_open_tree_sections")]
     pub open_tree_sections: Vec<String>,
     #[serde(default)]
@@ -962,6 +964,7 @@ impl Default for AppSettings {
             ai_provider: Some("cpu".to_string()),
             ai_denoise_model: None,
             ai_gpu_acceleration: default_ai_gpu_acceleration(),
+            clear_denoise_cache_on_disable: None,
             open_tree_sections: default_open_tree_sections(),
             copy_paste_settings: CopyPasteSettings::default(),
             raw_highlight_compression: Some(2.5),
