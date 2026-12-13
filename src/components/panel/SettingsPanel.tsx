@@ -1402,7 +1402,10 @@ export default function SettingsPanel({
                                     }
                                     options={[
                                       { value: 'nind', label: t('settings.processing.ai.cpu.denoiseModels.nind') },
-                                      { value: 'rawrefinery', label: t('settings.processing.ai.cpu.denoiseModels.rawrefinery') },
+                                      {
+                                        value: 'rawrefinery',
+                                        label: t('settings.processing.ai.cpu.denoiseModels.rawrefinery'),
+                                      },
                                     ]}
                                     value={appSettings?.aiDenoiseModel || 'nind'}
                                     triggerClassName="bg-bg-primary"
