@@ -125,6 +125,8 @@ export function useTauriListeners({
 
   useEffect(() => {
     let isEffectActive = true;
+    // Print renders via export; don't show its events on the Export button.
+    const isExportEventForPanel = () => isEffectActive && !useProcessStore.getState().isPrinting;
     let aiTaggingJobId: string | null = null;
     const modelDownloadJobIds: Record<string, string> = {};
 
@@ -356,10 +358,10 @@ export function useTauriListeners({
         }
       }),
       listen('batch-export-progress', (event: any) => {
-        if (isEffectActive) useProcessStore.getState().setExportState({ progress: event.payload });
+        if (isExportEventForPanel()) useProcessStore.getState().setExportState({ progress: event.payload });
       }),
       listen<{ exported: number; skipped: number }>('export-complete', (event) => {
-        if (!isEffectActive) return;
+        if (!isExportEventForPanel()) return;
         useProcessStore.getState().setExportState({
           status: Status.Success,
           exportedCount: event.payload.exported,
@@ -368,7 +370,7 @@ export function useTauriListeners({
         refreshAfterExport();
       }),
       listen('export-error', (event: any) => {
-        if (!isEffectActive) return;
+        if (!isExportEventForPanel()) return;
         useProcessStore.getState().setExportState({
           status: Status.Error,
           errorMessage: typeof event.payload === 'string' ? event.payload : 'Unknown error',
@@ -376,10 +378,10 @@ export function useTauriListeners({
         refreshAfterExport();
       }),
       listen('export-cancelling', () => {
-        if (isEffectActive) useProcessStore.getState().setExportState({ status: Status.Cancelling });
+        if (isExportEventForPanel()) useProcessStore.getState().setExportState({ status: Status.Cancelling });
       }),
       listen('export-cancelled', () => {
-        if (!isEffectActive) return;
+        if (!isExportEventForPanel()) return;
         useProcessStore.getState().setExportState({ status: Status.Cancelled });
         refreshAfterExport();
       }),

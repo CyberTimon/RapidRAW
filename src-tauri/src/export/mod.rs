@@ -3,6 +3,7 @@ pub mod gain_map;
 pub mod geometry;
 pub mod masks;
 pub mod original;
+pub mod print;
 pub mod records;
 pub mod settings;
 pub mod size_estimate;
