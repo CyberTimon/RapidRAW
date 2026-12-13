@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'react-toastify';
 import { invoke } from '@tauri-apps/api/core';
 import debounce from 'lodash.debounce';
 import { Adjustments, COPYABLE_ADJUSTMENT_KEYS, ADJUSTMENT_GROUPS, INITIAL_ADJUSTMENTS } from '../utils/adjustments';
@@ -47,7 +48,7 @@ export function usePresets(currentAdjustments: Adjustments) {
       setPresets(loadedPresets);
     } catch (error) {
       console.error('Failed to load presets:', error);
-      setPresets([]);
+      toast.error(String(error));
     } finally {
       setIsLoading(false);
     }
@@ -55,9 +56,10 @@ export function usePresets(currentAdjustments: Adjustments) {
 
   const savePresetsToBackend = useCallback(
     debounce((presetsToSave: Array<UserPreset>) => {
-      invoke(Invokes.SavePresets, { presets: presetsToSave }).catch((err) =>
-        console.error('Failed to save presets:', err),
-      );
+      invoke(Invokes.SavePresets, { presets: presetsToSave }).catch((error) => {
+        console.error('Failed to save presets:', error);
+        toast.error(String(error));
+      });
     }, 500),
     [],
   );
