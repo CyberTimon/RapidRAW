@@ -63,6 +63,9 @@ pub struct ImageMetadata {
     pub exif: Option<std::collections::HashMap<String, String>>,
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
+    /// The rating, label and keywords last synced with the XMP sidecar.
+    #[serde(default, rename = "xmpSync", skip_serializing_if = "Option::is_none")]
+    pub xmp_sync: Option<crate::metadata::xmp::XmpSyncState>,
 }
 
 impl Default for ImageMetadata {
@@ -75,6 +78,7 @@ impl Default for ImageMetadata {
             tags: None,
             exif: None,
             extra: serde_json::Map::new(),
+            xmp_sync: None,
         }
     }
 }
