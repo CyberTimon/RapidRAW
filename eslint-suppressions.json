@@ -131,7 +131,7 @@
   },
   "src/components/panel/library/CullingView.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 5
     }
   },
   "src/components/panel/library/LibraryGrid.tsx": {
