@@ -462,12 +462,18 @@ pub fn read_exif_data(path: &str, file_bytes: &[u8]) -> HashMap<String, String> 
     } else {
         read_exif_data_from_bytes(path, file_bytes)
     };
-    if !exif_map.is_empty()
-        && let Ok(false) = update_primary_metadata(source_path, false, |metadata| {
-            metadata.exif = Some(exif_map.clone());
-        })
-    {
-        save_exif_to_rrcache(source_path, exif_map.clone());
+    if !exif_map.is_empty() {
+        let mut resolved_exif = None;
+        if let Ok(updated) = update_primary_metadata(source_path, false, |metadata| {
+            let existing = metadata.exif.get_or_insert_with(|| exif_map.clone());
+            resolved_exif = Some(existing.clone());
+        }) {
+            if !updated {
+                save_exif_to_rrcache(source_path, exif_map.clone());
+            } else if let Some(existing) = resolved_exif {
+                return existing;
+            }
+        }
     }
 
     exif_map

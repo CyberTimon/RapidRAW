@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { dirname, homeDir } from '@tauri-apps/api/path';
 import { toast } from 'react-toastify';
-import { findAlbum, selectionWith, useLibraryStore } from '../store/useLibraryStore';
+import { findAlbum, getExifRevision, selectionWith, useLibraryStore } from '../store/useLibraryStore';
 import { canvasToolState, useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
 import { useProcessStore } from '../store/useProcessStore';
@@ -69,20 +69,37 @@ const loadExifForImages = async (
   const paths = files.map((f: ImageFile) => f.path);
 
   if (isExifSortActive) {
+    const initialRevisions = new Map<string, number>();
+    for (const iPath of paths) {
+      initialRevisions.set(iPath, getExifRevision(iPath));
+    }
+
     for (let i = 0; i < paths.length; i += EXIF_CHUNK_SIZE) {
       const chunk = paths.slice(i, i + EXIF_CHUNK_SIZE);
       try {
         const chunkExif: Record<string, Record<string, string>> = await invoke(Invokes.ReadExifForPaths, {
           paths: chunk,
         });
-        Object.assign(knownExif, chunkExif);
+        for (const [p, exif] of Object.entries(chunkExif)) {
+          if (getExifRevision(p) === (initialRevisions.get(p) ?? 0)) {
+            knownExif[p] = exif;
+          }
+        }
       } catch (err) {
         console.error('Failed to read EXIF chunk:', err);
       }
     }
 
     if (generation !== exifLoadGeneration) return;
-    setLibrary({ imageList: files, exifByPath: knownExif });
+    setLibrary((state: any) => {
+      const mergedExif = { ...knownExif };
+      for (const [p, rev] of initialRevisions) {
+        if (getExifRevision(p) !== rev && state.exifByPath[p]) {
+          mergedExif[p] = state.exifByPath[p];
+        }
+      }
+      return { imageList: files, exifByPath: mergedExif };
+    });
   } else {
     setLibrary({ imageList: files, exifByPath: knownExif });
 
@@ -93,12 +110,24 @@ const loadExifForImages = async (
           if (useLibraryStore.getState().currentFolderPath !== expectedFolderPath) break;
 
           const chunk = paths.slice(i, i + EXIF_CHUNK_SIZE);
+          const chunkRevisions = new Map<string, number>();
+          for (const p of chunk) {
+            chunkRevisions.set(p, getExifRevision(p));
+          }
           try {
             const chunkExif: Record<string, Record<string, string>> = await invoke(Invokes.ReadExifForPaths, {
               paths: chunk,
             });
             if (generation !== exifLoadGeneration) break;
-            setLibrary((state: any) => ({ exifByPath: { ...state.exifByPath, ...chunkExif } }));
+            setLibrary((state: any) => {
+              const nextExif = { ...state.exifByPath };
+              for (const [p, exif] of Object.entries(chunkExif)) {
+                if (getExifRevision(p) === (chunkRevisions.get(p) ?? 0)) {
+                  nextExif[p] = exif;
+                }
+              }
+              return { exifByPath: nextExif };
+            });
             await new Promise((resolve) => setTimeout(resolve, 50));
           } catch (err) {
             console.error('Failed to read EXIF chunk:', err);
@@ -279,12 +308,39 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
         isBackendReadyRef.current = false;
         currentResRef.current = Infinity;
 
+        const initialExifRevision = getExifRevision(path);
         loadImage(path)
           .then((_result: any) => {
             if (selectedImagePathRef.current !== path) return;
             isBackendReadyRef.current = true;
             currentResRef.current = 0;
-            setEditor({ originalSize: { width: _result.width, height: _result.height } });
+            const canSyncExif = Boolean(_result.exif) && getExifRevision(path) === initialExifRevision;
+            setEditor((state) => {
+              const next: Record<string, any> = {
+                originalSize: { width: _result.width, height: _result.height },
+              };
+              if (
+                canSyncExif &&
+                state.selectedImage?.path === path &&
+                !isSameValue(state.selectedImage.exif, _result.exif)
+              ) {
+                next.selectedImage = { ...state.selectedImage, exif: _result.exif };
+              }
+              return next;
+            });
+            if (canSyncExif) {
+              setLibrary((state) => {
+                if (isSameValue(state.exifByPath[path], _result.exif)) return state;
+                return { exifByPath: { ...state.exifByPath, [path]: _result.exif } };
+              });
+              const latestCached = globalImageCache.get(path);
+              if (latestCached?.selectedImage && !isSameValue(latestCached.selectedImage.exif, _result.exif)) {
+                globalImageCache.set(path, {
+                  ...latestCached,
+                  selectedImage: { ...latestCached.selectedImage, exif: _result.exif },
+                });
+              }
+            }
             notifyEmbeddedPreview(_result);
           })
           .catch((err: any) => {
@@ -302,7 +358,8 @@ export function useAppNavigation({ clearThumbnailQueue, refs }: AppNavigationPro
               setEditor({ adjustments: freshAdjustments });
               resetHistory(freshAdjustments, path);
               prevAdjustmentsRef.current = { path, adjustments: freshAdjustments };
-              globalImageCache.set(path, { ...cached, adjustments: freshAdjustments });
+              const latestCached = globalImageCache.get(path) ?? cached;
+              globalImageCache.set(path, { ...latestCached, adjustments: freshAdjustments });
             }
           })
           .catch((err) => console.error('Failed background metadata sync on cache hit:', err));

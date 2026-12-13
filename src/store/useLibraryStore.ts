@@ -158,3 +158,14 @@ export const selectionWith = (path: string) => {
   const { multiSelectedPaths } = useLibraryStore.getState();
   return multiSelectedPaths.includes(path) ? multiSelectedPaths : [path];
 };
+
+const exifRevisionByPhysicalPath = new Map<string, number>();
+
+export const getExifRevision = (path: string): number => exifRevisionByPhysicalPath.get(path.split('?vc=')[0]) ?? 0;
+
+export const bumpExifRevision = (path: string): number => {
+  const physicalPath = path.split('?vc=')[0];
+  const next = (exifRevisionByPhysicalPath.get(physicalPath) ?? 0) + 1;
+  exifRevisionByPhysicalPath.set(physicalPath, next);
+  return next;
+};

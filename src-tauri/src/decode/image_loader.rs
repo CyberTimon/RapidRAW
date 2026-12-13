@@ -1255,7 +1255,7 @@ pub async fn load_image(
         .unwrap()
         .promote(&source_path_str);
 
-    let (pristine_arc, exif_data) = {
+    let (pristine_arc, decoded_exif) = {
         let app_handle = app_handle.clone();
         let source_path = source_path.clone();
         tokio::task::spawn_blocking(move || {
@@ -1269,6 +1269,10 @@ pub async fn load_image(
     if state.load_image_generation.load(Ordering::SeqCst) != my_generation {
         return Err("Load cancelled".to_string());
     }
+
+    let exif_data = crate::metadata::sidecar::load_primary_metadata(&source_path)
+        .exif
+        .unwrap_or(decoded_exif);
 
     let is_raw = is_raw_file(&source_path_str);
 

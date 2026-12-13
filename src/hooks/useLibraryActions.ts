@@ -2,7 +2,7 @@ import { createElement, useCallback } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import i18n from 'i18next';
 import { toast } from 'react-toastify';
-import { useLibraryStore } from '../store/useLibraryStore';
+import { bumpExifRevision, useLibraryStore } from '../store/useLibraryStore';
 import { canvasToolState, useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
 import { isProjectPath, photoEditorImage, videoKind } from '../store/videoIntegration';
@@ -349,32 +349,65 @@ export function useLibraryActions(handleImageSelect?: (path: string, openInEdito
     const physicalPathsArray = Array.from(physicalPathsSet);
 
     try {
-      await invoke(Invokes.UpdateExifFields, { paths: physicalPathsArray, updates });
-
-      setEditor((state) => {
-        if (!state.selectedImage || !physicalPathsSet.has(state.selectedImage.path.split('?vc=')[0])) return state;
-        return { selectedImage: { ...state.selectedImage, exif: { ...(state.selectedImage.exif || {}), ...updates } } };
+      const result = await invoke<{ updatedPaths: string[]; failed: string[] }>(Invokes.UpdateExifFields, {
+        paths: physicalPathsArray,
+        updates,
       });
 
-      setLibrary((state) => {
-        const exifByPath = { ...state.exifByPath };
-        for (const img of state.imageList) {
-          if (physicalPathsSet.has(img.path.split('?vc=')[0])) {
-            exifByPath[img.path] = { ...(exifByPath[img.path] || {}), ...updates };
+      const updatedPhysicalPaths = result?.updatedPaths ?? [];
+      const failed = result?.failed ?? [];
+
+      if (updatedPhysicalPaths.length > 0) {
+        const updatedPhysicalSet = new Set(updatedPhysicalPaths);
+        for (const physicalPath of updatedPhysicalSet) {
+          bumpExifRevision(physicalPath);
+        }
+
+        const applyExifUpdates = (prev: Record<string, string> | null | undefined) => {
+          const next = { ...(prev || {}) };
+          for (const [key, value] of Object.entries(updates)) {
+            const trimmed = value.trim();
+            if (trimmed === '') {
+              delete next[key];
+            } else {
+              next[key] = trimmed;
+            }
           }
-        }
-        return { exifByPath };
-      });
+          return next;
+        };
 
-      pathsToUpdate.forEach((p) => {
-        const cached = globalImageCache.get(p);
-        if (cached && cached.selectedImage) {
-          globalImageCache.set(p, {
-            ...cached,
-            selectedImage: { ...cached.selectedImage, exif: { ...(cached.selectedImage.exif || {}), ...updates } },
-          });
+        setEditor((state) => {
+          if (!state.selectedImage || !updatedPhysicalSet.has(state.selectedImage.path.split('?vc=')[0])) {
+            return state;
+          }
+          return { selectedImage: { ...state.selectedImage, exif: applyExifUpdates(state.selectedImage.exif) } };
+        });
+
+        setLibrary((state) => {
+          const exifByPath = { ...state.exifByPath };
+          for (const img of state.imageList) {
+            if (updatedPhysicalSet.has(img.path.split('?vc=')[0])) {
+              exifByPath[img.path] = applyExifUpdates(exifByPath[img.path]);
+            }
+          }
+          return { exifByPath };
+        });
+
+        for (const physicalPath of updatedPhysicalSet) {
+          globalImageCache.updateByPrefix(physicalPath, (cached) =>
+            cached.selectedImage
+              ? {
+                  ...cached,
+                  selectedImage: { ...cached.selectedImage, exif: applyExifUpdates(cached.selectedImage.exif) },
+                }
+              : cached,
+          );
         }
-      });
+      }
+
+      if (failed.length > 0) {
+        toast.error(`Failed to update metadata: ${failed.join('; ')}`);
+      }
     } catch (err) {
       toast.error(`Failed to update metadata: ${err}`);
     }
