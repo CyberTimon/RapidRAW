@@ -157,6 +157,45 @@ pub fn transformed_dimensions(
 
 const BASELINE_EXPOSURE_KEY: &str = "baselineExposure";
 
+/// Adjustment keys that were renamed, as `(current, legacy)`. Sidecars and presets
+/// written before the rename still carry the legacy key.
+pub const LEGACY_ADJUSTMENT_KEYS: [(&str, &str); 3] = [
+    ("centre", "centr\u{e9}"),
+    ("centreX", "centr\u{e9}X"),
+    ("centreY", "centr\u{e9}Y"),
+];
+
+/// Reads an adjustment by its current key, falling back to the legacy key it was
+/// renamed from. The current key wins when both are present.
+pub fn adjustment_value<'a>(adjustments: &'a Value, key: &str) -> &'a Value {
+    let value = &adjustments[key];
+    if !value.is_null() {
+        return value;
+    }
+    LEGACY_ADJUSTMENT_KEYS
+        .iter()
+        .find(|(current, _)| *current == key)
+        .map_or(value, |(_, legacy)| &adjustments[*legacy])
+}
+
+/// Moves values and keyframe channels stored under a legacy key to the current key.
+/// The current key wins when both are present.
+pub fn migrate_legacy_adjustment_keys(adjustments: &mut Value) {
+    let Some(object) = adjustments.as_object_mut() else {
+        return;
+    };
+    for (current, legacy) in LEGACY_ADJUSTMENT_KEYS {
+        if let Some(value) = object.remove(legacy) {
+            object.entry(current).or_insert(value);
+        }
+        if let Some(channels) = object.get_mut("animation").and_then(Value::as_object_mut)
+            && let Some(keys) = channels.remove(legacy)
+        {
+            channels.entry(current).or_insert(keys);
+        }
+    }
+}
+
 pub fn mark_baseline_exposure(adjustments: &mut Value) {
     if let Some(object) = adjustments.as_object_mut() {
         object.insert(BASELINE_EXPOSURE_KEY.to_string(), Value::Bool(true));
@@ -369,4 +408,53 @@ pub fn active_tools(adjustments: &serde_json::Value) -> serde_json::Map<String, 
 
 pub fn is_effect_enabled(adjustments: &serde_json::Value, tool: &str, enabled_key: &str) -> bool {
     adjustments[enabled_key].as_bool().unwrap_or(false) && is_tool_active(adjustments, tool)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_keys_and_keyframe_channels_move_to_the_current_key() {
+        let mut look = json!({
+            "centr\u{e9}": 30,
+            "centreX": 0.7,
+            "centr\u{e9}X": 0.25,
+            "animation": { "centr\u{e9}": [], "contrast": [] }
+        });
+        migrate_legacy_adjustment_keys(&mut look);
+        assert_eq!(
+            look,
+            json!({
+                "centre": 30,
+                "centreX": 0.7,
+                "animation": { "centre": [], "contrast": [] }
+            })
+        );
+    }
+
+    #[test]
+    fn renamed_keys_fall_back_to_the_legacy_key() {
+        let legacy = json!({ "centr\u{e9}": 30, "centr\u{e9}X": 0.25 });
+        assert_eq!(adjustment_value(&legacy, "centre"), &json!(30));
+        assert_eq!(adjustment_value(&legacy, "centreX"), &json!(0.25));
+        assert!(adjustment_value(&legacy, "centreY").is_null());
+
+        let both = json!({ "centre": 10, "centr\u{e9}": 30 });
+        assert_eq!(adjustment_value(&both, "centre"), &json!(10));
+        assert_eq!(adjustment_value(&both, "contrast"), &Value::Null);
+    }
+
+    #[test]
+    fn persisted_adjustment_keys_are_ascii() {
+        let factory = factory_adjustments().expect("default adjustments parse");
+        assert!(
+            factory.keys().all(|key| key.is_ascii()),
+            "{:?}",
+            factory.keys()
+        );
+        for (current, _) in LEGACY_ADJUSTMENT_KEYS {
+            assert!(factory.contains_key(current));
+        }
+    }
 }

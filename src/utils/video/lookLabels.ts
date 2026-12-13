@@ -58,7 +58,7 @@ const LABELS: Record<string, Array<ParseKeys>> = {
   clarity: ['adjustments.details.clarity'],
   dehaze: ['adjustments.details.dehaze'],
   structure: ['adjustments.details.structure'],
-  centré: ['adjustments.details.centre'],
+  centre: ['adjustments.details.centre'],
   sharpness: ['adjustments.details.sharpness'],
   sharpnessThreshold: ['adjustments.details.sharpening', 'adjustments.details.threshold'],
   lumaNoiseReduction: ['adjustments.details.noiseReduction', 'adjustments.details.luminance'],
