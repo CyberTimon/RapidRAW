@@ -65,3 +65,9 @@ export const THEMES: Array<ThemeProps> = [
 ];
 
 export const DEFAULT_THEME_ID = Theme.Dark;
+
+export const themeCanvasColor = (theme?: string | null) => {
+  if (theme === Theme.Light) return 255;
+  if (theme === Theme.Grey) return 128;
+  return 35;
+};
