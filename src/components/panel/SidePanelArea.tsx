@@ -274,7 +274,7 @@ export default function SidePanelArea({
       const doDrag = (moveEvent: PointerEvent) => {
         const containerHeight = colContainerRef.current?.clientHeight || window.innerHeight;
         const maxTopHeight = Math.max(250, containerHeight - 250);
-        const newHeight = Math.max(250, Math.min(maxTopHeight, startHeight + (moveEvent.clientY - startY)));
+        const newHeight = Math.round(Math.max(250, Math.min(maxTopHeight, startHeight + (moveEvent.clientY - startY))));
 
         if (side === 'left') {
           setUI({ leftTopHeight: newHeight });
