@@ -137,6 +137,8 @@ struct GlobalAdjustments {
 
     monochrome: MonochromeSettings,
     frame_view: array<vec4<f32>, 2>,
+    lut_domain_min: vec4<f32>,
+    lut_domain_max: vec4<f32>,
 }
 
 struct MaskAdjustments {
@@ -2061,7 +2063,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
 
     if (is_scene_lut) {
         let vlog_encoded = linear_to_vlog(WORKING_TO_SRGB * composite_rgb_linear);
-        var lut_color = srgb_display_to_working(sample_lut_tetrahedral(vlog_encoded));
+        var lut_color = srgb_display_to_working(sample_lut_tetrahedral(vlog_encoded, adjustments.global.lut_domain_min.xyz, adjustments.global.lut_domain_max.xyz));
         if (is_hdr) {
             lut_color = scale_display(lut_color, hdr_gain(default_tonemapped));
         }
@@ -2093,7 +2095,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
             lut_gain = hdr_gain(final_rgb);
             lut_input = scale_display(final_rgb, 1.0 / lut_gain);
         }
-        var lut_color = srgb_display_to_working(sample_lut_tetrahedral(working_display_to_srgb(lut_input)));
+        var lut_color = srgb_display_to_working(sample_lut_tetrahedral(working_display_to_srgb(lut_input), adjustments.global.lut_domain_min.xyz, adjustments.global.lut_domain_max.xyz));
         if (is_hdr) {
             lut_color = scale_display(lut_color, lut_gain);
         }

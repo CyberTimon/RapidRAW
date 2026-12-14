@@ -179,6 +179,10 @@ pub struct GlobalAdjustments {
 
     pub monochrome: MonochromeSettings,
     pub frame_view: [[f32; 4]; 2],
+    #[serde(skip)]
+    pub lut_domain_min: [f32; 4],
+    #[serde(skip)]
+    pub lut_domain_max: [f32; 4],
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Pod, Zeroable, Default)]
@@ -870,6 +874,8 @@ fn get_global_adjustments_from_json(
             MonochromeSettings::default()
         },
         frame_view: [[0.0; 4]; 2],
+        lut_domain_min: [0.0; 4],
+        lut_domain_max: [1.0, 1.0, 1.0, 0.0],
     }
 }
 
