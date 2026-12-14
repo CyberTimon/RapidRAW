@@ -453,6 +453,7 @@ pub fn ensure_generated(
     adjustments: &serde_json::Value,
 ) {
     if !is_enabled(adjustments) {
+        CACHE.cancel_pending(&source_string(&loaded_image.path));
         return;
     }
     let path = loaded_image.path.clone();
@@ -478,12 +479,12 @@ pub fn ensure_generated(
             job,
             false,
             load_session(app_handle.clone()),
-            move |session, base, progress| {
+            move |session, base, progress, cancel| {
                 run_upscaler(
                     &input_for(base, &path, input, steady)?,
                     &session,
                     progress,
-                    None,
+                    cancel,
                 )
             },
         );

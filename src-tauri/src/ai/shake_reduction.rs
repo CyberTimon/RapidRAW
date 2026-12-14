@@ -325,6 +325,7 @@ pub fn ensure_generated(
     adjustments: &serde_json::Value,
 ) {
     if !is_enabled(adjustments) {
+        CACHE.cancel_pending(&source_string(&loaded_image.path));
         return;
     }
     let source = source_string(&loaded_image.path);
@@ -337,7 +338,7 @@ pub fn ensure_generated(
         job,
         true,
         load_session(app_handle.clone()),
-        |session, base, progress| run_shake_reduction(base, &session, progress, None),
+        |session, base, progress, cancel| run_shake_reduction(base, &session, progress, cancel),
     );
 }
 

@@ -4,7 +4,7 @@ use half::f16;
 use half::slice::HalfFloatSliceExt;
 use image::{DynamicImage, GenericImageView, Rgb32FImage};
 use rayon::prelude::*;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::future::Future;
 use std::io::{BufReader, BufWriter, Read, Write};
@@ -152,6 +152,7 @@ struct CacheState {
     entries: Vec<Arc<CachedBase>>,
     pending: HashSet<String>,
     epoch: u64,
+    cancel: HashMap<String, Arc<AtomicU64>>,
 }
 
 impl CacheState {
@@ -467,6 +468,12 @@ impl BaseCache {
         self.state().pending.contains(key)
     }
 
+    pub fn cancel_pending(&self, source: &str) {
+        if let Some(token) = self.state().cancel.get(source) {
+            token.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
     fn store(&self, job: Job, image: Rgb32FImage) {
         let (width, height) = image.dimensions();
         let data: Vec<f16> = image.as_raw().par_iter().map(|&v| quantize(v)).collect();
@@ -533,13 +540,27 @@ impl BaseCache {
     ) where
         S: Send + 'static,
         L: Future<Output = Result<S, String>> + Send + 'static,
-        R: FnOnce(S, &DynamicImage, &(dyn Fn(f32) + Sync)) -> Result<Rgb32FImage, String>
+        R: FnOnce(
+                S,
+                &DynamicImage,
+                &(dyn Fn(f32) + Sync),
+                Option<&crate::ai::tiling::CancelToken>,
+            ) -> Result<Rgb32FImage, String>
             + Send
             + 'static,
     {
         if !self.state().pending.insert(job.key.clone()) {
             return;
         }
+
+        let cancel = self
+            .state()
+            .cancel
+            .entry(job.source.clone())
+            .or_default()
+            .clone();
+        let baseline = cancel.load(Ordering::SeqCst);
+        let cancel = (cancel, baseline);
 
         let app_handle = app_handle.clone();
         let loaded_image = loaded_image.clone();
@@ -549,17 +570,30 @@ impl BaseCache {
         tauri::async_runtime::spawn(async move {
             let key = job.key.clone();
             let result = self
-                .generate(&app_handle, loaded_image, job, refresh_thumbnail, load, run)
+                .generate(
+                    &app_handle,
+                    loaded_image,
+                    job,
+                    refresh_thumbnail,
+                    load,
+                    run,
+                    cancel.clone(),
+                )
                 .await;
             self.state().pending.remove(&key);
             crate::ai::jobs::release_deferred(&path);
-            if let Err(error) = &result {
-                log::error!("{} failed for {}: {}", self.label, path, error);
+            if result.is_err() && crate::ai::tiling::interrupted(Some(&cancel)) {
+                let _ = app_handle.emit(&format!("{}-ready", self.event), &path);
+            } else {
+                if let Err(error) = &result {
+                    log::error!("{} failed for {}: {}", self.label, path, error);
+                }
+                self.emit_result(&app_handle, &path, &result);
             }
-            self.emit_result(&app_handle, &path, &result);
         });
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn generate<S, L, R>(
         &'static self,
         app_handle: &tauri::AppHandle,
@@ -568,11 +602,17 @@ impl BaseCache {
         refresh_thumbnail: bool,
         load: L,
         run: R,
+        cancel: crate::ai::tiling::CancelToken,
     ) -> Result<(), String>
     where
         S: Send + 'static,
         L: Future<Output = Result<S, String>> + Send + 'static,
-        R: FnOnce(S, &DynamicImage, &(dyn Fn(f32) + Sync)) -> Result<Rgb32FImage, String>
+        R: FnOnce(
+                S,
+                &DynamicImage,
+                &(dyn Fn(f32) + Sync),
+                Option<&crate::ai::tiling::CancelToken>,
+            ) -> Result<Rgb32FImage, String>
             + Send
             + 'static,
     {
@@ -582,9 +622,12 @@ impl BaseCache {
         let progress_handle = app_handle.clone();
         let loaded_path = loaded_image.path.clone();
         tokio::task::spawn_blocking(move || {
-            let image = run(session, &loaded_image.image, &|progress| {
-                self.emit_progress(&progress_handle, &loaded_image.path, progress)
-            })?;
+            let image = run(
+                session,
+                &loaded_image.image,
+                &|progress| self.emit_progress(&progress_handle, &loaded_image.path, progress),
+                Some(&cancel),
+            )?;
             self.store(job, image);
             Ok::<(), String>(())
         })

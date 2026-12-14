@@ -496,6 +496,7 @@ pub fn ensure_generated(
     adjustments: &serde_json::Value,
 ) {
     if !is_enabled(adjustments) {
+        CACHE.cancel_pending(&source_string(&loaded_image.path));
         return;
     }
 
@@ -516,9 +517,9 @@ pub fn ensure_generated(
         job,
         true,
         session,
-        move |session, base, progress| {
+        move |session, base, progress, cancel| {
             let input = capture_sharpening::ai_input(base, &path, steady)?;
-            run_denoiser(&input, session.as_ref(), progress, None)
+            run_denoiser(&input, session.as_ref(), progress, cancel)
         },
     );
 }
