@@ -78,8 +78,10 @@ jobs:
 
       - name: Install libgphoto2 for Tethering (macOS)
         if: runner.os == 'macOS' && contains(inputs.build-args, 'tethering')
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
         run: |
-          brew install libgphoto2 pkg-config
+          brew install libgphoto2
 
       # ------------- Android Setup -------------
       - name: Set up JDK
