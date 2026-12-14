@@ -17,7 +17,7 @@ import { libraryName } from '../../../store/videoIntegration';
 import { findImage } from '../../../utils/imageFlags';
 import { baseName, parentFolder, setPhotoFlags } from '../../../utils/libraryOps';
 
-const ROW_HEIGHT = 222;
+const ROW_HEIGHT = 273;
 
 const REASON_LABELS: Record<PhotoGroupReason, ParseKeys> = {
   fingerprint: 'library.review.reasons.fingerprint',
@@ -214,7 +214,7 @@ function GroupRow({
         <Text variant={TextVariants.small} color={TextColors.secondary} weight={TextWeights.semibold}>
           {t(REASON_LABELS[visible.group.reason])} · {t('library.duplicates.photos', { count: visible.images.length })}
         </Text>
-        <div className="flex gap-3 overflow-x-auto custom-scrollbar pb-1">
+        <div className="flex gap-3 overflow-x-auto custom-scrollbar -m-0.5 p-0.5 pb-1">
           {visible.images.map((image) => (
             <PhotoTile
               key={image.path}
