@@ -280,16 +280,6 @@ pub fn run() {
                 crate::app::storage::initialize_caches(cache_dir);
             }
 
-            {
-                let disks_app_handle = app_handle.clone();
-                std::thread::spawn(move || {
-                    let disks = sysinfo::Disks::new_with_refreshed_list()
-                        .unwrap_or_else(|_| sysinfo::Disks::new().expect("sysinfo must support this platform"));
-                    let state = disks_app_handle.state::<AppState>();
-                    *state.disks_cache.lock().unwrap() = Some(disks);
-                });
-            }
-
             if let Ok(config_dir) = app_handle.path().app_config_dir() {
                 let _ = std::fs::remove_file(config_dir.join(".gpu_init_crash_flag"));
             }
@@ -637,8 +627,6 @@ pub fn run() {
             thumbnail_manager: ThumbnailManager::new(),
             memory_budget: crate::app::memory_budget::MemoryBudget::from_total_ram(0.6),
             metadata_manager: MetadataManager::new(),
-            disks_cache: Mutex::new(None),
-            disks_cache_refreshing: AtomicBool::new(false),
             camera_session: Mutex::new(integrations::tethering::CameraSession::new()),
             viewer: Mutex::new(ViewerState {
                 background: render::gpu::display::DisplayTransform::default().bg_secondary,

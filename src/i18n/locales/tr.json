@@ -1526,6 +1526,16 @@
       "virtualCopiesWarning_one": "Orijinali reddedildiği için reddedilmemiş {{count}} sanal kopya da silinecek.",
       "virtualCopiesWarning_other": "Orijinalleri reddedildiği için reddedilmemiş {{count}} sanal kopya da silinecek."
     },
+    "delete": {
+      "message_one": "Bu görüntüyü silmek istediğinizden emin misiniz? Çöp kutusuna taşınacak. Daha fazla seçenek için sağ tıklayın (ör. ilişkili dosyaları silme).",
+      "message_other": "Bu {{count}} görüntüyü silmek istediğinizden emin misiniz? Çöp kutusuna taşınacaklar. Daha fazla seçenek için sağ tıklayın (ör. ilişkili dosyaları silme).",
+      "messageVirtualCopies": "Bu görüntüyü ve tüm sanal kopyalarını silmek istediğinizden emin misiniz? Çöp kutusuna taşınacaklar.",
+      "trashFailedTitle": "Çöp kutusuna taşınamıyor",
+      "trashFailedMessage_one": "{{count}} görüntü çöp kutusuna taşınamıyor, örneğin bir ağ sürücüsünde bulunduğu için. Kalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
+      "trashFailedMessage_other": "{{count}} görüntü çöp kutusuna taşınamıyor, örneğin bir ağ sürücüsünde bulundukları için. Kalıcı olarak silinsinler mi? Bu işlem geri alınamaz.",
+      "trashFailedFolderMessage": "Bu klasör çöp kutusuna taşınamıyor, örneğin bir ağ sürücüsünde bulunduğu için. Kalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
+      "deletePermanently": "Kalıcı olarak sil"
+    },
     "search": {
       "noResults": "Sonuç Bulunamadı"
     },

@@ -79,7 +79,6 @@ import {
   editHistory,
   editorMenu,
   followProjectCopy,
-  followProjectDelete,
   isPhotoFile,
   isProjectPath,
   editLabel,
@@ -147,6 +146,7 @@ import {
   moveFiles,
   moveFolder,
   parentFolder,
+  removeFolder,
   removeFolderFromLibrary,
   removeFromAlbum,
   reportLibraryError,
@@ -1565,9 +1565,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
                   icon: Check,
                   isDestructive: true,
                   onClick: async () => {
-                    try {
-                      await followProjectDelete([targetPath], () => invoke(Invokes.DeleteFolder, { path: targetPath }));
-
+                    const afterDelete = () => {
                       const isCurrentInTarget =
                         currentFolderPath === targetPath ||
                         currentFolderPath?.startsWith(targetPath + '/') ||
@@ -1596,6 +1594,9 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
                       }
 
                       props.refreshAllFolderTrees();
+                    };
+                    try {
+                      await removeFolder(targetPath, afterDelete);
                     } catch (err) {
                       toast.error(t('contextMenus.toasts.failedDeleteFolder', { err }));
                     }

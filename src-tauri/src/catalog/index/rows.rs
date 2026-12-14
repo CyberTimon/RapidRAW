@@ -280,6 +280,40 @@ pub fn ensure_root(conn: &Connection, root: &Root) -> rusqlite::Result<()> {
         root.mount.to_string_lossy(),
         root.network
     ])?;
+    conn.prepare_cached("DELETE FROM meta WHERE key = ?1")?
+        .execute([format!("detached:{}", root.id)])?;
+    Ok(())
+}
+
+const DETACHED_KEEP_MS: i64 = 30 * 24 * 60 * 60 * 1000;
+
+pub fn detach_root(conn: &Connection, root_id: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE roots SET kind = 'detached' WHERE root_id = ?1",
+        [root_id],
+    )?;
+    conn.execute(
+        "INSERT OR IGNORE INTO meta (key, value) VALUES (?1, ?2)",
+        params![format!("detached:{root_id}"), now_ms().to_string()],
+    )?;
+    Ok(())
+}
+
+pub fn purge_detached_roots(conn: &Connection) -> rusqlite::Result<()> {
+    let expired: Vec<String> = conn
+        .prepare(
+            "SELECT substr(key, 10) FROM meta
+             WHERE key LIKE 'detached:%' AND CAST(value AS INTEGER) < ?1",
+        )?
+        .query_map([now_ms() - DETACHED_KEEP_MS], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for root_id in expired {
+        forget_root(conn, &root_id)?;
+        conn.execute(
+            "DELETE FROM meta WHERE key = ?1",
+            [format!("detached:{root_id}")],
+        )?;
+    }
     Ok(())
 }
 

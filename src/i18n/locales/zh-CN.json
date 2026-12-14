@@ -1526,6 +1526,16 @@
       "virtualCopiesWarning_one": "由于原始图像已被拒绝，{{count}} 个未被拒绝的虚拟副本也将被删除。",
       "virtualCopiesWarning_other": "由于原始图像已被拒绝，{{count}} 个未被拒绝的虚拟副本也将被删除。"
     },
+    "delete": {
+      "message_one": "确定要删除这张图像吗？它将被移至回收站。右键单击可查看更多选项（例如删除关联文件）。",
+      "message_other": "确定要删除这 {{count}} 张图像吗？它们将被移至回收站。右键单击可查看更多选项（例如删除关联文件）。",
+      "messageVirtualCopies": "确定要删除这张图像及其所有虚拟副本吗？它们将被移至回收站。",
+      "trashFailedTitle": "无法移至回收站",
+      "trashFailedMessage_one": "{{count}} 张图像无法移至回收站（例如位于网络驱动器上）。要永久删除吗？此操作无法撤销。",
+      "trashFailedMessage_other": "{{count}} 张图像无法移至回收站（例如位于网络驱动器上）。要永久删除吗？此操作无法撤销。",
+      "trashFailedFolderMessage": "此文件夹无法移至回收站（例如位于网络驱动器上）。要永久删除吗？此操作无法撤销。",
+      "deletePermanently": "永久删除"
+    },
     "search": {
       "noResults": "未找到结果"
     },

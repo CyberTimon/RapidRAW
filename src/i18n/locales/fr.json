@@ -1585,6 +1585,18 @@
       "virtualCopiesWarning_many": "{{count}} copies virtuelles non rejetées seront aussi supprimées, car leurs originaux sont rejetés.",
       "virtualCopiesWarning_other": "{{count}} copies virtuelles non rejetées seront aussi supprimées, car leurs originaux sont rejetés."
     },
+    "delete": {
+      "message_one": "Voulez-vous vraiment supprimer cette image ? Elle sera déplacée dans la corbeille. Clic droit pour plus d'options (par ex. supprimer les fichiers associés).",
+      "message_many": "Voulez-vous vraiment supprimer ces {{count}} images ? Elles seront déplacées dans la corbeille. Clic droit pour plus d'options (par ex. supprimer les fichiers associés).",
+      "message_other": "Voulez-vous vraiment supprimer ces {{count}} images ? Elles seront déplacées dans la corbeille. Clic droit pour plus d'options (par ex. supprimer les fichiers associés).",
+      "messageVirtualCopies": "Voulez-vous vraiment supprimer cette image et toutes ses copies virtuelles ? Elles seront déplacées dans la corbeille.",
+      "trashFailedTitle": "Impossible de déplacer dans la corbeille",
+      "trashFailedMessage_one": "{{count}} image ne peut pas être déplacée dans la corbeille, par exemple parce qu'elle se trouve sur un lecteur réseau. La supprimer définitivement ? Cette action est irréversible.",
+      "trashFailedMessage_many": "{{count}} images ne peuvent pas être déplacées dans la corbeille, par exemple parce qu'elles se trouvent sur un lecteur réseau. Les supprimer définitivement ? Cette action est irréversible.",
+      "trashFailedMessage_other": "{{count}} images ne peuvent pas être déplacées dans la corbeille, par exemple parce qu'elles se trouvent sur un lecteur réseau. Les supprimer définitivement ? Cette action est irréversible.",
+      "trashFailedFolderMessage": "Ce dossier ne peut pas être déplacé dans la corbeille, par exemple parce qu'il se trouve sur un lecteur réseau. Le supprimer définitivement ? Cette action est irréversible.",
+      "deletePermanently": "Supprimer définitivement"
+    },
     "search": {
       "noResults": "Aucun résultat trouvé"
     },

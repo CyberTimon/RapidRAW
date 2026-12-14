@@ -135,6 +135,21 @@ pub fn update_roots(library: &[Arc<Root>]) {
     });
 }
 
+pub fn announce_listed(arrived: &[Arc<Root>]) {
+    let listed = STATE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()
+        .and_then(|state| state.listed_network.as_ref().map(|(path, _)| path.clone()));
+    if let Some(path) = listed
+        && arrived
+            .iter()
+            .any(|root| roots::rel_under(&root.mount, &path).is_some())
+    {
+        crate::library::listing::emit_folder_changed(&path.to_string_lossy());
+    }
+}
+
 pub fn nudge_network() {
     NUDGED.store(true, Ordering::SeqCst);
 }
@@ -300,6 +315,7 @@ fn pass_targets() -> Vec<(Arc<Root>, String)> {
     let mut targets: Vec<(Arc<Root>, String)> = state
         .network
         .iter()
+        .filter(|root| root.is_online())
         .map(|root| (root.clone(), String::new()))
         .collect();
     if let Some((path, _)) = &state.listed_network
@@ -312,22 +328,26 @@ fn pass_targets() -> Vec<(Arc<Root>, String)> {
 
 fn network_pass() {
     let mut delay = NETWORK_PASS_MIN;
+    let mut next_pass = Instant::now() + delay;
     loop {
-        let deadline = Instant::now() + delay;
+        let deadline = Instant::now() + NETWORK_PASS_MIN;
         while Instant::now() < deadline {
             if super::scanner::is_stopped() {
                 return;
             }
             if NUDGED.swap(false, Ordering::SeqCst) {
+                next_pass = Instant::now();
                 break;
             }
             std::thread::sleep(Duration::from_secs(1));
         }
-        if roots::library_roots()
-            .iter()
-            .any(|root| !root.is_online() && root.mount.is_dir())
-        {
+        if roots::library_roots().iter().any(|root| {
+            (root.network || !root.is_online()) && root.is_online() != root.mount.is_dir()
+        }) {
             crate::catalog::folders::reload();
+        }
+        if Instant::now() < next_pass {
+            continue;
         }
         let targets = pass_targets();
         if targets.is_empty() {
@@ -360,5 +380,6 @@ fn network_pass() {
         } else {
             (delay * 2).min(NETWORK_PASS_MAX)
         };
+        next_pass = Instant::now() + delay;
     }
 }

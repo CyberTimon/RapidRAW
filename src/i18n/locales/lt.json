@@ -1644,6 +1644,20 @@
       "virtualCopiesWarning_many": "{{count}} neatmestų virtualių kopijų taip pat bus ištrintos, nes jų originalai yra atmesti.",
       "virtualCopiesWarning_other": "{{count}} neatmestų virtualių kopijų taip pat bus ištrintos, nes jų originalai yra atmesti."
     },
+    "delete": {
+      "message_one": "Ar tikrai norite ištrinti {{count}} nuotrauką? Failai bus perkelti į šiukšlinę. Spustelėkite dešiniuoju pelės mygtuku, kad matytumėte daugiau parinkčių (pvz., ištrinti su susijusiais failais).",
+      "message_few": "Ar tikrai norite ištrinti {{count}} nuotraukas? Failai bus perkelti į šiukšlinę. Spustelėkite dešiniuoju pelės mygtuku, kad matytumėte daugiau parinkčių (pvz., ištrinti su susijusiais failais).",
+      "message_many": "Ar tikrai norite ištrinti {{count}} nuotraukos? Failai bus perkelti į šiukšlinę. Spustelėkite dešiniuoju pelės mygtuku, kad matytumėte daugiau parinkčių (pvz., ištrinti su susijusiais failais).",
+      "message_other": "Ar tikrai norite ištrinti {{count}} nuotraukų? Failai bus perkelti į šiukšlinę. Spustelėkite dešiniuoju pelės mygtuku, kad matytumėte daugiau parinkčių (pvz., ištrinti su susijusiais failais).",
+      "messageVirtualCopies": "Ar tikrai norite ištrinti šią nuotrauką ir visas jos virtualias kopijas? Jos bus perkeltos į šiukšlinę.",
+      "trashFailedTitle": "Nepavyksta perkelti į šiukšlinę",
+      "trashFailedMessage_one": "{{count}} nuotraukos nepavyksta perkelti į šiukšlinę, pavyzdžiui, nes ji yra tinklo diske. Ištrinti visam laikui? Šio veiksmo anuliuoti negalima.",
+      "trashFailedMessage_few": "{{count}} nuotraukų nepavyksta perkelti į šiukšlinę, pavyzdžiui, nes jos yra tinklo diske. Ištrinti visam laikui? Šio veiksmo anuliuoti negalima.",
+      "trashFailedMessage_many": "{{count}} nuotraukos nepavyksta perkelti į šiukšlinę, pavyzdžiui, nes jos yra tinklo diske. Ištrinti visam laikui? Šio veiksmo anuliuoti negalima.",
+      "trashFailedMessage_other": "{{count}} nuotraukų nepavyksta perkelti į šiukšlinę, pavyzdžiui, nes jos yra tinklo diske. Ištrinti visam laikui? Šio veiksmo anuliuoti negalima.",
+      "trashFailedFolderMessage": "Šio aplanko nepavyksta perkelti į šiukšlinę, pavyzdžiui, nes jis yra tinklo diske. Ištrinti visam laikui? Šio veiksmo anuliuoti negalima.",
+      "deletePermanently": "Ištrinti visam laikui"
+    },
     "search": {
       "noResults": "Rezultatų nerasta"
     },

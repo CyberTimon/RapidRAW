@@ -1585,6 +1585,18 @@
       "virtualCopiesWarning_many": "També s'eliminaran {{count}} còpies virtuals no rebutjades perquè els seus originals estan rebutjats.",
       "virtualCopiesWarning_other": "També s'eliminaran {{count}} còpies virtuals no rebutjades perquè els seus originals estan rebutjats."
     },
+    "delete": {
+      "message_one": "Segur que voleu eliminar aquesta imatge? Es mourà a la paperera. Feu clic amb el botó dret per a més opcions (p. ex., eliminar els fitxers associats).",
+      "message_many": "Segur que voleu eliminar aquestes {{count}} imatges? Es mouran a la paperera. Feu clic amb el botó dret per a més opcions (p. ex., eliminar els fitxers associats).",
+      "message_other": "Segur que voleu eliminar aquestes {{count}} imatges? Es mouran a la paperera. Feu clic amb el botó dret per a més opcions (p. ex., eliminar els fitxers associats).",
+      "messageVirtualCopies": "Segur que voleu eliminar aquesta imatge i totes les seves còpies virtuals? Es mouran a la paperera.",
+      "trashFailedTitle": "No es pot moure a la paperera",
+      "trashFailedMessage_one": "{{count}} imatge no es pot moure a la paperera, per exemple perquè és en una unitat de xarxa. Voleu eliminar-la permanentment? Aquesta acció no es pot desfer.",
+      "trashFailedMessage_many": "{{count}} imatges no es poden moure a la paperera, per exemple perquè són en una unitat de xarxa. Voleu eliminar-les permanentment? Aquesta acció no es pot desfer.",
+      "trashFailedMessage_other": "{{count}} imatges no es poden moure a la paperera, per exemple perquè són en una unitat de xarxa. Voleu eliminar-les permanentment? Aquesta acció no es pot desfer.",
+      "trashFailedFolderMessage": "Aquesta carpeta no es pot moure a la paperera, per exemple perquè és en una unitat de xarxa. Voleu eliminar-la permanentment? Aquesta acció no es pot desfer.",
+      "deletePermanently": "Elimina permanentment"
+    },
     "search": {
       "noResults": "No s'han trobat resultats"
     },

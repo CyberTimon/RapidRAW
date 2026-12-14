@@ -18,6 +18,7 @@ interface CropSectionsState {
 }
 
 interface ConfirmModalState {
+  confirmOnEnter?: boolean;
   confirmText?: string;
   confirmVariant?: string;
   isOpen: boolean;

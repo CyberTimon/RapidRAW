@@ -172,6 +172,8 @@ const NETWORK_FILE_SYSTEMS: &[&str] = &[
     "ceph",
     "glusterfs",
     "fuse.rclone",
+    "fuse.gvfsd-fuse",
+    "autofs",
 ];
 
 fn is_unc(path: &Path) -> bool {
@@ -185,17 +187,88 @@ fn is_unc(path: &Path) -> bool {
 }
 
 #[cfg(windows)]
-fn is_remote_drive(path: &Path) -> bool {
+fn drive_type(path: &Path) -> Option<u32> {
     use std::os::windows::ffi::OsStrExt;
     use windows::Win32::Storage::FileSystem::GetDriveTypeW;
     use windows::core::PCWSTR;
-    const DRIVE_REMOTE: u32 = 4;
     let Some(Component::Prefix(prefix)) = path.components().next() else {
-        return false;
+        return None;
     };
     let mut root: Vec<u16> = prefix.as_os_str().encode_wide().collect();
     root.extend(['\\' as u16, 0]);
-    unsafe { GetDriveTypeW(PCWSTR::from_raw(root.as_ptr())) == DRIVE_REMOTE }
+    Some(unsafe { GetDriveTypeW(PCWSTR::from_raw(root.as_ptr())) })
+}
+
+#[cfg(windows)]
+fn is_remote_drive(path: &Path) -> bool {
+    const DRIVE_REMOTE: u32 = 4;
+    drive_type(path) == Some(DRIVE_REMOTE)
+}
+
+#[cfg(windows)]
+pub fn has_recycle_bin(path: &Path) -> bool {
+    const DRIVE_FIXED: u32 = 3;
+    !is_unc(path) && drive_type(path) == Some(DRIVE_FIXED)
+}
+
+pub fn on_network_drive(path: &Path) -> bool {
+    is_unc(path) || is_remote_drive(path) || network_mount(path)
+}
+
+#[cfg(target_os = "linux")]
+fn network_mount(path: &Path) -> bool {
+    let Ok(mounts) = std::fs::read_to_string("/proc/self/mounts") else {
+        return false;
+    };
+    mounts
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split(' ');
+            let mount = fields
+                .nth(1)?
+                .replace("\\040", " ")
+                .replace("\\011", "\t")
+                .replace("\\012", "\n")
+                .replace("\\134", "\\");
+            let file_system = fields.next()?;
+            rel_under(Path::new(&mount), path)?;
+            Some((Path::new(&mount).components().count(), file_system))
+        })
+        .max_by_key(|(depth, _)| *depth)
+        .is_some_and(|(_, file_system)| NETWORK_FILE_SYSTEMS.contains(&file_system))
+}
+
+#[cfg(target_os = "macos")]
+fn network_mount(path: &Path) -> bool {
+    let count = unsafe { libc::getfsstat(std::ptr::null_mut(), 0, libc::MNT_NOWAIT) };
+    if count <= 0 {
+        return false;
+    }
+    let mut mounts: Vec<libc::statfs> = Vec::with_capacity(count as usize);
+    let size = (mounts.capacity() * std::mem::size_of::<libc::statfs>()) as libc::c_int;
+    let filled = unsafe { libc::getfsstat(mounts.as_mut_ptr(), size, libc::MNT_NOWAIT) };
+    if filled <= 0 {
+        return false;
+    }
+    unsafe { mounts.set_len((filled as usize).min(mounts.capacity())) };
+    mounts
+        .iter()
+        .filter_map(|mount| {
+            let on = unsafe { std::ffi::CStr::from_ptr(mount.f_mntonname.as_ptr()) };
+            let on = Path::new(on.to_str().ok()?);
+            rel_under(on, path)?;
+            Some((
+                on.components().count(),
+                mount.f_flags & libc::MNT_LOCAL as u32 == 0,
+            ))
+        })
+        .max_by_key(|(depth, _)| *depth)
+        .is_some_and(|(_, remote)| remote)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn network_mount(_path: &Path) -> bool {
+    false
 }
 
 #[cfg(not(windows))]
@@ -267,7 +340,7 @@ fn volume_of(path: &Path) -> PathBuf {
 }
 
 fn volume_info(path: &Path) -> VolumeInfo {
-    if is_unc(path) || is_remote_drive(path) {
+    if on_network_drive(path) {
         return VolumeInfo {
             network: true,
             rotational: false,
@@ -312,13 +385,14 @@ fn make_root(mount: &Path, kind: RootKind) -> Root {
     }
 }
 
-pub fn library_root(mount: &Path) -> Root {
-    let online = mount.is_dir();
-    let info = if online {
+pub fn library_root(mount: &Path, probe_network: bool) -> Root {
+    let network = on_network_drive(mount);
+    let online = (probe_network || !network) && mount.is_dir();
+    let info = if online && probe_network {
         volume_info(mount)
     } else {
         VolumeInfo {
-            network: is_unc(mount),
+            network,
             rotational: false,
         }
     };
@@ -368,13 +442,15 @@ pub fn configured_folders(settings: &crate::app::settings::AppSettings) -> Vec<P
     folders
 }
 
-pub fn reload() -> Vec<Arc<Root>> {
-    refresh_disks();
+pub fn reload(probe_network: bool) -> Vec<Arc<Root>> {
+    if probe_network {
+        refresh_disks();
+    }
     let settings = super::current_settings();
     let roots = set_library_roots(
         configured_folders(&settings)
             .iter()
-            .map(|mount| library_root(mount))
+            .map(|mount| library_root(mount, probe_network))
             .collect(),
     );
     let registered = roots.clone();
@@ -387,8 +463,9 @@ pub fn reload() -> Vec<Arc<Root>> {
             .filter(|id| !kept.contains(&id.as_str()))
             .collect();
         for id in stale {
-            super::rows::forget_root(conn, &id)?;
+            super::rows::detach_root(conn, &id)?;
         }
+        super::rows::purge_detached_roots(conn)?;
         for root in &registered {
             super::rows::ensure_root(conn, root)?;
             if root.is_online() {

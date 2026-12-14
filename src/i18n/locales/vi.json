@@ -1526,6 +1526,16 @@
       "virtualCopiesWarning_one": "{{count}} bản sao ảo chưa bị loại cũng sẽ bị xoá vì ảnh gốc của nó đã bị loại.",
       "virtualCopiesWarning_other": "{{count}} bản sao ảo chưa bị loại cũng sẽ bị xoá vì ảnh gốc của chúng đã bị loại."
     },
+    "delete": {
+      "message_one": "Bạn có chắc muốn xoá ảnh này? Ảnh sẽ được chuyển vào thùng rác. Nhấp chuột phải để xem thêm tuỳ chọn (ví dụ: xoá kèm tệp liên quan).",
+      "message_other": "Bạn có chắc muốn xoá {{count}} ảnh này? Các ảnh sẽ được chuyển vào thùng rác. Nhấp chuột phải để xem thêm tuỳ chọn (ví dụ: xoá kèm tệp liên quan).",
+      "messageVirtualCopies": "Bạn có chắc muốn xoá ảnh này và tất cả bản sao ảo của nó? Chúng sẽ được chuyển vào thùng rác.",
+      "trashFailedTitle": "Không thể chuyển vào thùng rác",
+      "trashFailedMessage_one": "Không thể chuyển {{count}} ảnh vào thùng rác, ví dụ vì ảnh nằm trên ổ đĩa mạng. Xoá vĩnh viễn? Thao tác này không thể hoàn tác.",
+      "trashFailedMessage_other": "Không thể chuyển {{count}} ảnh vào thùng rác, ví dụ vì các ảnh nằm trên ổ đĩa mạng. Xoá vĩnh viễn? Thao tác này không thể hoàn tác.",
+      "trashFailedFolderMessage": "Không thể chuyển thư mục này vào thùng rác, ví dụ vì thư mục nằm trên ổ đĩa mạng. Xoá vĩnh viễn? Thao tác này không thể hoàn tác.",
+      "deletePermanently": "Xoá vĩnh viễn"
+    },
     "search": {
       "noResults": "Không tìm thấy kết quả"
     },

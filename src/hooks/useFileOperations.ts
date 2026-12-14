@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import i18n from 'i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { toast } from 'react-toastify';
@@ -19,6 +20,19 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { ImageFlag } from '../types/library';
 import { Invokes } from '../types/invokes';
 import { Status } from '../types/export';
+
+export const confirmPermanentDelete = (message: string, remove: () => Promise<unknown>) =>
+  useUIStore.getState().setUI({
+    confirmModalState: {
+      confirmOnEnter: false,
+      confirmText: i18n.t('library.delete.deletePermanently'),
+      confirmVariant: 'destructive',
+      isOpen: true,
+      message,
+      onConfirm: () => void remove(),
+      title: i18n.t('library.delete.trashFailedTitle'),
+    },
+  });
 
 export const transferFiles = (kind: JobKind.Copy | JobKind.Move, sourcePaths: string[], destinationFolder: string) =>
   useProcessStore
@@ -91,8 +105,23 @@ export function useFileOperations(
 
       try {
         const command = options.includeAssociated ? 'delete_files_with_associated' : 'delete_files_from_disk';
-        await followProjectDelete(pathsToDelete, () => invoke(command, { paths: pathsToDelete }));
+        let notTrashed: string[] = [];
+        await followProjectDelete(pathsToDelete, async () => {
+          notTrashed = await invoke<string[]>(command, { paths: pathsToDelete, permanently: false });
+        });
         await refreshImageList();
+
+        if (notTrashed.length > 0) {
+          confirmPermanentDelete(t('library.delete.trashFailedMessage', { count: notTrashed.length }), async () => {
+            try {
+              await followProjectDelete(notTrashed, () => invoke(command, { paths: notTrashed, permanently: true }));
+            } catch (err) {
+              console.error('Failed to delete files:', err);
+              toast.error(`Failed to delete files: ${err}`);
+            }
+            await refreshImageList();
+          });
+        }
 
         if (selectedImage && activeView === 'editor') {
           const physicalPath = selectedImage.path.split('?vc=')[0];
@@ -124,7 +153,7 @@ export function useFileOperations(
         toast.error(`Failed to delete files: ${err}`);
       }
     },
-    [refreshImageList, handleBackToLibrary, sortedImageList, handleImageSelect],
+    [refreshImageList, handleBackToLibrary, sortedImageList, handleImageSelect, t],
   );
 
   const handleDeleteSelected = useCallback(() => {
@@ -149,13 +178,10 @@ export function useFileOperations(
 
     if (selectionHasVirtualCopies) {
       modalTitle = 'Delete Image and All Virtual Copies?';
-      modalMessage = `Are you sure you want to permanently delete this image and all of its virtual copies? This action cannot be undone.`;
+      modalMessage = t('library.delete.messageVirtualCopies');
       confirmText = 'Delete All';
-    } else if (isSingle) {
-      modalMessage = `Are you sure you want to permanently delete this image? This action cannot be undone. Right-click for more options (e.g., deleting associated files).`;
-      confirmText = 'Delete Selected Only';
     } else {
-      modalMessage = `Are you sure you want to permanently delete these ${pathsToDelete.length} images? This action cannot be undone. Right-click for more options (e.g., deleting associated files).`;
+      modalMessage = t('library.delete.message', { count: pathsToDelete.length });
       confirmText = 'Delete Selected Only';
     }
 
@@ -169,7 +195,7 @@ export function useFileOperations(
         title: modalTitle,
       },
     });
-  }, [executeDelete]);
+  }, [executeDelete, t]);
 
   const handleDeleteRejected = useCallback(() => {
     const { imageList } = useLibraryStore.getState();

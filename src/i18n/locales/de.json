@@ -1526,6 +1526,16 @@
       "virtualCopiesWarning_one": "{{count}} nicht abgelehnte virtuelle Kopie wird ebenfalls gelöscht, weil ihr Original abgelehnt ist.",
       "virtualCopiesWarning_other": "{{count}} nicht abgelehnte virtuelle Kopien werden ebenfalls gelöscht, weil ihre Originale abgelehnt sind."
     },
+    "delete": {
+      "message_one": "Möchten Sie dieses Bild wirklich löschen? Es wird in den Papierkorb verschoben. Rechtsklick für weitere Optionen (z. B. zugehörige Dateien löschen).",
+      "message_other": "Möchten Sie diese {{count}} Bilder wirklich löschen? Sie werden in den Papierkorb verschoben. Rechtsklick für weitere Optionen (z. B. zugehörige Dateien löschen).",
+      "messageVirtualCopies": "Möchten Sie dieses Bild und alle virtuellen Kopien wirklich löschen? Sie werden in den Papierkorb verschoben.",
+      "trashFailedTitle": "Verschieben in den Papierkorb nicht möglich",
+      "trashFailedMessage_one": "{{count}} Bild kann nicht in den Papierkorb verschoben werden, zum Beispiel weil es auf einem Netzlaufwerk liegt. Endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
+      "trashFailedMessage_other": "{{count}} Bilder können nicht in den Papierkorb verschoben werden, zum Beispiel weil sie auf einem Netzlaufwerk liegen. Endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
+      "trashFailedFolderMessage": "Dieser Ordner kann nicht in den Papierkorb verschoben werden, zum Beispiel weil er auf einem Netzlaufwerk liegt. Endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
+      "deletePermanently": "Endgültig löschen"
+    },
     "search": {
       "noResults": "Keine Ergebnisse gefunden"
     },

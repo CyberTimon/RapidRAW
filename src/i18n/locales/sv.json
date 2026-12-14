@@ -1526,6 +1526,16 @@
       "virtualCopiesWarning_one": "Även {{count}} virtuell kopia som inte är bortvald raderas eftersom dess original är bortvalt.",
       "virtualCopiesWarning_other": "Även {{count}} virtuella kopior som inte är bortvalda raderas eftersom deras original är bortvalda."
     },
+    "delete": {
+      "message_one": "Vill du verkligen radera den här bilden? Den flyttas till papperskorgen. Högerklicka för fler alternativ (t.ex. radera tillhörande filer).",
+      "message_other": "Vill du verkligen radera dessa {{count}} bilder? De flyttas till papperskorgen. Högerklicka för fler alternativ (t.ex. radera tillhörande filer).",
+      "messageVirtualCopies": "Vill du verkligen radera den här bilden och alla dess virtuella kopior? De flyttas till papperskorgen.",
+      "trashFailedTitle": "Kan inte flytta till papperskorgen",
+      "trashFailedMessage_one": "{{count}} bild kan inte flyttas till papperskorgen, till exempel för att den ligger på en nätverksenhet. Radera den permanent? Detta kan inte ångras.",
+      "trashFailedMessage_other": "{{count}} bilder kan inte flyttas till papperskorgen, till exempel för att de ligger på en nätverksenhet. Radera dem permanent? Detta kan inte ångras.",
+      "trashFailedFolderMessage": "Den här mappen kan inte flyttas till papperskorgen, till exempel för att den ligger på en nätverksenhet. Radera den permanent? Detta kan inte ångras.",
+      "deletePermanently": "Radera permanent"
+    },
     "search": {
       "noResults": "Inga resultat hittades"
     },

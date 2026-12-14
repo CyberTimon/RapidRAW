@@ -291,16 +291,15 @@ pub fn develop_raw_image(
             );
             (None, image)
         } else {
-            let (radius, image) = rayon::join(
-                || mosaic.blur_radius(),
-                || {
-                    mosaic.develop(
-                        mosaic_crop(&raw_image, mosaic.domain()),
-                        &finish,
-                        check_cancel,
-                    )
-                },
-            );
+            let mut radius = None;
+            let image = rayon::in_place_scope(|scope| {
+                scope.spawn(|_| radius = mosaic.blur_radius());
+                mosaic.develop(
+                    mosaic_crop(&raw_image, mosaic.domain()),
+                    &finish,
+                    check_cancel,
+                )
+            });
             (radius, image?)
         };
         let capture = Capture {

@@ -6,7 +6,6 @@ use std::sync::{Arc, Condvar, Mutex};
 
 use image::{DynamicImage, GenericImageView, GrayImage};
 use serde::{Deserialize, Serialize};
-use sysinfo::Disks;
 use tokio::sync::Mutex as TokioMutex;
 use tokio::sync::Notify;
 use wgpu::{Texture, TextureView};
@@ -391,8 +390,6 @@ pub struct AppState {
     pub thumbnail_manager: Arc<ThumbnailManager>,
     pub memory_budget: Arc<crate::app::memory_budget::MemoryBudget>,
     pub metadata_manager: Arc<MetadataManager>,
-    pub disks_cache: Mutex<Option<Disks>>,
-    pub disks_cache_refreshing: AtomicBool,
     #[cfg_attr(not(feature = "tethering"), allow(dead_code))]
     pub camera_session: Mutex<CameraSession>,
     pub viewer: Mutex<ViewerState>,

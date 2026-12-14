@@ -1585,6 +1585,18 @@
       "virtualCopiesWarning_many": "También se eliminarán {{count}} copias virtuales no rechazadas porque sus originales están rechazados.",
       "virtualCopiesWarning_other": "También se eliminarán {{count}} copias virtuales no rechazadas porque sus originales están rechazados."
     },
+    "delete": {
+      "message_one": "¿Seguro que quieres eliminar esta imagen? Se moverá a la papelera. Haz clic derecho para más opciones (p. ej., eliminar archivos asociados).",
+      "message_many": "¿Seguro que quieres eliminar estas {{count}} imágenes? Se moverán a la papelera. Haz clic derecho para más opciones (p. ej., eliminar archivos asociados).",
+      "message_other": "¿Seguro que quieres eliminar estas {{count}} imágenes? Se moverán a la papelera. Haz clic derecho para más opciones (p. ej., eliminar archivos asociados).",
+      "messageVirtualCopies": "¿Seguro que quieres eliminar esta imagen y todas sus copias virtuales? Se moverán a la papelera.",
+      "trashFailedTitle": "No se puede mover a la papelera",
+      "trashFailedMessage_one": "{{count}} imagen no se puede mover a la papelera, por ejemplo porque está en una unidad de red. ¿Eliminarla de forma permanente? Esta acción no se puede deshacer.",
+      "trashFailedMessage_many": "{{count}} imágenes no se pueden mover a la papelera, por ejemplo porque están en una unidad de red. ¿Eliminarlas de forma permanente? Esta acción no se puede deshacer.",
+      "trashFailedMessage_other": "{{count}} imágenes no se pueden mover a la papelera, por ejemplo porque están en una unidad de red. ¿Eliminarlas de forma permanente? Esta acción no se puede deshacer.",
+      "trashFailedFolderMessage": "Esta carpeta no se puede mover a la papelera, por ejemplo porque está en una unidad de red. ¿Eliminarla de forma permanente? Esta acción no se puede deshacer.",
+      "deletePermanently": "Eliminar permanentemente"
+    },
     "search": {
       "noResults": "No se encontraron resultados"
     },

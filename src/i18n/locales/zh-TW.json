@@ -1526,6 +1526,16 @@
       "virtualCopiesWarning_one": "由於原始影像已被拒絕，{{count}} 個未被拒絕的虛擬副本也將被刪除。",
       "virtualCopiesWarning_other": "由於原始影像已被拒絕，{{count}} 個未被拒絕的虛擬副本也將被刪除。"
     },
+    "delete": {
+      "message_one": "確定要刪除這張影像嗎？它將被移至資源回收筒。按右鍵可查看更多選項（例如刪除關聯檔案）。",
+      "message_other": "確定要刪除這 {{count}} 張影像嗎？它們將被移至資源回收筒。按右鍵可查看更多選項（例如刪除關聯檔案）。",
+      "messageVirtualCopies": "確定要刪除這張影像及其所有虛擬副本嗎？它們將被移至資源回收筒。",
+      "trashFailedTitle": "無法移至資源回收筒",
+      "trashFailedMessage_one": "{{count}} 張影像無法移至資源回收筒（例如位於網路磁碟機上）。要永久刪除嗎？此操作無法復原。",
+      "trashFailedMessage_other": "{{count}} 張影像無法移至資源回收筒（例如位於網路磁碟機上）。要永久刪除嗎？此操作無法復原。",
+      "trashFailedFolderMessage": "此資料夾無法移至資源回收筒（例如位於網路磁碟機上）。要永久刪除嗎？此操作無法復原。",
+      "deletePermanently": "永久刪除"
+    },
     "search": {
       "noResults": "未找到結果"
     },

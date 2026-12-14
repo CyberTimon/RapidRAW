@@ -52,7 +52,7 @@ pub fn init(app_handle: &AppHandle) {
 pub fn start() {
     index::set_edit_context(&index::current_settings());
     index::start();
-    folders::reload();
+    folders::start();
     importers::start();
     lrbridge::start();
 }

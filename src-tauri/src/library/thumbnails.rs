@@ -183,9 +183,6 @@ fn reserve_thumbnail_decode(
     file_bytes: &[u8],
     is_raw: bool,
 ) -> Option<crate::app::memory_budget::MemoryReservation> {
-    if rayon::current_thread_index().is_some() {
-        return None;
-    }
     let pixels = if is_raw {
         crate::app::memory_budget::raw_pixel_count(file_bytes)?
     } else {

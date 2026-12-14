@@ -1585,6 +1585,18 @@
       "virtualCopiesWarning_many": "{{count}} cópias virtuais não rejeitadas também serão excluídas porque seus originais estão rejeitados.",
       "virtualCopiesWarning_other": "{{count}} cópias virtuais não rejeitadas também serão excluídas porque seus originais estão rejeitados."
     },
+    "delete": {
+      "message_one": "Tem certeza de que deseja excluir esta imagem? Ela será movida para a lixeira. Clique com o botão direito para mais opções (por exemplo, excluir arquivos associados).",
+      "message_many": "Tem certeza de que deseja excluir estas {{count}} imagens? Elas serão movidas para a lixeira. Clique com o botão direito para mais opções (por exemplo, excluir arquivos associados).",
+      "message_other": "Tem certeza de que deseja excluir estas {{count}} imagens? Elas serão movidas para a lixeira. Clique com o botão direito para mais opções (por exemplo, excluir arquivos associados).",
+      "messageVirtualCopies": "Tem certeza de que deseja excluir esta imagem e todas as suas cópias virtuais? Elas serão movidas para a lixeira.",
+      "trashFailedTitle": "Não é possível mover para a lixeira",
+      "trashFailedMessage_one": "{{count}} imagem não pode ser movida para a lixeira, por exemplo porque está em uma unidade de rede. Excluí-la permanentemente? Esta ação não pode ser desfeita.",
+      "trashFailedMessage_many": "{{count}} imagens não podem ser movidas para a lixeira, por exemplo porque estão em uma unidade de rede. Excluí-las permanentemente? Esta ação não pode ser desfeita.",
+      "trashFailedMessage_other": "{{count}} imagens não podem ser movidas para a lixeira, por exemplo porque estão em uma unidade de rede. Excluí-las permanentemente? Esta ação não pode ser desfeita.",
+      "trashFailedFolderMessage": "Esta pasta não pode ser movida para a lixeira, por exemplo porque está em uma unidade de rede. Excluí-la permanentemente? Esta ação não pode ser desfeita.",
+      "deletePermanently": "Excluir permanentemente"
+    },
     "search": {
       "noResults": "Nenhum Resultado Encontrado"
     },

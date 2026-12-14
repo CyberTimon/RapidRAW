@@ -1526,6 +1526,16 @@
       "virtualCopiesWarning_one": "{{count}} virtuele kopie die niet is afgewezen, wordt ook verwijderd omdat het origineel is afgewezen.",
       "virtualCopiesWarning_other": "{{count}} virtuele kopieën die niet zijn afgewezen, worden ook verwijderd omdat hun originelen zijn afgewezen."
     },
+    "delete": {
+      "message_one": "Weet je zeker dat je deze afbeelding wilt verwijderen? Ze wordt naar de prullenbak verplaatst. Klik met de rechtermuisknop voor meer opties (bijv. bijbehorende bestanden verwijderen).",
+      "message_other": "Weet je zeker dat je deze {{count}} afbeeldingen wilt verwijderen? Ze worden naar de prullenbak verplaatst. Klik met de rechtermuisknop voor meer opties (bijv. bijbehorende bestanden verwijderen).",
+      "messageVirtualCopies": "Weet je zeker dat je deze afbeelding en alle virtuele kopieën wilt verwijderen? Ze worden naar de prullenbak verplaatst.",
+      "trashFailedTitle": "Kan niet naar de prullenbak verplaatsen",
+      "trashFailedMessage_one": "{{count}} afbeelding kan niet naar de prullenbak worden verplaatst, bijvoorbeeld omdat ze op een netwerkschijf staat. Definitief verwijderen? Dit kan niet ongedaan worden gemaakt.",
+      "trashFailedMessage_other": "{{count}} afbeeldingen kunnen niet naar de prullenbak worden verplaatst, bijvoorbeeld omdat ze op een netwerkschijf staan. Definitief verwijderen? Dit kan niet ongedaan worden gemaakt.",
+      "trashFailedFolderMessage": "Deze map kan niet naar de prullenbak worden verplaatst, bijvoorbeeld omdat hij op een netwerkschijf staat. Definitief verwijderen? Dit kan niet ongedaan worden gemaakt.",
+      "deletePermanently": "Definitief verwijderen"
+    },
     "search": {
       "noResults": "Geen resultaten gevonden"
     },

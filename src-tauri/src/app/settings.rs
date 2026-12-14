@@ -1295,7 +1295,17 @@ fn read_settings_from_disk(app_handle: &AppHandle) -> Result<AppSettings, String
 
     let mut settings: AppSettings = if path.exists() {
         let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-        settings_from_disk_json(&content)
+        let content = content.trim_start_matches('\u{feff}');
+        if serde_json::from_str::<Value>(content).is_err() {
+            let broken = path.with_extension("json.broken");
+            log::error!(
+                "{} is not valid JSON, starting with default settings and keeping it as {}",
+                path.display(),
+                broken.display()
+            );
+            let _ = fs::copy(&path, &broken);
+        }
+        settings_from_disk_json(content)
     } else {
         AppSettings::default()
     };

@@ -1644,6 +1644,20 @@
       "virtualCopiesWarning_many": "{{count}} virtuální kopie, které nejsou odmítnuté, bude také smazáno, protože jejich originály jsou odmítnuté.",
       "virtualCopiesWarning_other": "{{count}} virtuálních kopií, které nejsou odmítnuté, bude také smazáno, protože jejich originály jsou odmítnuté."
     },
+    "delete": {
+      "message_one": "Opravdu chcete smazat {{count}} snímek? Soubory budou přesunuty do koše. Kliknutím pravým tlačítkem zobrazíte další možnosti (např. smazání s přidruženými soubory).",
+      "message_few": "Opravdu chcete smazat {{count}} snímky? Soubory budou přesunuty do koše. Kliknutím pravým tlačítkem zobrazíte další možnosti (např. smazání s přidruženými soubory).",
+      "message_many": "Opravdu chcete smazat {{count}} snímku? Soubory budou přesunuty do koše. Kliknutím pravým tlačítkem zobrazíte další možnosti (např. smazání s přidruženými soubory).",
+      "message_other": "Opravdu chcete smazat {{count}} snímků? Soubory budou přesunuty do koše. Kliknutím pravým tlačítkem zobrazíte další možnosti (např. smazání s přidruženými soubory).",
+      "messageVirtualCopies": "Opravdu chcete smazat tento snímek a všechny jeho virtuální kopie? Budou přesunuty do koše.",
+      "trashFailedTitle": "Nelze přesunout do koše",
+      "trashFailedMessage_one": "{{count}} snímek nelze přesunout do koše, například protože je na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "trashFailedMessage_few": "{{count}} snímky nelze přesunout do koše, například protože jsou na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "trashFailedMessage_many": "{{count}} snímku nelze přesunout do koše, například protože jsou na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "trashFailedMessage_other": "{{count}} snímků nelze přesunout do koše, například protože jsou na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "trashFailedFolderMessage": "Tuto složku nelze přesunout do koše, například protože je na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "deletePermanently": "Smazat trvale"
+    },
     "search": {
       "noResults": "Nebyly nalezeny žádné výsledky"
     },

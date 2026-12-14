@@ -20,7 +20,7 @@ import {
   useNavigatorStore,
 } from '../store/useNavigatorStore';
 import { loadKeywordTree, useOrganizeStore } from '../store/useOrganizeStore';
-import { transferFiles } from '../hooks/useFileOperations';
+import { confirmPermanentDelete, transferFiles } from '../hooks/useFileOperations';
 import { refreshLibrarySearch } from '../hooks/useSortedLibrary';
 import { writeKeywords } from '../hooks/useLibraryActions';
 import { expandGroupedPaths } from './imageGrouping';
@@ -454,10 +454,32 @@ export const copyFilesInto = async (paths: string[], destination: string) => {
     i18n.t('library.navigator.actions.copyFiles', { count: sources.length, name: baseName(destination) }),
     copy,
     async () => {
-      await invoke(Invokes.DeleteFilesFromDisk, { paths: copies });
+      const notTrashed = await invoke<string[]>(Invokes.DeleteFilesFromDisk, { paths: copies, permanently: false });
       await refreshFolders();
+      if (notTrashed.length === 0) return;
+      confirmPermanentDelete(i18n.t('library.delete.trashFailedMessage', { count: notTrashed.length }), async () => {
+        await invoke(Invokes.DeleteFilesFromDisk, { paths: notTrashed, permanently: true }).catch((err) =>
+          toast.error(String(err)),
+        );
+        await refreshFolders();
+      });
     },
     { movesFiles: true },
+  );
+};
+
+export const removeFolder = async (path: string, onRemoved: () => unknown) => {
+  const remove = async (permanently: boolean) => {
+    let removed = false;
+    await followProjectDelete([path], async () => {
+      removed = await invoke<boolean>(Invokes.DeleteFolder, { path, permanently });
+    });
+    if (removed) await onRemoved();
+    return removed;
+  };
+  if (await remove(false)) return;
+  confirmPermanentDelete(i18n.t('library.delete.trashFailedFolderMessage'), () =>
+    remove(true).catch((err) => toast.error(i18n.t('contextMenus.toasts.failedDeleteFolder', { err }))),
   );
 };
 
@@ -473,12 +495,13 @@ export const copyFolder = async (source: string, destination: string) => {
         );
       await refreshFolders();
     },
-    async () => {
-      await followProjectDelete([copied], () => invoke(Invokes.DeleteFolder, { path: copied }));
-      const { currentFolderPath, setLibrary } = useLibraryStore.getState();
-      if (currentFolderPath && isPathWithin(currentFolderPath, copied)) setLibrary({ currentFolderPath: destination });
-      await refreshFolders();
-    },
+    () =>
+      removeFolder(copied, async () => {
+        const { currentFolderPath, setLibrary } = useLibraryStore.getState();
+        if (currentFolderPath && isPathWithin(currentFolderPath, copied))
+          setLibrary({ currentFolderPath: destination });
+        await refreshFolders();
+      }),
     { movesFiles: true },
   );
 };

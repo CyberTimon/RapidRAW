@@ -1,6 +1,6 @@
 use crate::catalog::index::{self, roots, rows};
 use crate::library::albums::sync_album_path_changes;
-use crate::library::file_ops::copy_entry;
+use crate::library::file_ops::{copy_entry, delete_permanently, move_to_trash};
 use crate::library::listing::{is_skipped_dir, skipped_dir};
 use anyhow::Result;
 use rayon::prelude::*;
@@ -454,29 +454,31 @@ fn copy_tree(app_handle: &AppHandle, source: &Path, target: &Path) -> Result<(),
 }
 
 #[tauri::command]
-pub fn delete_folder(path: String, app_handle: AppHandle) -> Result<(), String> {
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    {
-        if let Err(trash_error) = trash::delete(&path) {
-            log::warn!(
-                "Failed to move folder to trash: {}. Falling back to permanent delete.",
-                trash_error
-            );
-            fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
-        }
+pub fn delete_folder(
+    path: String,
+    permanently: bool,
+    app_handle: AppHandle,
+) -> Result<bool, String> {
+    let folder = [PathBuf::from(&path)];
+    if permanently {
+        delete_permanently(&folder);
+    } else {
+        move_to_trash(&folder);
+    }
+    if folder[0].exists() {
+        return if permanently {
+            Err(format!("{} could not be deleted", path))
+        } else {
+            Ok(false)
+        };
     }
 
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    {
-        fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
-    }
-
-    crate::catalog::index::note_paths_deleted(&[Path::new(&path).to_path_buf()]);
+    crate::catalog::index::note_paths_deleted(&folder);
     let mut deletions = HashSet::new();
     deletions.insert(path);
     sync_album_path_changes(&app_handle, None, Some(&deletions), None);
 
-    Ok(())
+    Ok(true)
 }
 
 fn get_internal_library_root_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, String> {

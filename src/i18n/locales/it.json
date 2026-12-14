@@ -1585,6 +1585,18 @@
       "virtualCopiesWarning_many": "Verranno eliminate anche {{count}} copie virtuali non rifiutate perché i loro originali sono rifiutati.",
       "virtualCopiesWarning_other": "Verranno eliminate anche {{count}} copie virtuali non rifiutate perché i loro originali sono rifiutati."
     },
+    "delete": {
+      "message_one": "Vuoi davvero eliminare questa immagine? Verrà spostata nel cestino. Fai clic destro per altre opzioni (ad es. eliminare i file associati).",
+      "message_many": "Vuoi davvero eliminare queste {{count}} immagini? Verranno spostate nel cestino. Fai clic destro per altre opzioni (ad es. eliminare i file associati).",
+      "message_other": "Vuoi davvero eliminare queste {{count}} immagini? Verranno spostate nel cestino. Fai clic destro per altre opzioni (ad es. eliminare i file associati).",
+      "messageVirtualCopies": "Vuoi davvero eliminare questa immagine e tutte le sue copie virtuali? Verranno spostate nel cestino.",
+      "trashFailedTitle": "Impossibile spostare nel cestino",
+      "trashFailedMessage_one": "{{count}} immagine non può essere spostata nel cestino, ad esempio perché si trova su un'unità di rete. Eliminarla definitivamente? L'operazione non può essere annullata.",
+      "trashFailedMessage_many": "{{count}} immagini non possono essere spostate nel cestino, ad esempio perché si trovano su un'unità di rete. Eliminarle definitivamente? L'operazione non può essere annullata.",
+      "trashFailedMessage_other": "{{count}} immagini non possono essere spostate nel cestino, ad esempio perché si trovano su un'unità di rete. Eliminarle definitivamente? L'operazione non può essere annullata.",
+      "trashFailedFolderMessage": "Questa cartella non può essere spostata nel cestino, ad esempio perché si trova su un'unità di rete. Eliminarla definitivamente? L'operazione non può essere annullata.",
+      "deletePermanently": "Elimina definitivamente"
+    },
     "search": {
       "noResults": "Nessun Risultato Trovato"
     },

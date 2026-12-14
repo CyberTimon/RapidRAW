@@ -1644,6 +1644,20 @@
       "virtualCopiesWarning_many": "Zostanie też usuniętych {{count}} nieodrzuconych kopii wirtualnych, ponieważ ich oryginały są odrzucone.",
       "virtualCopiesWarning_other": "Zostanie też usuniętych {{count}} nieodrzuconych kopii wirtualnych, ponieważ ich oryginały są odrzucone."
     },
+    "delete": {
+      "message_one": "Czy na pewno usunąć {{count}} obraz? Pliki zostaną przeniesione do kosza. Kliknij prawym przyciskiem myszy, aby zobaczyć więcej opcji (np. usunięcie z powiązanymi plikami).",
+      "message_few": "Czy na pewno usunąć {{count}} obrazy? Pliki zostaną przeniesione do kosza. Kliknij prawym przyciskiem myszy, aby zobaczyć więcej opcji (np. usunięcie z powiązanymi plikami).",
+      "message_many": "Czy na pewno usunąć {{count}} obrazów? Pliki zostaną przeniesione do kosza. Kliknij prawym przyciskiem myszy, aby zobaczyć więcej opcji (np. usunięcie z powiązanymi plikami).",
+      "message_other": "Czy na pewno usunąć {{count}} obrazu? Pliki zostaną przeniesione do kosza. Kliknij prawym przyciskiem myszy, aby zobaczyć więcej opcji (np. usunięcie z powiązanymi plikami).",
+      "messageVirtualCopies": "Czy na pewno usunąć ten obraz i wszystkie jego kopie wirtualne? Zostaną przeniesione do kosza.",
+      "trashFailedTitle": "Nie można przenieść do kosza",
+      "trashFailedMessage_one": "{{count}} obraz nie może zostać przeniesiony do kosza, na przykład dlatego, że znajduje się na dysku sieciowym. Usunąć trwale? Tej operacji nie można cofnąć.",
+      "trashFailedMessage_few": "{{count}} obrazy nie mogą zostać przeniesione do kosza, na przykład dlatego, że znajdują się na dysku sieciowym. Usunąć trwale? Tej operacji nie można cofnąć.",
+      "trashFailedMessage_many": "{{count}} obrazów nie może zostać przeniesionych do kosza, na przykład dlatego, że znajdują się na dysku sieciowym. Usunąć trwale? Tej operacji nie można cofnąć.",
+      "trashFailedMessage_other": "{{count}} obrazu nie może zostać przeniesione do kosza, na przykład dlatego, że znajdują się na dysku sieciowym. Usunąć trwale? Tej operacji nie można cofnąć.",
+      "trashFailedFolderMessage": "Tego folderu nie można przenieść do kosza, na przykład dlatego, że znajduje się na dysku sieciowym. Usunąć trwale? Tej operacji nie można cofnąć.",
+      "deletePermanently": "Usuń trwale"
+    },
     "search": {
       "noResults": "Nie znaleziono wyników"
     },

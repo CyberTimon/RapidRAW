@@ -21,7 +21,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::{fs, thread};
-use sysinfo::Disks;
 use tauri::{AppHandle, Emitter, Manager};
 
 pub fn rating_and_edited(path_str: &str, settings: &AppSettings) -> (u8, bool) {
@@ -621,58 +620,13 @@ pub async fn update_exif_fields(
     .map_err(|e| format!("Task failed: {}", e))?
 }
 
-fn match_disk_kind(disks: &Disks, canonical: &Path) -> Option<bool> {
-    let mut best_match: Option<(&Path, bool)> = None;
-
-    for disk in disks.iter() {
-        let mount_point = disk.mount_point();
-        if canonical.starts_with(mount_point) {
-            let is_longer_match = best_match
-                .map(|(current, _)| mount_point.as_os_str().len() > current.as_os_str().len())
-                .unwrap_or(true);
-            if is_longer_match {
-                best_match = Some((mount_point, disk.kind() == sysinfo::DiskKind::HDD));
-            }
-        }
-    }
-
-    best_match.map(|(_, is_hdd)| is_hdd)
-}
-
 fn update_rotational_disk_flag(path: &str, app_handle: &AppHandle) {
-    let state = app_handle.state::<AppState>();
-    let Ok(canonical) = Path::new(path).canonicalize() else {
-        return;
-    };
-
-    let cached_match = {
-        let cache = state.disks_cache.lock().unwrap();
-        cache
-            .as_ref()
-            .and_then(|disks| match_disk_kind(disks, &canonical))
-    };
-
-    match cached_match {
-        Some(is_hdd) => {
-            state
-                .thumbnail_manager
-                .rotational_disk
-                .store(is_hdd, Ordering::Relaxed);
-        }
-        None => {
-            if !state.disks_cache_refreshing.swap(true, Ordering::Relaxed) {
-                let refresh_app_handle = app_handle.clone();
-                thread::spawn(move || {
-                    let disks = Disks::new_with_refreshed_list().unwrap_or_else(|_| {
-                        Disks::new().expect("sysinfo must support this platform")
-                    });
-                    let state = refresh_app_handle.state::<AppState>();
-                    *state.disks_cache.lock().unwrap() = Some(disks);
-                    state.disks_cache_refreshing.store(false, Ordering::Relaxed);
-                });
-            }
-        }
-    }
+    let rotational = roots::locate_dir(Path::new(path)).is_some_and(|(root, _)| root.rotational);
+    app_handle
+        .state::<AppState>()
+        .thumbnail_manager
+        .rotational_disk
+        .store(rotational, Ordering::Relaxed);
 }
 
 pub fn modified_secs(metadata: std::io::Result<fs::Metadata>, path: &Path) -> u64 {
@@ -761,13 +715,16 @@ fn add_sidecar(
 
 fn read_entries(dir: &Path, videos_supported: bool) -> std::io::Result<DirEntries> {
     let mut entries = DirEntries::default();
-    for entry in fs::read_dir(dir)?.filter_map(Result::ok) {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
         let name = entry
             .file_name()
             .into_string()
             .unwrap_or_else(|os| os.to_string_lossy().into_owned());
-        let Ok(file_type) = entry.file_type() else {
-            continue;
+        let file_type = match entry.file_type() {
+            Ok(file_type) => file_type,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(e),
         };
         if file_type.is_dir() {
             if !is_skipped_dir(&entry) {

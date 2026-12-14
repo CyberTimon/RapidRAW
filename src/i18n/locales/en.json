@@ -1526,6 +1526,16 @@
       "virtualCopiesWarning_one": "{{count}} virtual copy that is not rejected will also be deleted because its original is rejected.",
       "virtualCopiesWarning_other": "{{count}} virtual copies that are not rejected will also be deleted because their originals are rejected."
     },
+    "delete": {
+      "message_one": "Are you sure you want to delete this image? It will be moved to the trash. Right-click for more options (e.g., deleting associated files).",
+      "message_other": "Are you sure you want to delete these {{count}} images? They will be moved to the trash. Right-click for more options (e.g., deleting associated files).",
+      "messageVirtualCopies": "Are you sure you want to delete this image and all of its virtual copies? They will be moved to the trash.",
+      "trashFailedTitle": "Can't Move to Trash",
+      "trashFailedMessage_one": "{{count}} image can't be moved to the trash, for example because it is on a network drive. Delete it permanently? This cannot be undone.",
+      "trashFailedMessage_other": "{{count}} images can't be moved to the trash, for example because they are on a network drive. Delete them permanently? This cannot be undone.",
+      "trashFailedFolderMessage": "This folder can't be moved to the trash, for example because it is on a network drive. Delete it permanently? This cannot be undone.",
+      "deletePermanently": "Delete Permanently"
+    },
     "search": {
       "noResults": "No Results Found"
     },
