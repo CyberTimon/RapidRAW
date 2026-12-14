@@ -7,6 +7,7 @@ pub mod guided_filter;
 pub mod jobs;
 pub mod lama;
 pub mod models;
+pub mod onnx_rewrite;
 pub mod processing;
 pub mod separation;
 pub mod shake_reduction;
