@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, type MouseEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, type MouseEvent } from 'react';
 import { List, type RowComponentProps } from 'react-window';
 import { useDraggable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,6 @@ import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useProcessStore } from '../../../store/useProcessStore';
 import { pendingRejects, rejectSuggested, useReviewStore } from '../../../store/useReviewStore';
 import { libraryName } from '../../../store/videoIntegration';
-import { useThumbnailRequestQueue } from '../../../hooks/useThumbnailRequestQueue';
 import { findImage } from '../../../utils/imageFlags';
 import { baseName, parentFolder, setPhotoFlags } from '../../../utils/libraryOps';
 
@@ -113,8 +112,8 @@ const PhotoTile = memo(function PhotoTile({
   const isRejected = image.flag === ImageFlag.Reject;
 
   useEffect(() => {
-    if (!thumbnail) queueThumbnail(image.path);
-  }, [thumbnail, image.path, queueThumbnail]);
+    queueThumbnail(image.path);
+  }, [image.path, queueThumbnail]);
 
   return (
     <div className="w-40 shrink-0 flex flex-col gap-1.5" onClick={(event) => event.stopPropagation()}>
@@ -256,7 +255,7 @@ export default function PhotoGroupsView({
   const suggestedRejects = useReviewStore((state) => state.suggestedRejects);
   const multiSelectedPaths = useLibraryStore((state) => state.multiSelectedPaths);
   const clearSelection = useLibraryStore((state) => state.clearSelection);
-  const { queueThumbnailRequest } = useThumbnailRequestQueue(onRequestThumbnails);
+  const queueThumbnail = useCallback((path: string) => onRequestThumbnails?.([path]), [onRequestThumbnails]);
   const shown = useMemo(() => visibleGroups(groups, imageList), [groups, imageList]);
   const selected = useMemo(() => new Set(multiSelectedPaths), [multiSelectedPaths]);
   const pending = useMemo(
@@ -303,7 +302,7 @@ export default function PhotoGroupsView({
           rowProps={{
             groups: shown,
             selected,
-            queueThumbnail: queueThumbnailRequest,
+            queueThumbnail,
             onContextMenu,
             onImageClick,
             onImageDoubleClick,

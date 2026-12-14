@@ -124,6 +124,8 @@ interface ProcessState {
   importState: ImportState;
   thumbnails: Record<string, string>;
   mediumThumbnails: Record<string, string>;
+  thumbnailRatios: Record<string, number>;
+  thumbnailRatiosVersion: number;
   thumbnailProgress: Progress;
   previews: Record<string, { url: string; thumbKey: string; timestamp: number }>;
   copiedFilePaths: Array<string>;
@@ -215,6 +217,8 @@ export const useProcessStore = create<ProcessState>((set, get) => ({
   importState: { errorMessage: '', path: '', progress: { current: 0, total: 0 }, status: Status.Idle },
   thumbnails: {},
   mediumThumbnails: {},
+  thumbnailRatios: {},
+  thumbnailRatiosVersion: 0,
   thumbnailProgress: { current: 0, total: 0 },
   previews: {},
   copiedFilePaths: [],

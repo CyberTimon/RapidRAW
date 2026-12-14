@@ -86,6 +86,7 @@ export enum Invokes {
   MoveFolder = 'move_folder',
   PreloadImages = 'preload_images',
   ReadExifForPaths = 'read_exif_for_paths',
+  ReadSortValues = 'read_sort_values',
   RemoveKeywordsForPaths = 'remove_keywords_for_paths',
   RenameFiles = 'rename_files',
   RenameFolder = 'rename_folder',

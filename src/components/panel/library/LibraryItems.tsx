@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Ban,
   Clapperboard,
@@ -28,6 +28,7 @@ import { photoItems, videoFactItems } from '../editor/ExifIcons';
 import { useCtrlClickMenuGuard } from '../../../hooks/useCtrlClickMenuGuard';
 import { VideoBadge, VideoSkim } from './VideoOverlays';
 import { usePainterArmed } from '../../../store/useOrganizeStore';
+import { retryThumbnail } from '../../../utils/thumbnails';
 
 const BRUSH_PATHS = [
   'm14.622 17.897-10.68-2.913',
@@ -48,6 +49,15 @@ const usePaintCursor = () => {
 
 const LIST_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 const LIST_TIME_FORMAT = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
+
+const useMountedUntilCollapsed = (visible: boolean) => {
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
+  const onTransitionEnd = (event: React.TransitionEvent) => {
+    if (!visible && event.target === event.currentTarget) setMounted(false);
+  };
+  return [visible || mounted, onTransitionEnd] as const;
+};
 
 interface ImageLayer {
   id: string;
@@ -75,7 +85,6 @@ const ThumbnailComponent = ({
   isVideo,
   isVideoProject,
   groupBadgeLabel,
-  onAspectRatioLoaded,
   showFileInfo = true,
 }: any) => {
   const { t } = useTranslation();
@@ -111,14 +120,7 @@ const ThumbnailComponent = ({
   if (currentPath !== path) {
     setCurrentPath(path);
     setLayers([]);
-  }
-
-  const pathRef = useRef(path);
-  const hadDataOnPathChange = useRef(!!data);
-
-  if (pathRef.current !== path) {
-    pathRef.current = path;
-    hadDataOnPathChange.current = !!data;
+    setShowPlaceholder(false);
   }
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -151,24 +153,15 @@ const ThumbnailComponent = ({
 
   useEffect(() => {
     if (!data) {
-      setLayers([]);
+      setLayers((prev) => (prev.length > 0 ? [] : prev));
       return;
     }
 
     setLayers((prev) => {
       if (prev.some((l) => l.id === data)) return prev;
-
-      if (prev.length === 0) {
-        if (hadDataOnPathChange.current) {
-          return [{ id: data, url: data, opacity: 1 }];
-        } else {
-          return [{ id: data, url: data, opacity: 0 }];
-        }
-      }
-
-      return [...prev, { id: data, url: data, opacity: 0 }];
+      return [...prev, { id: data, url: data, opacity: prev.length > 0 || showPlaceholder ? 0 : 1 }];
     });
-  }, [data, path]);
+  }, [data, path, showPlaceholder]);
 
   useEffect(() => {
     const layerToFadeIn = layers.find((l) => l.opacity === 0);
@@ -188,8 +181,18 @@ const ThumbnailComponent = ({
     });
   }, []);
 
+  const handleLayerError = useCallback(
+    (failedId: string) => {
+      setLayers((prev) => prev.filter((l) => l.id !== failedId));
+      retryThumbnail(path);
+    },
+    [path],
+  );
+
   const isAlways = exifOverlay === ExifOverlay.Always;
   const isHover = exifOverlay === ExifOverlay.Hover;
+  const [showSizer, onSizerTransitionEnd] = useMountedUntilCollapsed(showFileInfo && isAlways);
+  const [showExifItems, onExifTransitionEnd] = useMountedUntilCollapsed(isAlways || isHover);
 
   const isRejected = flag === ImageFlag.Reject;
 
@@ -199,7 +202,7 @@ const ThumbnailComponent = ({
       {...listeners}
       {...attributes}
       className={clsx(
-        'w-full h-full bg-surface rounded-md overflow-hidden cursor-pointer group relative flex flex-col transition-all duration-150 transform-gpu [-webkit-mask-image:-webkit-radial-gradient(white,black)]',
+        'w-full h-full bg-surface rounded-md overflow-hidden cursor-pointer group relative flex flex-col transition-all duration-150 [-webkit-mask-image:-webkit-radial-gradient(white,black)]',
         isDragging && 'opacity-50 ring-2 ring-accent z-50',
       )}
       data-bench-id="thumbnail"
@@ -253,22 +256,15 @@ const ThumbnailComponent = ({
                 <img
                   alt={path.split(/[\\/]/).pop()}
                   className={clsx(
-                    'w-full h-full transition-transform duration-300 will-change-transform relative',
+                    'w-full h-full transition-transform duration-300 relative',
                     thumbnailAspectRatio === ThumbnailAspectRatio.Contain ? 'object-contain' : 'object-cover',
                     isForcedHover ? 'scale-[1.02]' : 'group-hover:scale-[1.02]',
                   )}
                   decoding="async"
                   loading="lazy"
                   src={layer.url}
-                  onLoad={(e: any) => {
-                    onLoad(path);
-                    if (thumbnailAspectRatio === ThumbnailAspectRatio.Justified && onAspectRatioLoaded) {
-                      const img = e.target as HTMLImageElement;
-                      if (img.naturalWidth && img.naturalHeight) {
-                        onAspectRatioLoaded(path, img.naturalWidth / img.naturalHeight);
-                      }
-                    }
-                  }}
+                  onError={() => handleLayerError(layer.id)}
+                  onLoad={() => onLoad(path)}
                 />
               </div>
             ))}
@@ -337,30 +333,33 @@ const ThumbnailComponent = ({
           showFileInfo && isAlways ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
         )}
         aria-hidden="true"
+        onTransitionEnd={onSizerTransitionEnd}
       >
         <div className="min-h-0 overflow-hidden pointer-events-none invisible">
-          <div className="flex flex-col p-2 pb-1.5">
-            <div className="flex items-end justify-between shrink-0">
-              <Text variant={TextVariants.small} className="truncate pr-2">
-                {baseName}
-              </Text>
-              {isVirtualCopy && (
-                <Text variant={TextVariants.small} className="px-1.5 py-0.5 font-bold">
-                  VC
+          {showSizer && (
+            <div className="flex flex-col p-2 pb-1.5">
+              <div className="flex items-end justify-between shrink-0">
+                <Text variant={TextVariants.small} className="truncate pr-2">
+                  {baseName}
                 </Text>
-              )}
-            </div>
-            <div className="pt-1.5 pb-0.5 flex flex-wrap items-center gap-x-2.5 shrink-0">
-              {items.map(({ key, icon: Icon, value }) => (
-                <div key={key} className="flex items-center gap-1">
-                  <Icon className="w-2.5 h-2.5" />
-                  <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                    {value || '-'}
+                {isVirtualCopy && (
+                  <Text variant={TextVariants.small} className="px-1.5 py-0.5 font-bold">
+                    VC
                   </Text>
-                </div>
-              ))}
+                )}
+              </div>
+              <div className="pt-1.5 pb-0.5 flex flex-wrap items-center gap-x-2.5 shrink-0">
+                {items.map(({ key, icon: Icon, value }) => (
+                  <div key={key} className="flex items-center gap-1">
+                    <Icon className="w-2.5 h-2.5" />
+                    <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
+                      {value || '-'}
+                    </Text>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -413,6 +412,7 @@ const ThumbnailComponent = ({
                 ? 'grid-rows-[0fr] opacity-0 group-hover:grid-rows-[1fr] group-hover:opacity-100'
                 : 'grid-rows-[0fr] opacity-0',
           )}
+          onTransitionEnd={onExifTransitionEnd}
         >
           <div className="overflow-hidden min-h-0">
             <div
@@ -422,14 +422,15 @@ const ThumbnailComponent = ({
                 hidesExif && 'invisible',
               )}
             >
-              {items.map(({ key, icon: Icon, value, tooltip }) => (
-                <div key={key} className="flex items-center gap-1 text-text-secondary" data-tooltip={tooltip}>
-                  <Icon className="w-2.5 h-2.5" />
-                  <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
-                    {value || '-'}
-                  </Text>
-                </div>
-              ))}
+              {showExifItems &&
+                items.map(({ key, icon: Icon, value, tooltip }) => (
+                  <div key={key} className="flex items-center gap-1 text-text-secondary" data-tooltip={tooltip}>
+                    <Icon className="w-2.5 h-2.5" />
+                    <Text variant={TextVariants.small} className="text-[9px] font-medium tracking-wide">
+                      {value || '-'}
+                    </Text>
+                  </div>
+                ))}
             </div>
           </div>
         </div>
@@ -504,14 +505,7 @@ const ListItemComponent = ({
   if (currentPath !== path) {
     setCurrentPath(path);
     setLayers([]);
-  }
-
-  const pathRef = useRef(path);
-  const hadDataOnPathChange = useRef(!!data);
-
-  if (pathRef.current !== path) {
-    pathRef.current = path;
-    hadDataOnPathChange.current = !!data;
+    setShowPlaceholder(false);
   }
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -555,24 +549,15 @@ const ListItemComponent = ({
 
   useEffect(() => {
     if (!data) {
-      setLayers([]);
+      setLayers((prev) => (prev.length > 0 ? [] : prev));
       return;
     }
 
     setLayers((prev) => {
       if (prev.some((l) => l.id === data)) return prev;
-
-      if (prev.length === 0) {
-        if (hadDataOnPathChange.current) {
-          return [{ id: data, url: data, opacity: 1 }];
-        } else {
-          return [{ id: data, url: data, opacity: 0 }];
-        }
-      }
-
-      return [...prev, { id: data, url: data, opacity: 0 }];
+      return [...prev, { id: data, url: data, opacity: prev.length > 0 || showPlaceholder ? 0 : 1 }];
     });
-  }, [data, path]);
+  }, [data, path, showPlaceholder]);
 
   useEffect(() => {
     const layerToFadeIn = layers.find((l) => l.opacity === 0);
@@ -591,6 +576,14 @@ const ListItemComponent = ({
       return prev.slice(finishedIndex);
     });
   }, []);
+
+  const handleLayerError = useCallback(
+    (failedId: string) => {
+      setLayers((prev) => prev.filter((l) => l.id !== failedId));
+      retryThumbnail(path);
+    },
+    [path],
+  );
 
   const colorLabel = COLOR_LABELS.find((c: Color) => c.name === label);
   const isRejected = flag === ImageFlag.Reject;
@@ -686,6 +679,7 @@ const ListItemComponent = ({
                     decoding="async"
                     loading="lazy"
                     src={layer.url}
+                    onError={() => handleLayerError(layer.id)}
                     onLoad={() => onLoad(path)}
                   />
                 </div>
@@ -833,10 +827,9 @@ export const Row = ({
   gap,
   isListView,
   columnWidths,
-  queueThumbnailRequest,
+  onRequestThumbnails,
   onToggleRecursiveFolder,
   groupBadgeInfo,
-  onAspectRatioLoaded,
   showFileInfo,
 }: any) => {
   const { t } = useTranslation();
@@ -844,11 +837,8 @@ export const Row = ({
 
   useEffect(() => {
     if (!row || row.type !== 'images') return;
-
-    row.images.forEach((img: ImageFile) => {
-      queueThumbnailRequest(img.path);
-    });
-  }, [row, queueThumbnailRequest]);
+    onRequestThumbnails?.(row.images.map((img: ImageFile) => img.path));
+  }, [row, onRequestThumbnails]);
 
   const cloudPathsKey =
     row && row.type === 'images'
@@ -862,12 +852,10 @@ export const Row = ({
     if (!cloudPathsKey) return;
     const cloudPaths = cloudPathsKey.split('\n');
 
-    const interval = setInterval(() => {
-      cloudPaths.forEach((path: string) => queueThumbnailRequest(path));
-    }, 5000);
+    const interval = setInterval(() => onRequestThumbnails?.(cloudPaths), 5000);
 
     return () => clearInterval(interval);
-  }, [cloudPathsKey, queueThumbnailRequest]);
+  }, [cloudPathsKey, onRequestThumbnails]);
 
   if (row.type === 'footer') return null;
   const shiftedStyle = {
@@ -1004,7 +992,6 @@ export const Row = ({
                 isVideo={imageFile.is_video}
                 isVideoProject={imageFile.is_video_project}
                 groupBadgeLabel={imageFile.group_id && groupBadgeInfo?.get(imageFile.group_id)?.label}
-                onAspectRatioLoaded={onAspectRatioLoaded}
                 showFileInfo={showFileInfo}
               />
             )}

@@ -362,10 +362,10 @@ fn update_dir_counts(conn: &Connection, dir_id: i64) -> rusqlite::Result<()> {
     Ok(())
 }
 
-const IMAGE_SELECT: &str = "SELECT f.file_id, f.name, f.size, f.mtime, f.cloud, f.kind,
+const IMAGE_COLUMNS: &str = "f.file_id, f.name, f.size, f.mtime, f.cloud, f.kind,
   i.copy_tag, i.sidecar_size, i.sidecar_mtime, i.rating, i.flag, i.label, i.keywords,
-  i.from_ai, i.title, i.caption, i.edited, i.edited_at, i.city, i.country, i.ai_adjustments, i.pending
-  FROM files f JOIN images i ON i.file_id = f.file_id";
+  i.from_ai, i.title, i.caption, i.edited, i.edited_at, i.city, i.country, i.ai_adjustments, i.pending";
+const IMAGE_FROM: &str = "FROM files f JOIN images i ON i.file_id = f.file_id";
 
 fn read_image(
     row: &rusqlite::Row,
@@ -447,25 +447,12 @@ pub fn read_dirs(
 
 pub fn read_dir_files(conn: &Connection, dir: &mut StoredDir) -> rusqlite::Result<()> {
     let mut statement = conn.prepare_cached(&format!(
-        "{} WHERE f.dir_id = ?1 AND f.kind != 'companion' ORDER BY f.name, i.copy_tag",
-        IMAGE_SELECT
+        "SELECT {IMAGE_COLUMNS} {IMAGE_FROM}
+         WHERE f.dir_id = ?1 AND f.kind != 'companion' ORDER BY f.name, i.copy_tag"
     ))?;
     let mut rows = statement.query([dir.dir_id])?;
     while let Some(row) = rows.next()? {
-        let (file_id, name, stamp, cloud, kind, image) = read_image(row)?;
-        match dir.files.last_mut() {
-            Some((last, file)) if *last == name => file.images.push(image),
-            _ => dir.files.push((
-                name,
-                StoredFile {
-                    file_id,
-                    stamp,
-                    cloud,
-                    kind,
-                    images: vec![image],
-                },
-            )),
-        }
+        push_image(&mut dir.files, read_image(row)?);
     }
     let mut statement = conn.prepare_cached(
         "SELECT name, size, mtime FROM files WHERE dir_id = ?1 AND kind = 'companion'",
@@ -481,6 +468,55 @@ pub fn read_dir_files(conn: &Connection, dir: &mut StoredDir) -> rusqlite::Resul
         );
     }
     Ok(())
+}
+
+fn push_image(
+    files: &mut Vec<(String, StoredFile)>,
+    (file_id, name, stamp, cloud, kind, image): (i64, String, Stamp, bool, String, ImageRow),
+) {
+    match files.last_mut() {
+        Some((last, file)) if *last == name => file.images.push(image),
+        _ => files.push((
+            name,
+            StoredFile {
+                file_id,
+                stamp,
+                cloud,
+                kind,
+                images: vec![image],
+            },
+        )),
+    }
+}
+
+pub fn read_root_files(conn: &Connection, root_id: &str) -> rusqlite::Result<Vec<StoredDir>> {
+    let mut dirs: Vec<StoredDir> = conn
+        .prepare_cached("SELECT dir_id, rel_path, listed_key FROM dirs WHERE root_id = ?1")?
+        .query_map([root_id], |row| {
+            Ok(StoredDir {
+                dir_id: row.get(0)?,
+                rel_path: row.get(1)?,
+                listed_key: row.get(2)?,
+                ..StoredDir::default()
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    let positions: HashMap<i64, usize> = dirs
+        .iter()
+        .enumerate()
+        .map(|(position, dir)| (dir.dir_id, position))
+        .collect();
+    let mut statement = conn.prepare_cached(&format!(
+        "SELECT {IMAGE_COLUMNS}, f.dir_id {IMAGE_FROM} JOIN dirs d ON d.dir_id = f.dir_id
+         WHERE d.root_id = ?1 AND f.kind != 'companion' ORDER BY f.dir_id, f.name, i.copy_tag"
+    ))?;
+    let mut rows = statement.query([root_id])?;
+    while let Some(row) = rows.next()? {
+        if let Some(&position) = positions.get(&row.get::<_, i64>(22)?) {
+            push_image(&mut dirs[position].files, read_image(row)?);
+        }
+    }
+    Ok(dirs)
 }
 
 pub fn read_tree(
@@ -890,8 +926,7 @@ pub fn default_row(copy_tag: &str) -> ImageRow {
 
 fn file_images(conn: &Connection, file_id: i64) -> rusqlite::Result<Vec<ImageRow>> {
     let mut statement = conn.prepare_cached(&format!(
-        "{} WHERE f.file_id = ?1 ORDER BY i.copy_tag",
-        IMAGE_SELECT
+        "SELECT {IMAGE_COLUMNS} {IMAGE_FROM} WHERE f.file_id = ?1 ORDER BY i.copy_tag"
     ))?;
     let rows = statement
         .query_map([file_id], |row| read_image(row).map(|(.., image)| image))?

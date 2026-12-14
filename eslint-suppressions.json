@@ -1,7 +1,7 @@
 {
   "src/App.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 16
+      "count": 8
     }
   },
   "src/components/adjustments/AdjustmentSection.tsx": {
@@ -146,7 +146,7 @@
   },
   "src/components/panel/library/LibraryItems.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 8
+      "count": 7
     }
   },
   "src/components/panel/library/TaggingSubMenu.tsx": {
@@ -251,7 +251,7 @@
   },
   "src/hooks/useAppNavigation.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 10
+      "count": 9
     }
   },
   "src/hooks/useEditorActions.ts": {
@@ -296,7 +296,7 @@
   },
   "src/hooks/useTauriListeners.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 15
+      "count": 14
     }
   },
   "src/store/useCloudStore.ts": {

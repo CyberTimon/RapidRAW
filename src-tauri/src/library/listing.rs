@@ -2,8 +2,8 @@ use crate::app::settings::AppSettings;
 use crate::app::state::{AppState, PendingMetadata};
 use crate::catalog::index::roots::{self, name_key};
 use crate::catalog::index::rows::{
-    Companion, DirSnapshot, FileRow, ImageRow, LooseImage, SidecarFacts, Stamp, StoredDir,
-    StoredFile, default_row,
+    Companion, DirSnapshot, ExifColumns, FileRow, ImageRow, LooseImage, SidecarFacts, Stamp,
+    StoredDir, StoredFile, default_row, exif_columns,
 };
 use crate::catalog::index::{self, scanner};
 use crate::decode::formats::{is_supported_media_file, is_video_file, is_video_project_file};
@@ -14,7 +14,6 @@ use crate::metadata::xmp::load_shown;
 use crate::render::options::resolve_tonemapper_override;
 use anyhow::Result;
 use rayon::prelude::*;
-use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -188,18 +187,22 @@ pub struct ImageFile {
     label: Option<String>,
     keywords: Vec<Vec<String>>,
     from_ai: Vec<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     exif: Option<HashMap<String, String>>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     is_virtual_copy: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     is_cloud_placeholder: bool,
     is_raw: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     is_video: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     is_video_project: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     group_id: Option<String>,
     #[serde(default)]
     needs_ai: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     is_offline: bool,
 }
 
@@ -353,7 +356,7 @@ pub fn assign_group_ids(files: &mut [ImageFile], settings: &AppSettings) {
     }
 }
 
-fn exif_read_pool() -> Option<&'static rayon::ThreadPool> {
+pub fn io_pool() -> Option<&'static rayon::ThreadPool> {
     static POOL: std::sync::OnceLock<Option<rayon::ThreadPool>> = std::sync::OnceLock::new();
     POOL.get_or_init(|| {
         rayon::ThreadPoolBuilder::new()
@@ -396,42 +399,83 @@ fn shown_exif(virtual_path: &str) -> Option<(String, HashMap<String, String>)> {
     }
 }
 
-const INDEXED_EXIF: &str = "SELECT f.exif
-  FROM dirs d JOIN files f ON f.dir_id = d.dir_id JOIN images i ON i.file_id = f.file_id
-  WHERE d.root_id = ?1 AND d.rel_path = ?2 AND f.name = ?3 AND i.copy_tag = ?4
+const INDEXED_PHOTOS: &str =
+    "FROM dirs d JOIN files f ON f.dir_id = d.dir_id JOIN images i ON i.file_id = f.file_id
+  WHERE d.root_id = ?1 AND d.rel_path = ?2
     AND f.kind = 'photo' AND f.cloud = 0 AND f.exif_state IN (1, 2) AND i.pending = 0";
 
-fn indexed_exif(paths: &[String]) -> Vec<Option<Option<HashMap<String, String>>>> {
+fn indexed_photos<T>(
+    paths: &[String],
+    columns: &str,
+    read: impl Fn(&rusqlite::Row) -> rusqlite::Result<T>,
+) -> Vec<Option<T>> {
+    let mut found: Vec<Option<T>> = paths.iter().map(|_| None).collect();
     let Some(index) = index::get() else {
-        return vec![None; paths.len()];
+        return found;
     };
+    let mut by_dir: HashMap<&Path, HashMap<(String, &str), usize>> = HashMap::new();
+    let sources: Vec<PathBuf> = paths
+        .iter()
+        .map(|path| parse_virtual_path(path).0)
+        .collect();
+    for (slot, (path, source)) in paths.iter().zip(&sources).enumerate() {
+        if let (Some(dir), Some(name)) = (source.parent(), source.file_name()) {
+            let copy_tag = crate::catalog::query::split_virtual(path).1;
+            by_dir
+                .entry(dir)
+                .or_default()
+                .insert((name.to_string_lossy().into_owned(), copy_tag), slot);
+        }
+    }
     index::barrier();
-    index
-        .read(|conn| {
-            let mut statement = conn.prepare_cached(INDEXED_EXIF)?;
+    let _ = index.read(|conn| {
+        let mut statement = conn.prepare_cached(&format!(
+            "SELECT f.name, i.copy_tag, {columns} {INDEXED_PHOTOS}"
+        ))?;
+        for (dir, wanted) in &by_dir {
+            let Some((root, rel)) = roots::locate_dir(dir) else {
+                continue;
+            };
+            let mut rows = statement.query(rusqlite::params![root.id, rel])?;
+            while let Some(row) = rows.next()? {
+                let name: String = row.get(0)?;
+                let copy_tag: String = row.get(1)?;
+                if let Some(&slot) = wanted.get(&(name, copy_tag.as_str())) {
+                    found[slot] = Some(read(row)?);
+                }
+            }
+        }
+        Ok(())
+    });
+    found
+}
+
+fn indexed_exif(paths: &[String]) -> Vec<Option<Option<HashMap<String, String>>>> {
+    indexed_photos(paths, "f.exif", |row| {
+        let map: HashMap<String, String> = row
+            .get::<_, Option<String>>(2)?
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default();
+        Ok((!map.is_empty()).then_some(map))
+    })
+}
+
+fn read_exif_files(paths: &[&String], is_hdd: bool) -> HashMap<String, HashMap<String, String>> {
+    if is_hdd {
+        paths.iter().filter_map(|path| shown_exif(path)).collect()
+    } else if let Some(pool) = io_pool() {
+        pool.install(|| {
             paths
-                .iter()
-                .map(|path| {
-                    let (source, _) = parse_virtual_path(path);
-                    let Some((root, rel, name)) = roots::locate_file(&source) else {
-                        return Ok(None);
-                    };
-                    let copy_tag = crate::catalog::query::split_virtual(path).1;
-                    let row = statement
-                        .query_row(rusqlite::params![root.id, rel, name, copy_tag], |row| {
-                            row.get::<_, Option<String>>(0)
-                        })
-                        .optional()?;
-                    Ok(row.map(|exif| {
-                        let map: HashMap<String, String> = exif
-                            .and_then(|text| serde_json::from_str(&text).ok())
-                            .unwrap_or_default();
-                        (!map.is_empty()).then_some(map)
-                    }))
-                })
+                .par_iter()
+                .filter_map(|path| shown_exif(path))
                 .collect()
         })
-        .unwrap_or_else(|_| vec![None; paths.len()])
+    } else {
+        paths
+            .par_iter()
+            .filter_map(|path| shown_exif(path))
+            .collect()
+    }
 }
 
 fn exif_for_paths(paths: &[String], is_hdd: bool) -> HashMap<String, HashMap<String, String>> {
@@ -442,24 +486,7 @@ fn exif_for_paths(paths: &[String], is_hdd: bool) -> HashMap<String, HashMap<Str
         .filter(|(_, found)| found.is_none())
         .map(|(path, _)| path)
         .collect();
-    let mut exif_data: HashMap<String, HashMap<String, String>> = if is_hdd {
-        unindexed
-            .iter()
-            .filter_map(|path| shown_exif(path))
-            .collect()
-    } else if let Some(pool) = exif_read_pool() {
-        pool.install(|| {
-            unindexed
-                .par_iter()
-                .filter_map(|path| shown_exif(path))
-                .collect()
-        })
-    } else {
-        unindexed
-            .par_iter()
-            .filter_map(|path| shown_exif(path))
-            .collect()
-    };
+    let mut exif_data = read_exif_files(&unindexed, is_hdd);
     exif_data.extend(
         paths
             .iter()
@@ -469,19 +496,94 @@ fn exif_for_paths(paths: &[String], is_hdd: bool) -> HashMap<String, HashMap<Str
     exif_data
 }
 
+#[derive(Serialize, Default)]
+pub struct SortValues(
+    Option<String>,
+    Option<i64>,
+    Option<f64>,
+    Option<f64>,
+    Option<f64>,
+);
+
+impl From<ExifColumns> for SortValues {
+    fn from(columns: ExifColumns) -> Self {
+        Self(
+            columns.capture_time,
+            columns.iso,
+            columns.shutter,
+            columns.aperture,
+            columns.focal,
+        )
+    }
+}
+
+fn sort_values_for_paths(paths: &[String], is_hdd: bool) -> Vec<SortValues> {
+    let indexed = indexed_photos(
+        paths,
+        "i.capture_time, i.iso, i.shutter, i.aperture, i.focal",
+        |row| {
+            Ok(SortValues(
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?,
+                row.get(6)?,
+            ))
+        },
+    );
+    let unindexed: Vec<&String> = paths
+        .iter()
+        .zip(&indexed)
+        .filter(|(_, found)| found.is_none())
+        .map(|(path, _)| path)
+        .collect();
+    let mut exif = read_exif_files(&unindexed, is_hdd);
+    paths
+        .iter()
+        .zip(indexed)
+        .map(|(path, found)| {
+            found.unwrap_or_else(|| {
+                exif.remove(path)
+                    .map(|exif| exif_columns(&exif).into())
+                    .unwrap_or_default()
+            })
+        })
+        .collect()
+}
+
+async fn read_exif_gated<T: Send + 'static>(
+    state: tauri::State<'_, AppState>,
+    read: impl FnOnce(bool) -> T + Send + 'static,
+) -> Result<T, String> {
+    let manager = state.thumbnail_manager.clone();
+    let is_hdd = manager.rotational_disk.load(Ordering::Relaxed);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _disk = is_hdd.then(|| {
+            manager
+                .io_gate
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+        });
+        read(is_hdd)
+    })
+    .await
+    .map_err(|e| format!("Task failed: {}", e))
+}
+
 #[tauri::command]
 pub async fn read_exif_for_paths(
     paths: Vec<String>,
     state: tauri::State<'_, AppState>,
 ) -> Result<HashMap<String, HashMap<String, String>>, String> {
-    let is_hdd = state
-        .thumbnail_manager
-        .rotational_disk
-        .load(Ordering::Relaxed);
+    read_exif_gated(state, move |is_hdd| exif_for_paths(&paths, is_hdd)).await
+}
 
-    tauri::async_runtime::spawn_blocking(move || Ok(exif_for_paths(&paths, is_hdd)))
-        .await
-        .unwrap_or_else(|e| Err(format!("Task failed: {}", e)))
+#[tauri::command]
+pub async fn read_sort_values(
+    paths: Vec<String>,
+    state: tauri::State<'_, AppState>,
+) -> Result<Vec<SortValues>, String> {
+    read_exif_gated(state, move |is_hdd| sort_values_for_paths(&paths, is_hdd)).await
 }
 
 #[tauri::command]
@@ -1262,6 +1364,14 @@ pub fn skipped_dir(path: &Path, metadata: Option<&fs::Metadata>) -> bool {
         if metadata.is_some_and(|m| m.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0) {
             return true;
         }
+        if lower == "appdata"
+            && std::env::var_os("USERPROFILE").is_some_and(|home| {
+                path.parent()
+                    .is_some_and(|parent| roots::same_path(parent, Path::new(&home)))
+            })
+        {
+            return true;
+        }
         let at_volume_root = path.parent().is_some_and(|parent| {
             parent.components().all(|part| {
                 matches!(
@@ -1699,6 +1809,60 @@ pub fn album_images(paths: Vec<String>) -> Vec<ImageFile> {
     result.extend(disk_images(unindexed));
     assign_group_ids(&mut result, &ctx.settings);
     result
+}
+
+pub fn library_images() -> Result<Vec<ImageFile>, String> {
+    let ctx = ListingContext::current();
+    let index = index::get().ok_or_else(crate::catalog::keywords::unavailable)?;
+    index::barrier();
+    let roots: Vec<(Arc<roots::Root>, Vec<StoredDir>)> = roots::library_roots()
+        .into_par_iter()
+        .map(|root| {
+            index
+                .read(|conn| index::rows::read_root_files(conn, &root.id))
+                .map(|dirs| (root, dirs))
+                .map_err(|e| e.to_string())
+        })
+        .collect::<Result<_, _>>()?;
+    let mut dir_paths: Vec<PathBuf> = Vec::new();
+    let mut listed: Vec<(usize, &String, &StoredFile, bool)> = Vec::new();
+    let mut unlisted: Vec<String> = Vec::new();
+    for (root, dirs) in &roots {
+        let offline = root.is_unavailable();
+        for dir in dirs.iter().filter(|dir| !dir.files.is_empty()) {
+            let dir_path = roots::dir_path(&root.mount, &dir.rel_path);
+            if offline || dir.listed_key.as_deref() == Some(ctx.key.as_str()) {
+                listed.extend(
+                    dir.files
+                        .iter()
+                        .map(|(name, file)| (dir_paths.len(), name, file, offline)),
+                );
+            } else {
+                for (name, file) in &dir.files {
+                    let source = dir_path.join(name).to_string_lossy().into_owned();
+                    unlisted.extend(
+                        file.images
+                            .iter()
+                            .map(|image| virtual_path(&source, &image.copy_tag)),
+                    );
+                }
+            }
+            dir_paths.push(dir_path);
+        }
+    }
+    let mut result: Vec<ImageFile> = listed
+        .par_iter()
+        .flat_map_iter(|(dir, name, file, offline)| {
+            let source = dir_paths[*dir].join(name);
+            file.images.iter().map(move |image| {
+                let virtual_path = virtual_path(&source.to_string_lossy(), &image.copy_tag);
+                stored_image(&source, virtual_path, file, image, *offline)
+            })
+        })
+        .collect();
+    result.extend(disk_images(unlisted));
+    assign_group_ids(&mut result, &ctx.settings);
+    Ok(result)
 }
 
 #[tauri::command]

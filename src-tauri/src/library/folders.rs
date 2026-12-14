@@ -1,3 +1,4 @@
+use crate::catalog::index::{self, roots, rows};
 use crate::library::albums::sync_album_path_changes;
 use crate::library::file_ops::copy_entry;
 use crate::library::listing::{is_skipped_dir, skipped_dir};
@@ -36,6 +37,24 @@ fn has_subdirs(path: &Path) -> bool {
         }
     }
     false
+}
+
+fn indexed_image_count(path: &Path) -> Option<usize> {
+    let (root, rel_path) = roots::locate_dir(path)?;
+    let (filter, extra) = rows::subtree_filter(&rel_path);
+    let (dirs, unlisted, count) = index::get()?
+        .read(|conn| {
+            conn.prepare_cached(&format!(
+                "SELECT count(*), coalesce(sum(listed_key IS NULL), 0), coalesce(sum(photo_count), 0)
+                 FROM dirs WHERE {filter}"
+            ))?
+            .query_row(
+                rusqlite::params_from_iter(rows::subtree_params(&root.id, extra)),
+                |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, i64>(2)?)),
+            )
+        })
+        .ok()?;
+    (dirs > 0 && unlisted == 0).then_some(count as usize)
 }
 
 fn scan_dir_lazy(
@@ -107,22 +126,26 @@ fn scan_dir_lazy(
                 }
             } else {
                 let count = if show_image_counts {
-                    WalkDir::new(&current_path)
-                        .into_iter()
-                        .filter_entry(|e| {
-                            e.depth() == 0
-                                || !e.file_type().is_dir()
-                                || !skipped_dir(
-                                    e.path(),
-                                    fs::symlink_metadata(e.path()).ok().as_ref(),
-                                )
-                        })
-                        .filter_map(Result::ok)
-                        .filter(|e| {
-                            e.file_type().is_file()
-                                && crate::decode::formats::is_supported_image_file(e.file_name())
-                        })
-                        .count()
+                    indexed_image_count(&current_path).unwrap_or_else(|| {
+                        WalkDir::new(&current_path)
+                            .into_iter()
+                            .filter_entry(|e| {
+                                e.depth() == 0
+                                    || !e.file_type().is_dir()
+                                    || !skipped_dir(
+                                        e.path(),
+                                        fs::symlink_metadata(e.path()).ok().as_ref(),
+                                    )
+                            })
+                            .filter_map(Result::ok)
+                            .filter(|e| {
+                                e.file_type().is_file()
+                                    && crate::decode::formats::is_supported_image_file(
+                                        e.file_name(),
+                                    )
+                            })
+                            .count()
+                    })
                 } else {
                     0
                 };
@@ -218,6 +241,7 @@ fn get_folder_tree_sync(
 #[tauri::command]
 pub async fn get_folder_children(
     path: String,
+    expanded_folders: Vec<String>,
     show_image_counts: bool,
 ) -> Result<Vec<FolderNode>, String> {
     match tauri::async_runtime::spawn_blocking(move || {
@@ -225,8 +249,8 @@ pub async fn get_folder_children(
         if !root_path.is_dir() {
             return Err(format!("Directory does not exist: {}", path));
         }
-        let empty_set = HashSet::new();
-        let (children, _) = scan_dir_lazy(root_path, &empty_set, show_image_counts, false)
+        let expanded_set: HashSet<&str> = expanded_folders.iter().map(String::as_str).collect();
+        let (children, _) = scan_dir_lazy(root_path, &expanded_set, show_image_counts, false)
             .map_err(|e| e.to_string())?;
 
         Ok(children)

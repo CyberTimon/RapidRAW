@@ -73,6 +73,8 @@ export interface Folder {
   imageCount?: number;
 }
 
+export type ExifSortValues = [string | null, number | null, number | null, number | null, number | null];
+
 export interface ImageFile {
   is_edited: boolean;
   modified: number;
@@ -82,13 +84,13 @@ export interface ImageFile {
   label: string | null;
   keywords: Array<Array<string>>;
   from_ai: Array<Array<string>>;
-  exif: { [key: string]: string } | null;
-  is_virtual_copy: boolean;
-  is_cloud_placeholder: boolean;
+  exif?: { [key: string]: string } | null;
+  is_virtual_copy?: boolean;
+  is_cloud_placeholder?: boolean;
   is_raw: boolean;
-  is_video: boolean;
+  is_video?: boolean;
   is_video_project?: boolean;
-  group_id: string | null;
+  group_id?: string | null;
   needs_ai: boolean;
   is_offline?: boolean;
 }

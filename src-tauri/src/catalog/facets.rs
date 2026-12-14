@@ -2,7 +2,7 @@ use super::index::{self, rows};
 use super::keywords::{text, unavailable};
 use super::query::{self, QueryScope};
 use crate::library::albums;
-use crate::library::listing::{ImageFile, album_images};
+use crate::library::listing::{ImageFile, album_images, library_images};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -70,7 +70,6 @@ pub fn search(query: &str) -> Result<Vec<String>, String> {
 
 fn view_paths(view: &LibraryView, app_handle: &AppHandle) -> Result<Vec<String>, String> {
     match view.kind.as_str() {
-        "all" => search(""),
         "recentlyAdded" => search(&format!("added:{}d", RECENTLY_ADDED_DAYS)),
         "recentlyEdited" => search(&format!(
             "edited:{}d",
@@ -90,6 +89,9 @@ pub async fn library_list(
     app_handle: AppHandle,
 ) -> Result<Vec<ImageFile>, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        if view.kind == "all" {
+            return library_images();
+        }
         let paths = view_paths(&view, &app_handle)?;
         Ok(album_images(paths))
     })

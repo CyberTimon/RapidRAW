@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  ExifSortValues,
   ImageFile,
   RatingOperator,
   SortCriteria,
@@ -15,6 +16,12 @@ interface NavHistoryItem {
   path: string;
   albumName?: string;
   images?: string[];
+}
+
+export interface LibraryGridLayout {
+  rows: Array<{ type: string; images?: ImageFile[]; justifiedWidths?: number[] }>;
+  itemWidth: number;
+  gap: number;
 }
 
 export interface SearchCriteria {
@@ -45,6 +52,7 @@ interface LibraryState {
   imageList: Array<ImageFile>;
   imageRatings: Record<string, number>;
   exifByPath: Record<string, Record<string, string>>;
+  exifSortValues: Record<string, ExifSortValues>;
   multiSelectedPaths: Array<string>;
   selectionAnchorPath: string | null;
   libraryActivePath: string | null;
@@ -62,7 +70,7 @@ interface LibraryState {
   isViewLoading: boolean;
   libraryScrollTop: number;
   listColumnWidths: ColumnWidths;
-  libraryGridRows: Array<Array<{ path: string; center: number }>>;
+  libraryGridLayout: LibraryGridLayout | null;
 
   // Navigation History
   navHistory: NavHistoryItem[];
@@ -90,6 +98,7 @@ export const useLibraryStore = create<LibraryState>((set) => ({
   imageList: [],
   imageRatings: {},
   exifByPath: {},
+  exifSortValues: {},
   multiSelectedPaths: [],
   selectionAnchorPath: null,
   libraryActivePath: null,
@@ -104,7 +113,7 @@ export const useLibraryStore = create<LibraryState>((set) => ({
   isTreeLoading: false,
   isViewLoading: false,
   libraryScrollTop: 0,
-  libraryGridRows: [],
+  libraryGridLayout: null,
   listColumnWidths: {
     thumbnail: 4,
     name: 20,

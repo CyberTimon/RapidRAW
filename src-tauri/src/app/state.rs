@@ -294,6 +294,9 @@ pub struct ThumbnailManager {
     pub processing_now: Mutex<HashSet<String>>,
     pub rotational_disk: AtomicBool,
     pub io_gate: Mutex<()>,
+    pub cleared: AtomicU64,
+    pub requests: AtomicU64,
+    pub newest_queued: AtomicU64,
 }
 
 impl ThumbnailManager {
@@ -304,6 +307,9 @@ impl ThumbnailManager {
             processing_now: Mutex::new(HashSet::new()),
             rotational_disk: AtomicBool::new(false),
             io_gate: Mutex::new(()),
+            cleared: AtomicU64::new(0),
+            requests: AtomicU64::new(0),
+            newest_queued: AtomicU64::new(0),
         })
     }
 }
@@ -361,7 +367,6 @@ pub struct AppState {
     pub pending_open_paths: Mutex<Vec<String>>,
     pub open_generation: AtomicUsize,
     pub pending_edit_session: Mutex<Option<ExternalEditSession>>,
-    pub thumbnail_cancellation_token: Arc<AtomicBool>,
     pub thumbnail_progress: Mutex<ThumbnailProgressTracker>,
     pub preview_worker_tx: Mutex<Option<Sender<PreviewTask>>>,
     pub analytics_worker_tx: Mutex<Option<Sender<AnalyticsJob>>>,

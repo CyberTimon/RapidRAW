@@ -180,7 +180,7 @@ fn analysis_image(
     let source = source_path.to_string_lossy();
     let bytes = read_file_mapped(&source_path).map_err(|e| e.to_string())?;
     if !is_raw {
-        return image_loader::load_display_image(&bytes, &source)
+        return image_loader::load_display_image(&bytes, &source, None)
             .map(fit)
             .map_err(|e| e.to_string());
     }

@@ -379,6 +379,37 @@ const findFolderNode = (nodes: FolderNode[], path: string): FolderNode | null =>
   return null;
 };
 
+const mergeFolderChildren = (previous: FolderNode[] | undefined, fresh: FolderNode[]): FolderNode[] => {
+  const known = new Map(previous?.map((node) => [node.path, node]));
+  return fresh.map((child) => {
+    const loaded = known.get(child.path)?.children;
+    if (!loaded?.length) return child;
+    return {
+      ...child,
+      children: child.children?.length ? mergeFolderChildren(loaded, child.children) : loaded,
+    };
+  });
+};
+
+const withFolderChildren = (node: FolderNode, path: string, children: FolderNode[]): FolderNode => {
+  if (node.path === path) return { ...node, children: mergeFolderChildren(node.children, children) };
+  if (!node.children?.length || !isPathWithin(path, node.path)) return node;
+  return { ...node, children: node.children.map((child) => withFolderChildren(child, path, children)) };
+};
+
+export const loadFolderChildren = async (path: string) => {
+  const showImageCounts = useSettingsStore.getState().appSettings?.enableFolderImageCounts ?? false;
+  const children = await invoke<FolderNode[]>(Invokes.GetFolderChildren, {
+    path,
+    expandedFolders: [...useLibraryStore.getState().expandedFolders],
+    showImageCounts,
+  });
+  useLibraryStore.getState().setLibrary((state) => ({
+    folderTrees: state.folderTrees.map((tree) => withFolderChildren(tree, path, children)),
+    pinnedFolderTrees: state.pinnedFolderTrees.map((tree) => withFolderChildren(tree, path, children)),
+  }));
+};
+
 export const moveFolder = async (source: string, destination: string) => {
   const target = joinPath(destination, baseName(source));
   if (isPathWithin(destination, source) || samePath(parentFolder(source), destination)) return;
