@@ -99,6 +99,7 @@ const VIDEO_PANELS: Panel[] = [
   Panel.Effects,
   Panel.Captions,
   Panel.Mixer,
+  Panel.History,
 ];
 
 const PANEL_REGIONS: PanelRegion[] = ['leftTop', 'leftBottom', 'rightTop', 'rightBottom'];
@@ -177,6 +178,7 @@ const defaultLayout = (mode: WorkspaceMode, isTetheringSupported: boolean) =>
             Panel.Presets,
             Panel.Effects,
             Panel.Mixer,
+            Panel.History,
           ],
           rightBottom: [],
         },

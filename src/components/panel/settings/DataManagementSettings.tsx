@@ -494,8 +494,8 @@ export default function DataManagementSettings({
         run('layout', async () => {
           const { resetWorkspaceLayout, workspaceMode, videoLayout } = useUIStore.getState();
           const workspace = resetWorkspaceLayout(false);
-          const key = workspaceSettingsKey(layoutSlot(workspaceMode, videoLayout));
-          await onSettingsChange({ ...appSettings, [key]: workspace } as AppSettings);
+          const settingsKey = workspaceSettingsKey(layoutSlot(workspaceMode, videoLayout));
+          await onSettingsChange({ ...appSettings, [settingsKey]: workspace } as AppSettings);
           return t('settings.data.statuses.layoutResetSuccess');
         }),
     });

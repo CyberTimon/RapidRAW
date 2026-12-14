@@ -1,6 +1,7 @@
 use crate::catalog::index::rows::Stamp;
 use crate::metadata::sidecar::ImageMetadata;
 use crate::render::adjustment_utils::{factory_adjustments, is_unedited, mark_baseline_exposure};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::ser::{CompactFormatter, Formatter, PrettyFormatter};
 use serde_json::{Map, Value};
@@ -21,7 +22,7 @@ const MASKS_KEY: &str = "masks";
 const MASK_ORDER_KEY: &str = "a.masks";
 const BASELINE_EXPOSURE_KEY: &str = "baselineExposure";
 const COMPACT_SECTIONS: [&str; 2] = ["snapshots", "blobs"];
-const LOG_DIR: &str = "history";
+pub(crate) const LOG_DIR: &str = "history";
 
 pub type Changes = BTreeMap<String, (Value, Value)>;
 pub type Blobs = BTreeMap<String, Value>;
@@ -472,11 +473,25 @@ pub(crate) fn head(adjustments: &Value) -> String {
     hasher.finalize().to_hex()[..32].to_string()
 }
 
-fn read_logs(file: &Path) -> Vec<Log> {
+pub(crate) fn read_log_file<T: DeserializeOwned + Default>(file: &Path) -> T {
     std::fs::read(file)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_default()
+}
+
+pub(crate) fn write_log_file<T: Serialize>(file: &Path, value: Option<&T>) -> io::Result<()> {
+    match value {
+        None => match std::fs::remove_file(file) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        },
+        Some(value) => file
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|_| serde_json::to_vec(value).map_err(io::Error::other))
+            .and_then(|json| crate::library::file_ops::write_file_atomic(file, &json)),
+    }
 }
 
 fn find_log(logs: &[Log], sidecar: &str, head: &str) -> Option<usize> {
@@ -494,7 +509,7 @@ pub fn steps(source: &Path, sidecar: &Path, current: &Value) -> Log {
         return Log::default();
     };
     let _guard = LOGS.lock().unwrap_or_else(PoisonError::into_inner);
-    let mut logs = read_logs(&file);
+    let mut logs: Vec<Log> = read_log_file(&file);
     match find_log(&logs, &sidecar.to_string_lossy(), &head(current)) {
         Some(at) => logs.swap_remove(at),
         None => Log::default(),
@@ -506,7 +521,7 @@ fn edit_log(source: &Path, sidecar: &Path, current: &Value, edit: impl FnOnce(&m
         return;
     };
     let _guard = LOGS.lock().unwrap_or_else(PoisonError::into_inner);
-    let mut logs = read_logs(&file);
+    let mut logs: Vec<Log> = read_log_file(&file);
     let path = sidecar.to_string_lossy().into_owned();
     let mut log = match find_log(&logs, &path, &head(current)) {
         Some(at) => logs.swap_remove(at),
@@ -519,18 +534,7 @@ fn edit_log(source: &Path, sidecar: &Path, current: &Value, edit: impl FnOnce(&m
         log.source = source.to_string_lossy().into_owned();
         logs.push(log);
     }
-    let written = if logs.is_empty() {
-        match std::fs::remove_file(&file) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
-        }
-    } else {
-        file.parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|_| serde_json::to_vec(&logs).map_err(io::Error::other))
-            .and_then(|json| crate::library::file_ops::write_file_atomic(&file, &json))
-    };
-    if let Err(e) = written {
+    if let Err(e) = write_log_file(&file, (!logs.is_empty()).then_some(&logs)) {
         log::warn!(
             "Could not save the edit history of {}: {}",
             source.display(),

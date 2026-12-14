@@ -5,7 +5,7 @@ import { useContextMenu } from '../../../context/ContextMenuContext';
 import { clearPersistedHistory, prefetchHistoryEntry, useEditorStore } from '../../../store/useEditorStore';
 import { createSnapshot } from '../../../store/useSnapshotStore';
 import { useUIStore } from '../../../store/useUIStore';
-import { useHistoryList, useVideoKind } from '../../../store/videoIntegration';
+import { clearProjectHistory, useHistoryList, useVideoKind } from '../../../store/videoIntegration';
 import { OPTION_SEPARATOR, Panel, type Option } from '../../../types/ui';
 import { formatHistoryTime } from '../../../utils/editHistory';
 
@@ -18,23 +18,35 @@ export default function HistoryList() {
   const { showContextMenu } = useContextMenu();
   const history = useHistoryList(true);
   const path = useEditorStore((state) => state.selectedImage?.path);
-  const isPhoto = useVideoKind() === 'none';
+  const kind = useVideoKind();
+  const isPhoto = kind === 'none';
 
-  const confirmClear = (target: string) =>
-    useUIStore.getState().setUI({
-      confirmModalState: {
-        isOpen: true,
-        title: t('editor.history.clear'),
-        message: t('editor.history.clearMessage'),
-        confirmText: t('editor.history.clear'),
-        confirmVariant: 'destructive',
-        onConfirm: () => clearPersistedHistory(target),
-      },
-    });
+  const clearOption = (message: string, onConfirm: () => void): Option => ({
+    label: t('editor.history.clear'),
+    icon: Trash2,
+    isDestructive: true,
+    onClick: () =>
+      useUIStore.getState().setUI({
+        confirmModalState: {
+          isOpen: true,
+          title: t('editor.history.clear'),
+          message,
+          confirmText: t('editor.history.clear'),
+          confirmVariant: 'destructive',
+          onConfirm,
+        },
+      }),
+  });
 
   const handleContextMenu = (event: React.MouseEvent, index: number) => {
     event.preventDefault();
     event.stopPropagation();
+    if (kind === 'project') {
+      showContextMenu(event.clientX, event.clientY, [
+        clearOption(t('editor.history.clearProjectMessage'), () => void clearProjectHistory()),
+      ]);
+      return;
+    }
     if (!isPhoto || !path) return;
     const { history: states, historySteps, historyIndex } = useEditorStore.getState();
     const stepId = historySteps[index]?.id;
@@ -49,7 +61,7 @@ export default function HistoryList() {
         },
       },
       { type: OPTION_SEPARATOR },
-      { label: t('editor.history.clear'), icon: Trash2, isDestructive: true, onClick: () => confirmClear(path) },
+      clearOption(t('editor.history.clearMessage'), () => clearPersistedHistory(path)),
     ];
     showContextMenu(event.clientX, event.clientY, options);
   };

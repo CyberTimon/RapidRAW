@@ -196,7 +196,7 @@
   },
   "src/components/panel/right/PresetsPanel.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 42
+      "count": 41
     }
   },
   "src/components/panel/right/TetheringPanel.tsx": {

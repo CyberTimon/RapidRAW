@@ -65,6 +65,7 @@ function FacetRow({ facet, icon, expanded, activeChips, onToggle, onContextMenu 
 export default function BrowseBySection({ isOpen, onToggle }: { isOpen: boolean; onToggle(): void }) {
   const { t } = useTranslation();
   const facets = useNavigatorStore((state) => state.facets);
+  const facetKinds = useNavigatorStore((state) => state.facetKinds);
   const openFacets = useNavigatorStore((state) => state.openFacets);
   const hasPhotos = useNavigatorStore((state) => (state.counts?.all ?? 0) > 0);
   const activeChips = useLibraryStore((state) => state.searchCriteria.tags);
@@ -98,7 +99,7 @@ export default function BrowseBySection({ isOpen, onToggle }: { isOpen: boolean;
         <SectionHeader title={t('library.navigator.sections.browseBy')} isOpen={isOpen} onToggle={onToggle} />
       </div>
       <SectionBody isOpen={isOpen}>
-        {FACETS.filter(({ kind }) => facets[kind]?.length !== 0).map(({ kind, icon, label }) => {
+        {FACETS.filter(({ kind }) => facetKinds?.includes(kind)).map(({ kind, icon, label }) => {
           const isKindOpen = openFacets.includes(kind);
           return (
             <div key={kind}>

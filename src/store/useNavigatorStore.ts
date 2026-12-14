@@ -27,6 +27,8 @@ interface NavigatorState {
   roots: LibraryRoot[] | null;
   counts: LibraryCounts | null;
   facets: Partial<Record<FacetKind, Facet[]>>;
+  facetKinds: FacetKind[] | null;
+  areFacetKindsStale: boolean;
   openFacets: FacetKind[];
   staleFacets: FacetKind[];
   fileDropFolder: string | null;
@@ -38,6 +40,8 @@ export const useNavigatorStore = create<NavigatorState>(() => ({
   roots: null,
   counts: null,
   facets: {},
+  facetKinds: null,
+  areFacetKindsStale: false,
   openFacets: [],
   staleFacets: [],
   fileDropFolder: null,
@@ -195,15 +199,22 @@ const loadFacets = async (kind: FacetKind) => {
     }));
 };
 
+const loadFacetKinds = coalesced(async () => {
+  const facetKinds = await load<FacetKind[]>(Invokes.LibraryFacetKinds);
+  if (facetKinds) useNavigatorStore.setState({ facetKinds, areFacetKindsStale: false });
+});
+
 const isBrowseByOpen = () => !!useSettingsStore.getState().appSettings?.openTreeSections?.includes('browseBy');
 
 const reloadOpenFacets = () => {
   const { facets, openFacets } = useNavigatorStore.getState();
-  const shown = isBrowseByOpen() ? openFacets : [];
+  const isOpen = isBrowseByOpen();
+  const shown = isOpen ? openFacets : [];
   useNavigatorStore.setState({
     staleFacets: (Object.keys(facets) as FacetKind[]).filter((kind) => !shown.includes(kind)),
+    areFacetKindsStale: !isOpen,
   });
-  return Promise.all(shown.map(loadFacets));
+  return Promise.all([...(isOpen ? [loadFacetKinds()] : []), ...shown.map(loadFacets)]);
 };
 
 export const setFacetOpen = (kind: FacetKind, open: boolean) => {
@@ -214,7 +225,8 @@ export const setFacetOpen = (kind: FacetKind, open: boolean) => {
 };
 
 export const refreshStaleFacets = () => {
-  const { openFacets, staleFacets } = useNavigatorStore.getState();
+  const { facetKinds, areFacetKindsStale, openFacets, staleFacets } = useNavigatorStore.getState();
+  if (!facetKinds || areFacetKindsStale) void loadFacetKinds();
   openFacets.filter((kind) => staleFacets.includes(kind)).forEach((kind) => void loadFacets(kind));
 };
 

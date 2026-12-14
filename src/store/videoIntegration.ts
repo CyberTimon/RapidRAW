@@ -9,7 +9,7 @@ import { draggedPaths } from '../components/video/timeline/drop';
 import { flagMedia, rateMedia, toggleMediaFlag } from '../components/video/mediaPool/poolMetadata';
 import { escapePoolSelection, selectedMediaPaths } from '../components/video/mediaPool/poolView';
 import { ImageFlag } from '../types/library';
-import { SelectedImage } from '../types/editor';
+import { HistoryStep, SelectedImage } from '../types/editor';
 import { Invokes } from '../types/invokes';
 import { Mask, MaskType } from '../types/masks';
 import { OPTION_SEPARATOR, Option, Panel } from '../types/ui';
@@ -36,6 +36,7 @@ import {
   fileStem,
   getVideo,
   goToProjectHistory,
+  historySteps,
   isAudioPath,
   isMediaCandidate,
   isProjectPath,
@@ -102,7 +103,7 @@ export { CLIP_MAPS, dismissClipMaps, prepareClipMaps, useClipMaps, useVideoFrame
 export type { ClipMaps, MapKind, VideoFrame } from './videoMaps';
 export type { VideoCachePart } from './videoMotion';
 export { openTimelapseDialog, timelapsePhotos } from './videoTimelapse';
-export { confirmProjectLeave } from './useVideoStore';
+export { clearProjectHistory, confirmProjectLeave } from './useVideoStore';
 export { pause as pausePlayback } from './videoPlayback';
 export { default as TimelapseModal } from '../components/video/TimelapseModal';
 export { default as ProjectThumbnails } from '../components/video/mediaPool/ProjectThumbnails';
@@ -270,6 +271,14 @@ export const useEditHistory = () => {
   return project ? projectEditHistory(project) : photoHistory(edits, changes, false);
 };
 
+export const useHasHistory = () => {
+  const photo = useEditorStore((state) => state.historyLabels.length > 1);
+  const project = useVideoStore((state) =>
+    state.session?.kind === 'project' ? state.past.length + state.future.length > 0 : null,
+  );
+  return project ?? photo;
+};
+
 export const useHistoryList = (open: boolean) => {
   const photo = useEditorStore(
     useShallow((state) => ({
@@ -286,11 +295,11 @@ export const useHistoryList = (open: boolean) => {
   );
   return useMemo(() => {
     if (!project) return photo;
-    const { past, future } = project;
+    const steps = historySteps(project);
     return {
-      labels: ['', ...past.map((step) => step.label), ...[...future].reverse().map((step) => step.label)],
-      steps: [],
-      index: past.length,
+      labels: ['', ...steps.map((step) => step.label)],
+      steps: [{}, ...steps.map((step): HistoryStep => ({ time: step.at }))],
+      index: project.past.length,
       goTo: goToProjectHistory,
     };
   }, [photo, project]);

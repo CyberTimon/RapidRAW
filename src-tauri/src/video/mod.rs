@@ -14,6 +14,7 @@ pub mod ffmpeg;
 pub mod frames;
 pub mod geometry;
 pub mod gpu;
+pub mod history;
 pub mod jobs;
 pub mod libav;
 pub mod loudness;

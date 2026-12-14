@@ -294,6 +294,7 @@
     "colors": {
       "blue": "Mavi",
       "green": "Yeşil",
+      "none": "Etiket Yok",
       "orange": "Turuncu",
       "pink": "Pembe",
       "purple": "Mor",
@@ -791,6 +792,7 @@
       "clear": "Geçmişi Temizle",
       "clearFailed": "Geçmiş temizlenemedi: {{err}}",
       "clearMessage": "Bu fotoğrafın tüm geçmiş adımları silinecek. Mevcut düzenlemeleri ve anlık görüntüleri korunur.",
+      "clearProjectMessage": "Bu projenin tüm geçmiş adımları silinecek. Projenin kendisi değişmeden kalır.",
       "empty": "Henüz geçmiş yok",
       "imported": "İçe Aktarılan Düzenlemeler",
       "initial": "Başlangıç Durumu",
@@ -2923,7 +2925,8 @@
     "themes": {
       "dark": "Koyu",
       "grey": "Gri",
-      "light": "Açık"
+      "light": "Açık",
+      "system": "Sistem"
     },
     "title": "Ayarlar",
     "tooltips": {
@@ -4041,8 +4044,10 @@
       "trim_other": "{{count}} Öğe Kırp",
       "edit_one": "{{type}} Düzenle",
       "edit_other": "{{count}} Öğe Düzenle",
-      "speed": "Hızı Değiştir",
-      "transition": "Geçişi Düzenle",
+      "speed_one": "Hızı Değiştir",
+      "speed_other": "Hızı Değiştir",
+      "transition_one": "Geçişi Düzenle",
+      "transition_other": "Geçişi Düzenle",
       "split": "Böl",
       "join": "Birleştir",
       "timeline": "Zaman Çizelgesini Düzenle",
