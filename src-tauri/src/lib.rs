@@ -797,7 +797,6 @@ pub fn run() {
             library::history::snapshot_to_virtual_copy,
             library::tagging::clear_ai_tags,
             library::tagging::clear_all_tags,
-            library::tagging::remove_ai_keywords,
             library::tagging::add_keywords_for_paths,
             library::tagging::remove_keywords_for_paths,
             catalog::background::note_user_activity,

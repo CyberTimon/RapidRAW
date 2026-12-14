@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import clsx from 'clsx';
-import { Check, Eraser, Filter, Loader2, MoreHorizontal, Paintbrush, Sparkles, Tags, Trash2, X } from 'lucide-react';
+import { Check, Filter, ImageSparkles, Loader2, MoreHorizontal, Paintbrush, Tags, Trash2, X } from 'lucide-react';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { OPTION_SEPARATOR, Option } from '../../../types/ui';
 import { useContextMenu } from '../../../context/ContextMenuContext';
-import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
 import { keywordChip, showLibraryPhotos } from '../../../store/useNavigatorStore';
@@ -16,9 +15,10 @@ import {
   addToKeywordSet,
   openKeywordSets,
   rememberKeyword,
-  removeAiKeywords,
+  setActiveKeywordSet,
   setPainter,
   toggleKeyword,
+  useKeywordUsage,
   useOrganizeStore,
 } from '../../../store/useOrganizeStore';
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
@@ -30,19 +30,15 @@ import {
   keywordKey,
   keywordLabel,
   keywordLeaf,
-  keywordUsage,
 } from '../../../utils/keywords';
 import KeywordField, { KeywordFieldHandle } from '../library/KeywordField';
 import KeywordSuggestionChips from '../library/KeywordSuggestionChips';
 import {
-  AUTO_SUGGEST_LIMIT,
   cancelSuggestions,
-  hasSuggestionsFor,
   suggestKeywords,
+  useAutoSuggestions,
   useKeywordSuggestions,
 } from '../../../store/useKeywordSuggestions';
-
-const SUGGESTION_DELAY_MS = 250;
 
 const chipClass =
   'flex items-center gap-1 px-2 py-1 rounded-md border transition-colors text-xs font-medium max-w-full';
@@ -58,10 +54,8 @@ export default function KeywordEditor({ targetPaths }: { targetPaths: Array<stri
   const isMenuOpen: boolean = menuState.isVisible;
   const shortcuts = useShortcuts();
   const { handleKeywordsChanged } = useLibraryActions();
-  const imageList = useLibraryStore((state) => state.imageList);
   const painter = useOrganizeStore((state) => state.painter);
   const recentKeywords = useOrganizeStore((state) => state.recentKeywords);
-  const aiEnabled = useSettingsStore((state) => state.appSettings?.enableAiTagging ?? false);
   const keywordSets = useSettingsStore((state) => state.appSettings?.keywordSets);
   const activeSetIndex = useSettingsStore((state) => state.appSettings?.activeKeywordSet ?? 0);
   const activeView = useUIStore((state) => state.activeView);
@@ -69,19 +63,8 @@ export default function KeywordEditor({ targetPaths }: { targetPaths: Array<stri
   const targetKey = targetPaths.join('\n');
   const { isLoading: isSuggesting } = useKeywordSuggestions(targetPaths);
 
-  const images = useMemo(() => {
-    const targets = new Set(targetPaths);
-    return imageList.filter((image) => targets.has(image.path));
-  }, [imageList, targetPaths]);
-
-  const usage = useMemo(() => keywordUsage(images), [images]);
-  const total = images.length;
-  const fullKeywords = useMemo(
-    () => usage.filter((entry) => entry.count === total).map((entry) => entry.path),
-    [usage, total],
-  );
+  const { usage, total, full: fullKeywords } = useKeywordUsage(targetPaths);
   const implied = useMemo(() => impliedKeywords(usage.map((entry) => entry.path)), [usage]);
-  const hasAiKeywords = images.some((image) => (image.from_ai?.length ?? 0) > 0);
   const keywordSet = useMemo(() => activeKeywordSet(), [keywordSets, activeSetIndex]);
 
   useEffect(() => () => setPainter(null), [activeView]);
@@ -106,13 +89,7 @@ export default function KeywordEditor({ targetPaths }: { targetPaths: Array<stri
 
   useEffect(() => () => cancelSuggestions('panel'), [targetKey]);
 
-  useEffect(() => {
-    if (!aiEnabled || targetPaths.length === 0 || targetPaths.length > AUTO_SUGGEST_LIMIT) return;
-    const timer = setTimeout(() => {
-      if (!hasSuggestionsFor(targetPaths)) void suggestKeywords(targetPaths, 'panel', false);
-    }, SUGGESTION_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [aiEnabled, targetKey]);
+  useAutoSuggestions(targetPaths, 'panel');
 
   const addKeywords = async (list: Array<KeywordPath>, paths = targetPaths) => {
     const missing = paths === targetPaths ? list.filter((path) => !hasKeyword(fullKeywords, path)) : list;
@@ -177,29 +154,13 @@ export default function KeywordEditor({ targetPaths }: { targetPaths: Array<stri
   const openMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
     const sets = keywordSets ?? [];
     const options: Array<Option> = [
-      {
-        label: t('library.keywording.removeAi'),
-        icon: Eraser,
-        disabled: !hasAiKeywords,
-        onClick: () => void removeAiKeywords(targetPaths),
-      },
-      { type: OPTION_SEPARATOR },
-      {
-        label: t('library.keywording.keywordSets'),
-        icon: Tags,
-        submenu: [
-          ...sets.map((set, index) => ({
-            label: set.name || t('library.keywording.setName', { number: index + 1 }),
-            icon: index === Math.min(activeSetIndex, sets.length - 1) ? Check : undefined,
-            onClick: () => {
-              const { appSettings, handleSettingsChange } = useSettingsStore.getState();
-              if (appSettings) void handleSettingsChange({ ...appSettings, activeKeywordSet: index });
-            },
-          })),
-          ...(sets.length > 0 ? [{ type: OPTION_SEPARATOR }] : []),
-          { label: t('library.keywording.editSets'), onClick: openKeywordSets },
-        ],
-      },
+      ...sets.map((set, index) => ({
+        label: set.name || t('library.keywording.setName', { number: index + 1 }),
+        icon: index === Math.min(activeSetIndex, sets.length - 1) ? Check : undefined,
+        onClick: () => setActiveKeywordSet(index),
+      })),
+      ...(sets.length > 0 ? [{ type: OPTION_SEPARATOR }] : []),
+      { label: t('library.keywording.editSets'), onClick: openKeywordSets },
     ];
     showMenuAt(e.currentTarget.getBoundingClientRect(), options);
   };
@@ -218,7 +179,7 @@ export default function KeywordEditor({ targetPaths }: { targetPaths: Array<stri
         <button
           onClick={openMenu}
           className="p-1 -mr-1 rounded-md text-text-secondary hover:text-text-primary hover:bg-card-active transition-colors"
-          data-tooltip={t('library.keywording.menu')}
+          data-tooltip={t('library.keywording.keywordSets')}
         >
           <MoreHorizontal size={14} />
         </button>
@@ -323,7 +284,7 @@ export default function KeywordEditor({ targetPaths }: { targetPaths: Array<stri
           className="p-1.5 rounded-md border border-surface text-text-secondary hover:text-text-primary hover:bg-card-active transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
           data-tooltip={t('library.keywording.suggest')}
         >
-          {isSuggesting ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+          {isSuggesting ? <Loader2 size={14} className="animate-spin" /> : <ImageSparkles size={14} />}
         </button>
       </div>
 

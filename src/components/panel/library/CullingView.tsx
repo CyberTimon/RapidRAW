@@ -32,7 +32,7 @@ import { useProcessStore } from '../../../store/useProcessStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
-import { comboCandidates, comboMapFor } from '../../../utils/keyboardUtils';
+import { actionFor, comboMapFor } from '../../../utils/keyboardUtils';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import { NON_TEXT_INPUT_TYPES } from '../../../hooks/useKeyboardShortcuts';
 import { editLabel, isProjectPath, libraryName } from '../../../store/videoIntegration';
@@ -49,6 +49,8 @@ import {
   sortKeywords,
 } from '../../../utils/keywords';
 import KeywordField from './KeywordField';
+import KeywordSuggestionChips from './KeywordSuggestionChips';
+import { useAutoSuggestions } from '../../../store/useKeywordSuggestions';
 import { videoFacts } from '../../../utils/exif';
 import { photoItems, videoFactItems } from '../editor/ExifIcons';
 import { VideoBadge, VideoSkim } from './VideoOverlays';
@@ -194,6 +196,7 @@ function CullingPreview({
   const hasAnyOverlay = showEditIcon || !!colorLabel || hasRating || !!image.flag;
 
   const currentKeywords = useMemo(() => sortKeywords(keywordsOf(image)), [image]);
+  const keywordPaths = useMemo(() => [image.path], [image.path]);
 
   const imageExif = useLibraryStore((s) => s.exifByPath[image.path]);
   const { exifHeading, items, duration } = useMemo(() => {
@@ -499,6 +502,8 @@ function CullingPreview({
   const isRateMenuVisible = showRateBar && displayMenu;
   const isInfoMenuVisible = showInfoBar && displayMenu;
 
+  useAutoSuggestions(isInfoMenuVisible ? keywordPaths : [], 'culling');
+
   return (
     <div
       ref={containerRef}
@@ -799,6 +804,12 @@ function CullingPreview({
                 onSubmitList={handleAddKeywords}
                 placeholder={t('library.keywording.placeholder')}
                 addLabel={t('library.keywording.add')}
+              />
+              <KeywordSuggestionChips
+                className="mt-2"
+                paths={keywordPaths}
+                existing={currentKeywords}
+                onAccept={async (keyword) => handleAddKeywords([keyword])}
               />
             </div>
           </motion.div>
@@ -1298,9 +1309,7 @@ export default function CullingView(props: any) {
 
       const { appSettings, osPlatform } = useSettingsStore.getState();
       const comboMap = comboMapFor('photo', appSettings?.keybinds, osPlatform);
-      const action = comboCandidates(e, osPlatform)
-        .map((combo) => comboMap.get(combo.join('+')))
-        .find(Boolean);
+      const action = actionFor(e, comboMap, osPlatform);
 
       if (action === 'cull_remove') {
         const path = hoveredCullingPath ?? activePath;

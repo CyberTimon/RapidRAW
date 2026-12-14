@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "关键字",
-      "menu": "关键字选项",
       "none": "无关键字",
       "placeholder": "添加关键字...",
       "add": "添加关键字",
@@ -1614,12 +1613,10 @@
       "suggest": "建议关键字",
       "noSuggestions": "没有建议",
       "suggestFailed": "关键字建议失败：{{error}}",
-      "removeAi": "移除 AI 关键字",
       "keywordSets": "关键字集",
       "setName": "关键字集 {{number}}",
       "editSets": "编辑关键字集…",
       "setShortcut": "当前关键字集的第 {{number}} 个关键字",
-      "aiRemoved_other": "已从 {{count}} 张照片移除 AI 关键字",
       "undo": {
         "added_other": "已为 {{count}} 张照片添加 {{name}}",
         "removed_other": "已从 {{count}} 张照片移除 {{name}}",

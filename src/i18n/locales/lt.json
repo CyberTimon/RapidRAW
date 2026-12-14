@@ -1719,7 +1719,6 @@
     },
     "keywording": {
       "title": "Raktažodžiai",
-      "menu": "Raktažodžių parinktys",
       "none": "Nėra raktažodžių",
       "placeholder": "Pridėti raktažodį...",
       "add": "Pridėti raktažodį",
@@ -1736,15 +1735,10 @@
       "suggest": "Siūlyti raktažodžius",
       "noSuggestions": "Pasiūlymų nėra",
       "suggestFailed": "Raktažodžių pasiūlymai nepavyko: {{error}}",
-      "removeAi": "Pašalinti DI raktažodžius",
       "keywordSets": "Raktažodžių rinkiniai",
       "setName": "Rinkinys {{number}}",
       "editSets": "Redaguoti raktažodžių rinkinius…",
       "setShortcut": "Aktyvaus rinkinio raktažodis {{number}}",
-      "aiRemoved_one": "DI raktažodžiai pašalinti iš nuotraukų: {{count}}",
-      "aiRemoved_few": "DI raktažodžiai pašalinti iš nuotraukų: {{count}}",
-      "aiRemoved_many": "DI raktažodžiai pašalinti iš nuotraukų: {{count}}",
-      "aiRemoved_other": "DI raktažodžiai pašalinti iš nuotraukų: {{count}}",
       "undo": {
         "added_one": "{{name}} pridėta nuotraukoms: {{count}}",
         "added_few": "{{name}} pridėta nuotraukoms: {{count}}",

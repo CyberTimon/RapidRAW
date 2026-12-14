@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "Keywords",
-      "menu": "Keyword options",
       "none": "No keywords",
       "placeholder": "Add keyword...",
       "add": "Add keyword",
@@ -1614,13 +1613,10 @@
       "suggest": "Suggest keywords",
       "noSuggestions": "No suggestions",
       "suggestFailed": "Keyword suggestions failed: {{error}}",
-      "removeAi": "Remove AI Keywords",
       "keywordSets": "Keyword sets",
       "setName": "Set {{number}}",
       "editSets": "Edit keyword sets…",
       "setShortcut": "Keyword {{number}} of the active set",
-      "aiRemoved_one": "AI keywords removed from {{count}} photo",
-      "aiRemoved_other": "AI keywords removed from {{count}} photos",
       "undo": {
         "added_one": "Added {{name}} to {{count}} photo",
         "added_other": "Added {{name}} to {{count}} photos",

@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "キーワード",
-      "menu": "キーワードのオプション",
       "none": "キーワードなし",
       "placeholder": "キーワードを追加...",
       "add": "キーワードを追加",
@@ -1614,12 +1613,10 @@
       "suggest": "キーワード候補を表示",
       "noSuggestions": "候補はありません",
       "suggestFailed": "キーワード候補の取得に失敗しました: {{error}}",
-      "removeAi": "AI キーワードを削除",
       "keywordSets": "キーワードセット",
       "setName": "セット {{number}}",
       "editSets": "キーワードセットを編集…",
       "setShortcut": "アクティブなセットのキーワード {{number}}",
-      "aiRemoved_other": "{{count}} 枚の写真から AI キーワードを削除しました",
       "undo": {
         "added_other": "{{count}} 枚の写真に {{name}} を追加しました",
         "removed_other": "{{count}} 枚の写真から {{name}} を削除しました",

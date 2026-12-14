@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "關鍵字",
-      "menu": "關鍵字選項",
       "none": "無關鍵字",
       "placeholder": "新增關鍵字...",
       "add": "新增關鍵字",
@@ -1614,12 +1613,10 @@
       "suggest": "建議關鍵字",
       "noSuggestions": "沒有建議",
       "suggestFailed": "關鍵字建議失敗：{{error}}",
-      "removeAi": "移除 AI 關鍵字",
       "keywordSets": "關鍵字集",
       "setName": "關鍵字集 {{number}}",
       "editSets": "編輯關鍵字集…",
       "setShortcut": "目前關鍵字集的第 {{number}} 個關鍵字",
-      "aiRemoved_other": "已從 {{count}} 張照片移除 AI 關鍵字",
       "undo": {
         "added_other": "已為 {{count}} 張照片加入 {{name}}",
         "removed_other": "已從 {{count}} 張照片移除 {{name}}",

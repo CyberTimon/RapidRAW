@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "키워드",
-      "menu": "키워드 옵션",
       "none": "키워드 없음",
       "placeholder": "키워드 추가...",
       "add": "키워드 추가",
@@ -1614,12 +1613,10 @@
       "suggest": "키워드 제안",
       "noSuggestions": "제안 없음",
       "suggestFailed": "키워드 제안 실패: {{error}}",
-      "removeAi": "AI 키워드 제거",
       "keywordSets": "키워드 세트",
       "setName": "세트 {{number}}",
       "editSets": "키워드 세트 편집…",
       "setShortcut": "활성 세트의 키워드 {{number}}",
-      "aiRemoved_other": "사진 {{count}}장에서 AI 키워드를 제거했습니다",
       "undo": {
         "added_other": "사진 {{count}}장에 {{name}}을(를) 추가했습니다",
         "removed_other": "사진 {{count}}장에서 {{name}}을(를) 제거했습니다",

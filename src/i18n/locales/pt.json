@@ -1658,7 +1658,6 @@
     },
     "keywording": {
       "title": "Palavras-chave",
-      "menu": "Opções de palavras-chave",
       "none": "Sem palavras-chave",
       "placeholder": "Adicionar palavra-chave...",
       "add": "Adicionar palavra-chave",
@@ -1675,14 +1674,10 @@
       "suggest": "Sugerir palavras-chave",
       "noSuggestions": "Sem sugestões",
       "suggestFailed": "As sugestões de palavras-chave falharam: {{error}}",
-      "removeAi": "Remover palavras-chave de IA",
       "keywordSets": "Conjuntos de palavras-chave",
       "setName": "Conjunto {{number}}",
       "editSets": "Editar conjuntos de palavras-chave…",
       "setShortcut": "Palavra-chave {{number}} do conjunto ativo",
-      "aiRemoved_one": "Palavras-chave de IA removidas de {{count}} foto",
-      "aiRemoved_many": "Palavras-chave de IA removidas de {{count}} fotos",
-      "aiRemoved_other": "Palavras-chave de IA removidas de {{count}} fotos",
       "undo": {
         "added_one": "{{name}} adicionado a {{count}} foto",
         "added_many": "{{name}} adicionado a {{count}} fotos",

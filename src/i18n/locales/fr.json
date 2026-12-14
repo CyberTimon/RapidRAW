@@ -1658,7 +1658,6 @@
     },
     "keywording": {
       "title": "Mots-clés",
-      "menu": "Options des mots-clés",
       "none": "Aucun mot-clé",
       "placeholder": "Ajouter un mot-clé...",
       "add": "Ajouter un mot-clé",
@@ -1675,14 +1674,10 @@
       "suggest": "Suggérer des mots-clés",
       "noSuggestions": "Aucune suggestion",
       "suggestFailed": "Échec des suggestions de mots-clés : {{error}}",
-      "removeAi": "Retirer les mots-clés IA",
       "keywordSets": "Jeux de mots-clés",
       "setName": "Jeu {{number}}",
       "editSets": "Modifier les jeux de mots-clés…",
       "setShortcut": "Mot-clé {{number}} du jeu actif",
-      "aiRemoved_one": "Mots-clés IA retirés de {{count}} photo",
-      "aiRemoved_many": "Mots-clés IA retirés de {{count}} photos",
-      "aiRemoved_other": "Mots-clés IA retirés de {{count}} photos",
       "undo": {
         "added_one": "{{name}} ajouté à {{count}} photo",
         "added_many": "{{name}} ajouté à {{count}} photos",

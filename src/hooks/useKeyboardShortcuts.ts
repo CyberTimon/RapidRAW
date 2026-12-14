@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import { ImageFile, ImageFlag } from '../types/library';
 import { Panel } from '../types/ui';
 import { ExifOverlay, LibraryViewMode } from '../types/settings';
-import { comboCandidates, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
+import { actionFor, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
 import { cancelCanvasTool, getZoomContentSize, getZoomPercent, useEditorStore } from '../store/useEditorStore';
 import { LibraryGridLayout, useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -861,9 +861,7 @@ export const useKeyboardShortcuts = ({
         }
       }
 
-      const action = comboCandidates(event, state.settings.osPlatform)
-        .map((combo) => comboMap.get(combo.join('+')))
-        .find(Boolean);
+      const action = actionFor(event, comboMap, state.settings.osPlatform);
 
       if (action && blocksPhotoAction(action)) {
         event.preventDefault();

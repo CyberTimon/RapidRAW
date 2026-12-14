@@ -1719,7 +1719,6 @@
     },
     "keywording": {
       "title": "Słowa kluczowe",
-      "menu": "Opcje słów kluczowych",
       "none": "Brak słów kluczowych",
       "placeholder": "Dodaj słowo kluczowe...",
       "add": "Dodaj słowo kluczowe",
@@ -1736,15 +1735,10 @@
       "suggest": "Zaproponuj słowa kluczowe",
       "noSuggestions": "Brak sugestii",
       "suggestFailed": "Sugestie słów kluczowych nie powiodły się: {{error}}",
-      "removeAi": "Usuń słowa kluczowe AI",
       "keywordSets": "Zestawy słów kluczowych",
       "setName": "Zestaw {{number}}",
       "editSets": "Edytuj zestawy słów kluczowych…",
       "setShortcut": "Słowo kluczowe {{number}} aktywnego zestawu",
-      "aiRemoved_one": "Usunięto słowa kluczowe AI z {{count}} zdjęcia",
-      "aiRemoved_few": "Usunięto słowa kluczowe AI z {{count}} zdjęć",
-      "aiRemoved_many": "Usunięto słowa kluczowe AI z {{count}} zdjęć",
-      "aiRemoved_other": "Usunięto słowa kluczowe AI z {{count}} zdjęcia",
       "undo": {
         "added_one": "Dodano {{name}} do {{count}} zdjęcia",
         "added_few": "Dodano {{name}} do {{count}} zdjęć",

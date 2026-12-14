@@ -639,6 +639,11 @@ export function comboCandidates(event: KeyboardEvent, osPlatform?: string): stri
   return plus.join('+') === combo.join('+') ? [combo] : [plus, combo];
 }
 
+export const actionFor = (event: KeyboardEvent, comboMap: Map<string, string>, osPlatform?: string) =>
+  comboCandidates(event, osPlatform)
+    .map((combo) => comboMap.get(combo.join('+')))
+    .find(Boolean);
+
 export const normalizeCombo = (event: KeyboardEvent, osPlatform?: string): string[] =>
   comboCandidates(event, osPlatform)[0] ?? [];
 

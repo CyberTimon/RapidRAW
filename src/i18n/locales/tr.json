@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "Anahtar Kelimeler",
-      "menu": "Anahtar kelime seçenekleri",
       "none": "Anahtar kelime yok",
       "placeholder": "Anahtar kelime ekle...",
       "add": "Anahtar kelime ekle",
@@ -1614,13 +1613,10 @@
       "suggest": "Anahtar kelime öner",
       "noSuggestions": "Öneri yok",
       "suggestFailed": "Anahtar kelime önerileri alınamadı: {{error}}",
-      "removeAi": "Yapay Zekâ Anahtar Kelimelerini Kaldır",
       "keywordSets": "Anahtar kelime kümeleri",
       "setName": "Küme {{number}}",
       "editSets": "Anahtar kelime kümelerini düzenle…",
       "setShortcut": "Etkin kümedeki {{number}}. anahtar kelime",
-      "aiRemoved_one": "Yapay zekâ anahtar kelimeleri {{count}} fotoğraftan kaldırıldı",
-      "aiRemoved_other": "Yapay zekâ anahtar kelimeleri {{count}} fotoğraftan kaldırıldı",
       "undo": {
         "added_one": "{{count}} fotoğrafa {{name}} eklendi",
         "added_other": "{{count}} fotoğrafa {{name}} eklendi",

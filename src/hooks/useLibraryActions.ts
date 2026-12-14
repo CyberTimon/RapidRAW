@@ -390,7 +390,7 @@ const keywordEdit = (paths: string[], requested: KeywordChange) => {
   return { apply: changed, revert, count: new Set(changed.flatMap((write) => write.paths)).size };
 };
 
-const editKeywords = async (paths: string[], change: KeywordChange) => {
+export const editKeywords = async (paths: string[], change: KeywordChange, notify = false) => {
   const grouping = useSettingsStore.getState().appSettings?.grouping ?? 'off';
   const targets = expandGroupedPaths(useLibraryStore.getState().imageList, paths, grouping);
   const { apply, revert, count } = keywordEdit(targets, change);
@@ -404,9 +404,11 @@ const editKeywords = async (paths: string[], change: KeywordChange) => {
     () => writeKeywordBatch(apply),
     () => writeKeywordBatch(revert),
     {
-      message: isAdd
-        ? i18n.t('library.keywording.undo.added', { count, name })
-        : i18n.t('library.keywording.undo.removed', { count, name }),
+      message: !notify
+        ? undefined
+        : isAdd
+          ? i18n.t('library.keywording.undo.added', { count, name })
+          : i18n.t('library.keywording.undo.removed', { count, name }),
     },
   );
 };

@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "Stichwörter",
-      "menu": "Stichwort-Optionen",
       "none": "Keine Stichwörter",
       "placeholder": "Stichwort hinzufügen...",
       "add": "Stichwort hinzufügen",
@@ -1614,13 +1613,10 @@
       "suggest": "Stichwörter vorschlagen",
       "noSuggestions": "Keine Vorschläge",
       "suggestFailed": "Stichwortvorschläge fehlgeschlagen: {{error}}",
-      "removeAi": "KI-Stichwörter entfernen",
       "keywordSets": "Stichwortsätze",
       "setName": "Satz {{number}}",
       "editSets": "Stichwortsätze bearbeiten…",
       "setShortcut": "Stichwort {{number}} des aktiven Satzes",
-      "aiRemoved_one": "KI-Stichwörter von {{count}} Foto entfernt",
-      "aiRemoved_other": "KI-Stichwörter von {{count}} Fotos entfernt",
       "undo": {
         "added_one": "{{name}} zu {{count}} Foto hinzugefügt",
         "added_other": "{{name}} zu {{count}} Fotos hinzugefügt",

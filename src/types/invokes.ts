@@ -221,7 +221,6 @@ export enum Invokes {
   TetherGetPreview = 'tether_get_preview',
   KeywordSuggestions = 'keyword_suggestions',
   KeywordDismissSuggestion = 'keyword_dismiss_suggestion',
-  RemoveAiKeywords = 'remove_ai_keywords',
   LibraryComplete = 'library_complete',
   SetMetaForPaths = 'set_meta_for_paths',
   ImportCatalogPreview = 'import_catalog_preview',

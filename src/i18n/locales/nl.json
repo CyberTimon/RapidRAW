@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "Trefwoorden",
-      "menu": "Trefwoordopties",
       "none": "Geen trefwoorden",
       "placeholder": "Trefwoord toevoegen...",
       "add": "Trefwoord toevoegen",
@@ -1614,13 +1613,10 @@
       "suggest": "Trefwoorden voorstellen",
       "noSuggestions": "Geen suggesties",
       "suggestFailed": "Trefwoordsuggesties mislukt: {{error}}",
-      "removeAi": "AI-trefwoorden verwijderen",
       "keywordSets": "Trefwoordsets",
       "setName": "Set {{number}}",
       "editSets": "Trefwoordsets bewerken…",
       "setShortcut": "Trefwoord {{number}} van de actieve set",
-      "aiRemoved_one": "AI-trefwoorden verwijderd van {{count}} foto",
-      "aiRemoved_other": "AI-trefwoorden verwijderd van {{count}} foto’s",
       "undo": {
         "added_one": "{{name}} toegevoegd aan {{count}} foto",
         "added_other": "{{name}} toegevoegd aan {{count}} foto's",

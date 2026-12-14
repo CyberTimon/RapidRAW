@@ -37,12 +37,6 @@ export const sameKeywords = (a: Array<KeywordPath>, b: Array<KeywordPath>) =>
 
 export const keywordsOf = (image: Pick<ImageFile, 'keywords'> | null | undefined) => image?.keywords ?? NO_KEYWORDS;
 
-export const commonKeywords = (images: Array<Pick<ImageFile, 'keywords'>>) => {
-  if (images.length === 0) return NO_KEYWORDS;
-  const [first, ...rest] = images.map((image) => new Map(keywordsOf(image).map((path) => [keywordKey(path), path])));
-  return sortKeywords([...first].filter(([key]) => rest.every((keys) => keys.has(key))).map(([, path]) => path));
-};
-
 export const applyKeywordChange = <T extends Pick<ImageFile, 'keywords' | 'from_ai'>>(
   image: T,
   { add = [], remove = [] }: KeywordChange,

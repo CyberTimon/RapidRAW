@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "Nyckelord",
-      "menu": "Alternativ för nyckelord",
       "none": "Inga nyckelord",
       "placeholder": "Lägg till nyckelord...",
       "add": "Lägg till nyckelord",
@@ -1614,13 +1613,10 @@
       "suggest": "Föreslå nyckelord",
       "noSuggestions": "Inga förslag",
       "suggestFailed": "Förslag på nyckelord misslyckades: {{error}}",
-      "removeAi": "Ta bort AI-nyckelord",
       "keywordSets": "Nyckelordsuppsättningar",
       "setName": "Uppsättning {{number}}",
       "editSets": "Redigera nyckelordsuppsättningar…",
       "setShortcut": "Nyckelord {{number}} i den aktiva uppsättningen",
-      "aiRemoved_one": "AI-nyckelord borttagna från {{count}} foto",
-      "aiRemoved_other": "AI-nyckelord borttagna från {{count}} foton",
       "undo": {
         "added_one": "{{name}} tillagt på {{count}} foto",
         "added_other": "{{name}} tillagt på {{count}} foton",

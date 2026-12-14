@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { Sparkles, X } from 'lucide-react';
+import { ImageSparkles, X } from 'lucide-react';
 import Text from '../../ui/Text';
 import { TextVariants } from '../../../types/typography';
 import { KeywordSuggestion } from '../../../types/organize';
@@ -41,7 +41,7 @@ export default function KeywordSuggestionChips({ paths, existing, onAccept, clas
           onClick={() => void accept(suggestion)}
           data-tooltip={keywordLabel(suggestion.path)}
         >
-          <Sparkles size={10} className="shrink-0 text-accent" />
+          <ImageSparkles size={10} className="shrink-0 text-accent" />
           <span className="truncate">
             {suggestion.count < suggestion.total
               ? t('library.keywording.suggestionCount', {

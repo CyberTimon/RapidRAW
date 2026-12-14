@@ -245,18 +245,6 @@ pub fn clear_ai_tags(root_path: String) -> Result<usize, String> {
 }
 
 #[tauri::command]
-pub fn remove_ai_keywords(paths: Vec<String>) -> Result<(), String> {
-    update_metadata_for_paths(&paths, |metadata| {
-        let from_ai = std::mem::take(&mut metadata.meta.from_ai);
-        metadata
-            .meta
-            .keywords
-            .retain(|keyword| !from_ai.contains(keyword));
-    });
-    Ok(())
-}
-
-#[tauri::command]
 pub fn clear_all_tags(root_path: String) -> Result<usize, String> {
     retain_tags_under(&root_path, |_, _| false)
 }

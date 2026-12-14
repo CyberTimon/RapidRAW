@@ -1658,7 +1658,6 @@
     },
     "keywording": {
       "title": "Parole chiave",
-      "menu": "Opzioni parole chiave",
       "none": "Nessuna parola chiave",
       "placeholder": "Aggiungi parola chiave...",
       "add": "Aggiungi parola chiave",
@@ -1675,14 +1674,10 @@
       "suggest": "Suggerisci parole chiave",
       "noSuggestions": "Nessun suggerimento",
       "suggestFailed": "Suggerimenti di parole chiave non riusciti: {{error}}",
-      "removeAi": "Rimuovi parole chiave IA",
       "keywordSets": "Set di parole chiave",
       "setName": "Set {{number}}",
       "editSets": "Modifica set di parole chiave…",
       "setShortcut": "Parola chiave {{number}} del set attivo",
-      "aiRemoved_one": "Parole chiave IA rimosse da {{count}} foto",
-      "aiRemoved_many": "Parole chiave IA rimosse da {{count}} foto",
-      "aiRemoved_other": "Parole chiave IA rimosse da {{count}} foto",
       "undo": {
         "added_one": "{{name}} aggiunto a {{count}} foto",
         "added_many": "{{name}} aggiunto a {{count}} foto",

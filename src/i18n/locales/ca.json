@@ -1658,7 +1658,6 @@
     },
     "keywording": {
       "title": "Paraules clau",
-      "menu": "Opcions de paraules clau",
       "none": "Sense paraules clau",
       "placeholder": "Afegeix una paraula clau...",
       "add": "Afegeix una paraula clau",
@@ -1675,14 +1674,10 @@
       "suggest": "Suggereix paraules clau",
       "noSuggestions": "Cap suggeriment",
       "suggestFailed": "Els suggeriments de paraules clau han fallat: {{error}}",
-      "removeAi": "Treu les paraules clau d’IA",
       "keywordSets": "Conjunts de paraules clau",
       "setName": "Conjunt {{number}}",
       "editSets": "Edita els conjunts de paraules clau…",
       "setShortcut": "Paraula clau {{number}} del conjunt actiu",
-      "aiRemoved_one": "Paraules clau d’IA tretes de {{count}} foto",
-      "aiRemoved_many": "Paraules clau d’IA tretes de {{count}} fotos",
-      "aiRemoved_other": "Paraules clau d’IA tretes de {{count}} fotos",
       "undo": {
         "added_one": "S'ha afegit {{name}} a {{count}} foto",
         "added_many": "S'ha afegit {{name}} a {{count}} fotos",

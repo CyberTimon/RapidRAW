@@ -1719,7 +1719,6 @@
     },
     "keywording": {
       "title": "Klíčová slova",
-      "menu": "Možnosti klíčových slov",
       "none": "Žádná klíčová slova",
       "placeholder": "Přidat klíčové slovo...",
       "add": "Přidat klíčové slovo",
@@ -1736,15 +1735,10 @@
       "suggest": "Navrhnout klíčová slova",
       "noSuggestions": "Žádné návrhy",
       "suggestFailed": "Návrhy klíčových slov selhaly: {{error}}",
-      "removeAi": "Odebrat klíčová slova AI",
       "keywordSets": "Sady klíčových slov",
       "setName": "Sada {{number}}",
       "editSets": "Upravit sady klíčových slov…",
       "setShortcut": "Klíčové slovo {{number}} aktivní sady",
-      "aiRemoved_one": "Klíčová slova AI odebrána z {{count}} fotky",
-      "aiRemoved_few": "Klíčová slova AI odebrána ze {{count}} fotek",
-      "aiRemoved_many": "Klíčová slova AI odebrána z {{count}} fotky",
-      "aiRemoved_other": "Klíčová slova AI odebrána z {{count}} fotek",
       "undo": {
         "added_one": "{{name}} přidáno k {{count}} fotce",
         "added_few": "{{name}} přidáno ke {{count}} fotkám",

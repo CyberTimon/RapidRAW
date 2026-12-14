@@ -1597,7 +1597,6 @@
     },
     "keywording": {
       "title": "Từ khóa",
-      "menu": "Tùy chọn từ khóa",
       "none": "Không có từ khóa",
       "placeholder": "Thêm từ khóa...",
       "add": "Thêm từ khóa",
@@ -1614,12 +1613,10 @@
       "suggest": "Gợi ý từ khóa",
       "noSuggestions": "Không có gợi ý",
       "suggestFailed": "Gợi ý từ khóa thất bại: {{error}}",
-      "removeAi": "Xóa từ khóa AI",
       "keywordSets": "Bộ từ khóa",
       "setName": "Bộ {{number}}",
       "editSets": "Sửa bộ từ khóa…",
       "setShortcut": "Từ khóa {{number}} của bộ đang dùng",
-      "aiRemoved_other": "Đã xóa từ khóa AI khỏi {{count}} ảnh",
       "undo": {
         "added_other": "Đã thêm {{name}} cho {{count}} ảnh",
         "removed_other": "Đã xóa {{name}} khỏi {{count}} ảnh",
