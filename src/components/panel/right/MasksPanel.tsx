@@ -1299,6 +1299,51 @@ export default function MasksPanel() {
   );
 }
 
+// The rows it sits in can be dragged, so the pointer stays with the input: dragging over
+// the name selects text instead of moving the mask, and keys only reach the input.
+function RenameInput({
+  className,
+  onCancel,
+  onChange,
+  onSubmit,
+  value,
+}: {
+  className: string;
+  onCancel(): void;
+  onChange(value: string): void;
+  onSubmit(): void;
+  value: string;
+}) {
+  const isCancelled = useRef(false);
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+  return (
+    <input
+      autoFocus
+      className={className}
+      value={value}
+      onBlur={() => {
+        if (!isCancelled.current) onSubmit();
+      }}
+      onChange={(e) => onChange(e.target.value)}
+      onClick={stop}
+      onDoubleClick={stop}
+      onFocus={(e) => e.currentTarget.select()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+          onSubmit();
+        } else if (e.key === 'Escape') {
+          isCancelled.current = true;
+          onCancel();
+        }
+      }}
+      onMouseDown={stop}
+      onPointerDown={stop}
+    />
+  );
+}
+
 function DraggableGridItem({ maskType, onClick, onRightClick, activeMaskContainerId }: any) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -1390,6 +1435,11 @@ function ContainerRow({
     setDraggableRef(node);
   };
 
+  const startRename = () => {
+    setRenamingId(container.id);
+    setTempName(container.name);
+  };
+
   const handleRenameSubmit = () => {
     if (tempName.trim()) {
       const newName = tempName.trim();
@@ -1429,10 +1479,7 @@ function ContainerRow({
       {
         label: t('editor.masks.actions.rename'),
         icon: FileEdit,
-        onClick: () => {
-          setRenamingId(container.id);
-          setTempName(container.name);
-        },
+        onClick: startRename,
       },
       { label: t('editor.masks.actions.duplicateMask'), icon: PlusSquare, onClick: () => handleDuplicate(container) },
       {
@@ -1530,18 +1577,16 @@ function ContainerRow({
           className="flex-1 min-w-0 cursor-pointer"
           onDoubleClick={(e) => {
             e.stopPropagation();
-            onToggle();
+            startRename();
           }}
         >
           {renamingId === container.id ? (
-            <input
-              autoFocus
+            <RenameInput
               className="bg-bg-primary text-sm w-full rounded-sm px-1 outline-hidden border border-accent"
               value={tempName}
-              onChange={(e) => setTempName(e.target.value)}
-              onBlur={handleRenameSubmit}
-              onKeyDown={(e) => e.key === 'Enter' && handleRenameSubmit()}
-              onClick={(e) => e.stopPropagation()}
+              onCancel={() => setRenamingId(null)}
+              onChange={setTempName}
+              onSubmit={handleRenameSubmit}
             />
           ) : (
             <Text color={TextColors.primary} weight={TextWeights.medium} className="truncate select-none">
@@ -1731,6 +1776,11 @@ function SubMaskRow({
     };
   }, []);
 
+  const startRename = () => {
+    setRenamingId(subMask.id);
+    setTempName(getSubMaskName(subMask));
+  };
+
   const handleRenameSubmit = () => {
     if (tempName.trim()) {
       const newName = tempName.trim();
@@ -1746,10 +1796,7 @@ function SubMaskRow({
       {
         label: t('editor.masks.actions.rename'),
         icon: FileEdit,
-        onClick: () => {
-          setRenamingId(subMask.id);
-          setTempName(getSubMaskName(subMask));
-        },
+        onClick: startRename,
       },
       { label: t('editor.masks.actions.duplicateComponent'), icon: PlusSquare, onClick: handleDuplicate },
       {
@@ -1839,17 +1886,22 @@ function SubMaskRow({
         </AnimatePresence>
       </Text>
       {renamingId === subMask.id ? (
-        <input
-          autoFocus
+        <RenameInput
           className="bg-bg-primary text-sm w-full rounded px-1 outline-none border border-accent"
           value={tempName}
-          onChange={(e) => setTempName(e.target.value)}
-          onBlur={handleRenameSubmit}
-          onKeyDown={(e) => e.key === 'Enter' && handleRenameSubmit()}
-          onClick={(e) => e.stopPropagation()}
+          onCancel={() => setRenamingId(null)}
+          onChange={setTempName}
+          onSubmit={handleRenameSubmit}
         />
       ) : (
-        <Text color={TextColors.primary} className="flex-1 truncate select-none">
+        <Text
+          color={TextColors.primary}
+          className="flex-1 truncate select-none"
+          onDoubleClick={(e: React.MouseEvent) => {
+            e.stopPropagation();
+            startRename();
+          }}
+        >
           {getSubMaskName(subMask)}
         </Text>
       )}
