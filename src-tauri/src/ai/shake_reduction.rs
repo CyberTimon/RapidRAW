@@ -268,7 +268,7 @@ fn keep_contrast(source: &[f32], steadied: &mut [f32], w: usize, h: usize) {
 fn run_shake_reduction(
     base: &DynamicImage,
     session: &Session,
-    on_progress: &(dyn Fn(f32) + Sync),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage, String> {
     let mut source = base.to_rgb32f();
     let gain = exposure_gain(&source);
@@ -345,6 +345,17 @@ pub fn has_cached_entry(path: &str) -> bool {
 
 pub fn is_generating(path: &str) -> bool {
     CACHE.is_pending(&key(path))
+}
+
+pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
+    is_enabled(adjustments)
+        .then(|| key(path))
+        .into_iter()
+        .collect()
+}
+
+pub fn cancel(path: &str, keys: Option<&[String]>) {
+    CACHE.cancel(path, keys);
 }
 
 pub fn generate_for_base(

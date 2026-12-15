@@ -87,6 +87,7 @@ pub fn save_metadata_and_update_thumbnail(
     let source_id = crate::ai::jobs::source_id(&source_path);
     let mut stripped_ai_results = false;
     let mut had_ai_work = false;
+    let mut dropped_ai_bases = Vec::new();
 
     let metadata =
         update_sidecar_recorded(&sidecar_path, &source_path, Some(&record), |metadata| {
@@ -104,9 +105,13 @@ pub fn save_metadata_and_update_thumbnail(
                 ) || (dropped
                     && crate::ai::jobs::has_ai_results(&final_adjustments));
             }
+            dropped_ai_bases =
+                crate::ai::jobs::dropped_bases(&path, &metadata.adjustments, &final_adjustments);
             metadata.adjustments = final_adjustments;
         })
         .map_err(|e| e.to_string())?;
+
+    crate::ai::jobs::cancel_dropped(&path, &dropped_ai_bases);
 
     if stripped_ai_results {
         crate::ai::jobs::enqueue(&app_handle, std::slice::from_ref(&path), true);
