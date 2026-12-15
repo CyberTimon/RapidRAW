@@ -14,7 +14,7 @@ use crate::render::geometry::{
     Crop, apply_coarse_rotation, get_geometry_params_from_json, is_geometry_identity,
 };
 use crate::render::gpu::context::{GpuContext, get_or_init_gpu_context};
-use crate::render::gpu::output::process_and_get_dynamic_image;
+use crate::render::gpu::output::process_and_get_dynamic_image_oneshot;
 use crate::render::gpu::processor::RenderRequest;
 use crate::render::image_processing::{
     apply_cpu_default_raw_processing, apply_exposure, fitted_size,
@@ -554,7 +554,7 @@ fn generate_thumbnail_data_with_metadata(
         let lut = lut_path
             .and_then(|p| crate::adjustments::lut_processing::get_or_load_lut(&state, p).ok());
 
-        let processed_image = process_and_get_dynamic_image(
+        let processed_image = process_and_get_dynamic_image_oneshot(
             context,
             &state,
             &source,

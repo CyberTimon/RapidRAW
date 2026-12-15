@@ -24,7 +24,9 @@ use crate::decode::baseline_exposure::BaselineOptions;
 use crate::export::tasks::ensure_export_not_cancelled;
 use crate::render::adjustment_utils::mark_baseline_exposure;
 use crate::render::gpu::context::GpuContext;
-use crate::render::gpu::output::process_and_get_dynamic_image;
+use crate::render::gpu::output::{
+    process_and_get_dynamic_image, process_and_get_dynamic_image_oneshot,
+};
 use crate::render::gpu::processor::RenderRequest;
 use crate::render::options::{RenderOptions, resolve_render_options_from_handle};
 use crate::render::preview::prepare_preview_source;
@@ -1003,7 +1005,7 @@ pub fn export_adjustments_as_lut(
 
     let lut_path = js_adjustments["lutPath"].as_str();
     let lut = lut_path.and_then(|p| get_or_load_lut(state, p).ok());
-    let processed_lut = process_and_get_dynamic_image(
+    let processed_lut = process_and_get_dynamic_image_oneshot(
         context,
         state,
         &RenderSource::plain(&identity_image),
