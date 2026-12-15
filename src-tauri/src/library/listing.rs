@@ -1343,7 +1343,8 @@ pub fn skipped_dir(path: &Path, metadata: Option<&fs::Metadata>) -> bool {
     }
     #[cfg(not(windows))]
     let _ = (metadata, VOLUME_SYSTEM_DIRS);
-    false
+    fs::read(path.join("CACHEDIR.TAG"))
+        .is_ok_and(|tag| tag.starts_with(b"Signature: 8a477f597d28d172789f06886806bc55"))
 }
 
 pub fn is_skipped_dir(entry: &fs::DirEntry) -> bool {

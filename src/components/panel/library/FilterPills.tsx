@@ -16,7 +16,7 @@ import { ALL_COLORS } from '../QuickFilter';
 import { ConditionRow, choiceLabel } from '../../modals/SmartAlbumModal';
 import Button from '../../ui/Button';
 
-const POPOVER_WIDTH = 560;
+const POPOVER_WIDTH = 680;
 const MENU_SELECTOR = '[data-dropdown-menu], [role="menu"], [role="listbox"]';
 const LABEL_COLORS = new Map(ALL_COLORS.map((color) => [color.name, color.color]));
 
@@ -126,13 +126,14 @@ function ConditionPopover({
     };
   }, [onClose]);
 
-  const left = Math.max(8, Math.min(editing.anchor.left, window.innerWidth - POPOVER_WIDTH - 8));
+  const width = Math.min(POPOVER_WIDTH, window.innerWidth - 16);
+  const left = Math.max(8, Math.min(editing.anchor.left, window.innerWidth - width - 8));
 
   return createPortal(
     <div
       ref={ref}
       className="fixed z-50 bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-3 space-y-3"
-      style={{ left, top: editing.anchor.bottom + 6, width: POPOVER_WIDTH }}
+      style={{ left, top: editing.anchor.bottom + 6, width }}
     >
       <ConditionRow condition={editing.condition} onChange={onChange} onRemove={onRemove} />
       {editing.index === null && (

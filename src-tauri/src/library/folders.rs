@@ -84,9 +84,7 @@ fn scan_dir_lazy(
         }
 
         if file_type.is_dir() {
-            if !is_skipped_dir(&entry) {
-                subdirs.push(entry);
-            }
+            subdirs.push(entry);
         } else if show_image_counts
             && file_type.is_file()
             && crate::decode::formats::is_supported_image_file(&file_name)
@@ -97,6 +95,7 @@ fn scan_dir_lazy(
 
     let mut children_folders = subdirs
         .into_par_iter()
+        .filter(|entry| !is_skipped_dir(entry))
         .filter_map(|entry| {
             let meta = entry.metadata().ok()?;
             let mod_time = meta.modified().unwrap_or(std::time::SystemTime::UNIX_EPOCH);

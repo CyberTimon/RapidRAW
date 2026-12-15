@@ -383,10 +383,13 @@ fn scan_root(root: &Arc<Root>, delay: Duration) {
     });
     if gated {
         wait_until_idle();
+    } else {
+        set_scanning(&root.id, true);
     }
-    set_scanning(&root.id, true);
     let scanned = scan_tree(root, &root.mount, root.name.clone(), false, gated, true);
-    set_scanning(&root.id, false);
+    if !gated {
+        set_scanning(&root.id, false);
+    }
     if !scanned {
         if !is_stopped() {
             retry_later(root, delay);

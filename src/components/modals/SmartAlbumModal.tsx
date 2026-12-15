@@ -46,7 +46,7 @@ export const choiceLabel = (t: TFunction, choice: string) =>
       : t(`library.smartAlbum.values.${choice}` as ParseKeys);
 
 const inputClass =
-  'h-8 w-full min-w-0 rounded-md border border-border-color bg-bg-primary px-2 text-xs text-text-primary outline-hidden focus:border-accent';
+  'h-8 w-full min-w-0 rounded-md border border-border-color bg-bg-primary px-2 text-xs text-text-primary outline-hidden focus:border-accent [color-scheme:var(--app-color-scheme)]';
 
 function ValueEditor({
   condition,
