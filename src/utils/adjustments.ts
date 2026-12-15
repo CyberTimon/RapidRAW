@@ -334,7 +334,7 @@ export interface Adjustments {
   curves: Curves;
   pointCurves?: Curves;
   parametricCurve?: ParametricCurve;
-  curveMode?: 'point' | 'parametric';
+  curveMode?: CurveMode | CurveModes;
   crop: Crop | null;
   video?: ClipSettings | null;
   dehaze: number;
@@ -558,7 +558,7 @@ export interface MaskAdjustments {
   curves: Curves;
   pointCurves?: Curves;
   parametricCurve?: ParametricCurve;
-  curveMode?: 'point' | 'parametric';
+  curveMode?: CurveMode | CurveModes;
   dehaze: number;
   exposure: number;
   flareAmount: number;
@@ -666,6 +666,39 @@ export const getDefaultCurves = (): Curves => ({
 
 export const DEFAULT_PARAMETRIC_CURVE = getDefaultParametricCurve();
 
+export type CurveMode = 'point' | 'parametric';
+
+export interface CurveModes {
+  luma: CurveMode;
+  red: CurveMode;
+  green: CurveMode;
+  blue: CurveMode;
+}
+
+export const getDefaultCurveModes = (mode: CurveMode = 'point'): CurveModes => ({
+  luma: mode,
+  red: mode,
+  green: mode,
+  blue: mode,
+});
+
+export const normalizeCurveMode = (curveMode: unknown): CurveModes => {
+  if (curveMode === 'parametric' || curveMode === 'point') {
+    return getDefaultCurveModes(curveMode);
+  }
+  if (curveMode && typeof curveMode === 'object') {
+    const obj = curveMode as Partial<Record<ActiveChannel, unknown>>;
+    const normalizeChannel = (value: unknown): CurveMode => (value === 'parametric' ? 'parametric' : 'point');
+    return {
+      luma: normalizeChannel(obj.luma),
+      red: normalizeChannel(obj.red),
+      green: normalizeChannel(obj.green),
+      blue: normalizeChannel(obj.blue),
+    };
+  }
+  return getDefaultCurveModes('point');
+};
+
 export const INITIAL_MASK_ADJUSTMENTS: MaskAdjustments = {
   activeTools: {},
   blacks: 0,
@@ -677,7 +710,7 @@ export const INITIAL_MASK_ADJUSTMENTS: MaskAdjustments = {
   curves: getDefaultCurves(),
   pointCurves: getDefaultCurves(),
   parametricCurve: getDefaultParametricCurve(),
-  curveMode: 'point',
+  curveMode: getDefaultCurveModes(),
   dehaze: 0,
   exposure: 0,
   flareAmount: 0,
@@ -814,7 +847,7 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
         parametricCurve: containerAdjustments.parametricCurve
           ? deepCloneParametric(containerAdjustments.parametricCurve)
           : getDefaultParametricCurve(),
-        curveMode: containerAdjustments.curveMode || INITIAL_MASK_ADJUSTMENTS.curveMode,
+        curveMode: normalizeCurveMode(containerAdjustments.curveMode),
         activeTools: getActiveTools(containerAdjustments),
         sectionVisibility: undefined,
         sharpnessThreshold: containerAdjustments.sharpnessThreshold ?? INITIAL_MASK_ADJUSTMENTS.sharpnessThreshold,
@@ -922,7 +955,7 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
     parametricCurve: loadedAdjustments.parametricCurve
       ? deepCloneParametric(loadedAdjustments.parametricCurve)
       : getDefaultParametricCurve(),
-    curveMode: loadedAdjustments.curveMode || INITIAL_ADJUSTMENTS.curveMode,
+    curveMode: normalizeCurveMode(loadedAdjustments.curveMode),
     masks: normalizedMasks,
     aiPatches: normalizedAiPatches,
     activeTools: getActiveTools(loadedAdjustments),
