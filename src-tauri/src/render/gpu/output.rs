@@ -211,6 +211,10 @@ fn process_and_get_dynamic_image_inner(
 
     let cache = cache_lock.get_or_insert_with(GpuImageCache::default);
 
+    let upload = || match source.pixels {
+        SourcePixels::Cpu(image) => crate::render::gpu::compute::upload_image(context, image),
+        SourcePixels::Gpu(slot) => slot.clone(),
+    };
     if let Some(index) = cache.entries.iter().position(matches) {
         let entry = cache.entries.remove(index);
         cache.entries.push(entry);
@@ -219,12 +223,7 @@ fn process_and_get_dynamic_image_inner(
             Some(index) => cache.sources.remove(index),
             None => UploadedSource {
                 identity,
-                slot: match source.pixels {
-                    SourcePixels::Cpu(image) => {
-                        crate::render::gpu::compute::upload_image(context, image)
-                    }
-                    SourcePixels::Gpu(slot) => slot.clone(),
-                },
+                slot: upload(),
             },
         };
         let input = source.render(context, &uploaded.slot)?;
@@ -274,13 +273,25 @@ fn process_and_get_dynamic_image_inner(
         }
     }
 
+    let sources = &cache.sources;
     let cache = cache.entries.last().unwrap();
     let mask_view =
         processor.mask_view(request.mask_bitmaps, width, height, request.mask_cache_key);
     if let Some(pass) = mask_pass {
         pass(&cache.texture_view, &mask_view)?;
     }
-    let denoised = processor.denoised(cache, &request, &mask_view)?;
+    let denoised = processor.denoised(cache, &request, &mask_view, || {
+        if !source.transform.effects || !crate::effects::lens_blur::is_enabled(source.adjustments) {
+            return Ok(cache.texture_view.clone());
+        }
+        let slot = sources
+            .iter()
+            .find(|s| s.identity == identity)
+            .map_or_else(upload, |s| s.slot.clone());
+        source
+            .render_with_lens_blur(context, &slot, false)
+            .map(|input| input.view)
+    })?;
     let source_entry = denoised.as_deref().unwrap_or(cache);
     let motion = processor.motion_blurred(source_entry, &request, &mask_view)?;
     let (input, mask_view) = match &motion {
