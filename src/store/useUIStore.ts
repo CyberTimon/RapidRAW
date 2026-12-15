@@ -505,6 +505,7 @@ export interface UIState {
 
   activePanel: Panel | null;
   renderedPanel: Panel | null;
+  panelRequest: number;
   slideDirection: number;
   collapsibleSectionsState: CollapsibleSectionsState;
   isColorGradingExpanded: boolean;
@@ -598,6 +599,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   activePanel: Panel.Adjustments,
   renderedPanel: Panel.Adjustments,
+  panelRequest: 0,
   slideDirection: 1,
   collapsibleSectionsState: { basic: true, color: false, curves: true, details: false, effects: false },
   isColorGradingExpanded: false,
@@ -695,7 +697,9 @@ export const useUIStore = create<UIState>((set, get) => ({
         break;
       }
     }
-    if (targetRegion) state.setActivePanel(targetRegion, panelId);
+    if (!targetRegion) return;
+    state.setActivePanel(targetRegion, panelId);
+    set((current) => ({ panelRequest: current.panelRequest + 1 }));
   },
 
   toggleFullScreen: () => {
@@ -838,4 +842,9 @@ export const useModalGate = (isOpen: boolean, onClose: () => void) => {
 export const showPanel = (panel: Panel) => {
   const ui = useUIStore.getState();
   if (isPanelAvailable(ui, panel)) ui.setPanel(panel);
+};
+
+export const releaseEscapeHandler = (handler: () => void) => {
+  const ui = useUIStore.getState();
+  if (ui.customEscapeHandler === handler) ui.setCustomEscapeHandler(null);
 };

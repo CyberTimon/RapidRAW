@@ -822,9 +822,7 @@ pub(crate) fn move_to_trash(files: &[PathBuf]) {
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-pub(crate) fn move_to_trash(files: &[PathBuf]) {
-    delete_permanently(files);
-}
+pub(crate) fn move_to_trash(_files: &[PathBuf]) {}
 
 fn remove_files_of(
     app_handle: &AppHandle,

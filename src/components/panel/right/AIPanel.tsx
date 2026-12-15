@@ -64,7 +64,7 @@ import { TEXT_COLOR_KEYS, TextColors, TextVariants, TextWeights } from '../../..
 import { useEditorStore } from '../../../store/useEditorStore';
 import { useProcessStore } from '../../../store/useProcessStore';
 import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
-import { useUIStore } from '../../../store/useUIStore';
+import { releaseEscapeHandler, useUIStore } from '../../../store/useUIStore';
 import { useEditorActions } from '../../../hooks/useEditorActions';
 import { useAiMasking } from '../../../hooks/useAiMasking';
 import { useCloudUsage } from '../../../hooks/useCloudUsage';
@@ -534,8 +534,7 @@ export default function AIPanel() {
       }
     };
     if (activePatchContainerId || renamingId) setCustomEscapeHandler(handler);
-    else setCustomEscapeHandler(null);
-    return () => setCustomEscapeHandler(null);
+    return () => releaseEscapeHandler(handler);
   }, [
     activePatchContainerId,
     activeSubMaskId,

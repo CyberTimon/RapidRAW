@@ -1,4 +1,4 @@
-import { memo, useState, useRef, useCallback } from 'react';
+import { memo, useState, useRef, useCallback, type PointerEventHandler, type ReactNode } from 'react';
 import { motion, LayoutGroup, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
@@ -22,8 +22,15 @@ import {
   History,
   type LucideIcon,
 } from 'lucide-react';
-import { Panel, PanelRegion } from '../../types/ui';
-import { getRegionActivePanel, isPanelAvailable, SwitcherPlacement, useUIStore } from '../../store/useUIStore';
+import { Orientation, Panel, PanelRegion } from '../../types/ui';
+import {
+  getRegionActivePanel,
+  isPanelAvailable,
+  SwitcherPlacement,
+  toggleSidePanel,
+  useUIStore,
+} from '../../store/useUIStore';
+import Resizer from '../ui/Resizer';
 import type { ParseKeys, TFunction } from 'i18next';
 import { useShortcut } from '../../hooks/useShortcuts';
 import type { ShortcutAction } from '../../utils/keyboardUtils';
@@ -309,6 +316,9 @@ function PanelSwitcher({
               placement === 'top' ? 'border-b border-surface' : 'border-t border-surface',
             ),
       )}
+      onDoubleClick={(e) => {
+        if (e.target === e.currentTarget) toggleSidePanel(side);
+      }}
     >
       <AnimatePresence>
         {isOver && hoverIndex !== null && (
@@ -333,25 +343,31 @@ function PanelSwitcher({
 
 export default memo(PanelSwitcher);
 
+const MOBILE_PANELS = [
+  Panel.FolderTree,
+  Panel.Metadata,
+  Panel.Adjustments,
+  Panel.Crop,
+  Panel.Masks,
+  Panel.Ai,
+  Panel.Presets,
+  Panel.History,
+  Panel.Export,
+];
+
+export const LIBRARY_MOBILE_PANELS = [Panel.FolderTree, Panel.Metadata, Panel.Export];
+
 export function MobilePanelSwitcher({
   activePanel,
   onPanelSelect,
+  panels = MOBILE_PANELS,
   placement = 'bottom',
 }: {
   activePanel: Panel | null;
   onPanelSelect: (id: Panel) => void;
+  panels?: Panel[];
   placement?: 'bottom' | 'right';
 }) {
-  const MOBILE_PANELS = [
-    Panel.Metadata,
-    Panel.Adjustments,
-    Panel.Crop,
-    Panel.Masks,
-    Panel.Ai,
-    Panel.Presets,
-    Panel.Export,
-  ];
-
   const isVertical = placement === 'right';
 
   return (
@@ -363,7 +379,7 @@ export function MobilePanelSwitcher({
           : 'flex-row overflow-x-auto w-full border-t border-surface',
       )}
     >
-      {MOBILE_PANELS.map((id) => {
+      {panels.map((id) => {
         const Icon = PANEL_ICONS[id];
         const isActive = activePanel === id;
 
@@ -382,6 +398,74 @@ export function MobilePanelSwitcher({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+export function CompactPanelSheet({
+  activePanel,
+  bottomBar,
+  collapsedHeight,
+  height,
+  isResizing,
+  onClose,
+  onPanelSelect,
+  onResize,
+  onResizeReset,
+  panels,
+  renderPanel,
+}: {
+  activePanel: Panel | null;
+  bottomBar: ReactNode;
+  collapsedHeight: number;
+  height: number;
+  isResizing: boolean;
+  onClose?: () => void;
+  onPanelSelect: (id: Panel) => void;
+  onResize: PointerEventHandler<HTMLDivElement>;
+  onResizeReset: () => void;
+  panels?: Panel[];
+  renderPanel: (id: Panel) => ReactNode;
+}) {
+  const isFullScreen = useUIStore((s) => s.isFullScreen);
+  const isInstantTransition = useUIStore((s) => s.isInstantTransition);
+
+  return (
+    <div
+      className={clsx(
+        'flex overflow-hidden shrink-0 flex-col bg-bg-secondary rounded-lg',
+        !isResizing && !isInstantTransition && 'transition-all duration-300 ease-in-out',
+      )}
+      style={{
+        height: isFullScreen ? 0 : activePanel ? height : collapsedHeight,
+        opacity: isFullScreen ? 0 : 1,
+      }}
+    >
+      {activePanel && !isFullScreen && (
+        <Resizer direction={Orientation.Horizontal} onMouseDown={onResize} onDoubleClick={onResizeReset} />
+      )}
+      <div className="min-h-0 flex-1 overflow-hidden relative">
+        <AnimatePresence mode="wait">
+          {activePanel && (
+            <motion.div
+              key={activePanel}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.15 }}
+              className="absolute inset-0 overflow-y-auto custom-scrollbar"
+            >
+              {renderPanel(activePanel)}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      <MobilePanelSwitcher
+        activePanel={activePanel}
+        onPanelSelect={(id) => (id === activePanel && onClose ? onClose() : onPanelSelect(id))}
+        panels={panels}
+      />
+      <div className="shrink-0 border-t border-surface">{bottomBar}</div>
     </div>
   );
 }

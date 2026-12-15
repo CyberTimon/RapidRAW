@@ -341,6 +341,16 @@ export default function BottomBar({
       : []),
   ];
   const showFilmstripTab = layoutMode !== 'compact' && hasBottomFilmstrip;
+  const handleEmptyDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (
+      showFilmstripTab &&
+      !isLibraryView &&
+      (target === e.currentTarget || target.parentElement === e.currentTarget)
+    ) {
+      toggleBottomPanel();
+    }
+  };
   const numSelected = multiSelectedPaths.length;
   const total = totalImages ?? 0;
   const showSelectionCounter = numSelected > 1;
@@ -396,6 +406,7 @@ export default function BottomBar({
             !isLibraryView && 'border-t transition-colors duration-300',
             !isLibraryView && hasBottomFilmstrip && isFilmstripVisible ? 'border-surface' : 'border-transparent',
           )}
+          onDoubleClick={handleEmptyDoubleClick}
         >
           <div {...regionProps} className="flex-1 flex items-center gap-3 h-8">
             {!isProjectSession && (
