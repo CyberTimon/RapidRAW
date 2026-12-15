@@ -47,6 +47,7 @@ import { ThemeProps, THEMES, DEFAULT_THEME_ID } from '../../utils/themes';
 import { Theme } from '../../types/settings';
 import { useTranslation } from 'react-i18next';
 import { Invokes } from '../../types/invokes';
+import { DEFAULT_CROP_CONTROLS_OUTSIDE_CROP_TOOL } from '../../types/settings';
 import {
   formatCombo,
   formatPhysicalKeyCode,
@@ -2425,6 +2426,19 @@ export default function SettingsPanel({
                           id="zoom-photo-to-pixel-click"
                           onChange={(checked) => {
                             onSettingsChange({ ...appSettings, zoomPhotoToPixelClick: checked });
+                          }}
+                        />
+                      </SettingItem>
+                      <SettingItem
+                        inline
+                        label={t('settings.controls.cropGestures')}
+                        description={t('settings.controls.cropGesturesInfo')}
+                      >
+                        <Switch
+                          checked={appSettings?.cropControlsOutsideCropTool ?? DEFAULT_CROP_CONTROLS_OUTSIDE_CROP_TOOL}
+                          id="crop-controls-outside-crop-tool"
+                          onChange={(checked) => {
+                            onSettingsChange({ ...appSettings, cropControlsOutsideCropTool: checked });
                           }}
                         />
                       </SettingItem>
