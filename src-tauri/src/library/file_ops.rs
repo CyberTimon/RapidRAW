@@ -823,7 +823,25 @@ pub(crate) fn move_to_trash(files: &[PathBuf]) {
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 pub(crate) fn move_to_trash(files: &[PathBuf]) {
-    delete_permanently(files);
+    if !files.is_empty() {
+        log::warn!("The system trash is unavailable on this platform");
+    }
+}
+
+pub(crate) fn path_is_gone(path: &Path) -> bool {
+    matches!(fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+}
+
+fn trash_import_source(path: &Path) -> Result<(), String> {
+    move_to_trash(&[path.to_path_buf()]);
+    if path_is_gone(path) {
+        Ok(())
+    } else {
+        Err(format!(
+            "Copied, but could not move {} to the trash, so it was kept.",
+            path.display()
+        ))
+    }
 }
 
 fn remove_files_of(
@@ -844,11 +862,30 @@ fn remove_files_of(
     if permanently {
         delete_permanently(&files);
     } else {
-        move_to_trash(&files);
+        let (photos, companions): (Vec<_>, Vec<_>) = files
+            .iter()
+            .cloned()
+            .partition(|file| is_supported_image_file(file) || is_video_project_file(file));
+        if !photos.is_empty() {
+            move_to_trash(&photos);
+        }
+        let kept_photos: HashSet<_> = photos.iter().filter(|file| !path_is_gone(file)).collect();
+        let protected: HashSet<_> = files_by_path
+            .iter()
+            .filter(|(_, group)| group.iter().any(|file| kept_photos.contains(file)))
+            .flat_map(|(_, group)| group.iter().cloned())
+            .collect();
+        let companions = companions
+            .into_iter()
+            .filter(|file| !protected.contains(file))
+            .collect::<Vec<_>>();
+        if !companions.is_empty() {
+            move_to_trash(&companions);
+        }
     }
 
     let (kept, removed): (Vec<PathBuf>, Vec<PathBuf>) =
-        files.into_iter().partition(|file| file.exists());
+        files.into_iter().partition(|file| !path_is_gone(file));
     let kept: HashSet<PathBuf> = kept.into_iter().collect();
     let mut deletions: HashSet<String> = removed
         .iter()
@@ -1130,52 +1167,22 @@ pub async fn import_files(
                 source_rrexif_name.push(".rrexif");
                 let source_rrexif = source_path.with_file_name(source_rrexif_name);
 
-                if source_rrexif.exists() {
+                let copied_rrexif = if source_rrexif.exists() {
                     let mut dest_rrexif_name = dest_file_path.file_name().unwrap().to_os_string();
                     dest_rrexif_name.push(".rrexif");
                     let dest_rrexif = dest_file_path.with_file_name(dest_rrexif_name);
-                    let _ = fs::copy(&source_rrexif, &dest_rrexif);
-                }
+                    fs::copy(&source_rrexif, &dest_rrexif).is_ok()
+                } else {
+                    false
+                };
 
                 if settings.delete_after_import {
-                    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-                    {
-                        if let Err(trash_error) = trash::delete(&source_path) {
-                            log::warn!(
-                                "Failed to trash source file {}: {}. Deleting permanently.",
-                                source_path.display(),
-                                trash_error
-                            );
-                            fs::remove_file(&source_path).map_err(|e| e.to_string())?;
-                        }
-                        if source_sidecar.exists()
-                            && let Err(trash_error) = trash::delete(&source_sidecar)
-                        {
-                            log::warn!(
-                                "Failed to trash source sidecar {}: {}. Deleting permanently.",
-                                source_sidecar.display(),
-                                trash_error
-                            );
-                            fs::remove_file(&source_sidecar).map_err(|e| e.to_string())?;
-                        }
-                        if source_rrexif.exists() {
-                            let _ = fs::remove_file(&source_rrexif);
-                        }
+                    trash_import_source(&source_path)?;
+                    if source_sidecar.exists() {
+                        trash_import_source(&source_sidecar)?;
                     }
-
-                    #[cfg(not(any(
-                        target_os = "windows",
-                        target_os = "macos",
-                        target_os = "linux"
-                    )))]
-                    {
-                        fs::remove_file(&source_path).map_err(|e| e.to_string())?;
-                        if source_sidecar.exists() {
-                            fs::remove_file(&source_sidecar).map_err(|e| e.to_string())?;
-                        }
-                        if source_rrexif.exists() {
-                            let _ = fs::remove_file(&source_rrexif);
-                        }
+                    if copied_rrexif {
+                        trash_import_source(&source_rrexif)?;
                     }
                 }
 
