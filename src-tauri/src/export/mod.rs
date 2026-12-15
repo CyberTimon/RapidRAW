@@ -503,7 +503,12 @@ pub(crate) async fn export_images_impl(
                         output_folder_path.join(&new_filename)
                     };
 
-                let extension = output_format.to_lowercase();
+                let (resolved_path, extension) = resolve_export_output(
+                    output_path,
+                    &output_format,
+                    is_explicit_file_path && total_paths == 1,
+                );
+                output_path = resolved_path;
 
                 let on_conflict = export_settings.on_conflict.unwrap_or(
                     if is_explicit_file_path && total_paths == 1 {
@@ -597,18 +602,21 @@ pub(crate) async fn export_images_impl(
                         }
                     };
                     hydrate_adjustments(&state, &mut js_adjustments);
+                    let export_xmp =
+                        crate::metadata::export_metadata::ExportXmp::from_metadata(&sidecar);
                     let fingerprint =
                         (on_conflict == ConflictAction::OverwriteIfChanged).then(|| {
                             export_records.fingerprint(
                                 &source_path,
                                 &js_adjustments,
-                                &output_format,
+                                &extension,
                                 &export_settings,
                                 &settings,
                                 is_raw,
+                                &export_xmp,
                             )
                         });
-                    Ok((sidecar, js_adjustments, fingerprint))
+                    Ok((js_adjustments, export_xmp, fingerprint))
                 };
 
                 let is_unchanged = |fingerprint: &Option<String>| {
@@ -635,7 +643,7 @@ pub(crate) async fn export_images_impl(
                     loaded = None;
                 }
 
-                let (sidecar, js_adjustments, fingerprint) = match loaded {
+                let (js_adjustments, export_xmp, fingerprint) = match loaded {
                     Some(prepared) => prepared,
                     None => load_adjustments()?,
                 };
@@ -643,9 +651,7 @@ pub(crate) async fn export_images_impl(
                     return skip();
                 }
 
-                let export_xmp =
-                    crate::metadata::export_metadata::ExportXmp::from_metadata(&sidecar);
-
+                let mut primary_write_started = false;
                 let result: Result<(), String> = (|| {
                     if extension == "cube" {
                         let cube_bytes = export_adjustments_as_lut(
@@ -657,6 +663,7 @@ pub(crate) async fn export_images_impl(
                             &cancellation_token_clone,
                         )?;
                         ensure_export_not_cancelled(&cancellation_token_clone)?;
+                        primary_write_started = true;
                         #[cfg(target_os = "android")]
                         {
                             let file_name = output_path
@@ -760,11 +767,6 @@ pub(crate) async fn export_images_impl(
                         obj.insert("masks".to_string(), serde_json::json!([]));
                     }
 
-                    let actual_output_format = output_path
-                        .extension()
-                        .and_then(|extension| extension.to_str())
-                        .unwrap_or(output_format.as_str());
-
                     let final_image = process_image_for_export(
                         &source_path_str,
                         base_image.as_deref().unwrap(),
@@ -775,12 +777,13 @@ pub(crate) async fn export_images_impl(
                         &state,
                         is_raw,
                         &app_handle_clone,
-                        actual_output_format,
+                        &extension,
                     )?;
                     if !export_settings.export_masks {
                         base_image = None;
                     }
                     ensure_export_not_cancelled(&cancellation_token_clone)?;
+                    primary_write_started = true;
                     save_image_with_metadata(
                         &final_image.image,
                         final_image.hdr.as_ref(),
@@ -809,7 +812,7 @@ pub(crate) async fn export_images_impl(
                             &state,
                             is_raw,
                             &app_handle_clone,
-                            actual_output_format,
+                            &extension,
                         )?;
                         drop(original_base);
                         ensure_export_not_cancelled(&cancellation_token_clone)?;
@@ -859,6 +862,8 @@ pub(crate) async fn export_images_impl(
                         Some(fingerprint) => export_records.record(&output_path, fingerprint),
                         None => export_records.forget(&output_path),
                     }
+                } else if primary_write_started {
+                    export_records.forget(&output_path);
                 }
                 report_progress();
 
@@ -974,6 +979,35 @@ pub(crate) async fn export_images_and_wait(
         Ok(Err(errors)) => Err(format!("Export completed with {} errors.", errors)),
         Err(_) => Err("Export task panicked or was cancelled.".to_string()),
     }
+}
+
+fn resolve_export_output(
+    mut path: PathBuf,
+    panel_format: &str,
+    explicit_file: bool,
+) -> (PathBuf, String) {
+    let panel_format = panel_format.to_lowercase();
+    let path_format = path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(str::to_lowercase)
+        .filter(|extension| {
+            matches!(
+                extension.as_str(),
+                "jpg" | "jpeg" | "png" | "tif" | "tiff" | "webp" | "jxl" | "avif" | "cube"
+            )
+        });
+    if explicit_file {
+        if let Some(path_format) = path_format {
+            return (path, path_format);
+        }
+        path.set_file_name(format!(
+            "{}.{}",
+            path.file_name().unwrap_or_default().to_string_lossy(),
+            panel_format
+        ));
+    }
+    (path, panel_format)
 }
 
 fn export_file_stem(
