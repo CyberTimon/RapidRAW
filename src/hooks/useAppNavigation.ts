@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { dirname, homeDir } from '@tauri-apps/api/path';
@@ -84,7 +84,10 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
     prevAdjustmentsRef,
   } = refs;
 
+  const folderRequestRef = useRef(0);
+
   const goHome = useCallback(() => {
+    ++folderRequestRef.current;
     enterLibrary();
     useLibraryStore.getState().setLibrary({
       rootPaths: [],
@@ -328,6 +331,9 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
       skipHistory = false,
     ) => {
       if (!preserveEditor && !(await confirmProjectLeave())) return;
+      const requestId = ++folderRequestRef.current;
+      const isCurrentRequest = () =>
+        folderRequestRef.current === requestId && useLibraryStore.getState().currentFolderPath === path;
       const { appSettings, handleSettingsChange } = useSettingsStore.getState();
       const { pinnedFolders } = appSettings || { pinnedFolders: [] };
       const { setLibrary, sortCriteria } = useLibraryStore.getState();
@@ -413,7 +419,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
           files = preloadedImages;
         } else {
           files = await invoke(command, { path });
-          if (useLibraryStore.getState().currentFolderPath !== path) return;
+          if (!isCurrentRequest()) return;
         }
 
         const initialRatings: Record<string, number> = {};
@@ -424,10 +430,11 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
 
         await loadExifForImages(files, sortCriteria.key, setLibrary);
       } catch (err) {
+        if (!isCurrentRequest()) return;
         console.error('Failed to load folder contents:', err);
         toast.error('Failed to load images from the selected folder.');
       } finally {
-        if (useLibraryStore.getState().currentFolderPath === path) {
+        if (isCurrentRequest()) {
           useLibraryStore.getState().setLibrary({ isViewLoading: false });
         }
       }
@@ -438,6 +445,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
   const handleSelectAlbum = useCallback(
     async (albumId: string, albumName: string, imagePaths: string[], preserveEditor = false, skipHistory = false) => {
       if (!preserveEditor && !(await confirmProjectLeave())) return;
+      const requestId = ++folderRequestRef.current;
       const { setLibrary, sortCriteria } = useLibraryStore.getState();
       const { setUI } = useUIStore.getState();
 
@@ -456,7 +464,9 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
       const albumFolderPath = `Album: ${albumName}`;
       const isCurrentAlbum = () => {
         const { currentFolderPath, activeAlbumId } = useLibraryStore.getState();
-        return currentFolderPath === albumFolderPath && activeAlbumId === albumId;
+        return (
+          folderRequestRef.current === requestId && currentFolderPath === albumFolderPath && activeAlbumId === albumId
+        );
       };
 
       setLibrary({
