@@ -1,7 +1,8 @@
 use crate::catalog::export_keywords::{self, KeywordTarget};
 use crate::decode::formats::is_raw_file;
 use crate::metadata::exif_processing::{
-    format_creation_datetime, read_raw_metadata_from_path, read_rrexif_sidecar,
+    format_creation_datetime, read_focal_length_35mm_from_path, read_raw_metadata_from_path,
+    read_rrexif_sidecar,
 };
 use crate::metadata::sidecar::{Gps, ImageFlag, ImageMetadata, Location};
 use crate::metadata::xmp;
@@ -109,6 +110,26 @@ fn apply_sidecar_field_overrides(metadata: &mut Metadata, map: &HashMap<String, 
     }
 }
 
+fn set_iso(
+    metadata: &mut Metadata,
+    iso: u32,
+    sensitivity_type: Option<u16>,
+    recommended_exposure_index: Option<u32>,
+) {
+    metadata.set_tag(ExifTag::ISO(vec![iso.min(u16::MAX as u32) as u16]));
+    if let Some(sensitivity_type) = sensitivity_type {
+        metadata.set_tag(ExifTag::SensitivityType(vec![sensitivity_type]));
+    }
+    if iso > u16::MAX as u32 || recommended_exposure_index.is_some() {
+        metadata.set_tag(ExifTag::RecommendedExposureIndex(vec![
+            recommended_exposure_index.unwrap_or(iso),
+        ]));
+    }
+    if iso > u16::MAX as u32 {
+        metadata.set_tag(ExifTag::ISOSpeed(vec![iso]));
+    }
+}
+
 fn apply_exif_from_rawler(metadata: &mut Metadata, meta: &RawMetadata) {
     if !meta.make.is_empty() {
         metadata.set_tag(ExifTag::Make(meta.make.clone()));
@@ -175,9 +196,26 @@ fn apply_exif_from_rawler(metadata: &mut Metadata, meta: &RawMetadata) {
         metadata.set_tag(ExifTag::FocalLength(vec![rawler_to_ur64(fl)]));
     }
     if let Some(iso) = exif.iso_speed {
-        metadata.set_tag(ExifTag::ISO(vec![iso as u16]));
+        set_iso(
+            metadata,
+            iso,
+            exif.sensitivity_type,
+            exif.recommended_exposure_index,
+        );
     } else if let Some(iso) = exif.iso_speed_ratings {
-        metadata.set_tag(ExifTag::ISO(vec![iso]));
+        set_iso(
+            metadata,
+            iso as u32,
+            exif.sensitivity_type,
+            exif.recommended_exposure_index,
+        );
+    } else if let Some(recommended) = exif.recommended_exposure_index {
+        set_iso(
+            metadata,
+            recommended,
+            exif.sensitivity_type,
+            Some(recommended),
+        );
     }
     if let Some(ev) = exif.exposure_bias {
         metadata.set_tag(ExifTag::ExposureCompensation(vec![rawler_to_ir64(ev)]));
@@ -476,17 +514,32 @@ pub fn collect_metadata_from_source(
         {
             metadata.set_tag(ExifTag::FocalLength(vec![ur]));
         }
-        if let Some(val) = map.get("FocalLengthIn35mmFilm") {
-            let cleaned = val.replace(" mm", "").replace("\"", "");
-            let trimmed = cleaned.trim();
-            if let Ok(f_val) = trimmed.parse::<f32>() {
-                metadata.set_tag(ExifTag::FocalLengthIn35mmFormat(vec![f_val.round() as u16]));
-            }
+        let equivalent_focal_length = if is_raw_file(original_path_str) {
+            read_focal_length_35mm_from_path(original_path).map(|value| value.round() as u16)
+        } else {
+            map.get("FocalLengthIn35mmFilm").and_then(|value| {
+                value
+                    .replace(" mm", "")
+                    .replace('"', "")
+                    .trim()
+                    .parse::<f32>()
+                    .ok()
+                    .map(|value| value.round() as u16)
+            })
+        };
+        if let Some(value) = equivalent_focal_length {
+            metadata.set_tag(ExifTag::FocalLengthIn35mmFormat(vec![value]));
         }
         if let Some(val) = map.get("ISOSpeed").or(map.get("PhotographicSensitivity"))
-            && let Ok(iso) = val.replace('"', "").trim().parse::<u16>()
+            && let Ok(iso) = val.replace('"', "").trim().parse::<u32>()
         {
-            metadata.set_tag(ExifTag::ISO(vec![iso]));
+            let sensitivity_type = map
+                .get("SensitivityType")
+                .and_then(|value| value.replace('"', "").trim().parse::<u16>().ok());
+            let recommended = map
+                .get("RecommendedExposureIndex")
+                .and_then(|value| value.replace('"', "").trim().parse::<u32>().ok());
+            set_iso(&mut metadata, iso, sensitivity_type, recommended);
         }
     }
 
@@ -571,16 +624,19 @@ pub fn collect_metadata_from_source(
                     _ => {}
                 }
             }
-            if let Some(f) =
-                exif_obj.get_field(exif::Tag::PhotographicSensitivity, exif::In::PRIMARY)
+            let iso_value = |tag| {
+                exif_obj
+                    .get_field(tag, exif::In::PRIMARY)
+                    .and_then(|field| field.value.get_uint(0))
+            };
+            let sensitivity_type =
+                iso_value(exif::Tag::SensitivityType).and_then(|value| u16::try_from(value).ok());
+            let recommended = iso_value(exif::Tag::RecommendedExposureIndex);
+            if let Some(iso) = iso_value(exif::Tag::PhotographicSensitivity)
+                .or_else(|| iso_value(exif::Tag::ISOSpeed))
+                .or(recommended)
             {
-                if let Some(val) = f.value.get_uint(0) {
-                    metadata.set_tag(ExifTag::ISO(vec![val as u16]));
-                }
-            } else if let Some(f) = exif_obj.get_field(exif::Tag::ISOSpeed, exif::In::PRIMARY)
-                && let Some(val) = f.value.get_uint(0)
-            {
-                metadata.set_tag(ExifTag::ISO(vec![val as u16]));
+                set_iso(&mut metadata, iso, sensitivity_type, recommended);
             }
             if let Some(f) = exif_obj.get_field(exif::Tag::FocalLengthIn35mmFilm, exif::In::PRIMARY)
                 && let Some(val) = f.value.get_uint(0)
