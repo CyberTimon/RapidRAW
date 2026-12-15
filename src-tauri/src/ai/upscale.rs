@@ -14,7 +14,7 @@ use tauri::Manager;
 
 pub const FACTOR: u32 = 2;
 const MODEL_TAG: &str = "upscale-v6";
-const GAMMA: f32 = 2.2;
+pub(super) const GAMMA: f32 = 2.2;
 const DETAIL_GAIN: f32 = 1.5;
 const DETAIL_NOISE_FLOOR: f32 = 2.0;
 const DETAIL_OVERSHOOT: f32 = 0.25;
@@ -403,14 +403,8 @@ fn run_upscaler(
     on_progress: &(dyn Fn(f32) + Sync),
 ) -> Result<Rgb32FImage, String> {
     let (w, h) = input.dimensions();
-    let mut encoded = input.clone();
-    encoded
-        .par_iter_mut()
-        .for_each(|v| *v = v.clamp(0.0, 1.0).powf(1.0 / GAMMA));
-
-    let mut output = crate::ai::tiling::run_ai_upscale(&encoded, session, FACTOR, on_progress)
+    let mut output = crate::ai::tiling::run_ai_upscale(input, session, FACTOR, on_progress)
         .map_err(|e| e.to_string())?;
-    drop(encoded);
     if output.dimensions() != (w * FACTOR, h * FACTOR) {
         return Err(format!(
             "Upscale model returned {}x{} for a {}x{} input",
