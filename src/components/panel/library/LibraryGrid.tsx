@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo, useDeferredValue } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { List, useListCallbackRef } from 'react-window';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import debounce from 'lodash.debounce';
@@ -271,10 +271,9 @@ export default function LibraryGrid(props: any) {
     };
   }, []);
 
-  const { ratioMap, ratioMapVersion: liveRatioMapVersion } = useAspectRatioMap(
+  const { ratioMap, ratioMapVersion } = useAspectRatioMap(
     thumbnailAspectRatio === ThumbnailAspectRatio.Justified && libraryDisplayMode !== LibraryDisplayMode.List,
   );
-  const ratioMapVersion = useDeferredValue(liveRatioMapVersion);
 
   useEffect(() => {
     const el = libraryContainerRef.current;

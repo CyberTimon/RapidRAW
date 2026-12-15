@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { List, useListCallbackRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -85,10 +85,7 @@ export default function DockedFilmstrip({
     useShallow((s) => ({ imageRatings: s.imageRatings, multiSelectedPaths: s.multiSelectedPaths })),
   );
   const activePath = useFilmstripActivePath(selectedPath, imageList);
-  const { ratioMap, ratioMapVersion: liveRatioMapVersion } = useAspectRatioMap(
-    thumbnailAspectRatio === ThumbnailAspectRatio.Justified,
-  );
-  const ratioMapVersion = useDeferredValue(liveRatioMapVersion);
+  const { ratioMap, ratioMapVersion } = useAspectRatioMap(thumbnailAspectRatio === ThumbnailAspectRatio.Justified);
   const columns = useUIStore((s) => s.filmstripColumns);
   const showFileInfo = useUIStore((s) => s.filmstripShowFileInfo);
   const setUI = useUIStore((s) => s.setUI);
