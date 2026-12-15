@@ -159,17 +159,24 @@ pub fn write_output(
     suffix: &str,
     extension: &str,
     bytes: &[u8],
+    output_dir: Option<&Path>,
 ) -> Result<PathBuf, String> {
     let (first_path, _) = parse_virtual_path(name_source);
-    let parent_dir = first_path
-        .parent()
-        .ok_or_else(|| "Could not determine the folder of the first image.".to_string())?;
+    let parent_dir = match output_dir {
+        Some(dir) => dir.to_path_buf(),
+        None => first_path
+            .parent()
+            .ok_or_else(|| "Could not determine the folder of the first image.".to_string())?
+            .to_path_buf(),
+    };
+    std::fs::create_dir_all(&parent_dir)
+        .map_err(|e| format!("Failed to create output directory: {}", e))?;
     let stem = first_path
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| suffix.to_lowercase());
     crate::library::file_ops::write_unique_output(
-        parent_dir,
+        &parent_dir,
         &format!("{}_{}", stem, suffix),
         extension,
         bytes,
@@ -194,7 +201,7 @@ fn encode_display_tiff(image: &Raster, metadata_source: &str) -> Result<Vec<u8>,
     )
 }
 
-pub fn save_output(output: MergeOutput) -> Result<String, String> {
+pub fn save_output(output: MergeOutput, output_dir: Option<&Path>) -> Result<String, String> {
     let mut exif = source_exif(&output.metadata_source);
     if !output.keeps_lens_geometry {
         for key in LENS_KEYS {
@@ -224,7 +231,13 @@ pub fn save_output(output: MergeOutput) -> Result<String, String> {
     };
     drop(output.image);
 
-    let path = write_output(&output.name_source, output.suffix, extension, &bytes)?;
+    let path = write_output(
+        &output.name_source,
+        output.suffix,
+        extension,
+        &bytes,
+        output_dir,
+    )?;
     if !exif.is_empty() {
         let _ = crate::metadata::sidecar::update_primary_metadata(&path, true, |metadata| {
             metadata.exif = Some(exif);

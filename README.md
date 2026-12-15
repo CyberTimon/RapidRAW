@@ -57,6 +57,7 @@ RapidRAW is for photographers who love to edit their photos in a <strong>clean, 
 <details>
 <summary><strong>Recent Changes</strong></summary>
 
+- **2026-12-08:** Added headless `merge-hdr` CLI command for batch HDR merging with automatic EXIF bracket grouping for AEB and timelapse sequences
 - **2026-12-06:** Added AI Shake Reduction to sharpen photos blurred by handheld camera shake and a {sequence:N} file name token for fixed-width numbers, moved hot pixel removal to the GPU, made demosaicing and capture sharpening faster, and made Speed Edit use the physical key positions with keycap labels for your keyboard layout
 - **2026-12-05:** Rewrote noise reduction to keep detail and clean bokeh without halos, fixed a magenta tint in noisy shadows, and fixed opening Immich originals from external libraries
 - **2026-12-01:** Added Vietnamese translation, applied chromatic aberration correction at subpixel precision, and fixed cancelling a shortcut while recording it, with clear and reset buttons on every shortcut
@@ -1017,6 +1018,15 @@ rapidraw export /path/to/photos --output /path/to/output_dir --export-original
 
 # Re-run a batch export and only re-render images whose edits or settings changed
 rapidraw export /path/to/photos --output /path/to/output_dir --on-conflict overwrite-if-changed
+
+# Merge an explicit AEB bracket into one 16-bit float Linear DNG (written next to the first file)
+rapidraw merge-hdr DSC_0001.ARW DSC_0002.ARW DSC_0003.ARW
+
+# Batch-merge a folder: auto-group brackets by capture timestamps and exposure cycle, then merge each group
+rapidraw merge-hdr /path/to/shoot --output /path/to/merged --auto-group
+
+# Large sequences: only merge groups between 3 and 9 frames (anomalies are skipped with a warning)
+rapidraw merge-hdr /path/to/timelapse --auto-group --min-frames 3 --max-frames 9
 ```
 
 > **Note:** By default, headless export automatically detects and applies edits stored in `.rrdata` sidecar files located alongside your source images. You can override sidecars for all exported images by passing a custom JSON file using the `--adjustments` flag. AI masks and AI effects in that file are generated for each image during the export.
