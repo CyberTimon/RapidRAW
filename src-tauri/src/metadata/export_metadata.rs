@@ -1,7 +1,7 @@
 use crate::catalog::export_keywords::{self, KeywordTarget};
 use crate::decode::formats::is_raw_file;
 use crate::metadata::exif_processing::{
-    format_creation_datetime, read_raw_metadata_from_path, read_rrexif_sidecar,
+    format_creation_datetime, read_exif_from_path, read_raw_metadata_from_path, read_rrexif_sidecar,
 };
 use crate::metadata::sidecar::{Gps, ImageFlag, ImageMetadata, Location};
 use crate::metadata::xmp;
@@ -380,11 +380,12 @@ pub fn collect_metadata_from_source(
 
     let mut metadata = Metadata::new();
 
-    let full_exif_copied = !is_raw_file(original_path_str)
-        && copy_full_exif_from_source(&mut metadata, original_path, strip_gps);
+    let is_raw = is_raw_file(original_path_str);
+    let full_exif_copied =
+        !is_raw && copy_full_exif_from_source(&mut metadata, original_path, strip_gps);
     let mut source_read_success = full_exif_copied;
 
-    let raw_metadata = if is_raw_file(original_path_str) {
+    let raw_metadata = if is_raw {
         read_raw_metadata_from_path(original_path_str)
     } else {
         None
@@ -476,7 +477,7 @@ pub fn collect_metadata_from_source(
         {
             metadata.set_tag(ExifTag::FocalLength(vec![ur]));
         }
-        if let Some(val) = map.get("FocalLengthIn35mmFilm") {
+        if !is_raw && let Some(val) = map.get("FocalLengthIn35mmFilm") {
             let cleaned = val.replace(" mm", "").replace("\"", "");
             let trimmed = cleaned.trim();
             if let Ok(f_val) = trimmed.parse::<f32>() {
@@ -490,11 +491,10 @@ pub fn collect_metadata_from_source(
         }
     }
 
-    if !source_read_success && let Ok(file) = std::fs::File::open(original_path) {
-        let mut bufreader = std::io::BufReader::new(&file);
-        let exifreader = exif::Reader::new();
-
-        if let Ok(exif_obj) = exifreader.read_from_container(&mut bufreader) {
+    if (is_raw || !source_read_success)
+        && let Some(exif_obj) = read_exif_from_path(original_path)
+    {
+        if !source_read_success {
             let get_string_val = |field: &exif::Field| -> String {
                 match &field.value {
                     exif::Value::Ascii(vec) => vec
@@ -582,16 +582,16 @@ pub fn collect_metadata_from_source(
             {
                 metadata.set_tag(ExifTag::ISO(vec![val as u16]));
             }
-            if let Some(f) = exif_obj.get_field(exif::Tag::FocalLengthIn35mmFilm, exif::In::PRIMARY)
-                && let Some(val) = f.value.get_uint(0)
-            {
-                metadata.set_tag(ExifTag::FocalLengthIn35mmFormat(vec![val as u16]));
-            }
+        }
+        if let Some(f) = exif_obj.get_field(exif::Tag::FocalLengthIn35mmFilm, exif::In::PRIMARY)
+            && let Some(val) = f.value.get_uint(0)
+        {
+            metadata.set_tag(ExifTag::FocalLengthIn35mmFormat(vec![val as u16]));
         }
     }
 
     if !strip_gps {
-        if is_raw_file(original_path_str) {
+        if is_raw {
             if let Some(gps) = raw_metadata.and_then(|meta| meta.exif.gps) {
                 apply_gps_from_rawler(&mut metadata, gps);
             }

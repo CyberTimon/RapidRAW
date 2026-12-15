@@ -197,7 +197,7 @@ export default function MetadataPanel() {
 
     const cameraGridKeys = ['ExposureTime', 'FNumber', 'PhotographicSensitivity', 'FocalLengthIn35mmFilm'];
     const cameraGridSettings = cameraGridKeys.map((key) => {
-      const value = exif[key];
+      const value = key === 'FocalLengthIn35mmFilm' ? exif[key] || exif.FocalLength : exif[key];
       const hasValue = value !== undefined && value !== null && value !== '';
 
       const translatedLabel =
