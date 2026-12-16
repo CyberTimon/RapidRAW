@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { List, useListCallbackRef } from 'react-window';
 import { ChevronUp, ChevronDown } from 'lucide-react';
-import debounce from 'lodash.debounce';
 import { useTranslation } from 'react-i18next';
 import { Row } from './LibraryItems';
 import { useShallow } from 'zustand/react/shallow';
@@ -327,16 +326,6 @@ export default function LibraryGrid(props: any) {
     };
   }, [thumbnailSize, onThumbnailSizeChange, thumbnailSizeOptions]);
 
-  const handleScroll = useMemo(
-    () =>
-      debounce((top: number) => {
-        setLibrary({ libraryScrollTop: top });
-      }, 200),
-    [setLibrary],
-  );
-
-  useEffect(() => () => handleScroll.cancel(), [handleScroll]);
-
   const handleToggleRecursiveFolder = useCallback((path: string) => {
     setCollapsedRecursiveFolders((prev) => {
       const next = new Set(prev);
@@ -660,7 +649,7 @@ export default function LibraryGrid(props: any) {
             listRef={setListHandle}
             rowCount={gridData.rows.length}
             rowHeight={getItemSize}
-            onScroll={(e: React.UIEvent<HTMLElement>) => handleScroll(e.currentTarget.scrollTop)}
+            onScroll={(e: React.UIEvent<HTMLElement>) => setLibrary({ libraryScrollTop: e.currentTarget.scrollTop })}
             className="custom-scrollbar"
             rowComponent={Row}
             rowProps={memoizedRowProps}

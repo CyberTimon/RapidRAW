@@ -16,6 +16,7 @@ interface NavHistoryItem {
   path: string;
   albumName?: string;
   images?: string[];
+  scrollTop?: number;
 }
 
 export interface LibraryGridLayout {
@@ -82,7 +83,11 @@ interface LibraryState {
   setSearchCriteria: (criteria: Partial<SearchCriteria> | ((prev: SearchCriteria) => SearchCriteria)) => void;
   setSortCriteria: (criteria: Partial<SortCriteria> | ((prev: SortCriteria) => SortCriteria)) => void;
   pushNavHistory: (item: NavHistoryItem) => void;
+  moveNavHistory: (index: number) => void;
 }
+
+const withCurrentScroll = (state: LibraryState) =>
+  state.navHistory.map((item, i) => (i === state.navIndex ? { ...item, scrollTop: state.libraryScrollTop } : item));
 
 export const useLibraryStore = create<LibraryState>((set) => ({
   rootPaths: [],
@@ -150,10 +155,12 @@ export const useLibraryStore = create<LibraryState>((set) => ({
       const current = state.navHistory[state.navIndex];
       if (current && current.path === item.path && current.type === item.type) return state;
 
-      const newHistory = state.navHistory.slice(0, state.navIndex + 1);
+      const newHistory = withCurrentScroll(state).slice(0, state.navIndex + 1);
       newHistory.push(item);
       return { navHistory: newHistory, navIndex: newHistory.length - 1 };
     }),
+
+  moveNavHistory: (index) => set((state) => ({ navHistory: withCurrentScroll(state), navIndex: index })),
 }));
 
 export const findAlbum = (items: Array<AlbumItem>, id: string): Album | null => {

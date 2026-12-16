@@ -440,6 +440,7 @@ function AlbumTreeNode({
           drag.setNodeRef(element);
         }}
         className={rowClassName(isSelected, isDropTarget)}
+        data-nav-id={item.id}
         onClick={handleClick}
         onContextMenu={(e) => onContextMenu(e, item)}
         data-tooltip={item.type === 'album' && item.kind === 'smart' ? item.rule : undefined}
@@ -695,6 +696,7 @@ const TreeNode = memo(function TreeNode({
           drag.setNodeRef(element);
         }}
         className={rowClassName(isSelected, isDropTarget)}
+        data-nav-id={node.path}
         onClick={handleNameClick}
         onContextMenu={(e: any) => onContextMenu(e, node.path, isPinned)}
         {...drag.attributes}
@@ -850,6 +852,8 @@ function FolderTree({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isHovering, setIsHovering] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const currentNavId = activeAlbumId ?? selectedPath;
   const pinnedFolders = appSettings?.pinnedFolders || NO_PINNED_FOLDERS;
   const openSections = appSettings?.openTreeSections ?? DEFAULT_OPEN_SECTIONS;
   const showImageCounts = appSettings?.enableFolderImageCounts ?? false;
@@ -863,6 +867,47 @@ function FolderTree({
   useEffect(() => {
     if (isVideoAvailable) prefetchRecentProjects();
   }, [isVideoAvailable]);
+
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container || !currentNavId) return;
+    const selector = `[data-nav-id="${CSS.escape(currentNavId)}"]`;
+
+    const reveal = () => {
+      const view = container.getBoundingClientRect();
+      const rects = [...container.querySelectorAll(selector)].map((row) => row.getBoundingClientRect());
+      if (rects.length === 0) return false;
+      if (rects.some((rect) => rect.top >= view.top && rect.bottom <= view.bottom)) return true;
+
+      const rect = rects[0];
+      const top = container.scrollTop + rect.top - view.top;
+      if (top + rect.height > container.scrollHeight) return false;
+
+      const isPartlyVisible = rect.bottom > view.top && rect.top < view.bottom;
+      const target = !isPartlyVisible
+        ? top - (container.clientHeight - rect.height) / 2
+        : rect.top < view.top
+          ? top
+          : top + rect.height - container.clientHeight;
+      container.scrollTo({ top: target, behavior: 'smooth' });
+      return true;
+    };
+
+    if (reveal()) return;
+
+    const observer = new ResizeObserver(() => {
+      if (reveal()) stop();
+    });
+    const stop = () => {
+      observer.disconnect();
+      container.removeEventListener('wheel', stop);
+      container.removeEventListener('pointerdown', stop);
+    };
+    [...container.children].forEach((child) => observer.observe(child));
+    container.addEventListener('wheel', stop, { passive: true });
+    container.addEventListener('pointerdown', stop);
+    return stop;
+  }, [currentNavId]);
 
   const toggleSection = (section: string) => {
     if (appSettings) {
@@ -1076,7 +1121,7 @@ function FolderTree({
         </div>
 
         <LayoutGroup id="folder-tree">
-          <div className="flex-1 overflow-y-auto" onContextMenu={handleEmptyAreaContextMenu}>
+          <div ref={scrollRef} className="flex-1 overflow-y-auto" onContextMenu={handleEmptyAreaContextMenu}>
             <CountsVisible.Provider value={showCounts}>
               <LibrarySection isOpen={isLibraryOpen} onToggle={() => toggleSection(LIBRARY_COLLAPSED)} />
             </CountsVisible.Provider>
