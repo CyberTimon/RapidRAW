@@ -44,7 +44,7 @@ const ROOTS: &str = "SELECT root_id, mount_path FROM roots WHERE mount_path IS N
 const ROOT_DIRS: &str = "SELECT dir_id, rel_path FROM dirs WHERE root_id = ?1";
 const ALL_DIRS: &str = "SELECT d.dir_id, r.mount_path, d.rel_path FROM dirs d
      JOIN roots r ON r.root_id = d.root_id WHERE r.mount_path IS NOT NULL";
-const LIBRARY_DIRS: &str =
+pub(crate) const LIBRARY_DIRS: &str =
     "SELECT dir_id FROM dirs WHERE root_id IN (SELECT root_id FROM roots WHERE kind = 'library')";
 const PHOTO_ROW: &str = "SELECT i.rowid, i.keywords, f.dir_id, i.capture_time
   FROM dirs d JOIN files f ON f.dir_id = d.dir_id JOIN images i ON i.file_id = f.file_id
