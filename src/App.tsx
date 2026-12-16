@@ -438,6 +438,7 @@ function App() {
   const {
     handleGoHome,
     handleBackToLibrary,
+    handleOpenCommunity,
     handleImageSelect,
     handleSelectSubfolder,
     handleSelectAlbum,
@@ -889,7 +890,7 @@ function App() {
         case Panel.Presets:
           return (
             <LookPanelFrame browsable>
-              <PresetsPanel onNavigateToCommunity={() => setUI({ activeView: 'community' })} />
+              <PresetsPanel onNavigateToCommunity={handleOpenCommunity} />
             </LookPanelFrame>
           );
         case Panel.History:

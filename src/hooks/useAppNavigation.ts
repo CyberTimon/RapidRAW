@@ -109,6 +109,15 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
     });
   }, [goHome]);
 
+  const resetEditorView = useCallback(() => {
+    transformWrapperRef.current?.resetTransform(0);
+    useEditorStore.getState().setEditor({
+      zoom: 1,
+      showOriginal: false,
+      previewOverride: null,
+    });
+  }, [refs]);
+
   const backToLibrary = useCallback(() => {
     const projectPath = enterLibrary();
     const { selectedImage } = useEditorStore.getState();
@@ -118,14 +127,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
     if (!projectPath && selectedImage?.path && cachedEditStateRef.current) {
       globalImageCache.set(selectedImage.path, cachedEditStateRef.current);
     }
-    if (transformWrapperRef.current) {
-      transformWrapperRef.current.resetTransform(0);
-    }
-    useEditorStore.getState().setEditor({
-      zoom: 1,
-      showOriginal: false,
-      previewOverride: null,
-    });
+    resetEditorView();
 
     debouncedSave.flush();
     debouncedSetHistory.flush();
@@ -143,7 +145,12 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
       clearLibrarySelection();
     }
     setUI({ activeView: 'library', slideDirection: 1 });
-  }, [refs]);
+  }, [refs, resetEditorView]);
+
+  const handleOpenCommunity = useCallback(() => {
+    if (useUIStore.getState().activeView === 'editor') resetEditorView();
+    useUIStore.getState().setUI({ activeView: 'community' });
+  }, [resetEditorView]);
 
   const handleBackToLibrary = useCallback(() => {
     void confirmProjectLeave().then((confirmed) => {
@@ -355,6 +362,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
           libraryScrollTop: skipHistory ? (navHistory[navIndex].scrollTop ?? 0) : 0,
         });
         globalImageCache.clear();
+        if (useUIStore.getState().activeView === 'editor') resetEditorView();
         setUI({ activeView: 'library' });
       } else {
         setLibrary({ isViewLoading: true, activeAlbumId: null });
@@ -443,7 +451,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         }
       }
     },
-    [refs],
+    [refs, resetEditorView],
   );
 
   const handleSelectAlbum = useCallback(
@@ -462,6 +470,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         clearThumbnailQueue();
         setLibrary({ libraryScrollTop: skipHistory ? (navHistory[navIndex].scrollTop ?? 0) : 0, imageList: [] });
         globalImageCache.clear();
+        if (useUIStore.getState().activeView === 'editor') resetEditorView();
         setUI({ activeView: 'library' });
       }
 
@@ -510,7 +519,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         }
       }
     },
-    [],
+    [resetEditorView],
   );
 
   const revisit = useCallback(
@@ -691,6 +700,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
   return {
     handleGoHome,
     handleBackToLibrary,
+    handleOpenCommunity,
     handleImageSelect,
     handleSelectSubfolder,
     handleSelectAlbum,
