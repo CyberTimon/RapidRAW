@@ -1298,6 +1298,7 @@ impl GpuProcessor {
     fn noise_profile(
         &self,
         input: &GpuImageEntry,
+        profile_source: impl FnOnce() -> Result<wgpu::TextureView, String>,
     ) -> Result<Arc<crate::effects::denoise::NoiseProfile>, String> {
         let key = match input.footage {
             true => crate::video::hash_of((input.noise_key, input.width, input.height)),
@@ -1312,7 +1313,7 @@ impl GpuProcessor {
         }
         let profile = Arc::new(crate::effects::denoise::estimate(
             &self.context,
-            &input.texture_view,
+            &profile_source()?,
             (input.width, input.height),
             input.is_raw == 1,
         )?);
@@ -1328,6 +1329,7 @@ impl GpuProcessor {
         input: &GpuImageEntry,
         request: &RenderRequest,
         mask_view: &wgpu::TextureView,
+        profile_source: impl FnOnce() -> Result<wgpu::TextureView, String>,
     ) -> Result<Option<Arc<GpuImageEntry>>, String> {
         let layers =
             (request.mask_bitmaps.len() as u32).min(mask_view.texture().depth_or_array_layers());
@@ -1346,7 +1348,7 @@ impl GpuProcessor {
         if let Some((_, entry)) = key.and_then(|key| cache.iter().find(|(k, _)| *k == key)) {
             return Ok(Some(Arc::clone(entry)));
         }
-        let profile = self.noise_profile(input)?;
+        let profile = self.noise_profile(input, profile_source)?;
         if !profile.usable() && !input.footage {
             return Ok(None);
         }

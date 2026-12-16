@@ -4,7 +4,6 @@ use crate::render::geometry::GeometryParams;
 
 use image::GrayImage;
 
-use crate::render::adjustment_utils::is_effect_enabled;
 use crate::render::gpu::compute::{
     Bind, ComputeEncoder, Grid, Group, KEEP_ZW, MapKey, Out, Slot, Tex,
 };
@@ -60,13 +59,17 @@ struct BokehTap {
     weight: f32,
 }
 
+pub fn is_enabled(adjustments: &serde_json::Value) -> bool {
+    crate::render::adjustment_utils::is_effect_enabled(adjustments, "lensBlur", "lensBlurEnabled")
+}
+
 pub fn prepare(
     adjustments: &serde_json::Value,
     geometry: Option<&GeometryParams>,
     (w, h): (u32, u32),
     follow: Option<&crate::retouch::live::LiveRetouch>,
 ) -> Option<LensBlur> {
-    if !is_effect_enabled(adjustments, "lensBlur", "lensBlurEnabled") {
+    if !is_enabled(adjustments) {
         return None;
     }
     let depth_b64 = adjustments["lensBlurDepthMap"]
