@@ -4,7 +4,7 @@ use crate::app::state::{
 };
 use crate::render::analytics::{AnalyticsFrame, AnalyticsPixels};
 use crate::render::gpu::compute::Slot;
-use crate::render::gpu::context::{GpuContext, lock_or_reset};
+use crate::render::gpu::context::{GpuContext, capture_errors, lock_or_reset, reset_render_state};
 use crate::render::gpu::display::{DisplayLayer, DisplayOutput, align_texture_dimension};
 use crate::render::gpu::pipelines::guided_needs;
 use crate::render::gpu::processor::{
@@ -27,19 +27,21 @@ pub fn process_and_get_dynamic_image(
     request: RenderRequest,
     caller_id: &str,
 ) -> Result<DynamicImage, String> {
-    process_and_get_dynamic_image_inner(
-        context,
-        state,
-        source,
-        request,
-        caller_id,
-        RenderOutputPrecision::EightBit,
-        None,
-        None,
-        None,
-        None,
-        None,
-    )
+    checked(context, state, || {
+        process_and_get_dynamic_image_inner(
+            context,
+            state,
+            source,
+            request,
+            caller_id,
+            RenderOutputPrecision::EightBit,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+    })
 }
 
 pub fn process_and_get_dynamic_image_with_precision(
@@ -50,19 +52,36 @@ pub fn process_and_get_dynamic_image_with_precision(
     caller_id: &str,
     output_precision: RenderOutputPrecision,
 ) -> Result<DynamicImage, String> {
-    process_and_get_dynamic_image_inner(
-        context,
-        state,
-        source,
-        request,
-        caller_id,
-        output_precision,
-        None,
-        None,
-        None,
-        None,
-        None,
-    )
+    checked(context, state, || {
+        process_and_get_dynamic_image_inner(
+            context,
+            state,
+            source,
+            request,
+            caller_id,
+            output_precision,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+    })
+}
+
+fn checked(
+    context: &GpuContext,
+    state: &AppState,
+    render: impl FnOnce() -> Result<DynamicImage, String>,
+) -> Result<DynamicImage, String> {
+    match capture_errors(&context.device, render) {
+        (_, Some(error)) => {
+            log::error!("Discarding a GPU render that failed: {}", error);
+            reset_render_state(state);
+            Err(error.to_string())
+        }
+        (result, None) => result,
+    }
 }
 
 pub fn process_and_get_dynamic_image_with_analytics(
