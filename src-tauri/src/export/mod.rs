@@ -594,6 +594,7 @@ pub(crate) async fn export_images_impl(
                                 &app_handle_clone,
                                 &image_path_str,
                                 &mut adj,
+                                &cancellation_token_clone,
                             )
                             .map_err(|e| {
                                 format!("Failed to generate AI results for export: {}", e)
@@ -638,8 +639,12 @@ pub(crate) async fn export_images_impl(
                 if !is_current_edit
                     && matches!(adjustments_mode, ExportAdjustmentsMode::UseSidecars { .. })
                 {
-                    crate::ai::jobs::ensure_ready(&app_handle_clone, &image_path_str)
-                        .map_err(|e| format!("Failed to generate AI results for export: {}", e))?;
+                    crate::ai::jobs::ensure_ready(
+                        &app_handle_clone,
+                        &image_path_str,
+                        &cancellation_token_clone,
+                    )
+                    .map_err(|e| format!("Failed to generate AI results for export: {}", e))?;
                     loaded = None;
                 }
 
