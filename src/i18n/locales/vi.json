@@ -1764,7 +1764,9 @@
       },
       "counts": {
         "roots": "Thư mục thư viện",
+        "foldersNotFound": "Thư mục thư viện không tìm thấy",
         "images": "Ảnh",
+        "notFound": "Ảnh không tìm thấy trên ổ đĩa",
         "virtualCopies": "Bản sao ảo",
         "rated": "Đã đánh giá",
         "picks": "Đã chọn",
@@ -2917,7 +2919,7 @@
         "description": "Gửi điểm đánh giá, đánh dấu, nhãn màu, từ khóa và album trở lại các danh mục Lightroom Classic đã nhập.",
         "install": "Cài plugin Lightroom…",
         "chooseFolder": "Chọn thư mục Modules của Lightroom",
-        "installed": "Đã cài plugin vào {{path}}",
+        "installed": "Đã cài plugin vào {{path}}. Plugin sẽ được tải vào lần khởi động Lightroom tiếp theo.",
         "pluginMissing": "Chưa cài plugin Lightroom",
         "applying": "Lightroom đang áp dụng thay đổi…",
         "missing_other": "{{count}} ảnh không có trong danh mục này",

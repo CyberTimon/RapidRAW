@@ -1764,7 +1764,9 @@
       },
       "counts": {
         "roots": "라이브러리 폴더",
+        "foldersNotFound": "찾을 수 없는 라이브러리 폴더",
         "images": "사진",
+        "notFound": "디스크에서 찾을 수 없는 사진",
         "virtualCopies": "가상 사본",
         "rated": "별점 있음",
         "picks": "선택됨",
@@ -2917,7 +2919,7 @@
         "description": "평점, 플래그, 색상 라벨, 키워드, 앨범을 가져온 Lightroom Classic 카탈로그로 다시 보냅니다.",
         "install": "Lightroom 플러그인 설치…",
         "chooseFolder": "Lightroom Modules 폴더 선택",
-        "installed": "{{path}}에 플러그인 설치됨",
+        "installed": "{{path}}에 플러그인 설치됨. 다음에 Lightroom을 시작할 때 로드됩니다.",
         "pluginMissing": "Lightroom 플러그인이 설치되지 않음",
         "applying": "Lightroom에서 변경 사항을 적용하는 중…",
         "missing_other": "이 카탈로그에 없는 사진 {{count}}장",

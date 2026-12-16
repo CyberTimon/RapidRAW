@@ -1769,7 +1769,9 @@
       },
       "counts": {
         "roots": "Bibliotheksordner",
+        "foldersNotFound": "Bibliotheksordner nicht gefunden",
         "images": "Fotos",
+        "notFound": "Fotos nicht auf dem Datenträger gefunden",
         "virtualCopies": "Virtuelle Kopien",
         "rated": "Bewertet",
         "picks": "Ausgewählt",
@@ -2940,7 +2942,7 @@
         "description": "Überträgt Bewertungen, Markierungen, Farbmarkierungen, Stichwörter und Alben zurück in importierte Lightroom-Classic-Kataloge.",
         "install": "Lightroom-Plug-in installieren…",
         "chooseFolder": "Modules-Ordner von Lightroom auswählen",
-        "installed": "Plug-in in {{path}} installiert",
+        "installed": "Plug-in in {{path}} installiert. Es wird beim nächsten Start von Lightroom geladen.",
         "pluginMissing": "Lightroom-Plug-in nicht installiert",
         "applying": "Lightroom übernimmt Änderungen…",
         "missing_one": "{{count}} Foto nicht in diesem Katalog",

@@ -1764,7 +1764,9 @@
       },
       "counts": {
         "roots": "图库文件夹",
+        "foldersNotFound": "找不到的图库文件夹",
         "images": "照片",
+        "notFound": "磁盘上找不到的照片",
         "virtualCopies": "虚拟副本",
         "rated": "已评星",
         "picks": "留用",
@@ -2917,7 +2919,7 @@
         "description": "将评分、标记、颜色标签、关键字和相册发送回已导入的 Lightroom Classic 目录。",
         "install": "安装 Lightroom 插件…",
         "chooseFolder": "选择 Lightroom 的 Modules 文件夹",
-        "installed": "插件已安装到 {{path}}",
+        "installed": "插件已安装到 {{path}}。下次启动 Lightroom 时会加载。",
         "pluginMissing": "未安装 Lightroom 插件",
         "applying": "Lightroom 正在应用更改…",
         "missing_other": "{{count}} 张照片不在此目录中",

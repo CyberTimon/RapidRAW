@@ -1764,7 +1764,9 @@
       },
       "counts": {
         "roots": "ライブラリフォルダー",
+        "foldersNotFound": "見つからないライブラリフォルダー",
         "images": "写真",
+        "notFound": "ディスク上に見つからない写真",
         "virtualCopies": "仮想コピー",
         "rated": "レーティングあり",
         "picks": "採用",
@@ -2917,7 +2919,7 @@
         "description": "評価、フラグ、カラーラベル、キーワード、アルバムを読み込んだ Lightroom Classic カタログに送り返します。",
         "install": "Lightroom プラグインをインストール…",
         "chooseFolder": "Lightroom の Modules フォルダーを選択",
-        "installed": "プラグインを {{path}} にインストールしました",
+        "installed": "プラグインを {{path}} にインストールしました。次回 Lightroom の起動時に読み込まれます。",
         "pluginMissing": "Lightroom プラグインがインストールされていません",
         "applying": "Lightroom が変更を適用しています…",
         "missing_other": "このカタログにない写真 {{count}} 枚",

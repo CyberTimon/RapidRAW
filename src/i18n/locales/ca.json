@@ -1835,7 +1835,9 @@
       },
       "counts": {
         "roots": "Carpetes de la biblioteca",
+        "foldersNotFound": "Carpetes de la biblioteca no trobades",
         "images": "Fotos",
+        "notFound": "Fotos no trobades al disc",
         "virtualCopies": "Còpies virtuals",
         "rated": "Valorades",
         "picks": "Seleccionades",
@@ -3037,7 +3039,7 @@
         "description": "Envia puntuacions, marques, etiquetes de color, paraules clau i àlbums als catàlegs de Lightroom Classic importats.",
         "install": "Instal·la el connector de Lightroom…",
         "chooseFolder": "Tria la carpeta Modules de Lightroom",
-        "installed": "Connector instal·lat a {{path}}",
+        "installed": "Connector instal·lat a {{path}}. Es carregarà la propera vegada que s'iniciï Lightroom.",
         "pluginMissing": "El connector de Lightroom no està instal·lat",
         "applying": "Lightroom està aplicant els canvis…",
         "missing_one": "{{count}} foto no és en aquest catàleg",

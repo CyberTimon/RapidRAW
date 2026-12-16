@@ -3,8 +3,7 @@ use super::smart::{self, EvalImage};
 use super::{
     CollectionKind, Gps, ImportSource, Location, SourceApp, SourceCollection, SourceImage,
     SourceKeyword, SourceRoot, column_or_null, last_component, native_path, normalize_capture_time,
-    normalize_label, open_copies, prune_implied_keywords, query_rows, sibling_with_suffix,
-    table_columns, value_f64, value_i64, value_text,
+    open_copies, query_rows, sibling_with_suffix, table_columns, value_f64, value_i64, value_text,
 };
 use chrono::{Local, NaiveDateTime};
 use flate2::read::ZlibDecoder;
@@ -21,7 +20,7 @@ const SMART: &str = "com.adobe.ag.library.smart_collection";
 const SMART_MODULE: &str = "ag.library.smart_collection";
 
 pub fn is_locked(path: &Path) -> bool {
-    sibling_with_suffix(path, ".lock").exists() || sibling_with_suffix(path, "-wal").exists()
+    sibling_with_suffix(path, ".lock").exists()
 }
 
 pub fn read(path: &Path) -> Result<ImportSource, String> {
@@ -470,9 +469,7 @@ pub(crate) fn read_catalog(
             } else {
                 0
             },
-            label: value_text(row.get_ref(6)?)
-                .as_deref()
-                .and_then(normalize_label),
+            label: value_text(row.get_ref(6)?),
             orientation: value_text(row.get_ref(12)?),
             ..SourceImage::default()
         };
@@ -734,6 +731,7 @@ pub(crate) fn read_catalog(
     }
 
     read_keywords(conn, &mut source, &index)?;
+    source.settle_labels();
     read_collections(conn, &mut source, &index, &extras)?;
     Ok(source)
 }
@@ -845,15 +843,8 @@ fn read_keywords(
             },
         )?;
     }
-    let parent_of: HashMap<String, Option<String>> = nodes
-        .iter()
-        .map(|k| (k.key.clone(), k.parent.clone()))
-        .collect();
-    for image in &mut source.images {
-        prune_implied_keywords(&mut image.keywords, &parent_of);
-    }
-
     source.keywords = nodes;
+    source.prune_implied_keywords();
     Ok(())
 }
 

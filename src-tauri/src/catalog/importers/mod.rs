@@ -7,6 +7,7 @@ pub mod linked;
 mod lua;
 mod smart;
 
+use crate::metadata::xmp::label_colour;
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
@@ -53,20 +54,21 @@ pub enum SourceApp {
 
 impl SourceApp {
     pub fn read(self, path: &Path) -> Result<ImportSource, String> {
-        match self {
+        let mut source = match self {
             SourceApp::Lightroom => lightroom::read(path),
             SourceApp::Darktable => darktable::read(path),
             SourceApp::Digikam => digikam::read(path),
             SourceApp::CaptureOne => captureone::read(path),
-        }
+        }?;
+        source.settle_labels();
+        Ok(source)
     }
 
     pub fn is_locked(self, path: &Path) -> bool {
         match self {
             SourceApp::Lightroom => lightroom::is_locked(path),
             SourceApp::Darktable => darktable::is_locked(path),
-            SourceApp::Digikam => false,
-            SourceApp::CaptureOne => captureone::is_locked(path),
+            SourceApp::Digikam | SourceApp::CaptureOne => false,
         }
     }
 }
@@ -380,6 +382,62 @@ where
 }
 
 impl ImportSource {
+    pub(crate) fn settle_labels(&mut self) {
+        let mut unknown: Vec<String> = Vec::new();
+        let mut count = 0;
+        for image in &mut self.images {
+            let Some(text) = image.label.take() else {
+                continue;
+            };
+            image.label = label_colour(&text);
+            if image.label.is_none() {
+                count += 1;
+                if !unknown.contains(&text) {
+                    unknown.push(text);
+                }
+            }
+        }
+        if count > 0 {
+            self.warnings.push(format!(
+                "{} photos have colour labels RapidRAW has no colour for ({}); they were imported without a label",
+                count,
+                unknown.join(", ")
+            ));
+        }
+    }
+
+    pub(crate) fn prune_implied_keywords(&mut self) {
+        let parent_of: HashMap<&str, &str> = self
+            .keywords
+            .iter()
+            .filter_map(|k| Some((k.key.as_str(), k.parent.as_deref()?)))
+            .collect();
+        for image in &mut self.images {
+            let mut seen = HashSet::new();
+            image.keywords.retain(|k| seen.insert(k.clone()));
+            if image.keywords.len() < 2 {
+                continue;
+            }
+            let mut implied: HashSet<&str> = HashSet::new();
+            for key in &image.keywords {
+                let mut current = parent_of.get(key.as_str()).copied();
+                let mut guard = 0;
+                while let Some(parent) = current {
+                    if !implied.insert(parent) {
+                        break;
+                    }
+                    guard += 1;
+                    if guard > 256 {
+                        break;
+                    }
+                    current = parent_of.get(parent).copied();
+                }
+            }
+            let implied: HashSet<String> = implied.into_iter().map(str::to_string).collect();
+            image.keywords.retain(|k| !implied.contains(k));
+        }
+    }
+
     pub fn summary(&self) -> ImportSummary {
         let mut summary = ImportSummary {
             roots: self.roots.len(),
@@ -570,74 +628,45 @@ pub(crate) fn value_i64(value: ValueRef) -> Option<i64> {
     value_f64(value).map(|v| v.round() as i64)
 }
 
-pub(crate) fn normalize_label(text: &str) -> Option<String> {
-    let trimmed = text.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    let lower = trimmed.to_lowercase();
-    let colour = match lower.as_str() {
-        "red" | "rot" | "rouge" | "rojo" | "rosso" | "vermelho" | "rood" | "röd" | "rød"
-        | "czerwony" | "красный" | "レッド" | "赤" | "红色" | "紅色" | "빨강" => {
-            "red"
-        }
-        "yellow" | "gelb" | "jaune" | "amarillo" | "giallo" | "amarelo" | "geel" | "gul"
-        | "żółty" | "желтый" | "жёлтый" | "イエロー" | "黄" | "黄色" | "노랑" => {
-            "yellow"
-        }
-        "green" | "grün" | "vert" | "verde" | "groen" | "grön" | "grønn" | "grøn" | "zielony"
-        | "зеленый" | "зелёный" | "グリーン" | "緑" | "绿色" | "綠色" | "초록" => {
-            "green"
-        }
-        "blue" | "blau" | "bleu" | "azul" | "blu" | "blauw" | "blå" | "niebieski" | "синий"
-        | "ブルー" | "青" | "蓝色" | "藍色" | "파랑" => "blue",
-        "purple"
-        | "lila"
-        | "violett"
-        | "violet"
-        | "púrpura"
-        | "purpura"
-        | "viola"
-        | "roxo"
-        | "paars"
-        | "fioletowy"
-        | "фиолетовый"
-        | "パープル"
-        | "紫"
-        | "紫色"
-        | "보라"
-        | "magenta" => "purple",
-        _ => return Some(trimmed.to_string()),
-    };
-    Some(colour.to_string())
-}
+#[derive(Default)]
+pub(crate) struct KeywordPaths(HashMap<String, String>);
 
-pub(crate) fn prune_implied_keywords(
-    keywords: &mut Vec<String>,
-    parent_of: &HashMap<String, Option<String>>,
-) {
-    let mut seen = HashSet::new();
-    keywords.retain(|k| seen.insert(k.clone()));
-    if keywords.len() < 2 {
-        return;
-    }
-    let mut implied: HashSet<&str> = HashSet::new();
-    for key in keywords.iter() {
-        let mut current = parent_of.get(key).and_then(|p| p.as_deref());
-        let mut guard = 0;
-        while let Some(parent) = current {
-            if !implied.insert(parent) {
-                break;
-            }
-            guard += 1;
-            if guard > 256 {
-                break;
-            }
-            current = parent_of.get(parent).and_then(|p| p.as_deref());
+impl KeywordPaths {
+    pub(crate) fn insert(
+        &mut self,
+        keywords: &mut Vec<SourceKeyword>,
+        path: &str,
+        known: impl Fn(&str) -> Option<SourceKeyword>,
+    ) -> Option<String> {
+        let segments: Vec<&str> = path
+            .split('|')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        let mut parent: Option<String> = None;
+        for depth in 1..=segments.len() {
+            let prefix = segments[..depth].join("|");
+            let key = match self.0.get(&prefix) {
+                Some(key) => key.clone(),
+                None => {
+                    let node = known(&prefix).unwrap_or_else(|| SourceKeyword {
+                        key: format!("p:{}", prefix),
+                        ..SourceKeyword::default()
+                    });
+                    let key = node.key.clone();
+                    keywords.push(SourceKeyword {
+                        parent: parent.clone(),
+                        name: segments[depth - 1].to_string(),
+                        ..node
+                    });
+                    self.0.insert(prefix, key.clone());
+                    key
+                }
+            };
+            parent = Some(key);
         }
+        parent
     }
-    let implied: HashSet<String> = implied.into_iter().map(str::to_string).collect();
-    keywords.retain(|k| !implied.contains(k));
 }
 
 pub(crate) fn native_path(path: &str) -> String {

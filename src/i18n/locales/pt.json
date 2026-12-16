@@ -1835,7 +1835,9 @@
       },
       "counts": {
         "roots": "Pastas da biblioteca",
+        "foldersNotFound": "Pastas da biblioteca não encontradas",
         "images": "Fotos",
+        "notFound": "Fotos não encontradas no disco",
         "virtualCopies": "Cópias virtuais",
         "rated": "Classificadas",
         "picks": "Escolhidas",
@@ -3037,7 +3039,7 @@
         "description": "Envia classificações, marcações, etiquetas de cor, palavras-chave e álbuns de volta aos catálogos do Lightroom Classic importados.",
         "install": "Instalar plug-in do Lightroom…",
         "chooseFolder": "Escolher a pasta Modules do Lightroom",
-        "installed": "Plug-in instalado em {{path}}",
+        "installed": "Plug-in instalado em {{path}}. Será carregado na próxima vez que o Lightroom for iniciado.",
         "pluginMissing": "Plug-in do Lightroom não instalado",
         "applying": "O Lightroom está aplicando as alterações…",
         "missing_one": "{{count}} foto fora deste catálogo",

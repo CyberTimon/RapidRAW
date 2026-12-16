@@ -23,6 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+pub use fields::LABEL_COLOURS;
 pub use writer::{flush_pending, schedule_keyword_rewrite, schedule_write};
 
 fn extract_list(content: &str, key: rdf::Key) -> Vec<String> {
@@ -91,6 +92,14 @@ pub fn xmp_rating(metadata: &ImageMetadata) -> String {
 
 pub fn xmp_label(label: Option<&str>) -> Option<String> {
     fields::english_label(label)
+}
+
+pub fn label_colour(text: &str) -> Option<String> {
+    fields::label_from_text(text).flatten()
+}
+
+pub fn gps_coordinate(text: &str) -> Option<f64> {
+    fields::parse_coord(text)
 }
 
 fn bag<S: AsRef<str>>(name: &str, items: &[S]) -> String {

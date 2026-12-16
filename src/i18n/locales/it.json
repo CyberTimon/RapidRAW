@@ -1835,7 +1835,9 @@
       },
       "counts": {
         "roots": "Cartelle della libreria",
+        "foldersNotFound": "Cartelle della libreria non trovate",
         "images": "Foto",
+        "notFound": "Foto non trovate sul disco",
         "virtualCopies": "Copie virtuali",
         "rated": "Valutate",
         "picks": "Scelte",
@@ -3037,7 +3039,7 @@
         "description": "Invia valutazioni, contrassegni, etichette colore, parole chiave e album ai cataloghi Lightroom Classic importati.",
         "install": "Installa il plug-in di Lightroom…",
         "chooseFolder": "Scegli la cartella Modules di Lightroom",
-        "installed": "Plug-in installato in {{path}}",
+        "installed": "Plug-in installato in {{path}}. Verrà caricato al prossimo avvio di Lightroom.",
         "pluginMissing": "Plug-in di Lightroom non installato",
         "applying": "Lightroom sta applicando le modifiche…",
         "missing_one": "{{count}} foto non presente in questo catalogo",

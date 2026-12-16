@@ -1769,7 +1769,9 @@
       },
       "counts": {
         "roots": "Biblioteksmappar",
+        "foldersNotFound": "Biblioteksmappar som inte hittades",
         "images": "Foton",
+        "notFound": "Foton som inte hittades på disken",
         "virtualCopies": "Virtuella kopior",
         "rated": "Betygsatta",
         "picks": "Utvalda",
@@ -2940,7 +2942,7 @@
         "description": "Skickar betyg, flaggor, färgetiketter, nyckelord och album tillbaka till importerade Lightroom Classic-kataloger.",
         "install": "Installera Lightroom-plugin…",
         "chooseFolder": "Välj Lightrooms Modules-mapp",
-        "installed": "Pluginet installerades i {{path}}",
+        "installed": "Pluginet installerades i {{path}}. Det läses in nästa gång Lightroom startas.",
         "pluginMissing": "Lightroom-pluginet är inte installerat",
         "applying": "Lightroom tillämpar ändringar…",
         "missing_one": "{{count}} foto finns inte i den här katalogen",

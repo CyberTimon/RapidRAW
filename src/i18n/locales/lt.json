@@ -1901,7 +1901,9 @@
       },
       "counts": {
         "roots": "Bibliotekos aplankai",
+        "foldersNotFound": "Bibliotekos aplankai nerasti",
         "images": "Nuotraukos",
+        "notFound": "Nuotraukos nerastos diske",
         "virtualCopies": "Virtualios kopijos",
         "rated": "Įvertintos",
         "picks": "Atrinktos",
@@ -3134,7 +3136,7 @@
         "description": "Siunčia įvertinimus, vėliavėles, spalvų žymas, raktažodžius ir albumus atgal į importuotus Lightroom Classic katalogus.",
         "install": "Įdiegti Lightroom papildinį…",
         "chooseFolder": "Pasirinkite Lightroom Modules aplanką",
-        "installed": "Papildinys įdiegtas į {{path}}",
+        "installed": "Papildinys įdiegtas į {{path}}. Jis bus įkeltas kitą kartą paleidus Lightroom.",
         "pluginMissing": "Lightroom papildinys neįdiegtas",
         "applying": "Lightroom taiko pakeitimus…",
         "missing_one": "{{count}} nuotraukos nėra šiame kataloge",

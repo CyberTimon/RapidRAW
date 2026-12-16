@@ -1901,7 +1901,9 @@
       },
       "counts": {
         "roots": "Složky knihovny",
+        "foldersNotFound": "Nenalezené složky knihovny",
         "images": "Fotky",
+        "notFound": "Fotky nenalezené na disku",
         "virtualCopies": "Virtuální kopie",
         "rated": "Hodnocené",
         "picks": "Vybrané",
@@ -3134,7 +3136,7 @@
         "description": "Odesílá hodnocení, příznaky, barevné štítky, klíčová slova a alba zpět do importovaných katalogů Lightroom Classic.",
         "install": "Nainstalovat plugin pro Lightroom…",
         "chooseFolder": "Vyberte složku Modules Lightroomu",
-        "installed": "Plugin nainstalován do {{path}}",
+        "installed": "Plugin nainstalován do {{path}}. Načte se při příštím spuštění Lightroomu.",
         "pluginMissing": "Plugin pro Lightroom není nainstalován",
         "applying": "Lightroom provádí změny…",
         "missing_one": "{{count}} fotka není v tomto katalogu",

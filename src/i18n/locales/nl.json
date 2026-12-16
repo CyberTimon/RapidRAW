@@ -1769,7 +1769,9 @@
       },
       "counts": {
         "roots": "Bibliotheekmappen",
+        "foldersNotFound": "Bibliotheekmappen niet gevonden",
         "images": "Foto’s",
+        "notFound": "Foto’s niet gevonden op schijf",
         "virtualCopies": "Virtuele kopieën",
         "rated": "Beoordeeld",
         "picks": "Gekozen",
@@ -2940,7 +2942,7 @@
         "description": "Stuurt beoordelingen, markeringen, kleurlabels, trefwoorden en albums terug naar geïmporteerde Lightroom Classic-catalogi.",
         "install": "Lightroom-plug-in installeren…",
         "chooseFolder": "Kies de map Modules van Lightroom",
-        "installed": "Plug-in geïnstalleerd in {{path}}",
+        "installed": "Plug-in geïnstalleerd in {{path}}. Deze wordt geladen wanneer Lightroom opnieuw start.",
         "pluginMissing": "Lightroom-plug-in niet geïnstalleerd",
         "applying": "Lightroom past wijzigingen toe…",
         "missing_one": "{{count}} foto niet in deze catalogus",

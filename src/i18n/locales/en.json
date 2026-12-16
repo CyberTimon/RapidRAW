@@ -1769,7 +1769,9 @@
       },
       "counts": {
         "roots": "Library folders",
+        "foldersNotFound": "Library folders not found",
         "images": "Photos",
+        "notFound": "Photos not found on disk",
         "virtualCopies": "Virtual copies",
         "rated": "Rated",
         "picks": "Picks",
@@ -2940,7 +2942,7 @@
         "description": "Sends ratings, flags, color labels, keywords and albums back to imported Lightroom Classic catalogs.",
         "install": "Install Lightroom Plugin…",
         "chooseFolder": "Choose the Lightroom Modules folder",
-        "installed": "Plugin installed in {{path}}",
+        "installed": "Plugin installed in {{path}}. It loads the next time Lightroom starts.",
         "pluginMissing": "Lightroom plugin not installed",
         "applying": "Lightroom is applying changes…",
         "missing_one": "{{count}} photo not in this catalog",

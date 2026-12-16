@@ -1901,7 +1901,9 @@
       },
       "counts": {
         "roots": "Папки бібліотеки",
+        "foldersNotFound": "Папки бібліотеки не знайдено",
         "images": "Фото",
+        "notFound": "Фото не знайдено на диску",
         "virtualCopies": "Віртуальні копії",
         "rated": "З оцінкою",
         "picks": "Вибрані",
@@ -3134,7 +3136,7 @@
         "description": "Передає оцінки, прапорці, кольорові мітки, ключові слова й альбоми назад в імпортовані каталоги Lightroom Classic.",
         "install": "Встановити плагін Lightroom…",
         "chooseFolder": "Виберіть папку Modules програми Lightroom",
-        "installed": "Плагін встановлено в {{path}}",
+        "installed": "Плагін встановлено в {{path}}. Він завантажиться під час наступного запуску Lightroom.",
         "pluginMissing": "Плагін Lightroom не встановлено",
         "applying": "Lightroom застосовує зміни…",
         "missing_one": "{{count}} фото немає в цьому каталозі",

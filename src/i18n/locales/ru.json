@@ -1901,7 +1901,9 @@
       },
       "counts": {
         "roots": "Папки библиотеки",
+        "foldersNotFound": "Папки библиотеки не найдены",
         "images": "Фото",
+        "notFound": "Фото не найдены на диске",
         "virtualCopies": "Виртуальные копии",
         "rated": "С рейтингом",
         "picks": "Выбранные",
@@ -3134,7 +3136,7 @@
         "description": "Передаёт рейтинги, флажки, цветные метки, ключевые слова и альбомы обратно в импортированные каталоги Lightroom Classic.",
         "install": "Установить плагин Lightroom…",
         "chooseFolder": "Выберите папку Modules Lightroom",
-        "installed": "Плагин установлен в {{path}}",
+        "installed": "Плагин установлен в {{path}}. Он загрузится при следующем запуске Lightroom.",
         "pluginMissing": "Плагин Lightroom не установлен",
         "applying": "Lightroom применяет изменения…",
         "missing_one": "{{count}} фото нет в этом каталоге",

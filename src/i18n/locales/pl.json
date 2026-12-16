@@ -1901,7 +1901,9 @@
       },
       "counts": {
         "roots": "Foldery biblioteki",
+        "foldersNotFound": "Nieznalezione foldery biblioteki",
         "images": "Zdjęcia",
+        "notFound": "Zdjęcia nieznalezione na dysku",
         "virtualCopies": "Kopie wirtualne",
         "rated": "Ocenione",
         "picks": "Wybrane",
@@ -3134,7 +3136,7 @@
         "description": "Przesyła oceny, flagi, etykiety kolorów, słowa kluczowe i albumy z powrotem do zaimportowanych katalogów Lightroom Classic.",
         "install": "Zainstaluj wtyczkę Lightrooma…",
         "chooseFolder": "Wybierz folder Modules Lightrooma",
-        "installed": "Wtyczka zainstalowana w {{path}}",
+        "installed": "Wtyczka zainstalowana w {{path}}. Zostanie wczytana przy następnym uruchomieniu Lightrooma.",
         "pluginMissing": "Wtyczka Lightrooma nie jest zainstalowana",
         "applying": "Lightroom stosuje zmiany…",
         "missing_one": "{{count}} zdjęcie spoza tego katalogu",

@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
+import { homeDir, join, localDataDir } from '@tauri-apps/api/path';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
+import { platform } from '@tauri-apps/plugin-os';
 import i18n from 'i18next';
 import { Invokes } from '../types/invokes';
 import { ImageFile } from '../types/library';
@@ -268,11 +270,17 @@ export const noteUserImport = (jobId: string) => userImports.add(jobId);
 
 export const takeUserImport = (jobId: string) => userImports.delete(jobId);
 
+const darktableLibrary = async () =>
+  platform() === 'windows'
+    ? join(await localDataDir(), 'darktable', 'library.db')
+    : join(await homeDir(), '.config', 'darktable', 'library.db');
+
 export const openCatalogImport = async (app: CatalogApp) => {
   try {
     const path = await openDialog({
       multiple: false,
       directory: false,
+      defaultPath: app === 'darktable' ? await darktableLibrary() : undefined,
       title: i18n.t(`library.importCatalog.title.${app}`),
       filters: [{ name: i18n.t(`library.importCatalog.fileTypes.${app}`), extensions: CATALOG_EXTENSIONS[app] }],
     });

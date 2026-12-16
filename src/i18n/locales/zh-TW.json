@@ -1764,7 +1764,9 @@
       },
       "counts": {
         "roots": "圖庫資料夾",
+        "foldersNotFound": "找不到的圖庫資料夾",
         "images": "照片",
+        "notFound": "磁碟上找不到的照片",
         "virtualCopies": "虛擬拷貝",
         "rated": "已評星",
         "picks": "留用",
@@ -2917,7 +2919,7 @@
         "description": "將評分、標記、色彩標籤、關鍵字和相簿傳回已匯入的 Lightroom Classic 目錄。",
         "install": "安裝 Lightroom 外掛程式…",
         "chooseFolder": "選擇 Lightroom 的 Modules 資料夾",
-        "installed": "外掛程式已安裝至 {{path}}",
+        "installed": "外掛程式已安裝至 {{path}}。下次啟動 Lightroom 時會載入。",
         "pluginMissing": "未安裝 Lightroom 外掛程式",
         "applying": "Lightroom 正在套用變更…",
         "missing_other": "{{count}} 張相片不在此目錄中",

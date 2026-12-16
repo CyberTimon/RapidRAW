@@ -4,6 +4,7 @@ return {
   LrToolkitIdentifier = 'ch.cybertimon.rapidraw.sync',
   LrPluginName = 'RapidRAW Sync',
   LrPluginInfoUrl = 'https://github.com/CyberTimon/RapidRAW',
+  LrForceInitPlugin = true,
   LrInitPlugin = 'Init.lua',
   LrEnablePlugin = 'Init.lua',
   LrShutdownPlugin = 'Shutdown.lua',
@@ -15,5 +16,5 @@ return {
       file = 'SyncMenuItem.lua',
     },
   },
-  VERSION = { major = 1, minor = 0, revision = 0, build = 1 },
+  VERSION = { major = 1, minor = 0, revision = 1, build = 1 },
 }
