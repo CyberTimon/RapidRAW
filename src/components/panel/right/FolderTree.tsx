@@ -852,7 +852,10 @@ function FolderTree({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isHovering, setIsHovering] = useState(false);
+  const trimmedQuery = searchQuery.trim();
+  const isSearching = trimmedQuery.length > 1;
   const scrollRef = useRef<HTMLDivElement>(null);
+  const hasRevealedRef = useRef(false);
   const currentNavId = activeAlbumId ?? selectedPath;
   const pinnedFolders = appSettings?.pinnedFolders || NO_PINNED_FOLDERS;
   const openSections = appSettings?.openTreeSections ?? DEFAULT_OPEN_SECTIONS;
@@ -870,14 +873,17 @@ function FolderTree({
 
   useEffect(() => {
     const container = scrollRef.current;
-    if (!container || !currentNavId) return;
+    if (!container || !currentNavId || isSearching) return;
     const selector = `[data-nav-id="${CSS.escape(currentNavId)}"]`;
 
     const reveal = () => {
       const view = container.getBoundingClientRect();
       const rects = [...container.querySelectorAll(selector)].map((row) => row.getBoundingClientRect());
       if (rects.length === 0) return false;
-      if (rects.some((rect) => rect.top >= view.top && rect.bottom <= view.bottom)) return true;
+      if (rects.some((rect) => rect.top >= view.top && rect.bottom <= view.bottom)) {
+        hasRevealedRef.current = true;
+        return true;
+      }
 
       const rect = rects[0];
       const top = container.scrollTop + rect.top - view.top;
@@ -889,7 +895,8 @@ function FolderTree({
         : rect.top < view.top
           ? top
           : top + rect.height - container.clientHeight;
-      container.scrollTo({ top: target, behavior: 'smooth' });
+      container.scrollTo({ top: target, behavior: hasRevealedRef.current ? 'smooth' : 'instant' });
+      hasRevealedRef.current = true;
       return true;
     };
 
@@ -907,7 +914,7 @@ function FolderTree({
     container.addEventListener('wheel', stop, { passive: true });
     container.addEventListener('pointerdown', stop);
     return stop;
-  }, [currentNavId]);
+  }, [currentNavId, isSearching]);
 
   const toggleSection = (section: string) => {
     if (appSettings) {
@@ -933,8 +940,6 @@ function FolderTree({
     });
   };
 
-  const trimmedQuery = searchQuery.trim();
-  const isSearching = trimmedQuery.length > 1;
   const hasVisibleKeywords = useOrganizeStore(
     (state) =>
       isSearching &&
