@@ -94,14 +94,16 @@ interface Editing {
   anchor: DOMRect;
 }
 
-function ConditionPopover({
+export function ConditionPopover({
   editing,
+  align = 'start',
   onChange,
   onAdd,
   onRemove,
   onClose,
 }: {
   editing: Editing;
+  align?: 'start' | 'end';
   onChange(next: RuleCondition): void;
   onAdd(): void;
   onRemove(): void;
@@ -109,6 +111,11 @@ function ConditionPopover({
 }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
+  const isNew = editing.index === null;
+
+  useEffect(() => {
+    if (isNew) (ref.current?.querySelector('input') ?? ref.current)?.focus();
+  }, [isNew]);
 
   useEffect(() => {
     const onPointer = (event: MouseEvent) => {
@@ -127,16 +134,30 @@ function ConditionPopover({
   }, [onClose]);
 
   const width = Math.min(POPOVER_WIDTH, window.innerWidth - 16);
-  const left = Math.max(8, Math.min(editing.anchor.left, window.innerWidth - width - 8));
+  const start = align === 'end' ? editing.anchor.right - width : editing.anchor.left;
+  const left = Math.max(8, Math.min(start, window.innerWidth - width - 8));
+
+  const handleInputKeys = (event: React.KeyboardEvent) => {
+    if (!(event.target instanceof HTMLInputElement) || !ref.current?.contains(event.target)) return;
+    if (event.key === 'Escape') {
+      onClose();
+    } else if (event.key === 'Enter' && conditionQuery(editing.condition)) {
+      event.preventDefault();
+      if (isNew) onAdd();
+      else onClose();
+    }
+  };
 
   return createPortal(
     <div
       ref={ref}
-      className="fixed z-50 bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-3 space-y-3"
+      tabIndex={-1}
+      onKeyDownCapture={handleInputKeys}
+      className="fixed z-50 bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-3 space-y-3 outline-hidden"
       style={{ left, top: editing.anchor.bottom + 6, width }}
     >
       <ConditionRow condition={editing.condition} onChange={onChange} onRemove={onRemove} />
-      {editing.index === null && (
+      {isNew && (
         <div className="flex justify-end">
           <Button onClick={onAdd} disabled={!conditionQuery(editing.condition)}>
             {t('library.smartAlbum.addRule')}
