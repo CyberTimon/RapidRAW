@@ -1944,7 +1944,10 @@
         "redo": "Refés",
         "deleted": "S’ha suprimit {{name}}",
         "merged": "S’ha fusionat {{name}} amb {{target}}",
-        "removedFolder": "S’ha tret {{name}} de la biblioteca"
+        "removedFolder": "S’ha tret {{name}} de la biblioteca",
+        "addedToAlbum_one": "S’ha afegit {{count}} foto a {{name}}",
+        "addedToAlbum_many": "S’han afegit {{count}} fotos a {{name}}",
+        "addedToAlbum_other": "S’han afegit {{count}} fotos a {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Afegeix {{count}} foto a {{name}}",

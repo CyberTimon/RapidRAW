@@ -2014,7 +2014,11 @@
         "redo": "Znovu",
         "deleted": "{{name}} smazáno",
         "merged": "{{name}} sloučeno do {{target}}",
-        "removedFolder": "{{name}} odebráno z knihovny"
+        "removedFolder": "{{name}} odebráno z knihovny",
+        "addedToAlbum_one": "{{count}} fotka přidána do {{name}}",
+        "addedToAlbum_few": "{{count}} fotky přidány do {{name}}",
+        "addedToAlbum_many": "{{count}} fotky přidáno do {{name}}",
+        "addedToAlbum_other": "{{count}} fotek přidáno do {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Přidat {{count}} fotku do {{name}}",

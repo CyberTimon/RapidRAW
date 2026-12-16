@@ -1874,7 +1874,9 @@
         "redo": "Opnieuw",
         "deleted": "{{name}} verwijderd",
         "merged": "{{name}} samengevoegd met {{target}}",
-        "removedFolder": "{{name}} verwijderd uit de bibliotheek"
+        "removedFolder": "{{name}} verwijderd uit de bibliotheek",
+        "addedToAlbum_one": "{{count}} foto toegevoegd aan {{name}}",
+        "addedToAlbum_other": "{{count}} foto's toegevoegd aan {{name}}"
       },
       "actions": {
         "addToAlbum_one": "{{count}} foto toevoegen aan {{name}}",

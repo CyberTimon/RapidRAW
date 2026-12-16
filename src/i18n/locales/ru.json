@@ -2014,7 +2014,11 @@
         "redo": "Повторить",
         "deleted": "{{name}} удалено",
         "merged": "{{name}} объединено с {{target}}",
-        "removedFolder": "{{name}} убрано из библиотеки"
+        "removedFolder": "{{name}} убрано из библиотеки",
+        "addedToAlbum_one": "Добавлено {{count}} фото в {{name}}",
+        "addedToAlbum_few": "Добавлено {{count}} фото в {{name}}",
+        "addedToAlbum_many": "Добавлено {{count}} фото в {{name}}",
+        "addedToAlbum_other": "Добавлено {{count}} фото в {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Добавить {{count}} фото в {{name}}",

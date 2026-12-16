@@ -333,7 +333,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
           label: item.kind === 'quick' ? t('library.navigator.views.quick') : item.name,
           icon: ResolvedIcon,
           disabled: item.kind === 'smart',
-          onClick: () => void addToAlbum(item.id, pathsToAdd),
+          onClick: () => void addToAlbum(item.id, pathsToAdd, true),
         };
       });
     },
@@ -1253,7 +1253,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
               {
                 label: t('library.navigator.menu.addToTarget', { name: targetName }),
                 icon: CircleDot,
-                onClick: () => void addToAlbum(targetId, finalSelection),
+                onClick: () => void addToAlbum(targetId, finalSelection, true),
               },
               {
                 label: t('contextMenus.thumbnail.addToAlbum'),

@@ -1944,7 +1944,10 @@
         "redo": "Rétablir",
         "deleted": "{{name}} supprimé",
         "merged": "{{name}} fusionné avec {{target}}",
-        "removedFolder": "{{name}} retiré de la bibliothèque"
+        "removedFolder": "{{name}} retiré de la bibliothèque",
+        "addedToAlbum_one": "{{count}} photo ajoutée à {{name}}",
+        "addedToAlbum_many": "{{count}} photos ajoutées à {{name}}",
+        "addedToAlbum_other": "{{count}} photos ajoutées à {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Ajouter {{count}} photo à {{name}}",

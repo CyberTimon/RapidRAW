@@ -1874,7 +1874,9 @@
         "redo": "Redo",
         "deleted": "Deleted {{name}}",
         "merged": "Merged {{name}} into {{target}}",
-        "removedFolder": "Removed {{name}} from the library"
+        "removedFolder": "Removed {{name}} from the library",
+        "addedToAlbum_one": "Added {{count}} photo to {{name}}",
+        "addedToAlbum_other": "Added {{count}} photos to {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Add {{count}} photo to {{name}}",

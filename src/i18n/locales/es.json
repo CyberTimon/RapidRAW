@@ -1944,7 +1944,10 @@
         "redo": "Rehacer",
         "deleted": "{{name}} eliminado",
         "merged": "{{name}} combinado con {{target}}",
-        "removedFolder": "{{name}} quitado de la biblioteca"
+        "removedFolder": "{{name}} quitado de la biblioteca",
+        "addedToAlbum_one": "{{count}} foto añadida a {{name}}",
+        "addedToAlbum_many": "{{count}} fotos añadidas a {{name}}",
+        "addedToAlbum_other": "{{count}} fotos añadidas a {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Añadir {{count}} foto a {{name}}",

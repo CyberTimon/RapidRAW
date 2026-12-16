@@ -1865,7 +1865,8 @@
         "redo": "다시 실행",
         "deleted": "{{name}} 삭제됨",
         "merged": "{{name}}을(를) {{target}}에 병합함",
-        "removedFolder": "{{name}}을(를) 라이브러리에서 제거함"
+        "removedFolder": "{{name}}을(를) 라이브러리에서 제거함",
+        "addedToAlbum_other": "사진 {{count}}장을 {{name}}에 추가함"
       },
       "actions": {
         "addToAlbum_other": "사진 {{count}}장을 {{name}}에 추가",

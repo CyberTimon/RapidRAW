@@ -1874,7 +1874,9 @@
         "redo": "Wiederholen",
         "deleted": "{{name}} gelöscht",
         "merged": "{{name}} mit {{target}} zusammengeführt",
-        "removedFolder": "{{name}} aus der Bibliothek entfernt"
+        "removedFolder": "{{name}} aus der Bibliothek entfernt",
+        "addedToAlbum_one": "{{count}} Foto zu {{name}} hinzugefügt",
+        "addedToAlbum_other": "{{count}} Fotos zu {{name}} hinzugefügt"
       },
       "actions": {
         "addToAlbum_one": "{{count}} Foto zu {{name}} hinzufügen",

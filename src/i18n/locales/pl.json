@@ -2014,7 +2014,11 @@
         "redo": "Ponów",
         "deleted": "Usunięto {{name}}",
         "merged": "Scalono {{name}} z {{target}}",
-        "removedFolder": "Usunięto {{name}} z biblioteki"
+        "removedFolder": "Usunięto {{name}} z biblioteki",
+        "addedToAlbum_one": "Dodano {{count}} zdjęcie do {{name}}",
+        "addedToAlbum_few": "Dodano {{count}} zdjęcia do {{name}}",
+        "addedToAlbum_many": "Dodano {{count}} zdjęć do {{name}}",
+        "addedToAlbum_other": "Dodano {{count}} zdjęcia do {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Dodaj {{count}} zdjęcie do {{name}}",

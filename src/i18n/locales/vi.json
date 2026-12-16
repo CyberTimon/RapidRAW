@@ -1865,7 +1865,8 @@
         "redo": "Làm lại",
         "deleted": "Đã xóa {{name}}",
         "merged": "Đã gộp {{name}} vào {{target}}",
-        "removedFolder": "Đã bỏ {{name}} khỏi thư viện"
+        "removedFolder": "Đã bỏ {{name}} khỏi thư viện",
+        "addedToAlbum_other": "Đã thêm {{count}} ảnh vào {{name}}"
       },
       "actions": {
         "addToAlbum_other": "Thêm {{count}} ảnh vào {{name}}",

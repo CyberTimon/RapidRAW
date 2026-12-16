@@ -1865,7 +1865,8 @@
         "redo": "重做",
         "deleted": "已删除 {{name}}",
         "merged": "已将 {{name}} 合并到 {{target}}",
-        "removedFolder": "已从图库中移除 {{name}}"
+        "removedFolder": "已从图库中移除 {{name}}",
+        "addedToAlbum_other": "已将 {{count}} 张照片添加到 {{name}}"
       },
       "actions": {
         "addToAlbum_other": "将 {{count}} 张照片添加到 {{name}}",

@@ -1874,7 +1874,9 @@
         "redo": "Yinele",
         "deleted": "{{name}} silindi",
         "merged": "{{name}}, {{target}} ile birleştirildi",
-        "removedFolder": "{{name}} kitaplıktan kaldırıldı"
+        "removedFolder": "{{name}} kitaplıktan kaldırıldı",
+        "addedToAlbum_one": "{{count}} fotoğraf eklendi: {{name}}",
+        "addedToAlbum_other": "{{count}} fotoğraf eklendi: {{name}}"
       },
       "actions": {
         "addToAlbum_one": "{{count}} fotoğrafı {{name}} albümüne ekle",

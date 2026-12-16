@@ -2014,7 +2014,11 @@
         "redo": "Pakartoti",
         "deleted": "{{name}} ištrinta",
         "merged": "{{name}} sujungta su {{target}}",
-        "removedFolder": "{{name}} pašalinta iš bibliotekos"
+        "removedFolder": "{{name}} pašalinta iš bibliotekos",
+        "addedToAlbum_one": "Pridėta {{count}} nuotrauka į {{name}}",
+        "addedToAlbum_few": "Pridėtos {{count}} nuotraukos į {{name}}",
+        "addedToAlbum_many": "Pridėta {{count}} nuotraukos į {{name}}",
+        "addedToAlbum_other": "Pridėta {{count}} nuotraukų į {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Pridėti {{count}} nuotrauką į {{name}}",

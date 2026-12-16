@@ -1865,7 +1865,8 @@
         "redo": "やり直す",
         "deleted": "{{name}} を削除しました",
         "merged": "{{name}} を {{target}} に統合しました",
-        "removedFolder": "{{name}} をライブラリから外しました"
+        "removedFolder": "{{name}} をライブラリから外しました",
+        "addedToAlbum_other": "{{count}} 枚の写真を {{name}} に追加しました"
       },
       "actions": {
         "addToAlbum_other": "{{count}} 枚の写真を {{name}} に追加",

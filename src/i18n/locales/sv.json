@@ -1874,7 +1874,9 @@
         "redo": "Gör om",
         "deleted": "{{name}} borttaget",
         "merged": "{{name}} sammanslaget med {{target}}",
-        "removedFolder": "{{name}} borttaget från biblioteket"
+        "removedFolder": "{{name}} borttaget från biblioteket",
+        "addedToAlbum_one": "{{count}} foto tillagt i {{name}}",
+        "addedToAlbum_other": "{{count}} foton tillagda i {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Lägg till {{count}} foto i {{name}}",
