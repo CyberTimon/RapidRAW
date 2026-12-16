@@ -5757,7 +5757,7 @@ dependencies = [
 [[package]]
 name = "rawler"
 version = "0.8.0"
-source = "git+https://github.com/dnglab/dnglab.git?rev=e3f7cded75f550efe4432ec99080464952d5bb16#e3f7cded75f550efe4432ec99080464952d5bb16"
+source = "git+https://github.com/dnglab/dnglab.git?rev=70760326b5a4b1bebbf1b65267481462f1a03a32#70760326b5a4b1bebbf1b65267481462f1a03a32"
 dependencies = [
  "backtrace",
  "bitstream-io",
