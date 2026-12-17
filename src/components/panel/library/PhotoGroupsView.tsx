@@ -199,6 +199,7 @@ const PhotoTile = memo(function PhotoTile({
 function GroupRow({
   index,
   style,
+  ariaAttributes,
   groups,
   selected,
   queueThumbnail,
@@ -209,7 +210,7 @@ function GroupRow({
   const { t } = useTranslation();
   const visible = groups[index];
   return (
-    <div style={style} className="px-4 py-3">
+    <div {...ariaAttributes} style={style} className="px-4 py-3">
       <div className="h-full flex flex-col gap-2 border-b border-surface pb-3">
         <Text variant={TextVariants.small} color={TextColors.secondary} weight={TextWeights.semibold}>
           {t(REASON_LABELS[visible.group.reason])} · {t('library.duplicates.photos', { count: visible.images.length })}
