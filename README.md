@@ -57,7 +57,20 @@ RapidRAW is for photographers who love to edit their photos in a <strong>clean, 
 <details>
 <summary><strong>Recent Changes</strong></summary>
 
+- **2026-12-17:** Added offline drives, so photos on an unplugged drive stay in the library with their thumbnails and can be browsed and searched, a Shift+B shortcut that adds photos to the target album and metadata in TIFF exports, made moving files in the library update video projects and their history, deleted the video of a live photo together with its associated files, kept All photos up to date while the library is indexed, and ran instrument separation on the GPU on Windows
+- **2026-12-16:** Added GoPro GPR support through the latest dnglab, made renders that hit a GPU error fail instead of writing broken tiles into exports, let cancelled exports stop waiting for AI results, kept AI Denoise on large photos from tripping GPU timeouts, added filter rules from the empty library search, and fixed Capture One, darktable, digiKam and Lightroom catalog imports
+- **2026-12-15:** Let running AI Denoise, RapidRes and Shake Reduction jobs stop as soon as they are turned off, fixed deleting photos on Android and added the library panels on phones, collapsed panels with a double click, and stopped the masonry grid from reshuffling while scrolling
+- **2026-12-14:** Added the System theme that follows the light or dark mode of the operating system, made the library faster by reading thumbnails, sorting and folder counts from the index, showed snapshots as preview cards, gave video projects a saved History panel, asked before deleting files that can't go to the trash, and fixed culling previews freezing and filling up memory
+- **2026-12-13:** Added the photo library with All photos, Browse by, albums, smart albums, a keyword tree, advanced search, duplicate finding and a saved edit history with snapshots, imported catalogs from Lightroom Classic, Capture One, darktable and digiKam with two-way Lightroom Classic sync, applied the lens corrections stored in DNG files when Lensfun has no profile (which fixes DJI drone photos), made dragging a clip edge on the main track leave a gap instead of moving later clips, added Turkish translation, and fixed cut off italic titles and the watermark showing outside the Export panel
+- **2026-12-11:** Added AI voice and instrument separation with keyframable levels, stereo channel modes, an equalizer, volume lines, track names and loudness normalization to video editing, and let a keyframe's easing be copied, pasted and reset
+- **2026-12-10:** Added elimination culling to compare up to 12 frames of a burst and remove the weakest one by one, updated WGPU to v31 and many other dependencies, and fixed black rectangles from Shake Reduction
+- **2026-12-08:** Ran Capture Sharpening before AI Denoise and RapidRes, retrained RapidRes on capture sharpened input so it no longer looks wormy, and kept AI subject boxes on their subject after rotating, flipping or warping
+- **2026-12-07:** Made AI Denoise work on JPEGs at full size and removed blotches in skies, made Sharpening add punch all the way up to 100, ran Shake Reduction on the GPU on Windows, kept grain in RapidRes, stopped contrast pumping on video, allowed switching the crop orientation with Original selected, bundled the Poppins font, added an update check toggle and turned off ONNX Runtime telemetry
 - **2026-12-06:** Added AI Shake Reduction to sharpen photos blurred by handheld camera shake and a {sequence:N} file name token for fixed-width numbers, moved hot pixel removal to the GPU, made demosaicing and capture sharpening faster, and made Speed Edit use the physical key positions with keycap labels for your keyboard layout
+
+<details>
+<summary><strong>Expand further</strong></summary>
+
 - **2026-12-05:** Rewrote noise reduction to keep detail and clean bokeh without halos, fixed a magenta tint in noisy shadows, and fixed opening Immich originals from external libraries
 - **2026-12-01:** Added Vietnamese translation, applied chromatic aberration correction at subpixel precision, and fixed cancelling a shortcut while recording it, with clear and reset buttons on every shortcut
 - **2026-11-30:** Rebuilt Auto Cull with sensitivity levels and closed eyes detection, added curated transitions, speed curve editing, color key cutouts, video export presets and opening several files at once, made stabilization steadier on smooth footage, let tracked surfaces leave the frame smoothly, made capture sharpening much faster, and let Import Images bring in videos
@@ -67,10 +80,6 @@ RapidRAW is for photographers who love to edit their photos in a <strong>clean, 
 - **2026-11-26:** Added video editing with projects, a multi-track timeline, transitions, titles, keyframes, speed ramps, stabilization, audio mixing, automatic captions and video export, grading every clip with the photo adjustments, plus Burst Denoise and Long Exposure merges, Rectangle and Pen masks, a Pixelate effect, text watermarks and AI on the GPU on Linux through WebGPU, and named import date folders by the local capture time
 - **2026-11-24:** Added Sony HIF files on Windows and macOS
 - **2026-11-22:** Made AgX reach pure white at the sensor's clipping point, made the crop panel show the whole image when opened and restore the zoom when closed, and kept the arrow keys for switching photos in the crop panel, and fixed the preview turning black on graphics cards with little video memory after a failed GPU decode
-
-<details>
-<summary><strong>Expand further</strong></summary>
-
 - **2026-11-21:** Added HEIC support on Windows and macOS, export conflict handling that can skip unchanged photos, automatic hot and dead pixel removal and live preset previews on hover, kept full precision in 16-bit TIFF exports, removed the grid patterns AI denoise left in shadows, and moved Frame Editor and Collage into the Merge menu
 - **2026-11-20:** Rewrote HDR merge and focus stacking on the new merge engine, with RAW merges saved as float DNGs and automatic deghosting, added AVIF decoding, opened gain map, PQ and HLG photos as HDR, added the HDR preview on Linux Wayland, retried the GPU backend after a crash instead of switching to OpenGL for good, and fixed blank windows with NVIDIA on X11
 - **2026-11-19:** Fixed RCD estimating green too dark near black, as found by Hanno Schwalm for darktable
@@ -408,6 +417,7 @@ RapidRAW is for photographers who love to edit their photos in a <strong>clean, 
 - [Showcase & Edits](#showcase--edits)
 - [The Idea](#the-idea)
 - [Key Features](#key-features)
+- [Migrating from Lightroom & Other Apps](#migrating-from-lightroom--other-apps)
 - [Supported Formats, Lenses & Languages](#supported-formats-lenses--languages)
 - [Current Priorities](#current-priorities)
 - [AI Strategy](#ai-strategy)
@@ -592,7 +602,7 @@ Explore example edits processed entirely within RapidRAW. You can download the `
       <ul>
         <li><strong>Furka Engine:</strong> GPU demosaicing (RCD for Bayer, Markesteijn for X-Trans), strong highlight recovery, and halo-free, edge-aware tone sliders in a floating-point WGSL pipeline for instant feedback.</li>
         <li><strong>Wide Gamut & HDR:</strong> Edits in a linear Rec. 2020 working space, with color management for your monitor, an HDR preview on HDR screens, and HDR export.</li>
-        <li><strong>Video Editing:</strong> Cut clips and photos on a timeline and grade them with the same adjustments, masks and presets, with tracking, stabilization, captions and export up to 120 fps.</li>
+        <li><strong>Video Editing:</strong> Cut clips and photos on a timeline and grade them with the same adjustments, masks and presets, with tracking, stabilization, captions, AI audio separation and export up to 120 fps.</li>
         <li><strong>Layered Masking:</strong> AI subject, sky, foreground, depth, text prompt, and face part masks, a Match Brush that follows similar colors and textures, and parametric color and luminance masks.</li>
         <li><strong>Retouching Tools:</strong> Clone, Heal, Retouch, and Liquify tools for dust removal, skin smoothing, and reshaping.</li>
         <li><strong>Noise Reduction:</strong> Non-destructive AI Denoise, classic BM3D denoise, and manual luma and color noise reduction.</li>
@@ -605,11 +615,12 @@ Explore example edits processed entirely within RapidRAW. You can download the `
     <td valign="top" width="50%">
       <h4>Library & Workflow</h4>
       <ul>
-        <li><strong>Image Library:</strong> Effortlessly manage your photo collection for a streamlined workflow.</li>
+        <li><strong>Photo Library:</strong> All your folders in one library, with albums, smart albums, a keyword tree, advanced search, duplicate finding and offline drives.</li>
+        <li><strong>Lightroom Migration:</strong> Import catalogs from Lightroom Classic, Capture One, darktable and digiKam, and keep Lightroom Classic in sync.</li>
         <li><strong>Non-Destructive Workflow:</strong> All edits are stored in a <code>.rrdata</code> sidecar file, leaving your original images untouched.</li>
         <li><strong>Immich Integration:</strong> Browse, edit, and export photos on your Immich server, with edits synced across all your computers.</li>
-        <li><strong>Culling View:</strong> Compare images side-by-side with star ratings, pick/reject flags, color labels, and metadata.</li>
-        <li><strong>Organization:</strong> Recursive folder view, virtual copies, color labels, star ratings, and custom tags.</li>
+        <li><strong>Culling View:</strong> Compare images side-by-side with star ratings, pick/reject flags, color labels, and metadata, or remove the weakest frames of a burst one by one.</li>
+        <li><strong>Organization:</strong> Recursive folder view, virtual copies, star ratings, pick/reject flags, color labels, and keywords.</li>
         <li><strong>File Operations:</strong> Import, copy, move, rename, and duplicate images/folders, or open them in external editors like GIMP.</li>
         <li><strong>Filmstrip View:</strong> Quickly navigate between images while editing, at the bottom or docked into a side panel as a grid.</li>
         <li><strong>Batch Operations:</strong> Apply adjustments or export entire batches of images simultaneously, tracked in a background job queue.</li>
@@ -631,7 +642,8 @@ Explore example edits processed entirely within RapidRAW. You can download the `
         <li><strong>Creative Effects:</strong> Film emulations, LUTs, Vignette, Glow, Halation, Flares, and Film Grain.</li>
         <li><strong>Spatial Effects:</strong> Depth-based Lens Blur, Relight with point, spot, and directional lights, Fog, and Motion Blur.</li>
         <li><strong>Transform Tools:</strong> Perspective correction, auto straighten, rotation, crop, and warping tools.</li>
-        <li><strong>Lens Correction:</strong> Automatic distortion, TCA, and vignette correction powered by Lensfun.</li>
+        <li><strong>Lens Correction:</strong> Automatic distortion, TCA, and vignette correction powered by Lensfun, or by the corrections stored in DNG files.</li>
+        <li><strong>Film Negatives:</strong> Non-destructive negative conversion with color balance and print controls.</li>
       </ul>
     </td>
     <td valign="top" width="50%" style="border-top: 1px solid #444; padding-top: 12px;">
@@ -643,14 +655,46 @@ Explore example edits processed entirely within RapidRAW. You can download the `
         <li><strong>Copy & Paste Settings:</strong> Quickly transfer adjustments and masks between images. AI masks are generated again for every image.</li>
         <li><strong>Speed Edit:</strong> Hold W and drag on the photo to change sliders, with keyboard shortcuts to switch sliders and images.</li>
         <li><strong>Before / After Compare:</strong> Full original, split, and side-by-side compare modes.</li>
-        <li><strong>Undo/Redo History:</strong> Robust history tracking for every edit step, kept for the last 20 photos you edited.</li>
-        <li><strong>Compositions & Merging:</strong> Panorama Stitcher with projections and boundary warp, HDR merge to a float DNG with automatic deghosting, Focus Stacking, and Collage Maker.</li>
-        <li><strong>Film Negatives:</strong> Non-destructive negative conversion with color balance and print controls.</li>
-        <li><strong>Flexible Exporting:</strong> Export to JPEG, PNG, WebP, AVIF, TIFF, JXL, or LUT formats in sRGB, Display P3, Adobe RGB, ProPhoto RGB or Rec. 2020, as HDR JPEG or JXL, with custom watermarking, EXIF retention, and skipping of unchanged photos.</li><br><br>
+        <li><strong>Edit History & Snapshots:</strong> Every photo keeps its last 50 edit steps, also after a restart, and snapshots save different versions of an edit.</li>
+        <li><strong>Compositions & Merging:</strong> Panoramas, HDR merge to a float DNG, Focus Stacking, Long Exposure, Burst Denoise, and Collage Maker.</li>
+        <li><strong>Flexible Exporting:</strong> JPEG, PNG, WebP, AVIF, TIFF, JXL, and LUTs in wide gamut or HDR, with watermarks, EXIF retention, and skipping of unchanged photos.</li>
       </ul>
     </td>
   </tr>
 </table>
+
+## Migrating from Lightroom & Other Apps
+
+Switching editors usually means losing years of ratings, keywords and collections. RapidRAW reads the catalogs of **Lightroom Classic**, **Capture One**, **darktable** and **digiKam** and brings that work over. Your photos stay where they are, and RapidRAW never writes into the other app's catalog.
+
+1. Close the other app, so its catalog holds your latest changes.
+2. In RapidRAW, open the **☰** menu at the top of the Sources panel and choose **Import from Another App**.
+3. Pick the app and choose its catalog. RapidRAW shows what it found before anything changes.
+4. Click **Import**. The catalog's folders become library folders, and its albums and keywords show up in the Sources panel.
+
+<details>
+<summary><strong>What comes over from each app</strong></summary>
+
+|                                              | Lightroom Classic                                | Capture One                                  | darktable                                         | digiKam          |
+| :------------------------------------------- | :----------------------------------------------- | :------------------------------------------- | :------------------------------------------------ | :--------------- |
+| **Catalog file**                             | `*.lrcat`                                        | `*.cocatalog` or a session (`*.cosessiondb`) | `library.db` (keywords need `data.db` next to it) | `digikam4.db`    |
+| **Ratings, color labels, titles & captions** | Yes                                              | Yes                                          | Yes                                               | Yes              |
+| **Picks & rejects**                          | Yes                                              | Photos in the trash become rejects           | Rejects                                           | From pick labels |
+| **Keywords**                                 | Yes                                              | Yes                                          | Yes                                               | Yes              |
+| **Virtual copies**                           | Yes                                              | Variants                                     | Duplicates                                        | No               |
+| **Albums**                                   | Collections, collection sets & smart collections | Albums, projects, groups & smart albums      | No                                                | No               |
+
+</details>
+
+### Keep using Lightroom Classic
+
+- Changes you make in Lightroom show up in RapidRAW each time you close Lightroom.
+- The small **RapidRAW Sync** plugin brings your RapidRAW changes back into Lightroom. Install it from **Settings → General → Library** (Lightroom Classic 10 or newer).
+- Lightroom's edits are optional. Turn on **Start from Lightroom's edits** if you want them as a starting point.
+
+Read the full guide in the docs: **[Lightroom & Other Apps](https://www.getrapidraw.com/docs/library/other-apps)**, and why I built it this way in the blog post **[Switch to RapidRAW Without Losing Your Catalog](https://www.getrapidraw.com/blog/photo-library)**.
+
+<sub>Adobe Lightroom Classic, Capture One, darktable and digiKam are trademarks of their owners. RapidRAW is not affiliated with or endorsed by any of them.</sub>
 
 ## Supported Formats, Lenses & Languages
 
@@ -716,7 +760,7 @@ RapidRAW supports automatic lens profile detection, distortion, transverse chrom
 <details>
 <summary><strong>Supported Languages</strong></summary>
 
-RapidRAW is fully translated into the following 18 languages:
+RapidRAW is fully translated into the following 20 languages:
 
 - 🇬🇧 **English**
 - 🇪🇸 **Català**
@@ -730,6 +774,8 @@ RapidRAW is fully translated into the following 18 languages:
 - 🇵🇱 **Polski**
 - 🇵🇹 **Português**
 - 🇸🇪 **Svenska**
+- 🇻🇳 **Tiếng Việt**
+- 🇹🇷 **Türkçe**
 - 🇷🇺 **Русский**
 - 🇺🇦 **Українська**
 - 🇯🇵 **日本語**

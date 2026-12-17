@@ -38,6 +38,31 @@
   <url type="homepage">https://github.com/CyberTimon/RapidRAW</url>
 
   <releases>
+    <release version="v1.7.4" date="2026-12-17">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.4</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>Photo Library: Add your folders once and see all your photos in one place, with albums, smart albums, a keyword tree, advanced search, duplicate finding and offline drives. Your edits, ratings and keywords stay in the sidecar next to each photo.</li>
+                <li>Edit History &amp; Snapshots: Every photo keeps its last 50 edit steps, also after a restart. The History panel shows every step, and snapshots save different versions of an edit.</li>
+                <li>Coming From Lightroom: Import your catalog from Lightroom Classic, Capture One, darktable or digiKam. With Lightroom Classic you can keep both apps in sync with a small plugin.</li>
+                <li>Better Audio for Video: AI voice and instrument separation, stereo channel modes, an equalizer and loudness normalization.</li>
+                <li>Elimination Culling: Compare up to 12 frames of a burst and remove the weakest one by one.</li>
+                <li>Lens Corrections from DNG Files: Auto lens correction uses the corrections stored in DNG files when Lensfun has no profile, which fixes DJI drone photos.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>System Theme: Follows the light or dark mode of your desktop.</li>
+                <li>Faster Library: Thumbnails, sorting and folder counts come from the library index.</li>
+                <li>Cancel AI Work: AI Denoise, RapidRes and Shake Reduction stop right away when you turn them off.</li>
+                <li>Timeline: Dragging a clip edge on the main track leaves a gap, missing clips are relinked together, and keyframe easing can be copied, pasted and reset.</li>
+                <li>Fixes: GoPro GPR files open, TIFF exports include metadata, RapidRAW asks before deleting files that can't go to the trash, and GPU errors no longer put broken tiles into exports.</li>
+                <li>New Language: Added Turkish.</li>
+                <li>Stability &amp; Bug Fixes: Updated WGPU and many other dependencies, plus general bug fixes.</li>
+            </ul>
+            <p>Your folders become library folders automatically. The first start builds the library in the background, your albums stay and your tags become keywords.</p>
+        </description>
+    </release>
     <release version="v1.7.3" date="2026-12-08">
         <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.3</url>
         <description translate="no">
