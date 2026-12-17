@@ -1,5 +1,6 @@
 use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::{AppState, ThumbnailSource};
+use crate::catalog::index::rows::Stamp;
 use crate::decode::as_shot::as_shot;
 use crate::decode::formats::{is_raw_file, is_video_file, is_video_project_file, may_have_alpha};
 use crate::decode::image_loader;
@@ -735,12 +736,10 @@ fn generate_project_thumbnail(
     app_handle: &AppHandle,
     settings: &AppSettings,
 ) -> Option<(String, String, u8, bool)> {
-    let cover = crate::video::project_files::project_cover(Path::new(path_str))
-        .filter(|cover| !is_video_project_file(cover))?;
-    let cover_hash = get_cache_key_hash(&cover, settings)?;
-    let cache_hash = compute_thumbnail_cache_hash(path_str, cover_hash.as_bytes(), settings)?;
-    let small_path = thumb_cache_dir.join(format!("{}_small.jpg", cache_hash));
-    let medium_path = thumb_cache_dir.join(format!("{}_medium.jpg", cache_hash));
+    let project = Path::new(path_str);
+    let (cover, cache_hash) =
+        crate::catalog::index::project_thumbnail(project, Stamp::read(project)?)?;
+    let (small_path, medium_path) = cache_files(thumb_cache_dir, &cache_hash);
 
     if !force_regenerate && small_path.exists() && medium_path.exists() {
         crate::app::storage::mark_used(&small_path);

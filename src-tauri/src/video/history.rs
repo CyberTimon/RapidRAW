@@ -3,9 +3,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::metadata::history::{LOG_DIR, read_log_file, write_log_file};
 use crate::video::blocking;
+use crate::video::project_files::{json_escaped, rewrite_paths};
 
 const PROJECT_DIR: &str = "projects";
 const MAX_BYTES: usize = 4 << 20;
@@ -131,6 +133,59 @@ pub async fn video_history_load(
         })
     })
     .await
+}
+
+pub fn follow_moved_media(needles: &[String], moved: &dyn Fn(&str) -> Option<String>) {
+    let Some(dir) = crate::catalog::data_dir().map(|dir| dir.join(LOG_DIR).join(PROJECT_DIR))
+    else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return;
+    };
+    let needles: Vec<String> = needles
+        .iter()
+        .flat_map(|needle| [needle.clone(), json_escaped(needle)])
+        .collect();
+    let _guard = LOGS.lock().unwrap_or_else(PoisonError::into_inner);
+    for file in entries.flatten().map(|entry| entry.path()) {
+        let Ok(text) = std::fs::read_to_string(&file) else {
+            continue;
+        };
+        if !needles.iter().any(|needle| text.contains(needle.as_str())) {
+            continue;
+        }
+        let Ok(mut logs) = serde_json::from_str::<Vec<ProjectLog>>(&text) else {
+            continue;
+        };
+        let mut changed = false;
+        for log in &mut logs {
+            if let Some(path) = moved(&log.path) {
+                log.path = path;
+                changed = true;
+            }
+            for changes in log
+                .steps
+                .iter_mut()
+                .filter_map(|step| step.changes.as_mut())
+            {
+                let Ok(mut value) = serde_json::from_str::<Value>(changes) else {
+                    continue;
+                };
+                if rewrite_paths(&mut value, moved) {
+                    *changes = value.to_string();
+                    changed = true;
+                }
+            }
+        }
+        if changed && let Err(err) = write_log_file(&file, Some(&logs)) {
+            log::warn!(
+                "Could not update the history in {}: {}",
+                file.display(),
+                err
+            );
+        }
+    }
 }
 
 #[tauri::command]

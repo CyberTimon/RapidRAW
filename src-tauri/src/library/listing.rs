@@ -941,13 +941,11 @@ fn build_file_rows(
                             .find(|image| image.copy_tag.is_empty() && image.sidecar.is_none())
                     })
                     .and_then(|image| image.thumb_key.clone())
-                    .unwrap_or_else(|| {
-                        index::thumbnail_key(&source.to_string_lossy(), stamp, None)
-                    });
+                    .or_else(|| index::unedited_thumbnail_key(&source, stamp));
                 images.insert(
                     0,
                     shown(ImageRow {
-                        thumb_key: Some(thumb_key),
+                        thumb_key,
                         ..default_row("")
                     }),
                 );
@@ -1640,7 +1638,10 @@ impl Member {
 
     fn row(&self) -> ImageRow {
         if is_video_project_file(&self.source) {
-            return default_row("");
+            return ImageRow {
+                thumb_key: index::unedited_thumbnail_key(&self.source, self.stamp),
+                ..default_row("")
+            };
         }
         if self.sidecar.is_some() && is_cloud_placeholder(&self.sidecar_path) {
             return self.unread();

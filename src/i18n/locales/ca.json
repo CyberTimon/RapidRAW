@@ -1990,7 +1990,7 @@
       "failed": "No s'ha pogut completar: {{err}}",
       "cantMoveFolder": "No es pot moure {{name}} aquí",
       "alreadyInAlbum": "Ja és a {{name}}",
-      "photoOffline": "Aquesta foto està fora de línia."
+      "fileOffline": "Aquest fitxer està fora de línia."
     },
     "duplicates": {
       "title": "Duplicats",

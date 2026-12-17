@@ -1453,6 +1453,49 @@ const markOffline = (paths: Array<string>) => {
   }));
 };
 
+const baseOf = (path: string) => path.split('?vc=')[0];
+
+const movedPath = (path: string, moves: Array<readonly [string, string]>) => {
+  const [base, copy] = path.split('?vc=');
+  for (const [from, to] of moves) {
+    if (isWithin(base, from)) return `${to}${base.slice(from.length)}${copy === undefined ? '' : `?vc=${copy}`}`;
+  }
+  return undefined;
+};
+
+const rewritePaths = <T>(value: T, moved: (path: string) => string | undefined): T => {
+  if (typeof value === 'string') return (moved(value) ?? value) as T;
+  if (Array.isArray(value)) {
+    const next = value.map((item) => rewritePaths(item, moved));
+    return (next.some((item, index) => item !== value[index]) ? next : value) as T;
+  }
+  if (typeof value === 'object' && value !== null) {
+    const entries = Object.entries(value);
+    const next = entries.map(([key, item]) => [key, rewritePaths(item, moved)] as const);
+    return (next.some(([, item], index) => item !== entries[index][1]) ? Object.fromEntries(next) : value) as T;
+  }
+  return value;
+};
+
+const followMovedMedia = (moves: Array<readonly [string, string]>) => {
+  const { session, project, past, future, media } = getVideo();
+  if (session?.kind !== 'project' || !project || moves.length === 0) return;
+  const moved = (path: string) => movedPath(path, moves);
+  const next = rewritePaths(project, moved);
+  const nextPast = rewritePaths(past, moved);
+  const nextFuture = rewritePaths(future, moved);
+  if (next === project && nextPast === past && nextFuture === future) return;
+  setVideo({
+    project: next,
+    past: nextPast,
+    future: nextFuture,
+    media: Object.fromEntries(Object.entries(media).map(([path, info]) => [moved(path) ?? path, info])),
+  });
+  if (next === project) return;
+  saveProject();
+  void focusPlayhead();
+};
+
 const followProjectPath = async <T>(
   paths: Array<string>,
   change: () => Promise<T>,
@@ -1461,15 +1504,15 @@ const followProjectPath = async <T>(
   const { session } = getVideo();
   const open = session?.kind === 'project' ? session : null;
   const index = open ? paths.findIndex((path) => isWithin(open.path, path)) : -1;
-  if (index >= 0) await saveProject.flush();
+  if (open) await saveProject.flush();
   const result = await change();
   const moved = index >= 0 ? movedTo(result, index) : undefined;
   if (open && moved) moveProject(open, moved + open.path.slice(paths[index].length));
   void refreshRecentProjects();
-  markOffline(
-    paths.filter((path, position) => {
+  followMovedMedia(
+    paths.flatMap((path, position) => {
       const target = movedTo(result, position);
-      return !!target && target !== path;
+      return target && target !== path ? [[baseOf(path), baseOf(target)] as const] : [];
     }),
   );
   return result;
@@ -1504,8 +1547,9 @@ export const followProjectDelete = async (paths: Array<string>, remove: () => Pr
 
 const leaveSessions = () => {
   pause();
-  saveProject.flush();
+  const saved = saveProject.flush();
   debouncedSave.flush();
+  return saved;
 };
 
 const loadProjectFile = async (path: string) => {
@@ -1687,13 +1731,19 @@ const releaseEditor = () => {
 export const closeVideoSession = () => {
   const { session } = getVideo();
   if (!session) return;
-  leaveSessions();
+  const saved = leaveSessions();
   resetSessionState(null, null);
   if (session.kind !== 'project') return;
   releaseEditor();
   useUIStore.getState().enterWorkspace('photo');
   if (session.draft) return;
   refreshProjectThumbnail(session.path);
+  const { currentFolderPath } = useLibraryStore.getState();
+  const refresh = () => {
+    if (useLibraryStore.getState().currentFolderPath === currentFolderPath)
+      void useUIStore.getState().libraryRefreshHandler?.();
+  };
+  void Promise.resolve(saved).then(refresh, refresh);
 };
 
 export const refreshProjectThumbnail = (path: string) => {

@@ -1911,7 +1911,7 @@
       "failed": "Kunde inte slutföras: {{err}}",
       "cantMoveFolder": "{{name}} kan inte flyttas dit",
       "alreadyInAlbum": "Redan i {{name}}",
-      "photoOffline": "Det här fotot är offline."
+      "fileOffline": "Den här filen är offline."
     },
     "duplicates": {
       "title": "Dubbletter",

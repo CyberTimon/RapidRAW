@@ -1893,7 +1893,7 @@
       "failed": "Không thể hoàn tất: {{err}}",
       "cantMoveFolder": "Không thể chuyển {{name}} tới đây",
       "alreadyInAlbum": "Đã có trong {{name}}",
-      "photoOffline": "Ảnh này đang ngoại tuyến."
+      "fileOffline": "Tệp này đang ngoại tuyến."
     },
     "duplicates": {
       "title": "Ảnh trùng",

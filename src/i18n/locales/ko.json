@@ -1893,7 +1893,7 @@
       "failed": "완료하지 못했습니다: {{err}}",
       "cantMoveFolder": "{{name}}을(를) 여기로 이동할 수 없습니다",
       "alreadyInAlbum": "이미 {{name}}에 있음",
-      "photoOffline": "이 사진은 오프라인 상태입니다."
+      "fileOffline": "이 파일은 오프라인 상태입니다."
     },
     "duplicates": {
       "title": "중복",

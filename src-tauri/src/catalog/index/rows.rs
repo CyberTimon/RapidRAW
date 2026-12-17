@@ -1046,6 +1046,41 @@ pub fn apply_sidecar(
     update_dir_counts(conn, dir_id)
 }
 
+pub fn project_paths(conn: &Connection) -> rusqlite::Result<Vec<PathBuf>> {
+    conn.prepare_cached(
+        "SELECT r.mount_path, d.rel_path, f.name FROM files f
+         JOIN dirs d ON d.dir_id = f.dir_id JOIN roots r ON r.root_id = d.root_id
+         WHERE f.kind = 'project' AND r.mount_path != ''",
+    )?
+    .query_map([], |row| {
+        let mount: String = row.get(0)?;
+        let rel_path: String = row.get(1)?;
+        let name: String = row.get(2)?;
+        Ok(roots::dir_path(Path::new(&mount), &rel_path).join(name))
+    })?
+    .collect()
+}
+
+pub fn note_written(
+    conn: &Connection,
+    seq: u64,
+    path: &Path,
+    stamp: Stamp,
+    thumb_key: Option<String>,
+) -> rusqlite::Result<()> {
+    let Some(file) = FileRef::of(path) else {
+        return Ok(());
+    };
+    let Some((dir_id, file_id)) = find_file(conn, &file)? else {
+        return Ok(());
+    };
+    touch_dir(conn, dir_id, seq)?;
+    update_file_stamp(conn, file_id, stamp, false, media_kind(&file.name), true)?;
+    conn.prepare_cached("UPDATE images SET thumb_key = ?2 WHERE file_id = ?1 AND copy_tag = ''")?
+        .execute(params![file_id, thumb_key])?;
+    Ok(())
+}
+
 pub fn store_exif(
     conn: &Connection,
     file_id: i64,

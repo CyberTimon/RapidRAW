@@ -161,7 +161,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
   const handleImageSelect = useCallback(
     async (path: string, openInEditor: boolean = true) => {
       if (openInEditor && findImage(useLibraryStore.getState().imageList, path)?.is_offline) {
-        toast.info(i18n.t('library.navigator.photoOffline'));
+        toast.info(i18n.t('library.navigator.fileOffline'));
         return;
       }
       if (routeLibraryOpen(path, openInEditor)) return;

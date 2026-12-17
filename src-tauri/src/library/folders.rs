@@ -421,6 +421,7 @@ pub fn create_folder(path: String) -> Result<(), String> {
 
 #[tauri::command]
 pub fn rename_folder(path: String, new_name: String, app_handle: AppHandle) -> Result<(), String> {
+    crate::video::project_files::settle_writes(&[&path])?;
     let p = Path::new(&path);
     if !p.is_dir() {
         return Err("Path is not a directory.".to_string());
@@ -464,6 +465,7 @@ pub fn move_folder(
     if target.exists() {
         return Err("A folder with that name already exists.".to_string());
     }
+    crate::video::project_files::settle_writes(&[source])?;
     fs::rename(source, &target).map_err(|e| e.to_string())?;
     crate::catalog::index::note_paths_moved(&[(source.to_path_buf(), target.clone())]);
     let target = target.to_string_lossy().into_owned();
@@ -548,6 +550,7 @@ pub fn delete_folder(
     permanently: bool,
     app_handle: AppHandle,
 ) -> Result<bool, String> {
+    crate::video::project_files::settle_writes(&[&path])?;
     let folder = [PathBuf::from(&path)];
     if permanently {
         delete_permanently(&folder);

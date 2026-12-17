@@ -8,7 +8,8 @@ const EVENTS = ['pointerdown', 'pointermove', 'wheel', 'keydown'] as const;
 export function useUserActivity() {
   useEffect(() => {
     let last = 0;
-    const note = () => {
+    const note = (event: Event) => {
+      if (event instanceof PointerEvent && event.type === 'pointermove' && event.buttons === 0) return;
       const now = Date.now();
       if (now - last < INTERVAL_MS) return;
       last = now;

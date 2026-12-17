@@ -1911,7 +1911,7 @@
       "failed": "Bu işlem tamamlanamadı: {{err}}",
       "cantMoveFolder": "{{name}} oraya taşınamaz",
       "alreadyInAlbum": "Zaten {{name}} albümünde",
-      "photoOffline": "Bu fotoğraf çevrimdışı."
+      "fileOffline": "Bu dosya çevrimdışı."
     },
     "duplicates": {
       "title": "Yinelenenler",

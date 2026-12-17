@@ -2069,7 +2069,7 @@
       "failed": "Nie udało się ukończyć: {{err}}",
       "cantMoveFolder": "Nie można przenieść {{name}} w to miejsce",
       "alreadyInAlbum": "Już w albumie {{name}}",
-      "photoOffline": "To zdjęcie jest offline."
+      "fileOffline": "Ten plik jest offline."
     },
     "duplicates": {
       "title": "Duplikaty",

@@ -1990,7 +1990,7 @@
       "failed": "Impossible de terminer : {{err}}",
       "cantMoveFolder": "Impossible de déplacer {{name}} ici",
       "alreadyInAlbum": "Déjà dans {{name}}",
-      "photoOffline": "Cette photo est hors ligne."
+      "fileOffline": "Ce fichier est hors ligne."
     },
     "duplicates": {
       "title": "Doublons",

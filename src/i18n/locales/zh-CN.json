@@ -1893,7 +1893,7 @@
       "failed": "无法完成：{{err}}",
       "cantMoveFolder": "无法将 {{name}} 移动到此处",
       "alreadyInAlbum": "已在 {{name}} 中",
-      "photoOffline": "此照片处于离线状态。"
+      "fileOffline": "此文件处于离线状态。"
     },
     "duplicates": {
       "title": "重复项",

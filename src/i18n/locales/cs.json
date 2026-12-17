@@ -2069,7 +2069,7 @@
       "failed": "Nepodařilo se dokončit: {{err}}",
       "cantMoveFolder": "{{name}} sem nelze přesunout",
       "alreadyInAlbum": "Již v albu {{name}}",
-      "photoOffline": "Tato fotka je offline."
+      "fileOffline": "Tento soubor je offline."
     },
     "duplicates": {
       "title": "Duplikáty",

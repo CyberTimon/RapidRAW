@@ -1911,7 +1911,7 @@
       "failed": "Couldn't finish this: {{err}}",
       "cantMoveFolder": "Can't move {{name}} there",
       "alreadyInAlbum": "Already in {{name}}",
-      "photoOffline": "This photo is offline."
+      "fileOffline": "This file is offline."
     },
     "duplicates": {
       "title": "Duplicates",

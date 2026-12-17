@@ -1893,7 +1893,7 @@
       "failed": "完了できませんでした: {{err}}",
       "cantMoveFolder": "{{name}} をここに移動できません",
       "alreadyInAlbum": "すでに {{name}} にあります",
-      "photoOffline": "この写真はオフラインです。"
+      "fileOffline": "このファイルはオフラインです。"
     },
     "duplicates": {
       "title": "重複",

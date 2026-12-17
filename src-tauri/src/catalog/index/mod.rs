@@ -5,6 +5,7 @@ pub mod schema;
 pub mod watcher;
 
 use crate::app::settings::{AppSettings, load_settings};
+use crate::decode::formats::is_video_project_file;
 use crate::library::listing::virtual_path;
 use crate::library::sidecars::parse_virtual_path;
 use crate::library::thumbnails::{
@@ -438,6 +439,40 @@ pub fn thumbnail_key(
     )
 }
 
+pub fn project_thumbnail(project: &Path, stamp: Stamp) -> Option<(String, String)> {
+    let cover = crate::video::project_files::project_cover(project)
+        .filter(|cover| !is_video_project_file(cover))?;
+    let (cover_source, cover_sidecar) = parse_virtual_path(&cover);
+    if roots::unavailable_source(&cover_source).is_some() {
+        return None;
+    }
+    let metadata = std::fs::read_to_string(&cover_sidecar)
+        .ok()
+        .and_then(|content| crate::metadata::sidecar::parse_sidecar(&content));
+    let cover_key = thumbnail_key(&cover, Stamp::read(&cover_source)?, metadata.as_ref());
+    let render = THUMBNAIL_RENDER
+        .read()
+        .unwrap_or_else(PoisonError::into_inner);
+    let key = thumbnail_cache_key(
+        &project.to_string_lossy(),
+        stamp.modified_secs(),
+        cover_key.as_bytes(),
+        &render.1,
+    );
+    Some((cover, key))
+}
+
+pub fn unedited_thumbnail_key(source: &Path, stamp: Stamp) -> Option<String> {
+    if is_video_project_file(source) {
+        if crate::library::file_ops::is_cloud_placeholder(source) {
+            return None;
+        }
+        project_thumbnail(source, stamp).map(|(_, key)| key)
+    } else {
+        Some(thumbnail_key(&source.to_string_lossy(), stamp, None))
+    }
+}
+
 pub fn current_settings() -> AppSettings {
     crate::catalog::app()
         .and_then(|app| load_settings(app.clone()).ok())
@@ -497,6 +532,26 @@ pub fn note_sidecar_removed(source: &Path, sidecar: &Path) {
     submit_ordered(1, move |conn, seq| {
         rows::apply_sidecar(conn, seq, &source, &sidecar, row, None)
     });
+}
+
+pub fn note_file_written(path: &Path) {
+    if get().is_none() {
+        return;
+    }
+    let Some(stamp) = Stamp::read(path) else {
+        return;
+    };
+    let thumb_key = unedited_thumbnail_key(path, stamp);
+    let path = path.to_path_buf();
+    submit_ordered(1, move |conn, seq| {
+        rows::note_written(conn, seq, &path, stamp, thumb_key)
+    });
+}
+
+pub fn project_files() -> Vec<PathBuf> {
+    get()
+        .and_then(|index| index.read(rows::project_paths).ok())
+        .unwrap_or_default()
 }
 
 pub fn note_paths_moved(moves: &[(PathBuf, PathBuf)]) {

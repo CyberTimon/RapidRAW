@@ -1911,7 +1911,7 @@
       "failed": "Kon dit niet voltooien: {{err}}",
       "cantMoveFolder": "{{name}} kan daar niet naartoe worden verplaatst",
       "alreadyInAlbum": "Al in {{name}}",
-      "photoOffline": "Deze foto is offline."
+      "fileOffline": "Dit bestand is offline."
     },
     "duplicates": {
       "title": "Duplicaten",

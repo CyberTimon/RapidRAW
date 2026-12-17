@@ -1990,7 +1990,7 @@
       "failed": "Não foi possível concluir: {{err}}",
       "cantMoveFolder": "Não é possível mover {{name}} para lá",
       "alreadyInAlbum": "Já está em {{name}}",
-      "photoOffline": "Esta foto está offline."
+      "fileOffline": "Este arquivo está offline."
     },
     "duplicates": {
       "title": "Duplicatas",

@@ -2069,7 +2069,7 @@
       "failed": "Nepavyko užbaigti: {{err}}",
       "cantMoveFolder": "{{name}} negalima perkelti čia",
       "alreadyInAlbum": "Jau albume {{name}}",
-      "photoOffline": "Ši nuotrauka neprisijungusi."
+      "fileOffline": "Šis failas neprisijungęs."
     },
     "duplicates": {
       "title": "Dublikatai",

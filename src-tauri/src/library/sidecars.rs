@@ -575,10 +575,7 @@ pub async fn apply_auto_straighten_to_paths(
     .await
 }
 
-pub(crate) fn update_metadata_for_paths(
-    paths: &[String],
-    update: impl Fn(&mut ImageMetadata) + Sync,
-) -> Result<(), String> {
+pub(crate) fn ensure_online(paths: &[String]) -> Result<(), String> {
     let offline = paths
         .iter()
         .filter(|path| {
@@ -586,10 +583,17 @@ pub(crate) fn update_metadata_for_paths(
         })
         .count();
     match offline {
-        0 => {}
-        1 => return Err("This photo is offline".to_string()),
-        count => return Err(format!("{} photos are offline", count)),
+        0 => Ok(()),
+        1 => Err("This file is offline".to_string()),
+        count => Err(format!("{} files are offline", count)),
     }
+}
+
+pub(crate) fn update_metadata_for_paths(
+    paths: &[String],
+    update: impl Fn(&mut ImageMetadata) + Sync,
+) -> Result<(), String> {
+    ensure_online(paths)?;
     let failed: Vec<String> = paths
         .par_iter()
         .filter_map(|path| {

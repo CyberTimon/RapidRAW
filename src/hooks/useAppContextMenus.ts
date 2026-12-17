@@ -816,6 +816,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
         imageList.some((image) => image.path.startsWith(`${finalSelection[0]}?vc=`));
 
       const hasAssociatedFiles = finalSelection.some((selectedPath) => {
+        if (isProjectPath(selectedPath)) return false;
         const image = imageList.find((img) => img.path === selectedPath);
         if (image?.group_id != null) return true;
 
@@ -827,7 +828,9 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
         };
         const basePath = getBasePath(selectedPath);
 
-        return imageList.some((img) => img.path !== selectedPath && getBasePath(img.path) === basePath);
+        return imageList.some(
+          (img) => img.path !== selectedPath && !isProjectPath(img.path) && getBasePath(img.path) === basePath,
+        );
       });
 
       let deleteSubmenu;

@@ -2069,7 +2069,7 @@
       "failed": "Не удалось выполнить: {{err}}",
       "cantMoveFolder": "Нельзя переместить {{name}} сюда",
       "alreadyInAlbum": "Уже в альбоме {{name}}",
-      "photoOffline": "Это фото недоступно (офлайн)."
+      "fileOffline": "Этот файл недоступен (офлайн)."
     },
     "duplicates": {
       "title": "Дубликаты",
