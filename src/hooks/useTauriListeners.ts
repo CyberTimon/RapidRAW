@@ -26,6 +26,7 @@ import { markGenerated } from '../utils/thumbnails';
 const THUMBNAIL_REFRESH_LIMIT = 500;
 const FOLDER_CHANGE_SETTLE_MS = 250;
 const LIBRARY_VIEW_SETTLE_MS = 1000;
+const LIBRARY_VIEW_INTERVAL_MS = 5000;
 const LIBRARY_SCAN_JOB_DELAY_MS = 2000;
 
 interface LoadedMetadata {
@@ -170,6 +171,7 @@ export function useTauriListeners({
     let isEffectActive = true;
     let folderChangeTimer: number | null = null;
     let libraryViewTimer: number | null = null;
+    let libraryViewRefreshedAt = 0;
     const modelDownloadJobIds: Record<string, string> = {};
     const libraryScans: Record<string, LibraryScan> = {};
     const changedFolders = new Set<string>();
@@ -189,11 +191,14 @@ export function useTauriListeners({
     };
 
     const refreshLibraryView = () => {
-      if (libraryViewTimer !== null) window.clearTimeout(libraryViewTimer);
+      if (libraryViewTimer !== null) return;
+      const wait = Math.max(LIBRARY_VIEW_SETTLE_MS, libraryViewRefreshedAt + LIBRARY_VIEW_INTERVAL_MS - Date.now());
       libraryViewTimer = window.setTimeout(() => {
         libraryViewTimer = null;
-        if (isLibraryViewId(useLibraryStore.getState().activeAlbumId)) refs.current.refreshImageList();
-      }, LIBRARY_VIEW_SETTLE_MS);
+        if (!isLibraryViewId(useLibraryStore.getState().activeAlbumId)) return;
+        libraryViewRefreshedAt = Date.now();
+        refs.current.refreshImageList();
+      }, wait);
     };
 
     const refreshIfInside = (target: string | null) => {
