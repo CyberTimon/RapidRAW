@@ -160,7 +160,7 @@ pub fn add_keywords_for_paths(
             meta.from_ai
                 .retain(|keyword| !keys.contains(&path_key(keyword)));
         }
-    });
+    })?;
     crate::catalog::keywords::note_added(keywords);
     Ok(())
 }
@@ -181,8 +181,7 @@ pub fn remove_keywords_for_paths(
             .meta
             .from_ai
             .retain(|keyword| !keys.contains(&path_key(keyword)));
-    });
-    Ok(())
+    })
 }
 
 fn retain_tags_under(

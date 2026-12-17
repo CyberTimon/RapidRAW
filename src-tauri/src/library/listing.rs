@@ -669,6 +669,8 @@ impl ListingContext {
             index::schema::SCHEMA_VERSION,
             resolve_tonemapper_override(&settings, true),
             resolve_tonemapper_override(&settings, false),
+            crate::library::thumbnails::thumbnail_render_key(&settings, true),
+            crate::library::thumbnails::thumbnail_render_key(&settings, false),
             settings.develop_defaults,
             presets.map(|stamp| (stamp.size, stamp.mtime)),
             videos_supported,
@@ -846,6 +848,7 @@ fn unread_row(
         sidecar,
         pending: true,
         facts: SidecarFacts::default(),
+        thumb_key: None,
     }
 }
 
@@ -910,6 +913,11 @@ fn build_file_rows(
                         None => match crate::metadata::sidecar::try_load_stamped(&sidecar_path) {
                             Ok((metadata, read)) if read.is_some() => ImageRow {
                                 copy_tag: tag,
+                                thumb_key: Some(index::thumbnail_key(
+                                    &virtual_path,
+                                    stamp,
+                                    Some(&metadata),
+                                )),
                                 ..index::sidecar_row(&metadata, &source, read)
                             },
                             Ok(_) => return unread(tag),
@@ -926,7 +934,23 @@ fn build_file_rows(
                 })
                 .collect();
             if !images.iter().any(|image| image.copy_tag.is_empty()) {
-                images.insert(0, shown(default_row("")));
+                let thumb_key = previous
+                    .and_then(|file| {
+                        file.images
+                            .iter()
+                            .find(|image| image.copy_tag.is_empty() && image.sidecar.is_none())
+                    })
+                    .and_then(|image| image.thumb_key.clone())
+                    .unwrap_or_else(|| {
+                        index::thumbnail_key(&source.to_string_lossy(), stamp, None)
+                    });
+                images.insert(
+                    0,
+                    shown(ImageRow {
+                        thumb_key: Some(thumb_key),
+                        ..default_row("")
+                    }),
+                );
             }
             FileRow {
                 name: name.clone(),
@@ -978,7 +1002,9 @@ fn same_images(stored: &[ImageRow], images: &[ImageRow], visible_only: bool) -> 
                 previous.copy_tag == image.copy_tag
                     && previous.pending == image.pending
                     && previous.facts == image.facts
-                    && (visible_only || previous.sidecar == image.sidecar)
+                    && (visible_only
+                        || (previous.sidecar == image.sidecar
+                            && previous.thumb_key == image.thumb_key))
             })
         })
 }
@@ -1542,6 +1568,7 @@ fn list_unavailable(path: &str, recursive: bool, ctx: &ListingContext) -> Option
 }
 
 pub fn list_images(path: &str, recursive: bool) -> Result<Vec<ImageFile>, String> {
+    index::watcher::note_open(Path::new(path));
     let ctx = ListingContext::current();
     if let Some(files) = list_unavailable(path, recursive, &ctx) {
         return Ok(files);
@@ -1621,6 +1648,11 @@ impl Member {
         match crate::metadata::xmp::try_load_shown(&self.source, &self.sidecar_path, false) {
             Ok(metadata) => ImageRow {
                 copy_tag: self.copy_tag.clone(),
+                thumb_key: Some(index::thumbnail_key(
+                    &self.virtual_path,
+                    self.stamp,
+                    self.sidecar.map(|_| &metadata),
+                )),
                 ..index::sidecar_row(&metadata, &self.source, self.sidecar)
             },
             Err(e) => {

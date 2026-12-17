@@ -70,6 +70,14 @@ export const isPathWithin = (path: string, folder: string) => {
   return normalized === base || normalized.startsWith(`${base}/`);
 };
 
+export const rootContaining = (roots: LibraryRoot[], path: string) =>
+  roots
+    .filter((root) => isPathWithin(path, root.path))
+    .reduce<LibraryRoot | null>(
+      (deepest, root) => (!deepest || root.path.length > deepest.path.length ? root : deepest),
+      null,
+    );
+
 export const baseName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
 export const parentFolder = (path: string) => {

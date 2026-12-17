@@ -55,7 +55,7 @@ pub fn emit_thumbnail_cache_setup_error(app_handle: &AppHandle, path: &str, reas
     );
 }
 
-fn thumbnail_render_key(settings: &AppSettings, is_raw: bool) -> String {
+pub fn thumbnail_render_key(settings: &AppSettings, is_raw: bool) -> String {
     let render = resolve_render_options(settings, is_raw);
     format!(
         "RenderOptions {{ tonemapper_override: {:?}, non_raw_tonemapper_override: {:?}, \
@@ -67,14 +67,47 @@ fn thumbnail_render_key(settings: &AppSettings, is_raw: bool) -> String {
     )
 }
 
+pub fn thumbnail_adjustments(metadata: Option<&ImageMetadata>, source_path: &Path) -> Vec<u8> {
+    match metadata {
+        Some(metadata) => serde_json::to_vec(&crate::adjustments::develop_defaults::resolve(
+            &metadata.adjustments,
+            source_path,
+        ))
+        .unwrap_or_default(),
+        None if crate::adjustments::develop_defaults::is_customized(source_path) => {
+            serde_json::to_vec(&crate::render::adjustment_utils::default_adjustments(
+                source_path,
+            ))
+            .unwrap_or_default()
+        }
+        None => Vec::new(),
+    }
+}
+
+pub fn thumbnail_cache_key(
+    path_str: &str,
+    modified_secs: u64,
+    adjustments_bytes: &[u8],
+    render_key: &str,
+) -> String {
+    let (source_path, _) = parse_virtual_path(path_str);
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(path_str.as_bytes());
+    hasher.update(&modified_secs.to_le_bytes());
+    hasher.update(adjustments_bytes);
+    hasher.update(render_key.as_bytes());
+    if may_have_alpha(&source_path) {
+        hasher.update(CHECKERBOARD_KEY);
+    }
+    hasher.finalize().to_hex().to_string()
+}
+
 fn compute_thumbnail_cache_hash(
     path_str: &str,
     adjustments_bytes: &[u8],
     settings: &AppSettings,
 ) -> Option<String> {
     let (source_path, _) = parse_virtual_path(path_str);
-    let render_key = thumbnail_render_key(settings, is_raw_file(&source_path));
-
     let img_mod_time = fs::metadata(&source_path)
         .ok()?
         .modified()
@@ -82,16 +115,12 @@ fn compute_thumbnail_cache_hash(
         .duration_since(std::time::UNIX_EPOCH)
         .ok()?
         .as_secs();
-
-    let mut hasher = blake3::Hasher::new();
-    hasher.update(path_str.as_bytes());
-    hasher.update(&img_mod_time.to_le_bytes());
-    hasher.update(adjustments_bytes);
-    hasher.update(render_key.as_bytes());
-    if may_have_alpha(&source_path) {
-        hasher.update(CHECKERBOARD_KEY);
-    }
-    Some(hasher.finalize().to_hex().to_string())
+    Some(thumbnail_cache_key(
+        path_str,
+        img_mod_time,
+        adjustments_bytes,
+        &thumbnail_render_key(settings, is_raw_file(&source_path)),
+    ))
 }
 
 const CHECKERBOARD_KEY: &[u8] = b"checkerboard";
@@ -269,24 +298,15 @@ pub(crate) fn read_thumbnail_metadata(
     }
 }
 
-fn metadata_adjustments_bytes(metadata: &Option<ImageMetadata>) -> Vec<u8> {
-    metadata
-        .as_ref()
-        .map(|meta| serde_json::to_vec(&meta.adjustments).unwrap_or_default())
-        .unwrap_or_default()
-}
-
-fn resolve_unedited_metadata(metadata: &mut Option<ImageMetadata>, path_str: &str) -> bool {
+fn resolve_unedited_metadata(metadata: &mut Option<ImageMetadata>, path_str: &str) {
     let (source_path, _) = parse_virtual_path(path_str);
     if !crate::adjustments::develop_defaults::is_customized(&source_path) {
-        return false;
+        return;
     }
     let meta = metadata.get_or_insert_with(ImageMetadata::default);
-    if !crate::render::adjustment_utils::is_unedited(&meta.adjustments) {
-        return false;
+    if crate::render::adjustment_utils::is_unedited(&meta.adjustments) {
+        crate::adjustments::develop_defaults::resolve_in_place(&mut meta.adjustments, &source_path);
     }
-    crate::adjustments::develop_defaults::resolve_in_place(&mut meta.adjustments, &source_path);
-    true
 }
 
 fn generate_thumbnail_data_with_metadata(
@@ -760,21 +780,19 @@ fn read_thumbnail_sidecar(
     let mut metadata = fs::read_to_string(&sidecar_path)
         .ok()
         .and_then(|content| crate::metadata::sidecar::parse_sidecar(&content));
-    let (rating, is_edited, mut adjustments_bytes) = match &metadata {
+    let adjustments_bytes = thumbnail_adjustments(metadata.as_ref(), &source_path);
+    let (rating, is_edited) = match &metadata {
         Some(meta) => {
             let is_raw = crate::decode::formats::is_raw_file(path_str);
             let tm = resolve_tonemapper_override(settings, is_raw);
             (
                 meta.meta.rating,
                 is_image_edited(&meta.adjustments, &source_path, is_raw, tm),
-                serde_json::to_vec(&meta.adjustments).unwrap_or_default(),
             )
         }
-        None => (0, false, Vec::new()),
+        None => (0, false),
     };
-    if resolve_unedited_metadata(&mut metadata, path_str) {
-        adjustments_bytes = metadata_adjustments_bytes(&metadata);
-    }
+    resolve_unedited_metadata(&mut metadata, path_str);
     (metadata, rating, is_edited, adjustments_bytes)
 }
 
@@ -785,9 +803,32 @@ fn thumbnail_cache_paths(
     settings: &AppSettings,
 ) -> Option<(PathBuf, PathBuf)> {
     let cache_hash = compute_thumbnail_cache_hash(path_str, adjustments_bytes, settings)?;
-    Some((
+    Some(cache_files(thumb_cache_dir, &cache_hash))
+}
+
+fn cache_files(thumb_cache_dir: &Path, cache_hash: &str) -> (PathBuf, PathBuf) {
+    (
         thumb_cache_dir.join(format!("{}_small.jpg", cache_hash)),
         thumb_cache_dir.join(format!("{}_medium.jpg", cache_hash)),
+    )
+}
+
+fn cached_payload(
+    path_str: &str,
+    (small_path, medium_path): (PathBuf, PathBuf),
+    rating: u8,
+    is_edited: bool,
+) -> Option<serde_json::Value> {
+    if !(small_path.exists() && medium_path.exists()) {
+        return None;
+    }
+    crate::app::storage::mark_used(&small_path);
+    Some(thumbnail_payload(
+        path_str,
+        &small_path.to_string_lossy(),
+        &medium_path.to_string_lossy(),
+        rating,
+        is_edited,
     ))
 }
 
@@ -806,19 +847,30 @@ fn cached_thumbnail(
     }
     let (_, rating, is_edited, adjustments_bytes) =
         read_thumbnail_sidecar(path_str, app_handle, settings);
-    let (small_path, medium_path) =
-        thumbnail_cache_paths(path_str, thumb_cache_dir, &adjustments_bytes, settings)?;
-    if !(small_path.exists() && medium_path.exists()) {
-        return None;
-    }
-    crate::app::storage::mark_used(&small_path);
-    Some(thumbnail_payload(
-        path_str,
-        &small_path.to_string_lossy(),
-        &medium_path.to_string_lossy(),
-        rating,
-        is_edited,
-    ))
+    let files = thumbnail_cache_paths(path_str, thumb_cache_dir, &adjustments_bytes, settings)?;
+    cached_payload(path_str, files, rating, is_edited)
+}
+
+fn offline_thumbnails(paths: &[String], thumb_cache_dir: &Path) -> Vec<serde_json::Value> {
+    let Some(index) = crate::catalog::index::get() else {
+        return Vec::new();
+    };
+    let stored = index
+        .read(|conn| {
+            paths
+                .iter()
+                .map(|path| crate::catalog::query::stored_thumbnail(conn, path))
+                .collect::<rusqlite::Result<Vec<_>>>()
+        })
+        .unwrap_or_default();
+    paths
+        .iter()
+        .zip(stored)
+        .filter_map(|(path, stored)| {
+            let (key, rating, is_edited) = stored?;
+            cached_payload(path, cache_files(thumb_cache_dir, &key), rating, is_edited)
+        })
+        .collect()
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1020,11 +1072,14 @@ pub async fn update_thumbnail_queue(
     let lookup_handle = app_handle.clone();
     let (cached, mut missing) = tauri::async_runtime::spawn_blocking(move || {
         let mut seen = std::collections::HashSet::new();
-        let unique_paths: Vec<String> = paths
+        let (offline, unique_paths): (Vec<String>, Vec<String>) = paths
             .into_iter()
             .filter(|path| seen.insert(path.clone()))
             .take(MAX_QUEUED_THUMBNAILS)
-            .collect();
+            .partition(|path| {
+                crate::catalog::index::roots::unavailable_source(&parse_virtual_path(path).0)
+                    .is_some()
+            });
         let settings = load_settings(lookup_handle.clone()).unwrap_or_default();
         let Ok(cache_dir) = resolve_thumbnail_cache_dir(&lookup_handle) else {
             return (Vec::new(), unique_paths);
@@ -1055,7 +1110,7 @@ pub async fn update_thumbnail_queue(
                 None => lookup(),
             }
         };
-        let mut cached = Vec::new();
+        let mut cached = offline_thumbnails(&offline, &cache_dir);
         let mut missing = Vec::new();
         for (path, hit) in unique_paths.into_iter().zip(found) {
             match hit {
@@ -1223,15 +1278,12 @@ pub fn clear_thumbnail_cache(app_handle: AppHandle) -> Result<(), String> {
 }
 
 pub fn get_cache_key_hash(path_str: &str, settings: &AppSettings) -> Option<String> {
-    let (_, sidecar_path) = parse_virtual_path(path_str);
+    let (source_path, sidecar_path) = parse_virtual_path(path_str);
 
-    let mut metadata = fs::read_to_string(&sidecar_path)
+    let metadata = fs::read_to_string(&sidecar_path)
         .ok()
         .and_then(|content| crate::metadata::sidecar::parse_sidecar(&content));
-    let mut adjustments_bytes = metadata_adjustments_bytes(&metadata);
-    if resolve_unedited_metadata(&mut metadata, path_str) {
-        adjustments_bytes = metadata_adjustments_bytes(&metadata);
-    }
+    let adjustments_bytes = thumbnail_adjustments(metadata.as_ref(), &source_path);
 
     compute_thumbnail_cache_hash(path_str, &adjustments_bytes, settings)
 }

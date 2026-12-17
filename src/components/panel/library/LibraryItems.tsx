@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Star as StarIcon,
   CloudOff,
+  Unplug,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -108,6 +109,9 @@ const ThumbnailComponent = ({
   const cloudTooltip = useLibraryStore((s) =>
     isImmichAlbumId(s.activeAlbumId) ? 'library.items.immichPlaceholder' : 'library.items.cloudPlaceholder',
   );
+  const isUnavailable = isCloudPlaceholder || isOffline;
+  const unavailableTooltip = t(isOffline ? 'library.navigator.views.offline' : cloudTooltip);
+  const UnavailableIcon = isOffline ? Unplug : CloudOff;
   const exifOverlay = useSettingsStore((s) => s.appSettings?.exifOverlay || ExifOverlay.Off);
   const displayEditIcon = useSettingsStore((s) => s.appSettings?.displayEditIcon ?? true);
   const paintCursor = usePaintCursor();
@@ -271,18 +275,18 @@ const ThumbnailComponent = ({
           </div>
         )}
 
-        {isVideo && !isCloudPlaceholder && layers.length > 0 && (
+        {isVideo && !isUnavailable && layers.length > 0 && (
           <VideoSkim path={path} fit={thumbnailAspectRatio === ThumbnailAspectRatio.Contain ? 'contain' : 'cover'} />
         )}
 
         {layers.length === 0 &&
           showPlaceholder &&
-          (isCloudPlaceholder ? (
+          (isUnavailable ? (
             <div
               className="absolute inset-0 w-full h-full flex items-center justify-center bg-surface"
-              data-tooltip={t(cloudTooltip)}
+              data-tooltip={unavailableTooltip}
             >
-              <CloudOff className="text-text-secondary" />
+              <UnavailableIcon className="text-text-secondary" />
             </div>
           ) : (
             <div className="absolute inset-0 w-full h-full flex items-center justify-center bg-surface">
@@ -294,15 +298,15 @@ const ThumbnailComponent = ({
             </div>
           ))}
 
-        {layers.length > 0 && (isVideo || isVideoProject || isCloudPlaceholder || isOffline) && (
+        {layers.length > 0 && (isVideo || isVideoProject || isUnavailable) && (
           <div className="absolute top-1.5 left-1.5 z-10 flex items-center gap-1 pointer-events-none">
             {(isVideo || isVideoProject) && <VideoBadge project={isVideoProject} duration={duration} />}
-            {(isCloudPlaceholder || isOffline) && (
+            {isUnavailable && (
               <div
                 className="rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md"
-                data-tooltip={t(isOffline ? 'library.navigator.views.offline' : cloudTooltip)}
+                data-tooltip={unavailableTooltip}
               >
-                <CloudOff size={12} className="text-white" />
+                <UnavailableIcon size={12} className="text-white" />
               </div>
             )}
           </div>
@@ -495,6 +499,9 @@ const ListItemComponent = ({
   const cloudTooltip = useLibraryStore((s) =>
     isImmichAlbumId(s.activeAlbumId) ? 'library.items.immichPlaceholder' : 'library.items.cloudPlaceholder',
   );
+  const isUnavailable = isCloudPlaceholder || isOffline;
+  const unavailableTooltip = t(isOffline ? 'library.navigator.views.offline' : cloudTooltip);
+  const UnavailableIcon = isOffline ? Unplug : CloudOff;
   const exifOverlay = useSettingsStore((s) => s.appSettings?.exifOverlay || ExifOverlay.Off);
   const paintCursor = usePaintCursor();
 
@@ -689,12 +696,12 @@ const ListItemComponent = ({
 
           {layers.length === 0 &&
             showPlaceholder &&
-            (isCloudPlaceholder ? (
+            (isUnavailable ? (
               <div
                 className="absolute inset-0 w-full h-full flex items-center justify-center"
-                data-tooltip={t(cloudTooltip)}
+                data-tooltip={unavailableTooltip}
               >
-                <CloudOff size={14} className="text-text-secondary" />
+                <UnavailableIcon size={14} className="text-text-secondary" />
               </div>
             ) : (
               <div className="absolute inset-0 w-full h-full flex items-center justify-center">
@@ -702,12 +709,12 @@ const ListItemComponent = ({
               </div>
             ))}
 
-          {(isCloudPlaceholder || isOffline) && layers.length > 0 && (
+          {isUnavailable && layers.length > 0 && (
             <div
               className="absolute top-0.5 left-0.5 z-10 rounded-full h-3.5 w-3.5 flex items-center justify-center bg-black/40 pointer-events-none"
-              data-tooltip={t(isOffline ? 'library.navigator.views.offline' : cloudTooltip)}
+              data-tooltip={unavailableTooltip}
             >
-              <CloudOff size={9} className="text-white" />
+              <UnavailableIcon size={9} className="text-white" />
             </div>
           )}
         </div>

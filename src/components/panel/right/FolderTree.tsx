@@ -38,7 +38,7 @@ import { FolderTreeSort } from '../../../types/settings';
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import { useContextMenu } from '../../../context/ContextMenuContext';
-import { isPathWithin, parentFolder, samePath } from '../../../utils/libraryOps';
+import { isPathWithin, parentFolder, rootContaining, samePath } from '../../../utils/libraryOps';
 import {
   ALBUM_ICONS,
   CountsVisible,
@@ -636,7 +636,7 @@ const TreeNode = memo(function TreeNode({
   const drag = useDraggable({
     id: `folder-drag-${sectionId}-${node.path}`,
     data: { type: 'navigator-folder', path: node.path, label: node.name, icon: Folder },
-    disabled: isLayoutDragging || isTopLevel,
+    disabled: isLayoutDragging || isTopLevel || isUnavailable,
   });
 
   const isDropTarget = (drop.isOver && acceptsFolderDrop(drop.active, node.path)) || isFileDropTarget;
@@ -722,7 +722,7 @@ const TreeNode = memo(function TreeNode({
           <span className="block truncate">{node.name}</span>
         </span>
 
-        <FolderState root={root} />
+        {root && samePath(root.path, node.path) && <FolderState root={root} />}
 
         {typeof node.imageCount === 'number' && node.imageCount > 0 && (
           <Text
@@ -778,6 +778,7 @@ const TreeNode = memo(function TreeNode({
                       expandedFolders={expandedFolders}
                       isExpanded={expandedFolders.has(childNode.path)}
                       node={childNode}
+                      root={root}
                       onContextMenu={onContextMenu}
                       onFolderSelect={onFolderSelect}
                       onToggle={onToggle}
@@ -957,11 +958,11 @@ function FolderTree({
         path: root.path,
         children: [],
         isDir: true,
-        imageCount: root.photoCount,
+        imageCount: showImageCounts ? root.photoCount : 0,
         hasSubdirs: false,
       })),
     ];
-  }, [folderTrees, roots]);
+  }, [folderTrees, roots, showImageCounts]);
 
   const rootOf = (path: string) => roots.find((root) => samePath(root.path, path)) ?? null;
 
@@ -1175,6 +1176,7 @@ function FolderTree({
                                 expandedFolders={effectiveExpandedFolders}
                                 isExpanded={effectiveExpandedFolders.has(pinnedTree.path)}
                                 node={pinnedTree}
+                                root={rootContaining(roots, pinnedTree.path)}
                                 isTopLevel
                                 onContextMenu={onContextMenu}
                                 onFolderSelect={onFolderSelect}

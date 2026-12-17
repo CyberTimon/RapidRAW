@@ -578,15 +578,29 @@ pub async fn apply_auto_straighten_to_paths(
 pub(crate) fn update_metadata_for_paths(
     paths: &[String],
     update: impl Fn(&mut ImageMetadata) + Sync,
-) {
-    paths.par_iter().for_each(|path| {
-        let (source_path, sidecar_path) = parse_virtual_path(path);
-        if let Err(e) =
-            crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, &update)
-        {
+) -> Result<(), String> {
+    let offline = paths
+        .iter()
+        .filter(|path| {
+            crate::catalog::index::roots::unavailable_source(&parse_virtual_path(path).0).is_some()
+        })
+        .count();
+    match offline {
+        0 => {}
+        1 => return Err("This photo is offline".to_string()),
+        count => return Err(format!("{} photos are offline", count)),
+    }
+    let failed: Vec<String> = paths
+        .par_iter()
+        .filter_map(|path| {
+            let (source_path, sidecar_path) = parse_virtual_path(path);
+            let e = crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, &update)
+                .err()?;
             log::error!("Failed to update sidecar for {}: {}", path, e);
-        }
-    });
+            Some(format!("{}: {}", path, e))
+        })
+        .collect();
+    failed.into_iter().next().map_or(Ok(()), Err)
 }
 
 #[tauri::command]
@@ -596,9 +610,7 @@ pub fn set_color_label_for_paths(paths: Vec<String>, color: Option<String>) -> R
         .filter(|color| !color.is_empty());
     update_metadata_for_paths(&paths, |metadata| {
         metadata.meta.label = label.clone();
-    });
-
-    Ok(())
+    })
 }
 
 #[tauri::command]
@@ -608,18 +620,14 @@ pub fn set_rating_for_paths(paths: Vec<String>, rating: u8) -> Result<(), String
         if rating > 0 && metadata.meta.flag == Some(ImageFlag::Reject) {
             metadata.meta.flag = None;
         }
-    });
-
-    Ok(())
+    })
 }
 
 #[tauri::command]
 pub fn set_flag_for_paths(paths: Vec<String>, flag: Option<ImageFlag>) -> Result<(), String> {
     update_metadata_for_paths(&paths, |metadata| {
         metadata.meta.flag = flag;
-    });
-
-    Ok(())
+    })
 }
 
 #[tauri::command]

@@ -155,7 +155,7 @@ const coalesced = (run: () => Promise<void>): Reload => {
   };
 };
 
-const rootKey = (roots: LibraryRoot[] | null) => (roots ?? []).map((root) => root.path).join('\n');
+const rootKey = (roots: LibraryRoot[] | null) => (roots ?? []).map((root) => `${root.path}:${root.state}`).join('\n');
 
 export const loadRoots = async (refreshTrees = false) => {
   const roots = await load<LibraryRoot[]>(Invokes.LibraryRoots);

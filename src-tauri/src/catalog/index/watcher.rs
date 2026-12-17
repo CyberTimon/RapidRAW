@@ -26,6 +26,7 @@ struct State {
     listed: Option<(PathBuf, bool)>,
     network: Vec<Arc<Root>>,
     listed_network: Option<(PathBuf, bool)>,
+    open: Option<PathBuf>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -135,19 +136,23 @@ pub fn update_roots(library: &[Arc<Root>]) {
     });
 }
 
-pub fn announce_listed(arrived: &[Arc<Root>]) {
-    let listed = STATE
+pub fn announce_listed(changed: &[Arc<Root>]) {
+    let open = STATE
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .as_ref()
-        .and_then(|state| state.listed_network.as_ref().map(|(path, _)| path.clone()));
-    if let Some(path) = listed
-        && arrived
+        .and_then(|state| state.open.clone());
+    if let Some(path) = open
+        && changed
             .iter()
             .any(|root| roots::rel_under(&root.mount, &path).is_some())
     {
         crate::library::listing::emit_folder_changed(&path.to_string_lossy());
     }
+}
+
+pub fn note_open(path: &Path) {
+    with_state(|state| state.open = Some(path.to_path_buf()));
 }
 
 pub fn nudge_network() {
@@ -341,9 +346,10 @@ fn network_pass() {
             }
             std::thread::sleep(Duration::from_secs(1));
         }
-        if roots::library_roots().iter().any(|root| {
-            (root.network || !root.is_online()) && root.is_online() != root.mount.is_dir()
-        }) {
+        if roots::library_roots()
+            .iter()
+            .any(|root| root.is_online() != root.mount.is_dir())
+        {
             crate::catalog::folders::reload();
         }
         if Instant::now() < next_pass {

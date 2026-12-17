@@ -64,8 +64,7 @@ impl MetaPatch {
 
 #[tauri::command]
 pub fn set_meta_for_paths(paths: Vec<String>, patch: MetaPatch) -> Result<(), String> {
-    update_metadata_for_paths(&paths, |metadata| patch.apply(&mut metadata.meta));
-    Ok(())
+    update_metadata_for_paths(&paths, |metadata| patch.apply(&mut metadata.meta))
 }
 
 #[tauri::command]

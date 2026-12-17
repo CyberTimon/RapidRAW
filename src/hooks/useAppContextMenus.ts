@@ -142,6 +142,7 @@ import {
   copyFolder,
   deleteAlbums,
   isPathWithin,
+  rootContaining,
   moveAlbums,
   moveFiles,
   moveFolder,
@@ -1369,7 +1370,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
       const root = roots.find((entry) => samePath(entry.path, targetPath)) ?? null;
       const isRoot = !!root || rootPaths.includes(targetPath);
       const isInLibrary = isRoot || roots.some((entry) => isPathWithin(targetPath, entry.path));
-      const isUnavailable = !!root && root.state !== 'online';
+      const isUnavailable = rootContaining(roots, targetPath)?.state === 'offline';
       const copyPastedLabel = fileLabel(t, 'copyHere', copiedFilePaths);
       const movePastedLabel = fileLabel(t, 'moveHere', copiedFilePaths);
 
@@ -1397,7 +1398,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
           },
         },
         {
-          disabled: isRoot,
+          disabled: isRoot || isUnavailable,
           icon: FileEdit,
           label: t('contextMenus.folders.renameFolder'),
           onClick: () => {
@@ -1548,6 +1549,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
           : {
               icon: Trash2,
               isDestructive: true,
+              disabled: isUnavailable,
               label: t('contextMenus.folders.deleteFolder'),
               submenu: [
                 { label: t('contextMenus.editor.cancel'), icon: X, onClick: () => {} },

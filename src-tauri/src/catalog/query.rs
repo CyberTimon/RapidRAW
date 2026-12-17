@@ -1210,6 +1210,20 @@ pub(crate) fn path_rowid(conn: &Connection, path: &str) -> rusqlite::Result<Opti
     }
 }
 
+pub(crate) fn stored_thumbnail(
+    conn: &Connection,
+    path: &str,
+) -> rusqlite::Result<Option<(String, u8, bool)>> {
+    let Some(rowid) = path_rowid(conn, path)? else {
+        return Ok(None);
+    };
+    conn.prepare_cached(
+        "SELECT thumb_key, rating, edited FROM images WHERE rowid = ?1 AND thumb_key IS NOT NULL",
+    )?
+    .query_row([rowid], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+    .optional()
+}
+
 fn folder_dirs(conn: &Connection, folder: &Path, recursive: bool) -> rusqlite::Result<Vec<i64>> {
     let mounts: Vec<(String, String)> = conn
         .prepare_cached("SELECT root_id, mount_path FROM roots")?

@@ -5,6 +5,11 @@ pub mod schema;
 pub mod watcher;
 
 use crate::app::settings::{AppSettings, load_settings};
+use crate::library::listing::virtual_path;
+use crate::library::sidecars::parse_virtual_path;
+use crate::library::thumbnails::{
+    thumbnail_adjustments, thumbnail_cache_key, thumbnail_render_key,
+};
 use crate::metadata::sidecar::{ImageMetadata, get_primary_sidecar_path};
 use rows::{ImageRow, SidecarFacts, Stamp};
 use rusqlite::functions::FunctionFlags;
@@ -50,6 +55,7 @@ static QUEUE: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
 static WRITER_THREAD: OnceLock<ThreadId> = OnceLock::new();
 static SEQ: AtomicU64 = AtomicU64::new(1);
 static TONEMAPPERS: RwLock<(Option<u32>, Option<u32>)> = RwLock::new((None, None));
+static THUMBNAIL_RENDER: RwLock<(String, String)> = RwLock::new((String::new(), String::new()));
 
 fn sibling(path: &Path, suffix: &str) -> PathBuf {
     let mut file = path.as_os_str().to_os_string();
@@ -392,6 +398,12 @@ pub fn set_edit_context(settings: &AppSettings) {
     let raw = crate::render::options::resolve_tonemapper_override(settings, true);
     let non_raw = crate::render::options::resolve_tonemapper_override(settings, false);
     *TONEMAPPERS.write().unwrap_or_else(PoisonError::into_inner) = (raw, non_raw);
+    *THUMBNAIL_RENDER
+        .write()
+        .unwrap_or_else(PoisonError::into_inner) = (
+        thumbnail_render_key(settings, true),
+        thumbnail_render_key(settings, false),
+    );
 }
 
 pub fn tonemapper_for(source: &Path) -> Option<u32> {
@@ -401,6 +413,29 @@ pub fn tonemapper_for(source: &Path) -> Option<u32> {
     } else {
         non_raw
     }
+}
+
+pub fn thumbnail_key(
+    virtual_path: &str,
+    source: Stamp,
+    metadata: Option<&ImageMetadata>,
+) -> String {
+    let (source_path, _) = parse_virtual_path(virtual_path);
+    let adjustments = thumbnail_adjustments(metadata, &source_path);
+    let render = THUMBNAIL_RENDER
+        .read()
+        .unwrap_or_else(PoisonError::into_inner);
+    let render_key = if crate::decode::formats::is_raw_file(&source_path) {
+        &render.0
+    } else {
+        &render.1
+    };
+    thumbnail_cache_key(
+        virtual_path,
+        source.modified_secs(),
+        &adjustments,
+        render_key,
+    )
 }
 
 pub fn current_settings() -> AppSettings {
@@ -415,6 +450,7 @@ pub fn sidecar_row(metadata: &ImageMetadata, source: &Path, sidecar: Option<Stam
         sidecar,
         pending: false,
         facts: SidecarFacts::from_metadata(metadata, source, sidecar, tonemapper_for(source)),
+        thumb_key: None,
     }
 }
 
@@ -424,7 +460,14 @@ pub fn note_sidecar(source: &Path, sidecar: &Path, metadata: &ImageMetadata, sta
     }
     let source = source.to_path_buf();
     let sidecar = sidecar.to_path_buf();
-    let row = stamp.map(|stamp| sidecar_row(metadata, &source, Some(stamp)));
+    let row = stamp.map(|stamp| ImageRow {
+        thumb_key: Stamp::read(&source).map(|source_stamp| {
+            let copy_tag = rows::sidecar_copy_tag(&sidecar);
+            let path = virtual_path(&source.to_string_lossy(), &copy_tag);
+            thumbnail_key(&path, source_stamp, Some(metadata))
+        }),
+        ..sidecar_row(metadata, &source, Some(stamp))
+    });
     let exif = metadata
         .exif
         .clone()
@@ -442,10 +485,17 @@ pub fn note_sidecar_removed(source: &Path, sidecar: &Path) {
     if get().is_none() {
         return;
     }
+    let row = rows::sidecar_copy_tag(sidecar)
+        .is_empty()
+        .then(|| ImageRow {
+            thumb_key: Stamp::read(source)
+                .map(|stamp| thumbnail_key(&source.to_string_lossy(), stamp, None)),
+            ..rows::default_row("")
+        });
     let source = source.to_path_buf();
     let sidecar = sidecar.to_path_buf();
     submit_ordered(1, move |conn, seq| {
-        rows::apply_sidecar(conn, seq, &source, &sidecar, None, None)
+        rows::apply_sidecar(conn, seq, &source, &sidecar, row, None)
     });
 }
 

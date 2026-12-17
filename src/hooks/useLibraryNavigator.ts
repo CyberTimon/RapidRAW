@@ -130,7 +130,7 @@ export function useLibraryNavigator({
       listen<LibraryChangedEvent>('library-changed', (event) => refreshLibrary(event.payload.what)),
       listen<LibraryJobEvent>('library-job', (event) => trackLibraryJob(event.payload)),
       listen<{ state: string }>('library-scan', (event) => {
-        if (event.payload.state !== 'progress') void loadRoots();
+        if (event.payload.state !== 'progress') void loadRoots(true);
       }),
     ];
     const unsubscribe = useLibraryStore.subscribe((state, previous) => {
