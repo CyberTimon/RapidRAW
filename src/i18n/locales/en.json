@@ -1598,6 +1598,7 @@
       "list": "List View"
     },
     "keywording": {
+      "writeFailed": "Could not save keywords on {{failed}} of {{total}} photos.",
       "title": "Keywords",
       "none": "No keywords",
       "placeholder": "Add keyword...",

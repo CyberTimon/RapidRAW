@@ -301,8 +301,8 @@ const resolveChange = (change: KeywordChange): KeywordChange => {
 
 const sendKeywords = ({ paths, change, fromAi }: KeywordWrite) =>
   change.add?.length
-    ? invoke(Invokes.AddKeywordsForPaths, { paths, keywords: change.add, fromAi })
-    : invoke(Invokes.RemoveKeywordsForPaths, { paths, keywords: change.remove });
+    ? invoke<string[]>(Invokes.AddKeywordsForPaths, { paths, keywords: change.add, fromAi })
+    : invoke<string[]>(Invokes.RemoveKeywordsForPaths, { paths, keywords: change.remove });
 
 const revertKeywordWrites = (written: KeywordWrite[], images: Map<string, ImageFile>): KeywordWrite[] =>
   [...written].reverse().flatMap(({ paths, change }) => {
@@ -335,12 +335,21 @@ export const writeKeywordBatch = async (writes: KeywordWrite[]) => {
   const written: KeywordWrite[] = [];
   for (const command of commands) {
     try {
-      await sendKeywords(command);
-      written.push(command);
+      const failed = new Set(await sendKeywords(command));
+      const succeeded = command.paths.filter((path) => !failed.has(path));
+      if (succeeded.length) written.push({ ...command, paths: succeeded });
+      if (failed.size) {
+        throw new Error(i18n.t('library.keywording.writeFailed', { failed: failed.size, total: command.paths.length }));
+      }
     } catch (err) {
       reportLibraryError(err);
       for (const undo of revertKeywordWrites(written, images).filter((write) => write.paths.length > 0)) {
-        await sendKeywords(undo).catch((undoErr) => console.error('Failed to revert keywords:', undoErr));
+        try {
+          const failed = await sendKeywords(undo);
+          if (failed.length) console.error('Failed to revert keywords for:', failed);
+        } catch (undoErr) {
+          console.error('Failed to revert keywords:', undoErr);
+        }
       }
       return false;
     }

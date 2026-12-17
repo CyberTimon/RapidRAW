@@ -578,15 +578,19 @@ pub async fn apply_auto_straighten_to_paths(
 pub(crate) fn update_metadata_for_paths(
     paths: &[String],
     update: impl Fn(&mut ImageMetadata) + Sync,
-) {
-    paths.par_iter().for_each(|path| {
-        let (source_path, sidecar_path) = parse_virtual_path(path);
-        if let Err(e) =
+) -> Vec<String> {
+    paths
+        .par_iter()
+        .filter_map(|path| {
+            let (source_path, sidecar_path) = parse_virtual_path(path);
             crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, &update)
-        {
-            log::error!("Failed to update sidecar for {}: {}", path, e);
-        }
-    });
+                .err()
+                .map(|error| {
+                    log::error!("Failed to update sidecar for {}: {}", path, error);
+                    path.clone()
+                })
+        })
+        .collect()
 }
 
 #[tauri::command]
