@@ -147,8 +147,7 @@ function MediaTile({
       {...listeners}
       {...attributes}
       className={clsx(
-        'group flex flex-col gap-1 min-w-0 rounded-md outline-hidden',
-        isMissing ? 'cursor-pointer' : 'cursor-grab',
+        'group flex flex-col gap-1 min-w-0 rounded-md outline-hidden cursor-pointer',
         isDragging && 'opacity-40',
       )}
       onClick={(event) => onSelect?.(id, event)}
