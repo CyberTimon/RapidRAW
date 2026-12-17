@@ -7,6 +7,7 @@ import { KeywordNode, LibraryChangedEvent, LibraryRootInfo as LibraryRoot } from
 import { SearchCriteria, findAlbum, useLibraryStore } from './useLibraryStore';
 import { loadKeywordTree } from './useOrganizeStore';
 import { useSettingsStore } from './useSettingsStore';
+import { useUIStore } from './useUIStore';
 import { describePill } from '../utils/libraryFilter';
 
 const LIBRARY_VIEW_PREFIX = 'library:';
@@ -160,9 +161,13 @@ const rootKey = (roots: LibraryRoot[] | null) => (roots ?? []).map((root) => `${
 export const loadRoots = async (refreshTrees = false) => {
   const roots = await load<LibraryRoot[]>(Invokes.LibraryRoots);
   if (!roots) return;
-  const changed = rootKey(useNavigatorStore.getState().roots) !== rootKey(roots);
+  const previous = useNavigatorStore.getState().roots;
+  const changed = rootKey(previous) !== rootKey(roots);
   useNavigatorStore.setState({ roots });
-  if (refreshTrees && changed) await useNavigatorStore.getState().actions?.refreshTrees();
+  if (!refreshTrees || !changed) return;
+  if (previous && isLibraryViewId(useLibraryStore.getState().activeAlbumId))
+    void useUIStore.getState().libraryRefreshHandler?.();
+  await useNavigatorStore.getState().actions?.refreshTrees();
 };
 
 const reloadCounts = coalesced(async () => {

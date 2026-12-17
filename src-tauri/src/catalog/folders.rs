@@ -58,6 +58,7 @@ fn reload_roots(probe_network: bool) {
 fn photo_counts() -> HashMap<String, u64> {
     index::get()
         .and_then(|index| {
+            index::barrier();
             index
                 .read(|conn| {
                     conn.prepare(
