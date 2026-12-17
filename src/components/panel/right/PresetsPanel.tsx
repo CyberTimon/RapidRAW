@@ -418,7 +418,7 @@ function DraggablePresetItem({
       <motion.div
         {...listeners}
         {...attributes}
-        className="cursor-grab"
+        className="cursor-pointer"
         whileTap={{ scale: isActive ? 1 : 0.98 }}
         transition={{ type: 'spring', stiffness: 400, damping: 17 }}
       >
@@ -468,7 +468,7 @@ function DroppableFolderItem({ folder, onContextMenu, children, onToggle, isExpa
         className="flex items-center gap-2 p-2 rounded-lg bg-surface cursor-pointer"
         onContextMenu={(e: any) => onContextMenu(e, { folder })}
       >
-        <div className="p-1 cursor-grab" ref={setDraggableNodeRef} {...listeners} {...attributes}>
+        <div className="p-1 cursor-pointer" ref={setDraggableNodeRef} {...listeners} {...attributes}>
           {isExpanded ? (
             <FolderOpen
               className="text-primary"
@@ -1036,6 +1036,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
   };
 
   const handleDragStart = (event: any) => {
+    document.documentElement.dataset.dragging = '';
     hoverPreview.show(null);
     setActiveItem(allItemsMap.get(event.active.id) ?? null);
   };
@@ -1043,6 +1044,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
   const handleDragEnd = (event: any) => {
     const { active, over } = event;
     setActiveItem(null);
+    delete document.documentElement.dataset.dragging;
 
     const activeId = active.id;
     const activeParentId = itemParentMap.get(activeId);
@@ -1087,6 +1089,11 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
       reorderItems(activeId, overId);
       return;
     }
+  };
+
+  const handleDragCancel = () => {
+    setActiveItem(null);
+    delete document.documentElement.dataset.dragging;
   };
 
   const handleImportPresets = async () => {
@@ -1328,7 +1335,13 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
   const rootPresets = useMemo(() => presets.filter((item: UserPreset) => item.preset), [presets]);
 
   return (
-    <DndContext id="presets-panel-dnd" sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <DndContext
+      id="presets-panel-dnd"
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+    >
       <div className="flex flex-col h-full">
         <PanelHeader title={t('editor.presets.title')}>
           <button

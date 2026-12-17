@@ -974,6 +974,7 @@ function App() {
   }, []);
   const handleDragStart = (e: any) => {
     isDndDragging.current = true;
+    document.documentElement.dataset.dragging = '';
     lastPointer = null;
     window.addEventListener('pointermove', trackPointer, true);
     setDragGrab(grabOf(e));
@@ -1008,6 +1009,7 @@ function App() {
 
   const resetDragState = () => {
     isDndDragging.current = false;
+    delete document.documentElement.dataset.dragging;
     window.removeEventListener('pointermove', trackPointer, true);
     setLayoutDragItem(null);
     setActiveImageDragItem(null);
