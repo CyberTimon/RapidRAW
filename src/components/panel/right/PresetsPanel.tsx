@@ -22,7 +22,6 @@ import {
   Folder as FolderIcon,
   FolderOpen,
   FolderPlus,
-  ImageOff,
   Loader2,
   Plus,
   SortAsc,
@@ -45,6 +44,7 @@ import RenameFolderModal from '../../modals/RenameFolderModal';
 import Button from '../../ui/Button';
 import Text from '../../ui/Text';
 import PanelHeader from '../../ui/PanelHeader';
+import PreviewThumbnail, { isPreviewInterrupted, renderPreviewUrl } from '../../ui/PreviewThumbnail';
 import Slider from '../../ui/Slider';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { Adjustments, INITIAL_ADJUSTMENTS, ADJUSTMENT_GROUPS, MaskContainer } from '../../../utils/adjustments';
@@ -55,7 +55,7 @@ import { hasAiSubMasks, mergeAiMaskResults, stripAiMaskResults } from '../../../
 import { Invokes } from '../../../types/invokes';
 import { OPTION_SEPARATOR, type Option } from '../../../types/ui';
 import { Preset } from '../../../types/editor';
-import { useEditorStore } from '../../../store/useEditorStore';
+import { takeHistoryRecord, useEditorStore } from '../../../store/useEditorStore';
 import { debouncedSave, useEditorActions, useHoverPreview } from '../../../hooks/useEditorActions';
 import {
   MenuEntry,
@@ -114,65 +114,6 @@ interface PresetItemDisplayProps {
 
 interface PresetsPanelProps {
   onNavigateToCommunity(): void;
-}
-
-interface ImageLayer {
-  id: string;
-  url: string;
-  opacity: number;
-}
-
-function PreviewImage({ src, alt }: { src: string; alt: string }) {
-  const [layers, setLayers] = useState<ImageLayer[]>([]);
-
-  useEffect(() => {
-    if (!src) {
-      setLayers([]);
-      return;
-    }
-
-    setLayers((prev) => {
-      if (prev.some((l) => l.id === src)) return prev;
-
-      return [...prev, { id: src, url: src, opacity: 0 }];
-    });
-  }, [src]);
-
-  useEffect(() => {
-    const layerToFadeIn = layers.find((l) => l.opacity === 0);
-    if (layerToFadeIn) {
-      const frame = requestAnimationFrame(() => {
-        setLayers((prev) => prev.map((l) => (l.id === layerToFadeIn.id ? { ...l, opacity: 1 } : l)));
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [layers]);
-
-  const handleTransitionEnd = useCallback((finishedId: string) => {
-    setLayers((prev) => {
-      const finishedIndex = prev.findIndex((l) => l.id === finishedId);
-      if (finishedIndex < 0 || prev.length <= 1) return prev;
-      return prev.slice(finishedIndex);
-    });
-  }, []);
-
-  return (
-    <div className="absolute inset-0 w-full h-full overflow-hidden rounded-md">
-      {layers.map((layer) => (
-        <div
-          key={layer.id}
-          className="absolute inset-0 w-full h-full"
-          style={{
-            opacity: layer.opacity,
-            transition: 'opacity 300ms ease-in-out',
-          }}
-          onTransitionEnd={() => handleTransitionEnd(layer.id)}
-        >
-          <img src={layer.url} alt={alt} className="w-full h-full object-cover rounded-md pointer-events-none" />
-        </div>
-      ))}
-    </div>
-  );
 }
 
 const itemVariants = {
@@ -330,18 +271,7 @@ function PresetItemDisplay({
   return (
     <div className="flex flex-col p-2 rounded-lg bg-surface cursor-grabbing">
       <div className="flex items-center gap-3">
-        <div
-          className="w-20 h-14 bg-bg-tertiary rounded-md flex items-center justify-center shrink-0 relative overflow-hidden"
-          data-tooltip={tooltipContent}
-        >
-          {previewUrl ? (
-            <PreviewImage src={previewUrl} alt={`${preset.name} preview`} />
-          ) : previewUrl === null ? (
-            <ImageOff size={20} className="text-text-secondary" />
-          ) : (
-            <Loader2 size={20} className="animate-spin text-text-secondary" />
-          )}
-
+        <PreviewThumbnail url={previewUrl} alt={`${preset.name} preview`} tooltip={tooltipContent}>
           {(supportsMasks || supportsGeometry) && (
             <>
               <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-linear-to-bl from-black/30 via-black/0 to-transparent pointer-events-none z-0" />
@@ -352,7 +282,7 @@ function PresetItemDisplay({
               </div>
             </>
           )}
-        </div>
+        </PreviewThumbnail>
 
         <div className="grow min-w-0 flex flex-col justify-center">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -773,17 +703,13 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
       }
 
       try {
-        const fullPresetAdjustments = { ...INITIAL_ADJUSTMENTS, ...preset.adjustments };
-        const imageData: Uint8Array = await invoke(Invokes.GeneratePresetPreview, {
-          jsAdjustments: fullPresetAdjustments,
-        });
+        const url = await renderPreviewUrl({ ...INITIAL_ADJUSTMENTS, ...preset.adjustments });
 
         if (itemPath !== previewKeyRef.current) {
+          URL.revokeObjectURL(url);
           continue;
         }
 
-        const blob = new Blob([new Uint8Array(imageData)], { type: 'image/jpeg' });
-        const url = URL.createObjectURL(blob);
         setPreviews((prev: Record<string, string | null>) => {
           const oldUrl = prev[preset.id];
           if (oldUrl && oldUrl.startsWith('blob:')) {
@@ -792,8 +718,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
           return { ...prev, [preset.id]: url };
         });
       } catch (error) {
-        const errStr = String(error);
-        if (errStr.includes('No original image loaded') || errStr.includes('cancelled')) {
+        if (isPreviewInterrupted(error)) {
           if (itemPath !== previewKeyRef.current) {
             continue;
           }
@@ -848,15 +773,12 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
       const pathAtStart = previewKeyRef.current;
 
       try {
-        const fullPresetAdjustments: any = { ...INITIAL_ADJUSTMENTS, ...preset.adjustments };
-        const imageData: Uint8Array = await invoke(Invokes.GeneratePresetPreview, {
-          jsAdjustments: fullPresetAdjustments,
-        });
+        const url = await renderPreviewUrl({ ...INITIAL_ADJUSTMENTS, ...preset.adjustments });
 
-        if (pathAtStart !== previewKeyRef.current) return;
-
-        const blob = new Blob([new Uint8Array(imageData)], { type: 'image/jpeg' });
-        const url = URL.createObjectURL(blob);
+        if (pathAtStart !== previewKeyRef.current) {
+          URL.revokeObjectURL(url);
+          return;
+        }
 
         setPreviews((prev: Record<string, string | null>) => {
           const oldUrl = prev[preset.id];
@@ -866,8 +788,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
           return { ...prev, [preset.id]: url };
         });
       } catch (error) {
-        const errStr = String(error);
-        if (!errStr.includes('No original image loaded') && !errStr.includes('cancelled')) {
+        if (!isPreviewInterrupted(error)) {
           console.error(`Failed to generate preview for preset ${preset.name}:`, error);
           if (pathAtStart === previewKeyRef.current) {
             setPreviews((prev: Record<string, string | null>) => ({ ...prev, [preset.id]: null }));
@@ -955,12 +876,17 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
   ]);
 
   const resolvePresetAiMasks = useCallback(
-    (presetMasks: Array<MaskContainer>) => {
-      const path = useEditorStore.getState().selectedImage?.path;
+    (presetName: string) => {
+      const { selectedImage, adjustments: applied } = useEditorStore.getState();
+      const path = selectedImage?.path;
       if (!path) return;
 
       debouncedSave.flush();
-      invoke(Invokes.ApplyAdjustmentsToPaths, { paths: [path], adjustments: { masks: presetMasks } })
+      invoke(Invokes.ApplyAdjustmentsToPaths, {
+        paths: [path],
+        adjustments: applied,
+        ...(takeHistoryRecord(applied) ?? { historyKind: 'preset', historyLabel: presetName }),
+      })
         .then(() => invoke<any>(Invokes.LoadMetadata, { path }))
         .then((meta) => {
           if (!meta?.adjustments?.masks || useEditorStore.getState().selectedImage?.path !== path) return;
@@ -1003,15 +929,15 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
     setActivePresetId(preset.id);
     setPresetIntensity(100);
 
-    const presetMasks = preset.adjustments.masks || [];
-    if (hasAiSubMasks(presetMasks)) {
-      resolvePresetAiMasks(presetMasks);
-    }
-
     setAdjustments(
       (prevAdjustments: Adjustments) => applyPresetAdjustments(prevAdjustments, preset),
       `${t('editor.presets.types.preset')}: ${preset.name}`,
+      { historyKind: 'preset', historyLabel: preset.name },
     );
+
+    if (hasAiSubMasks(preset.adjustments.masks || [])) {
+      resolvePresetAiMasks(preset.name);
+    }
   };
 
   const handleIntensityChange = useCallback(
@@ -1019,6 +945,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
       setPresetIntensity(intensity);
       const { masks: presetMasks, ...presetAdjustments } = preset.adjustments;
       const mixed = mixAdjustments(presetAdjustments, intensity, getDefaultAdjustments());
+      let resolveMasks = false;
 
       if (presetMasks !== undefined) {
         const currentMasks = useEditorStore.getState().adjustments.masks;
@@ -1028,9 +955,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
         } else if (hiddenPresetMasks.current || !currentMasks?.length) {
           const restoredMasks = hiddenPresetMasks.current || stripAiMaskResults(presetMasks);
           hiddenPresetMasks.current = null;
-          if (hasAiSubMasks(restoredMasks, true)) {
-            resolvePresetAiMasks(presetMasks);
-          }
+          resolveMasks = hasAiSubMasks(restoredMasks, true);
           mixed.masks = restoredMasks;
         }
       }
@@ -1039,6 +964,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
         ...prev,
         ...mixed,
       }));
+      if (resolveMasks) resolvePresetAiMasks(preset.name);
     },
     [setAdjustments, resolvePresetAiMasks],
   );

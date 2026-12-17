@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { useResolvedTheme } from './useResolvedTheme';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { layoutSlot, useUIStore, reconcileWorkspace, workspaceSettingsKey } from '../store/useUIStore';
@@ -13,6 +14,26 @@ import { FilterCriteria, RawStatus, EditedStatus, FlagStatus, type FolderNode } 
 import { Invokes } from '../types/invokes';
 import { LibraryViewMode, Theme, ThumbnailSize, ThumbnailAspectRatio } from '../types/settings';
 import { useTranslation } from 'react-i18next';
+
+const RATING_SYMBOLS = { gte: '>=', lte: '<=', eq: ':' };
+
+const PERSISTED_PILL = /^-?(rating|type|edited|flag|label|color)\s*[:<>=]|^kw:none$/i;
+
+const legacyFilterPills = (filter: FilterCriteria) => {
+  const pills: Array<string> = [];
+  if (filter.rating === -1) pills.push('rating:0');
+  else if (filter.rating > 0) pills.push(`rating${RATING_SYMBOLS[filter.ratingOperator ?? 'gte']}${filter.rating}`);
+  if (filter.rawStatus === RawStatus.RawOnly) pills.push('type:raw');
+  if (filter.rawStatus === RawStatus.NonRawOnly) pills.push('-type:raw');
+  if (filter.editedStatus === EditedStatus.EditedOnly) pills.push('edited:yes');
+  if (filter.editedStatus === EditedStatus.UneditedOnly) pills.push('edited:no');
+  if (filter.flagStatus === FlagStatus.Picked) pills.push('flag:pick');
+  if (filter.flagStatus === FlagStatus.Rejected) pills.push('flag:reject');
+  if (filter.flagStatus === FlagStatus.ExcludeRejected) pills.push('-flag:reject');
+  (filter.colors ?? []).forEach((color) => pills.push(`label:${color}`));
+  if (filter.noKeywords) pills.push('kw:none');
+  return pills;
+};
 
 interface UseAppInitializationProps {
   preloadedDataRef: React.RefObject<any>;
@@ -108,24 +129,24 @@ export const useAppInitialization = ({
 
   const {
     sortCriteria,
-    filterCriteria,
+    filterPills,
     currentFolderPath,
     expandedFolders,
     activeAlbumId,
     expandedAlbumGroups,
     setSortCriteria,
-    setFilterCriteria,
+    setSearchCriteria,
     setLibrary,
   } = useLibraryStore(
     useShallow((state) => ({
       sortCriteria: state.sortCriteria,
-      filterCriteria: state.filterCriteria,
+      filterPills: state.searchCriteria.tags,
       currentFolderPath: state.currentFolderPath,
       expandedFolders: state.expandedFolders,
       activeAlbumId: state.activeAlbumId,
       expandedAlbumGroups: state.expandedAlbumGroups,
       setSortCriteria: state.setSortCriteria,
-      setFilterCriteria: state.setFilterCriteria,
+      setSearchCriteria: state.setSearchCriteria,
       setLibrary: state.setLibrary,
     })),
   );
@@ -175,7 +196,12 @@ export const useAppInitialization = ({
         if (savedRawStatus === 'groupVariants' || savedRawStatus === 'rawOverNonRaw') {
           const legacyPref = settings?.groupPreferredType === 'jpeg' ? 'jpeg' : 'raw';
           settings.grouping = legacyPref;
-          settings.filterCriteria = { ...settings.filterCriteria, rawStatus: 'all' };
+          handleSettingsChange(settings);
+        }
+
+        if (!settings.libraryFilter && settings.filterCriteria) {
+          settings.libraryFilter = legacyFilterPills(settings.filterCriteria);
+          delete settings.filterCriteria;
           handleSettingsChange(settings);
         }
 
@@ -188,16 +214,7 @@ export const useAppInitialization = ({
 
         if (settings?.sortCriteria) setSortCriteria(settings.sortCriteria);
 
-        if (settings?.filterCriteria) {
-          setFilterCriteria((prev: FilterCriteria) => ({
-            ...prev,
-            ...settings.filterCriteria,
-            rawStatus: settings.filterCriteria.rawStatus || RawStatus.All,
-            editedStatus: settings.filterCriteria.editedStatus || EditedStatus.All,
-            flagStatus: settings.filterCriteria.flagStatus || FlagStatus.All,
-            colors: settings.filterCriteria.colors || [],
-          }));
-        }
+        if (settings.libraryFilter?.length) setSearchCriteria({ tags: settings.libraryFilter });
 
         if (settings?.theme) setTheme(settings.theme);
 
@@ -308,7 +325,7 @@ export const useAppInitialization = ({
     defaultLibraryViewMode,
     defaultThumbnailSize,
     setSortCriteria,
-    setFilterCriteria,
+    setSearchCriteria,
     setEditor,
     setLibrary,
     preloadedDataRef,
@@ -377,10 +394,11 @@ export const useAppInitialization = ({
 
   useEffect(() => {
     if (isInitialMount.current || !appSettings) return;
-    if (JSON.stringify(appSettings.filterCriteria) !== JSON.stringify(filterCriteria)) {
-      handleSettingsChange({ ...appSettings, filterCriteria });
+    const kept = filterPills.filter((pill) => PERSISTED_PILL.test(pill));
+    if (JSON.stringify(appSettings.libraryFilter ?? []) !== JSON.stringify(kept)) {
+      handleSettingsChange({ ...appSettings, libraryFilter: kept });
     }
-  }, [filterCriteria, appSettings, handleSettingsChange]);
+  }, [filterPills, appSettings, handleSettingsChange]);
 
   useEffect(() => {
     if (isInitialMount.current || !appSettings) return;
@@ -488,18 +506,17 @@ export const useAppInitialization = ({
     }
   }, [appSettings?.enableFolderImageCounts, appSettings?.folderTreeSort?.key]);
 
-  useEffect(() => {
+  const resolvedTheme = useResolvedTheme(theme);
+
+  useLayoutEffect(() => {
     const root = document.documentElement;
-    const currentThemeId = theme || DEFAULT_THEME_ID;
 
     const baseTheme =
-      THEMES.find((t: ThemeProps) => t.id === currentThemeId) ||
+      THEMES.find((t: ThemeProps) => t.id === resolvedTheme) ||
       THEMES.find((t: ThemeProps) => t.id === DEFAULT_THEME_ID);
     if (!baseTheme) return;
 
-    const finalCssVariables: any = { ...baseTheme.cssVariables };
-
-    Object.entries(finalCssVariables).forEach(([key, value]) => {
+    Object.entries(baseTheme.cssVariables).forEach(([key, value]) => {
       root.style.setProperty(key, value as string);
     });
 
@@ -509,5 +526,5 @@ export const useAppInitialization = ({
         ? '-apple-system, BlinkMacSystemFont, system-ui, sans-serif'
         : "'Poppins', system-ui, sans-serif";
     root.style.setProperty('--font-family', fontStack);
-  }, [theme, appSettings?.fontFamily]);
+  }, [resolvedTheme, appSettings?.fontFamily]);
 };

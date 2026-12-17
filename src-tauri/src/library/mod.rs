@@ -2,6 +2,7 @@ pub mod albums;
 pub mod culling;
 pub mod file_ops;
 pub mod folders;
+pub mod history;
 pub mod listing;
 pub mod preset_converter;
 pub mod presets;

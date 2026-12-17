@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager};
 use crate::app::settings::load_settings;
 use crate::app::state::{AppState, PreviewTask};
 use crate::decode::formats::{is_audio_file, is_raw_file, is_video_file};
-use crate::decode::image_loader::{get_or_decode_pristine, still_dimensions};
+use crate::decode::image_loader::{get_or_decode_pristine, still_frame};
 use crate::decode::white_balance::WhiteBalance;
 use crate::library::sidecars::parse_virtual_path;
 use crate::render::color_space::OutputColorSpace;
@@ -64,7 +64,7 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
             return crate::video::timelapse::probe(&source);
         }
         let settings = load_settings(app_handle.clone()).unwrap_or_default();
-        if let Some((width, height)) = still_dimensions(&source, &settings) {
+        if let Some(((width, height), _)) = still_frame(&source, &settings) {
             return Ok(MediaInfo::still(width, height, is_raw_file(&source)));
         }
         let state = app_handle.state::<AppState>();
@@ -73,6 +73,17 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
         Ok(MediaInfo::still(width, height, is_raw_file(&source)))
     })
     .await?
+}
+
+#[tauri::command]
+pub async fn video_existing_files(paths: Vec<String>) -> Result<Vec<String>, String> {
+    blocking(move || {
+        paths
+            .into_iter()
+            .filter(|path| source_path(path).is_file())
+            .collect()
+    })
+    .await
 }
 
 pub fn shown_info(

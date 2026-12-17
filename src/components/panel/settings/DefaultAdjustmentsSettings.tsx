@@ -20,6 +20,7 @@ import type { UserPreset } from '../../../hooks/usePresets';
 import { useEditorStore } from '../../../store/useEditorStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { cameraDisplayName, isSameCamera } from '../../../utils/developDefaults';
+import { loadExif } from '../../../utils/thumbnails';
 
 const NO_PRESET = '';
 const SAME_AS_ALL_CAMERAS = '\u0000all';
@@ -97,6 +98,9 @@ export default function DefaultAdjustmentsSettings({ appSettings, onSettingsChan
 
   const openImageCamera = useEditorStore((state) => state.imageDefaults?.camera ?? null);
   const exifByPath = useLibraryStore((state) => state.exifByPath);
+  useEffect(() => {
+    void loadExif(useLibraryStore.getState().imageList.map((image) => image.path));
+  }, []);
   const availableCameras = useMemo(() => {
     const cameras: Camera[] = openImageCamera ? [openImageCamera] : [];
     for (const exif of Object.values(exifByPath)) {

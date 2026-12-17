@@ -8,6 +8,7 @@ import {
   getRegionActivePanel,
   getReopenedPanelWidth,
   SwitcherPlacement,
+  toggleSidePanel,
   useUIStore,
 } from '../../store/useUIStore';
 import { Panel, PanelRegion } from '../../types/ui';
@@ -125,6 +126,7 @@ function RegionDroppableContainer({
         'flex h-full w-full bg-bg-secondary rounded-lg overflow-hidden border border-surface shadow-xs relative',
         isFlexRow ? 'flex-row' : 'flex-col',
       )}
+      onDoubleClick={isCollapsed ? () => toggleSidePanel(side) : undefined}
     >
       <AnimatePresence>
         {isOver && <DropHighlight placement={dropPlacement} className="inset-0 z-40" />}
@@ -274,7 +276,7 @@ export default function SidePanelArea({
       const doDrag = (moveEvent: PointerEvent) => {
         const containerHeight = colContainerRef.current?.clientHeight || window.innerHeight;
         const maxTopHeight = Math.max(250, containerHeight - 250);
-        const newHeight = Math.max(250, Math.min(maxTopHeight, startHeight + (moveEvent.clientY - startY)));
+        const newHeight = Math.round(Math.max(250, Math.min(maxTopHeight, startHeight + (moveEvent.clientY - startY))));
 
         if (side === 'left') {
           setUI({ leftTopHeight: newHeight });

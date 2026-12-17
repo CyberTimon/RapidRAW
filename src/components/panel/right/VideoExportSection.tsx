@@ -304,7 +304,7 @@ export default function VideoExportSection({ target, output, notice, children }:
     (target.kind === 'videos' ? count > 0 : (project ? sequenceDuration(project) : 0) > 0) &&
     (resolution !== 'custom' || (widthField.parsed !== null && heightField.parsed !== null)) &&
     (!usesBitrate || bitrateField.parsed !== null);
-  const itemProgress = frames > 0 ? Math.min(1, frame / frames) : 0;
+  const itemProgress = frames > 0 && stage !== 'waiting' ? Math.min(1, frame / frames) : 0;
   const overallProgress = total > 0 ? (current + itemProgress) / total : 0;
   const percent = Math.round(itemProgress * 100);
 
@@ -704,6 +704,11 @@ export default function VideoExportSection({ target, output, notice, children }:
             {count > 1
               ? t('export.status.estimatedTotalSize', { size: formatBytes(estimatedBytes, t) })
               : t('export.status.estimatedSize', { size: formatBytes(estimatedBytes, t) })}
+          </Text>
+        )}
+        {busy && stage === 'waiting' && (
+          <Text as="div" variant={TextVariants.small} color={TextColors.secondary} className="text-center">
+            {t('video.export.waiting', { count: frame })}
           </Text>
         )}
         <ExportButton

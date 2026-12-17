@@ -191,3 +191,16 @@ pub static TAG_HIERARCHY: LazyLock<HashMap<&str, Vec<&str>>> = LazyLock::new(|| 
 
     m
 });
+
+pub const SEED_ROOT: &str = "Subjects";
+
+pub fn seed_path(tag: &str) -> Vec<String> {
+    let mut path = vec![SEED_ROOT.to_string()];
+    if let Some(parent) = TAG_HIERARCHY.get(tag).and_then(|parents| parents.first())
+        && *parent != tag
+    {
+        path.push(parent.to_string());
+    }
+    path.push(tag.to_string());
+    path
+}

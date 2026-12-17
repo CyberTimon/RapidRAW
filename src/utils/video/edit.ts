@@ -679,6 +679,7 @@ const trimOne = (
   edgeTime: Ticks,
   mediaDuration: Ticks,
   ripples: boolean,
+  leavesGap = false,
 ): VideoProject => {
   const location = locateItem(project, id);
   if (!location) return project;
@@ -686,14 +687,23 @@ const trimOne = (
   const min = minItemDuration(project.settings.fps);
   const limits = trimLimits(project, item, mediaDuration);
   const room = ripples ? { earliest: Number.NEGATIVE_INFINITY, latest: Number.POSITIVE_INFINITY } : trackRoom(location);
+  const gapped = leavesGap && onMain(location);
   if (edge === 'end') {
     const duration = Math.max(min, Math.min(edgeTime, limits.latest, room.latest) - item.start);
-    return updateItem<TimelineItem>(project, id, { duration });
+    const next = gapped ? location.track.items[location.index + 1] : undefined;
+    const spaced = next ? withMainGap(project, next.id, gapOf(next) + item.duration - duration) : project;
+    return updateItem<TimelineItem>(spaced, id, { duration });
   }
   const start = Math.min(itemEnd(item) - min, Math.max(edgeTime, limits.earliest, room.earliest));
-  return updateItem(project, id, (current: TimelineItem) =>
-    advanceStart(current, start - current.start, project.settings.fps),
-  );
+  return updateItem(project, id, (current: TimelineItem) => {
+    const trimmed = advanceStart(current, start - current.start, project.settings.fps);
+    return gapped ? withGap(trimmed, gapOf(current) + start - current.start) : trimmed;
+  });
+};
+
+const joinedAt = ({ item, track, index }: ItemLocation, edge: 'start' | 'end') => {
+  const clip = edge === 'start' ? item : track.items[index + 1];
+  return clip?.type === 'clip' && !!clip.transitionIn;
 };
 
 export type MediaDurations = (item: TimelineItem) => Ticks;
@@ -705,16 +715,19 @@ export const trimItem = (
   edgeTime: Ticks,
   durations: MediaDurations,
   single = false,
+  leavesGap = false,
 ): VideoProject => {
   const item = locateItem(project, id)?.item;
   if (!item) return project;
   const edgeOf = (member: TimelineItem) => (edge === 'start' ? member.start : itemEnd(member));
   const located = (single ? [id] : linkedIds(project, [id])).flatMap((member) => locateItem(project, member) ?? []);
   const members = located.sort((a, b) => Number(onMain(a)) - Number(onMain(b))).map((location) => location.item);
-  const ripples = located.some(onMain);
+  const main = located.find(onMain);
+  const opens = leavesGap && !!main && !joinedAt(main, edge);
+  const ripples = !!main && !opens;
   const reach = (member: TimelineItem, wanted: Ticks) => {
     const trimmed = locateItem(
-      trimOne(project, member.id, edge, edgeOf(member) + wanted, durations(member), ripples),
+      trimOne(project, member.id, edge, edgeOf(member) + wanted, durations(member), ripples, opens),
       member.id,
     );
     const grown = trimmed ? trimmed.item.duration - member.duration : 0;
@@ -729,9 +742,11 @@ export const trimItem = (
   );
   const trimmed = members.reduce((current, member) => {
     const now = locateItem(current, member.id)?.item;
-    return now ? trimOne(current, member.id, edge, edgeOf(now) + delta, durations(now), ripples) : current;
+    return now ? trimOne(current, member.id, edge, edgeOf(now) + delta, durations(now), ripples, opens) : current;
   }, project);
-  return single || members.length > 1 ? tidy(trimmed) : trimmed;
+  const result = single || members.length > 1 ? tidy(trimmed) : trimmed;
+  const reached = opens ? locateItem(result, id)?.item : undefined;
+  return reached && edgeOf(reached) !== edgeTime ? trimItem(result, id, edge, edgeTime, durations, single) : result;
 };
 
 export interface MoveTarget {
@@ -1061,16 +1076,30 @@ export const visualItemsAt = (project: VideoProject, time: Ticks) =>
 export const rippleDelete = (project: VideoProject, ids: Array<string>) => {
   const drop = new Set(ids);
   const anchors = mainLinks(project, drop);
+  const shiftOn = (track: VideoTrack | AudioTrack, item: TimelineItem) =>
+    (track.items as Array<TimelineItem>)
+      .filter((gone) => drop.has(gone.id) && itemEnd(gone) <= item.start)
+      .reduce((total, gone) => total + gone.duration, 0);
+  const groups = new Map<string, Ticks>();
+  const collect = (track: VideoTrack | AudioTrack, isMain: boolean) => {
+    if (isMain) return;
+    for (const item of track.items as Array<TimelineItem>) {
+      if (!item.link || drop.has(item.id) || anchors.has(item.link) || groups.has(item.link)) continue;
+      const shift = shiftOn(track, item);
+      if (shift > 0) groups.set(item.link, shift);
+    }
+  };
+  project.videoTracks.forEach((track, index) => collect(track, index === 0));
+  project.audioTracks.forEach((track) => collect(track, false));
   const ripple = <T extends VideoTrack | AudioTrack>(track: T, isMain: boolean): T => {
-    const removed = (track.items as Array<TimelineItem>).filter((item) => drop.has(item.id));
-    if (removed.length === 0 || isMain) return track;
+    if (isMain) return track;
+    if (!(track.items as Array<TimelineItem>).some((item) => drop.has(item.id)) && groups.size === 0) return track;
     const items = (track.items as Array<TimelineItem>)
       .filter((item) => !drop.has(item.id))
       .map((item) => {
         if (item.link && anchors.has(item.link)) return item;
-        const shift = removed
-          .filter((gone) => itemEnd(gone) <= item.start)
-          .reduce((total, gone) => total + gone.duration, 0);
+        const shift =
+          item.link && groups.has(item.link) ? groups.get(item.link)! : item.link ? 0 : shiftOn(track, item);
         return shift > 0 ? { ...item, start: Math.max(0, item.start - shift) } : item;
       });
     return { ...track, items } as T;

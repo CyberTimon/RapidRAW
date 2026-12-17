@@ -590,7 +590,7 @@ fn run_denoiser(
     session: Option<&Session>,
     method: DenoiseMethod,
     cond_value: f32,
-    on_progress: &(dyn Fn(f32) + Sync),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage, String> {
     let source = base.to_rgb32f();
     let mut output = match method {
@@ -608,9 +608,11 @@ fn run_denoiser(
                 remove_tile_grid(&mut output);
                 output
             }
-            None => crate::ai::bm3d::denoise(&source, BM3D_INTENSITY, on_progress),
+            None => crate::ai::bm3d::denoise(&source, BM3D_INTENSITY, on_progress)
+                .ok_or("Denoise was cancelled")?,
         },
-        DenoiseMethod::Bm3d => crate::ai::bm3d::denoise(&source, BM3D_INTENSITY, on_progress),
+        DenoiseMethod::Bm3d => crate::ai::bm3d::denoise(&source, BM3D_INTENSITY, on_progress)
+            .ok_or("Denoise was cancelled")?,
     };
 
     output
@@ -694,6 +696,19 @@ pub fn is_generating(path: &str) -> bool {
             .into_iter()
             .any(|steady| CACHE.is_pending(&key(&source, method, steady)))
     })
+}
+
+pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
+    let steady = shake_reduction::is_enabled(adjustments);
+    let method = DenoiseMethod::from_adjustments(adjustments);
+    is_enabled(adjustments)
+        .then(|| key(&source_string(path), method, steady))
+        .into_iter()
+        .collect()
+}
+
+pub fn cancel(path: &str, keys: Option<&[String]>) {
+    CACHE.cancel(path, keys);
 }
 
 pub fn generate_for_base(

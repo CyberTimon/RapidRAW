@@ -18,6 +18,7 @@ interface CropSectionsState {
 }
 
 interface ConfirmModalState {
+  confirmOnEnter?: boolean;
   confirmText?: string;
   confirmVariant?: string;
   isOpen: boolean;
@@ -79,6 +80,7 @@ const PHOTO_PANELS: Panel[] = [
   Panel.Masks,
   Panel.Ai,
   Panel.Presets,
+  Panel.History,
 ];
 
 const VIDEO_ONLY_PANELS: Panel[] = [Panel.MediaPool, Panel.Inspector, Panel.Effects, Panel.Captions, Panel.Mixer];
@@ -97,6 +99,7 @@ const VIDEO_PANELS: Panel[] = [
   Panel.Effects,
   Panel.Captions,
   Panel.Mixer,
+  Panel.History,
 ];
 
 const PANEL_REGIONS: PanelRegion[] = ['leftTop', 'leftBottom', 'rightTop', 'rightBottom'];
@@ -120,6 +123,7 @@ const DEFAULT_PANEL_DEFAULT_REGIONS: Partial<Record<Panel, PanelRegion>> = {
   [Panel.Masks]: 'rightTop',
   [Panel.Ai]: 'rightTop',
   [Panel.Presets]: 'rightTop',
+  [Panel.History]: 'rightTop',
   [Panel.Inspector]: 'rightTop',
   [Panel.Effects]: 'rightTop',
   [Panel.Mixer]: 'rightTop',
@@ -174,6 +178,7 @@ const defaultLayout = (mode: WorkspaceMode, isTetheringSupported: boolean) =>
             Panel.Presets,
             Panel.Effects,
             Panel.Mixer,
+            Panel.History,
           ],
           rightBottom: [],
         },
@@ -183,7 +188,7 @@ const defaultLayout = (mode: WorkspaceMode, isTetheringSupported: boolean) =>
         panelLayout: {
           leftTop: [Panel.Metadata, Panel.FolderTree, Panel.Export, ...(isTetheringSupported ? [Panel.Tethering] : [])],
           leftBottom: [],
-          rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets],
+          rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets, Panel.History],
           rightBottom: [],
         },
         activePanels: { leftTop: Panel.FolderTree, leftBottom: null, rightTop: Panel.Adjustments, rightBottom: null },
@@ -500,6 +505,7 @@ export interface UIState {
 
   activePanel: Panel | null;
   renderedPanel: Panel | null;
+  panelRequest: number;
   slideDirection: number;
   collapsibleSectionsState: CollapsibleSectionsState;
   isColorGradingExpanded: boolean;
@@ -573,7 +579,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   panelLayout: {
     leftTop: [Panel.Metadata, Panel.FolderTree, Panel.Export],
     leftBottom: [],
-    rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets],
+    rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets, Panel.History],
     rightBottom: [],
   },
   activePanels: {
@@ -593,6 +599,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   activePanel: Panel.Adjustments,
   renderedPanel: Panel.Adjustments,
+  panelRequest: 0,
   slideDirection: 1,
   collapsibleSectionsState: { basic: true, color: false, curves: true, details: false, effects: false },
   isColorGradingExpanded: false,
@@ -690,7 +697,9 @@ export const useUIStore = create<UIState>((set, get) => ({
         break;
       }
     }
-    if (targetRegion) state.setActivePanel(targetRegion, panelId);
+    if (!targetRegion) return;
+    state.setActivePanel(targetRegion, panelId);
+    set((current) => ({ panelRequest: current.panelRequest + 1 }));
   },
 
   toggleFullScreen: () => {
@@ -833,4 +842,9 @@ export const useModalGate = (isOpen: boolean, onClose: () => void) => {
 export const showPanel = (panel: Panel) => {
   const ui = useUIStore.getState();
   if (isPanelAvailable(ui, panel)) ui.setPanel(panel);
+};
+
+export const releaseEscapeHandler = (handler: () => void) => {
+  const ui = useUIStore.getState();
+  if (ui.customEscapeHandler === handler) ui.setCustomEscapeHandler(null);
 };

@@ -1,80 +1,129 @@
-import { useMemo } from 'react';
-import { useLibraryStore } from '../store/useLibraryStore';
+import { useEffect, useMemo } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+import debounce from 'lodash.debounce';
+import { SearchCriteria, SearchMatches, useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import {
-  RawStatus,
-  EditedStatus,
-  FlagStatus,
-  ImageFlag,
-  SortDirection,
-  ImageFile,
-  RatingOperator,
-} from '../types/library';
-import { GroupingMode } from '../types/settings';
+import { systemViewId } from '../store/useNavigatorStore';
+import { Invokes } from '../types/invokes';
+import { ExifSortValues, FlagStatus, ImageFlag, SortDirection, ImageFile, RatingOperator } from '../types/library';
+import { AppSettings, GroupingMode, LibraryViewMode } from '../types/settings';
 import { buildImageGroups, GroupBadgeInfo, GroupId } from '../utils/imageGrouping';
+import { compilePills } from '../utils/libraryFilter';
+import { loadSortValues } from '../utils/thumbnails';
 
-export const ADVANCED_QUERY_REGEX =
-  /^(iso|aperture|f|shutter|s|focal|mm|rating|color|camera|make|model|lens)(?=\s*[:<>=])\s*(?::)?\s*(>=|<=|>|<|=)?\s*(.+)$/i;
+const SEARCH_DEBOUNCE_MS = 120;
+const ALBUM_PREFIX = 'Album: ';
 
-const parseShutter = (val: string | undefined): number => {
-  if (!val) return 0;
-  const cleanVal = val.replace(/s/i, '').trim();
-  const parts = cleanVal.split('/');
-  if (parts.length === 2) {
-    const num = parseFloat(parts[0]);
-    const den = parseFloat(parts[1]);
-    return den !== 0 ? num / den : 0;
+const withTyped = (terms: Array<string>, text: string) => {
+  const typed = text.trim();
+  return [...terms, typed && terms.length > 0 ? `(${typed})` : typed].filter(Boolean).join(' ');
+};
+
+export const serverQuery = ({ tags, text }: SearchCriteria) => withTyped(compilePills(tags).server, text);
+
+const viewRule = ({ tags, text }: SearchCriteria) => withTyped(compilePills(tags).rule, text);
+
+export const currentViewRule = () => viewRule(useLibraryStore.getState().searchCriteria);
+
+interface SearchState {
+  currentFolderPath: string | null;
+  activeAlbumId: string | null;
+  searchCriteria: SearchCriteria;
+  searchMatches: SearchMatches | null;
+}
+
+type ViewSettings = Pick<AppSettings, 'grouping' | 'groupEditedFiles' | 'libraryViewMode'> | null | undefined;
+
+const currentQuery = (state: SearchState) => serverQuery(state.searchCriteria);
+
+const searchScopeKey = (libraryState: SearchState, appSettings: ViewSettings) => {
+  const folder = libraryState.currentFolderPath;
+  if (!folder) return null;
+  if (folder.startsWith(ALBUM_PREFIX)) return `album:${libraryState.activeAlbumId ?? folder}`;
+  return `${appSettings?.libraryViewMode === LibraryViewMode.Recursive ? 'tree' : 'folder'}:${folder}`;
+};
+
+const searchFilterOf = (libraryState: SearchState, appSettings: ViewSettings): Set<string> | null | undefined => {
+  if (!currentQuery(libraryState)) return null;
+  const answer = libraryState.searchMatches;
+  return answer && answer.scope === searchScopeKey(libraryState, appSettings) ? answer.paths : undefined;
+};
+
+export const isSearchPending = (libraryState: SearchState, appSettings: ViewSettings) => {
+  const query = currentQuery(libraryState);
+  const scope = searchScopeKey(libraryState, appSettings);
+  const answer = libraryState.searchMatches;
+  return !!query && !!scope && (answer?.query !== query || answer.scope !== scope);
+};
+
+let searchGeneration = 0;
+let answeredGeneration = 0;
+let lastRequestKey: string | null = null;
+
+const storeSearchAnswer = (generation: number, query: string, scope: string, paths: Set<string> | null) => {
+  const state = useLibraryStore.getState();
+  if (
+    generation < answeredGeneration ||
+    query !== currentQuery(state) ||
+    scope !== searchScopeKey(state, useSettingsStore.getState().appSettings)
+  )
+    return;
+  answeredGeneration = generation;
+  state.setLibrary({ searchMatches: { query, scope, paths } });
+};
+
+export const runLibrarySearch = (): Promise<void> => {
+  const generation = ++searchGeneration;
+  const state = useLibraryStore.getState();
+  const { currentFolderPath, imageList, isViewLoading, searchMatches, setLibrary } = state;
+  const appSettings = useSettingsStore.getState().appSettings;
+  const query = currentQuery(state);
+  const scope = searchScopeKey(state, appSettings);
+  if (!scope || !currentFolderPath) {
+    if (searchMatches) setLibrary({ searchMatches: null });
+    return Promise.resolve();
   }
-  const numVal = parseFloat(cleanVal);
-  return isNaN(numVal) ? 0 : numVal;
+  if (!query) {
+    if (searchMatches?.query || searchMatches?.scope !== scope) storeSearchAnswer(generation, '', scope, null);
+    return Promise.resolve();
+  }
+  const isAlbum = currentFolderPath.startsWith(ALBUM_PREFIX);
+  if (isAlbum && isViewLoading) return Promise.resolve();
+  const request =
+    state.activeAlbumId === systemViewId('all')
+      ? { library: true }
+      : isAlbum
+        ? { paths: imageList.map((image) => image.path) }
+        : { folder: currentFolderPath, recursive: appSettings?.libraryViewMode === LibraryViewMode.Recursive };
+  lastRequestKey = `${scope}\n${query}`;
+  return invoke<Array<string>>(Invokes.LibraryQuery, { query, scope: request }).then(
+    (paths) => storeSearchAnswer(generation, query, scope, new Set(paths)),
+    (err) => {
+      console.error('Library search failed:', err);
+      storeSearchAnswer(generation, query, scope, null);
+    },
+  );
 };
 
-const parseAperture = (val: string | undefined): number => {
-  if (!val) return 0;
-  const match = val.match(/(\d+(\.\d+)?)/);
-  const numVal = match ? parseFloat(match[0]) : 0;
-  return isNaN(numVal) ? 0 : numVal;
-};
+const scheduleLibrarySearch = debounce(runLibrarySearch, SEARCH_DEBOUNCE_MS, { maxWait: SEARCH_DEBOUNCE_MS * 4 });
 
-const parseFocalLength = (val: string | undefined): number => {
-  if (!val) return 0;
-  const match = val.match(/(\d+(\.\d+)?)/);
-  if (!match) return 0;
-  const numVal = parseFloat(match[0]);
-  return isNaN(numVal) ? 0 : numVal;
+export const refreshLibrarySearch = () => {
+  const state = useLibraryStore.getState();
+  const query = currentQuery(state);
+  const scope = searchScopeKey(state, useSettingsStore.getState().appSettings);
+  if (query && (state.searchMatches?.scope === scope || lastRequestKey === `${scope}\n${query}`)) {
+    scheduleLibrarySearch();
+  } else {
+    scheduleLibrarySearch.cancel();
+    runLibrarySearch();
+  }
 };
 
 const nameCollator = new Intl.Collator(undefined, { numeric: true });
 
-const normalizeExifDate = (val: string | undefined): string =>
-  val ? val.trim().replace(/^(\d{4})[:-](\d{2})[:-](\d{2})[T ]?/, '$1-$2-$3 ') : '';
-
 const EXIF_SORT_KEYS = new Set(['date_taken', 'iso', 'shutter_speed', 'aperture', 'focal_length']);
-const EXIF_QUERY_FIELDS = new Set([
-  'iso',
-  'aperture',
-  'f',
-  'shutter',
-  's',
-  'focal',
-  'mm',
-  'camera',
-  'make',
-  'model',
-  'lens',
-]);
-const NO_EXIF: Record<string, Record<string, string>> = {};
-
-function usesExif(sortCriteria: { key: string }, searchCriteria: { tags: string[] }): boolean {
-  if (EXIF_SORT_KEYS.has(sortCriteria.key)) return true;
-  return searchCriteria.tags.some((tag) => {
-    const match = tag.match(ADVANCED_QUERY_REGEX);
-    return !!match && EXIF_QUERY_FIELDS.has(match[1].toLowerCase());
-  });
-}
-
-export const colorLabelOf = (tags: Array<string> | null | undefined) =>
-  tags?.find((tag) => tag.startsWith('color:'))?.substring(6);
+const NUMERIC_SORT_KEYS = new Set(['iso', 'shutter_speed', 'aperture', 'focal_length', 'rating']);
+const NO_EXIF: Record<string, ExifSortValues> = {};
 
 export const matchesRatingFilter = (rating: number, filter: number, operator: RatingOperator = 'gte') => {
   if (filter === -1) return rating === 0;
@@ -91,10 +140,9 @@ export const matchesFlagFilter = (flag: ImageFlag | null, status: FlagStatus | u
   return true;
 };
 
-export const matchesColorFilter = (tags: Array<string> | null | undefined, colors: Array<string> | undefined) => {
+export const matchesColorFilter = (label: string | null | undefined, colors: Array<string> | undefined) => {
   if (!colors || colors.length === 0) return true;
-  const color = colorLabelOf(tags);
-  return color ? colors.includes(color) : colors.includes('none');
+  return label ? colors.includes(label) : colors.includes('none');
 };
 
 export interface GroupedLibrary {
@@ -102,129 +150,27 @@ export interface GroupedLibrary {
   badges: Map<GroupId, GroupBadgeInfo> | null;
 }
 
-function computeGroupedLibrary(
-  libraryState: any,
-  settingsState: any,
-  options: { includeBadges: boolean } = { includeBadges: true },
-): GroupedLibrary {
-  const { imageList, imageRatings, filterCriteria, searchCriteria, sortCriteria } = libraryState;
-  const exifByPath: Record<string, Record<string, string>> = libraryState.exifByPath ?? NO_EXIF;
-  const { appSettings } = settingsState;
+interface FilterState extends SearchState {
+  imageList: ImageFile[];
+  imageRatings: Record<string, number>;
+  pathFilter: Set<string> | null;
+}
+
+function filterLibrary(libraryState: FilterState, appSettings: ViewSettings): ImageFile[] {
+  const { imageList, imageRatings, searchCriteria, pathFilter } = libraryState;
 
   const groupingMode: GroupingMode = appSettings?.grouping ?? 'off';
   const isGroupingActive = groupingMode !== 'off';
 
-  const matchesFilter = (image: ImageFile): boolean => {
-    if (!matchesRatingFilter(imageRatings[image.path] || 0, filterCriteria.rating, filterCriteria.ratingOperator))
-      return false;
+  const { client } = compilePills(searchCriteria.tags);
+  const matchesFilter = (image: ImageFile) => client.every((matches) => matches(image, imageRatings[image.path] || 0));
 
-    if (filterCriteria.rawStatus && filterCriteria.rawStatus !== RawStatus.All) {
-      if (filterCriteria.rawStatus === RawStatus.RawOnly && !image.is_raw) return false;
-      if (filterCriteria.rawStatus === RawStatus.NonRawOnly && image.is_raw) return false;
-    }
+  const searchFilter = searchFilterOf(libraryState, appSettings);
+  const matches: Set<string> | null = searchFilter === undefined ? new Set<string>() : searchFilter;
 
-    if (filterCriteria.editedStatus && filterCriteria.editedStatus !== EditedStatus.All) {
-      if (filterCriteria.editedStatus === EditedStatus.EditedOnly && !image.is_edited) return false;
-      if (filterCriteria.editedStatus === EditedStatus.UneditedOnly && image.is_edited) return false;
-    }
-
-    if (!matchesFlagFilter(image.flag, filterCriteria.flagStatus)) return false;
-
-    return matchesColorFilter(image.tags, filterCriteria.colors);
-  };
-
-  const { tags: searchTags, text: searchText, mode: searchMode } = searchCriteria;
-  const lowerCaseSearchText = searchText.trim().toLowerCase();
-
-  const parsedTags = searchTags.map((tag: string) => {
-    const match = tag.match(ADVANCED_QUERY_REGEX);
-    if (match) {
-      const operator = match[2] || '=';
-      return { type: 'query', field: match[1].toLowerCase(), operator, value: match[3].toLowerCase(), raw: tag };
-    }
-    return { type: 'normal', value: tag.toLowerCase(), raw: tag };
-  });
-
-  const evaluateQuery = (q: any, image: ImageFile) => {
-    const { field, operator, value } = q;
-    const exif = exifByPath[image.path];
-
-    if (['iso', 'aperture', 'f', 'shutter', 's', 'focal', 'mm', 'rating'].includes(field)) {
-      let imgVal = 0;
-      let qVal = parseFloat(value);
-
-      if (field === 'iso') imgVal = parseInt(exif?.PhotographicSensitivity || exif?.ISOSpeedRatings || '0', 10) || 0;
-      else if (field === 'aperture' || field === 'f') imgVal = parseAperture(exif?.FNumber);
-      else if (field === 'focal' || field === 'mm') imgVal = parseFocalLength(exif?.FocalLength);
-      else if (field === 'rating') imgVal = imageRatings[image.path] || 0;
-      else if (field === 'shutter' || field === 's') {
-        imgVal = parseShutter(exif?.ExposureTime);
-        qVal = parseShutter(value);
-      }
-
-      switch (operator) {
-        case '>':
-          return imgVal > qVal;
-        case '<':
-          return imgVal < qVal;
-        case '>=':
-          return imgVal >= qVal;
-        case '<=':
-          return imgVal <= qVal;
-        case '=':
-        case ':':
-          return imgVal === qVal;
-        default:
-          return false;
-      }
-    } else {
-      let imgStr = '';
-      if (field === 'camera' || field === 'make' || field === 'model') {
-        imgStr = `${exif?.Make || ''} ${exif?.Model || ''}`.toLowerCase();
-      } else if (field === 'lens') {
-        imgStr = String(`${exif?.LensModel || ''} ${exif?.Lens || ''} ${exif?.LensMake || ''}`).toLowerCase();
-      } else if (field === 'color') {
-        imgStr = (image.tags || []).find((t: string) => t.startsWith('color:'))?.substring(6) || '';
-      }
-
-      return operator === '=' || operator === ':' ? imgStr.includes(value) : false;
-    }
-  };
-
-  const isSearchActive = parsedTags.length > 0 || lowerCaseSearchText !== '';
-
-  const matchesSearch = (image: ImageFile): boolean => {
-    if (!isSearchActive) return true;
-
-    const lowerCaseImageTags = (image.tags || []).map((t) => t.toLowerCase().replace('user:', ''));
-    const filename = image?.path?.split(/[\\/]/)?.pop()?.toLowerCase() || '';
-
-    let tagsMatch = true;
-    if (parsedTags.length > 0) {
-      const evaluateTag = (parsedTag: any) => {
-        if (parsedTag.type === 'normal') {
-          return lowerCaseImageTags.some((imgTag) => imgTag.includes(parsedTag.value));
-        }
-        return evaluateQuery(parsedTag, image);
-      };
-
-      if (searchMode === 'OR') {
-        tagsMatch = parsedTags.some((pt: any) => evaluateTag(pt));
-      } else {
-        tagsMatch = parsedTags.every((pt: any) => evaluateTag(pt));
-      }
-    }
-
-    let textMatch = true;
-    if (lowerCaseSearchText !== '') {
-      textMatch =
-        filename.includes(lowerCaseSearchText) || lowerCaseImageTags.some((t) => t.includes(lowerCaseSearchText));
-    }
-
-    return tagsMatch && textMatch;
-  };
-
-  let processedList = imageList.filter((image: ImageFile) => matchesFilter(image));
+  let processedList = imageList.filter(
+    (image: ImageFile) => (!pathFilter || pathFilter.has(image.path)) && matchesFilter(image),
+  );
   let searchMatchingGroupIds: Set<string> | null = null;
 
   if (isGroupingActive) {
@@ -232,25 +178,32 @@ function computeGroupedLibrary(
     const groupingResult = buildImageGroups(processedList, groupingMode, groupEditedFiles);
     processedList = groupingResult.displayList;
 
-    if (isSearchActive) {
+    if (matches) {
       searchMatchingGroupIds = new Set<string>();
       for (const image of imageList) {
-        if (!image.group_id) continue;
-        if (matchesSearch(image)) {
-          searchMatchingGroupIds.add(image.group_id);
-        }
+        if (image.group_id && matches.has(image.path)) searchMatchingGroupIds.add(image.group_id);
       }
     }
   }
 
-  const filteredBySearch = !isSearchActive
-    ? processedList
+  return !matches
+    ? [...processedList]
     : processedList.filter((image: ImageFile) => {
         if (searchMatchingGroupIds && image.group_id && searchMatchingGroupIds.has(image.group_id)) return true;
-        return matchesSearch(image);
+        return matches.has(image.path);
       });
+}
 
-  const list = [...filteredBySearch];
+function computeGroupedLibrary(
+  libraryState: any,
+  settingsState: any,
+  options: { includeBadges: boolean } = { includeBadges: true },
+): GroupedLibrary {
+  const { imageList, imageRatings, sortCriteria } = libraryState;
+  const sortValues: Record<string, ExifSortValues> = libraryState.exifSortValues ?? NO_EXIF;
+  const { appSettings } = settingsState;
+  const groupingMode: GroupingMode = appSettings?.grouping ?? 'off';
+  const list = filterLibrary(libraryState, appSettings);
 
   const getRatingSortValue = (image: ImageFile) =>
     image.flag === ImageFlag.Reject ? -1 : imageRatings[image.path] || 0;
@@ -258,16 +211,16 @@ function computeGroupedLibrary(
   const { key, order } = sortCriteria;
 
   const getNumericSortValue = (image: ImageFile): number => {
-    const exif = exifByPath[image.path];
+    const values = sortValues[image.path];
     switch (key) {
       case 'iso':
-        return parseInt(exif?.PhotographicSensitivity || exif?.ISOSpeedRatings || '0', 10) || 0;
+        return values?.[1] ?? 0;
       case 'shutter_speed':
-        return parseShutter(exif?.ExposureTime);
+        return values?.[2] ?? 0;
       case 'aperture':
-        return parseAperture(exif?.FNumber);
+        return values?.[3] ?? 0;
       case 'focal_length':
-        return parseFocalLength(exif?.FocalLength);
+        return values?.[4] ?? 0;
       case 'rating':
         return getRatingSortValue(image);
       default:
@@ -279,13 +232,21 @@ function computeGroupedLibrary(
   const values = new Map<ImageFile, number>();
   const dates = new Map<ImageFile, string>();
   for (const image of list) {
-    names.set(image, image.path.split(/[\\/]/).pop() || image.path);
-    values.set(image, getNumericSortValue(image));
-    if (key === 'date_taken') dates.set(image, normalizeExifDate(exifByPath[image.path]?.DateTimeOriginal));
+    if (NUMERIC_SORT_KEYS.has(key)) values.set(image, getNumericSortValue(image));
+    if (key === 'date_taken') dates.set(image, sortValues[image.path]?.[0] ?? '');
   }
+  const nameOf = (image: ImageFile) => {
+    let name = names.get(image);
+    if (name === undefined) {
+      const { path } = image;
+      name = path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1) || path;
+      names.set(image, name);
+    }
+    return name;
+  };
   const compareNames = (a: ImageFile, b: ImageFile) => {
-    const nameA = names.get(a)!;
-    const nameB = names.get(b)!;
+    const nameA = nameOf(a);
+    const nameB = nameOf(b);
     return nameCollator.compare(nameA, nameB) || nameA.localeCompare(nameB);
   };
 
@@ -327,7 +288,7 @@ function computeGroupedLibrary(
   });
 
   const badges =
-    isGroupingActive && options.includeBadges
+    groupingMode !== 'off' && options.includeBadges
       ? buildImageGroups(imageList, groupingMode, appSettings?.groupEditedFiles ?? true).badges
       : null;
 
@@ -341,29 +302,72 @@ export function computeSortedLibrary(libraryState: any, settingsState: any): Ima
 export function useSortedLibrary() {
   const imageList = useLibraryStore((state) => state.imageList);
   const imageRatings = useLibraryStore((state) => state.imageRatings);
-  const filterCriteria = useLibraryStore((state) => state.filterCriteria);
   const searchCriteria = useLibraryStore((state) => state.searchCriteria);
+  const searchMatches = useLibraryStore((state) => state.searchMatches);
+  const pathFilter = useLibraryStore((state) => state.pathFilter);
   const sortCriteria = useLibraryStore((state) => state.sortCriteria);
-  const needsExif = useLibraryStore((state) => usesExif(state.sortCriteria, state.searchCriteria));
-  const exifByPath = useLibraryStore((state) => (needsExif ? state.exifByPath : NO_EXIF));
+  const currentFolderPath = useLibraryStore((state) => state.currentFolderPath);
+  const activeAlbumId = useLibraryStore((state) => state.activeAlbumId);
+  const isViewLoading = useLibraryStore((state) => state.isViewLoading);
+  const needsExif = useLibraryStore((state) => EXIF_SORT_KEYS.has(state.sortCriteria.key));
+  const exifSortValues = useLibraryStore((state) => (needsExif ? state.exifSortValues : NO_EXIF));
 
-  const appSettings = useSettingsStore((state) => state.appSettings);
+  const grouping = useSettingsStore((state) => state.appSettings?.grouping);
+  const groupEditedFiles = useSettingsStore((state) => state.appSettings?.groupEditedFiles ?? true);
+  const libraryViewMode = useSettingsStore((state) => state.appSettings?.libraryViewMode);
+  const viewSettings = useMemo(
+    () => ({ grouping, groupEditedFiles, libraryViewMode }),
+    [grouping, groupEditedFiles, libraryViewMode],
+  );
 
-  const groupingMode: GroupingMode = appSettings?.grouping ?? 'off';
-  const groupEditedFiles = appSettings?.groupEditedFiles ?? true;
+  const groupingMode: GroupingMode = grouping ?? 'off';
+  const searchQuery = serverQuery(searchCriteria);
+
+  useEffect(() => {
+    refreshLibrarySearch();
+  }, [searchQuery, currentFolderPath, activeAlbumId, libraryViewMode, isViewLoading, imageList, imageRatings]);
+
+  useEffect(() => () => scheduleLibrarySearch.cancel(), []);
+
+  useEffect(() => {
+    if (needsExif) void loadSortValues(imageList.map((image) => image.path));
+  }, [needsExif, imageList]);
 
   const displayList = useMemo(() => {
     return computeGroupedLibrary(
-      { imageList, imageRatings, filterCriteria, searchCriteria, sortCriteria, exifByPath },
-      { appSettings },
+      {
+        imageList,
+        imageRatings,
+        searchCriteria,
+        searchMatches,
+        pathFilter,
+        currentFolderPath,
+        activeAlbumId,
+        sortCriteria,
+        exifSortValues,
+      },
+      { appSettings: viewSettings },
       { includeBadges: false },
     ).displayList;
-  }, [imageList, sortCriteria, imageRatings, filterCriteria, searchCriteria, appSettings, exifByPath]);
+  }, [
+    imageList,
+    sortCriteria,
+    imageRatings,
+    searchCriteria,
+    searchMatches,
+    pathFilter,
+    currentFolderPath,
+    activeAlbumId,
+    viewSettings,
+    exifSortValues,
+  ]);
 
-  const badges = useMemo(
-    () => (groupingMode !== 'off' ? buildImageGroups(imageList, groupingMode, groupEditedFiles).badges : null),
+  const groups = useMemo(
+    () => (groupingMode !== 'off' ? buildImageGroups(imageList, groupingMode, groupEditedFiles) : null),
     [imageList, groupingMode, groupEditedFiles],
   );
+  const badges = groups?.badges ?? null;
+  const total = groups ? groups.displayList.length : imageList.length;
 
-  return useMemo(() => ({ displayList, badges }), [displayList, badges]);
+  return useMemo(() => ({ displayList, badges, total }), [displayList, badges, total]);
 }

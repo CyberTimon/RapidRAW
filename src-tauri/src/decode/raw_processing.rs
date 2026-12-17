@@ -12,7 +12,7 @@ use glam::Vec3;
 use image::{DynamicImage, ImageBuffer, Rgb};
 use rawler::{
     decoders::{Decoder, Orientation, RawDecodeParams},
-    dng::opcodes::OpcodeStage,
+    dng::opcodes::{Opcode, OpcodeStage},
     imgop::{
         Dim2, Point, Rect, matrix::FlatMatrix, raw::apply_linearization_table, xyz::Illuminant,
     },
@@ -291,16 +291,15 @@ pub fn develop_raw_image(
             );
             (None, image)
         } else {
-            let (radius, image) = rayon::join(
-                || mosaic.blur_radius(),
-                || {
-                    mosaic.develop(
-                        mosaic_crop(&raw_image, mosaic.domain()),
-                        &finish,
-                        check_cancel,
-                    )
-                },
-            );
+            let mut radius = None;
+            let image = rayon::in_place_scope(|scope| {
+                scope.spawn(|_| radius = mosaic.blur_radius());
+                mosaic.develop(
+                    mosaic_crop(&raw_image, mosaic.domain()),
+                    &finish,
+                    check_cancel,
+                )
+            });
             (radius, image?)
         };
         let capture = Capture {
@@ -466,24 +465,69 @@ fn mosaic_crop(raw_image: &RawImage, domain: Rect) -> Rect {
     )
 }
 
-pub fn developed_dimensions(file_bytes: &[u8]) -> Option<(u32, u32)> {
+fn developed_crop(raw_image: &RawImage) -> Option<Rect> {
+    Some(match raw_image.photometric {
+        RawPhotometricInterpretation::Cfa(_) => mosaic_crop(raw_image, mosaic_domain(raw_image)?),
+        _ => linear_crop(raw_image),
+    })
+}
+
+pub struct EmbeddedLens {
+    pub opcodes: Vec<Opcode>,
+    pub stage: Dim2,
+    pub crop: Rect,
+    pub orientation: Orientation,
+    pub camera: [[f32; 3]; 3],
+}
+
+pub fn embedded_lens(file_bytes: &[u8]) -> Option<EmbeddedLens> {
+    let source = RawSource::new_from_slice(file_bytes);
+    let decoder = rawler::get_decoder(&source).ok()?;
+    let mut raw_image = decoder
+        .raw_image(&source, &RawDecodeParams::default(), true)
+        .ok()?;
+    let opcodes = raw_image
+        .take_opcode_list(OpcodeStage::List3)?
+        .opcodes()
+        .to_vec();
+    let stage = raw_image
+        .active_area
+        .unwrap_or(Rect::new(Point::zero(), raw_image.dim()));
+    let crop = developed_crop(&raw_image)?;
+    Some(EmbeddedLens {
+        opcodes,
+        stage: stage.d,
+        crop: Rect::new(
+            Point::new(
+                crop.p.x.saturating_sub(stage.p.x),
+                crop.p.y.saturating_sub(stage.p.y),
+            ),
+            crop.d,
+        ),
+        orientation: metadata_orientation(decoder.as_ref(), &source).ok()?,
+        camera: CameraToWorking::new(&raw_image)?
+            .matrix
+            .map(|row| [row[0], row[1], row[2]]),
+    })
+}
+
+pub fn developed_frame(file_bytes: &[u8]) -> Option<((u32, u32), Orientation)> {
     let source = RawSource::new_from_slice(file_bytes);
     let decoder = rawler::get_decoder(&source).ok()?;
     let raw_image = decoder
         .raw_image(&source, &RawDecodeParams::default(), true)
         .ok()?;
-    let crop = match raw_image.photometric {
-        RawPhotometricInterpretation::Cfa(_) => mosaic_crop(&raw_image, mosaic_domain(&raw_image)?),
-        _ => linear_crop(&raw_image),
-    };
+    let crop = developed_crop(&raw_image)?;
     let (width, height) = (crop.d.w as u32, crop.d.h as u32);
-    Some(
-        if develop::swaps_axes(metadata_orientation(decoder.as_ref(), &source).ok()?) {
+    let orientation = metadata_orientation(decoder.as_ref(), &source).ok()?;
+    Some((
+        if develop::swaps_axes(orientation) {
             (height, width)
         } else {
             (width, height)
         },
-    )
+        orientation,
+    ))
 }
 
 fn default_crop(

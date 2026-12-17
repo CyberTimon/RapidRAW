@@ -400,7 +400,7 @@ fn input_for(
 fn run_upscaler(
     input: &Rgb32FImage,
     session: &Session,
-    on_progress: &(dyn Fn(f32) + Sync),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage, String> {
     let (w, h) = input.dimensions();
     let mut encoded = input.clone();
@@ -486,10 +486,9 @@ pub fn ensure_generated(
 
 pub fn has_cached_entry(path: &str, adjustments: &serde_json::Value) -> bool {
     let source = source_string(path);
-    let steady = shake_reduction::is_enabled(adjustments);
-    inputs(adjustments)
-        .into_iter()
-        .all(|input| CACHE.has_entry(&key(path, input, steady), &source))
+    wanted_keys(path, adjustments)
+        .iter()
+        .all(|key| CACHE.has_entry(key, &source))
 }
 
 pub fn is_generating(path: &str) -> bool {
@@ -500,6 +499,21 @@ pub fn is_generating(path: &str) -> bool {
                 .into_iter()
                 .any(|steady| CACHE.is_pending(&key(path, input, steady)))
         })
+}
+
+pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
+    if !is_enabled(adjustments) {
+        return Vec::new();
+    }
+    let steady = shake_reduction::is_enabled(adjustments);
+    inputs(adjustments)
+        .into_iter()
+        .map(|input| key(path, input, steady))
+        .collect()
+}
+
+pub fn cancel(path: &str, keys: Option<&[String]>) {
+    CACHE.cancel(path, keys);
 }
 
 pub fn generate_for_base(

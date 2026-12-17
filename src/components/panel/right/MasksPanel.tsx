@@ -93,7 +93,7 @@ import { useProcessStore } from '../../../store/useProcessStore';
 import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
 import { useAiMasking } from '../../../hooks/useAiMasking';
 import { useEditorActions } from '../../../hooks/useEditorActions';
-import { isPanelVisible, useUIStore } from '../../../store/useUIStore';
+import { isPanelVisible, releaseEscapeHandler, useUIStore } from '../../../store/useUIStore';
 import { useWaveformControls } from '../../../hooks/useWaveformControls';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import MaskTrackingControls, { MaskCutoutControls } from '../../video/MaskTracking';
@@ -448,8 +448,7 @@ export default function MasksPanel() {
       else if (activeMaskContainerId) onSelectContainer(null);
     };
     if (activeMaskContainerId || renamingId) setCustomEscapeHandler(handler);
-    else setCustomEscapeHandler(null);
-    return () => setCustomEscapeHandler(null);
+    return () => releaseEscapeHandler(handler);
   }, [activeMaskContainerId, activeMaskId, renamingId, onSelectContainer, onSelectMask, setCustomEscapeHandler]);
 
   const handleDeselect = () => {

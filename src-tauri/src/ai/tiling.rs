@@ -104,7 +104,7 @@ fn run_tiled(
     session: &Mutex<Session>,
     params: TileParams,
     scale: u32,
-    on_progress: &dyn Fn(f32),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage> {
     let s = scale as usize;
     let (width, height) = (img.width() as usize, img.height() as usize);
@@ -131,8 +131,11 @@ fn run_tiled(
         let (sender, receiver) = std::sync::mpsc::sync_channel::<Result<Array4<f32>>>(1);
         let origins_ref = &origins;
         scope.spawn(move || {
-            for &(y0, x0) in origins_ref {
+            for (i, &(y0, x0)) in origins_ref.iter().enumerate() {
                 let tile = (|| -> Result<Array4<f32>> {
+                    if !on_progress(i as f32 / total as f32) {
+                        return Err(anyhow::anyhow!("Generation was cancelled"));
+                    }
                     let crop = extract_tile_mirror(img, x0, y0, params.cs);
                     let t_input = Tensor::from_array(crop)?;
                     let run_options = RunOptions::new()?
@@ -154,8 +157,7 @@ fn run_tiled(
             }
         });
 
-        for (i, (&(y0, x0), tile)) in origins.iter().zip(receiver).enumerate() {
-            on_progress(i as f32 / total as f32);
+        for (&(y0, x0), tile) in origins.iter().zip(receiver) {
             let tile = tile?;
             let (tile_h, tile_w) = (tile.dim().2, tile.dim().3);
             if tile_h < params.cs * s || tile_w < params.cs * s {
@@ -219,7 +221,7 @@ fn run_tiled(
 pub fn run_ai_denoise(
     rgb_img: &Rgb32FImage,
     session: &Mutex<Session>,
-    on_progress: &dyn Fn(f32),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<DynamicImage> {
     let out = run_tiled(rgb_img, session, DENOISE_TILE, 1, on_progress)?;
     Ok(DynamicImage::ImageRgb32F(out))
@@ -229,7 +231,7 @@ pub fn run_ai_upscale(
     rgb_img: &Rgb32FImage,
     session: &Mutex<Session>,
     scale: u32,
-    on_progress: &dyn Fn(f32),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage> {
     run_tiled(rgb_img, session, UPSCALE_TILE, scale, on_progress)
 }
@@ -249,7 +251,7 @@ pub fn run_ai_denoise_rr(
     rgb_img: &Rgb32FImage,
     session: &Mutex<Session>,
     cond_value: f32,
-    on_progress: &dyn Fn(f32),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<DynamicImage> {
     let (width, height) = (rgb_img.width() as usize, rgb_img.height() as usize);
     let valid = RAWREFINERY_CS - 2 * RAWREFINERY_MARGIN;
@@ -294,7 +296,9 @@ pub fn run_ai_denoise_rr(
         });
 
         for (i, (&(y0, x0), tile)) in origins.iter().zip(receiver).enumerate() {
-            on_progress(i as f32 / total as f32);
+            if !on_progress(i as f32 / total as f32) {
+                return Err(anyhow::anyhow!("Generation was cancelled"));
+            }
             let tile = tile?;
             let (tile_h, tile_w) = (tile.dim().2, tile.dim().3);
             if tile_h < RAWREFINERY_CS || tile_w < RAWREFINERY_CS {
@@ -359,7 +363,7 @@ pub fn run_ai_denoise_rr(
 pub fn run_ai_shake_reduction(
     rgb_img: &Rgb32FImage,
     session: &Mutex<Session>,
-    on_progress: &dyn Fn(f32),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage> {
     run_tiled(rgb_img, session, SHAKE_REDUCTION_TILE, 1, on_progress)
 }

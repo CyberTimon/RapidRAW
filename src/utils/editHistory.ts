@@ -93,8 +93,21 @@ const CROP_RATIOS = [
   [2, 1],
 ];
 
+const CLOCK_KEY_GROUPS: Record<string, string> = {
+  aspectRatio: 'crop',
+  pointCurves: 'curves',
+  parametricCurve: 'curves',
+};
+
 const formatKey = (key: string) =>
   KEY_NAMES[key] ?? key.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase());
+
+const summarizeChanges = (changes: string[]) => {
+  const unique = Array.from(new Set(changes));
+  if (unique.length === 0) return 'Adjustment';
+  const extra = unique.length - MAX_CHANGES;
+  return unique.slice(0, MAX_CHANGES).join(', ') + (extra > 0 ? ` (+${extra} more)` : '');
+};
 
 const formatValue = (value: unknown) => {
   if (typeof value === 'number') return `${value > 0 ? '+' : ''}${Number(value.toFixed(2))}`;
@@ -212,8 +225,23 @@ export function describeHistoryChange(before: Adjustments, after: Adjustments): 
     }
   });
 
-  const unique = Array.from(new Set(changes));
-  if (unique.length === 0) return 'Adjustment';
-  const extra = unique.length - MAX_CHANGES;
-  return unique.slice(0, MAX_CHANGES).join(', ') + (extra > 0 ? ` (+${extra} more)` : '');
+  return summarizeChanges(changes);
 }
+
+export function describeHistoryKeys(keys: string[]): string {
+  const names = keys.map((key) => (key.startsWith('m.') ? 'masks' : key.replace(/^a\./, '')));
+  const shown = names.length > 1 ? names.filter((name) => name !== 'activeTools') : names;
+  return summarizeChanges(shown.map((name) => formatKey(CLOCK_KEY_GROUPS[name] ?? name)));
+}
+
+export const formatHistoryTime = (time: number, language: string) => {
+  const date = new Date(time);
+  const now = new Date();
+  const options: Intl.DateTimeFormatOptions =
+    date.toDateString() === now.toDateString()
+      ? { hour: '2-digit', minute: '2-digit' }
+      : date.getFullYear() === now.getFullYear()
+        ? { month: 'short', day: 'numeric' }
+        : { year: 'numeric', month: 'short', day: 'numeric' };
+  return date.toLocaleString(language, options);
+};
