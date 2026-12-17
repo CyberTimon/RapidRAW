@@ -982,6 +982,7 @@ function CullingPreview({
 const Row = ({
   index,
   style,
+  ariaAttributes,
   imageList,
   multiSelectedPaths,
   activePath,
@@ -1012,7 +1013,7 @@ const Row = ({
   }, [imagePath, isCloudPlaceholder, queueThumbnailRequest]);
 
   return (
-    <div style={style} className="px-2 py-1 box-border" data-culling-row={image.path}>
+    <div {...ariaAttributes} style={style} className="px-2 py-1 box-border" data-culling-row={image.path}>
       <div className="w-full h-full">
         <Thumbnail
           path={image.path}
