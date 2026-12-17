@@ -236,6 +236,24 @@ const fileLabel = (t: TFunction, label: keyof typeof FILE_LABELS, paths: Array<s
   return t(key, { count: paths.length });
 };
 
+export const albumCreateOptions = (t: TFunction, target: string | null, parent: string | null): Option[] => [
+  {
+    label: t('contextMenus.albums.newAlbum'),
+    icon: Images,
+    onClick: () => useUIStore.getState().setUI({ albumActionTarget: target, isCreateAlbumModalOpen: true }),
+  },
+  {
+    label: t('library.smartAlbum.newTitle'),
+    icon: ListFilter,
+    onClick: () => openSmartAlbumEditor({ parent }),
+  },
+  {
+    label: t('contextMenus.albums.newGroup'),
+    icon: FolderPlus,
+    onClick: () => useUIStore.getState().setUI({ albumActionTarget: target, isCreateAlbumGroupModalOpen: true }),
+  },
+];
+
 export interface UseAppContextMenusProps {
   handleImageSelect: (path: string) => void;
   handleBackToLibrary: () => void;
@@ -1668,21 +1686,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
 
       const options: Option[] = [
         ...(item ? [] : libraryUndoOptions()),
-        {
-          label: t('contextMenus.albums.newAlbum'),
-          icon: Images,
-          onClick: () => setUI({ albumActionTarget: item?.id || null, isCreateAlbumModalOpen: true }),
-        },
-        {
-          label: t('library.smartAlbum.newTitle'),
-          icon: ListFilter,
-          onClick: () => openSmartAlbumEditor({ parent: newItemParent }),
-        },
-        {
-          label: t('contextMenus.albums.newGroup'),
-          icon: FolderPlus,
-          onClick: () => setUI({ albumActionTarget: item?.id || null, isCreateAlbumGroupModalOpen: true }),
-        },
+        ...albumCreateOptions(t, item?.id || null, newItemParent),
         ...(item
           ? [
               { type: OPTION_SEPARATOR },

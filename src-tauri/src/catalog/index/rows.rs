@@ -1,6 +1,6 @@
 use super::roots::{self, Root};
 use crate::catalog::fingerprint;
-use crate::decode::formats::{is_audio_file, is_raw_file, is_video_file, is_video_project_file};
+use crate::decode::formats::{is_raw_file, is_video_file, is_video_project_file};
 use crate::library::sidecars::parse_sidecar_name;
 use crate::metadata::sidecar::{ImageFlag, ImageMetadata, Meta, is_image_edited};
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
@@ -186,8 +186,6 @@ pub fn media_kind(name: &str) -> &'static str {
         "project"
     } else if is_video_file(name) {
         "video"
-    } else if is_audio_file(name) {
-        "audio"
     } else {
         "photo"
     }

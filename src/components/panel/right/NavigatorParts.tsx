@@ -95,7 +95,7 @@ export function SectionAction({
   shortcut,
 }: {
   label: string;
-  onClick(): void;
+  onClick(event: MouseEvent<HTMLButtonElement>): void;
   shortcut?: ShortcutAction;
 }) {
   const shortcutProps = useShortcut(shortcut);
@@ -104,7 +104,7 @@ export function SectionAction({
       className="p-0.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-surface transition opacity-0 group-hover/sources:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
       onClick={(e) => {
         e.stopPropagation();
-        onClick();
+        onClick(e);
       }}
       data-tooltip={label}
       aria-label={label}

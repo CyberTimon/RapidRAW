@@ -36,6 +36,7 @@ import { LibraryRootInfo as LibraryRoot } from '../../../types/organize';
 import { useOrganizeStore } from '../../../store/useOrganizeStore';
 import { FolderTreeSort } from '../../../types/settings';
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
+import { albumCreateOptions } from '../../../hooks/useAppContextMenus';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import { isPathWithin, parentFolder, rootContaining, samePath } from '../../../utils/libraryOps';
@@ -814,6 +815,7 @@ function FolderTree({
   isInstantTransition,
 }: FolderTreeProps) {
   const { t } = useTranslation();
+  const { showContextMenu } = useContextMenu();
   const { appSettings, handleSettingsChange } = useSettingsStore(
     useShallow((state) => ({
       appSettings: state.appSettings,
@@ -1209,10 +1211,11 @@ function FolderTree({
                     disabled={isLayoutDragging}
                     action={
                       <SectionAction
-                        label={t('contextMenus.albums.newAlbum')}
-                        onClick={() =>
-                          useUIStore.getState().setUI({ albumActionTarget: null, isCreateAlbumModalOpen: true })
-                        }
+                        label={t('contextMenus.albums.newAlbumOrGroup')}
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          showContextMenu(rect.left, rect.bottom + 5, albumCreateOptions(t, null, null));
+                        }}
                       />
                     }
                   />

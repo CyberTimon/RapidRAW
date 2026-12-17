@@ -8,6 +8,7 @@ import { Facet, FacetKind } from '../../../types/navigator';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import { NavRow, NestedRows, ROW_SPACER, RowToggle, SectionBody, SectionHeader } from './NavigatorParts';
 import { chipMenu } from './KeywordsSection';
+import { choiceLabel } from '../../modals/SmartAlbumModal';
 
 const FACETS: Array<{ kind: FacetKind; icon: React.ElementType; label: ParseKeys }> = [
   { kind: 'dates', icon: CalendarDays, label: 'library.navigator.facets.dates' },
@@ -114,7 +115,7 @@ export default function BrowseBySection({ isOpen, onToggle }: { isOpen: boolean;
                 {(facets[kind] ?? []).map((facet) => (
                   <FacetRow
                     key={facet.query}
-                    facet={facet}
+                    facet={kind === 'types' ? { ...facet, label: choiceLabel(t, facet.label) } : facet}
                     icon={icon}
                     expanded={expanded}
                     activeChips={activeChips}

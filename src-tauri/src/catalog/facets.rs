@@ -519,7 +519,7 @@ fn candidates(
         }
         "ext" => extensions()?,
         "type" => {
-            let mut all: Vec<Candidate> = ["raw", "jpeg", "photo", "video", "audio", "project"]
+            let mut all: Vec<Candidate> = ["raw", "jpeg", "photo", "video", "project"]
                 .into_iter()
                 .map(|kind| candidate(kind.to_string(), String::new(), &[]))
                 .collect();

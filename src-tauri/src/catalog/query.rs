@@ -714,7 +714,7 @@ fn term(field: Option<Field>, op: Op, value: &str, context: &Context) -> Option<
             "raw" => fragment(format!("{IS_RAW} = 1"), Vec::new()),
             "jpeg" | "jpg" => fragment(format!("{EXT} IN ('jpg', 'jpeg')"), Vec::new()),
             "photo" | "image" => fragment(format!("{KIND} = 'photo'"), Vec::new()),
-            "video" | "audio" | "project" => fragment(format!("{KIND} = ?"), vec![text_value()]),
+            "video" | "project" => fragment(format!("{KIND} = ?"), vec![text_value()]),
             _ => fragment(
                 format!("{EXT} = ?"),
                 vec![Value::Text(value.trim_start_matches('.').to_string())],

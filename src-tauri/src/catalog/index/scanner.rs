@@ -537,7 +537,7 @@ fn media_columns(
 ) -> (HashMap<String, String>, ExifColumns) {
     match kind {
         "video" => video_columns(path).unwrap_or_default(),
-        "project" | "audio" => Default::default(),
+        "project" => Default::default(),
         _ => {
             let exif = photo_exif(path, network, cached);
             let columns = rows::exif_columns(&exif);
