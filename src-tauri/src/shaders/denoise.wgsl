@@ -798,6 +798,7 @@ const DA_BLUR = vec4<f32>(0.39905028, 0.24203623, 0.05400558, 0.00443305);
 const DA_ROW: u32 = 33u;
 const DA_HALF: f32 = 0.70710678;
 const DA_RUN: u32 = 8u;
+const DA_ITEMS: u32 = 4u;
 const DA_TAU: f32 = 0.19634954;
 const DA_MEAN: f32 = 1.0;
 
@@ -1094,17 +1095,20 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
 }
 
 @compute @workgroup_size(256, 1, 1)
-fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: vec3<u32>, @builtin(num_workgroups) ng: vec3<u32>) {
-    for (var i = li; i < 289u; i = i + 256u) { dpsd[i] = da_psd(i % 17u, i / 17u); }
-    let w = da_turn(li >> 5u);
+fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: vec3<u32>) {
     let stage = params.level.y;
     let size = vec2<i32>(params.grid.dst);
     let cells = (params.grid.dst + 15u) / 16u;
     let runs = (cells.y + DA_RUN - 1u) / DA_RUN;
-    let lane = vec2<i32>(i32(li & 31u), i32(li >> 5u)) - 15;
     if (li == 0u) { dcount = select(atomicLoad(&scratch[stage]), cells.x * runs, stage == 0u); }
     let count = workgroupUniformLoad(&dcount);
-    for (var i = g.x; i < count; i = i + ng.x) {
+    let start = (params.level.w + g.x) * DA_ITEMS;
+    if (start >= count) { return; }
+    for (var i = li; i < 289u; i = i + 256u) { dpsd[i] = da_psd(i % 17u, i / 17u); }
+    workgroupBarrier();
+    let w = da_turn(li >> 5u);
+    let lane = vec2<i32>(i32(li & 31u), i32(li >> 5u)) - 15;
+    for (var i = start; i < min(start + DA_ITEMS, count); i = i + 1u) {
         if (stage == 0u) {
             let x = i32(i / runs) * 16;
             let first = (i % runs) * DA_RUN;

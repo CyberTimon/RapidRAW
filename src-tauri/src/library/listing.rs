@@ -1724,10 +1724,22 @@ pub fn index_paths(paths: &[String]) {
     let seq = index::current_seq();
     let images: Vec<LooseImage> = paths
         .par_iter()
-        .filter_map(|path| Member::read(path.clone()))
-        .map(|member| member.loose(member.row()))
+        .filter_map(|path| match Member::read(path.clone()) {
+            Some(member) => Some(member.loose(member.row())),
+            None => remote_placeholder(path),
+        })
         .collect();
     index_loose(seq, images, true);
+}
+
+fn remote_placeholder(path: &str) -> Option<LooseImage> {
+    let source = PathBuf::from(path);
+    crate::integrations::immich::is_placeholder(&source).then(|| LooseImage {
+        source,
+        stamp: Stamp { size: 0, mtime: 0 },
+        cloud: true,
+        row: default_row(""),
+    })
 }
 
 fn disk_images(paths: Vec<String>) -> Vec<ImageFile> {

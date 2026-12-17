@@ -1,15 +1,15 @@
 use super::{
-    Gps, ImportSource, SourceApp, SourceImage, SourceKeyword, SourceRoot, column_or_null,
-    last_component, native_path, normalize_capture_time, open_copies, prune_implied_keywords,
-    query_rows, sibling_with_suffix, table_columns, value_f64, value_i64, value_text,
+    Gps, ImportSource, KeywordPaths, SourceApp, SourceImage, SourceKeyword, SourceRoot,
+    column_or_null, last_component, native_path, normalize_capture_time, open_copies, query_rows,
+    sibling_with_suffix, table_columns, value_f64, value_i64, value_text,
 };
+use crate::metadata::xmp::LABEL_COLOURS;
 use chrono::{Duration, NaiveDate};
 use rusqlite::Connection;
 use rusqlite::types::ValueRef;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-const LABELS: [&str; 5] = ["red", "yellow", "green", "blue", "purple"];
 const DEFAULT_METADATA: [&str; 9] = [
     "Xmp.dc.creator",
     "Xmp.dc.publisher",
@@ -153,7 +153,7 @@ pub(crate) fn read_databases(
                 if let (Some(id), Some(color)) =
                     (value_i64(row.get_ref(0)?), value_i64(row.get_ref(1)?))
                     && let Some(&i) = index.get(&id)
-                    && let Some(label) = LABELS.get(color as usize)
+                    && let Some(label) = LABEL_COLOURS.get(color as usize)
                 {
                     if source.images[i].label.is_some() {
                         multiple.insert(id);
@@ -273,39 +273,21 @@ fn read_tags(
         },
     )?;
 
-    let mut keys: HashMap<String, String> = HashMap::new();
+    let mut paths = KeywordPaths::default();
     let mut tag_keys: HashMap<i64, String> = HashMap::new();
     for (id, path) in &names {
-        let segments: Vec<&str> = path.split('|').collect();
-        let mut parent: Option<String> = None;
-        for depth in 1..=segments.len() {
-            let prefix = segments[..depth].join("|");
-            let key = match keys.get(&prefix) {
-                Some(key) => key.clone(),
-                None => {
-                    let row = by_name.get(&prefix);
-                    let key = match row {
-                        Some((row_id, _, _)) => format!("t{}", row_id),
-                        None => format!("p:{}", prefix),
-                    };
-                    let (synonyms, flags) =
-                        row.map(|(_, s, f)| (s.clone(), *f)).unwrap_or_default();
-                    source.keywords.push(SourceKeyword {
-                        key: key.clone(),
-                        parent: parent.clone(),
-                        name: segments[depth - 1].to_string(),
-                        synonyms,
-                        container: flags & TAG_CATEGORY != 0,
-                        private: flags & TAG_PRIVATE != 0,
-                        ..SourceKeyword::default()
-                    });
-                    keys.insert(prefix, key.clone());
-                    key
-                }
-            };
-            parent = Some(key);
-        }
-        if let Some(key) = parent {
+        let known = |prefix: &str| {
+            by_name
+                .get(prefix)
+                .map(|(row_id, synonyms, flags)| SourceKeyword {
+                    key: format!("t{}", row_id),
+                    synonyms: synonyms.clone(),
+                    container: flags & TAG_CATEGORY != 0,
+                    private: flags & TAG_PRIVATE != 0,
+                    ..SourceKeyword::default()
+                })
+        };
+        if let Some(key) = paths.insert(&mut source.keywords, path, known) {
             tag_keys.insert(*id, key);
         }
     }
@@ -325,13 +307,6 @@ fn read_tags(
             },
         )?;
     }
-    let parent_of: HashMap<String, Option<String>> = source
-        .keywords
-        .iter()
-        .map(|k| (k.key.clone(), k.parent.clone()))
-        .collect();
-    for image in &mut source.images {
-        prune_implied_keywords(&mut image.keywords, &parent_of);
-    }
+    source.prune_implied_keywords();
     Ok(())
 }

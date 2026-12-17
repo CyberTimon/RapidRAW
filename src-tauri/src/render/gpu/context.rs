@@ -191,10 +191,7 @@ pub fn get_or_init_gpu_context(
                 .lock()
                 .unwrap_or_else(|e| e.into_inner()) = None;
         }
-        *lock_or_reset(&state.gpu_processor, "GPU processor") = None;
-        for target in PreviewTarget::ALL {
-            *lock_or_reset(state.gpu_image_cache_for(target), "GPU image cache") = None;
-        }
+        reset_render_state(state);
         GPU_DEVICE_LOST.store(false, Ordering::Release);
     }
     if let Some(context) = &*context_lock {
@@ -386,4 +383,27 @@ pub fn lock_or_reset<'a, T>(
         *guard = None;
         guard
     })
+}
+
+pub fn reset_render_state(state: &AppState) {
+    *lock_or_reset(&state.gpu_processor, "GPU processor") = None;
+    for target in PreviewTarget::ALL {
+        *lock_or_reset(state.gpu_image_cache_for(target), "GPU image cache") = None;
+    }
+}
+
+pub fn capture_errors<T>(
+    device: &wgpu::Device,
+    run: impl FnOnce() -> T,
+) -> (T, Option<wgpu::Error>) {
+    let out_of_memory = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+    let invalid = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let internal = device.push_error_scope(wgpu::ErrorFilter::Internal);
+    let output = run();
+    let internal = pollster::block_on(internal.pop());
+    let invalid = pollster::block_on(invalid.pop());
+    let error = pollster::block_on(out_of_memory.pop())
+        .or(invalid)
+        .or(internal);
+    (output, error)
 }

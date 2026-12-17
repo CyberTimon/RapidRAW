@@ -1901,7 +1901,9 @@
       },
       "counts": {
         "roots": "Bibliotekos aplankai",
+        "foldersNotFound": "Bibliotekos aplankai nerasti",
         "images": "Nuotraukos",
+        "notFound": "Nuotraukos nerastos diske",
         "virtualCopies": "Virtualios kopijos",
         "rated": "Įvertintos",
         "picks": "Atrinktos",
@@ -2012,7 +2014,11 @@
         "redo": "Pakartoti",
         "deleted": "{{name}} ištrinta",
         "merged": "{{name}} sujungta su {{target}}",
-        "removedFolder": "{{name}} pašalinta iš bibliotekos"
+        "removedFolder": "{{name}} pašalinta iš bibliotekos",
+        "addedToAlbum_one": "Pridėta {{count}} nuotrauka į {{name}}",
+        "addedToAlbum_few": "Pridėtos {{count}} nuotraukos į {{name}}",
+        "addedToAlbum_many": "Pridėta {{count}} nuotraukos į {{name}}",
+        "addedToAlbum_other": "Pridėta {{count}} nuotraukų į {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Pridėti {{count}} nuotrauką į {{name}}",
@@ -3140,7 +3146,7 @@
         "description": "Siunčia įvertinimus, vėliavėles, spalvų žymas, raktažodžius ir albumus atgal į importuotus Lightroom Classic katalogus.",
         "install": "Įdiegti Lightroom papildinį…",
         "chooseFolder": "Pasirinkite Lightroom Modules aplanką",
-        "installed": "Papildinys įdiegtas į {{path}}",
+        "installed": "Papildinys įdiegtas į {{path}}. Jis bus įkeltas kitą kartą paleidus Lightroom.",
         "pluginMissing": "Lightroom papildinys neįdiegtas",
         "applying": "Lightroom taiko pakeitimus…",
         "missing_one": "{{count}} nuotraukos nėra šiame kataloge",

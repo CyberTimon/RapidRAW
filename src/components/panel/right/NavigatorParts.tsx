@@ -230,6 +230,7 @@ export function NavRow({
   tooltip,
   trailing,
   labelClassName,
+  navId,
   rowRef,
   onClick,
   onContextMenu,
@@ -244,6 +245,7 @@ export function NavRow({
   tooltip?: string;
   trailing?: ReactNode;
   labelClassName?: string;
+  navId?: string;
   rowRef?(element: HTMLElement | null): void;
   onClick?(event: MouseEvent): void;
   onContextMenu?(event: MouseEvent): void;
@@ -254,6 +256,7 @@ export function NavRow({
       <div
         ref={rowRef}
         className={rowClassName(isSelected, isDropTarget)}
+        data-nav-id={navId}
         onClick={onClick}
         onContextMenu={onContextMenu}
         data-tooltip={tooltip}

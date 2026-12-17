@@ -109,6 +109,15 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
     });
   }, [goHome]);
 
+  const resetEditorView = useCallback(() => {
+    transformWrapperRef.current?.resetTransform(0);
+    useEditorStore.getState().setEditor({
+      zoom: 1,
+      showOriginal: false,
+      previewOverride: null,
+    });
+  }, [refs]);
+
   const backToLibrary = useCallback(() => {
     const projectPath = enterLibrary();
     const { selectedImage } = useEditorStore.getState();
@@ -118,14 +127,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
     if (!projectPath && selectedImage?.path && cachedEditStateRef.current) {
       globalImageCache.set(selectedImage.path, cachedEditStateRef.current);
     }
-    if (transformWrapperRef.current) {
-      transformWrapperRef.current.resetTransform(0);
-    }
-    useEditorStore.getState().setEditor({
-      zoom: 1,
-      showOriginal: false,
-      previewOverride: null,
-    });
+    resetEditorView();
 
     debouncedSave.flush();
     debouncedSetHistory.flush();
@@ -143,7 +145,12 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
       clearLibrarySelection();
     }
     setUI({ activeView: 'library', slideDirection: 1 });
-  }, [refs]);
+  }, [refs, resetEditorView]);
+
+  const handleOpenCommunity = useCallback(() => {
+    if (useUIStore.getState().activeView === 'editor') resetEditorView();
+    useUIStore.getState().setUI({ activeView: 'community' });
+  }, [resetEditorView]);
 
   const handleBackToLibrary = useCallback(() => {
     void confirmProjectLeave().then((confirmed) => {
@@ -336,7 +343,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         folderRequestRef.current === requestId && useLibraryStore.getState().currentFolderPath === path;
       const { appSettings, handleSettingsChange } = useSettingsStore.getState();
       const { pinnedFolders } = appSettings || { pinnedFolders: [] };
-      const { setLibrary, sortCriteria } = useLibraryStore.getState();
+      const { setLibrary, sortCriteria, navHistory, navIndex } = useLibraryStore.getState();
       const { setUI } = useUIStore.getState();
       const { selectedImage, resetHistory, stashHistory, setEditor } = useEditorStore.getState();
       const libraryViewMode = appSettings?.libraryViewMode;
@@ -349,8 +356,13 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
 
       if (!preserveEditor) {
         clearThumbnailQueue();
-        setLibrary({ isViewLoading: true, activeAlbumId: null, libraryScrollTop: 0 });
+        setLibrary({
+          isViewLoading: true,
+          activeAlbumId: null,
+          libraryScrollTop: skipHistory ? (navHistory[navIndex].scrollTop ?? 0) : 0,
+        });
         globalImageCache.clear();
+        if (useUIStore.getState().activeView === 'editor') resetEditorView();
         setUI({ activeView: 'library' });
       } else {
         setLibrary({ isViewLoading: true, activeAlbumId: null });
@@ -439,14 +451,14 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         }
       }
     },
-    [refs],
+    [refs, resetEditorView],
   );
 
   const handleSelectAlbum = useCallback(
     async (albumId: string, albumName: string, imagePaths: string[], preserveEditor = false, skipHistory = false) => {
       if (!preserveEditor && !(await confirmProjectLeave())) return;
       const requestId = ++folderRequestRef.current;
-      const { setLibrary, sortCriteria } = useLibraryStore.getState();
+      const { setLibrary, sortCriteria, navHistory, navIndex } = useLibraryStore.getState();
       const { setUI } = useUIStore.getState();
 
       if (!skipHistory) {
@@ -456,8 +468,9 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
       if (!preserveEditor) {
         enterLibrary();
         clearThumbnailQueue();
-        setLibrary({ libraryScrollTop: 0, imageList: [] });
+        setLibrary({ libraryScrollTop: skipHistory ? (navHistory[navIndex].scrollTop ?? 0) : 0, imageList: [] });
         globalImageCache.clear();
+        if (useUIStore.getState().activeView === 'editor') resetEditorView();
         setUI({ activeView: 'library' });
       }
 
@@ -506,15 +519,15 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         }
       }
     },
-    [],
+    [resetEditorView],
   );
 
   const revisit = useCallback(
     (targetIndex: number) => {
-      const { navHistory, albumTree, setLibrary } = useLibraryStore.getState();
+      const { navHistory, albumTree, moveNavHistory } = useLibraryStore.getState();
       const target = navHistory[targetIndex];
       if (!target) return;
-      setLibrary({ navIndex: targetIndex });
+      moveNavHistory(targetIndex);
 
       if (target.type === 'folder') {
         handleSelectSubfolder(target.path, false, undefined, true, false, true);
@@ -687,6 +700,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
   return {
     handleGoHome,
     handleBackToLibrary,
+    handleOpenCommunity,
     handleImageSelect,
     handleSelectSubfolder,
     handleSelectAlbum,

@@ -1,7 +1,7 @@
 use super::{
     Gps, ImportSource, Location, SourceApp, SourceImage, SourceKeyword, SourceRoot, column_or_null,
-    last_component, native_path, normalize_capture_time, open_copies, prune_implied_keywords,
-    query_rows, table_columns, value_f64, value_i64, value_text,
+    last_component, native_path, normalize_capture_time, open_copies, query_rows, table_columns,
+    value_f64, value_i64, value_text,
 };
 use rusqlite::Connection;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -52,7 +52,7 @@ fn percent_decode(text: &str) -> String {
             i += 3;
             continue;
         }
-        out.push(if bytes[i] == b'+' { b' ' } else { bytes[i] });
+        out.push(bytes[i]);
         i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
@@ -71,6 +71,7 @@ fn join_specific(base: &str, specific: &str) -> String {
     }
 }
 
+#[cfg(any(windows, target_os = "linux"))]
 fn same_id(a: &str, b: &str) -> bool {
     let clean = |text: &str| {
         let text: String = text
@@ -84,54 +85,60 @@ fn same_id(a: &str, b: &str) -> bool {
 }
 
 #[cfg(windows)]
-fn volume_mount(uuid: Option<&str>, label: Option<&str>) -> Option<String> {
-    use windows::Win32::Storage::FileSystem::{
-        GetLogicalDrives, GetVolumeInformationW, GetVolumeNameForVolumeMountPointW,
-    };
-    use windows::core::PCWSTR;
+fn mounts() -> Vec<String> {
+    use windows::Win32::Storage::FileSystem::GetLogicalDrives;
     let drives = unsafe { GetLogicalDrives() };
     (0..26u8)
         .filter(|bit| drives & (1 << bit) != 0)
-        .find_map(|bit| {
-            let mount = format!("{}:\\", (b'A' + bit) as char);
-            let wide: Vec<u16> = mount.encode_utf16().chain(Some(0)).collect();
-            let mut name = [0u16; 261];
-            let mut serial = 0u32;
-            unsafe {
-                GetVolumeInformationW(
-                    PCWSTR(wide.as_ptr()),
-                    Some(&mut name),
-                    Some(&mut serial),
-                    None,
-                    None,
-                    None,
-                )
+        .map(|bit| format!("{}:\\", (b'A' + bit) as char))
+        .collect()
+}
+
+#[cfg(windows)]
+fn volume_mount(uuid: Option<&str>, label: Option<&str>, _specific: &str) -> Option<String> {
+    use windows::Win32::Storage::FileSystem::{
+        GetVolumeInformationW, GetVolumeNameForVolumeMountPointW,
+    };
+    use windows::core::PCWSTR;
+    mounts().into_iter().find(|mount| {
+        let wide: Vec<u16> = mount.encode_utf16().chain(Some(0)).collect();
+        let mut name = [0u16; 261];
+        let mut serial = 0u32;
+        let known = unsafe {
+            GetVolumeInformationW(
+                PCWSTR(wide.as_ptr()),
+                Some(&mut name),
+                Some(&mut serial),
+                None,
+                None,
+                None,
+            )
+        };
+        if known.is_err() {
+            return false;
+        }
+        let volume_label = String::from_utf16_lossy(&name)
+            .trim_end_matches('\0')
+            .to_string();
+        let mut guid = [0u16; 64];
+        let guid = unsafe { GetVolumeNameForVolumeMountPointW(PCWSTR(wide.as_ptr()), &mut guid) }
+            .ok()
+            .map(|_| {
+                String::from_utf16_lossy(&guid)
+                    .trim_end_matches('\0')
+                    .trim_start_matches(r"\\?\Volume")
+                    .trim_end_matches('\\')
+                    .to_string()
+            });
+        match (uuid, label) {
+            (Some(uuid), _) => {
+                same_id(uuid, &format!("{:x}", serial))
+                    || guid.as_deref().is_some_and(|guid| same_id(uuid, guid))
             }
-            .ok()?;
-            let volume_label = String::from_utf16_lossy(&name)
-                .trim_end_matches('\0')
-                .to_string();
-            let mut guid = [0u16; 64];
-            let guid =
-                unsafe { GetVolumeNameForVolumeMountPointW(PCWSTR(wide.as_ptr()), &mut guid) }
-                    .ok()
-                    .map(|_| {
-                        String::from_utf16_lossy(&guid)
-                            .trim_end_matches('\0')
-                            .trim_start_matches(r"\\?\Volume")
-                            .trim_end_matches('\\')
-                            .to_string()
-                    });
-            let matched = match (uuid, label) {
-                (Some(uuid), _) => {
-                    same_id(uuid, &format!("{:x}", serial))
-                        || guid.as_deref().is_some_and(|guid| same_id(uuid, guid))
-                }
-                (None, Some(label)) => !label.is_empty() && volume_label == label,
-                (None, None) => false,
-            };
-            matched.then_some(mount)
-        })
+            (None, Some(label)) => !label.is_empty() && volume_label == label,
+            (None, None) => false,
+        }
+    })
 }
 
 #[cfg(target_os = "linux")]
@@ -169,7 +176,28 @@ fn unescape_mount(text: &str) -> String {
 }
 
 #[cfg(target_os = "linux")]
-fn volume_mount(uuid: Option<&str>, label: Option<&str>) -> Option<String> {
+fn mount_table() -> Vec<(String, String)> {
+    let Ok(text) = std::fs::read_to_string("/proc/self/mounts") else {
+        return Vec::new();
+    };
+    text.lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            Some((fields.next()?.to_string(), unescape_mount(fields.next()?)))
+        })
+        .collect()
+}
+
+#[cfg(target_os = "linux")]
+fn mounts() -> Vec<String> {
+    mount_table()
+        .into_iter()
+        .map(|(_, target)| target)
+        .collect()
+}
+
+#[cfg(target_os = "linux")]
+fn volume_mount(uuid: Option<&str>, label: Option<&str>, _specific: &str) -> Option<String> {
     let (folder, wanted) = match (uuid, label) {
         (Some(uuid), _) => ("/dev/disk/by-uuid", uuid.to_string()),
         (None, Some(label)) => ("/dev/disk/by-label", udev_name(label)),
@@ -188,18 +216,62 @@ fn volume_mount(uuid: Option<&str>, label: Option<&str>) -> Option<String> {
             hit.then(|| entry.path())
         })?;
     let device = std::fs::canonicalize(link).ok()?;
-    let mounts = std::fs::read_to_string("/proc/self/mounts").ok()?;
-    mounts.lines().find_map(|line| {
-        let mut fields = line.split_whitespace();
-        let source = fields.next()?;
-        let target = unescape_mount(fields.next()?);
+    mount_table().into_iter().find_map(|(source, target)| {
         (std::fs::canonicalize(source).ok()? == device).then_some(target)
     })
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
-fn volume_mount(_uuid: Option<&str>, _label: Option<&str>) -> Option<String> {
+#[cfg(target_os = "macos")]
+fn mounts() -> Vec<String> {
+    let volumes = std::fs::read_dir("/Volumes")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path().to_string_lossy().into_owned());
+    std::iter::once("/".to_string()).chain(volumes).collect()
+}
+
+#[cfg(target_os = "macos")]
+fn volume_mount(_uuid: Option<&str>, label: Option<&str>, specific: &str) -> Option<String> {
+    if let Some(label) = label {
+        return Some(format!("/Volumes/{}", label));
+    }
+    let candidates: Vec<String> = mounts()
+        .into_iter()
+        .filter(|mount| Path::new(&join_specific(mount, specific)).is_dir())
+        .collect();
+    let [mount] = distinct(candidates, |mount| join_specific(mount, specific))
+        .try_into()
+        .ok()?;
+    Some(mount)
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+fn mounts() -> Vec<String> {
+    Vec::new()
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+fn volume_mount(_uuid: Option<&str>, _label: Option<&str>, _specific: &str) -> Option<String> {
     None
+}
+
+fn distinct(items: Vec<String>, folder: impl Fn(&str) -> String) -> Vec<String> {
+    let mut seen = HashSet::new();
+    items
+        .into_iter()
+        .filter(|item| {
+            let path = folder(item);
+            seen.insert(std::fs::canonicalize(&path).unwrap_or_else(|_| path.into()))
+        })
+        .collect()
+}
+
+fn collection_uuid(folder: &str) -> Option<String> {
+    let bytes = std::fs::read(Path::new(folder).join(".dtrash").join("digikam.uuid")).ok()?;
+    let uuid = bytes.get(..36)?;
+    uuid.is_ascii()
+        .then(|| String::from_utf8_lossy(uuid).into_owned())
 }
 
 fn resolve_album_root(identifier: &str, specific: &str) -> Option<String> {
@@ -215,12 +287,44 @@ fn resolve_album_root(identifier: &str, specific: &str) -> Option<String> {
             .find(|(k, _)| *k == name)
             .map(|(_, v)| v.clone())
     };
-    if let Some(base) = param("path").or_else(|| param("mountpath")) {
-        return Some(join_specific(&base, specific));
+    let file_uuid = param("fileuuid");
+    let marked = |folder: &String| file_uuid.is_some() && collection_uuid(folder) == file_uuid;
+    let shares: Vec<String> = params
+        .iter()
+        .filter(|(k, _)| matches!(*k, "path" | "mountpath"))
+        .map(|(_, base)| join_specific(base, specific))
+        .collect();
+    if let Some(first) = shares.first() {
+        return Some(
+            shares
+                .iter()
+                .find(|folder| marked(folder))
+                .or_else(|| shares.iter().find(|folder| Path::new(folder).is_dir()))
+                .unwrap_or(first)
+                .clone(),
+        );
     }
-    let mount = volume_mount(param("uuid").as_deref(), param("label").as_deref())?;
-    let candidate = join_specific(&mount, specific);
-    Path::new(&candidate).is_dir().then_some(candidate)
+    let volume = volume_mount(
+        param("uuid").as_deref(),
+        param("label").as_deref(),
+        specific,
+    )
+    .map(|mount| join_specific(&mount, specific));
+    if file_uuid.is_some() {
+        let found: Vec<String> = mounts()
+            .iter()
+            .map(|mount| join_specific(mount, specific))
+            .filter(|folder| marked(folder))
+            .collect();
+        let found = distinct(found, str::to_string);
+        if let Some(folder) = volume.as_ref().filter(|folder| found.contains(folder)) {
+            return Some(folder.clone());
+        }
+        if let [folder] = found.as_slice() {
+            return Some(folder.clone());
+        }
+    }
+    volume.filter(|folder| Path::new(folder).is_dir())
 }
 
 pub(crate) fn read_database(conn: &Connection) -> Result<ImportSource, String> {
@@ -392,17 +496,21 @@ pub(crate) fn read_database(conn: &Connection) -> Result<ImportSource, String> {
             .and_then(|top| tags.get(&top))
             .is_some_and(|(_, name)| name == INTERNAL_ROOT)
     };
-    let special_person = |id: i64| {
-        tag_properties.get(&id).is_some_and(|props| {
-            props.contains("unknownPerson")
-                || props.contains("unconfirmedPerson")
-                || props.contains("ignoredPerson")
-        })
+    let has_property = |id: &i64, property: &str| {
+        tag_properties
+            .get(id)
+            .is_some_and(|props| props.contains(property))
     };
-    let people_root = tags
-        .iter()
-        .find(|(_, (pid, name))| *pid == 0 && name == "People")
-        .map(|(id, _)| *id);
+    let special_person = |id: i64| {
+        ["unknownPerson", "unconfirmedPerson", "ignoredPerson"]
+            .iter()
+            .any(|property| has_property(&id, property))
+    };
+    let people_roots: HashSet<i64> = tags
+        .keys()
+        .filter(|id| has_property(id, "person"))
+        .filter_map(|id| top_of(*id).filter(|top| top != id))
+        .collect();
     let mut label_tags: HashMap<i64, (Option<Option<String>>, Option<i8>)> = HashMap::new();
     for (id, (_, name)) in &tags {
         if !is_internal(*id) {
@@ -422,17 +530,16 @@ pub(crate) fn read_database(conn: &Connection) -> Result<ImportSource, String> {
         if is_root_marker(*id) || is_internal(*id) || special_person(*id) {
             continue;
         }
-        let person = Some(*id) != people_root
-            && (people_root.is_some_and(|root| top_of(*id) == Some(root))
-                || tag_properties
-                    .get(id)
-                    .is_some_and(|props| props.contains("person")));
+        let container = people_roots.contains(id);
+        let person = !container
+            && (has_property(id, "person")
+                || top_of(*id).is_some_and(|top| people_roots.contains(&top)));
         source.keywords.push(SourceKeyword {
             key: id.to_string(),
             parent: (*pid > 0 && tags.contains_key(pid) && !is_root_marker(*pid))
                 .then(|| pid.to_string()),
             name: name.clone(),
-            container: Some(*id) == people_root,
+            container,
             person,
             ..SourceKeyword::default()
         });
@@ -469,14 +576,7 @@ pub(crate) fn read_database(conn: &Connection) -> Result<ImportSource, String> {
             },
         )?;
     }
-    let parent_of: HashMap<String, Option<String>> = source
-        .keywords
-        .iter()
-        .map(|k| (k.key.clone(), k.parent.clone()))
-        .collect();
-    for image in &mut source.images {
-        prune_implied_keywords(&mut image.keywords, &parent_of);
-    }
+    source.prune_implied_keywords();
 
     let comment_cols = table_columns(conn, "ImageComments");
     if comment_cols.contains("imageid") {

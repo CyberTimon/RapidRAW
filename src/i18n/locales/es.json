@@ -1835,7 +1835,9 @@
       },
       "counts": {
         "roots": "Carpetas de la biblioteca",
+        "foldersNotFound": "Carpetas de la biblioteca no encontradas",
         "images": "Fotos",
+        "notFound": "Fotos no encontradas en el disco",
         "virtualCopies": "Copias virtuales",
         "rated": "Valoradas",
         "picks": "Elegidas",
@@ -1942,7 +1944,10 @@
         "redo": "Rehacer",
         "deleted": "{{name}} eliminado",
         "merged": "{{name}} combinado con {{target}}",
-        "removedFolder": "{{name}} quitado de la biblioteca"
+        "removedFolder": "{{name}} quitado de la biblioteca",
+        "addedToAlbum_one": "{{count}} foto añadida a {{name}}",
+        "addedToAlbum_many": "{{count}} fotos añadidas a {{name}}",
+        "addedToAlbum_other": "{{count}} fotos añadidas a {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Añadir {{count}} foto a {{name}}",
@@ -3043,7 +3048,7 @@
         "description": "Envía puntuaciones, marcas, etiquetas de color, palabras clave y álbumes a los catálogos de Lightroom Classic importados.",
         "install": "Instalar plugin de Lightroom…",
         "chooseFolder": "Elegir la carpeta Modules de Lightroom",
-        "installed": "Plugin instalado en {{path}}",
+        "installed": "Plugin instalado en {{path}}. Se cargará la próxima vez que se inicie Lightroom.",
         "pluginMissing": "Plugin de Lightroom no instalado",
         "applying": "Lightroom está aplicando los cambios…",
         "missing_one": "{{count}} foto no está en este catálogo",

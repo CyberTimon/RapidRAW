@@ -1835,7 +1835,9 @@
       },
       "counts": {
         "roots": "Dossiers de la bibliothèque",
+        "foldersNotFound": "Dossiers de la bibliothèque introuvables",
         "images": "Photos",
+        "notFound": "Photos introuvables sur le disque",
         "virtualCopies": "Copies virtuelles",
         "rated": "Notées",
         "picks": "Retenues",
@@ -1942,7 +1944,10 @@
         "redo": "Rétablir",
         "deleted": "{{name}} supprimé",
         "merged": "{{name}} fusionné avec {{target}}",
-        "removedFolder": "{{name}} retiré de la bibliothèque"
+        "removedFolder": "{{name}} retiré de la bibliothèque",
+        "addedToAlbum_one": "{{count}} photo ajoutée à {{name}}",
+        "addedToAlbum_many": "{{count}} photos ajoutées à {{name}}",
+        "addedToAlbum_other": "{{count}} photos ajoutées à {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Ajouter {{count}} photo à {{name}}",
@@ -3043,7 +3048,7 @@
         "description": "Renvoie les notes, marqueurs, libellés de couleur, mots-clés et albums vers les catalogues Lightroom Classic importés.",
         "install": "Installer le module externe Lightroom…",
         "chooseFolder": "Choisir le dossier Modules de Lightroom",
-        "installed": "Module externe installé dans {{path}}",
+        "installed": "Module externe installé dans {{path}}. Il sera chargé au prochain démarrage de Lightroom.",
         "pluginMissing": "Module externe Lightroom non installé",
         "applying": "Lightroom applique les modifications…",
         "missing_one": "{{count}} photo absente de ce catalogue",

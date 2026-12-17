@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard};
 use std::time::UNIX_EPOCH;
 
@@ -18,6 +18,7 @@ use crate::ai::processing::AiDepthMaskParameters;
 use crate::app::state::AppState;
 use crate::decode::image_loader::prepare_base_image;
 use crate::effects::maps::{EffectMapKind, is_map_reference, is_map_valid_for};
+use crate::export::tasks::ensure_export_not_cancelled;
 use crate::library::file_ops::read_file_mapped;
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::build_mask_source;
@@ -814,10 +815,17 @@ pub fn release_deferred(path: &str) {
     }
 }
 
-pub fn ensure_ready(app_handle: &AppHandle, path: &str) -> Result<(), String> {
+pub fn ensure_ready(
+    app_handle: &AppHandle,
+    path: &str,
+    cancelled: &AtomicBool,
+) -> Result<(), String> {
     let result = {
         let _lane = JOBS.lane.lock().unwrap_or_else(|e| e.into_inner());
         loop {
+            if let Err(error) = ensure_export_not_cancelled(cancelled) {
+                break Err(error);
+            }
             let result = process_path(app_handle, path, None);
             if !matches!(result, Ok(Outcome::Deferred)) {
                 break result;
@@ -939,6 +947,7 @@ pub fn resolve_detached(
     app_handle: &AppHandle,
     path: &str,
     adjustments: &mut Value,
+    cancelled: &AtomicBool,
 ) -> Result<(), String> {
     let (source_path, sidecar_path) = parse_virtual_path(path);
     if !has_ai_results(adjustments) || !source_path.exists() {
@@ -951,6 +960,9 @@ pub fn resolve_detached(
     let result = {
         let _lane = JOBS.lane.lock().unwrap_or_else(|e| e.into_inner());
         loop {
+            if let Err(error) = ensure_export_not_cancelled(cancelled) {
+                break Err(error);
+            }
             let run = match run_jobs(app_handle, path, adjustments, &source_id, None) {
                 Ok(run) => run,
                 Err(error) => break Err(error),

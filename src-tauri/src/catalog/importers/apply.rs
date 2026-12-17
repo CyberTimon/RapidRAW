@@ -25,7 +25,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-const LABELS: [&str; 5] = ["red", "yellow", "green", "blue", "purple"];
 const BASES_DIR: &str = "imports";
 static IMPORTING: Mutex<()> = Mutex::new(());
 
@@ -211,11 +210,7 @@ impl Ctx {
                 -1 => Some(ImageFlag::Reject),
                 _ => None,
             },
-            label: image
-                .label
-                .as_deref()
-                .filter(|label| LABELS.contains(label))
-                .map(str::to_string),
+            label: image.label.clone(),
             title: image.title.trim().to_string(),
             caption: image.caption.trim().to_string(),
             creator: image.creator.trim().to_string(),

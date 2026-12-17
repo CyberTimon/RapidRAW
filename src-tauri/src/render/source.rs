@@ -413,11 +413,22 @@ impl<'a> RenderSource<'a> {
     }
 
     pub fn render(&self, context: &GpuContext, source: &Slot) -> Result<Slot, String> {
-        crate::render::gpu::compute::encode(context, |enc| self.encode(enc, source))?
-            .map_or_else(|| Ok(source.clone()), Ok)
+        self.render_with_lens_blur(context, source, true)
     }
 
-    fn encode(&self, enc: &mut ComputeEncoder, source: &Slot) -> Option<Slot> {
+    pub fn render_with_lens_blur(
+        &self,
+        context: &GpuContext,
+        source: &Slot,
+        lens_blur: bool,
+    ) -> Result<Slot, String> {
+        let output = crate::render::gpu::compute::encode(context, |enc| {
+            self.encode(enc, source, lens_blur)
+        })?;
+        Ok(output.unwrap_or_else(|| source.clone()))
+    }
+
+    fn encode(&self, enc: &mut ComputeEncoder, source: &Slot, lens_blur: bool) -> Option<Slot> {
         let transform = &self.transform;
         let mut current: Option<Tex> = None;
         let stage = |enc: &mut ComputeEncoder,
@@ -470,12 +481,14 @@ impl<'a> RenderSource<'a> {
                     crate::effects::fog::encode(enc, &job, src, dst)
                 });
             }
-            if let Some(job) = crate::effects::lens_blur::prepare(
-                adjustments,
-                transform.warp.as_ref(),
-                working_size,
-                follow,
-            ) {
+            if lens_blur
+                && let Some(job) = crate::effects::lens_blur::prepare(
+                    adjustments,
+                    transform.warp.as_ref(),
+                    working_size,
+                    follow,
+                )
+            {
                 stage(enc, &mut current, working_size, &|enc, src, dst| {
                     crate::effects::lens_blur::encode(enc, &job, src, dst)
                 });

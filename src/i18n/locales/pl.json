@@ -1901,7 +1901,9 @@
       },
       "counts": {
         "roots": "Foldery biblioteki",
+        "foldersNotFound": "Nieznalezione foldery biblioteki",
         "images": "Zdjęcia",
+        "notFound": "Zdjęcia nieznalezione na dysku",
         "virtualCopies": "Kopie wirtualne",
         "rated": "Ocenione",
         "picks": "Wybrane",
@@ -2012,7 +2014,11 @@
         "redo": "Ponów",
         "deleted": "Usunięto {{name}}",
         "merged": "Scalono {{name}} z {{target}}",
-        "removedFolder": "Usunięto {{name}} z biblioteki"
+        "removedFolder": "Usunięto {{name}} z biblioteki",
+        "addedToAlbum_one": "Dodano {{count}} zdjęcie do {{name}}",
+        "addedToAlbum_few": "Dodano {{count}} zdjęcia do {{name}}",
+        "addedToAlbum_many": "Dodano {{count}} zdjęć do {{name}}",
+        "addedToAlbum_other": "Dodano {{count}} zdjęcia do {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Dodaj {{count}} zdjęcie do {{name}}",
@@ -3140,7 +3146,7 @@
         "description": "Przesyła oceny, flagi, etykiety kolorów, słowa kluczowe i albumy z powrotem do zaimportowanych katalogów Lightroom Classic.",
         "install": "Zainstaluj wtyczkę Lightrooma…",
         "chooseFolder": "Wybierz folder Modules Lightrooma",
-        "installed": "Wtyczka zainstalowana w {{path}}",
+        "installed": "Wtyczka zainstalowana w {{path}}. Zostanie wczytana przy następnym uruchomieniu Lightrooma.",
         "pluginMissing": "Wtyczka Lightrooma nie jest zainstalowana",
         "applying": "Lightroom stosuje zmiany…",
         "missing_one": "{{count}} zdjęcie spoza tego katalogu",

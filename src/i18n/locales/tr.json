@@ -1769,7 +1769,9 @@
       },
       "counts": {
         "roots": "Kitaplık klasörleri",
+        "foldersNotFound": "Bulunamayan kitaplık klasörleri",
         "images": "Fotoğraflar",
+        "notFound": "Diskte bulunamayan fotoğraflar",
         "virtualCopies": "Sanal kopyalar",
         "rated": "Puanlı",
         "picks": "Seçilenler",
@@ -1872,7 +1874,9 @@
         "redo": "Yinele",
         "deleted": "{{name}} silindi",
         "merged": "{{name}}, {{target}} ile birleştirildi",
-        "removedFolder": "{{name}} kitaplıktan kaldırıldı"
+        "removedFolder": "{{name}} kitaplıktan kaldırıldı",
+        "addedToAlbum_one": "{{count}} fotoğraf eklendi: {{name}}",
+        "addedToAlbum_other": "{{count}} fotoğraf eklendi: {{name}}"
       },
       "actions": {
         "addToAlbum_one": "{{count}} fotoğrafı {{name}} albümüne ekle",
@@ -2940,7 +2944,7 @@
         "description": "Puanları, bayrakları, renk etiketlerini, anahtar kelimeleri ve albümleri içe aktarılan Lightroom Classic kataloglarına geri gönderir.",
         "install": "Lightroom Eklentisini Yükle…",
         "chooseFolder": "Lightroom Modules klasörünü seçin",
-        "installed": "Eklenti şu konuma yüklendi: {{path}}",
+        "installed": "Eklenti şu konuma yüklendi: {{path}}. Lightroom bir sonraki başlatılışında yüklenir.",
         "pluginMissing": "Lightroom eklentisi yüklü değil",
         "applying": "Lightroom değişiklikleri uyguluyor…",
         "missing_one": "{{count}} fotoğraf bu katalogda yok",

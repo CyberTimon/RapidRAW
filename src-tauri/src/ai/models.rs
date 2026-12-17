@@ -1283,7 +1283,7 @@ const STEMS_DIR: &str = "htdemucs";
 const STEMS_ASSETS: [ModelAsset; 1] = [ModelAsset {
     filename: "htdemucs/htdemucs_fwd.onnx",
     url: "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/htdemucs_fwd.onnx?download=true",
-    sha256: Some("2d4b9ac28eb380c0d862ce157e0782871f4dfd86c316c31c1953995b79ee2b61"),
+    sha256: Some("da134ea2b2aefcbd856a40ecc8235479016966462268d03c069e2a0355d62598"),
     name: "Instrument Separation Model",
 }];
 
