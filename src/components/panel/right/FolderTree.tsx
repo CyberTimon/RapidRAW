@@ -30,7 +30,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
-import { isAlbumInside, useNavigatorStore, useTargetAlbumId } from '../../../store/useNavigatorStore';
+import { OPENED_ALBUM_ID, isAlbumInside, useNavigatorStore, useTargetAlbumId } from '../../../store/useNavigatorStore';
 import { AlbumItem, SortDirection, type FolderNode } from '../../../types/library';
 import { LibraryRootInfo as LibraryRoot } from '../../../types/organize';
 import { useOrganizeStore } from '../../../store/useOrganizeStore';
@@ -358,7 +358,8 @@ const getAlbumImageCount = (item: AlbumItem): number => {
 
 const acceptsAlbumDrop = (active: Active | null, item: AlbumItem) => {
   const data = active?.data.current;
-  if (data?.type === 'library-image') return item.type === 'album' && item.kind !== 'smart';
+  if (data?.type === 'library-image')
+    return item.type === 'album' && item.kind !== 'smart' && item.id !== OPENED_ALBUM_ID;
   if (data?.type !== 'navigator-album' || item.type !== 'group') return false;
   const { selectedAlbumIds } = useNavigatorStore.getState();
   const dragged: string[] = selectedAlbumIds.includes(data.id) ? selectedAlbumIds : [data.id];

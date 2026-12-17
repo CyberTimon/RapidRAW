@@ -502,7 +502,7 @@ function CullingPreview({
   const isRateMenuVisible = showRateBar && displayMenu;
   const isInfoMenuVisible = showInfoBar && displayMenu;
 
-  useAutoSuggestions(isInfoMenuVisible ? keywordPaths : [], 'culling');
+  useAutoSuggestions(isRateMenuVisible ? keywordPaths : [], 'culling');
 
   return (
     <div

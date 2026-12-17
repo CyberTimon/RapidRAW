@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "Đã ở thư mục gốc",
       "alreadyHere": "Đã ở đây",
+      "current": "{{name}} (hiện tại)",
       "deleteAlbum": "Xoá album",
       "deleteGroup": "Xoá nhóm",
       "moveHere": "Chuyển tới đây",
@@ -1891,6 +1892,7 @@
       "cancelJob": "Hủy",
       "failed": "Không thể hoàn tất: {{err}}",
       "cantMoveFolder": "Không thể chuyển {{name}} tới đây",
+      "alreadyInAlbum": "Đã có trong {{name}}",
       "photoOffline": "Ảnh này đang ngoại tuyến."
     },
     "duplicates": {
@@ -2459,6 +2461,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Thêm vào album đích",
         "auto_straighten": "Tự cân thẳng",
         "brush_size_down": "Giảm cỡ cọ",
         "brush_size_up": "Tăng cỡ cọ",
@@ -2863,7 +2866,7 @@
       "amount": "Số lượng",
       "clearCustomTooltip": "Xoá danh sách từ khóa AI",
       "customList": "Danh sách từ khóa AI tùy chỉnh",
-      "customListDesc": "Khi có, gợi ý từ khóa bằng AI chỉ dùng các từ khóa này thay cho danh sách có sẵn. Chỉ tiếng Anh.",
+      "customListDesc": "Gợi ý từ khóa bằng AI cũng xét các từ khóa này, ngoài danh sách có sẵn. Chỉ tiếng Anh.",
       "noCustomTags": "Không có từ khóa AI tùy chỉnh, đang dùng danh sách có sẵn",
       "removeCustomTooltip": "Xoá từ khóa \"{{tag}}\"",
       "title": "Từ khóa",

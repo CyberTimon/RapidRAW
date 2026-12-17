@@ -333,6 +333,7 @@ const PROJECT_BLOCKED_ACTIONS = new Set([
   'delete_rejected',
   'copy_adjustments',
   'paste_adjustments',
+  'add_to_target_album',
   ...KEYBIND_DEFINITIONS.filter(
     (def) => def.action.startsWith('color_label_') || def.action.startsWith('keyword_set_'),
   ).map((def) => def.action),

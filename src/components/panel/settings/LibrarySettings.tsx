@@ -19,7 +19,7 @@ interface LibrarySettingsProps {
 
 export default function LibrarySettings({ appSettings, onSettingsChange }: LibrarySettingsProps) {
   const { t } = useTranslation();
-  const syncsXmp = appSettings?.enableXmpSync ?? true;
+  const syncsXmp = appSettings?.enableXmpSync ?? false;
 
   return (
     <div className="space-y-5">

@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "Jau yra šakniniame aplanke",
       "alreadyHere": "Jau čia",
+      "current": "{{name}} (dabartinė)",
       "deleteAlbum": "Ištrinti albumą",
       "deleteGroup": "Ištrinti grupę",
       "moveHere": "Perkelti čia",
@@ -2067,6 +2068,7 @@
       "cancelJob": "Atšaukti",
       "failed": "Nepavyko užbaigti: {{err}}",
       "cantMoveFolder": "{{name}} negalima perkelti čia",
+      "alreadyInAlbum": "Jau albume {{name}}",
       "photoOffline": "Ši nuotrauka neprisijungusi."
     },
     "duplicates": {
@@ -2676,6 +2678,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Pridėti į tikslinį albumą",
         "auto_straighten": "Automatinis tiesinimas",
         "brush_size_down": "Sumažinti teptuko dydį",
         "brush_size_up": "Padidinti teptuko dydį",
@@ -3080,7 +3083,7 @@
       "amount": "Kiekis",
       "clearCustomTooltip": "Išvalyti DI raktažodžių sąrašą",
       "customList": "Pasirinktinis DI raktažodžių sąrašas",
-      "customListDesc": "Jei nurodyta, DI raktažodžių pasiūlymai naudoja tik šiuos raktažodžius vietoj integruoto sąrašo. Tik anglų kalba.",
+      "customListDesc": "DI raktažodžių pasiūlymai, be integruoto sąrašo, atsižvelgia ir į šiuos raktažodžius. Tik anglų kalba.",
       "noCustomTags": "Pasirinktinių DI raktažodžių nėra, naudojamas integruotas sąrašas",
       "removeCustomTooltip": "Pašalinti raktažodį „{{tag}}“",
       "title": "Raktažodžiai",

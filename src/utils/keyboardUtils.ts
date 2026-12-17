@@ -352,6 +352,12 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
     defaultCombo: ['alt', `Digit${index + 1}`],
     section: 'library',
   })),
+  {
+    action: 'add_to_target_album',
+    description: 'settings.keybinds.actions.add_to_target_album',
+    defaultCombo: ['shift', 'KeyB'],
+    section: 'library',
+  },
   { action: 'undo', description: 'settings.keybinds.actions.undo', defaultCombo: ['ctrl', 'KeyZ'], section: 'editing' },
   { action: 'redo', description: 'settings.keybinds.actions.redo', defaultCombo: ['ctrl', 'KeyY'], section: 'editing' },
   {

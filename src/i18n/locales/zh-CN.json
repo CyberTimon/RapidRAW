@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "已在根目录",
       "alreadyHere": "已在此处",
+      "current": "{{name}}（当前）",
       "deleteAlbum": "删除相册",
       "deleteGroup": "删除组",
       "moveHere": "移动至此",
@@ -1891,6 +1892,7 @@
       "cancelJob": "取消",
       "failed": "无法完成：{{err}}",
       "cantMoveFolder": "无法将 {{name}} 移动到此处",
+      "alreadyInAlbum": "已在 {{name}} 中",
       "photoOffline": "此照片处于离线状态。"
     },
     "duplicates": {
@@ -2459,6 +2461,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "添加到目标相册",
         "auto_straighten": "自动拉直",
         "brush_size_down": "减小画笔大小",
         "brush_size_up": "增大画笔大小",
@@ -2863,7 +2866,7 @@
       "amount": "数量",
       "clearCustomTooltip": "清空 AI 关键字列表",
       "customList": "自定义 AI 关键字列表",
-      "customListDesc": "设置后，AI 关键字建议仅使用这些关键字，而非内置列表。仅支持英文。",
+      "customListDesc": "AI 关键字建议除内置列表外，也会考虑这些关键字。仅支持英文。",
       "noCustomTags": "没有自定义 AI 关键字，正在使用内置列表",
       "removeCustomTooltip": "移除关键字 \"{{tag}}\"",
       "title": "关键字",

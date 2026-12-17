@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "Al in de hoofdmap",
       "alreadyHere": "Al hier",
+      "current": "{{name}} (huidig)",
       "deleteAlbum": "Album verwijderen",
       "deleteGroup": "Groep verwijderen",
       "moveHere": "Hier naartoe verplaatsen",
@@ -1909,6 +1910,7 @@
       "cancelJob": "Annuleren",
       "failed": "Kon dit niet voltooien: {{err}}",
       "cantMoveFolder": "{{name}} kan daar niet naartoe worden verplaatst",
+      "alreadyInAlbum": "Al in {{name}}",
       "photoOffline": "Deze foto is offline."
     },
     "duplicates": {
@@ -2482,6 +2484,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Toevoegen aan doelalbum",
         "auto_straighten": "Automatisch rechtzetten",
         "brush_size_down": "Penseelgrootte verkleinen",
         "brush_size_up": "Penseelgrootte vergroten",
@@ -2886,7 +2889,7 @@
       "amount": "Hoeveelheid",
       "clearCustomTooltip": "Lijst met AI-trefwoorden wissen",
       "customList": "Eigen lijst met AI-trefwoorden",
-      "customListDesc": "Indien ingesteld gebruiken de AI-trefwoordsuggesties alleen deze trefwoorden in plaats van de ingebouwde lijst. Alleen Engels.",
+      "customListDesc": "AI-trefwoordsuggesties houden naast de ingebouwde lijst ook rekening met deze trefwoorden. Alleen Engels.",
       "noCustomTags": "Geen eigen AI-trefwoorden, de ingebouwde lijst wordt gebruikt",
       "removeCustomTooltip": "Trefwoord \"{{tag}}\" verwijderen",
       "title": "Trefwoorden",

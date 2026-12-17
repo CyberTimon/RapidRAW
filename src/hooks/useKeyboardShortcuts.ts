@@ -32,7 +32,10 @@ import {
   videoShortcutMatcher,
 } from '../store/videoIntegration';
 import { deleteActivePenPoint, hasActivePenPoint } from '../components/panel/editor/overlays/ShapeMaskOverlay';
-import { toggleSetKeyword } from '../store/useOrganizeStore';
+import { shortcutTargets, toggleSetKeyword } from '../store/useOrganizeStore';
+import { targetAlbumId } from '../store/useNavigatorStore';
+import { addToAlbum } from '../utils/libraryOps';
+import { isImmichAlbumId } from '../utils/immichApi';
 
 const SPEED_EDIT_IMAGE_DIRECTIONS: Record<string, number> = { KeyQ: -1, KeyE: 1 };
 export const NON_TEXT_INPUT_TYPES = new Set([
@@ -671,6 +674,15 @@ export const useKeyboardShortcuts = ({
           },
         ]),
       ),
+      add_to_target_album: {
+        shouldFire: (s: ShortcutState) =>
+          (s.ui.activeView === 'library' || !!s.editor.selectedImage) && !isImmichAlbumId(s.library.activeAlbumId),
+        execute: (e: KeyboardEvent) => {
+          e.preventDefault();
+          if (e.repeat) return;
+          void addToAlbum(targetAlbumId(), shortcutTargets(), true);
+        },
+      },
       brush_size_up: {
         shouldFire: (s: any) =>
           s.ui.activeView === 'editor' &&

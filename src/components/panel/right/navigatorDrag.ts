@@ -4,7 +4,7 @@ import { Invokes } from '../../../types/invokes';
 import { AlbumKind } from '../../../types/library';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useUIStore } from '../../../store/useUIStore';
-import { findKeyword, loadAlbums, useNavigatorStore } from '../../../store/useNavigatorStore';
+import { OPENED_ALBUM_ID, findKeyword, loadAlbums, useNavigatorStore } from '../../../store/useNavigatorStore';
 import { useOrganizeStore } from '../../../store/useOrganizeStore';
 import { isImmichAlbumId } from '../../../utils/immichApi';
 import { addToAlbum, assignKeyword, moveAlbums, moveKeyword, reportLibraryError } from '../../../utils/libraryOps';
@@ -38,7 +38,8 @@ export const dropPhotosOnNavigator = (paths: string[], drop: NavigatorDropData |
   if (!drop || paths.length === 0) return;
   if (drop.type === 'keyword') void assignKeyword(paths, drop.path);
   else if (drop.type === 'album' && isImmichAlbumId(drop.id)) void addToImmichAlbum(drop.id, paths);
-  else if (drop.type === 'album' && isPhotoAlbum(drop.kind)) void addToAlbum(drop.id, paths);
+  else if (drop.type === 'album' && isPhotoAlbum(drop.kind) && drop.id !== OPENED_ALBUM_ID)
+    void addToAlbum(drop.id, paths);
 };
 
 const photoTargets = (photo: string) => {

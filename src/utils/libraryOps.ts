@@ -99,8 +99,12 @@ const albumName = (id: string) =>
 export const addToAlbum = async (albumId: string, paths: string[], notify = false) => {
   const members = new Set((findAlbum(useLibraryStore.getState().albumTree, albumId)?.images ?? []).map(normalizePath));
   const added = [...new Set(paths)].filter((path) => !members.has(normalizePath(path)));
-  if (added.length === 0) return;
   const name = albumName(albumId);
+  if (added.length === 0) {
+    if (notify && paths.length > 0)
+      toast.info(i18n.t('library.navigator.alreadyInAlbum', { name }), { toastId: 'already-in-album' });
+    return;
+  }
   await undoable(
     i18n.t('library.navigator.actions.addToAlbum', { count: added.length, name }),
     () => invoke(Invokes.AddToAlbum, { albumId, paths: added }).then(() => refreshAlbums(albumId)),

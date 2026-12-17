@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "Déjà à la racine",
       "alreadyHere": "Déjà ici",
+      "current": "{{name}} (actuel)",
       "deleteAlbum": "Supprimer l'album",
       "deleteGroup": "Supprimer le groupe",
       "moveHere": "Déplacer ici",
@@ -1988,6 +1989,7 @@
       "cancelJob": "Annuler",
       "failed": "Impossible de terminer : {{err}}",
       "cantMoveFolder": "Impossible de déplacer {{name}} ici",
+      "alreadyInAlbum": "Déjà dans {{name}}",
       "photoOffline": "Cette photo est hors ligne."
     },
     "duplicates": {
@@ -2579,6 +2581,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Ajouter à l'album cible",
         "auto_straighten": "Redresser automatiquement",
         "brush_size_down": "Diminuer la taille du pinceau",
         "brush_size_up": "Augmenter la taille du pinceau",
@@ -2983,7 +2986,7 @@
       "amount": "Quantité",
       "clearCustomTooltip": "Effacer la liste de mots-clés IA",
       "customList": "Liste de mots-clés IA personnalisée",
-      "customListDesc": "Si renseignée, les suggestions de mots-clés IA utilisent uniquement ces mots-clés au lieu de la liste intégrée. En anglais uniquement.",
+      "customListDesc": "Les suggestions de mots-clés IA prennent aussi en compte ces mots-clés, en plus de la liste intégrée. En anglais uniquement.",
       "noCustomTags": "Aucun mot-clé IA personnalisé, liste intégrée utilisée",
       "removeCustomTooltip": "Supprimer le mot-clé \"{{tag}}\"",
       "title": "Mots-clés",

@@ -8,6 +8,7 @@ import Text from '../../ui/Text';
 import { TextColors, TextVariants } from '../../../types/typography';
 import { Animated, AudioItem, ClipItem, MediaInfo, SeparationModel } from '../../../types/video';
 import { editProject } from '../../../store/useVideoStore';
+import { useSettingsStore } from '../../../store/useSettingsStore';
 import { SEPARATION_MODELS, prepareSeparation, useVideoMotion } from '../../../store/videoMotion';
 import {
   selectAiModelDownloadProgress,
@@ -406,12 +407,14 @@ export default function AudioSections({
   path: string | null;
   canDetach: boolean;
 }) {
+  const isAiFree = useSettingsStore((s) => s.appSettings?.aiProvider === 'ai-free');
+
   return (
     <>
       <VolumeSection item={item} info={info} canDetach={canDetach} />
       <EqualizerSection item={item} />
       <EnhanceSection item={item} />
-      {path && <SeparationSection item={item} path={path} info={info} />}
+      {path && (!isAiFree || item.separation) && <SeparationSection item={item} path={path} info={info} />}
     </>
   );
 }

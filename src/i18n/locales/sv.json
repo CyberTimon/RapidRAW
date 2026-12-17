@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "Redan i roten",
       "alreadyHere": "Redan här",
+      "current": "{{name}} (nuvarande)",
       "deleteAlbum": "Radera album",
       "deleteGroup": "Radera grupp",
       "moveHere": "Flytta hit",
@@ -1909,6 +1910,7 @@
       "cancelJob": "Avbryt",
       "failed": "Kunde inte slutföras: {{err}}",
       "cantMoveFolder": "{{name}} kan inte flyttas dit",
+      "alreadyInAlbum": "Redan i {{name}}",
       "photoOffline": "Det här fotot är offline."
     },
     "duplicates": {
@@ -2482,6 +2484,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Lägg till i målalbum",
         "auto_straighten": "Räta upp automatiskt",
         "brush_size_down": "Minska penselstorleken",
         "brush_size_up": "Öka penselstorleken",
@@ -2886,7 +2889,7 @@
       "amount": "Antal",
       "clearCustomTooltip": "Rensa listan med AI-nyckelord",
       "customList": "Egen lista med AI-nyckelord",
-      "customListDesc": "Om listan anges använder AI-förslagen på nyckelord endast dessa nyckelord i stället för den inbyggda listan. Endast engelska.",
+      "customListDesc": "AI-förslagen på nyckelord tar även hänsyn till dessa nyckelord, utöver den inbyggda listan. Endast engelska.",
       "noCustomTags": "Inga egna AI-nyckelord, den inbyggda listan används",
       "removeCustomTooltip": "Ta bort nyckelordet ”{{tag}}”",
       "title": "Nyckelord",

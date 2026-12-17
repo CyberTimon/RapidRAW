@@ -117,7 +117,7 @@ export const rememberKeyword = (path: KeywordPath) => {
   });
 };
 
-const keywordTargets = () => {
+export const shortcutTargets = () => {
   const { multiSelectedPaths } = useLibraryStore.getState();
   const editorImage = photoEditorImage();
   const paths = multiSelectedPaths.length > 0 ? multiSelectedPaths : editorImage ? [editorImage.path] : [];
@@ -145,7 +145,7 @@ export const activeKeywordSet = (): KeywordSet =>
 export const toggleSetKeyword = (index: number) => {
   const keyword = activeKeywordSet().keywords[index];
   if (!keyword || keyword.length === 0) return false;
-  void toggleKeyword(keyword, keywordTargets(), true);
+  void toggleKeyword(keyword, shortcutTargets(), true);
   return true;
 };
 

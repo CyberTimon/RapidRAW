@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "이미 루트에 있음",
       "alreadyHere": "이미 여기에 있음",
+      "current": "{{name}} (현재)",
       "deleteAlbum": "앨범 삭제",
       "deleteGroup": "그룹 삭제",
       "moveHere": "여기로 이동",
@@ -1891,6 +1892,7 @@
       "cancelJob": "취소",
       "failed": "완료하지 못했습니다: {{err}}",
       "cantMoveFolder": "{{name}}을(를) 여기로 이동할 수 없습니다",
+      "alreadyInAlbum": "이미 {{name}}에 있음",
       "photoOffline": "이 사진은 오프라인 상태입니다."
     },
     "duplicates": {
@@ -2459,6 +2461,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "대상 앨범에 추가",
         "auto_straighten": "자동 수평 맞추기",
         "brush_size_down": "브러시 크기 줄이기",
         "brush_size_up": "브러시 크기 늘리기",
@@ -2863,7 +2866,7 @@
       "amount": "양",
       "clearCustomTooltip": "AI 키워드 목록 지우기",
       "customList": "사용자 지정 AI 키워드 목록",
-      "customListDesc": "설정하면 AI 키워드 제안은 내장 목록 대신 이 키워드만 사용합니다. 영어만 지원합니다.",
+      "customListDesc": "AI 키워드 제안은 내장 목록과 함께 이 키워드도 고려합니다. 영어만 지원합니다.",
       "noCustomTags": "사용자 지정 AI 키워드가 없어 내장 목록을 사용합니다",
       "removeCustomTooltip": "\"{{tag}}\" 키워드 제거",
       "title": "키워드",

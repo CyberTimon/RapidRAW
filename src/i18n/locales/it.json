@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "Già nella cartella principale",
       "alreadyHere": "Già qui",
+      "current": "{{name}} (attuale)",
       "deleteAlbum": "Elimina Album",
       "deleteGroup": "Elimina Gruppo",
       "moveHere": "Sposta Qui",
@@ -1988,6 +1989,7 @@
       "cancelJob": "Annulla",
       "failed": "Impossibile completare: {{err}}",
       "cantMoveFolder": "Impossibile spostare {{name}} qui",
+      "alreadyInAlbum": "Già in {{name}}",
       "photoOffline": "Questa foto è offline."
     },
     "duplicates": {
@@ -2579,6 +2581,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Aggiungi all'Album di Destinazione",
         "auto_straighten": "Raddrizza automaticamente",
         "brush_size_down": "Riduci dimensione pennello",
         "brush_size_up": "Aumenta dimensione pennello",
@@ -2983,7 +2986,7 @@
       "amount": "Quantità",
       "clearCustomTooltip": "Svuota elenco parole chiave IA",
       "customList": "Elenco personalizzato di parole chiave IA",
-      "customListDesc": "Se impostato, i suggerimenti di parole chiave IA usano solo queste parole chiave invece dell'elenco integrato. Solo in inglese.",
+      "customListDesc": "I suggerimenti di parole chiave IA considerano anche queste parole chiave, oltre all'elenco integrato. Solo in inglese.",
       "noCustomTags": "Nessuna parola chiave IA personalizzata, viene usato l'elenco integrato",
       "removeCustomTooltip": "Rimuovi parola chiave \"{{tag}}\"",
       "title": "Parole chiave",

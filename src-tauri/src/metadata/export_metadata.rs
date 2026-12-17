@@ -336,15 +336,10 @@ fn write_exif_metadata(
         .ok()
         .and_then(|reader| reader.into_dimensions().ok());
 
-    let Some(mut metadata) =
-        collect_metadata_from_source(original_path_str, strip_gps, dimensions, is_srgb)
+    let Some(mut metadata) = export_exif(original_path_str, strip_gps, dimensions, is_srgb, xmp)
     else {
         return Ok(());
     };
-    xmp.apply_exif(&mut metadata);
-    if !strip_gps {
-        xmp.apply_gps(&mut metadata);
-    }
 
     if matches!(file_type, FileExtension::JPEG) {
         metadata.set_tag(ExifTag::ComponentsConfiguration(vec![1, 2, 3, 0]));
@@ -367,7 +362,23 @@ fn write_exif_metadata(
     Ok(())
 }
 
-pub fn collect_metadata_from_source(
+pub fn export_exif(
+    original_path_str: &str,
+    strip_gps: bool,
+    dimensions: Option<(u32, u32)>,
+    is_srgb: bool,
+    xmp: &ExportXmp,
+) -> Option<Metadata> {
+    let mut metadata =
+        collect_metadata_from_source(original_path_str, strip_gps, dimensions, is_srgb)?;
+    xmp.apply_exif(&mut metadata);
+    if !strip_gps {
+        xmp.apply_gps(&mut metadata);
+    }
+    Some(metadata)
+}
+
+fn collect_metadata_from_source(
     original_path_str: &str,
     strip_gps: bool,
     dimensions: Option<(u32, u32)>,
@@ -763,6 +774,24 @@ fn embed_xmp(
     strip_gps: bool,
     xmp: &ExportXmp,
 ) {
+    let Some(packet) = export_xmp_packet(original_path_str, strip_gps, xmp) else {
+        return;
+    };
+
+    match file_type {
+        FileExtension::JPEG => embed_jpeg_xmp(image_bytes, &packet),
+        FileExtension::PNG { .. } => embed_png_xmp(image_bytes, &packet),
+        FileExtension::WEBP => embed_webp_xmp(image_bytes, &packet),
+        FileExtension::JXL => embed_jxl_xmp(image_bytes, &packet),
+        _ => {}
+    }
+}
+
+pub fn export_xmp_packet(
+    original_path_str: &str,
+    strip_gps: bool,
+    xmp: &ExportXmp,
+) -> Option<String> {
     let source_xmp = if strip_gps || is_raw_file(original_path_str) {
         None
     } else {
@@ -779,17 +808,7 @@ fn embed_xmp(
     } else {
         xmp
     };
-    let Some(packet) = build_export_xmp(xmp, source_xmp.as_deref()) else {
-        return;
-    };
-
-    match file_type {
-        FileExtension::JPEG => embed_jpeg_xmp(image_bytes, &packet),
-        FileExtension::PNG { .. } => embed_png_xmp(image_bytes, &packet),
-        FileExtension::WEBP => embed_webp_xmp(image_bytes, &packet),
-        FileExtension::JXL => embed_jxl_xmp(image_bytes, &packet),
-        _ => {}
-    }
+    build_export_xmp(xmp, source_xmp.as_deref())
 }
 
 fn read_source_xmp(path: &Path) -> Option<String> {
@@ -1158,6 +1177,7 @@ pub fn encode_converted_image(
                 image,
                 samples,
                 metadata.as_ref(),
+                None,
                 Some(working_icc_profile()),
                 None,
             )

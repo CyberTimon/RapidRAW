@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "Już w katalogu głównym",
       "alreadyHere": "Już tutaj",
+      "current": "{{name}} (bieżąca)",
       "deleteAlbum": "Usuń album",
       "deleteGroup": "Usuń grupę",
       "moveHere": "Przenieś tutaj",
@@ -2067,6 +2068,7 @@
       "cancelJob": "Anuluj",
       "failed": "Nie udało się ukończyć: {{err}}",
       "cantMoveFolder": "Nie można przenieść {{name}} w to miejsce",
+      "alreadyInAlbum": "Już w albumie {{name}}",
       "photoOffline": "To zdjęcie jest offline."
     },
     "duplicates": {
@@ -2676,6 +2678,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Dodaj do albumu docelowego",
         "auto_straighten": "Automatyczne prostowanie",
         "brush_size_down": "Zmniejsz rozmiar pędzla",
         "brush_size_up": "Zwiększ rozmiar pędzla",
@@ -3080,7 +3083,7 @@
       "amount": "Ilość",
       "clearCustomTooltip": "Wyczyść listę słów kluczowych AI",
       "customList": "Własna lista słów kluczowych AI",
-      "customListDesc": "Jeśli ją podasz, sugestie słów kluczowych AI używają tylko tych słów kluczowych zamiast wbudowanej listy. Tylko po angielsku.",
+      "customListDesc": "Sugestie słów kluczowych AI uwzględniają też te słowa kluczowe, oprócz wbudowanej listy. Tylko po angielsku.",
       "noCustomTags": "Brak własnych słów kluczowych AI, używana jest wbudowana lista",
       "removeCustomTooltip": "Usuń słowo kluczowe \"{{tag}}\"",
       "title": "Słowa kluczowe",

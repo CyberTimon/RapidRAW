@@ -276,6 +276,7 @@
     "albums": {
       "alreadyAtRoot": "Ja és a l'arrel",
       "alreadyHere": "Ja és aquí",
+      "current": "{{name}} (actual)",
       "deleteAlbum": "Eliminar àlbum",
       "deleteGroup": "Eliminar grup",
       "moveHere": "Moure aquí",
@@ -1988,6 +1989,7 @@
       "cancelJob": "Cancel·la",
       "failed": "No s'ha pogut completar: {{err}}",
       "cantMoveFolder": "No es pot moure {{name}} aquí",
+      "alreadyInAlbum": "Ja és a {{name}}",
       "photoOffline": "Aquesta foto està fora de línia."
     },
     "duplicates": {
@@ -2579,6 +2581,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Afegeix a l'àlbum de destinació",
         "auto_straighten": "Redreçar automàticament",
         "brush_size_down": "Reduir mida del pinzell",
         "brush_size_up": "Augmentar mida del pinzell",
@@ -2983,7 +2986,7 @@
       "amount": "Quantitat",
       "clearCustomTooltip": "Buida la llista de paraules clau d'IA",
       "customList": "Llista personalitzada de paraules clau d'IA",
-      "customListDesc": "Si s'especifica, els suggeriments de paraules clau amb IA només fan servir aquestes paraules clau en lloc de la llista integrada. Només en anglès.",
+      "customListDesc": "La IA també té en compte aquestes paraules clau, a més de la llista integrada, quan suggereix paraules clau. Només en anglès.",
       "noCustomTags": "Cap paraula clau d'IA personalitzada, s'usa la llista integrada",
       "removeCustomTooltip": "Elimina la paraula clau \"{{tag}}\"",
       "title": "Paraules clau",
