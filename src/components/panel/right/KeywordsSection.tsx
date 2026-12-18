@@ -119,6 +119,7 @@ interface KeywordRowProps {
 function KeywordRow({
   index,
   style,
+  ariaAttributes,
   entries,
   expanded,
   activeChips,
@@ -144,7 +145,7 @@ function KeywordRow({
   const isDropTarget = drop.isOver && acceptsDrop(drop.active, node);
 
   return (
-    <div style={{ ...style, paddingLeft: depth * LEVEL_INDENT }} className="relative">
+    <div {...ariaAttributes} style={{ ...style, paddingLeft: depth * LEVEL_INDENT }} className="relative">
       {Array.from({ length: depth }, (_, level) => (
         <span
           key={level}
