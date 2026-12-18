@@ -151,7 +151,9 @@ pub(crate) fn develop_xmp(text: &str) -> Option<String> {
             continue;
         }
         match value {
-            Lua::Num(n) => attrs.push_str(&format!("\n   crs:{}=\"{}\"", key, format_number(*n))),
+            Lua::Num(n) if (*n + 999999.0).abs() >= 1e-6 => {
+                attrs.push_str(&format!("\n   crs:{}=\"{}\"", key, format_number(*n)))
+            }
             Lua::Bool(b) => attrs.push_str(&format!(
                 "\n   crs:{}=\"{}\"",
                 key,
