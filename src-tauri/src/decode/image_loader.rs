@@ -12,7 +12,9 @@ use crate::library::sidecars::parse_virtual_path;
 use crate::metadata::sidecar::ImageMetadata;
 use crate::metadata::{exif_processing, sidecar};
 use crate::render::adjustment_utils::effective_baseline_exposure;
-use crate::render::cache_utils::{DecodeFingerprint, FlightRole, clear_source_caches};
+use crate::render::cache_utils::{
+    DecodeFingerprint, FlightRole, SharedDecode, clear_source_caches,
+};
 use crate::render::color_space::{
     OutputColorSpace, fit_gamut, srgb_decode, srgb_encode, srgb_to_working, srgb_transfer,
     working_profile,
@@ -1169,39 +1171,112 @@ pub fn cache_pristine(
     (image, exif)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PristineCachePolicy {
+    Store,
+    Reuse,
+}
+
 pub fn get_or_decode_pristine(
     state: &AppState,
     source_path: &Path,
     settings: &AppSettings,
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
 ) -> Result<(Arc<DynamicImage>, HashMap<String, String>), String> {
+    get_or_decode_pristine_with_policy(
+        state,
+        source_path,
+        settings,
+        cancel_token,
+        PristineCachePolicy::Store,
+    )
+}
+
+pub fn get_or_decode_pristine_reusing(
+    state: &AppState,
+    source_path: &Path,
+    settings: &AppSettings,
+    cancel_token: Option<(Arc<AtomicUsize>, usize)>,
+) -> Result<(Arc<DynamicImage>, HashMap<String, String>), String> {
+    get_or_decode_pristine_with_policy(
+        state,
+        source_path,
+        settings,
+        cancel_token,
+        PristineCachePolicy::Reuse,
+    )
+}
+
+fn get_or_decode_pristine_with_policy(
+    state: &AppState,
+    source_path: &Path,
+    settings: &AppSettings,
+    cancel_token: Option<(Arc<AtomicUsize>, usize)>,
+    policy: PristineCachePolicy,
+) -> Result<(Arc<DynamicImage>, HashMap<String, String>), String> {
     let path_str = source_path.to_string_lossy().to_string();
-    let fingerprint = DecodeFingerprint::for_file(source_path, settings);
-    let cached = || {
-        fingerprint
-            .as_ref()
-            .and_then(|fp| state.decoded_image_cache.lock().unwrap().get(&path_str, fp))
+    let cached = |fingerprint: Option<&DecodeFingerprint>| {
+        let fp = fingerprint?;
+        let mut cache = state.decoded_image_cache.lock().unwrap();
+        match policy {
+            PristineCachePolicy::Store => cache.get(&path_str, fp),
+            PristineCachePolicy::Reuse => cache.peek(&path_str, fp),
+        }
     };
     loop {
-        if let Some(hit) = cached() {
+        let fingerprint = DecodeFingerprint::for_file(source_path, settings);
+        if let Some(hit) = cached(fingerprint.as_ref()) {
             return Ok(hit);
         }
         if is_cancelled(&cancel_token) {
             return Err("Load cancelled".to_string());
         }
-        let _flight = match state.decode_flights.begin(&path_str) {
+        let flight = match state.decode_flights.begin(&path_str) {
             FlightRole::Follower(flight) => {
-                flight.wait();
+                let shared = flight.wait();
+                if is_cancelled(&cancel_token) {
+                    return Err("Load cancelled".to_string());
+                }
+                let current_fp = DecodeFingerprint::for_file(source_path, settings);
+                if let Some(hit) = cached(current_fp.as_ref()) {
+                    return Ok(hit);
+                }
+                if let (Some(shared), Some(fp)) = (shared, current_fp)
+                    && shared.fingerprint == fp
+                {
+                    if policy == PristineCachePolicy::Store {
+                        state.decoded_image_cache.lock().unwrap().insert(
+                            path_str,
+                            fp,
+                            Arc::clone(&shared.image),
+                            shared.exif.clone(),
+                        );
+                    }
+                    return Ok((shared.image, shared.exif));
+                }
                 continue;
             }
             FlightRole::Leader(guard) => guard,
         };
-        if let Some(hit) = cached() {
+        if let Some(hit) = cached(fingerprint.as_ref()) {
             return Ok(hit);
         }
 
         let (image, exif) = decode_pristine(source_path, &path_str, settings, cancel_token)?;
-        return Ok(cache_pristine(state, path_str, fingerprint, image, exif));
+        if policy == PristineCachePolicy::Store {
+            return Ok(cache_pristine(state, path_str, fingerprint, image, exif));
+        }
+        let image = Arc::new(image);
+        if let Some(fp) = fingerprint
+            && DecodeFingerprint::for_file(source_path, settings).as_ref() == Some(&fp)
+        {
+            flight.publish(SharedDecode {
+                fingerprint: fp,
+                image: Arc::clone(&image),
+                exif: exif.clone(),
+            });
+        }
+        return Ok((image, exif));
     }
 }
 
