@@ -343,6 +343,9 @@ const seedPersistedHistory = (path: string, base: Adjustments) => {
     .catch((err) => console.error('Failed to load edit history:', err));
 };
 
+export const isAwaitingRecipe = (state: Pick<EditorState, 'selectedImage'>) =>
+  !!state.selectedImage && !state.selectedImage.isReady && historyPath !== state.selectedImage.path;
+
 export const debouncedSetHistory = debounce((newAdj: Adjustments, label?: string) => {
   useEditorStore.getState().pushHistory(newAdj, label);
 }, 500);
@@ -498,6 +501,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   resetHistory: (initialState, path, withPersisted) => {
     startHistory();
+    debouncedSetHistory.cancel();
     if (path !== undefined) historyPath = path;
     const restored = path ? restoreStoredHistory(path, initialState) : null;
     set((state) => ({
