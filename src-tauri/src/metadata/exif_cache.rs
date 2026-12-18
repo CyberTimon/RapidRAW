@@ -131,7 +131,7 @@ fn load_rrcache_for_folder(folder: &Path) {
     }
 }
 
-fn get_file_stamp(path: &Path) -> Option<(u128, u64)> {
+pub fn get_file_stamp(path: &Path) -> Option<(u128, u64)> {
     let meta = fs::metadata(path).ok()?;
     let mtime_ns = meta
         .modified()
