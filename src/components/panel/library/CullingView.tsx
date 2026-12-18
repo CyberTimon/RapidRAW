@@ -198,7 +198,7 @@ function CullingPreview({
   const currentKeywords = useMemo(() => sortKeywords(keywordsOf(image)), [image]);
   const keywordPaths = useMemo(() => [image.path], [image.path]);
 
-  const imageExif = useLibraryStore((s) => s.exifByPath[image.path]);
+  const imageExif = useLibraryStore((s) => s.exifByPath[image.path] ?? image.exif);
   const { exifHeading, items, duration } = useMemo(() => {
     const facts = videoFacts(imageExif);
     return {
