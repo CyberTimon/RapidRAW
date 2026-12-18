@@ -569,6 +569,7 @@ struct Placement {
     to_lookup: Affine,
     brush: Option<Brush>,
     working: bool,
+    is_srgb_encoded: bool,
 }
 
 enum Effect {
@@ -602,7 +603,8 @@ impl Op {
     }
 
     fn fill(json: &Value, patch: &LivePatch, space: &LiveSpace) -> Option<Self> {
-        let data = FillData::deserialize(&json["patchData"]).ok()?;
+        let patch_data = &json["patchData"];
+        let data = FillData::deserialize(patch_data).ok()?;
         if data.color.is_empty() {
             return None;
         }
@@ -722,6 +724,7 @@ impl Op {
                 ],
                 brush,
                 working: data.primaries == Some(WORKING_PRIMARIES),
+                is_srgb_encoded: patch_data["isSrgbEncoded"].as_bool().unwrap_or(false),
             }),
         })
     }
@@ -931,7 +934,12 @@ impl Op {
                     .brush
                     .as_ref()
                     .map_or([[0.0; 4]; 2], |brush| rows(&brush.to_mask));
-                params.tone = [placement.working as u32 as f32, 0.0, 0.0, 0.0];
+                params.tone = [
+                    placement.working as u32 as f32,
+                    placement.is_srgb_encoded as u32 as f32,
+                    0.0,
+                    0.0,
+                ];
             }
             Effect::Clear(_) => {}
         }
