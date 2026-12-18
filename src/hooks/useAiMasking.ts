@@ -9,6 +9,7 @@ import { Adjustments, AiPatch, MaskContainer, Coord, isStampPatch } from '../uti
 import { SubMask } from '../types/masks';
 import { geometryAnchor } from '../utils/maskUtils';
 import { Invokes } from '../types/invokes';
+import { DEPTH_SETTINGS, mergeAiMaskResult } from '../utils/aiMaskMerge';
 import { findStampSource, prepareClipMaps } from '../store/videoIntegration';
 
 const unretouched = (adjustments: Adjustments) => ({
@@ -311,7 +312,7 @@ export function useAiMasking() {
   );
 
   const handleGenerateAiMask = async (subMaskId: string, startPoint: Coord, endPoint: Coord) => {
-    const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
+    const { selectedImage, adjustments } = useEditorStore.getState();
     if (!selectedImage?.path) return;
     registerAiTask(subMaskId, 'subject');
 
@@ -332,17 +333,12 @@ export function useAiMasking() {
         taskId: subMaskId,
       });
 
-      const subMask =
-        adjustments.masks?.flatMap((m: MaskContainer) => m.subMasks).find((sm: SubMask) => sm.id === subMaskId) ||
-        adjustments.aiPatches?.flatMap((p: AiPatch) => p.subMasks).find((sm: SubMask) => sm.id === subMaskId);
-
-      const mergedParameters = {
-        ...(subMask?.parameters || {}),
-        ...newParameters,
-        anchor: geometryAnchor(adjustments),
-      };
-      patchesSentToBackend.delete(subMaskId);
-      updateSubMask(subMaskId, { parameters: mergedParameters });
+      mergeAiMaskResult(
+        subMaskId,
+        selectedImage.path,
+        { ...newParameters, anchor: geometryAnchor(adjustments) },
+        updateSubMask,
+      );
     } catch (error) {
       if (!String(error).includes('cancelled')) {
         toast.error(`AI Mask Failed: ${error}`);
@@ -353,7 +349,7 @@ export function useAiMasking() {
   };
 
   const handleGenerateAiDepthMask = async (subMaskId: string, parameters: any) => {
-    const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
+    const { selectedImage, adjustments } = useEditorStore.getState();
     if (!selectedImage?.path) return;
     registerAiTask(subMaskId, 'depth');
 
@@ -373,18 +369,15 @@ export function useAiMasking() {
         taskId: subMaskId,
       });
 
-      const subMask =
-        adjustments.masks?.flatMap((m: MaskContainer) => m.subMasks).find((sm: SubMask) => sm.id === subMaskId) ||
-        adjustments.aiPatches?.flatMap((p: AiPatch) => p.subMasks).find((sm: SubMask) => sm.id === subMaskId);
-
-      const mergedParameters = {
-        ...(subMask?.parameters || {}),
-        ...newParameters,
-        anchor: geometryAnchor(adjustments),
-      };
-      patchesSentToBackend.delete(subMaskId);
-      updateSubMask(subMaskId, { parameters: mergedParameters });
-      prepareClipMaps('depth');
+      const merged = mergeAiMaskResult(
+        subMaskId,
+        selectedImage.path,
+        { ...newParameters, anchor: geometryAnchor(adjustments) },
+        updateSubMask,
+        undefined,
+        DEPTH_SETTINGS,
+      );
+      if (merged) prepareClipMaps('depth');
     } catch (error) {
       if (!String(error).includes('cancelled')) {
         toast.error(`AI Depth Mask Failed: ${error}`);
@@ -395,13 +388,14 @@ export function useAiMasking() {
   };
 
   const handleGenerateAiForegroundMask = async (subMaskId: string) => {
-    const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
+    const { selectedImage, adjustments } = useEditorStore.getState();
     if (!selectedImage?.path) return;
     registerAiTask(subMaskId, 'foreground');
 
     try {
       const { noResult, ...newParameters } = await invoke<Record<string, unknown>>(Invokes.GenerateAiForegroundMask, {
         jsAdjustments: unretouched(adjustments),
+        path: selectedImage.path,
         flipHorizontal: adjustments.flipHorizontal,
         flipVertical: adjustments.flipVertical,
         orientationSteps: adjustments.orientationSteps,
@@ -409,17 +403,15 @@ export function useAiMasking() {
         taskId: subMaskId,
       });
 
-      const subMask =
-        adjustments.masks?.flatMap((m: MaskContainer) => m.subMasks).find((sm: SubMask) => sm.id === subMaskId) ||
-        adjustments.aiPatches?.flatMap((p: AiPatch) => p.subMasks).find((sm: SubMask) => sm.id === subMaskId);
-
-      const mergedParameters = {
-        ...(subMask?.parameters || {}),
-        ...newParameters,
-        anchor: geometryAnchor(adjustments),
-      };
-      patchesSentToBackend.delete(subMaskId);
-      updateSubMask(subMaskId, { parameters: mergedParameters });
+      if (
+        !mergeAiMaskResult(
+          subMaskId,
+          selectedImage.path,
+          { ...newParameters, anchor: geometryAnchor(adjustments) },
+          updateSubMask,
+        )
+      )
+        return;
       if (noResult) toast.error(`AI Foreground Mask Failed: ${noResult}`);
     } catch (error) {
       if (!String(error).includes('cancelled')) {
@@ -431,7 +423,7 @@ export function useAiMasking() {
   };
 
   const handleGenerateAiSkyMask = async (subMaskId: string) => {
-    const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
+    const { selectedImage, adjustments } = useEditorStore.getState();
     if (!selectedImage?.path) return;
     registerAiTask(subMaskId, 'sky');
 
@@ -446,17 +438,15 @@ export function useAiMasking() {
         taskId: subMaskId,
       });
 
-      const subMask =
-        adjustments.masks?.flatMap((m: MaskContainer) => m.subMasks).find((sm: SubMask) => sm.id === subMaskId) ||
-        adjustments.aiPatches?.flatMap((p: AiPatch) => p.subMasks).find((sm: SubMask) => sm.id === subMaskId);
-
-      const mergedParameters = {
-        ...(subMask?.parameters || {}),
-        ...newParameters,
-        anchor: geometryAnchor(adjustments),
-      };
-      patchesSentToBackend.delete(subMaskId);
-      updateSubMask(subMaskId, { parameters: mergedParameters });
+      if (
+        !mergeAiMaskResult(
+          subMaskId,
+          selectedImage.path,
+          { ...newParameters, anchor: geometryAnchor(adjustments) },
+          updateSubMask,
+        )
+      )
+        return;
       if (noResult) toast.error(`AI Sky Mask Failed: ${noResult}`);
     } catch (error) {
       if (!String(error).includes('cancelled')) {
@@ -468,7 +458,7 @@ export function useAiMasking() {
   };
 
   const handleGenerateAiTextMask = async (subMaskId: string, prompt: string) => {
-    const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
+    const { selectedImage, adjustments } = useEditorStore.getState();
     if (!selectedImage?.path || !prompt.trim()) return;
     registerAiTask(subMaskId, 'text');
 
@@ -484,17 +474,15 @@ export function useAiMasking() {
         taskId: subMaskId,
       });
 
-      const subMask =
-        adjustments.masks?.flatMap((m: MaskContainer) => m.subMasks).find((sm: SubMask) => sm.id === subMaskId) ||
-        adjustments.aiPatches?.flatMap((p: AiPatch) => p.subMasks).find((sm: SubMask) => sm.id === subMaskId);
-
-      const mergedParameters = {
-        ...(subMask?.parameters || {}),
-        ...newParameters,
-        anchor: geometryAnchor(adjustments),
-      };
-      patchesSentToBackend.delete(subMaskId);
-      updateSubMask(subMaskId, { parameters: mergedParameters });
+      if (
+        !mergeAiMaskResult(
+          subMaskId,
+          selectedImage.path,
+          { ...newParameters, anchor: geometryAnchor(adjustments) },
+          updateSubMask,
+        )
+      )
+        return;
       if (noResult) toast.error(`AI Text Mask Failed: ${noResult}`);
     } catch (error) {
       if (!String(error).includes('cancelled')) {
@@ -506,7 +494,7 @@ export function useAiMasking() {
   };
 
   const handleGenerateAiFaceMask = async (subMaskId: string, parts: Array<string>) => {
-    const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
+    const { selectedImage, adjustments } = useEditorStore.getState();
     if (!selectedImage?.path || parts.length === 0) return;
     registerAiTask(subMaskId, 'face');
 
@@ -522,15 +510,14 @@ export function useAiMasking() {
         taskId: subMaskId,
       });
 
-      const latest = useEditorStore.getState().adjustments;
-      const subMask =
-        latest.masks?.flatMap((m: MaskContainer) => m.subMasks).find((sm: SubMask) => sm.id === subMaskId) ||
-        latest.aiPatches?.flatMap((p: AiPatch) => p.subMasks).find((sm: SubMask) => sm.id === subMaskId);
-      if (subMask?.parameters?.parts?.join() !== parts.join()) return;
-
-      const mergedParameters = { ...subMask.parameters, ...newParameters, anchor: geometryAnchor(adjustments) };
-      patchesSentToBackend.delete(subMaskId);
-      updateSubMask(subMaskId, { parameters: mergedParameters });
+      const accepted = mergeAiMaskResult(
+        subMaskId,
+        selectedImage.path,
+        { ...newParameters, anchor: geometryAnchor(adjustments) },
+        updateSubMask,
+        (current) => current.parameters?.parts?.join() === parts.join(),
+      );
+      if (!accepted) return;
       if (noResult) toast.error(`AI Face Mask Failed: ${noResult}`);
     } catch (error) {
       if (!String(error).includes('cancelled')) {
