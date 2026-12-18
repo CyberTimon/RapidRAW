@@ -219,7 +219,7 @@ export const selectAllItems = () => {
 
 export const splitAllAtPlayhead = () => {
   const { project, playhead } = getVideo();
-  if (project) editProject((current) => splitAll(current, playhead));
+  if (project) editProject((current) => splitAll(current, snapTicks(playhead, current.settings.fps)));
 };
 
 export const markerAtPlayhead = (project: VideoProject, playhead: Ticks) =>
@@ -366,8 +366,9 @@ export const sourceFpsOf = (project: VideoProject, item: TimelineItem) => {
 };
 
 export const trimSelectionToPlayhead = (edge: 'start' | 'end', ids = getVideo().selection) => {
-  const { project, playhead } = getVideo();
+  const { project, playhead: rawPlayhead } = getVideo();
   if (!project) return;
+  const playhead = snapTicks(rawPlayhead, project.settings.fps);
   editProject((current) =>
     groupLeaders(current, ids).reduce((next, id) => {
       const item = locateItem(next, id)?.item;
