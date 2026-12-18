@@ -17,7 +17,6 @@ dist-ssr
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
-!.vscode/tasks.json
 .idea
 .DS_Store
 patch.txt
