@@ -12,6 +12,8 @@ use std::time::SystemTime;
 
 type Fingerprint = Option<(u64, Option<SystemTime>)>;
 
+const MAX_CACHED_PATHS: usize = 4096;
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct AsShot {
     pub white_balance: WhiteBalance,
@@ -64,9 +66,6 @@ fn read_from_bytes(source_path: &str, file_bytes: &[u8]) -> Option<AsShot> {
 }
 
 fn fingerprint(source_path: &str) -> Fingerprint {
-    if is_raw_file(source_path) {
-        return None;
-    }
     std::fs::metadata(source_path)
         .ok()
         .map(|metadata| (metadata.len(), metadata.modified().ok()))
@@ -92,7 +91,18 @@ fn update(path: &str, change: impl FnOnce(Option<AsShot>) -> AsShot) {
         .get(&source_path)
         .filter(|(cached_fingerprint, _)| *cached_fingerprint == fingerprint)
         .map(|(_, as_shot)| *as_shot);
-    cache.insert(source_path, (fingerprint, change(cached)));
+    insert_bounded(&mut cache, source_path, (fingerprint, change(cached)));
+}
+
+fn insert_bounded(
+    cache: &mut HashMap<String, (Fingerprint, AsShot)>,
+    path: String,
+    entry: (Fingerprint, AsShot),
+) {
+    if cache.len() >= MAX_CACHED_PATHS && !cache.contains_key(&path) {
+        cache.clear();
+    }
+    cache.insert(path, entry);
 }
 
 fn cached_or_read(path: &str, read: impl FnOnce(&str) -> Option<AsShot>) -> AsShot {
@@ -107,9 +117,10 @@ fn cached_or_read(path: &str, read: impl FnOnce(&str) -> Option<AsShot>) -> AsSh
 
     let as_shot = read(&source_path).unwrap_or_else(AsShot::reference);
 
-    as_shot_cache()
-        .lock()
-        .unwrap()
-        .insert(source_path, (fingerprint, as_shot));
+    insert_bounded(
+        &mut as_shot_cache().lock().unwrap(),
+        source_path,
+        (fingerprint, as_shot),
+    );
     as_shot
 }
