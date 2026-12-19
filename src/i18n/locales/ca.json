@@ -3024,7 +3024,8 @@
         "you": "A vosaltres, per utilitzar i donar suport a RapidRAW. El vostre interès manté aquest projecte viu i en evolució.",
         "youLabel": "Vosaltres",
         "deepfilternet": "Pel model de millora de la veu que separa les veus del soroll de fons a l'àudio dels vídeos (MIT/Apache-2.0).",
-        "demucs": "Pel model Hybrid Transformer Demucs que separa la música en bateria, baix, veus i altres instruments (MIT)."
+        "demucs": "Pel model Hybrid Transformer Demucs que separa la música en bateria, baix, veus i altres instruments (MIT).",
+        "depthAnything3": "Pel model de profunditat monocular darrere de les normals de superfície que impulsen l'efecte Relight (Apache-2.0)."
       },
       "title": "Agraïments especials"
     },

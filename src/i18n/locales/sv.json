@@ -2926,7 +2926,8 @@
         "you": "För att du använder och stöder RapidRAW. Ditt intresse håller projektet vid liv och driver det framåt.",
         "youLabel": "Du",
         "deepfilternet": "För talförbättringsmodellen som skiljer röster från bakgrundsljud i videoljud (MIT/Apache-2.0).",
-        "demucs": "För Hybrid Transformer Demucs-modellen som delar upp musik i trummor, bas, sång och andra instrument (MIT)."
+        "demucs": "För Hybrid Transformer Demucs-modellen som delar upp musik i trummor, bas, sång och andra instrument (MIT).",
+        "depthAnything3": "För den monokulära djupmodellen bakom ytnormalerna som driver Relight-effekten (Apache-2.0)."
       },
       "title": "Särskilt tack"
     },

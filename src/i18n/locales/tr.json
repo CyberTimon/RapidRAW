@@ -2926,7 +2926,8 @@
         "you": "RapidRAW'ı kullandığınız ve desteklediğiniz için. İlginiz bu projeyi yaşatıyor ve geliştiriyor.",
         "youLabel": "Siz",
         "deepfilternet": "Video seslerinde sesleri arka plan gürültüsünden ayıran konuşma iyileştirme modeli için (MIT/Apache-2.0).",
-        "demucs": "Müziği davul, bas, vokal ve diğer enstrümanlara ayıran Hybrid Transformer Demucs modeli için (MIT)."
+        "demucs": "Müziği davul, bas, vokal ve diğer enstrümanlara ayıran Hybrid Transformer Demucs modeli için (MIT).",
+        "depthAnything3": "Yeniden Aydınlatma efektinin yüzey normallerinin arkasındaki tek gözlü derinlik modeli için (Apache-2.0)."
       },
       "title": "Özel Teşekkürler"
     },

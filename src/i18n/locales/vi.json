@@ -2902,7 +2902,8 @@
         "you": "Vì đã dùng và ủng hộ RapidRAW. Sự quan tâm của bạn giúp dự án tiếp tục sống và phát triển.",
         "youLabel": "Bạn",
         "deepfilternet": "Mô hình cải thiện giọng nói giúp tách giọng nói khỏi tiếng ồn nền trong âm thanh video (MIT/Apache-2.0).",
-        "demucs": "Mô hình Hybrid Transformer Demucs giúp tách nhạc thành trống, bass, giọng hát và các nhạc cụ khác (MIT)."
+        "demucs": "Mô hình Hybrid Transformer Demucs giúp tách nhạc thành trống, bass, giọng hát và các nhạc cụ khác (MIT).",
+        "depthAnything3": "Vì mô hình độ sâu đơn mắt đứng sau các pháp tuyến bề mặt của hiệu ứng Chiếu sáng lại (Apache-2.0)."
       },
       "title": "Lời cảm ơn"
     },

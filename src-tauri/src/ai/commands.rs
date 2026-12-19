@@ -947,6 +947,7 @@ pub async fn generate_effect_map(
     app_handle: &tauri::AppHandle,
     kind: EffectMapKind,
     source_image: &DynamicImage,
+    path: &str,
     source_id: &str,
 ) -> Result<String, String> {
     let state = tauri::Manager::state::<AppState>(app_handle);
@@ -971,8 +972,18 @@ pub async fn generate_effect_map(
                     .await
                     .map_err(|e| e.to_string())?,
             );
-            let normals = crate::ai::processing::run_normal_model(source_image, &session)
-                .map_err(|e| e.to_string())?;
+            let focal_35mm = crate::library::file_ops::read_file_mapped(
+                &crate::library::sidecars::parse_virtual_path(path).0,
+            )
+            .ok()
+            .and_then(|file| crate::metadata::exif_processing::read_focal_length_35mm(&file));
+            let normals = crate::ai::processing::run_normal_model(
+                source_image,
+                &session,
+                crate::ai::processing::NORMAL_SIZE,
+                focal_35mm,
+            )
+            .map_err(|e| e.to_string())?;
             park_effect_map_session(
                 kind,
                 session.into_inner().unwrap_or_else(|e| e.into_inner()),
@@ -998,7 +1009,14 @@ async fn generate_loaded_effect_map(
         loaded_image.is_raw,
         &js_adjustments,
     );
-    generate_effect_map(&app_handle, kind, &source_image, &source_id).await
+    generate_effect_map(
+        &app_handle,
+        kind,
+        &source_image,
+        &loaded_image.path,
+        &source_id,
+    )
+    .await
 }
 
 #[tauri::command]

@@ -3122,7 +3122,8 @@
         "you": "Už tai, kad naudojate ir palaikote RapidRAW. Jūsų susidomėjimas palaiko šį projektą gyvą.",
         "youLabel": "Jums",
         "deepfilternet": "Už kalbos gerinimo modelį, kuris vaizdo įrašų garse atskiria balsus nuo foninio triukšmo (MIT/Apache-2.0).",
-        "demucs": "Už Hybrid Transformer Demucs modelį, kuris padalija muziką į būgnus, bosą, vokalą ir kitus instrumentus (MIT)."
+        "demucs": "Už Hybrid Transformer Demucs modelį, kuris padalija muziką į būgnus, bosą, vokalą ir kitus instrumentus (MIT).",
+        "depthAnything3": "Už monokuliarinį gylio modelį, kuriuo grindžiamos paviršiaus normalės efektui „Apšvietimo keitimas“ (Apache-2.0)."
       },
       "title": "Ypatinga padėka"
     },

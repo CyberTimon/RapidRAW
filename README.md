@@ -810,7 +810,7 @@ These features are integrated directly into RapidRAW and run entirely on your lo
 - **AI Denoise:** Non-destructive noise reduction for RAW files using the NIND model.
 - **RapidRes:** 2x AI upscaling, fine-tuned on RapidRAW's own RAW pipeline from a small, fast SPAN model by Philip Hofmann.
 - **Shake Reduction:** Removes blur from handheld camera shake (powered by FFTformer).
-- **Spatial Effects:** Depth and surface normal estimation for Lens Blur, Relight, Fog, and Motion Blur, with an interactive 3D view of the depth (powered by Depth Anything V2 and MoGe-2).
+- **Spatial Effects:** Depth and surface normal estimation for Lens Blur, Relight, Fog, and Motion Blur, with an interactive 3D view of the depth (powered by Depth Anything V2 and Depth Anything 3).
 - **Automatic Tagging:** The image library is automatically indexed with keywords using a local CLIP model for effortless search.
 - **Simple Generative Replace:** A lightweight inpainting tool (via LaMa) for removing sensor dust, blemishes, and small distractions.
 
@@ -1200,7 +1200,7 @@ A huge thank you to the following projects and tools that were very important in
 - **[BiRefNet](https://github.com/ZhengPeng7/BiRefNet):** For the high-resolution segmentation model that powers the AI foreground detection.
 - **[MediaPipe](https://github.com/google-ai-edge/mediapipe):** For the fast face landmark and segmentation models that power the AI face masks.
 - **[Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2):** For the powerful monocular depth estimation model that enables the AI depth masking capabilities.
-- **[MoGe-2](https://github.com/microsoft/MoGe):** For the surface normal estimation model that powers the Relight effect.
+- **[Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3):** For the monocular depth model behind the surface normals that power the Relight effect (Apache-2.0).
 - **[nind-denoise](https://github.com/trougnouf/nind-denoise):** For providing AI models that power the AI noise reduction capabilities in RapidRAW.
 - **[2xBHI_small_span_pretrain](https://github.com/Phhofm/models/releases/tag/2xBHI_small_span_pretrain):** For the SPAN upscaling model by Philip Hofmann (CC BY 4.0), which RapidRes is fine-tuned from.
 - **[FFTformer](https://github.com/kkkls/FFTformer):** For the AI deblurring model behind Shake Reduction, trained on the RealBlur dataset (MIT).

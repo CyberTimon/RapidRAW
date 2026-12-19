@@ -151,11 +151,11 @@ const DEPTH_FILENAME: &str = "depth_anything_v2_vits.onnx";
 
 const DEPTH_SHA256: &str = "d2b11a11c1d4a12b47608fa65a17ee9a4c605b55ee1730c8e3b526304f2562be";
 
-const NORMAL_URL: &str = "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/moge-2-vits-normal-onnx.onnx?download=true";
+const NORMAL_URL: &str = "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/depth_anything_3_mono_large_q8.onnx?download=true";
 
-const NORMAL_FILENAME: &str = "moge-2-vits-normal-onnx.onnx";
+const NORMAL_FILENAME: &str = "depth_anything_3_mono_large_q8.onnx";
 
-const NORMAL_SHA256: &str = "24eacb5dc7a2c54c7bc98f7de085ffbed79ad006ea5b664c2c2cdc02ff3a52f0";
+const NORMAL_SHA256: &str = "67e64ed28f0b8b3d34932f09feaed5ce51d9628bb665559af44590c9525bf90c";
 
 type SharedSession = Arc<Mutex<Session>>;
 
@@ -1533,13 +1533,9 @@ async fn normal_model_stream(
     build_session(
         &models_dir.join(NORMAL_FILENAME),
         SessionKind::Persistent,
-        normals_on_gpu(app_handle),
+        gpu_allowed_on_platform() && gpu_acceleration_enabled(app_handle),
         None,
     )
-}
-
-pub fn normals_on_gpu(app_handle: &tauri::AppHandle) -> bool {
-    gpu_allowed_on_platform() && gpu_acceleration_enabled(app_handle)
 }
 
 pub async fn effect_map_session(

@@ -3122,7 +3122,8 @@
         "you": "Za to, że używasz i wspierasz RapidRAW. Twoje zainteresowanie sprawia, że ten projekt nadal ewoluuje.",
         "youLabel": "Ty",
         "deepfilternet": "Za model poprawy mowy, który oddziela głosy od szumu tła w dźwięku filmów (MIT/Apache-2.0).",
-        "demucs": "Za model Hybrid Transformer Demucs, który rozdziela muzykę na perkusję, bas, wokal i inne instrumenty (MIT)."
+        "demucs": "Za model Hybrid Transformer Demucs, który rozdziela muzykę na perkusję, bas, wokal i inne instrumenty (MIT).",
+        "depthAnything3": "Za monokularny model głębi stojący za normalnymi powierzchni efektu Ponowne oświetlenie (Apache-2.0)."
       },
       "title": "Szczególne podziękowania"
     },

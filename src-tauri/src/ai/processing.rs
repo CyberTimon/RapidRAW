@@ -8,8 +8,9 @@ use ort::session::Session;
 use ort::value::{Tensor, TensorRef};
 use serde::{Deserialize, Serialize};
 
-use crate::ai::guided_filter::{edt_2d, fast_color_guided_filter, fast_guided_filter};
+use crate::ai::guided_filter::{box_mean, edt_2d, fast_color_guided_filter, fast_guided_filter};
 use crate::ai::models::{Esam3Prompt, gpu_inference};
+use crate::merge::raster::percentile;
 
 const SAM_INPUT_SIZE: u32 = 1024;
 
@@ -37,8 +38,14 @@ const ESAM3_ZOOM_MIN_IOU: f32 = 0.3;
 
 const DEPTH_INPUT_SIZE: u32 = 518;
 
-const NORMAL_MAX_SIZE: u32 = 768;
-const NORMAL_NUM_TOKENS: i64 = 2500;
+pub const NORMAL_SIZE: u32 = 756;
+const GEOMETRY_PATCH: u32 = 14;
+const GEOMETRY_MEAN: [f32; 3] = [0.485, 0.456, 0.406];
+const GEOMETRY_STD: [f32; 3] = [0.229, 0.224, 0.225];
+const SKY_THRESHOLD: f32 = 0.3;
+const DEFAULT_FOCAL_35MM: f32 = 30.0;
+const NORMAL_SMOOTH_RADIUS: usize = 2;
+const NORMAL_SMOOTH_EPS: f32 = 1e-3;
 
 pub struct Esam3Features {
     pub path_hash: String,
@@ -823,160 +830,148 @@ pub fn run_depth_anything_raw(
     Ok((resized_w, resized_h, values))
 }
 
-fn build_normal_depth(points: &[f32], mask: &[f32]) -> Vec<u8> {
-    let valid = |point: &[f32; 3], m: f32| {
-        m >= 0.5 && point.iter().all(|v| v.is_finite()) && point[2] > 0.0
+struct Geometry {
+    size: (usize, usize),
+    depth: Vec<f32>,
+    sky: Vec<f32>,
+    guide: GrayImage,
+}
+
+fn run_geometry(image: &DynamicImage, session: &Mutex<Session>, long: u32) -> Result<Geometry> {
+    let (width, height) = image.dimensions();
+    let scale = long as f32 / width.max(height).max(1) as f32;
+    let fit = |side: u32| {
+        ((side as f32 * scale / GEOMETRY_PATCH as f32).round() as u32).max(1) * GEOMETRY_PATCH
     };
-
-    let mut depths: Vec<f32> = points
-        .as_chunks::<3>()
-        .0
-        .iter()
-        .zip(mask)
-        .filter(|(point, m)| valid(point, **m))
-        .map(|(point, _)| point[2])
-        .collect();
-
-    if depths.len() < 16 {
-        return vec![255; mask.len()];
+    let (w, h) = (fit(width), fit(height));
+    let resized = image.resize_exact(w, h, FilterType::Triangle);
+    let guide = resized.to_luma8();
+    let rgb = resized.into_rgb8();
+    let (w, h) = (w as usize, h as usize);
+    let mut input = Array4::<f32>::zeros((1, 3, h, w));
+    for (x, y, pixel) in rgb.enumerate_pixels() {
+        for c in 0..3 {
+            input[[0, c, y as usize, x as usize]] =
+                (pixel[c] as f32 / 255.0 - GEOMETRY_MEAN[c]) / GEOMETRY_STD[c];
+        }
     }
-
-    depths.sort_unstable_by(|a, b| a.total_cmp(b));
-    let percentile = |p: f32| depths[((depths.len() - 1) as f32 * p) as usize];
-    let near = percentile(0.005);
-    let range = (percentile(0.995) - near).max(1e-6);
-
-    points
-        .as_chunks::<3>()
-        .0
-        .iter()
-        .zip(mask)
-        .map(|(point, m)| {
-            if valid(point, *m) {
-                (((point[2] - near) / range).clamp(0.0, 1.0) * 255.0).round() as u8
-            } else {
-                255
-            }
-        })
-        .collect()
+    let mut session = session.lock().unwrap();
+    let outputs = gpu_inference(session.run(ort::inputs!["image" => Tensor::from_array(input)?]))?;
+    let plane = |name: &str| -> Result<Vec<f32>> {
+        let values = outputs[name].try_extract_array::<f32>()?;
+        if values.len() != w * h {
+            return Err(anyhow::anyhow!(
+                "Unexpected geometry model output shape: {:?}",
+                values.shape()
+            ));
+        }
+        Ok(values.iter().copied().collect())
+    };
+    Ok(Geometry {
+        size: (w, h),
+        depth: plane("depth")?,
+        sky: plane("sky")?,
+        guide,
+    })
 }
 
 pub fn run_normal_model(
     image: &DynamicImage,
-    normal_session: &Mutex<Session>,
+    session: &Mutex<Session>,
+    long: u32,
+    focal_35mm: Option<f32>,
 ) -> Result<RgbaImage> {
-    run_normal_models(&[image], normal_session)?
-        .pop()
-        .ok_or_else(|| anyhow::anyhow!("The normal model returned no map"))
-}
-
-pub fn run_normal_models(
-    images: &[&DynamicImage],
-    normal_session: &Mutex<Session>,
-) -> Result<Vec<RgbaImage>> {
-    let resized: Vec<_> = images
+    let geometry = run_geometry(image, session, long)?;
+    let (w, h) = geometry.size;
+    let sky: Vec<bool> = geometry.sky.iter().map(|s| *s >= SKY_THRESHOLD).collect();
+    let raw: Vec<f32> = geometry.depth.iter().map(|d| d.max(1e-6).ln()).collect();
+    let blurred = box_mean(&raw, w, h, 1);
+    let log: Vec<f32> = raw
         .iter()
-        .map(|image| {
-            if image.width().max(image.height()) > NORMAL_MAX_SIZE {
-                image
-                    .resize(NORMAL_MAX_SIZE, NORMAL_MAX_SIZE, FilterType::Triangle)
-                    .into_rgb8()
-            } else {
-                image.to_rgb8()
-            }
-        })
+        .zip(&blurred)
+        .map(|(a, b)| 0.5 * (a + b))
         .collect();
-    let (resized_w, resized_h) = resized
-        .first()
-        .ok_or_else(|| anyhow::anyhow!("No images for the normal model"))?
-        .dimensions();
-    if resized
-        .iter()
-        .any(|rgb| rgb.dimensions() != (resized_w, resized_h))
-    {
-        return Err(anyhow::anyhow!(
-            "Normal model batches need equal image sizes"
-        ));
-    }
-
-    let count = resized.len();
-    let rw = resized_w as usize;
-    let rh = resized_h as usize;
-    let plane = rw * rh;
-
-    let mut input_tensor: Array<f32, _> = Array::zeros((count, 3, rh, rw));
-    let input = input_tensor
-        .as_slice_mut()
-        .ok_or_else(|| anyhow::anyhow!("Normal model input is not contiguous"))?;
-    for (rgb, channels) in resized.iter().zip(input.chunks_exact_mut(3 * plane)) {
-        let (red, rest) = channels.split_at_mut(plane);
-        let (green, blue) = rest.split_at_mut(plane);
-        for (i, pixel) in rgb.as_raw().as_chunks::<3>().0.iter().enumerate() {
-            red[i] = pixel[0] as f32 / 255.0;
-            green[i] = pixel[1] as f32 / 255.0;
-            blue[i] = pixel[2] as f32 / 255.0;
+    let focal = crate::merge::panorama::camera::focal_from_35mm(
+        focal_35mm.unwrap_or(DEFAULT_FOCAL_35MM) as f64,
+        w as f64,
+        h as f64,
+    ) as f32;
+    let slope = |here: f32, ahead: Option<f32>, behind: Option<f32>| match (
+        ahead.map(|v| v - here),
+        behind.map(|v| here - v),
+    ) {
+        (Some(a), Some(b)) if b.abs() < a.abs() => b,
+        (Some(a), _) => a,
+        (None, Some(b)) => b,
+        (None, None) => 0.0,
+    };
+    let pack = |v: f32| ((v * 0.5 + 0.5).clamp(0.0, 1.0) * 255.0).round() as u8;
+    let mut channels: [GrayImage; 3] = std::array::from_fn(|_| GrayImage::new(w as u32, h as u32));
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            let here = log[i];
+            let gx = slope(
+                here,
+                (x + 1 < w).then(|| log[i + 1]),
+                (x > 0).then(|| log[i - 1]),
+            );
+            let gy = slope(
+                here,
+                (y + 1 < h).then(|| log[i + w]),
+                (y > 0).then(|| log[i - w]),
+            );
+            let z = here.exp();
+            let u = (x as f32 + 0.5 - w as f32 * 0.5) / focal;
+            let v = (y as f32 + 0.5 - h as f32 * 0.5) / focal;
+            let (zx, zy) = (z * gx, z * gy);
+            let dx = [zx * u + z / focal, zx * v, zx];
+            let dy = [zy * u, zy * v + z / focal, zy];
+            let n = [
+                dy[1] * dx[2] - dy[2] * dx[1],
+                dy[2] * dx[0] - dy[0] * dx[2],
+                dy[0] * dx[1] - dy[1] * dx[0],
+            ];
+            let length = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-12);
+            for (channel, value) in channels.iter_mut().zip([n[0], -n[1], -n[2]]) {
+                channel.put_pixel(x as u32, y as u32, Luma([pack(value / length)]));
+            }
         }
     }
+    let channels = channels.map(|channel| {
+        fast_guided_filter(
+            &geometry.guide,
+            &channel,
+            NORMAL_SMOOTH_RADIUS,
+            NORMAL_SMOOTH_EPS,
+        )
+    });
 
-    let t_image = Tensor::from_array(input_tensor.into_dyn())?;
-    let t_num_tokens = Tensor::from_array(ndarray::arr0(NORMAL_NUM_TOKENS))?;
+    let depths: Vec<f32> = (0..w * h).filter(|&i| !sky[i]).map(|i| log[i]).collect();
+    let near = percentile(depths.clone(), 0.005).exp();
+    let range = (percentile(depths, 0.995).exp() - near).max(1e-6);
 
-    let mut session = normal_session.lock().unwrap();
-    let outputs = gpu_inference(session.run(ort::inputs![
-        "image" => t_image,
-        "num_tokens" => t_num_tokens,
-    ]))?;
-
-    let normal_tensor = outputs["normal"].try_extract_array::<f32>()?;
-    let mask_tensor = outputs["mask"].try_extract_array::<f32>()?;
-    let points_tensor = outputs["points"].try_extract_array::<f32>()?;
-
-    if normal_tensor.shape() != [count, rh, rw, 3]
-        || mask_tensor.shape() != [count, rh, rw]
-        || points_tensor.shape() != [count, rh, rw, 3]
-    {
-        return Err(anyhow::anyhow!(
-            "Unexpected normal model output shape: {:?} / {:?} / {:?}",
-            normal_tensor.shape(),
-            mask_tensor.shape(),
-            points_tensor.shape()
-        ));
+    let unpack = |v: u8| v as f32 / 127.5 - 1.0;
+    let mut data = Vec::with_capacity(w * h * 4);
+    for i in 0..w * h {
+        if sky[i] {
+            data.extend_from_slice(&[128, 128, 255, 255]);
+            continue;
+        }
+        let n = channels
+            .each_ref()
+            .map(|channel| unpack(channel.as_raw()[i]));
+        let length = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
+        let depth = ((log[i].exp() - near) / range).clamp(0.0, 1.0);
+        data.extend_from_slice(&[
+            pack(n[0] / length),
+            pack(n[1] / length),
+            pack(n[2] / length),
+            (depth * 255.0).round() as u8,
+        ]);
     }
-
-    let normals = normal_tensor.as_standard_layout();
-    let normals = normals.as_slice().unwrap();
-    let mask = mask_tensor.as_standard_layout();
-    let mask = mask.as_slice().unwrap();
-    let points = points_tensor.as_standard_layout();
-    let points = points.as_slice().unwrap();
-
-    let pack = |v: f32| ((v * 0.5 + 0.5).clamp(0.0, 1.0) * 255.0).round() as u8;
-
-    normals
-        .chunks_exact(plane * 3)
-        .zip(points.chunks_exact(plane * 3))
-        .zip(mask.chunks_exact(plane))
-        .map(|((normals, points), mask)| {
-            let depth = build_normal_depth(points, mask);
-            let mut normal_data = Vec::with_capacity(plane * 4);
-            for (n, d) in normals.as_chunks::<3>().0.iter().zip(depth) {
-                let (nx, ny, nz) = (n[0], -n[1], -n[2]);
-                let len = (nx * nx + ny * ny + nz * nz).sqrt();
-                if len.is_finite() && len > 1e-6 {
-                    normal_data.extend_from_slice(&[
-                        pack(nx / len),
-                        pack(ny / len),
-                        pack(nz / len),
-                    ]);
-                } else {
-                    normal_data.extend_from_slice(&[128, 128, 255]);
-                }
-                normal_data.push(d);
-            }
-            RgbaImage::from_raw(resized_w, resized_h, normal_data)
-                .ok_or_else(|| anyhow::anyhow!("Failed to create normal map from model output"))
-        })
-        .collect()
+    RgbaImage::from_raw(w as u32, h as u32, data)
+        .ok_or_else(|| anyhow::anyhow!("Failed to create normal map from model output"))
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]

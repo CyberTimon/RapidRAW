@@ -3024,7 +3024,8 @@
         "you": "À vous, pour l'utilisation et le soutien de RapidRAW. Votre intérêt maintient ce projet vivant et en évolution.",
         "youLabel": "Vous",
         "deepfilternet": "Pour le modèle d'amélioration de la parole qui sépare les voix du bruit de fond dans l'audio des vidéos (MIT/Apache-2.0).",
-        "demucs": "Pour le modèle Hybrid Transformer Demucs qui sépare la musique en batterie, basse, voix et autres instruments (MIT)."
+        "demucs": "Pour le modèle Hybrid Transformer Demucs qui sépare la musique en batterie, basse, voix et autres instruments (MIT).",
+        "depthAnything3": "Pour le modèle de profondeur monoculaire à l'origine des normales de surface qui alimentent l'effet Relight (Apache-2.0)."
       },
       "title": "Remerciements spéciaux"
     },

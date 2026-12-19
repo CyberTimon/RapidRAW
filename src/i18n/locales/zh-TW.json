@@ -2902,7 +2902,8 @@
         "you": "感謝您使用和支援 RapidRAW。您的關注使本專案持續發展。",
         "youLabel": "您",
         "deepfilternet": "感謝提供將影片音訊中的語音與背景雜訊分離的語音增強模型（MIT/Apache-2.0）。",
-        "demucs": "感謝提供將音樂分離為鼓、貝斯、人聲和其他樂器的 Hybrid Transformer Demucs 模型（MIT）。"
+        "demucs": "感謝提供將音樂分離為鼓、貝斯、人聲和其他樂器的 Hybrid Transformer Demucs 模型（MIT）。",
+        "depthAnything3": "為「重新打光」效果的表面法線提供單目深度模型（Apache-2.0）。"
       },
       "title": "特別鳴謝"
     },

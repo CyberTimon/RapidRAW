@@ -3122,7 +3122,8 @@
         "you": "Za používání a podporu RapidRAW. Váš zájem udržuje tento projekt živý a rozvíjející se.",
         "youLabel": "Vy",
         "deepfilternet": "Za model pro vylepšení řeči, který ve zvuku videí odděluje hlasy od hluku v pozadí (MIT/Apache-2.0).",
-        "demucs": "Za model Hybrid Transformer Demucs, který rozděluje hudbu na bicí, basu, zpěv a ostatní nástroje (MIT)."
+        "demucs": "Za model Hybrid Transformer Demucs, který rozděluje hudbu na bicí, basu, zpěv a ostatní nástroje (MIT).",
+        "depthAnything3": "Za monokulární model hloubky, ze kterého vycházejí normály povrchu pro efekt Přesvětlení (Apache-2.0)."
       },
       "title": "Zvláštní poděkování"
     },

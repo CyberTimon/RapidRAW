@@ -17,8 +17,8 @@ use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Manager};
 
 use crate::ai::commands::{encode_png, png_data_url};
-use crate::ai::models::{effect_map_session, normals_on_gpu, park_effect_map_session};
-use crate::ai::processing::{run_depth_anything_raw, run_normal_model, run_normal_models};
+use crate::ai::models::{effect_map_session, park_effect_map_session};
+use crate::ai::processing::{NORMAL_SIZE, run_depth_anything_raw, run_normal_model};
 use crate::app::state::AppState;
 use crate::decode::formats::is_video_file;
 use crate::effects::maps::{EffectMapKind, EffectMapUse, build_depth_preview, frame_map};
@@ -53,7 +53,6 @@ const SAME_FRAME_SECONDS: f64 = 1e-3;
 const NORMAL_MAGIC: &[u8; 4] = b"RRN1";
 const NORMAL_QUALITY: u8 = 92;
 const NORMAL_DEPTH_LEVEL: i32 = 3;
-const NORMAL_BATCH: usize = 4;
 
 pub const KINDS: [&str; 2] = ["depth", "surfaces"];
 
@@ -168,10 +167,11 @@ impl Block {
         }
         let fingerprint = proxy::fingerprint(source).ok()?;
         let id = format!(
-            "{}-{}-v{}-{}",
+            "{}-{}-v{}-{}-{}",
             &fingerprint[..16],
             kind_name(kind),
             VERSION,
+            kind.model_tag(),
             index
         );
         Some(Self {
@@ -772,7 +772,6 @@ impl<'a> DepthFrames<'a> {
 
 struct NormalFrames<'a> {
     session: &'a Mutex<Session>,
-    batch: usize,
     writer: SequenceWriter,
     pending: Vec<(f64, RgbaImage)>,
 }
@@ -810,20 +809,9 @@ impl NormalFrames<'_> {
 
 impl Analyzer for NormalFrames<'_> {
     fn key(&mut self, image: &DynamicImage, _time: f64) -> Result<Map, String> {
-        run_normal_model(image, self.session)
+        run_normal_model(image, self.session, NORMAL_SIZE, None)
             .map(normal_map)
             .map_err(|e| e.to_string())
-    }
-
-    fn keys(&mut self, frames: &[(Arc<DynamicImage>, f64)]) -> Result<Vec<Map>, String> {
-        let images: Vec<&DynamicImage> = frames.iter().map(|(image, _)| image.as_ref()).collect();
-        run_normal_models(&images, self.session)
-            .map(|maps| maps.into_iter().map(normal_map).collect())
-            .map_err(|e| e.to_string())
-    }
-
-    fn batch(&self) -> usize {
-        self.batch
     }
 
     fn emit(&mut self, time: f64, map: Map) -> Result<(), String> {
@@ -985,7 +973,6 @@ fn compute(app: &AppHandle, block: &Block, job: &JobContext) -> Result<(), Strin
         EffectMapKind::Normal => {
             let mut analyzer = NormalFrames {
                 session: &session,
-                batch: if normals_on_gpu(app) { NORMAL_BATCH } else { 1 },
                 writer: SequenceWriter::create(&block.target)?,
                 pending: Vec::new(),
             };

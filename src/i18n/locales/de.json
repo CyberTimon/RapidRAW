@@ -2926,7 +2926,8 @@
         "you": "Dafür, dass Sie RapidRAW nutzen. Ihr Interesse hält dieses Projekt am Leben.",
         "youLabel": "Ihnen",
         "deepfilternet": "Für das Sprachverbesserungsmodell, das Stimmen in Video-Audio von Hintergrundgeräuschen trennt (MIT/Apache-2.0).",
-        "demucs": "Für das Hybrid-Transformer-Demucs-Modell, das Musik in Schlagzeug, Bass, Gesang und andere Instrumente trennt (MIT)."
+        "demucs": "Für das Hybrid-Transformer-Demucs-Modell, das Musik in Schlagzeug, Bass, Gesang und andere Instrumente trennt (MIT).",
+        "depthAnything3": "Für das monokulare Tiefenmodell hinter den Oberflächennormalen des Effekts „Neu beleuchten“ (Apache-2.0)."
       },
       "title": "Besonderer Dank"
     },

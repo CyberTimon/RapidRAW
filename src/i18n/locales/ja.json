@@ -2902,7 +2902,8 @@
         "you": "RapidRAWをご利用、ご支援いただきありがとうございます。皆様のご関心こそが、プロジェクトの存続と発展の支えです。",
         "youLabel": "皆様",
         "deepfilternet": "動画の音声で声を背景ノイズから分離する音声強調モデルを提供しています (MIT/Apache-2.0)。",
-        "demucs": "音楽をドラム、ベース、ボーカル、その他の楽器に分離する Hybrid Transformer Demucs モデルを提供しています (MIT)。"
+        "demucs": "音楽をドラム、ベース、ボーカル、その他の楽器に分離する Hybrid Transformer Demucs モデルを提供しています (MIT)。",
+        "depthAnything3": "リライト効果の表面法線を支える単眼深度モデルを提供しています (Apache-2.0)。"
       },
       "title": "特別な謝辞"
     },

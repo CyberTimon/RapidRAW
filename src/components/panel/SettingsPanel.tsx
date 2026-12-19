@@ -616,6 +616,11 @@ const THANKS_CREDITS: Array<{ name: string; url: string; description: ParseKeys 
     url: 'https://github.com/DepthAnything/Depth-Anything-V2',
     description: 'settings.thanks.list.depth',
   },
+  {
+    name: 'Depth Anything 3',
+    url: 'https://github.com/ByteDance-Seed/Depth-Anything-3',
+    description: 'settings.thanks.list.depthAnything3',
+  },
   { name: 'nind-denoise', url: 'https://github.com/trougnouf/nind-denoise', description: 'settings.thanks.list.nind' },
   { name: 'FFTformer', url: 'https://github.com/kkkls/FFTformer', description: 'settings.thanks.list.fftformer' },
   {

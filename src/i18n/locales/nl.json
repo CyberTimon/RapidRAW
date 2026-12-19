@@ -2926,7 +2926,8 @@
         "you": "Voor het gebruiken en ondersteunen van RapidRAW. Uw interesse houdt dit project levend en evoluerend.",
         "youLabel": "U",
         "deepfilternet": "Voor het spraakverbeteringsmodel dat stemmen scheidt van achtergrondgeluid in video-audio (MIT/Apache-2.0).",
-        "demucs": "Voor het Hybrid Transformer Demucs-model dat muziek splitst in drums, bas, zang en andere instrumenten (MIT)."
+        "demucs": "Voor het Hybrid Transformer Demucs-model dat muziek splitst in drums, bas, zang en andere instrumenten (MIT).",
+        "depthAnything3": "Voor het monoculaire dieptemodel achter de oppervlaktenormalen die het Relight-effect aandrijven (Apache-2.0)."
       },
       "title": "Speciale dank"
     },
