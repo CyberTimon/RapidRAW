@@ -368,6 +368,7 @@ pub fn handle_viewer_resized(window: &tauri::Window, size: tauri::PhysicalSize<u
 
 fn release_viewer_display(app_handle: &AppHandle) {
     ATTACHED.store(false, Ordering::Release);
+    crate::render::gpu::display::reset_restore_state(VIEWER_LABEL);
     if let Some(ctx) = current_gpu_context(&app_handle.state::<AppState>()) {
         let display = ctx
             .viewer_display
