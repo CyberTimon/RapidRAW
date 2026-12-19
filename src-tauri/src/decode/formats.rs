@@ -80,9 +80,9 @@ pub const NON_RAW_EXTENSIONS: &[&str] = &[
     "pnm", "pbm", "pgm", "ppm", "pam", // Netpbm family
 ];
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 pub const OS_DECODED_EXTENSIONS: &[&str] = &["heic", "heif", "hif"];
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 pub const OS_DECODED_EXTENSIONS: &[&str] = &[];
 
 pub const VIDEO_EXTENSIONS: &[&str] = &[
