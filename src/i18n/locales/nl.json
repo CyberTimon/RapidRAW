@@ -1095,6 +1095,7 @@
     },
     "destination": {
       "customFolder": "Aangepaste map",
+      "openFolderAfterExport": "Map openen na exporteren",
       "originalFolder": "Originele afbeeldingsmap",
       "subfolder": "Submap",
       "subfolderPlaceholder": "bijv. definitief, WebP"

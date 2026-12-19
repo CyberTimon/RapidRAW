@@ -1095,6 +1095,7 @@
     },
     "destination": {
       "customFolder": "Thư mục tự chọn",
+      "openFolderAfterExport": "Mở thư mục sau khi xuất",
       "originalFolder": "Thư mục ảnh gốc",
       "subfolder": "Thư mục con",
       "subfolderPlaceholder": "ví dụ: final, WebP"

@@ -1193,6 +1193,7 @@
     },
     "destination": {
       "customFolder": "Пользовательская папка",
+      "openFolderAfterExport": "Открывать папку после экспорта",
       "originalFolder": "Папка исходного изображения",
       "subfolder": "Вложенная папка",
       "subfolderPlaceholder": "напр. final, WebP"
