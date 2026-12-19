@@ -244,6 +244,8 @@
       },
       "roughness": "Rauheit",
       "roundness": "Rundheit",
+      "oval": "Oval",
+      "ovalAngle": "Ovalwinkel",
       "size": "Größe",
       "spatial": "Räumlich",
       "needsFootage": "Einstellungsebenen haben keine Tiefe. Füge das stattdessen dem Video darunter hinzu.",

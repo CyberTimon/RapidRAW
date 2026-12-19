@@ -1325,6 +1325,30 @@ function EffectsPanel({
                   onDragStateChange={onDragStateChange}
                 />
                 <Slider
+                  resetKey="vignetteOval"
+                  defaultValue={0}
+                  label={t('adjustments.effects.oval')}
+                  max={100}
+                  min={0}
+                  onChange={(e: SliderChangeEvent) => handleAdjustmentChange(Effect.VignetteOval, e.target.value)}
+                  step={1}
+                  value={adjustments.vignetteOval ?? 0}
+                  onDragStateChange={onDragStateChange}
+                  fillOrigin="min"
+                />
+                <Slider
+                  resetKey="vignetteAngle"
+                  defaultValue={0}
+                  label={t('adjustments.effects.ovalAngle')}
+                  max={90}
+                  min={-90}
+                  onChange={(e: SliderChangeEvent) => handleAdjustmentChange(Effect.VignetteAngle, e.target.value)}
+                  step={1}
+                  suffix="°"
+                  value={adjustments.vignetteAngle ?? 0}
+                  onDragStateChange={onDragStateChange}
+                />
+                <Slider
                   resetKey="vignetteFeather"
                   defaultValue={50}
                   label={t('adjustments.effects.feather')}

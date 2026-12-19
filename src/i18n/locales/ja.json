@@ -244,6 +244,8 @@
       },
       "roughness": "粗さ",
       "roundness": "丸み",
+      "oval": "楕円",
+      "ovalAngle": "楕円の角度",
       "size": "サイズ",
       "spatial": "空間",
       "needsFootage": "調整レイヤーには奥行きがありません。下の動画に適用してください。",

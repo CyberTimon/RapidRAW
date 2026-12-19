@@ -244,6 +244,8 @@
       },
       "roughness": "Roughness",
       "roundness": "Roundness",
+      "oval": "Oval",
+      "ovalAngle": "Oval Angle",
       "size": "Size",
       "spatial": "Spatial",
       "needsFootage": "Adjustment layers have no depth to work with. Add this to the video below instead.",

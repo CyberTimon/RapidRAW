@@ -90,7 +90,7 @@ struct GlobalAdjustments {
     lut_is_scene_referred: u32,
     vignette_center_x: f32,
     vignette_center_y: f32,
-    _pad_lut5: f32,
+    vignette_oval: f32,
 
     hdr_headroom: f32,
     output_peak: f32,
@@ -111,7 +111,7 @@ struct GlobalAdjustments {
     color_grading_global: ColorGradeSettings,
     color_grading_blending: f32,
     color_grading_balance: f32,
-    _pad2: f32,
+    vignette_angle: f32,
     _pad3: f32,
 
     color_calibration: ColorCalibrationSettings,
@@ -1434,7 +1434,18 @@ fn apply_vignette_at(rgb: vec3<f32>, uv_centered: vec2<f32>, aspect: f32) -> vec
     let v_round = 1.0 - adjustments.global.vignette_roundness;
     let v_feather = adjustments.global.vignette_feather * 0.5;
     let uv_round = sign(uv_centered) * pow(abs(uv_centered), vec2<f32>(v_round, v_round));
-    let d = length(uv_round * vec2<f32>(1.0, aspect)) * 0.5;
+    var p = uv_round * vec2<f32>(1.0, aspect);
+    let v_oval = adjustments.global.vignette_oval;
+    if (v_oval > 0.0) {
+        // Stretches the shape along the angle (y points down, so a positive angle turns
+        // counter-clockwise on screen) and squeezes it across, keeping its area.
+        let stretch = sqrt(1.0 + 2.0 * v_oval);
+        let angle = adjustments.global.vignette_angle;
+        let along = vec2<f32>(cos(angle), -sin(angle));
+        let across = vec2<f32>(sin(angle), cos(angle));
+        p = vec2<f32>(dot(p, along) / stretch, dot(p, across) * stretch);
+    }
+    let d = length(p) * 0.5;
     let vignette_mask = smoothstep(v_mid - v_feather, v_mid + v_feather, d);
     if (v_amount < 0.0) {
         return rgb * (1.0 + v_amount * vignette_mask);
