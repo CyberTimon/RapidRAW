@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { LucideIcon } from 'lucide-react';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
+import { useContextMenu } from '../../../context/ContextMenuContext';
 
 export const useMenuDismiss = (
   containerRef: React.RefObject<HTMLElement | null>,
@@ -13,7 +14,8 @@ export const useMenuDismiss = (
   useEffect(() => {
     if (!isOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (!containerRef.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Element;
+      if (!containerRef.current?.contains(target) && !target.closest?.('[role="menu"]')) setOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -24,10 +26,10 @@ interface ToolbarMenuProps {
   children: React.ReactNode;
   className?: string;
   isOpen: boolean;
-  title: string;
 }
 
-export function ToolbarMenu({ children, className = 'w-64', isOpen, title }: ToolbarMenuProps) {
+export function ToolbarMenu({ children, className = 'w-64', isOpen }: ToolbarMenuProps) {
+  const { hideContextMenu, menuState } = useContextMenu();
   return (
     <AnimatePresence>
       {isOpen && (
@@ -38,22 +40,40 @@ export function ToolbarMenu({ children, className = 'w-64', isOpen, title }: Too
           exit={{ opacity: 0, scale: 0.95 }}
           transition={{ duration: 0.1, ease: 'easeOut' }}
         >
-          <div className="bg-surface/90 backdrop-blur-md rounded-lg shadow-xl py-3 flex flex-col gap-1" role="menu">
-            <Text
-              as="div"
-              variant={TextVariants.small}
-              weight={TextWeights.semibold}
-              className="px-4 h-8 flex items-center uppercase"
-            >
-              {title}
-            </Text>
-            <div className="max-h-[min(20rem,calc(100vh-8rem))] overflow-y-auto custom-scrollbar flex flex-col px-1">
-              {children}
-            </div>
+          <div
+            className="bg-surface/90 backdrop-blur-md rounded-lg shadow-xl py-3 flex flex-col gap-1 max-h-[calc(100vh-5rem)]"
+            role="menu"
+            onMouseDown={() => menuState.isVisible && hideContextMenu()}
+          >
+            {children}
           </div>
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+interface ToolbarMenuSectionProps {
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+  className?: string;
+  title: string;
+}
+
+export function ToolbarMenuSection({ action, children, className, title }: ToolbarMenuSectionProps) {
+  return (
+    <div className={clsx('flex flex-col min-h-0', className)}>
+      <Text
+        as="div"
+        variant={TextVariants.small}
+        weight={TextWeights.semibold}
+        className="px-4 h-8 shrink-0 flex items-center justify-between gap-2 uppercase"
+      >
+        {title}
+        {action}
+      </Text>
+      <div className="max-h-80 min-h-0 overflow-y-auto custom-scrollbar flex flex-col px-1">{children}</div>
+    </div>
   );
 }
 
@@ -63,7 +83,9 @@ interface ToolbarMenuItemProps {
   isDimmed?: boolean;
   isSelected: boolean;
   label: string;
-  onClick(): void;
+  onClick?(): void;
+  onContextMenu?(e: React.MouseEvent<HTMLButtonElement>): void;
+  onMouseEnter?(): void;
   onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>): void;
   tooltip?: string;
   wrap?: boolean;
@@ -76,6 +98,8 @@ export function ToolbarMenuItem({
   isSelected,
   label,
   onClick,
+  onContextMenu,
+  onMouseEnter,
   onKeyDown,
   tooltip,
   wrap,
@@ -89,7 +113,7 @@ export function ToolbarMenuItem({
       aria-checked={isSelected}
       data-active={isSelected}
       className={clsx(
-        'mx-1 my-0.5 px-3 py-2 rounded-md flex items-center gap-3 text-left transition-colors',
+        'mx-1 my-0.5 px-3 py-2 rounded-md flex items-center gap-3 text-left',
         isSelected
           ? 'bg-accent'
           : isDimmed
@@ -97,6 +121,8 @@ export function ToolbarMenuItem({
             : 'hover:bg-menu-hover',
       )}
       onClick={onClick}
+      onContextMenu={onContextMenu}
+      onMouseEnter={onMouseEnter}
       onKeyDown={onKeyDown}
       data-tooltip={tooltip}
     >

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { List, useListCallbackRef } from 'react-window';
 import { ChevronUp, ChevronDown } from 'lucide-react';
-import debounce from 'lodash.debounce';
 import { useTranslation } from 'react-i18next';
 import { Row } from './LibraryItems';
 import { useShallow } from 'zustand/react/shallow';
@@ -12,7 +11,6 @@ import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights, TEXT_COLOR_KEYS } from '../../../types/typography';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useAspectRatioMap } from '../../../hooks/useAspectRatioMap';
-import { useThumbnailRequestQueue } from '../../../hooks/useThumbnailRequestQueue';
 
 function ListHeader({ widths, setWidths, containerRef, sortCriteria, onSortChange }: any) {
   const { t } = useTranslation();
@@ -272,7 +270,9 @@ export default function LibraryGrid(props: any) {
     };
   }, []);
 
-  const { ratioMapRef, ratioMapVersion, onAspectRatioLoaded: handleAspectRatioLoaded } = useAspectRatioMap();
+  const { ratioMap, ratioMapVersion } = useAspectRatioMap(
+    thumbnailAspectRatio === ThumbnailAspectRatio.Justified && libraryDisplayMode !== LibraryDisplayMode.List,
+  );
 
   useEffect(() => {
     const el = libraryContainerRef.current;
@@ -325,20 +325,6 @@ export default function LibraryGrid(props: any) {
       window.removeEventListener('wheel', handleWheel);
     };
   }, [thumbnailSize, onThumbnailSizeChange, thumbnailSizeOptions]);
-
-  const handleScroll = useMemo(
-    () =>
-      debounce((top: number) => {
-        setLibrary({ libraryScrollTop: top });
-      }, 200),
-    [setLibrary],
-  );
-
-  useEffect(() => () => handleScroll.cancel(), [handleScroll]);
-
-  const { queueThumbnailRequest, clearThumbnailRequests } = useThumbnailRequestQueue(onRequestThumbnails);
-
-  useEffect(() => clearThumbnailRequests, [currentFolderPath, clearThumbnailRequests]);
 
   const handleToggleRecursiveFolder = useCallback((path: string) => {
     setCollapsedRecursiveFolders((prev) => {
@@ -394,9 +380,7 @@ export default function LibraryGrid(props: any) {
 
         if (isExpanded) {
           if (isJustified) {
-            rows.push(
-              ...buildJustifiedRows(group.images, ratioMapRef.current, availableWidth, minThumbWidth, ITEM_GAP),
-            );
+            rows.push(...buildJustifiedRows(group.images, ratioMap, availableWidth, minThumbWidth, ITEM_GAP));
           } else {
             for (let i = 0; i < group.images.length; i += columnCount) {
               rows.push({
@@ -410,7 +394,7 @@ export default function LibraryGrid(props: any) {
       });
     } else {
       if (isJustified) {
-        rows.push(...buildJustifiedRows(imageList, ratioMapRef.current, availableWidth, minThumbWidth, ITEM_GAP));
+        rows.push(...buildJustifiedRows(imageList, ratioMap, availableWidth, minThumbWidth, ITEM_GAP));
       } else {
         for (let i = 0; i < imageList.length; i += columnCount) {
           rows.push({
@@ -446,39 +430,19 @@ export default function LibraryGrid(props: any) {
     currentFolderPath,
     thumbnailSizeOptions,
     thumbnailAspectRatio,
+    ratioMap,
     ratioMapVersion,
   ]);
 
-  const visibleImagePaths = useMemo(
-    () =>
-      gridData
-        ? gridData.rows.flatMap((row) =>
-            row.type === 'images' ? row.images.map((image: ImageFile) => image.path) : [],
-          )
-        : [],
-    [gridData],
-  );
-
   useEffect(() => {
-    if (!gridData) {
-      setLibrary({ libraryGridRows: [] });
-      return;
-    }
-    const navRows = gridData.rows
-      .filter((row) => row.type === 'images')
-      .map((row) => {
-        let x = 0;
-        return row.images.map((image: ImageFile, i: number) => {
-          const width = row.justifiedWidths ? row.justifiedWidths[i] : gridData.itemWidth;
-          const center = x + width / 2;
-          x += width + gridData.ITEM_GAP;
-          return { path: image.path, center };
-        });
-      });
-    setLibrary({ libraryGridRows: navRows });
+    setLibrary({
+      libraryGridLayout: gridData
+        ? { rows: gridData.rows, itemWidth: gridData.itemWidth, gap: gridData.ITEM_GAP }
+        : null,
+    });
   }, [gridData, setLibrary]);
 
-  useEffect(() => () => setLibrary({ libraryGridRows: [] }), [setLibrary]);
+  useEffect(() => () => setLibrary({ libraryGridLayout: null }), [setLibrary]);
 
   const handleImageClick = useCallback(
     (path: string, e: any) => {
@@ -487,9 +451,14 @@ export default function LibraryGrid(props: any) {
       clickTimerRef.current = setTimeout(() => {
         isClickSelectionRef.current = false;
       }, 300);
+      const visibleImagePaths = gridData
+        ? gridData.rows.flatMap((row) =>
+            row.type === 'images' ? row.images.map((image: ImageFile) => image.path) : [],
+          )
+        : [];
       onImageClick?.(path, e, visibleImagePaths);
     },
-    [onImageClick, visibleImagePaths],
+    [onImageClick, gridData],
   );
 
   useEffect(() => {
@@ -610,10 +579,9 @@ export default function LibraryGrid(props: any) {
       gap: gridData.ITEM_GAP,
       isListView: gridData.isListView,
       columnWidths: listColumnWidths,
-      queueThumbnailRequest,
+      onRequestThumbnails,
       onToggleRecursiveFolder: handleToggleRecursiveFolder,
       groupBadgeInfo,
-      onAspectRatioLoaded: handleAspectRatioLoaded,
       selectionModeActive: props.selectionModeActive,
     };
   }, [
@@ -629,10 +597,9 @@ export default function LibraryGrid(props: any) {
     imageRatings,
     currentFolderPath,
     listColumnWidths,
-    queueThumbnailRequest,
+    onRequestThumbnails,
     handleToggleRecursiveFolder,
     groupBadgeInfo,
-    handleAspectRatioLoaded,
   ]);
 
   if (!gridData) {
@@ -682,7 +649,7 @@ export default function LibraryGrid(props: any) {
             listRef={setListHandle}
             rowCount={gridData.rows.length}
             rowHeight={getItemSize}
-            onScroll={(e: React.UIEvent<HTMLElement>) => handleScroll(e.currentTarget.scrollTop)}
+            onScroll={(e: React.UIEvent<HTMLElement>) => setLibrary({ libraryScrollTop: e.currentTarget.scrollTop })}
             className="custom-scrollbar"
             rowComponent={Row}
             rowProps={memoizedRowProps}

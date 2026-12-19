@@ -43,7 +43,7 @@ const jobs = new Map<string, string>();
 const setRunning = (update: (running: Record<string, number>) => Record<string, number>) =>
   useVideoReframe.setState(({ running }) => ({ running: update(running) }));
 
-export const isReframed = (item: VisualItem) => item.type === 'clip' && !!item.transform.track?.reframe;
+const isReframed = (item: VisualItem) => item.type === 'clip' && !!item.transform.track?.reframe;
 
 const sourceOf = (project: VideoProject, clip: ClipItem, media: Record<string, MediaInfo>) => {
   const ref = mediaOf(project, clip.media);

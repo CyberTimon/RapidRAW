@@ -23,6 +23,10 @@ struct Params {
     oriented_size: vec2<u32>,
     flip: vec2<u32>,
     grain: vec4<u32>,
+    lens_k_high: vec2<f32>,
+    gain_size: vec2<u32>,
+    gain_camera: mat3x3<f32>,
+    gain_inverse: mat3x3<f32>,
 }
 
 @group(0) @binding(7) var<uniform> params: Params;
@@ -31,6 +35,7 @@ const WARP_LENS: u32 = 1u;
 const WARP_TCA: u32 = 2u;
 const WARP_VIGNETTE: u32 = 4u;
 const WARP_DISTORTION: u32 = 8u;
+const WARP_GAIN_MAP: u32 = 16u;
 const FRAME_ROTATE: u32 = 1u;
 
 fn sample_inside(p: vec2<f32>, size: vec2<u32>) -> vec3<f32> {
@@ -63,6 +68,28 @@ fn sample_channel(p: vec2<f32>, size: vec2<u32>, channel: u32) -> f32 {
     return top * (1.0 - w.y) + bot * w.y;
 }
 
+fn gain_axis(t: f32, n: u32) -> vec3<f32> {
+    let last = f32(n - 1u);
+    let q = clamp(t * last, 0.0, last);
+    let i = floor(q);
+    return vec3<f32>(i, min(i + 1.0, last), q - i);
+}
+
+fn gain_at(uv: vec2<f32>) -> vec3<f32> {
+    let n = params.gain_size;
+    let x = gain_axis(uv.x, n.x);
+    let y = gain_axis(uv.y, n.y);
+    let row0 = u32(y.x) * n.x;
+    let row1 = u32(y.y) * n.x;
+    let a = data[row0 + u32(x.x)].rgb;
+    let b = data[row0 + u32(x.y)].rgb;
+    let c = data[row1 + u32(x.x)].rgb;
+    let d = data[row1 + u32(x.y)].rgb;
+    let top = a + (b - a) * x.z;
+    let bottom = c + (d - c) * x.z;
+    return top + (bottom - top) * y.z;
+}
+
 fn tca_point(c: vec2<f32>, p: vec2<f32>, k: vec3<f32>) -> vec2<f32> {
     let d = p - c;
     let r = length(d) * params.tca_scale;
@@ -91,7 +118,8 @@ fn tf_warp(@builtin(global_invocation_id) id: vec3<u32>) {
             let d = p - c;
             let r = length(d) * params.lens_scale;
             let k = params.lens_k;
-            p = c + d * (1.0 + r * (k.x + r * (k.y + r * (k.z + r * k.w))));
+            let h = params.lens_k_high;
+            p = c + d * (1.0 + r * (k.x + r * (k.y + r * (k.z + r * (k.w + r * (h.x + r * h.y))))));
         }
         if ((flags & WARP_TCA) != 0u) {
             rgb = vec3<f32>(
@@ -111,6 +139,10 @@ fn tf_warp(@builtin(global_invocation_id) id: vec3<u32>) {
             if (falloff > 1e-6) {
                 rgb *= 1.0 + (1.0 / falloff - 1.0) * params.vignette_amount;
             }
+        }
+        if ((flags & WARP_GAIN_MAP) != 0u) {
+            let gain = 1.0 + (gain_at((p + 0.5) / vec2<f32>(size)) - 1.0) * params.vignette_amount;
+            rgb = params.gain_camera * (params.gain_inverse * rgb * gain);
         }
     }
     textureStore(out_f16, id.xy, vec4<f32>(rgb, alpha));

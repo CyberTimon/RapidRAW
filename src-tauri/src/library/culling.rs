@@ -5,7 +5,7 @@ use crate::app::state::{AiTaskGuard, AiTaskToken, AppState};
 use crate::decode::formats::is_raw_file;
 use crate::decode::image_loader;
 use crate::library::file_ops::{is_cloud_placeholder, read_file_mapped};
-use crate::library::sidecars::parse_virtual_path;
+use crate::library::sidecars::{parse_virtual_path, run_batch_workers};
 use crate::library::thumbnails::{render_unedited, try_load_embedded_raw_preview};
 use crate::masks::face::FittedFace;
 use crate::metadata::exif_processing::try_get_exif_creation_date;
@@ -15,7 +15,6 @@ use crate::render::image_processing::{
 use chrono::{DateTime, Utc};
 use image::{DynamicImage, GrayImage};
 use image_hasher::{HashAlg, Hasher, HasherConfig, ImageHash};
-use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -180,7 +179,7 @@ fn analysis_image(
     let source = source_path.to_string_lossy();
     let bytes = read_file_mapped(&source_path).map_err(|e| e.to_string())?;
     if !is_raw {
-        return image_loader::load_display_image(&bytes, &source)
+        return image_loader::load_display_image(&bytes, &source, None)
             .map(fit)
             .map_err(|e| e.to_string());
     }
@@ -328,20 +327,19 @@ fn cull(
         .hash_size(16, 16)
         .to_hasher();
 
-    let outcomes: Vec<_> = paths
-        .into_par_iter()
-        .map(|path| {
-            if token.is_cancelled() {
-                return None;
-            }
-            let outcome = analyze_image(&path, &hasher, &app_settings, models).map_err(|e| {
-                log::warn!("Failed to analyze image {}: {}", path, e);
-                path
-            });
-            emit_progress(completed.fetch_add(1, Ordering::Relaxed) + 1, "analyzing");
-            Some(outcome)
-        })
-        .collect();
+    let outcomes = std::sync::Mutex::new((0..paths.len()).map(|_| None).collect::<Vec<_>>());
+    run_batch_workers(paths.into_iter().enumerate(), |(slot, path)| {
+        if token.is_cancelled() {
+            return;
+        }
+        let outcome = analyze_image(&path, &hasher, &app_settings, models).map_err(|e| {
+            log::warn!("Failed to analyze image {}: {}", path, e);
+            path
+        });
+        emit_progress(completed.fetch_add(1, Ordering::Relaxed) + 1, "analyzing");
+        outcomes.lock().unwrap_or_else(|e| e.into_inner())[slot] = Some(outcome);
+    });
+    let outcomes = outcomes.into_inner().unwrap_or_else(|e| e.into_inner());
     if token.is_cancelled() {
         return Err("Culling cancelled".to_string());
     }

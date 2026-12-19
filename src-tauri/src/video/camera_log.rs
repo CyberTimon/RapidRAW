@@ -450,15 +450,12 @@ fn sony_log(xml: &str) -> Option<CameraLog> {
     let (mut gamma, mut primaries) = (None, None);
     loop {
         match reader.read_event() {
-            Ok(Event::Empty(item) | Event::Start(item))
-                if item.local_name().as_ref() == b"Item" =>
-            {
+            Ok(Event::Empty(item) | Event::Start(item)) if item.local_name().as_ref() == "Item" => {
                 let value = |key: &str| {
                     item.try_get_attribute(key)
                         .ok()
                         .flatten()
-                        .and_then(|attribute| String::from_utf8(attribute.value.into_owned()).ok())
-                        .map(|text| text.to_ascii_lowercase())
+                        .map(|attribute| attribute.value.to_ascii_lowercase())
                 };
                 match value("name").as_deref() {
                     Some("capturegammaequation") => gamma = value("value"),

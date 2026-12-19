@@ -170,10 +170,16 @@ impl ProjectWriter {
     }
 
     fn settle_all(&self, timeout: Duration) -> bool {
+        self.settle_within(timeout, |_| true)
+    }
+
+    fn settle_within(&self, timeout: Duration, affected: impl Fn(&Path) -> bool) -> bool {
         !self
             .changed
             .wait_timeout_while(self.lock(), timeout, |paths| {
-                paths.values().any(|writes| writes.writing)
+                paths
+                    .iter()
+                    .any(|(path, writes)| writes.writing && affected(path))
             })
             .unwrap_or_else(PoisonError::into_inner)
             .1
@@ -184,7 +190,17 @@ impl ProjectWriter {
 fn write_project(app_handle: &AppHandle, path: &Path, json: &[u8]) -> Result<(), String> {
     write_file_atomic(path, json)
         .map_err(|e| format!("Could not save project '{}': {}", path.display(), e))?;
+    crate::catalog::index::note_file_written(path);
     update_recent(app_handle, &path.to_string_lossy())
+}
+
+pub fn settle_writes<P: AsRef<Path>>(targets: &[P]) -> Result<(), String> {
+    let affected = |path: &Path| targets.iter().any(|target| path.starts_with(target));
+    if WRITER.settle_within(SAVE_WAIT, affected) {
+        Ok(())
+    } else {
+        Err("Saving a project is taking too long".to_string())
+    }
 }
 
 pub fn finish_writes() {
@@ -325,24 +341,100 @@ pub fn follow_moved_projects(
     renames: Option<&HashMap<String, String>>,
     folder_rename: Option<(&str, &str)>,
 ) {
-    let moved = |entry: &Path| {
-        renames
-            .into_iter()
-            .flatten()
-            .find(|(from, _)| Path::new(from) == entry)
-            .map(|(_, to)| PathBuf::from(to))
-            .or_else(|| {
-                folder_rename.and_then(|(from, to)| {
-                    entry
-                        .strip_prefix(from)
-                        .ok()
-                        .map(|rest| Path::new(to).join(rest))
-                })
-            })
-    };
-    if let Err(err) = follow_recent(app_handle, moved) {
+    let moved = |path: &str| crate::library::albums::moved_path(path, renames, folder_rename);
+    if let Err(err) = follow_recent(app_handle, |entry: &Path| {
+        moved(&entry.to_string_lossy()).map(PathBuf::from)
+    }) {
         log::warn!("Could not update recent projects: {}", err);
     }
+    let needles: Vec<String> = renames
+        .into_iter()
+        .flat_map(|renames| renames.keys().map(String::as_str))
+        .chain(folder_rename.map(|(from, _)| from))
+        .map(json_escaped)
+        .collect();
+    if needles.is_empty() {
+        return;
+    }
+    for project in known_projects(app_handle, &moved) {
+        if let Err(err) = follow_project_media(app_handle, &project, &needles, &moved) {
+            log::warn!(
+                "Could not update the media paths of {}: {}",
+                project.display(),
+                err
+            );
+        }
+    }
+    crate::video::history::follow_moved_media(&needles, &moved);
+}
+
+pub(crate) fn json_escaped(text: &str) -> String {
+    let quoted = serde_json::to_string(text).unwrap_or_default();
+    quoted
+        .get(1..quoted.len().saturating_sub(1))
+        .unwrap_or_default()
+        .to_string()
+}
+
+pub(crate) fn rewrite_paths(value: &mut Value, moved: &dyn Fn(&str) -> Option<String>) -> bool {
+    match value {
+        Value::String(text) => match moved(text) {
+            Some(target) => {
+                *text = target;
+                true
+            }
+            None => false,
+        },
+        Value::Array(items) => items
+            .iter_mut()
+            .fold(false, |changed, item| rewrite_paths(item, moved) | changed),
+        Value::Object(fields) => fields.values_mut().fold(false, |changed, field| {
+            rewrite_paths(field, moved) | changed
+        }),
+        _ => false,
+    }
+}
+
+fn known_projects(app_handle: &AppHandle, moved: &dyn Fn(&str) -> Option<String>) -> Vec<PathBuf> {
+    let recent = projects_dir(app_handle)
+        .map(|dir| read_recent(&dir))
+        .unwrap_or_default();
+    let indexed = crate::catalog::index::project_files()
+        .into_iter()
+        .map(|path| path.to_string_lossy().into_owned());
+    let mut projects: Vec<PathBuf> = recent
+        .into_iter()
+        .chain(indexed)
+        .map(|path| PathBuf::from(moved(&path).unwrap_or(path)))
+        .collect();
+    projects.sort();
+    projects.dedup();
+    projects.retain(|path| {
+        crate::catalog::index::roots::unavailable_source(path).is_none() && path.is_file()
+    });
+    projects
+}
+
+fn follow_project_media(
+    app_handle: &AppHandle,
+    path: &Path,
+    needles: &[String],
+    moved: &dyn Fn(&str) -> Option<String>,
+) -> Result<(), String> {
+    let mentions = |text: &str| needles.iter().any(|needle| text.contains(needle.as_str()));
+    if !std::fs::read_to_string(path).is_ok_and(|text| mentions(&text)) {
+        return Ok(());
+    }
+    let _held = WRITER.begin_rename(app_handle, path)?;
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let mut project: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    if !rewrite_paths(&mut project, moved) {
+        return Ok(());
+    }
+    let json = serde_json::to_vec(&project).map_err(|e| e.to_string())?;
+    write_file_atomic(path, &json).map_err(|e| e.to_string())?;
+    crate::catalog::index::note_file_written(path);
+    Ok(())
 }
 
 fn describe(path: String) -> RecentProject {
@@ -562,12 +654,11 @@ pub async fn video_rename_project(
         std::fs::rename(current, &target)
             .map_err(|e| format!("Could not rename project '{}': {}", path, e))?;
         renaming.target = Some(target.clone());
-        if let Err(err) = follow_recent(&app_handle, |entry| {
-            (entry == current).then(|| target.clone())
-        }) {
-            log::warn!("Could not update recent projects: {}", err);
-        }
-        Ok(target.to_string_lossy().into_owned())
+        crate::catalog::index::note_paths_moved(&[(current.to_path_buf(), target.clone())]);
+        let renamed = target.to_string_lossy().into_owned();
+        let renames = HashMap::from([(path.clone(), renamed.clone())]);
+        crate::library::albums::sync_album_path_changes(&app_handle, Some(&renames), None, None);
+        Ok(renamed)
     })
     .await?
 }

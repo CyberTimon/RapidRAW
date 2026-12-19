@@ -409,6 +409,8 @@ export default function TetheringPanel({ onLibraryRefresh, onImageSelect }: Teth
           await invoke(Invokes.ApplyAdjustmentsToPaths, {
             paths: [filePath],
             adjustments: autoApplyPreset.adjustments,
+            historyKind: 'preset',
+            historyLabel: autoApplyPreset.name,
           });
         } catch {
           toast.error(t('tethering.toasts.presetApplyFailed'));

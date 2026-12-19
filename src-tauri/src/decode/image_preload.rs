@@ -399,7 +399,7 @@ pub fn preload_images(anchor: String, paths: Vec<String>, state: tauri::State<'_
 }
 
 #[cfg(target_os = "windows")]
-fn set_current_thread_background(background: bool) {
+pub(crate) fn set_current_thread_background(background: bool) {
     use windows::Win32::System::Threading::{
         GetCurrentThread, SetThreadPriority, SetThreadPriorityBoost, THREAD_PRIORITY_LOWEST,
         THREAD_PRIORITY_NORMAL,
@@ -417,7 +417,7 @@ fn set_current_thread_background(background: bool) {
 }
 
 #[cfg(any(target_os = "linux", target_os = "android"))]
-fn set_current_thread_background(background: bool) {
+pub(crate) fn set_current_thread_background(background: bool) {
     unsafe {
         let tid = libc::syscall(libc::SYS_gettid) as libc::id_t;
         libc::setpriority(libc::PRIO_PROCESS, tid, if background { 10 } else { 0 });
@@ -425,7 +425,7 @@ fn set_current_thread_background(background: bool) {
 }
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
-fn set_current_thread_background(background: bool) {
+pub(crate) fn set_current_thread_background(background: bool) {
     let class = if background {
         libc::qos_class_t::QOS_CLASS_UTILITY
     } else {
@@ -443,4 +443,4 @@ fn set_current_thread_background(background: bool) {
     target_os = "macos",
     target_os = "ios"
 )))]
-fn set_current_thread_background(_background: bool) {}
+pub(crate) fn set_current_thread_background(_background: bool) {}

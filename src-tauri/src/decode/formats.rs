@@ -23,6 +23,8 @@ pub const RAW_EXTENSIONS: &[(&str, &str)] = &[
     ("erf", "Epson Raw"),
     // Fuji
     ("raf", "Fuji Raw"),
+    // GoPro
+    ("gpr", "GoPro Raw"),
     // Hasselblad
     ("3fr", "Hasselblad"),
     ("fff", "Hasselblad"),

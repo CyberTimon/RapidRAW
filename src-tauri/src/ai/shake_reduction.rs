@@ -12,7 +12,7 @@ use tauri::Manager;
 
 pub const SHARPEN_RADIUS: f32 = 1.0;
 
-const MODEL_TAG: &str = "fftformer-v5";
+const MODEL_TAG: &str = "fftformer-v6";
 const GAMMA: f32 = 2.2;
 const COLOUR_RADIUS: usize = 2;
 const CONTRAST_RADIUS: usize = 8;
@@ -268,7 +268,7 @@ fn keep_contrast(source: &[f32], steadied: &mut [f32], w: usize, h: usize) {
 fn run_shake_reduction(
     base: &DynamicImage,
     session: &Session,
-    on_progress: &(dyn Fn(f32) + Sync),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage, String> {
     let mut source = base.to_rgb32f();
     let gain = exposure_gain(&source);
@@ -294,7 +294,7 @@ fn run_shake_reduction(
     steadied
         .par_iter_mut()
         .zip(small.as_raw().par_iter())
-        .for_each(|(v, &src)| *v = v.powf(GAMMA) * ceiling + (src - ceiling).max(0.0));
+        .for_each(|(v, &src)| *v = v.max(0.0).powf(GAMMA) * ceiling + (src - ceiling).max(0.0));
     crate::ai::denoise::restore_low_frequencies(&mut steadied, &small);
     let trust = highlight_trust(small.as_raw(), gain, half.0, half.1);
     let correction: Vec<f32> = steadied
@@ -345,6 +345,17 @@ pub fn has_cached_entry(path: &str) -> bool {
 
 pub fn is_generating(path: &str) -> bool {
     CACHE.is_pending(&key(path))
+}
+
+pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
+    is_enabled(adjustments)
+        .then(|| key(path))
+        .into_iter()
+        .collect()
+}
+
+pub fn cancel(path: &str, keys: Option<&[String]>) {
+    CACHE.cancel(path, keys);
 }
 
 pub fn generate_for_base(

@@ -19,7 +19,9 @@ use crate::render::color_space::{
 };
 use crate::render::geometry::apply_orientation;
 use crate::render::hdr::Headroom;
-use crate::render::image_processing::apply_working_display_to_srgb;
+use crate::render::image_processing::{
+    apply_working_display_to_srgb, downscale_f32_image_if_needed,
+};
 use anyhow::{Context, Result, anyhow};
 use exif::{Reader as ExifReader, Tag};
 use glam::{DMat3, Mat3, Vec3};
@@ -544,7 +546,7 @@ fn exif_orientation(exif: Option<&exif::Exif>) -> Option<Orientation> {
     .and_then(|orientation| Orientation::from_u16(orientation as u16))
 }
 
-pub fn still_dimensions(source_path: &Path, settings: &AppSettings) -> Option<(u32, u32)> {
+pub fn still_frame(source_path: &Path, settings: &AppSettings) -> Option<((u32, u32), u16)> {
     if crate::library::file_ops::is_cloud_placeholder(source_path) {
         return None;
     }
@@ -553,9 +555,10 @@ pub fn still_dimensions(source_path: &Path, settings: &AppSettings) -> Option<(u
         if settings.use_apple_raw9.unwrap_or(false) {
             return None;
         }
-        return panic::catch_unwind(|| crate::decode::raw_processing::developed_dimensions(&bytes))
+        return panic::catch_unwind(|| crate::decode::raw_processing::developed_frame(&bytes))
             .ok()
-            .flatten();
+            .flatten()
+            .map(|(size, orientation)| (size, orientation.to_u16()));
     }
     if crate::decode::avif::is_avif(&bytes) || crate::decode::heic::is_heif(&bytes) {
         return None;
@@ -568,10 +571,13 @@ pub fn still_dimensions(source_path: &Path, settings: &AppSettings) -> Option<(u
     let exif = ExifReader::new()
         .read_from_container(&mut Cursor::new(&bytes[..]))
         .ok();
-    Some(match exif_orientation(exif.as_ref()) {
-        Some(orientation) if crate::decode::develop::swaps_axes(orientation) => (height, width),
-        _ => (width, height),
-    })
+    let orientation = exif_orientation(exif.as_ref()).unwrap_or(Orientation::Normal);
+    let size = if crate::decode::develop::swaps_axes(orientation) {
+        (height, width)
+    } else {
+        (width, height)
+    };
+    Some((size, orientation.to_u16()))
 }
 
 fn source_profile(icc: Option<Vec<u8>>, exif: Option<&exif::Exif>) -> Option<ColorProfile> {
@@ -586,6 +592,7 @@ fn source_profile(icc: Option<Vec<u8>>, exif: Option<&exif::Exif>) -> Option<Col
 fn decode_with_orientation(
     bytes: &[u8],
     cancel_token: &Option<(Arc<AtomicUsize>, usize)>,
+    fit: Option<u32>,
 ) -> Result<Decoded> {
     let check_cancel = || -> Result<()> {
         if let Some((tracker, generation)) = cancel_token
@@ -633,7 +640,6 @@ fn decode_with_orientation(
         None => image,
     };
 
-    let rgb = oriented_image.to_rgb32f();
     let source_profile = source_profile(icc_profile, exif.as_ref());
     check_cancel()?;
 
@@ -656,6 +662,11 @@ fn decode_with_orientation(
         Some(_) => None,
         None => source_profile.as_ref().and_then(ProfileToWorking::new),
     };
+    let rgb = fit
+        .filter(|_| hdr.is_none())
+        .and_then(|size| downscale_f32_image_if_needed(&oriented_image, size, size))
+        .map(DynamicImage::into_rgb32f)
+        .unwrap_or_else(|| oriented_image.to_rgb32f());
 
     Ok(Decoded { rgb, profile, hdr })
 }
@@ -732,6 +743,7 @@ pub fn load_image_with_orientation(
     Ok(working_image(decode_with_orientation(
         bytes,
         &cancel_token,
+        None,
     )?))
 }
 
@@ -925,7 +937,7 @@ pub fn gain_layer_for(
     (weight > 0.0).then_some((layer, weight))
 }
 
-pub fn load_display_image(bytes: &[u8], path: &str) -> Result<DynamicImage> {
+pub fn load_display_image(bytes: &[u8], path: &str, fit: Option<u32>) -> Result<DynamicImage> {
     if is_video_file(path) {
         let mut image =
             crate::video::poster_frame(Path::new(path), None).map_err(|e| anyhow!(e))?;
@@ -937,7 +949,7 @@ pub fn load_display_image(bytes: &[u8], path: &str) -> Result<DynamicImage> {
         mut rgb,
         profile,
         hdr,
-    } = decode_with_orientation(bytes, &None)?;
+    } = decode_with_orientation(bytes, &None, fit)?;
     let mut image = match &hdr {
         Some(hdr) => {
             let peak = match hdr {

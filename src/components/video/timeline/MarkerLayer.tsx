@@ -23,7 +23,7 @@ const MARKER_COLORS = [
   { id: 'orange', value: '#f97316' },
 ] as const;
 
-export const markerColor = (marker: Marker) => marker.color ?? MARKER_COLORS[0].value;
+const markerColor = (marker: Marker) => marker.color ?? MARKER_COLORS[0].value;
 
 interface Drag {
   id: string;

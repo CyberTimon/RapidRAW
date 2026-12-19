@@ -104,7 +104,15 @@ export const actionOption = ({
   disabled?: boolean;
 }): Option => ({ icon: isActive ? Check : icon, label, onClick, shortcut, disabled });
 
-export function OverflowBar({ className, children }: { className?: string; children: ReactNode }) {
+export function OverflowBar({
+  className,
+  children,
+  onDoubleClick,
+}: {
+  className?: string;
+  children: ReactNode;
+  onDoubleClick?: (event: MouseEvent<HTMLDivElement>) => void;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const moreWidth = useRef(0);
@@ -131,7 +139,7 @@ export function OverflowBar({ className, children }: { className?: string; child
 
   useLayoutEffect(() => {
     const element = root.current;
-    if (!element) return;
+    if (!element || element.getClientRects().length === 0) return;
     const bounced = revealed.current;
     revealed.current = null;
     [...overshoot.current.keys()].filter((id) => !entries.has(id)).forEach((id) => overshoot.current.delete(id));
@@ -182,7 +190,7 @@ export function OverflowBar({ className, children }: { className?: string; child
 
   return (
     <OverflowContext.Provider value={state}>
-      <div ref={root} className={clsx('overflow-hidden', className)}>
+      <div ref={root} className={clsx('overflow-hidden', className)} onDoubleClick={onDoubleClick}>
         {children}
       </div>
     </OverflowContext.Provider>

@@ -485,10 +485,19 @@ pub async fn tether_capture(
 
             let save_dir = destination_folder
                 .unwrap_or_else(|| std::env::temp_dir().to_string_lossy().to_string());
-            let output_path = std::path::Path::new(&save_dir).join(&camera_file_path.name);
-
-            std::fs::write(&output_path, file.data().map_err(|e| e.to_string())?)
-                .map_err(|e| format!("Failed to save captured file: {}", e))?;
+            let name = std::path::Path::new(&camera_file_path.name);
+            let stem = name
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .ok_or("Missing capture filename")?;
+            let extension = name.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+            let output_path = crate::library::file_ops::write_unique_output(
+                std::path::Path::new(&save_dir),
+                stem,
+                extension,
+                file.data().map_err(|e| e.to_string())?,
+            )
+            .map_err(|e| format!("Failed to save captured file: {}", e))?;
 
             let _ = camera.delete_file(context, &camera_file_path.folder, &camera_file_path.name);
 

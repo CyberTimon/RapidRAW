@@ -23,6 +23,7 @@ import lt from './locales/lt.json';
 import sv from './locales/sv.json';
 import vi from './locales/vi.json';
 import arEG from './locales/ar-EG.json';
+import tr from './locales/tr.json';
 
 const osPlatform = (() => {
   try {
@@ -54,6 +55,7 @@ i18n.use(initReactI18next).init({
     sv: { translation: sv },
     vi: { translation: vi },
     'ar-EG': { translation: arEG },
+    tr: { translation: tr },
   },
   lng: 'en',
   fallbackLng: 'en',

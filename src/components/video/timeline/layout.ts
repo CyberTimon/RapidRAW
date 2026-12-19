@@ -132,8 +132,8 @@ export const stableLayout = (base: Layout, project: VideoProject, viewTop: numbe
   return { ...base, rows };
 };
 
-export const trackLabel = (kind: TrackKind, index: number, main: string) =>
-  kind === 'video' ? (index === 0 ? main : `V${index + 1}`) : `A${index + 1}`;
+export const trackLabel = ({ name }: { name?: string }, kind: TrackKind, index: number, main: string) =>
+  name || (kind === 'video' ? (index === 0 ? main : `V${index + 1}`) : `A${index + 1}`);
 
 export const timeToX = (time: Ticks, pps: number) => ticksToSeconds(time) * pps;
 

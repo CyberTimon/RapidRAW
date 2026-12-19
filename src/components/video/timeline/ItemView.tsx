@@ -37,6 +37,7 @@ import { useProjectFps, useVideoStore } from '../../../store/useVideoStore';
 import { useTimelapseState } from '../../../store/videoTimelapse';
 import { animationMenu, isAnimatedItem } from '../../../store/videoEffects';
 import { MOTION_ICONS } from '../../../utils/video/effectRegistry';
+import { valueAt } from '../../../utils/video/animation';
 import {
   clipSpeed,
   fileName,
@@ -48,14 +49,16 @@ import {
   sourceTimeOf,
 } from '../../../utils/video/model';
 import type { MatteRole } from '../../../utils/video/matte';
+import { pickedChannel } from '../../../utils/video/sound';
 import { isSequencePath, sequenceIdOf, sequenceRevision } from '../../../utils/video/nesting';
 import { formatDuration, formatTimecode, frameTicks, secondsToTicks, ticksToSeconds } from '../../../utils/video/time';
 import TimelapseProgress from '../TimelapseProgress';
 import KeyframeMarks from './KeyframeMarks';
 import Timecode from './Timecode';
-import { useMediaImage } from './media';
+import VolumeLine from './VolumeLine';
+import { useMediaImage, useStemPeaks } from './media';
 import StripCanvas, { filmTiles, pixelRatio, watchPixelRatio } from './StripCanvas';
-import { paintPeaks } from './peaks';
+import { paintPeaks, sourceSecondsAt, sourceSegments, stemsLevel } from './peaks';
 import { timeToX } from './layout';
 
 export interface ItemHandlers {
@@ -296,9 +299,6 @@ function Frames({
   return <StripCanvas strip={strip} from={from} to={to} height={height} tiles={tiles} className="opacity-90" />;
 }
 
-const RAMP_SEGMENT_PX = 16;
-const MAX_RAMP_SEGMENTS = 64;
-
 function Waveform({
   path,
   item,
@@ -323,40 +323,45 @@ function Waveform({
   color: string;
 }) {
   const duration = info?.duration ?? 0;
-  const peaks = useMediaImage('waveform', path, duration > 0 && !!info?.hasAudio);
+  const audible = item.type === 'clip' || item.type === 'audio' ? item : null;
+  const peaks = useMediaImage('waveform', path, duration > 0 && !!info?.hasAudio, {
+    channel: pickedChannel(item, info),
+  });
+  const separation = audible?.separation ?? null;
+  const stems = useStemPeaks(item, path, info);
+  const levels = stems?.length === separation?.levels.length ? separation?.levels : undefined;
+  const volume = audible?.volume;
   const ratio = useSyncExternalStore(watchPixelRatio, pixelRatio);
   const ref = useRef<HTMLCanvasElement>(null);
-  const segments = useMemo(() => {
-    if (!('sourceIn' in item)) return [];
-    const count = isRamped(item) ? Math.min(MAX_RAMP_SEGMENTS, Math.max(1, Math.ceil(width / RAMP_SEGMENT_PX))) : 1;
-    const locals = Array.from({ length: count + 1 }, (_, index) => Math.round((item.duration * index) / count));
-    const edges = sourceOffsets(item, locals, fps).map((offset, index) => ({
-      left: (width * index) / count,
-      source: ticksToSeconds(item.sourceIn + offset),
-    }));
-    return edges.slice(1).map((edge, index) => ({ from: edges[index], to: edge }));
-  }, [item, width, fps]);
+  const segments = useMemo(() => sourceSegments(item, width, fps), [item, width, fps]);
   const left = Math.max(0, from);
   const span = Math.max(0, Math.min(width, to) - left);
 
   useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas || !peaks || segments.length === 0) return;
-    let segment = 0;
+    const secondsAt = sourceSecondsAt(segments);
     paintPeaks(
       canvas,
       peaks,
       Math.max(1, Math.round(span * ratio)),
       Math.max(1, Math.round(height * ratio)),
-      (column) => {
-        const x = left + column / ratio;
-        while (segment + 1 < segments.length && x >= segments[segment].to.left) segment += 1;
-        const { from: start, to: end } = segments[segment];
-        const along = end.left > start.left ? Math.min(1, Math.max(0, (x - start.left) / (end.left - start.left))) : 0;
-        return start.source + (end.source - start.source) * along;
+      (column) => secondsAt(left + column / ratio),
+      (column, start, end) => {
+        const time = Math.round(((left + column / ratio) / width) * item.duration);
+        const level = volume ? Math.sqrt(valueAt(volume, time)) : 1;
+        return stems && levels
+          ? level *
+              stemsLevel(
+                stems,
+                levels.map((value) => valueAt(value, time)),
+                start,
+                end,
+              )
+          : level;
       },
     );
-  }, [peaks, segments, left, span, height, ratio]);
+  }, [peaks, stems, levels, segments, left, span, height, ratio, volume, width, item.duration]);
 
   if (!peaks || duration <= 0 || span <= 0) return null;
   return (
@@ -571,18 +576,27 @@ function ItemView({
           />
           <TimelapseProgress path={path} className="absolute inset-x-1 bottom-1 bg-black/40" />
           {!nested && !muted && !item.freeze && !item.hideWaveform && info?.hasAudio && !info.isStill && (
-            <Waveform
-              path={path}
-              item={item}
-              info={info}
-              width={width}
-              from={stripFrom}
-              to={stripTo}
-              fps={fps}
-              className="bottom-0 [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.75))_drop-shadow(0_1px_2px_rgb(0_0_0/0.45))]"
-              height={waveBand(height)}
-              color="text-white/75"
-            />
+            <>
+              <Waveform
+                path={path}
+                item={item}
+                info={info}
+                width={width}
+                from={stripFrom}
+                to={stripTo}
+                fps={fps}
+                className="bottom-0 [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.75))_drop-shadow(0_1px_2px_rgb(0_0_0/0.45))]"
+                height={waveBand(height)}
+                color="text-white/75"
+              />
+              <VolumeLine
+                item={item}
+                width={width}
+                top={height - waveBand(height)}
+                height={waveBand(height)}
+                locked={isLocked || isGhost}
+              />
+            </>
           )}
         </>
       );
@@ -607,6 +621,15 @@ function ItemView({
             />
           )}
           <DuckCurve item={item} width={width} />
+          {!item.hideWaveform && !muted && (
+            <VolumeLine
+              item={item}
+              width={width}
+              top={AUDIO_WAVE_TOP}
+              height={Math.max(0, height - AUDIO_WAVE_TOP)}
+              locked={isLocked || isGhost}
+            />
+          )}
         </>
       );
   } else if (item.type === 'title') {
@@ -633,7 +656,11 @@ function ItemView({
         : ITEM_ICON[item.type];
   const isTall = item.type === 'clip';
   const alt = formatKeyCode('alt', osPlatform);
-  const trimHint = isLocked ? '' : t('video.timeline.trimHint', { alt });
+  const trimHint = isLocked
+    ? ''
+    : isLinked
+      ? t('video.timeline.trimLinkedHint', { alt, shift: formatKeyCode('shift', osPlatform) })
+      : t('video.timeline.trimHint', { alt });
   const canSlip = !isLocked && !isGhost && !slide && !trim && width >= MIN_SLIP_WIDTH && spareMedia(item, info, fps);
   const onHeader = isLeader ? 'text-button-text' : isTall ? 'text-white/95' : 'text-text-primary/90';
 

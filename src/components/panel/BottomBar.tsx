@@ -131,15 +131,19 @@ const StarRating = ({ rating, onRate, disabled }: StarRatingProps) => {
   );
 };
 
-const QuickFilterMenu = () => (
+const QuickFilterMenu = ({ canSave = false }: { canSave?: boolean }) => (
   <div className="bg-surface/95 px-3 py-1 rounded-lg">
-    <QuickFilterControls className="flex items-center gap-3 h-8 whitespace-nowrap" />
+    <QuickFilterControls className="flex items-center gap-3 h-8 whitespace-nowrap" canSave={canSave} />
   </div>
 );
 
-const QUICK_FILTER_POPOVER = [{ customComponent: QuickFilterMenu }];
+const EditorQuickFilterMenu = () => <QuickFilterMenu canSave />;
 
-function QuickFilter() {
+const QUICK_FILTER_POPOVER = [{ customComponent: QuickFilterMenu }];
+const EDITOR_QUICK_FILTER_POPOVER = [{ customComponent: EditorQuickFilterMenu }];
+
+function QuickFilter({ canSave }: { canSave: boolean }) {
+  const popover = canSave ? EDITOR_QUICK_FILTER_POPOVER : QUICK_FILTER_POPOVER;
   const { t } = useTranslation();
   const { showMenuAt } = useContextMenu();
   const { isExpanded, toggle } = useQuickFilterToggle('quickFilter');
@@ -158,14 +162,14 @@ function QuickFilter() {
       return;
     }
     const rect = event.currentTarget.getBoundingClientRect();
-    showMenuAt(rect, QUICK_FILTER_POPOVER, 'above-center');
+    showMenuAt(rect, popover, 'above-center');
   };
 
   return (
     <OverflowItem
       priority={PRIORITY.filter}
       className="gap-3"
-      menu={() => [{ icon: Filter, label: t('ui.bottomBar.tooltips.quickFilter'), submenu: QUICK_FILTER_POPOVER }]}
+      menu={() => [{ icon: Filter, label: t('ui.bottomBar.tooltips.quickFilter'), submenu: popover }]}
     >
       <div className="h-5 w-px bg-surface" />
       <div
@@ -192,7 +196,7 @@ function QuickFilter() {
             controls.hidden && 'hidden',
           )}
         >
-          <QuickFilterControls className="flex items-center gap-3 h-8 pl-1 pr-2 whitespace-nowrap" />
+          <QuickFilterControls className="flex items-center gap-3 h-8 pl-1 pr-2 whitespace-nowrap" canSave={canSave} />
         </div>
       </div>
     </OverflowItem>
@@ -337,6 +341,16 @@ export default function BottomBar({
       : []),
   ];
   const showFilmstripTab = layoutMode !== 'compact' && hasBottomFilmstrip;
+  const handleEmptyDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (
+      showFilmstripTab &&
+      !isLibraryView &&
+      (target === e.currentTarget || target.parentElement === e.currentTarget)
+    ) {
+      toggleBottomPanel();
+    }
+  };
   const numSelected = multiSelectedPaths.length;
   const total = totalImages ?? 0;
   const showSelectionCounter = numSelected > 1;
@@ -392,6 +406,7 @@ export default function BottomBar({
             !isLibraryView && 'border-t transition-colors duration-300',
             !isLibraryView && hasBottomFilmstrip && isFilmstripVisible ? 'border-surface' : 'border-transparent',
           )}
+          onDoubleClick={handleEmptyDoubleClick}
         >
           <div {...regionProps} className="flex-1 flex items-center gap-3 h-8">
             {!isProjectSession && (
@@ -477,7 +492,7 @@ export default function BottomBar({
             )}
             {!isProjectSession && (
               <>
-                <QuickFilter />
+                <QuickFilter canSave={!isLibraryView} />
                 <OverflowItem
                   priority={PRIORITY.counter}
                   active={showSelectionCounter}

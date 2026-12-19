@@ -221,7 +221,7 @@ fn apex_f_number(aperture_value: f32) -> f32 {
     2f32.powf(aperture_value / 2.0)
 }
 
-fn exposure_time_in(map: &HashMap<String, String>) -> Option<f32> {
+pub fn exposure_time_in(map: &HashMap<String, String>) -> Option<f32> {
     let Some(text) = map.get("ExposureTime") else {
         return map
             .get("ShutterSpeedValue")?
@@ -241,7 +241,7 @@ fn exposure_time_in(map: &HashMap<String, String>) -> Option<f32> {
     }
 }
 
-fn iso_in(map: &HashMap<String, String>) -> Option<u32> {
+pub fn iso_in(map: &HashMap<String, String>) -> Option<u32> {
     map.get("ISOSpeed")
         .or(map.get("PhotographicSensitivity"))
         .or(map.get("ISOSpeedRatings"))?
@@ -399,7 +399,6 @@ pub fn extract_metadata(file_bytes: &[u8]) -> Option<HashMap<String, String>> {
                     {
                         let val = v[0].num as f32 / v[0].denom as f32;
                         map.insert("FocalLength".to_string(), val.to_string());
-                        map.insert("FocalLengthIn35mmFilm".to_string(), val.to_string());
                     }
                 }
                 exif::Tag::PhotographicSensitivity | exif::Tag::ISOSpeed => {
@@ -627,7 +626,6 @@ pub fn extract_metadata(file_bytes: &[u8]) -> Option<HashMap<String, String>> {
     if let Some(r) = exif.focal_length {
         let val = fmt_rat(&r);
         insert_if_present("FocalLength", val.to_string());
-        insert_if_present("FocalLengthIn35mmFilm", val.to_string());
     }
 
     if let Some(r) = exif.exposure_bias {

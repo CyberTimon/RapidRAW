@@ -1,5 +1,5 @@
-use crate::decode::formats::{is_supported_image_file, is_video_project_file};
-use crate::library::albums::{add_to_album, sync_album_path_changes};
+use crate::decode::formats::{is_supported_image_file, is_video_file, is_video_project_file};
+use crate::library::albums::{add_paths, sync_album_path_changes};
 use crate::library::sidecars::{parse_sidecar_name, parse_virtual_path};
 use crate::metadata::exif_processing;
 #[cfg(target_os = "android")]
@@ -139,11 +139,15 @@ pub fn write_unique_output(
 
     let mut counter = 0_u64;
     loop {
-        let name = if counter == 0 {
-            format!("{stem}.{extension}")
+        let mut name = if counter == 0 {
+            stem.to_string()
         } else {
-            format!("{stem}_{counter}.{extension}")
+            format!("{stem}_{counter}")
         };
+        if !extension.is_empty() {
+            name.push('.');
+            name.push_str(extension);
+        }
         let path = dir.join(&name);
         let mut has_sidecar = sidecar_sources.contains(&name.to_lowercase());
         for suffix in [".rrdata", ".rrexif"] {
@@ -254,7 +258,7 @@ fn is_sync_unsupported(e: &std::io::Error) -> bool {
     matches!(e.raw_os_error(), Some(code) if code == libc::ENOTSUP || code == libc::EOPNOTSUPP)
 }
 
-fn copy_entry(app_handle: &AppHandle, source: &Path, dest: &Path) -> Result<(), String> {
+pub(crate) fn copy_entry(app_handle: &AppHandle, source: &Path, dest: &Path) -> Result<(), String> {
     if is_video_project_file(source) {
         return crate::video::project_files::copy_project(app_handle, source, dest);
     }
@@ -323,10 +327,86 @@ pub fn duplicate_file(
     let dest_path_str = dest_path.to_string_lossy().into_owned();
 
     if let Some(album_id) = target_album_id {
-        let _ = add_to_album(album_id, vec![dest_path_str.clone()], app_handle);
+        let _ = add_paths(&album_id, vec![dest_path_str.clone()], &app_handle);
     }
 
     Ok(dest_path_str)
+}
+
+const VIDEO_COMPANION_SUFFIXES: [&str; 4] = [".LRF", ".LRV", ".THM", "M01.XML"];
+
+fn companion_names(source_path: &Path) -> Vec<String> {
+    let mut names: Vec<String> = crate::metadata::xmp::associated_xmp_paths(source_path)
+        .iter()
+        .filter_map(|path| Some(path.file_name()?.to_str()?.to_string()))
+        .collect();
+    if is_video_file(source_path)
+        && let Some(stem) = source_path.file_stem().and_then(|s| s.to_str())
+    {
+        names.extend(
+            VIDEO_COMPANION_SUFFIXES
+                .iter()
+                .map(|suffix| format!("{stem}{suffix}")),
+        );
+        if let Some(number) = stem.strip_prefix("GX").or_else(|| stem.strip_prefix("GH"))
+            && number.len() == 6
+            && number.bytes().all(|b| b.is_ascii_digit())
+        {
+            names.push(format!("GL{number}.LRV"));
+        }
+    }
+    names
+}
+
+fn strip_suffix_ignore_case<'a>(name: &'a str, suffix: &str) -> Option<&'a str> {
+    let cut = name
+        .len()
+        .checked_sub(suffix.len())
+        .filter(|&cut| cut > 0)?;
+    name.get(cut..)?
+        .eq_ignore_ascii_case(suffix)
+        .then(|| &name[..cut])
+}
+
+pub fn video_companion_stem(name: &str) -> Option<&str> {
+    VIDEO_COMPANION_SUFFIXES
+        .iter()
+        .find_map(|suffix| strip_suffix_ignore_case(name, suffix))
+}
+
+fn renamed_companion(companion: &Path, old_source: &Path, new_source: &Path) -> Option<String> {
+    let file_name = companion.file_name()?.to_str()?;
+    let old_name = old_source.file_name()?.to_str()?;
+    let new_name = new_source.file_name()?.to_str()?;
+    if let Some(rest) = file_name.strip_prefix(old_name) {
+        return Some(format!("{new_name}{rest}"));
+    }
+    let new_stem = new_source.file_stem()?.to_str()?;
+    if let Some(rest) = old_source
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .and_then(|stem| file_name.strip_prefix(stem))
+    {
+        return Some(format!("{new_stem}{rest}"));
+    }
+    let extension = companion.extension()?.to_str()?;
+    Some(format!("{new_stem}.{extension}"))
+}
+
+fn rename_target_taken(old: &Path, new: &Path) -> bool {
+    if new == old || !new.exists() {
+        return false;
+    }
+    let case_only = new.to_string_lossy().to_lowercase() == old.to_string_lossy().to_lowercase()
+        && !new
+            .parent()
+            .and_then(|parent| fs::read_dir(parent).ok())
+            .is_some_and(|entries| {
+                entries
+                    .filter_map(Result::ok)
+                    .any(|entry| Some(entry.file_name().as_os_str()) == new.file_name())
+            });
+    !case_only
 }
 
 fn find_all_associated_files(source_image_path: &Path) -> Result<Vec<PathBuf>, String> {
@@ -334,6 +414,7 @@ fn find_all_associated_files(source_image_path: &Path) -> Result<Vec<PathBuf>, S
     if is_video_project_file(source_image_path) {
         return Ok(associated_files);
     }
+    let companions = companion_names(source_image_path);
 
     let mut rrexif_name = source_image_path
         .file_name()
@@ -365,6 +446,9 @@ fn find_all_associated_files(source_image_path: &Path) -> Result<Vec<PathBuf>, S
             let entry_filename = entry_os_filename.to_string_lossy();
 
             if parse_sidecar_name(&entry_filename).is_some_and(|(name, _)| name == source_filename)
+                || companions
+                    .iter()
+                    .any(|name| name.eq_ignore_ascii_case(&entry_filename))
             {
                 associated_files.push(entry_path);
             }
@@ -425,16 +509,14 @@ pub async fn copy_files(
                 }
                 counter += 1;
             };
-            let new_filename = new_base_path.file_name().unwrap().to_string_lossy();
 
             for original_file in all_files_to_copy {
-                let original_full_filename = original_file.file_name().unwrap().to_string_lossy();
-                let source_base_filename = source_image_path.file_name().unwrap().to_string_lossy();
-                let new_dest_filename =
-                    original_full_filename.replacen(&*source_base_filename, &new_filename, 1);
-
-                let final_dest_path = dest_path.join(new_dest_filename);
-                operations_to_perform.push((original_file, final_dest_path));
+                let Some(new_dest_filename) =
+                    renamed_companion(&original_file, source_image_path, &new_base_path)
+                else {
+                    continue;
+                };
+                operations_to_perform.push((original_file, dest_path.join(new_dest_filename)));
             }
         } else {
             for file_to_copy in all_files_to_copy {
@@ -485,6 +567,7 @@ pub async fn move_files(
     destination_folder: String,
     app_handle: AppHandle,
 ) -> Result<HashMap<String, String>, String> {
+    crate::video::project_files::settle_writes(&source_paths)?;
     let dest_path = Path::new(&destination_folder);
     if !dest_path.is_dir() {
         return Err(format!(
@@ -501,6 +584,9 @@ pub async fn move_files(
     for source_image_path in &unique_source_images {
         crate::integrations::immich::ensure_local(&app_handle, source_image_path).await?;
     }
+
+    static MOVES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _move_guard = MOVES.lock().await;
 
     let mut operations_to_perform = Vec::new();
     let mut planned_destinations: HashMap<DestinationKey, PathBuf> = HashMap::new();
@@ -563,6 +649,7 @@ pub async fn move_files(
     }
 
     let mut moved = HashSet::new();
+    let mut moved_pairs = Vec::new();
     let mut result = Ok(());
     for (source, dest, is_remote) in operations_to_perform {
         if is_remote {
@@ -588,9 +675,13 @@ pub async fn move_files(
                 );
             }
         }
+        if !is_remote {
+            moved_pairs.push((source.clone(), dest));
+        }
         moved.insert(source);
     }
 
+    crate::catalog::index::note_paths_moved(&moved_pairs);
     renames.retain(|source, _| moved.contains(Path::new(source)));
     sync_album_path_changes(&app_handle, Some(&renames), None, None);
 
@@ -649,81 +740,174 @@ pub fn show_in_finder(path: String) -> Result<(), String> {
     }
 }
 
-#[tauri::command]
-pub fn delete_files_from_disk(paths: Vec<String>, app_handle: AppHandle) -> Result<(), String> {
-    let paths = crate::integrations::immich::trash_remote(&app_handle, paths, false)?;
-    let mut files_to_trash = HashSet::new();
-    let mut deletions = HashSet::new();
-
-    for path_str in paths {
-        let (source_path, sidecar_path) = parse_virtual_path(&path_str);
-        deletions.insert(path_str.clone());
-
-        if path_str.contains("?vc=") {
-            if sidecar_path.exists() {
-                files_to_trash.insert(sidecar_path);
-            }
+pub(crate) fn delete_permanently(files: &[PathBuf]) {
+    for path in files {
+        let removed = if path.is_dir() {
+            fs::remove_dir_all(path)
         } else {
-            if source_path.exists() {
-                match find_all_associated_files(&source_path) {
-                    Ok(associated_files) => {
-                        for file in associated_files {
-                            files_to_trash.insert(file);
-                        }
-                    }
-                    Err(e) => {
+            fs::remove_file(path)
+        };
+        if let Err(e) = removed {
+            log::warn!("Failed to delete {}: {}", path.display(), e);
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn move_to_trash(files: &[PathBuf]) {
+    let recyclable = files
+        .iter()
+        .filter(|file| crate::catalog::index::roots::has_recycle_bin(file));
+    if let Err(e) = trash::delete_all(recyclable) {
+        log::warn!("Failed to move files to the trash: {}", e);
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn move_to_trash(files: &[PathBuf]) {
+    if let Err(e) = trash::delete_all(files) {
+        log::warn!("Failed to move files to the trash: {}", e);
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn move_to_trash(files: &[PathBuf]) {
+    if !Path::new("/.flatpak-info").exists() {
+        if let Err(e) = trash::delete_all(files) {
+            log::warn!("Failed to move files to the trash: {}", e);
+        }
+        return;
+    }
+    zbus::block_on(async {
+        let portal = match zbus::Connection::session().await {
+            Ok(connection) => {
+                zbus::Proxy::new(
+                    &connection,
+                    "org.freedesktop.portal.Desktop",
+                    "/org/freedesktop/portal/desktop",
+                    "org.freedesktop.portal.Trash",
+                )
+                .await
+            }
+            Err(e) => Err(e),
+        };
+        let portal = match portal {
+            Ok(portal) => portal,
+            Err(e) => {
+                log::warn!("The trash portal is unavailable: {}", e);
+                return;
+            }
+        };
+        for path in files {
+            use std::os::unix::fs::OpenOptionsExt;
+            let opened = fs::OpenOptions::new()
+                .read(true)
+                .custom_flags(libc::O_PATH | libc::O_NOFOLLOW)
+                .open(path);
+            let trashed = match opened {
+                Ok(file) => portal
+                    .call::<_, _, u32>("TrashFile", &(zbus::Fd::from(&file),))
+                    .await
+                    .map_err(|e| e.to_string()),
+                Err(e) => Err(e.to_string()),
+            };
+            if !matches!(trashed, Ok(1)) {
+                log::warn!(
+                    "Failed to move {} to the trash: {:?}",
+                    path.display(),
+                    trashed
+                );
+            }
+        }
+    });
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+pub(crate) fn move_to_trash(_files: &[PathBuf]) {}
+
+fn remove_files_of(
+    app_handle: &AppHandle,
+    files_by_path: Vec<(String, Vec<PathBuf>)>,
+    permanently: bool,
+) -> Result<Vec<String>, String> {
+    let files: Vec<PathBuf> = files_by_path
+        .iter()
+        .flat_map(|(_, files)| files.iter().cloned())
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+    if files.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    if permanently {
+        delete_permanently(&files);
+    } else {
+        move_to_trash(&files);
+    }
+
+    let (kept, removed): (Vec<PathBuf>, Vec<PathBuf>) =
+        files.into_iter().partition(|file| file.exists());
+    let kept: HashSet<PathBuf> = kept.into_iter().collect();
+    let mut deletions: HashSet<String> = removed
+        .iter()
+        .filter(|file| is_supported_image_file(file) || is_video_file(file))
+        .map(|file| file.to_string_lossy().into_owned())
+        .collect();
+    let mut not_removed = Vec::new();
+    for (path, files) in files_by_path {
+        if files.iter().any(|file| kept.contains(file)) {
+            not_removed.push(path);
+        } else {
+            deletions.insert(path);
+        }
+    }
+
+    sync_album_path_changes(app_handle, None, Some(&deletions), None);
+    crate::catalog::index::note_paths_deleted(&removed);
+
+    if permanently && !not_removed.is_empty() {
+        return Err(format!("{} could not be deleted", not_removed.len()));
+    }
+    Ok(not_removed)
+}
+
+#[tauri::command]
+pub fn delete_files_from_disk(
+    paths: Vec<String>,
+    permanently: bool,
+    app_handle: AppHandle,
+) -> Result<Vec<String>, String> {
+    crate::library::sidecars::ensure_online(&paths)?;
+    crate::video::project_files::settle_writes(&paths)?;
+    let paths = crate::integrations::immich::trash_remote(&app_handle, paths, false)?;
+    let files_by_path = paths
+        .into_iter()
+        .map(|path_str| {
+            let (source_path, sidecar_path) = parse_virtual_path(&path_str);
+            let files = if path_str.contains("?vc=") {
+                if sidecar_path.exists() {
+                    vec![sidecar_path]
+                } else {
+                    Vec::new()
+                }
+            } else {
+                find_all_associated_files(&source_path)
+                    .map(|files| files.into_iter().filter(|file| file.exists()).collect())
+                    .unwrap_or_else(|e| {
                         log::warn!(
                             "Could not find associated files for {}: {}",
                             source_path.display(),
                             e
                         );
-                    }
-                }
-            }
-        }
-    }
+                        Vec::new()
+                    })
+            };
+            (path_str, files)
+        })
+        .collect();
 
-    if files_to_trash.is_empty() {
-        return Ok(());
-    }
-
-    let final_paths_to_delete: Vec<PathBuf> = files_to_trash.into_iter().collect();
-
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    if let Err(trash_error) = trash::delete_all(&final_paths_to_delete) {
-        log::warn!(
-            "Failed to move files to trash: {}. Falling back to permanent delete.",
-            trash_error
-        );
-        for path in final_paths_to_delete {
-            if path.is_file() {
-                if let Err(e) = fs::remove_file(&path) {
-                    log::warn!("Failed to delete file {}: {}", path.display(), e);
-                }
-            } else if path.is_dir()
-                && let Err(e) = fs::remove_dir_all(&path)
-            {
-                log::warn!("Failed to delete directory {}: {}", path.display(), e);
-            }
-        }
-    }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    for path in final_paths_to_delete {
-        if path.is_file() {
-            if let Err(e) = fs::remove_file(&path) {
-                log::warn!("Failed to delete file {}: {}", path.display(), e);
-            }
-        } else if path.is_dir() {
-            if let Err(e) = fs::remove_dir_all(&path) {
-                log::warn!("Failed to delete directory {}: {}", path.display(), e);
-            }
-        }
-    }
-
-    sync_album_path_changes(&app_handle, None, Some(&deletions), None);
-
-    Ok(())
+    remove_files_of(&app_handle, files_by_path, permanently)
 }
 
 fn deletion_stem_for(filename: &str) -> Option<&str> {
@@ -731,7 +915,7 @@ fn deletion_stem_for(filename: &str) -> Option<&str> {
         image_name
     } else if filename.ends_with(".rrexif") {
         filename.trim_end_matches(".rrexif")
-    } else if is_supported_image_file(filename) {
+    } else if is_supported_image_file(filename) || is_video_file(filename) {
         filename
     } else {
         return None;
@@ -744,37 +928,32 @@ fn deletion_stem_for(filename: &str) -> Option<&str> {
 #[tauri::command]
 pub fn delete_files_with_associated(
     paths: Vec<String>,
+    permanently: bool,
     app_handle: AppHandle,
-) -> Result<(), String> {
+) -> Result<Vec<String>, String> {
+    crate::library::sidecars::ensure_online(&paths)?;
+    crate::video::project_files::settle_writes(&paths)?;
     let paths = crate::integrations::immich::trash_remote(&app_handle, paths, true)?;
-    if paths.is_empty() {
-        return Ok(());
-    }
 
+    let stem_of = |source_path: &Path| {
+        Some((
+            source_path.parent()?.to_path_buf(),
+            source_path.file_stem()?.to_str()?.to_string(),
+        ))
+    };
     let mut stems_by_dir: HashMap<PathBuf, HashSet<String>> = HashMap::new();
-    let mut deletions = HashSet::new();
-    let mut files_to_trash = HashSet::new();
-
     for path_str in &paths {
-        deletions.insert(path_str.clone());
         let (source_path, _) = parse_virtual_path(path_str);
-        if is_video_project_file(&source_path) {
-            if source_path.is_file() {
-                files_to_trash.insert(source_path);
-            }
-        } else if let (Some(stem), Some(parent)) = (
-            source_path.file_stem().and_then(|s| s.to_str()),
-            source_path.parent(),
-        ) {
-            stems_by_dir
-                .entry(parent.to_path_buf())
-                .or_default()
-                .insert(stem.to_string());
+        if !is_video_project_file(&source_path)
+            && let Some((parent, stem)) = stem_of(&source_path)
+        {
+            stems_by_dir.entry(parent).or_default().insert(stem);
         }
     }
 
+    let mut files_by_stem: HashMap<(PathBuf, String), Vec<PathBuf>> = HashMap::new();
     for (parent_dir, stems_to_delete) in stems_by_dir {
-        if let Ok(entries) = fs::read_dir(parent_dir) {
+        if let Ok(entries) = fs::read_dir(&parent_dir) {
             for entry in entries.filter_map(Result::ok) {
                 let entry_path = entry.path();
                 if !entry_path.is_file() {
@@ -787,51 +966,40 @@ pub fn delete_files_with_associated(
                 if let Some(stem) = deletion_stem_for(&entry_filename_str)
                     && stems_to_delete.contains(stem)
                 {
-                    files_to_trash.insert(entry_path);
+                    let files = files_by_stem
+                        .entry((parent_dir.clone(), stem.to_string()))
+                        .or_default();
+                    if is_video_file(&entry_path) {
+                        files.extend(find_all_associated_files(&entry_path).unwrap_or_default());
+                    } else {
+                        if is_supported_image_file(&entry_path) {
+                            files.extend(crate::metadata::xmp::associated_xmp_paths(&entry_path));
+                        }
+                        files.push(entry_path);
+                    }
                 }
             }
         }
     }
 
-    if files_to_trash.is_empty() {
-        return Ok(());
-    }
+    let files_by_path = paths
+        .into_iter()
+        .map(|path_str| {
+            let (source_path, _) = parse_virtual_path(&path_str);
+            let files = if !is_video_project_file(&source_path) {
+                stem_of(&source_path)
+                    .and_then(|key| files_by_stem.get(&key).cloned())
+                    .unwrap_or_default()
+            } else if source_path.is_file() {
+                vec![source_path]
+            } else {
+                Vec::new()
+            };
+            (path_str, files)
+        })
+        .collect();
 
-    for path in &files_to_trash {
-        if is_supported_image_file(path) {
-            deletions.insert(path.to_string_lossy().into_owned());
-        }
-    }
-
-    let final_paths_to_delete: Vec<PathBuf> = files_to_trash.into_iter().collect();
-
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    if let Err(trash_error) = trash::delete_all(&final_paths_to_delete) {
-        log::warn!(
-            "Failed to move files to trash: {}. Falling back to permanent delete.",
-            trash_error
-        );
-        for path in final_paths_to_delete {
-            if path.is_file()
-                && let Err(e) = fs::remove_file(&path)
-            {
-                log::warn!("Failed to delete file {}: {}", path.display(), e);
-            }
-        }
-    }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    for path in final_paths_to_delete {
-        if path.is_file() {
-            if let Err(e) = fs::remove_file(&path) {
-                log::warn!("Failed to delete file {}: {}", path.display(), e);
-            }
-        }
-    }
-
-    sync_album_path_changes(&app_handle, None, Some(&deletions), None);
-
-    Ok(())
+    remove_files_of(&app_handle, files_by_path, permanently)
 }
 
 #[tauri::command]
@@ -1090,6 +1258,7 @@ pub fn rename_files(
     if paths.is_empty() {
         return Ok(Vec::new());
     }
+    crate::video::project_files::settle_writes(&paths)?;
 
     // An image and its virtual copies share one file, so rename each file once.
     let mut original_paths: Vec<PathBuf> = Vec::new();
@@ -1159,47 +1328,44 @@ pub fn rename_files(
 
     let mut sidecar_operations: Vec<Vec<(PathBuf, PathBuf)>> = Vec::new();
     for (original_path, new_path) in &operations {
-        let mut image_sidecars = Vec::new();
-        if is_video_project_file(original_path) {
-            sidecar_operations.push(image_sidecars);
-            continue;
-        }
         let parent = original_path
             .parent()
             .ok_or("Could not get parent directory")?;
-        let original_filename_str = original_path.file_name().unwrap().to_string_lossy();
-        let new_filename_str = new_path.file_name().unwrap().to_string_lossy();
-
-        if let Ok(entries) = fs::read_dir(parent) {
-            for entry in entries.filter_map(Result::ok) {
-                let entry_path = entry.path();
-                let entry_os_filename = entry.file_name();
-                let entry_filename = entry_os_filename.to_string_lossy();
-
-                if parse_sidecar_name(&entry_filename)
-                    .is_some_and(|(name, _)| name == original_filename_str)
-                {
-                    let new_sidecar_filename =
-                        entry_filename.replacen(&*original_filename_str, &new_filename_str, 1);
-                    let new_sidecar_path = parent.join(new_sidecar_filename);
-                    image_sidecars.push((entry_path, new_sidecar_path));
+        let mut image_sidecars = Vec::new();
+        for companion in find_all_associated_files(original_path)?
+            .into_iter()
+            .skip(1)
+        {
+            let Some(name) = renamed_companion(&companion, original_path, new_path) else {
+                continue;
+            };
+            let target = parent.join(name);
+            let planned = sidecar_operations
+                .iter()
+                .flatten()
+                .chain(&image_sidecars)
+                .find(|(_, other)| *other == target);
+            match planned {
+                Some((source, _)) if *source == companion => continue,
+                Some(_) => {
+                    return Err(format!(
+                        "More than one file would be renamed to {}.",
+                        target.display()
+                    ));
                 }
+                None if rename_target_taken(&companion, &target) => {
+                    return Err(format!(
+                        "A file with the name {} already exists.",
+                        target.display()
+                    ));
+                }
+                None => image_sidecars.push((companion, target)),
             }
-        }
-
-        let mut old_rrexif_name = original_path.file_name().unwrap().to_os_string();
-        old_rrexif_name.push(".rrexif");
-        let old_rrexif = original_path.with_file_name(old_rrexif_name);
-
-        if old_rrexif.exists() {
-            let mut new_rrexif_name = new_path.file_name().unwrap().to_os_string();
-            new_rrexif_name.push(".rrexif");
-            let new_rrexif = new_path.with_file_name(new_rrexif_name);
-            image_sidecars.push((old_rrexif, new_rrexif));
         }
         sidecar_operations.push(image_sidecars);
     }
 
+    let mut moved_pairs = Vec::new();
     for (image_operation, image_sidecars) in operations.into_iter().zip(sidecar_operations) {
         for (index, (old_path, new_path)) in std::iter::once(image_operation)
             .chain(image_sidecars)
@@ -1222,9 +1388,11 @@ pub fn rename_files(
             let new_str = new_path.to_string_lossy().into_owned();
 
             renames.insert(old_str, new_str);
+            moved_pairs.push((old_path, new_path));
         }
     }
 
+    crate::catalog::index::note_paths_moved(&moved_pairs);
     sync_album_path_changes(&app_handle, Some(&renames), None, None);
 
     // One entry per input path, in order, keeping virtual copy ids; unrenamed files keep their path.

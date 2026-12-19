@@ -13,9 +13,10 @@ import ConfirmModal from './ConfirmModal';
 import ImportSettingsModal from './ImportSettingsModal';
 import CullingModal from './CullingModal';
 import CollageModal from './CollageModal';
+import OrganizeModals from './OrganizeModals';
 import { ProjectSwitcher, TimelapseModal } from '../../store/videoIntegration';
 import { AppSettings } from '../../types/settings';
-import { ImageFlag, AlbumItem, AlbumGroup, MergeSettings } from '../../types/library';
+import { AlbumItem, AlbumGroup, MergeSettings } from '../../types/library';
 import { CopyPasteSettings } from '../../utils/adjustments';
 
 export interface AppModalsProps {
@@ -27,9 +28,6 @@ export interface AppModalsProps {
   handleRenameFolder: (newName: string) => Promise<void>;
   handleSaveRename: (nameTemplate: string) => Promise<void>;
   handleStartImport: (settings: any) => Promise<void>;
-  handleSetFlag: (flag: ImageFlag | null, paths?: string[]) => void;
-  handleRate: (rating: number, paths?: string[], toggle?: boolean) => void;
-  executeDelete: (paths: string[], options: any) => Promise<void>;
   handleSaveCollage: (base64Data: string, firstPath: string) => Promise<string>;
   handleCreateAlbumItem: (name: string, type: 'album' | 'group') => Promise<void>;
   handleRenameAlbumItem: (newName: string) => Promise<void>;
@@ -185,16 +183,6 @@ export default function AppModals(props: AppModalsProps) {
         isOpen={cullingModalState.isOpen}
         onClose={() => setUI({ cullingModalState: { isOpen: false, pathsToCull: [] } })}
         imagePaths={cullingModalState.pathsToCull}
-        onApply={(action, paths) => {
-          if (action === 'reject') {
-            props.handleSetFlag(ImageFlag.Reject, paths);
-          } else if (action === 'rate_one') {
-            props.handleRate(1, paths, false);
-          } else if (action === 'delete') {
-            props.executeDelete(paths, { includeAssociated: false });
-          }
-          setUI({ cullingModalState: { isOpen: false, pathsToCull: [] } });
-        }}
       />
       <CollageModal
         isOpen={collageModalState.isOpen}
@@ -204,6 +192,7 @@ export default function AppModals(props: AppModalsProps) {
       />
       <TimelapseModal />
       <ProjectSwitcher />
+      <OrganizeModals />
     </>
   );
 }

@@ -1,9 +1,7 @@
-use once_cell::sync::Lazy;
-use serde_json::json;
 use std::collections::HashSet;
 use std::path::Path;
-use std::sync::Mutex;
-use tauri::{AppHandle, Emitter};
+use std::sync::{LazyLock, Mutex};
+use tauri::AppHandle;
 use tokio::sync::Semaphore;
 
 use super::{is_placeholder, registry, session};
@@ -35,7 +33,8 @@ pub fn placeholder_thumbnail(
         return Some(Some(as_strings(&small, &medium)));
     }
 
-    static IN_FLIGHT: Lazy<Mutex<HashSet<String>>> = Lazy::new(|| Mutex::new(HashSet::new()));
+    static IN_FLIGHT: LazyLock<Mutex<HashSet<String>>> =
+        LazyLock::new(|| Mutex::new(HashSet::new()));
     if !IN_FLIGHT.lock().unwrap().insert(asset_id.clone()) {
         return Some(None);
     }
@@ -52,15 +51,13 @@ pub fn placeholder_thumbnail(
                     crate::app::settings::load_settings(app_handle.clone()).unwrap_or_default();
                 let (rating, is_edited) =
                     crate::library::listing::rating_and_edited(&path_str, &settings);
-                let _ = app_handle.emit(
-                    "thumbnail-generated",
-                    json!({
-                        "path": path_str,
-                        "thumbnailPath": small,
-                        "previewPath": medium,
-                        "rating": rating,
-                        "is_edited": is_edited,
-                    }),
+                crate::library::thumbnails::emit_thumbnail_generated(
+                    &app_handle,
+                    &path_str,
+                    &small,
+                    &medium,
+                    rating,
+                    is_edited,
                 );
             }
             Err(e) => log::warn!("Immich thumbnail for {asset_id} failed: {e}"),
@@ -75,7 +72,7 @@ async fn fetch(
     small: &Path,
     medium: &Path,
 ) -> Result<(), String> {
-    static DOWNLOADS: Lazy<Semaphore> = Lazy::new(|| Semaphore::new(MAX_DOWNLOADS));
+    static DOWNLOADS: LazyLock<Semaphore> = LazyLock::new(|| Semaphore::new(MAX_DOWNLOADS));
     let _permit = DOWNLOADS.acquire().await.map_err(|e| e.to_string())?;
     let session = session(app_handle)?;
     let bytes = session.client.thumbnail(asset_id, "preview").await?;

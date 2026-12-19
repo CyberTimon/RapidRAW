@@ -38,7 +38,7 @@ import { editProject, getVideo, setVideo } from './useVideoStore';
 
 export type Generator = 'adjustment' | 'solid' | `title:${TitlePreset}`;
 
-export const cutNear = (project: VideoProject, time: Ticks) => {
+const cutNear = (project: VideoProject, time: Ticks) => {
   const items = mainTrack(project).items;
   let best: ClipItem | null = null;
   let distance = Number.POSITIVE_INFINITY;
