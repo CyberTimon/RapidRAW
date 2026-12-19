@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import { Check, ChevronDown, ChevronRight, Star, Tag, X, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import { findImage, getImageFlag } from '../../../utils/imageFlags';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
 import Text from '../../ui/Text';
 import PanelHeader from '../../ui/PanelHeader';
+import { Invokes } from '../../../types/invokes';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { IconAperture, IconShutter, IconIso, IconFocalLength, IconLens, IconCamera } from '../editor/ExifIcons';
 import { useLibraryStore } from '../../../store/useLibraryStore';
@@ -36,9 +38,9 @@ interface CameraSettings {
 }
 
 interface GPSData {
-  altitude: number | null;
-  lat: number | null;
-  lon: number | null;
+  alt?: number | string;
+  lat: number;
+  lon: number;
 }
 
 interface MetaDataItemProps {
@@ -192,7 +194,7 @@ export default function MetadataPanel() {
         ? [selectedImage.path]
         : [];
 
-  const { cameraGridSettings, lensSetting, cameraMakeModelSetting, gpsData, otherExifEntries } = useMemo(() => {
+  const { cameraGridSettings, lensSetting, cameraMakeModelSetting, exifGps, otherExifEntries } = useMemo(() => {
     const exif = selectedImage?.exif || {};
 
     const cameraGridKeys = ['ExposureTime', 'FNumber', 'PhotographicSensitivity', 'FocalLengthIn35mmFilm'];
@@ -252,13 +254,16 @@ export default function MetadataPanel() {
     const lonStr = exif.GPSLongitude;
     const lonRef = exif.GPSLongitudeRef;
 
-    const gpsData: GPSData = { lat: null, lon: null, altitude: exif.GPSAltitude || null };
+    let exifGps: GPSData | undefined;
     if (latStr && latRef && lonStr && lonRef) {
       const parsedLat = parseDms(latStr);
       const parsedLon = parseDms(lonStr);
       if (parsedLat !== null && parsedLon !== null) {
-        gpsData.lat = latRef.toUpperCase() === 'S' ? -parsedLat : parsedLat;
-        gpsData.lon = lonRef.toUpperCase() === 'W' ? -parsedLon : parsedLon;
+        exifGps = {
+          lat: latRef.toUpperCase() === 'S' ? -parsedLat : parsedLat,
+          lon: lonRef.toUpperCase() === 'W' ? -parsedLon : parsedLon,
+          alt: exif.GPSAltitude,
+        };
       }
     }
 
@@ -267,16 +272,30 @@ export default function MetadataPanel() {
       .filter(([key]) => !handledKeys.includes(key))
       .sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
 
-    return { cameraGridSettings, lensSetting, cameraMakeModelSetting, gpsData, otherExifEntries };
+    return { cameraGridSettings, lensSetting, cameraMakeModelSetting, exifGps, otherExifEntries };
   }, [selectedImage?.exif, t]);
 
-  const hasGps = gpsData.lat !== null && gpsData.lon !== null;
   const videoFacts = useVideoFacts(selectedImage?.path ?? null);
   const hidesEmpty = !!selectedImage && !isPhotoFile(selectedImage.path);
   const shownGridSettings = hidesEmpty ? cameraGridSettings.filter((item) => item.value !== '-') : cameraGridSettings;
   const showsModel = !hidesEmpty || cameraMakeModelSetting.value !== '-';
   const showsLens = !hidesEmpty || lensSetting.value !== '-';
   const fullPath = selectedImage?.path || '';
+  const [metadata, setMetadata] = useState<Record<string, { gps?: GPSData }>>({});
+  useEffect(() => {
+    if (!fullPath || !isPhotoFile(fullPath)) return;
+    let cancelled = false;
+    invoke<typeof metadata>(Invokes.LoadMetaForPaths, { paths: [fullPath] })
+      .then((result) => {
+        if (!cancelled) setMetadata(result);
+      })
+      .catch((err) => console.error('Failed to load photo metadata:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [fullPath]);
+
+  const gpsData = metadata[fullPath]?.gps ?? exifGps;
   const isVirtualCopy = fullPath.includes('?vc=');
   const basePath = fullPath.split('?vc=')[0];
   const fileName = basePath.split(/[\\/]/).pop() || '';
@@ -601,7 +620,7 @@ export default function MetadataPanel() {
               </>
             )}
 
-            {hasGps && gpsData?.lat && gpsData?.lon && (
+            {gpsData && (
               <div>
                 <Text variant={TextVariants.heading} className="mb-3">
                   {t('editor.metadata.gps.title')}
@@ -632,10 +651,10 @@ export default function MetadataPanel() {
                     ></a>
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <MetadataItem label={t('editor.metadata.gps.latitude')} value={gpsData.lat?.toFixed(6)} />
-                    <MetadataItem label={t('editor.metadata.gps.longitude')} value={gpsData.lon?.toFixed(6)} />
-                    {gpsData.altitude && (
-                      <MetadataItem label={t('editor.metadata.gps.altitude')} value={`${gpsData.altitude} m`} />
+                    <MetadataItem label={t('editor.metadata.gps.latitude')} value={gpsData.lat.toFixed(6)} />
+                    <MetadataItem label={t('editor.metadata.gps.longitude')} value={gpsData.lon.toFixed(6)} />
+                    {gpsData.alt != null && (
+                      <MetadataItem label={t('editor.metadata.gps.altitude')} value={`${gpsData.alt} m`} />
                     )}
                   </div>
                 </div>
