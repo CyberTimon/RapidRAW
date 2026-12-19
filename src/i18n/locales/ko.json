@@ -2903,7 +2903,7 @@
         "youLabel": "여러분",
         "deepfilternet": "동영상 오디오에서 음성을 배경 소음과 분리하는 음성 향상 모델을 제공해 주었습니다 (MIT/Apache-2.0).",
         "demucs": "음악을 드럼, 베이스, 보컬 및 그 외 악기로 분리하는 Hybrid Transformer Demucs 모델을 제공해 주었습니다 (MIT).",
-        "depthAnything3": "리라이팅 효과의 표면 법선을 위한 단안 깊이 모델을 제공합니다 (Apache-2.0)."
+        "depthAnything3": "리라이팅 효과의 표면 법선과 켄 번즈 3D 카메라를 위한 단안 깊이 모델을 제공합니다 (Apache-2.0)."
       },
       "title": "특별한 감사"
     },
@@ -3520,7 +3520,8 @@
         "beats": "비트 감지",
         "upload": "Immich 업로드",
         "voice": "음성 분리",
-        "instruments": "악기 분리"
+        "instruments": "악기 분리",
+        "scene": "3D 장면"
       }
     },
     "keyframes": {
@@ -3897,7 +3898,24 @@
       "mixed": "혼합",
       "beatsFailed": "비트를 찾지 못했습니다.",
       "noBeats": "비트가 없습니다.",
-      "customLayout": "사용자 지정 레이아웃"
+      "customLayout": "사용자 지정 레이아웃",
+      "camera": {
+        "title": "3D 카메라",
+        "moves": {
+          "pushIn": "푸시 인",
+          "pullOut": "풀 아웃",
+          "orbitLeft": "왼쪽 궤도",
+          "orbitRight": "오른쪽 궤도",
+          "rise": "상승",
+          "swoop": "스윕",
+          "vertigo": "버티고",
+          "float": "부유"
+        },
+        "push": "이동",
+        "zoom": "확대/축소",
+        "parallax": "시차",
+        "pivot": "피벗"
+      }
     },
     "presets": {
       "applyToSelection": "선택한 클립에 적용"

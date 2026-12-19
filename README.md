@@ -1200,7 +1200,7 @@ A huge thank you to the following projects and tools that were very important in
 - **[BiRefNet](https://github.com/ZhengPeng7/BiRefNet):** For the high-resolution segmentation model that powers the AI foreground detection.
 - **[MediaPipe](https://github.com/google-ai-edge/mediapipe):** For the fast face landmark and segmentation models that power the AI face masks.
 - **[Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2):** For the powerful monocular depth estimation model that enables the AI depth masking capabilities.
-- **[Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3):** For the monocular depth model behind the surface normals that power the Relight effect (Apache-2.0).
+- **[Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3):** For the monocular depth model behind the surface normals of the Relight effect and the scene depth of the 3D Ken Burns camera in video projects (Apache-2.0).
 - **[nind-denoise](https://github.com/trougnouf/nind-denoise):** For providing AI models that power the AI noise reduction capabilities in RapidRAW.
 - **[2xBHI_small_span_pretrain](https://github.com/Phhofm/models/releases/tag/2xBHI_small_span_pretrain):** For the SPAN upscaling model by Philip Hofmann (CC BY 4.0), which RapidRes is fine-tuned from.
 - **[FFTformer](https://github.com/kkkls/FFTformer):** For the AI deblurring model behind Shake Reduction, trained on the RealBlur dataset (MIT).

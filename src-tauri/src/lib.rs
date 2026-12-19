@@ -921,6 +921,7 @@ pub fn run() {
             video::ai_masks::video_ai_masks_ready,
             video::ai_maps::video_clip_maps,
             video::ai_maps::video_clip_maps_stop,
+            video::ai_maps::video_prepare_scene,
             video::ai_maps::video_depth_preview,
         ])
         .build(tauri::generate_context!())

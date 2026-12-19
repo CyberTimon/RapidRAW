@@ -3025,7 +3025,7 @@
         "youLabel": "Tú",
         "deepfilternet": "Por el modelo de mejora de voz que separa las voces del ruido de fondo en el audio de los vídeos (MIT/Apache-2.0).",
         "demucs": "Por el modelo Hybrid Transformer Demucs que separa la música en batería, bajo, voces y otros instrumentos (MIT).",
-        "depthAnything3": "Por el modelo de profundidad monocular detrás de las normales de superficie que impulsan el efecto Relight (Apache-2.0)."
+        "depthAnything3": "Por el modelo de profundidad monocular detrás de las normales de superficie del efecto Relight y de la Cámara 3D de Ken Burns (Apache-2.0)."
       },
       "title": "Agradecimientos especiales"
     },
@@ -3660,7 +3660,8 @@
         "beats": "Detección de beats",
         "upload": "Subida a Immich",
         "voice": "Separación de voz",
-        "instruments": "Separación de instrumentos"
+        "instruments": "Separación de instrumentos",
+        "scene": "Escena 3D"
       }
     },
     "keyframes": {
@@ -4041,7 +4042,24 @@
       "mixed": "Mixto",
       "beatsFailed": "No se pudieron encontrar los beats.",
       "noBeats": "No se encontraron beats.",
-      "customLayout": "Diseño personalizado"
+      "customLayout": "Diseño personalizado",
+      "camera": {
+        "title": "Cámara 3D",
+        "moves": {
+          "pushIn": "Acercar",
+          "pullOut": "Alejar",
+          "orbitLeft": "Órbita a la izquierda",
+          "orbitRight": "Órbita a la derecha",
+          "rise": "Elevar",
+          "swoop": "Arco",
+          "vertigo": "Vértigo",
+          "float": "Flotar"
+        },
+        "push": "Avance",
+        "zoom": "Zoom",
+        "parallax": "Paralaje",
+        "pivot": "Pivote"
+      }
     },
     "presets": {
       "applyToSelection": "Aplicar a los clips seleccionados"

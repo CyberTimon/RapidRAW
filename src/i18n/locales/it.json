@@ -3025,7 +3025,7 @@
         "youLabel": "Te",
         "deepfilternet": "Per il modello di miglioramento del parlato che separa le voci dal rumore di fondo nell'audio dei video (MIT/Apache-2.0).",
         "demucs": "Per il modello Hybrid Transformer Demucs che separa la musica in batteria, basso, voce e altri strumenti (MIT).",
-        "depthAnything3": "Per il modello di profondità monoculare alla base delle normali di superficie che alimentano l'effetto Relight (Apache-2.0)."
+        "depthAnything3": "Per il modello di profondità monoculare alla base delle normali di superficie dell'effetto Relight e della Camera 3D di Ken Burns (Apache-2.0)."
       },
       "title": "Ringraziamenti Speciali"
     },
@@ -3660,7 +3660,8 @@
         "beats": "Rilevamento battiti",
         "upload": "Caricamento su Immich",
         "voice": "Separazione della voce",
-        "instruments": "Separazione degli strumenti"
+        "instruments": "Separazione degli strumenti",
+        "scene": "Scena 3D"
       }
     },
     "keyframes": {
@@ -4041,7 +4042,24 @@
       "mixed": "Misto",
       "beatsFailed": "Impossibile trovare i battiti.",
       "noBeats": "Nessun battito trovato.",
-      "customLayout": "Layout personalizzato"
+      "customLayout": "Layout personalizzato",
+      "camera": {
+        "title": "Camera 3D",
+        "moves": {
+          "pushIn": "Avvicina",
+          "pullOut": "Allontana",
+          "orbitLeft": "Orbita a sinistra",
+          "orbitRight": "Orbita a destra",
+          "rise": "Sali",
+          "swoop": "Arco",
+          "vertigo": "Vertigo",
+          "float": "Fluttua"
+        },
+        "push": "Carrello",
+        "zoom": "Zoom",
+        "parallax": "Parallasse",
+        "pivot": "Perno"
+      }
     },
     "presets": {
       "applyToSelection": "Applica alle clip selezionate"

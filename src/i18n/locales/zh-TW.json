@@ -2903,7 +2903,7 @@
         "youLabel": "您",
         "deepfilternet": "感謝提供將影片音訊中的語音與背景雜訊分離的語音增強模型（MIT/Apache-2.0）。",
         "demucs": "感謝提供將音樂分離為鼓、貝斯、人聲和其他樂器的 Hybrid Transformer Demucs 模型（MIT）。",
-        "depthAnything3": "為「重新打光」效果的表面法線提供單目深度模型（Apache-2.0）。"
+        "depthAnything3": "為「重新打光」效果的表面法線和 Ken Burns 的 3D 鏡頭提供單目深度模型（Apache-2.0）。"
       },
       "title": "特別鳴謝"
     },
@@ -3520,7 +3520,8 @@
         "beats": "節拍偵測",
         "upload": "Immich 上傳",
         "voice": "語音分離",
-        "instruments": "樂器分離"
+        "instruments": "樂器分離",
+        "scene": "3D 場景"
       }
     },
     "keyframes": {
@@ -3897,7 +3898,24 @@
       "mixed": "混合",
       "beatsFailed": "無法偵測節拍。",
       "noBeats": "找不到節拍。",
-      "customLayout": "自訂版面配置"
+      "customLayout": "自訂版面配置",
+      "camera": {
+        "title": "3D 鏡頭",
+        "moves": {
+          "pushIn": "推進",
+          "pullOut": "拉遠",
+          "orbitLeft": "向左環繞",
+          "orbitRight": "向右環繞",
+          "rise": "升起",
+          "swoop": "弧線",
+          "vertigo": "眩暈",
+          "float": "漂浮"
+        },
+        "push": "推拉",
+        "zoom": "縮放",
+        "parallax": "視差",
+        "pivot": "支點"
+      }
     },
     "presets": {
       "applyToSelection": "套用到選取的片段"

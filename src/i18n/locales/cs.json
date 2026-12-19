@@ -3123,7 +3123,7 @@
         "youLabel": "Vy",
         "deepfilternet": "Za model pro vylepšení řeči, který ve zvuku videí odděluje hlasy od hluku v pozadí (MIT/Apache-2.0).",
         "demucs": "Za model Hybrid Transformer Demucs, který rozděluje hudbu na bicí, basu, zpěv a ostatní nástroje (MIT).",
-        "depthAnything3": "Za monokulární model hloubky, ze kterého vycházejí normály povrchu pro efekt Přesvětlení (Apache-2.0)."
+        "depthAnything3": "Za monokulární model hloubky, ze kterého vycházejí normály povrchu pro efekt Přesvětlení a 3D kamera Ken Burns (Apache-2.0)."
       },
       "title": "Zvláštní poděkování"
     },
@@ -3772,7 +3772,8 @@
         "beats": "Detekce beatů",
         "upload": "Nahrávání do Immiche",
         "voice": "Oddělení hlasu",
-        "instruments": "Oddělení nástrojů"
+        "instruments": "Oddělení nástrojů",
+        "scene": "3D scéna"
       }
     },
     "keyframes": {
@@ -4157,7 +4158,24 @@
       "mixed": "Smíšené",
       "beatsFailed": "Beaty se nepodařilo najít.",
       "noBeats": "Nebyly nalezeny žádné beaty.",
-      "customLayout": "Vlastní rozvržení"
+      "customLayout": "Vlastní rozvržení",
+      "camera": {
+        "title": "3D kamera",
+        "moves": {
+          "pushIn": "Nájezd",
+          "pullOut": "Odjezd",
+          "orbitLeft": "Orbit vlevo",
+          "orbitRight": "Orbit vpravo",
+          "rise": "Stoupání",
+          "swoop": "Oblouk",
+          "vertigo": "Vertigo",
+          "float": "Vznášení"
+        },
+        "push": "Jízda",
+        "zoom": "Zoom",
+        "parallax": "Paralaxa",
+        "pivot": "Otočný bod"
+      }
     },
     "presets": {
       "applyToSelection": "Použít na vybrané klipy"

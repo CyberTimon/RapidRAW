@@ -3123,7 +3123,7 @@
         "youLabel": "Ty",
         "deepfilternet": "Za model poprawy mowy, który oddziela głosy od szumu tła w dźwięku filmów (MIT/Apache-2.0).",
         "demucs": "Za model Hybrid Transformer Demucs, który rozdziela muzykę na perkusję, bas, wokal i inne instrumenty (MIT).",
-        "depthAnything3": "Za monokularny model głębi stojący za normalnymi powierzchni efektu Ponowne oświetlenie (Apache-2.0)."
+        "depthAnything3": "Za monokularny model głębi stojący za normalnymi powierzchni efektu Ponowne oświetlenie i Kamerą 3D Ken Burns (Apache-2.0)."
       },
       "title": "Szczególne podziękowania"
     },
@@ -3772,7 +3772,8 @@
         "beats": "Wykrywanie bitów",
         "upload": "Przesyłanie do Immich",
         "voice": "Separacja głosu",
-        "instruments": "Separacja instrumentów"
+        "instruments": "Separacja instrumentów",
+        "scene": "Scena 3D"
       }
     },
     "keyframes": {
@@ -4157,7 +4158,24 @@
       "mixed": "Mieszane",
       "beatsFailed": "Nie udało się znaleźć bitów.",
       "noBeats": "Nie znaleziono bitów.",
-      "customLayout": "Własny układ"
+      "customLayout": "Własny układ",
+      "camera": {
+        "title": "Kamera 3D",
+        "moves": {
+          "pushIn": "Najazd",
+          "pullOut": "Odjazd",
+          "orbitLeft": "Orbita w lewo",
+          "orbitRight": "Orbita w prawo",
+          "rise": "Wznoszenie",
+          "swoop": "Łuk",
+          "vertigo": "Vertigo",
+          "float": "Unoszenie"
+        },
+        "push": "Jazda",
+        "zoom": "Zoom",
+        "parallax": "Paralaksa",
+        "pivot": "Punkt obrotu"
+      }
     },
     "presets": {
       "applyToSelection": "Zastosuj do zaznaczonych klipów"

@@ -4,6 +4,7 @@ use std::sync::{Arc, OnceLock};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
+use crate::effects::viewpoint::{Pose, Rig};
 use crate::video::camera_log::CameraLog;
 use crate::video::tracking::{Corners, MotionTrack, PinFit, lenient_corners};
 
@@ -22,6 +23,8 @@ pub fn ticks(seconds: f64) -> i64 {
 pub fn clamp_speed(speed: f64) -> f64 {
     speed.clamp(MIN_SPEED, MAX_SPEED)
 }
+
+const CAMERA_SAMPLES: usize = 16;
 
 fn one() -> f64 {
     1.0
@@ -85,6 +88,87 @@ pub enum Ease {
     #[serde(rename = "ease")]
     Smooth,
     Hold,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct CameraPath {
+    pub start: [f32; 2],
+    pub end: [f32; 2],
+    #[serde(default)]
+    pub bend: [f32; 2],
+    #[serde(default)]
+    pub circle: bool,
+    #[serde(default)]
+    pub push: f32,
+    #[serde(default)]
+    pub zoom: f32,
+    #[serde(default = "half")]
+    pub focus: f32,
+    #[serde(default = "half")]
+    pub depth: f32,
+    #[serde(default)]
+    pub ease: Ease,
+}
+
+fn half() -> f32 {
+    0.5
+}
+
+impl CameraPath {
+    pub fn rig(&self) -> Rig {
+        Rig {
+            focus: self.focus.clamp(0.0, 1.0),
+            depth: self.depth.clamp(0.0, 1.0),
+        }
+    }
+
+    pub fn samples(&self) -> Vec<Pose> {
+        (0..=CAMERA_SAMPLES)
+            .map(|i| self.at(i as f32 / CAMERA_SAMPLES as f32))
+            .collect()
+    }
+
+    pub fn pose(&self, progress: f64) -> Pose {
+        let t = progress.clamp(0.0, 1.0) as f32;
+        self.at(match self.ease {
+            Ease::Smooth => t * t * (3.0 - 2.0 * t),
+            _ => t,
+        })
+    }
+
+    fn at(&self, u: f32) -> Pose {
+        let [sx, sy] = self.start;
+        let [ex, ey] = self.end;
+        let (cx, cy) = ((sx + ex) * 0.5, (sy + ey) * 0.5);
+        let [x, y] = if self.circle {
+            let (rx, ry) = (sx - cx, sy - cy);
+            let turn = if rx * self.bend[1] - ry * self.bend[0] < 0.0 {
+                -1.0
+            } else {
+                1.0
+            };
+            let (sin, cos) = (turn * std::f32::consts::TAU * u).sin_cos();
+            [cx + rx * cos - ry * sin, cy + rx * sin + ry * cos]
+        } else {
+            let control = [cx + 2.0 * self.bend[0], cy + 2.0 * self.bend[1]];
+            let (a, b, c) = ((1.0 - u) * (1.0 - u), 2.0 * u * (1.0 - u), u * u);
+            [
+                a * sx + b * control[0] + c * ex,
+                a * sy + b * control[1] + c * ey,
+            ]
+        };
+        let push = self.push.clamp(-1.0, 1.0);
+        let z = if push >= 0.0 {
+            push * u
+        } else {
+            -push * (1.0 - u)
+        };
+        Pose {
+            position: [x, y, z],
+            zoom: (1.0 + self.zoom.clamp(-0.5, 1.0)).powf(u),
+        }
+    }
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -511,6 +595,8 @@ pub struct ClipItem {
     pub freeze: bool,
     #[serde(default)]
     pub reverse: bool,
+    #[serde(default)]
+    pub camera: Option<CameraPath>,
 }
 
 impl ClipItem {

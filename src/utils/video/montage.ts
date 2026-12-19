@@ -1,4 +1,4 @@
-import { Animated, ClipItem, Ticks, TimelineItem, VideoProject } from '../../types/video';
+import { Animated, CameraPath, ClipItem, Ticks, TimelineItem, VideoProject } from '../../types/video';
 import { animated, isAnimated } from './animation';
 import { minItemDuration, trimItem, updateItem } from './edit';
 import { itemEnd, locateItem, mainTrack } from './model';
@@ -100,6 +100,92 @@ export const applyKenBurns = (project: VideoProject, ids: Array<string>, plan: A
     (next, id, index) => updateItem<ClipItem>(next, id, (item) => withKenBurns(item, plan[index] ?? plan[0])),
     project,
   );
+
+export type CameraMove = 'pushIn' | 'pullOut' | 'orbitLeft' | 'orbitRight' | 'rise' | 'swoop' | 'vertigo' | 'float';
+
+type CameraShape = Pick<CameraPath, 'start' | 'end' | 'bend' | 'circle' | 'push' | 'zoom'>;
+
+export const CAMERA_MOVES: Array<CameraMove> = [
+  'pushIn',
+  'pullOut',
+  'orbitLeft',
+  'orbitRight',
+  'rise',
+  'swoop',
+  'vertigo',
+  'float',
+];
+
+const CAMERA_SHAPES: Record<CameraMove, CameraShape> = {
+  pushIn: { start: [0, 0], end: [0, 0], bend: [0, 0], push: 1, zoom: 0.12 },
+  pullOut: { start: [0, 0], end: [0, 0], bend: [0, 0], push: -1, zoom: -0.1 },
+  orbitLeft: { start: [1, 0], end: [-1, 0], bend: [0, 0], push: 0.2, zoom: 0.06 },
+  orbitRight: { start: [-1, 0], end: [1, 0], bend: [0, 0], push: 0.2, zoom: 0.06 },
+  rise: { start: [0, -1], end: [0, 1], bend: [0, 0], push: 0.4, zoom: 0.06 },
+  swoop: { start: [-1, 0.4], end: [1, 0.4], bend: [0, -0.4], push: 0.6, zoom: 0.08 },
+  vertigo: { start: [0, 0], end: [0, 0], bend: [0, 0], push: 1, zoom: 0 },
+  float: { start: [0.6, 0], end: [-0.6, 0], bend: [0, 0.5], circle: true, push: 0, zoom: 0.05 },
+};
+
+const DEFAULT_CAMERA: CameraPath = { ...CAMERA_SHAPES.pushIn, focus: 0.6, depth: 0.6, ease: 'linear' };
+
+export const cameraPath = (move: CameraMove, base: CameraPath | null | undefined): CameraPath => ({
+  ...(base ?? DEFAULT_CAMERA),
+  circle: false,
+  ...CAMERA_SHAPES[move],
+});
+
+const sameShape = (path: CameraPath, shape: CameraShape) =>
+  (['start', 'end', 'bend'] as const).every(
+    (key) => path[key][0] === shape[key][0] && path[key][1] === shape[key][1],
+  ) &&
+  !!path.circle === !!shape.circle &&
+  path.push === shape.push &&
+  path.zoom === shape.zoom;
+
+export const cameraMoveOf = (path: CameraPath): CameraMove | null =>
+  CAMERA_MOVES.find((move) => sameShape(path, CAMERA_SHAPES[move])) ?? null;
+
+export const cameraPoint = (path: CameraPath, u: number): [number, number] => {
+  const [sx, sy] = path.start;
+  const [ex, ey] = path.end;
+  const [cx, cy] = [(sx + ex) / 2, (sy + ey) / 2];
+  if (path.circle) {
+    const [rx, ry] = [sx - cx, sy - cy];
+    const turn = rx * path.bend[1] - ry * path.bend[0] < 0 ? -1 : 1;
+    const angle = turn * 2 * Math.PI * u;
+    return [cx + rx * Math.cos(angle) - ry * Math.sin(angle), cy + rx * Math.sin(angle) + ry * Math.cos(angle)];
+  }
+  const [kx, ky] = [cx + 2 * path.bend[0], cy + 2 * path.bend[1]];
+  const [a, b, c] = [(1 - u) * (1 - u), 2 * u * (1 - u), u * u];
+  return [a * sx + b * kx + c * ex, a * sy + b * ky + c * ey];
+};
+
+export const cameraEase = (path: CameraPath, t: number) => (path.ease === 'ease' ? t * t * (3 - 2 * t) : t);
+
+const withCamera = (item: ClipItem, camera: CameraPath | null): ClipItem => {
+  const base = camera ? withoutKenBurns(item) : item;
+  return base.camera === camera ? base : { ...base, camera };
+};
+
+export const applyCamera = (
+  project: VideoProject,
+  ids: Array<string>,
+  update: (camera: CameraPath | null, index: number) => CameraPath | null,
+): VideoProject =>
+  ids.reduce(
+    (next, id, index) => updateItem<ClipItem>(next, id, (item) => withCamera(item, update(item.camera ?? null, index))),
+    project,
+  );
+
+export const cameraPlan = (count: number): Array<CameraMove> => {
+  const plan: Array<CameraMove> = [];
+  for (let index = 0; index < count; index++) {
+    const options = CAMERA_MOVES.filter((move) => move !== plan[index - 1]);
+    plan.push(options[Math.floor(Math.random() * options.length)]);
+  }
+  return plan;
+};
 
 export const mainItemsIn = (project: VideoProject, ids: Array<string>) => {
   const selected = new Set(ids);

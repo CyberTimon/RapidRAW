@@ -2927,7 +2927,7 @@
         "youLabel": "Siz",
         "deepfilternet": "Video seslerinde sesleri arka plan gürültüsünden ayıran konuşma iyileştirme modeli için (MIT/Apache-2.0).",
         "demucs": "Müziği davul, bas, vokal ve diğer enstrümanlara ayıran Hybrid Transformer Demucs modeli için (MIT).",
-        "depthAnything3": "Yeniden Aydınlatma efektinin yüzey normallerinin arkasındaki tek gözlü derinlik modeli için (Apache-2.0)."
+        "depthAnything3": "Yeniden Aydınlatma efektinin yüzey normallerinin ve Ken Burns 3B kamerasının arkasındaki tek gözlü derinlik modeli için (Apache-2.0)."
       },
       "title": "Özel Teşekkürler"
     },
@@ -3548,7 +3548,8 @@
         "beats": "Vuruş Algılama",
         "upload": "Immich Yükleme",
         "voice": "Ses Ayrıştırma",
-        "instruments": "Enstrüman Ayrıştırma"
+        "instruments": "Enstrüman Ayrıştırma",
+        "scene": "3B sahne"
       }
     },
     "keyframes": {
@@ -3925,7 +3926,24 @@
       "mixed": "Karışık",
       "beatsFailed": "Vuruşlar bulunamadı.",
       "noBeats": "Vuruş bulunamadı.",
-      "customLayout": "Özel düzen"
+      "customLayout": "Özel düzen",
+      "camera": {
+        "title": "3B kamera",
+        "moves": {
+          "pushIn": "İçeri kaydır",
+          "pullOut": "Dışarı kaydır",
+          "orbitLeft": "Sola yörünge",
+          "orbitRight": "Sağa yörünge",
+          "rise": "Yüksel",
+          "swoop": "Kavis",
+          "vertigo": "Vertigo",
+          "float": "Süzül"
+        },
+        "push": "Kaydırma",
+        "zoom": "Yakınlaştırma",
+        "parallax": "Paralaks",
+        "pivot": "Dönme noktası"
+      }
     },
     "presets": {
       "applyToSelection": "Seçili Kliplere Uygula"

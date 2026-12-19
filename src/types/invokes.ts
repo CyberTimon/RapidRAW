@@ -134,6 +134,7 @@ export enum Invokes {
   VideoClearCache = 'video_clear_cache',
   VideoClipMaps = 'video_clip_maps',
   VideoClipMapsStop = 'video_clip_maps_stop',
+  VideoPrepareScene = 'video_prepare_scene',
   VideoCreateProxies = 'video_create_proxies',
   VideoDepthPreview = 'video_depth_preview',
   VideoEncoders = 'video_encoders',

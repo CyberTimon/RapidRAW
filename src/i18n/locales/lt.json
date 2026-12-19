@@ -3123,7 +3123,7 @@
         "youLabel": "Jums",
         "deepfilternet": "Už kalbos gerinimo modelį, kuris vaizdo įrašų garse atskiria balsus nuo foninio triukšmo (MIT/Apache-2.0).",
         "demucs": "Už Hybrid Transformer Demucs modelį, kuris padalija muziką į būgnus, bosą, vokalą ir kitus instrumentus (MIT).",
-        "depthAnything3": "Už monokuliarinį gylio modelį, kuriuo grindžiamos paviršiaus normalės efektui „Apšvietimo keitimas“ (Apache-2.0)."
+        "depthAnything3": "Už monokuliarinį gylio modelį, kuriuo grindžiamos paviršiaus normalės efektui „Apšvietimo keitimas“ ir Ken Burns 3D kamera (Apache-2.0)."
       },
       "title": "Ypatinga padėka"
     },
@@ -3772,7 +3772,8 @@
         "beats": "Ritmo aptikimas",
         "upload": "Įkėlimas į Immich",
         "voice": "Balso atskyrimas",
-        "instruments": "Instrumentų atskyrimas"
+        "instruments": "Instrumentų atskyrimas",
+        "scene": "3D scena"
       }
     },
     "keyframes": {
@@ -4157,7 +4158,24 @@
       "mixed": "Mišrus",
       "beatsFailed": "Nepavyko rasti ritmo dūžių.",
       "noBeats": "Ritmo dūžių nerasta.",
-      "customLayout": "Pasirinktinis išdėstymas"
+      "customLayout": "Pasirinktinis išdėstymas",
+      "camera": {
+        "title": "3D kamera",
+        "moves": {
+          "pushIn": "Priartėti",
+          "pullOut": "Nutolti",
+          "orbitLeft": "Orbita kairėn",
+          "orbitRight": "Orbita dešinėn",
+          "rise": "Kilti",
+          "swoop": "Lankas",
+          "vertigo": "Vertigo",
+          "float": "Sklandyti"
+        },
+        "push": "Važiavimas",
+        "zoom": "Mastelis",
+        "parallax": "Paralaksas",
+        "pivot": "Atramos taškas"
+      }
     },
     "presets": {
       "applyToSelection": "Taikyti pasirinktiems klipams"

@@ -3025,7 +3025,7 @@
         "youLabel": "Vosaltres",
         "deepfilternet": "Pel model de millora de la veu que separa les veus del soroll de fons a l'àudio dels vídeos (MIT/Apache-2.0).",
         "demucs": "Pel model Hybrid Transformer Demucs que separa la música en bateria, baix, veus i altres instruments (MIT).",
-        "depthAnything3": "Pel model de profunditat monocular darrere de les normals de superfície que impulsen l'efecte Relight (Apache-2.0)."
+        "depthAnything3": "Pel model de profunditat monocular darrere de les normals de superfície de l'efecte Relight i de la Càmera 3D de Ken Burns (Apache-2.0)."
       },
       "title": "Agraïments especials"
     },
@@ -3660,7 +3660,8 @@
         "beats": "Detecció de beats",
         "upload": "Pujada a Immich",
         "voice": "Separació de veu",
-        "instruments": "Separació d'instruments"
+        "instruments": "Separació d'instruments",
+        "scene": "Escena 3D"
       }
     },
     "keyframes": {
@@ -4041,7 +4042,24 @@
       "mixed": "Mixt",
       "beatsFailed": "No s'han pogut trobar els beats.",
       "noBeats": "No s'han trobat beats.",
-      "customLayout": "Disposició personalitzada"
+      "customLayout": "Disposició personalitzada",
+      "camera": {
+        "title": "Càmera 3D",
+        "moves": {
+          "pushIn": "Apropar",
+          "pullOut": "Allunyar",
+          "orbitLeft": "Òrbita a l'esquerra",
+          "orbitRight": "Òrbita a la dreta",
+          "rise": "Pujar",
+          "swoop": "Arc",
+          "vertigo": "Vertigen",
+          "float": "Surar"
+        },
+        "push": "Avanç",
+        "zoom": "Zoom",
+        "parallax": "Paral·laxi",
+        "pivot": "Pivot"
+      }
     },
     "presets": {
       "applyToSelection": "Aplicar als clips seleccionats"

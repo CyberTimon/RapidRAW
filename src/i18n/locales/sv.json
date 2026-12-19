@@ -2927,7 +2927,7 @@
         "youLabel": "Du",
         "deepfilternet": "För talförbättringsmodellen som skiljer röster från bakgrundsljud i videoljud (MIT/Apache-2.0).",
         "demucs": "För Hybrid Transformer Demucs-modellen som delar upp musik i trummor, bas, sång och andra instrument (MIT).",
-        "depthAnything3": "För den monokulära djupmodellen bakom ytnormalerna som driver Relight-effekten (Apache-2.0)."
+        "depthAnything3": "För den monokulära djupmodellen bakom ytnormalerna för Relight-effekten och Ken Burns 3D-kamera (Apache-2.0)."
       },
       "title": "Särskilt tack"
     },
@@ -3548,7 +3548,8 @@
         "beats": "Taktslagsavkänning",
         "upload": "Uppladdning till Immich",
         "voice": "Röstseparering",
-        "instruments": "Instrumentseparering"
+        "instruments": "Instrumentseparering",
+        "scene": "3D-scen"
       }
     },
     "keyframes": {
@@ -3925,7 +3926,24 @@
       "mixed": "Blandat",
       "beatsFailed": "Kunde inte hitta taktslag.",
       "noBeats": "Inga taktslag hittades.",
-      "customLayout": "Anpassad layout"
+      "customLayout": "Anpassad layout",
+      "camera": {
+        "title": "3D-kamera",
+        "moves": {
+          "pushIn": "Åk in",
+          "pullOut": "Åk ut",
+          "orbitLeft": "Kretsa vänster",
+          "orbitRight": "Kretsa höger",
+          "rise": "Stig",
+          "swoop": "Båge",
+          "vertigo": "Vertigo",
+          "float": "Sväva"
+        },
+        "push": "Åkning",
+        "zoom": "Zoom",
+        "parallax": "Parallax",
+        "pivot": "Vridpunkt"
+      }
     },
     "presets": {
       "applyToSelection": "Tillämpa på markerade klipp"

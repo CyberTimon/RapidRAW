@@ -2927,7 +2927,7 @@
         "youLabel": "Ihnen",
         "deepfilternet": "Für das Sprachverbesserungsmodell, das Stimmen in Video-Audio von Hintergrundgeräuschen trennt (MIT/Apache-2.0).",
         "demucs": "Für das Hybrid-Transformer-Demucs-Modell, das Musik in Schlagzeug, Bass, Gesang und andere Instrumente trennt (MIT).",
-        "depthAnything3": "Für das monokulare Tiefenmodell hinter den Oberflächennormalen des Effekts „Neu beleuchten“ (Apache-2.0)."
+        "depthAnything3": "Für das monokulare Tiefenmodell hinter den Oberflächennormalen des Effekts „Neu beleuchten“ und der 3D-Kamera von Ken Burns (Apache-2.0)."
       },
       "title": "Besonderer Dank"
     },
@@ -3548,7 +3548,8 @@
         "beats": "Beat-Erkennung",
         "upload": "Immich-Upload",
         "voice": "Stimmtrennung",
-        "instruments": "Instrumententrennung"
+        "instruments": "Instrumententrennung",
+        "scene": "3D-Szene"
       }
     },
     "keyframes": {
@@ -3925,7 +3926,24 @@
       "mixed": "Gemischt",
       "beatsFailed": "Beats konnten nicht gefunden werden.",
       "noBeats": "Keine Beats gefunden.",
-      "customLayout": "Eigenes Layout"
+      "customLayout": "Eigenes Layout",
+      "camera": {
+        "title": "3D-Kamera",
+        "moves": {
+          "pushIn": "Hineinfahren",
+          "pullOut": "Herausfahren",
+          "orbitLeft": "Orbit links",
+          "orbitRight": "Orbit rechts",
+          "rise": "Aufsteigen",
+          "swoop": "Bogen",
+          "vertigo": "Vertigo",
+          "float": "Schweben"
+        },
+        "push": "Fahrt",
+        "zoom": "Zoom",
+        "parallax": "Parallaxe",
+        "pivot": "Drehpunkt"
+      }
     },
     "presets": {
       "applyToSelection": "Auf ausgewählte Clips anwenden"

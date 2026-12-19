@@ -2927,7 +2927,7 @@
         "youLabel": "U",
         "deepfilternet": "Voor het spraakverbeteringsmodel dat stemmen scheidt van achtergrondgeluid in video-audio (MIT/Apache-2.0).",
         "demucs": "Voor het Hybrid Transformer Demucs-model dat muziek splitst in drums, bas, zang en andere instrumenten (MIT).",
-        "depthAnything3": "Voor het monoculaire dieptemodel achter de oppervlaktenormalen die het Relight-effect aandrijven (Apache-2.0)."
+        "depthAnything3": "Voor het monoculaire dieptemodel achter de oppervlaktenormalen van het Relight-effect en de Ken Burns 3D-camera (Apache-2.0)."
       },
       "title": "Speciale dank"
     },
@@ -3548,7 +3548,8 @@
         "beats": "Beatdetectie",
         "upload": "Immich-upload",
         "voice": "Stemscheiding",
-        "instruments": "Instrumentscheiding"
+        "instruments": "Instrumentscheiding",
+        "scene": "3D-scène"
       }
     },
     "keyframes": {
@@ -3925,7 +3926,24 @@
       "mixed": "Gemengd",
       "beatsFailed": "Kon geen beats vinden.",
       "noBeats": "Geen beats gevonden.",
-      "customLayout": "Aangepaste indeling"
+      "customLayout": "Aangepaste indeling",
+      "camera": {
+        "title": "3D-camera",
+        "moves": {
+          "pushIn": "Inrijden",
+          "pullOut": "Uitrijden",
+          "orbitLeft": "Baan links",
+          "orbitRight": "Baan rechts",
+          "rise": "Stijgen",
+          "swoop": "Boog",
+          "vertigo": "Vertigo",
+          "float": "Zweven"
+        },
+        "push": "Rijden",
+        "zoom": "Zoom",
+        "parallax": "Parallax",
+        "pivot": "Draaipunt"
+      }
     },
     "presets": {
       "applyToSelection": "Toepassen op geselecteerde clips"

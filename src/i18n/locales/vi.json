@@ -2903,7 +2903,7 @@
         "youLabel": "Bạn",
         "deepfilternet": "Mô hình cải thiện giọng nói giúp tách giọng nói khỏi tiếng ồn nền trong âm thanh video (MIT/Apache-2.0).",
         "demucs": "Mô hình Hybrid Transformer Demucs giúp tách nhạc thành trống, bass, giọng hát và các nhạc cụ khác (MIT).",
-        "depthAnything3": "Vì mô hình độ sâu đơn mắt đứng sau các pháp tuyến bề mặt của hiệu ứng Chiếu sáng lại (Apache-2.0)."
+        "depthAnything3": "Vì mô hình độ sâu đơn mắt đứng sau các pháp tuyến bề mặt của hiệu ứng Chiếu sáng lại và Máy quay 3D của Ken Burns (Apache-2.0)."
       },
       "title": "Lời cảm ơn"
     },
@@ -3520,7 +3520,8 @@
         "beats": "Dò nhịp",
         "upload": "Tải lên Immich",
         "voice": "Tách giọng nói",
-        "instruments": "Tách nhạc cụ"
+        "instruments": "Tách nhạc cụ",
+        "scene": "Cảnh 3D"
       }
     },
     "keyframes": {
@@ -3897,7 +3898,24 @@
       "mixed": "Trộn",
       "beatsFailed": "Không tìm được nhịp.",
       "noBeats": "Không có nhịp nào.",
-      "customLayout": "Bố cục tuỳ chọn"
+      "customLayout": "Bố cục tuỳ chọn",
+      "camera": {
+        "title": "Máy quay 3D",
+        "moves": {
+          "pushIn": "Tiến vào",
+          "pullOut": "Lùi ra",
+          "orbitLeft": "Quay quanh sang trái",
+          "orbitRight": "Quay quanh sang phải",
+          "rise": "Nâng lên",
+          "swoop": "Vòng cung",
+          "vertigo": "Vertigo",
+          "float": "Lơ lửng"
+        },
+        "push": "Di chuyển",
+        "zoom": "Thu phóng",
+        "parallax": "Thị sai",
+        "pivot": "Điểm xoay"
+      }
     },
     "presets": {
       "applyToSelection": "Áp cho các đoạn đã chọn"

@@ -3025,7 +3025,7 @@
         "youLabel": "Vous",
         "deepfilternet": "Pour le modèle d'amélioration de la parole qui sépare les voix du bruit de fond dans l'audio des vidéos (MIT/Apache-2.0).",
         "demucs": "Pour le modèle Hybrid Transformer Demucs qui sépare la musique en batterie, basse, voix et autres instruments (MIT).",
-        "depthAnything3": "Pour le modèle de profondeur monoculaire à l'origine des normales de surface qui alimentent l'effet Relight (Apache-2.0)."
+        "depthAnything3": "Pour le modèle de profondeur monoculaire à l'origine des normales de surface de l'effet Relight et de la Caméra 3D de Ken Burns (Apache-2.0)."
       },
       "title": "Remerciements spéciaux"
     },
@@ -3660,7 +3660,8 @@
         "beats": "Détection des beats",
         "upload": "Envoi vers Immich",
         "voice": "Séparation de la voix",
-        "instruments": "Séparation des instruments"
+        "instruments": "Séparation des instruments",
+        "scene": "Scène 3D"
       }
     },
     "keyframes": {
@@ -4041,7 +4042,24 @@
       "mixed": "Mixte",
       "beatsFailed": "Impossible de trouver les beats.",
       "noBeats": "Aucun beat trouvé.",
-      "customLayout": "Disposition personnalisée"
+      "customLayout": "Disposition personnalisée",
+      "camera": {
+        "title": "Caméra 3D",
+        "moves": {
+          "pushIn": "Avancée",
+          "pullOut": "Recul",
+          "orbitLeft": "Orbite à gauche",
+          "orbitRight": "Orbite à droite",
+          "rise": "Élévation",
+          "swoop": "Arc",
+          "vertigo": "Vertigo",
+          "float": "Flottement"
+        },
+        "push": "Travelling",
+        "zoom": "Zoom",
+        "parallax": "Parallaxe",
+        "pivot": "Pivot"
+      }
     },
     "presets": {
       "applyToSelection": "Appliquer aux clips sélectionnés"

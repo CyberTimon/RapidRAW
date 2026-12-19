@@ -2927,7 +2927,7 @@
         "youLabel": "You",
         "deepfilternet": "For the speech enhancement model that separates voices from background noise in video audio (MIT/Apache-2.0).",
         "demucs": "For the Hybrid Transformer Demucs model that separates music into drums, bass, vocals and other instruments (MIT).",
-        "depthAnything3": "For the monocular depth model behind the surface normals that power the Relight effect (Apache-2.0)."
+        "depthAnything3": "For the monocular depth model behind the surface normals of the Relight effect and the Ken Burns 3D Camera (Apache-2.0)."
       },
       "title": "Special Thanks"
     },
@@ -3548,7 +3548,8 @@
         "beats": "Beat Detection",
         "upload": "Immich Upload",
         "voice": "Voice Separation",
-        "instruments": "Instrument Separation"
+        "instruments": "Instrument Separation",
+        "scene": "3D Scene"
       }
     },
     "keyframes": {
@@ -3925,7 +3926,24 @@
       "mixed": "Mixed",
       "beatsFailed": "Could not find beats.",
       "noBeats": "No beats found.",
-      "customLayout": "Custom layout"
+      "customLayout": "Custom layout",
+      "camera": {
+        "title": "3D Camera",
+        "moves": {
+          "pushIn": "Push In",
+          "pullOut": "Pull Out",
+          "orbitLeft": "Orbit Left",
+          "orbitRight": "Orbit Right",
+          "rise": "Rise",
+          "swoop": "Swoop",
+          "vertigo": "Vertigo",
+          "float": "Float"
+        },
+        "push": "Push",
+        "zoom": "Zoom",
+        "parallax": "Parallax",
+        "pivot": "Pivot"
+      }
     },
     "presets": {
       "applyToSelection": "Apply to Selected Clips"

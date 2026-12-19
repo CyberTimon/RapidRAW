@@ -223,6 +223,18 @@ interface AudioProcessing {
   separation?: Separation | null;
 }
 
+export interface CameraPath {
+  start: [number, number];
+  end: [number, number];
+  bend: [number, number];
+  circle?: boolean;
+  push: number;
+  zoom: number;
+  focus: number;
+  depth: number;
+  ease: Ease;
+}
+
 export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessing {
   type: 'clip';
   media: string;
@@ -243,6 +255,7 @@ export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessin
   freeze?: boolean;
   reverse?: boolean;
   hideWaveform?: boolean;
+  camera?: CameraPath | null;
 }
 
 export interface TitleItem extends ItemBase, Animations, Layering, LayerMotionBlur {

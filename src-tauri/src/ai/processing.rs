@@ -39,6 +39,7 @@ const ESAM3_ZOOM_MIN_IOU: f32 = 0.3;
 const DEPTH_INPUT_SIZE: u32 = 518;
 
 pub const NORMAL_SIZE: u32 = 756;
+const SCENE_DEPTH_SIZE: u32 = 1022;
 const GEOMETRY_PATCH: u32 = 14;
 const GEOMETRY_MEAN: [f32; 3] = [0.485, 0.456, 0.406];
 const GEOMETRY_STD: [f32; 3] = [0.229, 0.224, 0.225];
@@ -873,6 +874,25 @@ fn run_geometry(image: &DynamicImage, session: &Mutex<Session>, long: u32) -> Re
         sky: plane("sky")?,
         guide,
     })
+}
+
+pub fn run_scene_disparity(
+    image: &DynamicImage,
+    session: &Mutex<Session>,
+) -> Result<(u32, u32, Vec<f32>)> {
+    let geometry = run_geometry(image, session, SCENE_DEPTH_SIZE)?;
+    let disparity = geometry
+        .depth
+        .iter()
+        .zip(&geometry.sky)
+        .map(
+            |(depth, sky)| match *sky < SKY_THRESHOLD && depth.is_finite() && *depth > 0.0 {
+                true => 1.0 / depth,
+                false => 0.0,
+            },
+        )
+        .collect();
+    Ok((geometry.size.0 as u32, geometry.size.1 as u32, disparity))
 }
 
 pub fn run_normal_model(

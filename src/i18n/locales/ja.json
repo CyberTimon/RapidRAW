@@ -2903,7 +2903,7 @@
         "youLabel": "皆様",
         "deepfilternet": "動画の音声で声を背景ノイズから分離する音声強調モデルを提供しています (MIT/Apache-2.0)。",
         "demucs": "音楽をドラム、ベース、ボーカル、その他の楽器に分離する Hybrid Transformer Demucs モデルを提供しています (MIT)。",
-        "depthAnything3": "リライト効果の表面法線を支える単眼深度モデルを提供しています (Apache-2.0)。"
+        "depthAnything3": "リライト効果の表面法線とケン・バーンズの3Dカメラを支える単眼深度モデルを提供しています (Apache-2.0)。"
       },
       "title": "特別な謝辞"
     },
@@ -3520,7 +3520,8 @@
         "beats": "ビート検出",
         "upload": "Immich へのアップロード",
         "voice": "ボイス分離",
-        "instruments": "楽器分離"
+        "instruments": "楽器分離",
+        "scene": "3Dシーン"
       }
     },
     "keyframes": {
@@ -3897,7 +3898,24 @@
       "mixed": "混在",
       "beatsFailed": "ビートを検出できませんでした。",
       "noBeats": "ビートが見つかりませんでした。",
-      "customLayout": "カスタムレイアウト"
+      "customLayout": "カスタムレイアウト",
+      "camera": {
+        "title": "3Dカメラ",
+        "moves": {
+          "pushIn": "プッシュイン",
+          "pullOut": "プルアウト",
+          "orbitLeft": "左に周回",
+          "orbitRight": "右に周回",
+          "rise": "上昇",
+          "swoop": "スウープ",
+          "vertigo": "バーティゴ",
+          "float": "浮遊"
+        },
+        "push": "前後移動",
+        "zoom": "ズーム",
+        "parallax": "視差",
+        "pivot": "ピボット"
+      }
     },
     "presets": {
       "applyToSelection": "選択したクリップに適用"

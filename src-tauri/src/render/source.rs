@@ -228,6 +228,10 @@ impl SourceTransform {
         }
     }
 
+    pub fn keeps(&self, size: (u32, u32)) -> bool {
+        self.warp.is_none() && self.frame.is_identity(size) && self.output_size(size) == size
+    }
+
     pub fn working_size(&self, source: (u32, u32)) -> (u32, u32) {
         fit(source, self.working_fit)
     }
