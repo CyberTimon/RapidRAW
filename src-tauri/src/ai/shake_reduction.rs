@@ -35,7 +35,7 @@ static CACHE: BaseCache = BaseCache::new(
     "Shake reduction",
 );
 
-type Session = Mutex<ort::session::Session>;
+type Session = Mutex<crate::ai::models::ModelSession>;
 
 pub fn initialize_cache_dir(cache_dir: &Path) {
     CACHE.initialize_dir(cache_dir);

@@ -8,7 +8,7 @@ use ort::value::TensorRef;
 use rustfft::num_complex::Complex32;
 use rustfft::{Fft, FftPlanner};
 
-use crate::ai::models::{gpu_inference, load_session, prepared_session};
+use crate::ai::models::{ModelSession, load_session, prepared_session};
 
 pub const VOICE_RATE: u32 = 48_000;
 pub const STEMS_RATE: u32 = 44_100;
@@ -330,7 +330,7 @@ impl VoiceChannel {
 }
 
 pub struct StemModel {
-    session: Session,
+    session: ModelSession,
     window: Vec<f32>,
     forward: Arc<dyn Fft<f32>>,
     inverse: Arc<dyn Fft<f32>>,
@@ -437,13 +437,16 @@ impl StemModel {
         waveform
             .iter_mut()
             .for_each(|value| *value = (*value - mean_t) / (STD_EPSILON + std_t));
-        let outputs = gpu_inference(self.session.run(ort::inputs![
-            "x" => TensorRef::from_array_view(([1usize, 4, STEM_BINS, STEM_FRAMES], &spectral[..]))?,
-            "xt" => TensorRef::from_array_view(([1usize, 2, STEM_SEGMENT], &waveform[..]))?,
-        ]))?;
-        let masks = outputs["x_out"].try_extract_tensor::<f32>()?.1.to_vec();
-        let times = outputs["xt_out"].try_extract_tensor::<f32>()?.1.to_vec();
-        drop(outputs);
+        let (masks, times) = self.session.run(|session| {
+            let outputs = session.run(ort::inputs![
+                "x" => TensorRef::from_array_view(([1usize, 4, STEM_BINS, STEM_FRAMES], &spectral[..]))?,
+                "xt" => TensorRef::from_array_view(([1usize, 2, STEM_SEGMENT], &waveform[..]))?,
+            ])?;
+            Ok((
+                outputs["x_out"].try_extract_tensor::<f32>()?.1.to_vec(),
+                outputs["xt_out"].try_extract_tensor::<f32>()?.1.to_vec(),
+            ))
+        })?;
         let mut stems = vec![0f32; STEM_COUNT * 2 * STEM_SEGMENT];
         for (stream, output) in stems
             .as_chunks_mut::<STEM_SEGMENT>()

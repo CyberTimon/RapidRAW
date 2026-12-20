@@ -62,7 +62,7 @@ impl DenoiseMethod {
     }
 }
 
-type Session = Arc<Mutex<ort::session::Session>>;
+type Session = Arc<Mutex<crate::ai::models::ModelSession>>;
 
 pub fn cache_epoch() -> u64 {
     CACHE.epoch()

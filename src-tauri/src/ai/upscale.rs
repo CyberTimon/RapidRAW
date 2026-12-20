@@ -30,7 +30,7 @@ static CACHE: BaseCache = BaseCache::new(
     "AI upscale",
 );
 
-type Session = Arc<Mutex<ort::session::Session>>;
+type Session = Arc<Mutex<crate::ai::models::ModelSession>>;
 
 pub fn initialize_cache_dir(cache_dir: &Path) {
     CACHE.initialize_dir(cache_dir);

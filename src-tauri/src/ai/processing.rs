@@ -9,7 +9,7 @@ use ort::value::{Tensor, TensorRef};
 use serde::{Deserialize, Serialize};
 
 use crate::ai::guided_filter::{box_mean, edt_2d, fast_color_guided_filter, fast_guided_filter};
-use crate::ai::models::{Esam3Prompt, gpu_inference};
+use crate::ai::models::{Esam3Prompt, ModelSession};
 use crate::merge::raster::percentile;
 
 const SAM_INPUT_SIZE: u32 = 1024;
@@ -380,7 +380,7 @@ fn sigmoid(value: f32) -> f32 {
 
 pub fn run_esam3_image_encoder(
     image: &DynamicImage,
-    encoder_session: &Mutex<Session>,
+    encoder_session: &Mutex<ModelSession>,
 ) -> Result<Esam3Features> {
     let size = ESAM3_INPUT_SIZE as usize;
     let padding = ESAM3_INPUT_PADDING as i64;
@@ -405,62 +405,64 @@ pub fn run_esam3_image_encoder(
         }
     }
 
-    let mut session = encoder_session.lock().unwrap();
-    let outputs =
-        gpu_inference(session.run(ort::inputs!["image" => Tensor::from_array(input_tensor)?]))?;
-    let extract = |name: &str| -> Result<Array<f32, IxDyn>> {
-        Ok(outputs[name].try_extract_array::<f32>()?.to_owned())
-    };
+    let input = Tensor::from_array(input_tensor)?;
+    encoder_session.lock().unwrap().run(|session| {
+        let outputs = session.run(ort::inputs!["image" => &input])?;
+        let extract = |name: &str| -> Result<Array<f32, IxDyn>> {
+            Ok(outputs[name].try_extract_array::<f32>()?.to_owned())
+        };
 
-    Ok(Esam3Features {
-        path_hash: String::new(),
-        fpn: [extract("fpn_0")?, extract("fpn_1")?, extract("fpn_2")?],
-        pos: extract("pos_2")?,
+        Ok(Esam3Features {
+            path_hash: String::new(),
+            fpn: [extract("fpn_0")?, extract("fpn_1")?, extract("fpn_2")?],
+            pos: extract("pos_2")?,
+        })
     })
 }
 
 fn run_esam3_queries<T>(
-    decoder_session: &Mutex<Session>,
+    decoder_session: &Mutex<ModelSession>,
     features: &Esam3Features,
     prompt: &Esam3Prompt,
-    read: impl FnOnce(Vec<f32>, ArrayViewD<f32>, ArrayViewD<f32>) -> T,
+    read: impl Fn(Vec<f32>, ArrayViewD<f32>, ArrayViewD<f32>) -> T,
 ) -> Result<T> {
-    let exemplar_boxes = Array::<f32, _>::zeros((ESAM3_EXEMPLAR_SLOTS, 1, 4));
-    let exemplar_labels = Array::<i64, _>::zeros((ESAM3_EXEMPLAR_SLOTS, 1));
-    let exemplar_mask = Array::<f32, _>::ones((1, ESAM3_EXEMPLAR_SLOTS));
+    let exemplar_boxes = Tensor::from_array(Array::<f32, _>::zeros((ESAM3_EXEMPLAR_SLOTS, 1, 4)))?;
+    let exemplar_labels = Tensor::from_array(Array::<i64, _>::zeros((ESAM3_EXEMPLAR_SLOTS, 1)))?;
+    let exemplar_mask = Tensor::from_array(Array::<f32, _>::ones((1, ESAM3_EXEMPLAR_SLOTS)))?;
 
-    let mut session = decoder_session.lock().unwrap();
-    let outputs = gpu_inference(session.run(ort::inputs![
-        "fpn_0" => TensorRef::from_array_view(&features.fpn[0])?,
-        "fpn_1" => TensorRef::from_array_view(&features.fpn[1])?,
-        "fpn_2" => TensorRef::from_array_view(&features.fpn[2])?,
-        "pos_2" => TensorRef::from_array_view(&features.pos)?,
-        "language_features" => TensorRef::from_array_view(&prompt.features)?,
-        "language_padding" => TensorRef::from_array_view(&prompt.padding)?,
-        "exemplar_boxes" => Tensor::from_array(exemplar_boxes)?,
-        "exemplar_labels" => Tensor::from_array(exemplar_labels)?,
-        "exemplar_mask" => Tensor::from_array(exemplar_mask)?,
-    ]))?;
+    decoder_session.lock().unwrap().run(|session| {
+        let outputs = session.run(ort::inputs![
+            "fpn_0" => TensorRef::from_array_view(&features.fpn[0])?,
+            "fpn_1" => TensorRef::from_array_view(&features.fpn[1])?,
+            "fpn_2" => TensorRef::from_array_view(&features.fpn[2])?,
+            "pos_2" => TensorRef::from_array_view(&features.pos)?,
+            "language_features" => TensorRef::from_array_view(&prompt.features)?,
+            "language_padding" => TensorRef::from_array_view(&prompt.padding)?,
+            "exemplar_boxes" => &exemplar_boxes,
+            "exemplar_labels" => &exemplar_labels,
+            "exemplar_mask" => &exemplar_mask,
+        ])?;
 
-    let presence = outputs["presence_logit"]
-        .try_extract_array::<f32>()?
-        .iter()
-        .next()
-        .map_or(0.0, |&v| sigmoid(v));
-    let scores = outputs["pred_logits"]
-        .try_extract_array::<f32>()?
-        .iter()
-        .map(|&logit| sigmoid(logit) * presence)
-        .collect();
-    Ok(read(
-        scores,
-        outputs["pred_boxes"].try_extract_array::<f32>()?,
-        outputs["pred_masks"].try_extract_array::<f32>()?,
-    ))
+        let presence = outputs["presence_logit"]
+            .try_extract_array::<f32>()?
+            .iter()
+            .next()
+            .map_or(0.0, |&v| sigmoid(v));
+        let scores = outputs["pred_logits"]
+            .try_extract_array::<f32>()?
+            .iter()
+            .map(|&logit| sigmoid(logit) * presence)
+            .collect();
+        Ok(read(
+            scores,
+            outputs["pred_boxes"].try_extract_array::<f32>()?,
+            outputs["pred_masks"].try_extract_array::<f32>()?,
+        ))
+    })
 }
 
 pub fn run_esam3_boxes(
-    decoder_session: &Mutex<Session>,
+    decoder_session: &Mutex<ModelSession>,
     features: &Esam3Features,
     prompt: &Esam3Prompt,
     score_threshold: f32,
@@ -495,7 +497,7 @@ pub fn run_esam3_boxes(
 }
 
 pub fn run_esam3_decoder(
-    decoder_session: &Mutex<Session>,
+    decoder_session: &Mutex<ModelSession>,
     features: &Esam3Features,
     prompt: &Esam3Prompt,
     image: &DynamicImage,
@@ -567,8 +569,8 @@ pub fn run_esam3_decoder(
 }
 
 pub fn run_esam3_zoomed_decoder(
-    encoder_session: &Mutex<Session>,
-    decoder_session: &Mutex<Session>,
+    encoder_session: &Mutex<ModelSession>,
+    decoder_session: &Mutex<ModelSession>,
     features: &Esam3Features,
     prompt: &Esam3Prompt,
     image: &DynamicImage,
@@ -611,7 +613,7 @@ pub fn run_esam3_zoomed_decoder(
 
 pub fn run_birefnet_model(
     image: &DynamicImage,
-    birefnet_session: &Mutex<Session>,
+    birefnet_session: &Mutex<ModelSession>,
 ) -> Result<GrayImage> {
     let (width, height) = image.dimensions();
     let mut session = birefnet_session.lock().unwrap();
@@ -715,7 +717,7 @@ fn zoom_region(coarse: &GrayImage, width: u32, height: u32) -> Option<(u32, u32,
     Some((x, y, crop_width, crop_height))
 }
 
-pub fn run_birefnet_pass(image: &DynamicImage, session: &mut Session) -> Result<GrayImage> {
+pub fn run_birefnet_pass(image: &DynamicImage, session: &mut ModelSession) -> Result<GrayImage> {
     let size = BIREFNET_INPUT_SIZE as usize;
     let resized_rgb = image
         .resize_exact(
@@ -736,12 +738,14 @@ pub fn run_birefnet_pass(image: &DynamicImage, session: &mut Session) -> Result<
         }
     }
 
-    let outputs = gpu_inference(session.run(ort::inputs![Tensor::from_array(input_tensor)?]))?;
-    let mask_data: Vec<u8> = outputs[0]
-        .try_extract_array::<f32>()?
-        .iter()
-        .map(|&v| (sigmoid(v) * 255.0).round() as u8)
-        .collect();
+    let input = Tensor::from_array(input_tensor)?;
+    let mask_data: Vec<u8> = session.run(|session| {
+        Ok(session.run(ort::inputs![&input])?[0]
+            .try_extract_array::<f32>()?
+            .iter()
+            .map(|&v| (sigmoid(v) * 255.0).round() as u8)
+            .collect())
+    })?;
 
     GrayImage::from_raw(BIREFNET_INPUT_SIZE, BIREFNET_INPUT_SIZE, mask_data)
         .ok_or_else(|| anyhow::anyhow!("Failed to create mask from BiRefNet output"))
@@ -749,7 +753,7 @@ pub fn run_birefnet_pass(image: &DynamicImage, session: &mut Session) -> Result<
 
 pub fn run_depth_anything_model(
     image: &DynamicImage,
-    depth_session: &Mutex<Session>,
+    depth_session: &Mutex<ModelSession>,
 ) -> Result<GrayImage> {
     let (width, height, values) =
         run_depth_anything_raw(image, &mut depth_session.lock().unwrap())?;
@@ -780,7 +784,7 @@ pub fn run_depth_anything_model(
 
 pub fn run_depth_anything_raw(
     image: &DynamicImage,
-    session: &mut Session,
+    session: &mut ModelSession,
 ) -> Result<(u32, u32, Vec<f32>)> {
     let resized_image = image.resize(DEPTH_INPUT_SIZE, DEPTH_INPUT_SIZE, FilterType::Triangle);
     let (resized_w, resized_h) = resized_image.dimensions();
@@ -817,8 +821,11 @@ pub fn run_depth_anything_raw(
     let input_tensor_dyn = input_tensor.into_dyn();
     let t_input = Tensor::from_array(input_tensor_dyn.as_standard_layout().into_owned())?;
 
-    let outputs = gpu_inference(session.run(ort::inputs![t_input]))?;
-    let output_tensor = outputs[0].try_extract_array::<f32>()?.to_owned();
+    let output_tensor = session.run(|session| {
+        Ok(session.run(ort::inputs![&t_input])?[0]
+            .try_extract_array::<f32>()?
+            .to_owned())
+    })?;
     let out_slice = output_tensor.as_slice().unwrap();
 
     let usize_size = DEPTH_INPUT_SIZE as usize;
@@ -838,7 +845,11 @@ struct Geometry {
     guide: GrayImage,
 }
 
-fn run_geometry(image: &DynamicImage, session: &Mutex<Session>, long: u32) -> Result<Geometry> {
+fn run_geometry(
+    image: &DynamicImage,
+    session: &Mutex<ModelSession>,
+    long: u32,
+) -> Result<Geometry> {
     let (width, height) = image.dimensions();
     let scale = long as f32 / width.max(height).max(1) as f32;
     let fit = |side: u32| {
@@ -856,29 +867,32 @@ fn run_geometry(image: &DynamicImage, session: &Mutex<Session>, long: u32) -> Re
                 (pixel[c] as f32 / 255.0 - GEOMETRY_MEAN[c]) / GEOMETRY_STD[c];
         }
     }
-    let mut session = session.lock().unwrap();
-    let outputs = gpu_inference(session.run(ort::inputs!["image" => Tensor::from_array(input)?]))?;
-    let plane = |name: &str| -> Result<Vec<f32>> {
-        let values = outputs[name].try_extract_array::<f32>()?;
-        if values.len() != w * h {
-            return Err(anyhow::anyhow!(
-                "Unexpected geometry model output shape: {:?}",
-                values.shape()
-            ));
-        }
-        Ok(values.iter().copied().collect())
-    };
+    let input = Tensor::from_array(input)?;
+    let (depth, sky) = session.lock().unwrap().run(|session| {
+        let outputs = session.run(ort::inputs!["image" => &input])?;
+        let plane = |name: &str| -> Result<Vec<f32>> {
+            let values = outputs[name].try_extract_array::<f32>()?;
+            if values.len() != w * h {
+                return Err(anyhow::anyhow!(
+                    "Unexpected geometry model output shape: {:?}",
+                    values.shape()
+                ));
+            }
+            Ok(values.iter().copied().collect())
+        };
+        Ok((plane("depth")?, plane("sky")?))
+    })?;
     Ok(Geometry {
         size: (w, h),
-        depth: plane("depth")?,
-        sky: plane("sky")?,
+        depth,
+        sky,
         guide,
     })
 }
 
 pub fn run_scene_disparity(
     image: &DynamicImage,
-    session: &Mutex<Session>,
+    session: &Mutex<ModelSession>,
 ) -> Result<(u32, u32, Vec<f32>)> {
     let geometry = run_geometry(image, session, SCENE_DEPTH_SIZE)?;
     let disparity = geometry
@@ -897,7 +911,7 @@ pub fn run_scene_disparity(
 
 pub fn run_normal_model(
     image: &DynamicImage,
-    session: &Mutex<Session>,
+    session: &Mutex<ModelSession>,
     long: u32,
     focal_35mm: Option<f32>,
 ) -> Result<RgbaImage> {
