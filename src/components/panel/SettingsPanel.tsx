@@ -2434,6 +2434,19 @@ export default function SettingsPanel({
                           }}
                         />
                       </SettingItem>
+                      <SettingItem
+                        inline
+                        label={t('settings.controls.filmstripWheel')}
+                        description={t('settings.controls.filmstripWheelDesc')}
+                      >
+                        <Switch
+                          checked={appSettings?.filmstripWheelNavigation ?? false}
+                          id="filmstrip-wheel-navigation"
+                          onChange={(checked) => {
+                            onSettingsChange({ ...appSettings, filmstripWheelNavigation: checked });
+                          }}
+                        />
+                      </SettingItem>
                     </div>
                   </SettingsSection>
 

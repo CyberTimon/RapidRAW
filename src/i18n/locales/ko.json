@@ -2290,6 +2290,8 @@
       "shortcuts": "컨트롤"
     },
     "controls": {
+      "filmstripWheel": "스크롤 휠로 사진 전환",
+      "filmstripWheelDesc": "하단 필름스트립 위에서 스크롤하면 이전 또는 다음 사진이 열립니다. Shift 키를 누르고 있으면 필름스트립이 스크롤됩니다.",
       "keyboardTitle": "키보드 컨트롤",
       "modes": {
         "mouse": "마우스",

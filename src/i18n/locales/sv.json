@@ -2313,6 +2313,8 @@
       "shortcuts": "Kontroller"
     },
     "controls": {
+      "filmstripWheel": "Byt foto med rullhjulet",
+      "filmstripWheelDesc": "Att rulla över den nedre bildremsan öppnar föregående eller nästa foto. Håll ned Skift för att rulla bildremsan i stället.",
       "keyboardTitle": "Tangentbordskontroller",
       "modes": {
         "mouse": "Mus",

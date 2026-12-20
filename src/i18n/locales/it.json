@@ -2407,6 +2407,8 @@
       "shortcuts": "Controlli"
     },
     "controls": {
+      "filmstripWheel": "Cambia foto con la rotellina",
+      "filmstripWheelDesc": "Scorrendo sulla striscia immagini in basso si apre la foto precedente o successiva. Tieni premuto Maiusc per scorrere la striscia.",
       "keyboardTitle": "Controlli da Tastiera",
       "modes": {
         "mouse": "Mouse",

@@ -2407,6 +2407,8 @@
       "shortcuts": "Controls"
     },
     "controls": {
+      "filmstripWheel": "Canvia de foto amb la roda",
+      "filmstripWheelDesc": "En desplaçar la roda sobre la tira d'imatges inferior s'obre la foto anterior o següent. Mantén premuda la tecla Maj per desplaçar la tira.",
       "keyboardTitle": "Controls de teclat",
       "modes": {
         "mouse": "Ratolí",

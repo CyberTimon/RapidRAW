@@ -2407,6 +2407,8 @@
       "shortcuts": "Contrôles"
     },
     "controls": {
+      "filmstripWheel": "Changer de photo avec la molette",
+      "filmstripWheelDesc": "Faire défiler la molette sur la bande de film du bas ouvre la photo précédente ou suivante. Maintenez Maj pour faire défiler la bande.",
       "keyboardTitle": "Contrôles au clavier",
       "modes": {
         "mouse": "Souris",

@@ -2290,6 +2290,8 @@
       "shortcuts": "控制"
     },
     "controls": {
+      "filmstripWheel": "使用滚轮切换照片",
+      "filmstripWheelDesc": "在底部胶片条上滚动会打开上一张或下一张照片。按住 Shift 可改为滚动胶片条。",
       "keyboardTitle": "键盘控制",
       "modes": {
         "mouse": "鼠标",

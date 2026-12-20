@@ -2313,6 +2313,8 @@
       "shortcuts": "Controls"
     },
     "controls": {
+      "filmstripWheel": "Switch Photos with the Scroll Wheel",
+      "filmstripWheelDesc": "Scrolling over the bottom filmstrip opens the previous or next photo. Hold Shift to scroll the filmstrip instead.",
       "keyboardTitle": "Keyboard Controls",
       "modes": {
         "mouse": "Mouse",

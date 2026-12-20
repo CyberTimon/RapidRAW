@@ -2290,6 +2290,8 @@
       "shortcuts": "操作設定"
     },
     "controls": {
+      "filmstripWheel": "スクロールホイールで写真を切り替え",
+      "filmstripWheelDesc": "下部のフィルムストリップ上でスクロールすると、前または次の写真を開きます。Shiftキーを押している間はフィルムストリップをスクロールします。",
       "keyboardTitle": "キーボードショートカット",
       "modes": {
         "mouse": "マウス",

@@ -2313,6 +2313,8 @@
       "shortcuts": "Kontroller"
     },
     "controls": {
+      "filmstripWheel": "Fare Tekerleğiyle Fotoğraf Değiştir",
+      "filmstripWheelDesc": "Alttaki film şeridinin üzerinde kaydırmak önceki veya sonraki fotoğrafı açar. Bunun yerine şeridi kaydırmak için Shift tuşunu basılı tutun.",
       "keyboardTitle": "Klavye Kontrolleri",
       "modes": {
         "mouse": "Fare",

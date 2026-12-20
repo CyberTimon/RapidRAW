@@ -2407,6 +2407,8 @@
       "shortcuts": "Controles"
     },
     "controls": {
+      "filmstripWheel": "Cambiar de foto con la rueda",
+      "filmstripWheelDesc": "Al girar la rueda sobre la tira de imágenes inferior se abre la foto anterior o siguiente. Mantén pulsada la tecla Mayús para desplazar la tira.",
       "keyboardTitle": "Controles del teclado",
       "modes": {
         "mouse": "Ratón",

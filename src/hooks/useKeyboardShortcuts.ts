@@ -17,11 +17,10 @@ import {
 } from '../store/useUIStore';
 import { useProcessStore } from '../store/useProcessStore';
 import { applyCrop, cancelCrop, useEditorActions } from './useEditorActions';
-import { useLibraryActions } from './useLibraryActions';
+import { openAdjacentImage, useLibraryActions } from './useLibraryActions';
 import { getDevicePixelRatio } from '../utils/displayScale';
 import {
   blocksPhotoAction,
-  canOpenInEditor,
   newVideoProject,
   openProjectSwitcher,
   photoEditHistory,
@@ -147,17 +146,8 @@ export const useKeyboardShortcuts = ({
     const videoShortcut = (e: KeyboardEvent, s: ShortcutState) =>
       s.ui.activeView === 'editor' ? matchVideoShortcut(e) : null;
 
-    const selectAdjacentImage = (s: ShortcutState, direction: number) => {
-      const list = sortedListRef.current;
-      const currentIndex = list.findIndex((img) => img.path === s.editor.selectedImage!.path);
-      if (currentIndex === -1) return;
-      for (let step = 1; step < list.length; step++) {
-        const { path } = list[(currentIndex + direction * step + list.length * step) % list.length];
-        if (!canOpenInEditor(path)) continue;
-        handleImageSelect(path, true);
-        return;
-      }
-    };
+    const selectAdjacentImage = (s: ShortcutState, direction: number) =>
+      openAdjacentImage(sortedListRef.current, s.editor.selectedImage!.path, direction);
 
     const getImagePathsForCopy = (s: any): Array<string> => {
       if (s.editor.selectedImage) {

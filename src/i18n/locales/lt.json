@@ -2501,6 +2501,8 @@
       "shortcuts": "Valdymas"
     },
     "controls": {
+      "filmstripWheel": "Perjungti nuotraukas pelės ratuku",
+      "filmstripWheelDesc": "Sukant ratuką virš apatinės kadrų juostos atidaroma ankstesnė arba kita nuotrauka. Laikant nuspaustą Shift slenkama pati juosta.",
       "keyboardTitle": "Klaviatūros valdymas",
       "modes": {
         "mouse": "Pelė",

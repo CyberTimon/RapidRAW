@@ -16,11 +16,14 @@ import { useSettingsStore } from '../../store/useSettingsStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
 import { libraryName } from '../../store/videoIntegration';
 import { useDraggable } from '@dnd-kit/core';
+import { openAdjacentImage } from '../../hooks/useLibraryActions';
 import { useCtrlClickMenuGuard } from '../../hooks/useCtrlClickMenuGuard';
 import { useAspectRatioMap } from '../../hooks/useAspectRatioMap';
 
 const HORIZONTAL_PADDING = 4;
 const ITEM_GAP = 8;
+const WHEEL_STEP_THRESHOLD = 100;
+const WHEEL_GESTURE_GAP_MS = 150;
 
 interface ImageLayer {
   id: string;
@@ -394,6 +397,7 @@ const FilmstripList = ({
   const scrollAnimationTimeout = useRef<any>(null);
   const pendingScrollTarget = useRef<number | null>(null);
   const hasCompletedInitialScroll = useRef(false);
+  const wheelGesture = useRef({ delta: 0, lastEventTime: -Infinity });
   const [isRevealed, setIsRevealed] = useState(false);
 
   useEffect(() => {
@@ -596,6 +600,24 @@ const FilmstripList = ({
     }
   }, [data.selectedPath, data.imageList, isItemVisible, performSafeScroll, gridHandle]);
 
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (e.deltaY === 0 || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+
+    if (!useSettingsStore.getState().appSettings?.filmstripWheelNavigation || e.shiftKey) {
+      e.currentTarget.scrollLeft += e.deltaY;
+      e.preventDefault();
+      return;
+    }
+
+    const wheel = wheelGesture.current;
+    const isNewGesture = e.timeStamp - wheel.lastEventTime > WHEEL_GESTURE_GAP_MS;
+    wheel.lastEventTime = e.timeStamp;
+    wheel.delta = isNewGesture ? e.deltaY : wheel.delta + e.deltaY;
+    if (!data.selectedPath || (!isNewGesture && Math.abs(wheel.delta) < WHEEL_STEP_THRESHOLD)) return;
+    wheel.delta = 0;
+    openAdjacentImage(data.imageList, data.selectedPath, Math.sign(e.deltaY));
+  };
+
   const cellProps = useMemo(
     () => ({
       ...data,
@@ -623,12 +645,7 @@ const FilmstripList = ({
         cellProps={cellProps}
         className="custom-scrollbar"
         style={{ overflowY: 'hidden' }}
-        onWheel={(e: React.WheelEvent<HTMLDivElement>) => {
-          if (e.deltaY !== 0 && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
-            e.currentTarget.scrollLeft += e.deltaY;
-            e.preventDefault();
-          }
-        }}
+        onWheel={handleWheel}
         onCellsRendered={onCellsRendered}
         overscanCount={16}
       />

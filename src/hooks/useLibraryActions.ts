@@ -5,14 +5,14 @@ import { toast } from 'react-toastify';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { canvasToolState, useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
-import { isProjectPath, photoEditorImage, videoKind } from '../store/videoIntegration';
+import { canOpenInEditor, isProjectPath, photoEditorImage, videoKind } from '../store/videoIntegration';
 import { Invokes } from '../types/invokes';
 import { ImageFile, ImageFlag, type FolderNode } from '../types/library';
 import { LibraryViewMode } from '../types/settings';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { computeSortedLibrary, runLibrarySearch, serverQuery } from './useSortedLibrary';
 import { expandGroupedPaths } from '../utils/imageGrouping';
-import { getImageFlag } from '../utils/imageFlags';
+import { findImageIndex, getImageFlag } from '../utils/imageFlags';
 import {
   applyKeywordChange,
   hasKeyword,
@@ -55,6 +55,17 @@ const withFlag = (imageList: ImageFile[], paths: string[], flag: ImageFlag | nul
       ? { ...image, flag }
       : image,
   );
+};
+
+export const openAdjacentImage = (imageList: ImageFile[], currentPath: string, direction: number) => {
+  const currentIndex = findImageIndex(imageList, currentPath);
+  if (currentIndex === -1) return;
+  for (let step = 1; step < imageList.length; step++) {
+    const { path } = imageList[(currentIndex + direction * step + imageList.length * step) % imageList.length];
+    if (!canOpenInEditor(path)) continue;
+    useUIStore.getState().imageSelectHandler?.(path, true);
+    return;
+  }
 };
 
 export const clearLibrarySelection = () => {

@@ -2290,6 +2290,8 @@
       "shortcuts": "Điều khiển"
     },
     "controls": {
+      "filmstripWheel": "Chuyển ảnh bằng con lăn chuột",
+      "filmstripWheelDesc": "Lăn chuột trên dải ảnh phía dưới sẽ mở ảnh trước hoặc ảnh sau. Giữ Shift để cuộn dải ảnh.",
       "keyboardTitle": "Điều khiển bằng bàn phím",
       "modes": {
         "mouse": "Chuột",

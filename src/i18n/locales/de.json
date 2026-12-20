@@ -2313,6 +2313,8 @@
       "shortcuts": "Steuerung"
     },
     "controls": {
+      "filmstripWheel": "Fotos mit dem Mausrad wechseln",
+      "filmstripWheelDesc": "Scrollen über dem unteren Filmstreifen öffnet das vorherige oder nächste Foto. Mit gedrückter Umschalttaste wird stattdessen der Filmstreifen gescrollt.",
       "keyboardTitle": "Tastatursteuerung",
       "modes": {
         "mouse": "Maus",

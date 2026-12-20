@@ -158,6 +158,7 @@ export interface AppSettings {
   whiteBalanceMode?: WhiteBalanceMode;
   zoomSpeedMultiplier?: number;
   zoomPhotoToPixelClick?: boolean;
+  filmstripWheelNavigation?: boolean;
   keybinds?: { [action: string]: string[] };
   speedEditAdjustments?: string[];
   enableBaselineExposure?: boolean;

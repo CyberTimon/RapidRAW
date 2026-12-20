@@ -2313,6 +2313,8 @@
       "shortcuts": "Besturing"
     },
     "controls": {
+      "filmstripWheel": "Van foto wisselen met het scrollwiel",
+      "filmstripWheelDesc": "Scrollen boven de onderste filmstrip opent de vorige of volgende foto. Houd Shift ingedrukt om de filmstrip te scrollen.",
       "keyboardTitle": "Toetsenbordbesturing",
       "modes": {
         "mouse": "Muis",

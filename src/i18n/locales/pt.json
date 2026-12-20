@@ -2407,6 +2407,8 @@
       "shortcuts": "Controles"
     },
     "controls": {
+      "filmstripWheel": "Trocar de foto com a roda de rolagem",
+      "filmstripWheelDesc": "Rolar sobre a tira de filme inferior abre a foto anterior ou a próxima. Mantenha Shift pressionado para rolar a tira.",
       "keyboardTitle": "Controles de Teclado",
       "modes": {
         "mouse": "Mouse",
