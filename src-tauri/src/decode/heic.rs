@@ -2,7 +2,9 @@ use crate::decode::avif::{ContainerColor, gain_map_params, has_ftyp_brand, is_av
 use crate::decode::hdr_source::{GainMap, GainMapParams, HdrTransfer};
 use crate::render::color_space::srgb_decode;
 use crate::render::hdr::REFERENCE_WHITE_NITS;
-use anyhow::{Result, anyhow};
+use anyhow::Result;
+#[cfg(not(target_os = "linux"))]
+use anyhow::anyhow;
 use image::Rgb32FImage;
 use zenavif::{ColorPrimaries, GainMapMetadata};
 
@@ -593,20 +595,214 @@ fn decode_gain_map_pixels(bytes: &[u8], _container: &Container, _item: u16) -> R
     core_image_decode(bytes, true)
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
-fn decode_pixels(_bytes: &[u8], _container: &Container) -> Result<Rgb32FImage> {
-    Err(anyhow!(
-        "HEIC files can only be opened with the decoder built into Windows or macOS"
-    ))
+#[cfg(target_os = "linux")]
+fn decode_pixels(bytes: &[u8], _container: &Container) -> Result<Rgb32FImage> {
+    libheif::decode(bytes, None)
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+#[cfg(target_os = "linux")]
+fn decode_gain_map_pixels(bytes: &[u8], _container: &Container, item: u16) -> Result<Rgb32FImage> {
+    libheif::decode(bytes, Some(item.into()))
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+fn decode_pixels(_bytes: &[u8], _container: &Container) -> Result<Rgb32FImage> {
+    Err(anyhow!("HEIC files are not supported on this platform"))
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 fn decode_gain_map_pixels(
     _bytes: &[u8],
     _container: &Container,
     _item: u16,
 ) -> Result<Rgb32FImage> {
-    Err(anyhow!(
-        "HEIC gain maps need the decoder built into Windows or macOS"
-    ))
+    Err(anyhow!("HEIC gain maps are not supported on this platform"))
+}
+
+#[cfg(target_os = "linux")]
+mod libheif {
+    use anyhow::{Result, anyhow};
+    use image::Rgb32FImage;
+    use std::ffi::{CStr, c_char, c_int, c_void};
+    use std::ptr;
+    use std::sync::OnceLock;
+
+    const COLORSPACE_RGB: c_int = 1;
+    const CHROMA_INTERLEAVED_RGB: c_int = 10;
+    const CHROMA_INTERLEAVED_RRGGBB_LE: c_int = 14;
+    const CHANNEL_INTERLEAVED: c_int = 10;
+
+    #[repr(C)]
+    struct HeifError {
+        code: c_int,
+        _subcode: c_int,
+        message: *const c_char,
+    }
+
+    impl HeifError {
+        fn check(self) -> Result<()> {
+            if self.code == 0 {
+                return Ok(());
+            }
+            let message = if self.message.is_null() {
+                "unknown error".to_owned()
+            } else {
+                unsafe { CStr::from_ptr(self.message) }
+                    .to_string_lossy()
+                    .into_owned()
+            };
+            Err(anyhow!("libheif: {message}"))
+        }
+    }
+
+    struct Libheif {
+        context_alloc: unsafe extern "C" fn() -> *mut c_void,
+        context_free: unsafe extern "C" fn(*mut c_void),
+        read_from_memory:
+            unsafe extern "C" fn(*mut c_void, *const c_void, usize, *const c_void) -> HeifError,
+        primary_handle: unsafe extern "C" fn(*mut c_void, *mut *mut c_void) -> HeifError,
+        item_handle: unsafe extern "C" fn(*mut c_void, u32, *mut *mut c_void) -> HeifError,
+        handle_release: unsafe extern "C" fn(*mut c_void),
+        handle_bit_depth: unsafe extern "C" fn(*const c_void) -> c_int,
+        decode_image: unsafe extern "C" fn(
+            *const c_void,
+            *mut *mut c_void,
+            c_int,
+            c_int,
+            *const c_void,
+        ) -> HeifError,
+        image_release: unsafe extern "C" fn(*const c_void),
+        image_width: unsafe extern "C" fn(*const c_void, c_int) -> c_int,
+        image_height: unsafe extern "C" fn(*const c_void, c_int) -> c_int,
+        image_plane: unsafe extern "C" fn(*const c_void, c_int, *mut c_int) -> *const u8,
+        _library: libloading::Library,
+    }
+
+    unsafe fn symbol<T: Copy>(
+        library: &libloading::Library,
+        name: &[u8],
+    ) -> Result<T, libloading::Error> {
+        unsafe { library.get::<T>(name).map(|symbol| *symbol) }
+    }
+
+    impl Libheif {
+        fn load() -> Result<Self> {
+            unsafe {
+                let library = libloading::Library::new("libheif.so.1")?;
+                Ok(Self {
+                    context_alloc: symbol(&library, b"heif_context_alloc\0")?,
+                    context_free: symbol(&library, b"heif_context_free\0")?,
+                    read_from_memory: symbol(
+                        &library,
+                        b"heif_context_read_from_memory_without_copy\0",
+                    )?,
+                    primary_handle: symbol(&library, b"heif_context_get_primary_image_handle\0")?,
+                    item_handle: symbol(&library, b"heif_context_get_image_handle\0")?,
+                    handle_release: symbol(&library, b"heif_image_handle_release\0")?,
+                    handle_bit_depth: symbol(
+                        &library,
+                        b"heif_image_handle_get_luma_bits_per_pixel\0",
+                    )?,
+                    decode_image: symbol(&library, b"heif_decode_image\0")?,
+                    image_release: symbol(&library, b"heif_image_release\0")?,
+                    image_width: symbol(&library, b"heif_image_get_width\0")?,
+                    image_height: symbol(&library, b"heif_image_get_height\0")?,
+                    image_plane: symbol(&library, b"heif_image_get_plane_readonly\0")?,
+                    _library: library,
+                })
+            }
+        }
+
+        unsafe fn decode(&self, bytes: &[u8], item: Option<u32>) -> Result<Rgb32FImage> {
+            unsafe {
+                let context = (self.context_alloc)();
+                let result = self.decode_context(context, bytes, item);
+                (self.context_free)(context);
+                result
+            }
+        }
+
+        unsafe fn decode_context(
+            &self,
+            context: *mut c_void,
+            bytes: &[u8],
+            item: Option<u32>,
+        ) -> Result<Rgb32FImage> {
+            unsafe {
+                (self.read_from_memory)(context, bytes.as_ptr().cast(), bytes.len(), ptr::null())
+                    .check()?;
+                let mut handle = ptr::null_mut();
+                match item {
+                    Some(item) => (self.item_handle)(context, item, &mut handle),
+                    None => (self.primary_handle)(context, &mut handle),
+                }
+                .check()?;
+                let result = self.decode_handle(handle);
+                (self.handle_release)(handle);
+                result
+            }
+        }
+
+        unsafe fn decode_handle(&self, handle: *mut c_void) -> Result<Rgb32FImage> {
+            unsafe {
+                let bits = (self.handle_bit_depth)(handle).clamp(8, 16) as u32;
+                let chroma = if bits > 8 {
+                    CHROMA_INTERLEAVED_RRGGBB_LE
+                } else {
+                    CHROMA_INTERLEAVED_RGB
+                };
+                let mut image = ptr::null_mut();
+                (self.decode_image)(handle, &mut image, COLORSPACE_RGB, chroma, ptr::null())
+                    .check()?;
+                let result = self.read_image(image, bits);
+                (self.image_release)(image);
+                result
+            }
+        }
+
+        unsafe fn read_image(&self, image: *const c_void, bits: u32) -> Result<Rgb32FImage> {
+            unsafe {
+                let width = (self.image_width)(image, CHANNEL_INTERLEAVED) as u32;
+                let height = (self.image_height)(image, CHANNEL_INTERLEAVED) as u32;
+                let mut stride = 0;
+                let plane = (self.image_plane)(image, CHANNEL_INTERLEAVED, &mut stride);
+                if plane.is_null() || width == 0 || height == 0 || stride <= 0 {
+                    return Err(anyhow!("Invalid HEIC image size"));
+                }
+                let stride = stride as usize;
+                let rows = std::slice::from_raw_parts(plane, stride * height as usize)
+                    .chunks_exact(stride);
+                let scale = 1.0 / ((1u32 << bits) - 1) as f32;
+                let mut data = Vec::with_capacity(width as usize * height as usize * 3);
+                for row in rows {
+                    if bits > 8 {
+                        data.extend(
+                            row[..width as usize * 6]
+                                .as_chunks::<2>()
+                                .0
+                                .iter()
+                                .map(|&v| f32::from(u16::from_le_bytes(v)) * scale),
+                        );
+                    } else {
+                        data.extend(
+                            row[..width as usize * 3]
+                                .iter()
+                                .map(|&v| f32::from(v) * scale),
+                        );
+                    }
+                }
+                Rgb32FImage::from_raw(width, height, data)
+                    .ok_or_else(|| anyhow!("Invalid HEIC image size"))
+            }
+        }
+    }
+
+    pub fn decode(bytes: &[u8], item: Option<u32>) -> Result<Rgb32FImage> {
+        static LIBHEIF: OnceLock<Result<Libheif, String>> = OnceLock::new();
+        let libheif = LIBHEIF
+            .get_or_init(|| Libheif::load().map_err(|e| e.to_string()))
+            .as_ref()
+            .map_err(|e| anyhow!("HEIC support needs libheif to be installed: {e}"))?;
+        unsafe { libheif.decode(bytes, item) }
+    }
 }
