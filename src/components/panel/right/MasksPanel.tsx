@@ -93,7 +93,7 @@ import { useProcessStore } from '../../../store/useProcessStore';
 import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
 import { useAiMasking } from '../../../hooks/useAiMasking';
 import { useEditorActions } from '../../../hooks/useEditorActions';
-import { isPanelVisible, releaseEscapeHandler, useUIStore } from '../../../store/useUIStore';
+import { isPanelVisible, releaseEscapeHandler, usableActivePanel, useUIStore } from '../../../store/useUIStore';
 import { useWaveformControls } from '../../../hooks/useWaveformControls';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import MaskTrackingControls, { MaskCutoutControls } from '../../video/MaskTracking';
@@ -302,9 +302,10 @@ export default function MasksPanel() {
     handleCancelAiTask,
   } = useAiMasking();
 
-  const { setCustomEscapeHandler, isAdjustmentsPanelVisible } = useUIStore(
+  const { setCustomEscapeHandler, isMasking, isAdjustmentsPanelVisible } = useUIStore(
     useShallow((state) => ({
       setCustomEscapeHandler: state.setCustomEscapeHandler,
+      isMasking: usableActivePanel(state) === Panel.Masks,
       isAdjustmentsPanelVisible: isPanelVisible(state, Panel.Adjustments),
     })),
   );
@@ -447,9 +448,17 @@ export default function MasksPanel() {
       } else if (activeMaskId) onSelectMask(null);
       else if (activeMaskContainerId) onSelectContainer(null);
     };
-    if (activeMaskContainerId || renamingId) setCustomEscapeHandler(handler);
+    if ((isMasking && activeMaskContainerId) || renamingId) setCustomEscapeHandler(handler);
     return () => releaseEscapeHandler(handler);
-  }, [activeMaskContainerId, activeMaskId, renamingId, onSelectContainer, onSelectMask, setCustomEscapeHandler]);
+  }, [
+    isMasking,
+    activeMaskContainerId,
+    activeMaskId,
+    renamingId,
+    onSelectContainer,
+    onSelectMask,
+    setCustomEscapeHandler,
+  ]);
 
   const handleDeselect = () => {
     onSelectContainer(null);

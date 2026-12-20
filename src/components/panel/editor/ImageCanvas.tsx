@@ -2044,7 +2044,12 @@ const ImageCanvas = memo(
     const isInitialDrawing = (isMasking || isAiEditing) && activeSubMask?.parameters?.isInitialDraw === true;
 
     const isToolActive =
-      isBrushActive || isAiSubjectActive || isInitialDrawing || isParametricActive || !!keyPickerMaskId;
+      isBrushActive ||
+      isAiSubjectActive ||
+      isInitialDrawing ||
+      isParametricActive ||
+      isMixerPickerActive ||
+      !!keyPickerMaskId;
 
     useEffect(() => {
       if (maskOverlay && (isMasking || isAiEditing) && !isVideoPlaying) {

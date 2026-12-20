@@ -24,7 +24,7 @@ import { formatTimecode, fpsLabel, rateFromNumber, roundFps, sameRate } from '..
 import type { VideoFacts } from '../utils/exif';
 import { debouncedSetHistory, historyTimeline, useEditorStore } from './useEditorStore';
 import { useLibraryStore } from './useLibraryStore';
-import { isPanelVisible, useUIStore, type UIState } from './useUIStore';
+import { isPanelVisible, usableActivePanel, useUIStore, type UIState } from './useUIStore';
 import {
   addMediaToPool,
   addToProjectFile,
@@ -359,17 +359,14 @@ export const forgetCameraLut = (path: string) => {
 
 export const blocksPhotoAction = (action: string) => inProjectEditor() && PROJECT_BLOCKED_ACTIONS.has(action);
 
-const NO_MASK_SELECTION = {
-  activeMaskId: null,
-  activeMaskContainerId: null,
-  activeAiPatchContainerId: null,
-  activeAiSubMaskId: null,
-};
+const panelTakesShortcuts = (ui: UIState, panel: Panel) =>
+  usableActivePanel(ui) === panel && (!inProjectEditor() || isPanelVisible(ui, panel));
 
-export const shortcutEditorState = (editor: EditorState, ui: UIState): EditorState =>
-  inProjectEditor() && !isPanelVisible(ui, Panel.Masks) && !isPanelVisible(ui, Panel.Ai)
-    ? { ...editor, ...NO_MASK_SELECTION }
-    : editor;
+export const shortcutEditorState = (editor: EditorState, ui: UIState): EditorState => ({
+  ...editor,
+  ...(!panelTakesShortcuts(ui, Panel.Masks) && { activeMaskId: null, activeMaskContainerId: null }),
+  ...(!panelTakesShortcuts(ui, Panel.Ai) && { activeAiPatchContainerId: null, activeAiSubMaskId: null }),
+});
 
 export const useShortcutScope = () => {
   const kind = useVideoKind();
