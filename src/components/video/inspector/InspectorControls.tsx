@@ -11,6 +11,7 @@ import { TextVariants } from '../../../types/typography';
 import { Animated, FrameRate, Ticks, TimelineItem } from '../../../types/video';
 import { editProject, getVideo, setPlayhead, useVideoStore } from '../../../store/useVideoStore';
 import { updateItem } from '../../../utils/video/edit';
+import type { ItemProperty } from '../../../utils/video/properties';
 import {
   EaseChoice,
   EasePreset,
@@ -99,36 +100,19 @@ export const clipboardMenu = <V,>(
   reset,
 });
 
-export const itemMenu = <T extends TimelineItem, V>(
-  kind: string,
-  item: T,
-  read: (item: T) => V,
-  write: (item: T, value: V) => T,
-  defaults: (item: T) => V,
-  edit: typeof editProject = editProject,
-): SectionMenu =>
-  clipboardMenu(
-    kind,
-    () => read(item),
-    (value) => editItem<T>(item.id, null, (current) => write(current, value), edit),
-    () => editItem<T>(item.id, null, (current) => write(current, defaults(current)), edit),
-  );
-
-export const fieldMenu = <T extends TimelineItem, K extends keyof T>(
-  kind: string,
-  item: T,
-  defaults: Pick<T, K>,
+export const propertyMenu = <V extends object>(
+  property: ItemProperty<V>,
+  item: TimelineItem,
   edit: typeof editProject = editProject,
 ): SectionMenu => {
-  const keys = Object.keys(defaults) as Array<K>;
-  const pick = (source: Partial<Pick<T, K>>) => Object.fromEntries(keys.map((key) => [key, source[key]])) as Pick<T, K>;
-  return itemMenu(
-    kind,
-    item,
-    pick,
-    (current, value) => ({ ...current, ...pick(value) }),
-    () => defaults,
-    edit,
+  const write = (value: V | null) => {
+    if (value) edit((project) => property.write(project, item.id, value));
+  };
+  return clipboardMenu(
+    property.id,
+    () => property.read(item),
+    write,
+    () => write(property.defaults(item)),
   );
 };
 

@@ -450,6 +450,7 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
   videoKeybind('video_paste', ['ctrl', 'KeyV'], 'videoEditing'),
   videoKeybind('video_copy_adjustments', ['ctrl', 'alt', 'KeyC'], 'videoEditing'),
   videoKeybind('video_paste_adjustments', ['ctrl', 'alt', 'KeyV'], 'videoEditing'),
+  videoKeybind('video_paste_properties', ['ctrl', 'shift', 'KeyV'], 'videoEditing'),
   videoKeybind('video_duplicate', ['ctrl', 'KeyD'], 'videoEditing'),
   videoKeybind('video_freeze_frame', ['shift', 'KeyR'], 'videoEditing'),
   videoKeybind('video_insert', ['Comma'], 'videoEditing', 'media'),

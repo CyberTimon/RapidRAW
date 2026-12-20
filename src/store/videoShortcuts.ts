@@ -22,6 +22,7 @@ import { setTrimPoint } from './videoClip';
 import {
   clearRange,
   canCopySelection,
+  canPasteProperties,
   copyLook,
   copySelection,
   deleteSelected,
@@ -39,6 +40,7 @@ import {
   nudgeSelectedKeyframes,
   pasteAtPlayhead,
   pasteCopiedLook,
+  pasteProperties,
   rippleDeleteSelection,
   selectAllItems,
   setRangeAtPlayhead,
@@ -241,6 +243,7 @@ const VIDEO_SHORTCUTS: Record<string, VideoShortcut> = {
     () => getVideo().editorItemId !== null,
   ),
   video_paste_adjustments: projectOnly(pasteCopiedLook, hasCopiedLook),
+  video_paste_properties: projectOnly(() => pasteProperties(), canPasteProperties),
   video_duplicate: onTimeline(projectOnly(duplicateSelection, hasSelection)),
   video_freeze_frame: projectOnly(() => freezeFrame()),
   video_insert: mediaEdit('insert'),

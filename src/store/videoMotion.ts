@@ -374,7 +374,12 @@ export const restoreAfterCacheClear = (part: VideoCachePart) => {
   if (part === 'timelapses') restoreTimelapses();
 };
 
+export const retryAnalysis = () => {
+  analysisRetry = true;
+};
+
 export const setStabilizeLevel = (clipId: string, path: string, level: StabilizeLevel) => {
+  if (level !== 'off') retryAnalysis();
   editProject((project) =>
     updateItem<ClipItem>(project, clipId, (clip) => ({
       ...clip,

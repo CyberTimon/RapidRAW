@@ -847,6 +847,13 @@ export const duplicateItems = (project: VideoProject, ids: Array<string>): Video
   }, project);
 };
 
+export const transitionClips = (project: VideoProject, ids: Array<string>) => {
+  const items = mainTrack(project).items;
+  return items.filter(
+    (item, index): item is ClipItem => index > 0 && item.type === 'clip' && !gapOf(item) && ids.includes(item.id),
+  );
+};
+
 export const setTransition = (project: VideoProject, clipId: string, transition: Transition | null) =>
   tidy(updateItem<ClipItem>(project, clipId, { transitionIn: transition }));
 

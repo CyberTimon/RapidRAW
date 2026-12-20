@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDot,
+  ClipboardList,
   ClipboardPaste,
   Copy,
   CopyPlus,
@@ -88,7 +89,7 @@ import { nextFrame, previousFrame, toStart } from '../../../store/videoShortcuts
 import { beatPathOf, loadBeats, useVideoBeats } from '../../../store/videoBeats';
 import { useDuckCurveSync } from '../../../store/videoDucking';
 import { editCaptions } from '../../../store/videoCaptions';
-import { addTitle, transitionClips, transitionMenu } from '../../../store/videoEffects';
+import { addTitle, transitionMenu } from '../../../store/videoEffects';
 import { canUnnest, leaveNested, nestSelection, openNested, unnestSelection } from '../../../store/videoNesting';
 import { setClipReversed } from '../../../store/videoMotion';
 import { nestItems, openSequences } from '../../../utils/video/nesting';
@@ -109,6 +110,8 @@ import {
   mediaDurationOf,
   pasteAtPlayhead,
   pasteCopiedLook,
+  pasteProperties,
+  propertyPastes,
   rippleDeleteSelection,
   selectGap,
   selectKeyframe,
@@ -128,6 +131,7 @@ import {
   groupLeaders,
   linkedIds,
   lookUsers,
+  transitionClips,
   mainSlotOf,
   makeLookUnique,
   MoveTarget,
@@ -1765,6 +1769,7 @@ export default function Timeline() {
         : []),
     ];
 
+    const properties = propertyPastes();
     const clipboard: Array<Option> = [
       { icon: Copy, label: t('video.timeline.copy'), onClick: copySelection, shortcut: 'video_copy' },
       {
@@ -1773,6 +1778,20 @@ export default function Timeline() {
         disabled: !hasClipboard(),
         onClick: pasteAtPlayhead,
         shortcut: 'video_paste',
+      },
+      {
+        icon: ClipboardList,
+        label: t('video.timeline.pasteProperties'),
+        disabled: properties.length === 0,
+        submenu: [
+          {
+            label: t('video.timeline.pasteAllProperties'),
+            onClick: () => pasteProperties(properties),
+            shortcut: 'video_paste_properties',
+          },
+          { type: OPTION_SEPARATOR },
+          ...properties.map((paste) => ({ label: t(paste.label), onClick: () => pasteProperties([paste]) })),
+        ],
       },
       {
         icon: CopyPlus,
