@@ -1684,7 +1684,7 @@ export default function Timeline() {
 
   const startDrag = usePointerDrag({ move: handlePointerMove, end: handlePointerUp, cancel: cancelInteraction });
 
-  const openItemMenu = (event: React.MouseEvent, item: TimelineItem, row: Row) => {
+  const openItemMenu = (event: React.MouseEvent, item: TimelineItem) => {
     event.preventDefault();
     event.stopPropagation();
     if (!project) return;
@@ -1692,7 +1692,6 @@ export default function Timeline() {
     if (!selection.includes(item.id)) selectItems([item.id], false);
     const targets = selection.includes(item.id) ? selection : [item.id];
     const single = groupLeaders(project, linkedIds(project, targets)).length === 1;
-    const isMain = row.kind === 'video' && row.trackIndex === 0;
     const cuts = transitionClips(project, targets);
     const playhead = useVideoStore.getState().playhead;
     const canSplit = playhead > item.start && playhead < itemEnd(item);
@@ -1983,17 +1982,13 @@ export default function Timeline() {
         onClick: deleteSelected,
         shortcut: 'video_delete',
       },
-      ...(isMain
-        ? []
-        : [
-            {
-              icon: FoldHorizontal,
-              label: t('video.timeline.rippleDelete'),
-              isDestructive: true,
-              onClick: rippleDeleteSelection,
-              shortcut: 'video_ripple_delete',
-            },
-          ]),
+      {
+        icon: FoldHorizontal,
+        label: t('video.timeline.rippleDelete'),
+        isDestructive: true,
+        onClick: rippleDeleteSelection,
+        shortcut: 'video_ripple_delete',
+      },
     ];
 
     showContextMenu(
@@ -2083,10 +2078,7 @@ export default function Timeline() {
       if (event.altKey && event.shiftKey && row) beginMove(event, item, row);
       else beginSlip(event, item);
     },
-    contextMenu: (event, item) => {
-      const row = rowOf(item);
-      if (row) openItemMenu(event, item, row);
-    },
+    contextMenu: openItemMenu,
     open: (item) => openNested(item.id),
     resizeTransition: (event, item, side) => beginTransition(event, item, side),
   };

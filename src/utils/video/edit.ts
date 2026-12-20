@@ -180,7 +180,7 @@ const withMainGap = (project: VideoProject, id: string, gap: Ticks): VideoProjec
     mainTrack(project).items.map((item) => (item.id === id ? withGap(item, gap) : item)),
   );
 
-const keepGaps = (items: Array<VisualItem>, drop: Set<string>): Array<VisualItem> => {
+const closeUp = (items: Array<VisualItem>, drop: Set<string>): Array<VisualItem> => {
   let carry = 0;
   return items.flatMap((item) => {
     if (drop.has(item.id)) {
@@ -189,6 +189,22 @@ const keepGaps = (items: Array<VisualItem>, drop: Set<string>): Array<VisualItem
     }
     const kept = carry > 0 ? withGap(item, gapOf(item) + carry) : item;
     carry = 0;
+    return [kept];
+  });
+};
+
+const leaveGaps = (items: Array<VisualItem>, drop: Set<string>): Array<VisualItem> => {
+  let end = 0;
+  let removed = false;
+  return items.flatMap((item) => {
+    if (drop.has(item.id)) {
+      removed = true;
+      return [];
+    }
+    const kept =
+      removed && item.type === 'clip' ? { ...withGap(item, Math.max(0, item.start - end)), transitionIn: null } : item;
+    removed = false;
+    end = itemEnd(item);
     return [kept];
   });
 };
@@ -473,8 +489,8 @@ const landOnMain = (project: VideoProject, clips: Array<ClipItem>, index: number
   return insertMainClips(room, clips, index, gap);
 };
 
-const withoutMain = (project: VideoProject, drop: Set<string>) =>
-  normalizeMain(withTrackItems(project, 'video', 0, keepGaps(mainTrack(project).items, drop)));
+const withoutMain = (project: VideoProject, drop: Set<string>, remaining: typeof closeUp) =>
+  normalizeMain(withTrackItems(project, 'video', 0, remaining(mainTrack(project).items, drop)));
 
 const moveMainBlock = (project: VideoProject, block: Array<ClipItem>, start: Ticks, pointer: Ticks) => {
   const ids = new Set(block.map((item) => item.id));
@@ -486,7 +502,7 @@ const moveMainBlock = (project: VideoProject, block: Array<ClipItem>, start: Tic
     const { room, gap } = landBetween(project, others[index - 1], others[index], start, span);
     return normalizeMain(withMainGap(room, block[0].id, gap));
   }
-  return landOnMain(withoutMain(project, ids), block, index, start, span);
+  return landOnMain(withoutMain(project, ids, closeUp), block, index, start, span);
 };
 
 interface TrackGap {
@@ -593,7 +609,7 @@ export const updateItem = <T extends TimelineItem>(
   return location.kind === 'video' && location.trackIndex === 0 ? normalizeMain(updated) : updated;
 };
 
-export const removeItems = (project: VideoProject, ids: Array<string>) => {
+export const removeItems = (project: VideoProject, ids: Array<string>, remaining = leaveGaps) => {
   const drop = new Set(ids);
   const filter = <T extends VideoTrack | AudioTrack>(tracks: Array<T>, main: boolean) =>
     tracks.map((track, index) =>
@@ -602,7 +618,7 @@ export const removeItems = (project: VideoProject, ids: Array<string>) => {
             ...track,
             items:
               main && index === 0
-                ? keepGaps(track.items as Array<VisualItem>, drop)
+                ? remaining(track.items as Array<VisualItem>, drop)
                 : (track.items as Array<TimelineItem>).filter((item) => !drop.has(item.id)),
           }
         : track,
@@ -779,7 +795,7 @@ export const moveItems = (
     .filter((location) => !location.item.link || !anchors.has(location.item.link) || (leaves && location === dragged));
   const moving = [...block, ...free].map((location) => location.item.id);
   const lifted = [...block.filter((location) => !onMain(location)), ...free].map((location) => location.item.id);
-  let next = removeItemsKeepTracks(withoutMain(project, new Set(lifted)), lifted);
+  let next = removeItemsKeepTracks(withoutMain(project, new Set(lifted), leaveGaps), lifted);
   if (block.length > 0) {
     const offset = block[0].item.start - dragged.item.start;
     next = moveMainBlock(
@@ -1118,6 +1134,7 @@ export const rippleDelete = (project: VideoProject, ids: Array<string>) => {
       audioTracks: project.audioTracks.map((track) => ripple(track, false)),
     },
     ids,
+    closeUp,
   );
 };
 
@@ -1845,7 +1862,7 @@ const overwriteAt = (
   const isBefore = (other: TimelineItem) => itemEnd(other) <= time || (touched.includes(other) && head(other) >= min);
   const index = kept.filter(isBefore).length;
   const following = kept.find((other) => !isBefore(other));
-  const cleared = removeItems(trimmed, [...drop]);
+  const cleared = removeItems(trimmed, [...drop], closeUp);
   const items = mainTrack(cleared).items;
   const previousEnd = index > 0 ? itemEnd(items[index - 1]) : 0;
   const placed = insertMainClips(
