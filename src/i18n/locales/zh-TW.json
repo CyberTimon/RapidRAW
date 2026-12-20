@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "黑色",
       "brightness": "亮度",
+      "cameraMatch": "符合相機",
+      "cameraMatchDesc": "使用相機本身 JPEG 的亮度與色彩",
       "contrast": "對比",
       "exposure": "曝光",
       "highlights": "亮部",
@@ -2728,6 +2730,8 @@
         "autoLensCorrectionDesc": "依據每張照片中繼資料中的鏡頭描述檔，校正變形、色差與暗角。",
         "cameraDefaults": "依相機設定預設值",
         "cameraDefaultsDesc": "這些相機拍攝的照片使用各自的預設集；其他相機使用預設預設集。",
+        "cameraMatch": "符合相機觀感",
+        "cameraMatchDesc": "未編輯的 RAW 檔案以相機內嵌 JPEG 的亮度與色彩作為起點。",
         "cameraPresetMissing": "所選預設集已被刪除，因此此相機使用預設預設集。",
         "description": "設定預設值後，RAW 縮圖會重新算繪而不使用內嵌預覽，因此首次載入較慢。",
         "lensCorrection": "自動鏡頭校正",

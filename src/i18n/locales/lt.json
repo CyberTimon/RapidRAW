@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Juodi tonai",
       "brightness": "Šviesumas",
+      "cameraMatch": "Kaip fotoaparato",
+      "cameraMatchDesc": "Naudoja paties fotoaparato JPEG šviesumą ir spalvas",
       "contrast": "Kontrastas",
       "exposure": "Ekspozicija",
       "highlights": "Šviesios sritys",
@@ -2945,6 +2947,8 @@
         "autoLensCorrectionDesc": "Ištaiso iškraipymą, chromatinę aberaciją ir vinjetavimą pagal objektyvo profilį kiekvienos nuotraukos metaduomenyse.",
         "cameraDefaults": "Numatytosios reikšmės pagal fotoaparatą",
         "cameraDefaultsDesc": "Šių fotoaparatų nuotraukos gauna savo šabloną; kiti fotoaparatai naudoja numatytąjį šabloną.",
+        "cameraMatch": "Atitikti fotoaparato vaizdą",
+        "cameraMatchDesc": "Neredaguoti RAW failai pradedami nuo fotoaparato į juos įterpto JPEG šviesumo ir spalvų.",
         "cameraPresetMissing": "Pasirinktas šablonas ištrintas, todėl šis fotoaparatas naudoja numatytąjį šabloną.",
         "description": "Nustačius numatytąsias reikšmes, RAW miniatiūros atvaizduojamos vietoj įterptų peržiūrų, todėl iš pradžių įkeliamos lėčiau.",
         "lensCorrection": "Automatinė objektyvo korekcija",

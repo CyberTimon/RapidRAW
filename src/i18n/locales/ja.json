@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "黒レベル",
       "brightness": "明るさ",
+      "cameraMatch": "カメラに合わせる",
+      "cameraMatchDesc": "カメラ内 JPEG の明るさと色を使用します",
       "contrast": "コントラスト",
       "exposure": "露出",
       "highlights": "ハイライト",
@@ -2728,6 +2730,8 @@
         "autoLensCorrectionDesc": "各写真のメタデータにあるレンズプロファイルで、歪曲収差、色収差、周辺減光を補正します。",
         "cameraDefaults": "カメラ別のデフォルト",
         "cameraDefaultsDesc": "これらのカメラの写真には専用のプリセットが適用され、その他のカメラにはデフォルトのプリセットが使用されます。",
+        "cameraMatch": "カメラの見た目に合わせる",
+        "cameraMatchDesc": "未編集の RAW ファイルを、カメラが埋め込んだ JPEG の明るさと色から始めます。",
         "cameraPresetMissing": "選択したプリセットが削除されたため、このカメラにはデフォルトのプリセットが使用されます。",
         "description": "デフォルトを設定すると、RAW のサムネイルは埋め込みプレビューではなく生成されるため、最初は読み込みが遅くなります。",
         "lensCorrection": "自動レンズ補正",

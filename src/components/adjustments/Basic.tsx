@@ -1,7 +1,8 @@
 import SegmentedControl from '../ui/SegmentedControl';
 import Slider from '../ui/Slider';
+import Switch from '../ui/Switch';
 import { Adjustments, BasicAdjustment } from '../../utils/adjustments';
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo, memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { areSectionPropsEqual } from '../../utils/adjustments';
 
@@ -9,6 +10,7 @@ interface BasicAdjustmentsProps {
   adjustments: Adjustments;
   setAdjustments(adjustments: Partial<Adjustments>): any;
   isForMask?: boolean;
+  hasCameraMatch?: boolean;
   onDragStateChange?: (isDragging: boolean) => void;
   appSettings?: any;
 }
@@ -19,6 +21,7 @@ interface ToneMapperSwitchProps {
   exposureValue: number;
   onExposureChange: (value: number) => void;
   onDragStateChange?: (isDragging: boolean) => void;
+  children?: ReactNode;
 }
 
 const ToneMapperSwitch = ({
@@ -27,6 +30,7 @@ const ToneMapperSwitch = ({
   exposureValue,
   onExposureChange,
   onDragStateChange,
+  children,
 }: ToneMapperSwitchProps) => {
   const { t } = useTranslation();
   const [isLabelHovered, setIsLabelHovered] = useState(false);
@@ -79,6 +83,7 @@ const ToneMapperSwitch = ({
             {t('adjustments.basic.reset')}
           </span>
         </div>
+        {children}
       </div>
       <div className="w-full p-2 pb-1 bg-card-active rounded-md">
         <SegmentedControl
@@ -110,6 +115,7 @@ function BasicAdjustments({
   adjustments,
   setAdjustments,
   isForMask = false,
+  hasCameraMatch = false,
   onDragStateChange,
   appSettings,
 }: BasicAdjustmentsProps) {
@@ -128,9 +134,19 @@ function BasicAdjustments({
   };
 
   const hideTonemapper = isForMask || appSettings?.tonemapperOverrideEnabled;
+  const cameraMatchSwitch = hasCameraMatch && !isForMask && (
+    <Switch
+      className={hideTonemapper ? 'mb-3' : 'gap-2'}
+      label={t('adjustments.basic.cameraMatch')}
+      tooltip={t('adjustments.basic.cameraMatchDesc')}
+      checked={!!adjustments.cameraMatch}
+      onChange={(cameraMatch: boolean) => setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, cameraMatch }))}
+    />
+  );
 
   return (
     <div>
+      {hideTonemapper && cameraMatchSwitch}
       {hideTonemapper ? (
         <Slider
           resetKey="exposure"
@@ -150,7 +166,9 @@ function BasicAdjustments({
           exposureValue={adjustments.exposure}
           onExposureChange={(value) => handleAdjustmentChange(BasicAdjustment.Exposure, value)}
           onDragStateChange={onDragStateChange}
-        />
+        >
+          {cameraMatchSwitch}
+        </ToneMapperSwitch>
       )}
       <Slider
         resetKey="contrast"

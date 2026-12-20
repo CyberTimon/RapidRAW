@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Schwarz",
       "brightness": "Helligkeit",
+      "cameraMatch": "Wie Kamera",
+      "cameraMatchDesc": "Verwendet Helligkeit und Farben des kameraeigenen JPEGs",
       "contrast": "Kontrast",
       "exposure": "Belichtung",
       "highlights": "Lichter",
@@ -2751,6 +2753,8 @@
         "autoLensCorrectionDesc": "Korrigiert Verzeichnung, chromatische Aberration und Vignettierung anhand des Objektivprofils in den Metadaten jedes Fotos.",
         "cameraDefaults": "Kameraspezifische Standardwerte",
         "cameraDefaultsDesc": "Fotos dieser Kameras erhalten ein eigenes Preset; andere Kameras verwenden das Standard-Preset.",
+        "cameraMatch": "Kamera-Look übernehmen",
+        "cameraMatchDesc": "Unbearbeitete RAW-Dateien starten mit Helligkeit und Farben des JPEGs, das die Kamera darin eingebettet hat.",
         "cameraPresetMissing": "Das gewählte Preset wurde gelöscht, daher verwendet diese Kamera das Standard-Preset.",
         "description": "Mit Standardwerten werden RAW-Miniaturen berechnet, statt eingebettete Vorschauen zu nutzen, und laden anfangs langsamer.",
         "lensCorrection": "Automatische Objektivkorrektur",

@@ -307,6 +307,7 @@ export default function Controls() {
                     handleLutSelect={handleLutSelect}
                     appSettings={appSettings}
                     asShotWhiteBalance={selectedImage.asShotWhiteBalance}
+                    hasCameraMatch={selectedImage.hasCameraMatch}
                     isWbPickerActive={isWbPickerActive}
                     toggleWbPicker={toggleWbPicker}
                     onDragStateChange={onDragStateChange}

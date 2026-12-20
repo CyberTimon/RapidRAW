@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Černé",
       "brightness": "Jas",
+      "cameraMatch": "Podle fotoaparátu",
+      "cameraMatchDesc": "Použije jas a barvy vlastního JPEGu fotoaparátu",
       "contrast": "Kontrast",
       "exposure": "Expozice",
       "highlights": "Světla",
@@ -2945,6 +2947,8 @@
         "autoLensCorrectionDesc": "Opraví zkreslení, chromatickou vadu a vinětaci podle profilu objektivu v metadatech každé fotografie.",
         "cameraDefaults": "Výchozí hodnoty pro fotoaparáty",
         "cameraDefaultsDesc": "Fotografie z těchto fotoaparátů dostanou vlastní předvolbu; ostatní fotoaparáty používají výchozí předvolbu.",
+        "cameraMatch": "Přizpůsobit vzhledu fotoaparátu",
+        "cameraMatchDesc": "Neupravené soubory RAW začínají s jasem a barvami JPEGu, který do nich fotoaparát vložil.",
         "cameraPresetMissing": "Vybraná předvolba byla smazána, proto tento fotoaparát používá výchozí předvolbu.",
         "description": "S nastavenými výchozími hodnotami se miniatury RAW vykreslují místo použití vložených náhledů, takže se zpočátku načítají pomaleji.",
         "lensCorrection": "Automatická korekce objektivu",

@@ -93,6 +93,7 @@ export type DefaultsSource = 'factory' | 'allCameras' | 'camera';
 
 export interface DevelopDefaultsSettings {
   presetId?: string | null;
+  cameraMatch?: boolean;
   autoLensCorrection?: boolean;
   applyToNonRaw?: boolean;
   cameras?: CameraDefaults[];

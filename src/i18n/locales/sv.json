@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Svarta toner",
       "brightness": "Ljusstyrka",
+      "cameraMatch": "Som kameran",
+      "cameraMatchDesc": "Använder ljusstyrkan och färgerna i kamerans egen JPEG",
       "contrast": "Kontrast",
       "exposure": "Exponering",
       "highlights": "Högdagrar",
@@ -2751,6 +2753,8 @@
         "autoLensCorrectionDesc": "Korrigerar distorsion, kromatisk aberration och vinjettering med objektivprofilen i varje fotos metadata.",
         "cameraDefaults": "Kameraspecifika standardinställningar",
         "cameraDefaultsDesc": "Foton från de här kamerorna får en egen förinställning; andra kameror använder standardförinställningen.",
+        "cameraMatch": "Matcha kamerans utseende",
+        "cameraMatchDesc": "Oredigerade RAW-filer utgår från ljusstyrkan och färgerna i den JPEG som kameran bäddade in i dem.",
         "cameraPresetMissing": "Den valda förinställningen har raderats, så den här kameran använder standardförinställningen.",
         "description": "När standardinställningar har angetts renderas RAW-miniatyrerna i stället för att använda inbäddade förhandsvisningar, så de läses in långsammare första gången.",
         "lensCorrection": "Automatisk objektivkorrigering",

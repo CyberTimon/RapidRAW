@@ -4,7 +4,7 @@ use crate::adjustments::auto_adjust::{
 use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
-use crate::decode::baseline_exposure::BaselineOptions;
+use crate::decode::formats::is_raw_file;
 use crate::decode::image_loader;
 use crate::library::albums::add_paths;
 use crate::library::file_ops::{read_file_mapped, write_file_atomic};
@@ -15,8 +15,9 @@ use crate::library::thumbnails::{
 };
 use crate::metadata::history::{Kind, Record};
 use crate::metadata::sidecar::{ImageFlag, ImageMetadata, update_sidecar_recorded};
-use crate::render::adjustment_utils::{default_adjustments, effective_baseline_exposure};
+use crate::render::adjustment_utils::{CAMERA_MATCH_KEY, base_look, default_adjustments};
 use crate::render::gpu::context::get_or_init_gpu_context;
+use crate::render::options::resolve_render_options;
 use anyhow::Result;
 use image::DynamicImage;
 use rayon::prelude::*;
@@ -218,6 +219,11 @@ pub async fn apply_adjustments_to_paths(
                 }
 
                 let mut pasted = adjustments.clone();
+                if let Some(camera_match) = pasted.get_mut(CAMERA_MATCH_KEY)
+                    && !is_raw_file(source_path)
+                {
+                    *camera_match = Value::Bool(false);
+                }
                 crate::video::ai_maps::drop_clip_maps(&mut pasted, source_path);
                 let source_id = regenerates_ai
                     .then(|| crate::ai::jobs::source_id(source_path))
@@ -519,14 +525,14 @@ pub async fn apply_auto_adjustments_to_paths(
         "auto adjustments",
         true,
         move |image, source_path, settings, adjustments| {
-            let auto_results = perform_auto_analysis(
-                image,
-                effective_baseline_exposure(
-                    adjustments,
-                    as_shot(source_path),
-                    BaselineOptions::from_settings(settings),
-                ),
+            let is_raw = is_raw_file(source_path);
+            let base = base_look(
+                adjustments,
+                is_raw,
+                as_shot(source_path),
+                resolve_render_options(settings, is_raw),
             );
+            let auto_results = perform_auto_analysis(image, base.exposure);
             let auto_adjustments_json = auto_results_to_json(&auto_results, mode);
 
             let mut active_tools = crate::render::adjustment_utils::active_tools(adjustments);

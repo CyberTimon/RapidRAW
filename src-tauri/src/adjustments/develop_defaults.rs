@@ -1,6 +1,7 @@
 use crate::app::settings::load_settings;
 use crate::decode::formats::is_raw_file;
 use crate::library::presets::{PresetItem, load_presets};
+use crate::render::adjustment_utils::CAMERA_MATCH_KEY;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::borrow::Cow;
@@ -19,13 +20,26 @@ pub struct CameraDefaults {
     pub preset_id: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct DevelopDefaultsSettings {
     pub preset_id: Option<String>,
+    pub camera_match: bool,
     pub auto_lens_correction: bool,
     pub apply_to_non_raw: bool,
     pub cameras: Vec<CameraDefaults>,
+}
+
+impl Default for DevelopDefaultsSettings {
+    fn default() -> Self {
+        Self {
+            preset_id: None,
+            camera_match: true,
+            auto_lens_correction: false,
+            apply_to_non_raw: false,
+            cameras: Vec::new(),
+        }
+    }
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq, Eq)]
@@ -88,28 +102,53 @@ const NON_DEFAULTABLE_KEYS: &[&str] = &[
     "motionBlurDepthEnabled",
 ];
 
-const TONE_MAPPER_KEY: &str = "toneMapper";
+pub const TONE_MAPPER_KEY: &str = "toneMapper";
 
 type Overlay = Arc<Map<String, Value>>;
 type CameraKey = (String, String);
 
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, PartialEq)]
+struct Rule {
+    raw: Overlay,
+    other: Overlay,
+}
+
+impl Rule {
+    fn new(overlay: Map<String, Value>, camera_match: bool) -> Self {
+        let mut raw = Map::new();
+        if camera_match {
+            raw.insert(CAMERA_MATCH_KEY.to_string(), json!(true));
+        }
+        raw.extend(overlay.clone());
+        Self {
+            raw: Arc::new(raw),
+            other: Arc::new(overlay),
+        }
+    }
+
+    fn overlay(&self, is_raw: bool) -> Option<Overlay> {
+        let overlay = if is_raw { &self.raw } else { &self.other };
+        (!overlay.is_empty()).then(|| overlay.clone())
+    }
+}
+
+#[derive(Debug, PartialEq)]
 struct DevelopDefaults {
-    all_cameras: Overlay,
-    cameras: Vec<(CameraKey, Overlay)>,
+    all_cameras: Rule,
+    cameras: Vec<(CameraKey, Rule)>,
     apply_to_non_raw: bool,
 }
 
 impl DevelopDefaults {
     fn is_empty(&self) -> bool {
-        self.all_cameras.is_empty() && self.cameras.is_empty()
+        self.all_cameras.raw.is_empty() && self.cameras.is_empty()
     }
 
     fn pick(
         &self,
         is_raw: bool,
         camera: impl FnOnce() -> Option<Camera>,
-    ) -> (Option<Arc<Map<String, Value>>>, DefaultsSource) {
+    ) -> (Option<Overlay>, DefaultsSource) {
         if !(is_raw || self.apply_to_non_raw) {
             return (None, DefaultsSource::Factory);
         }
@@ -117,18 +156,16 @@ impl DevelopDefaults {
             && let Some(camera) = camera()
         {
             let key = Camera::key(&camera.make, &camera.model);
-            if let Some((_, overlay)) = self.cameras.iter().find(|(rule, _)| *rule == key) {
-                return (
-                    (!overlay.is_empty()).then(|| overlay.clone()),
-                    DefaultsSource::Camera,
-                );
+            if let Some((_, rule)) = self.cameras.iter().find(|(camera, _)| *camera == key) {
+                return (rule.overlay(is_raw), DefaultsSource::Camera);
             }
         }
-        if self.all_cameras.is_empty() {
-            (None, DefaultsSource::Factory)
+        let source = if self.all_cameras.other.is_empty() {
+            DefaultsSource::Factory
         } else {
-            (Some(self.all_cameras.clone()), DefaultsSource::AllCameras)
-        }
+            DefaultsSource::AllCameras
+        };
+        (self.all_cameras.overlay(is_raw), source)
     }
 }
 
@@ -258,11 +295,14 @@ fn build_overlay(
 
 fn build(settings: &DevelopDefaultsSettings, presets: &[PresetItem]) -> DevelopDefaults {
     DevelopDefaults {
-        all_cameras: Arc::new(build_overlay(
-            settings.preset_id.as_deref(),
-            settings.auto_lens_correction,
-            presets,
-        )),
+        all_cameras: Rule::new(
+            build_overlay(
+                settings.preset_id.as_deref(),
+                settings.auto_lens_correction,
+                presets,
+            ),
+            settings.camera_match,
+        ),
         cameras: settings
             .cameras
             .iter()
@@ -274,11 +314,10 @@ fn build(settings: &DevelopDefaultsSettings, presets: &[PresetItem]) -> DevelopD
                 };
                 (
                     Camera::key(&rule.make, &rule.model),
-                    Arc::new(build_overlay(
-                        preset_id,
-                        settings.auto_lens_correction,
-                        presets,
-                    )),
+                    Rule::new(
+                        build_overlay(preset_id, settings.auto_lens_correction, presets),
+                        settings.camera_match,
+                    ),
                 )
             })
             .collect(),
@@ -286,7 +325,7 @@ fn build(settings: &DevelopDefaultsSettings, presets: &[PresetItem]) -> DevelopD
     }
 }
 
-fn lookup(path: &Path) -> (Option<Arc<Map<String, Value>>>, DefaultsSource) {
+fn lookup(path: &Path) -> (Option<Overlay>, DefaultsSource) {
     match current() {
         Some(defaults) if !defaults.is_empty() => {
             defaults.pick(is_raw_file(path), || camera_of(path))
@@ -306,8 +345,15 @@ pub fn is_customized(path: &Path) -> bool {
 pub fn keeps_embedded_preview(path: &Path) -> bool {
     let lens_correction = auto_lens_correction_adjustments();
     overlay(path).keys().all(|key| {
-        key == TONE_MAPPER_KEY || lens_correction.iter().any(|(lens_key, _)| lens_key == key)
+        key == TONE_MAPPER_KEY
+            || key == CAMERA_MATCH_KEY
+            || lens_correction.iter().any(|(lens_key, _)| lens_key == key)
     })
+}
+
+pub fn only_matches_camera(path: &Path) -> bool {
+    let overlay = overlay(path);
+    overlay.len() == 1 && overlay.contains_key(CAMERA_MATCH_KEY)
 }
 
 pub fn apply_overlay(base: &mut Value, path: &Path) {

@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "블랙",
       "brightness": "밝기",
+      "cameraMatch": "카메라에 맞춤",
+      "cameraMatchDesc": "카메라 자체 JPEG의 밝기와 색상을 사용합니다",
       "contrast": "대비",
       "exposure": "노출",
       "highlights": "하이라이트",
@@ -2728,6 +2730,8 @@
         "autoLensCorrectionDesc": "각 사진의 메타데이터에 있는 렌즈 프로필로 왜곡, 색수차, 비네팅을 보정합니다.",
         "cameraDefaults": "카메라별 기본값",
         "cameraDefaultsDesc": "이 카메라들의 사진에는 별도의 프리셋이 적용되고, 다른 카메라는 기본 프리셋을 사용합니다.",
+        "cameraMatch": "카메라 룩에 맞추기",
+        "cameraMatchDesc": "편집하지 않은 RAW 파일을 카메라가 내장한 JPEG의 밝기와 색상에서 시작합니다.",
         "cameraPresetMissing": "선택한 프리셋이 삭제되어 이 카메라는 기본 프리셋을 사용합니다.",
         "description": "기본값을 설정하면 RAW 썸네일이 내장 미리보기 대신 새로 렌더링되므로 처음에는 더 느리게 로드됩니다.",
         "lensCorrection": "자동 렌즈 보정",

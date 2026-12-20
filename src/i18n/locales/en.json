@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Blacks",
       "brightness": "Brightness",
+      "cameraMatch": "Match Camera",
+      "cameraMatchDesc": "Uses the brightness and colors of the camera's own JPEG",
       "contrast": "Contrast",
       "exposure": "Exposure",
       "highlights": "Highlights",
@@ -2751,6 +2753,8 @@
         "autoLensCorrectionDesc": "Corrects distortion, chromatic aberration and vignetting from the lens profile in each photo's metadata.",
         "cameraDefaults": "Camera-Specific Defaults",
         "cameraDefaultsDesc": "Photos from these cameras get their own preset; other cameras use the default preset.",
+        "cameraMatch": "Match Camera Look",
+        "cameraMatchDesc": "Starts unedited RAW files from the brightness and colors of the JPEG the camera embedded in them.",
         "cameraPresetMissing": "The selected preset was deleted, so this camera uses the default preset.",
         "description": "With defaults set, RAW thumbnails are rendered instead of using embedded previews, so they load slower at first.",
         "lensCorrection": "Automatic Lens Correction",

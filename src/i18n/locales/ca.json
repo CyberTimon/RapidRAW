@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Negres",
       "brightness": "Brillantor",
+      "cameraMatch": "Com la càmera",
+      "cameraMatchDesc": "Fa servir la brillantor i els colors del JPEG de la càmera",
       "contrast": "Contrast",
       "exposure": "Exposició",
       "highlights": "Altes llums",
@@ -2848,6 +2850,8 @@
         "autoLensCorrectionDesc": "Corregeix la distorsió, l'aberració cromàtica i el vinyetatge amb el perfil d'objectiu de les metadades de cada foto.",
         "cameraDefaults": "Valors per defecte per càmera",
         "cameraDefaultsDesc": "Les fotos d'aquestes càmeres tenen el seu propi preajust; les altres càmeres fan servir el preajust per defecte.",
+        "cameraMatch": "Igualar l'aspecte de la càmera",
+        "cameraMatchDesc": "Els fitxers RAW sense editar parteixen de la brillantor i els colors del JPEG que la càmera hi va incrustar.",
         "cameraPresetMissing": "El preajust escollit s'ha eliminat, per això aquesta càmera fa servir el preajust per defecte.",
         "description": "Amb valors per defecte, les miniatures RAW es renderitzen en lloc de fer servir les previsualitzacions incrustades, i al principi carreguen més lentament.",
         "lensCorrection": "Correcció automàtica d'objectiu",

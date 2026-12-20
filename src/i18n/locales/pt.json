@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Pretos",
       "brightness": "Brilho",
+      "cameraMatch": "Igualar câmara",
+      "cameraMatchDesc": "Usa o brilho e as cores do JPEG da própria câmara",
       "contrast": "Contraste",
       "exposure": "Exposição",
       "highlights": "Realces",
@@ -2848,6 +2850,8 @@
         "autoLensCorrectionDesc": "Corrige distorção, aberração cromática e vinheta com o perfil de lente nos metadados de cada foto.",
         "cameraDefaults": "Padrões por câmara",
         "cameraDefaultsDesc": "As fotos destas câmeras recebem sua própria predefinição; as outras câmeras usam a predefinição padrão.",
+        "cameraMatch": "Igualar o aspeto da câmara",
+        "cameraMatchDesc": "Os arquivos RAW não editados partem do brilho e das cores do JPEG que a câmara incorporou neles.",
         "cameraPresetMissing": "A predefinição selecionada foi excluída, então esta câmera usa a predefinição padrão.",
         "description": "Com padrões definidos, as miniaturas RAW são renderizadas em vez de usar as visualizações incorporadas, por isso carregam mais devagar no início.",
         "lensCorrection": "Correção automática de lente",

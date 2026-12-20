@@ -84,6 +84,7 @@ export function useImageLoader(cachedEditStateRef: React.RefObject<any>) {
                   ...state.selectedImage,
                   asShotWhiteBalance: loadImageResult.as_shot_white_balance,
                   exif: loadImageResult.exif,
+                  hasCameraMatch: loadImageResult.has_camera_match,
                   height: loadImageResult.height,
                   isRaw: loadImageResult.is_raw,
                   isReady: true,

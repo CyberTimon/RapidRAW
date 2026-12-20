@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Zwarttinten",
       "brightness": "Helderheid",
+      "cameraMatch": "Zoals camera",
+      "cameraMatchDesc": "Gebruikt de helderheid en kleuren van de JPEG van de camera zelf",
       "contrast": "Contrast",
       "exposure": "Belichting",
       "highlights": "Hooglichten",
@@ -2751,6 +2753,8 @@
         "autoLensCorrectionDesc": "Corrigeert vertekening, chromatische aberratie en vignettering met het lensprofiel uit de metadata van elke foto.",
         "cameraDefaults": "Standaardwaarden per camera",
         "cameraDefaultsDesc": "Foto's van deze camera's krijgen een eigen voorinstelling; andere camera's gebruiken de standaardvoorinstelling.",
+        "cameraMatch": "Cameralook overnemen",
+        "cameraMatchDesc": "Onbewerkte RAW-bestanden beginnen met de helderheid en kleuren van de JPEG die de camera erin heeft opgeslagen.",
         "cameraPresetMissing": "De gekozen voorinstelling is verwijderd, daarom gebruikt deze camera de standaardvoorinstelling.",
         "description": "Met standaardwaarden worden RAW-miniaturen gerenderd in plaats van ingesloten voorbeelden te gebruiken, dus ze laden eerst trager.",
         "lensCorrection": "Automatische lenscorrectie",

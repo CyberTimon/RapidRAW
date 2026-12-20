@@ -1,6 +1,6 @@
 use crate::app::settings::AppSettings;
 use crate::app::state::{AppState, PreviewTarget};
-use crate::render::adjustment_utils::is_effect_enabled;
+use crate::render::adjustment_utils::{CAMERA_MATCH_KEY, is_effect_enabled};
 use crate::render::geometry::{get_geometry_params_from_json, is_geometry_identity};
 use half::f16;
 use half::slice::HalfFloatSliceExt;
@@ -194,6 +194,7 @@ pub fn calculate_effects_hash(adjustments: &serde_json::Value) -> u64 {
 pub fn calculate_thumbnail_source_hash(path: &str, adjustments: &serde_json::Value) -> u64 {
     let mut hasher = DefaultHasher::new();
     calculate_base_hash(adjustments).hash(&mut hasher);
+    (adjustments[CAMERA_MATCH_KEY] == true).hash(&mut hasher);
     (!is_geometry_identity(&get_geometry_params_from_json(path, adjustments))).hash(&mut hasher);
     adjustments["video"]["thumbnail"]
         .as_f64()

@@ -31,6 +31,7 @@ export interface SelectedImage {
   asShotWhiteBalance?: WhiteBalance;
   exif: any;
   group_id?: string | null;
+  hasCameraMatch?: boolean;
   height: number;
   isRaw: boolean;
   isReady: boolean;

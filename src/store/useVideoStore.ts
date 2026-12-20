@@ -647,6 +647,7 @@ interface InstalledFrame {
   exif?: Record<string, string> | null;
   metadata?: unknown;
   as_shot_white_balance?: WhiteBalance;
+  has_camera_match?: boolean;
 }
 
 const historyKey = (path: string, itemId: string | null) => (itemId ? `${path}#${itemId}` : path);
@@ -687,6 +688,7 @@ const showInEditor = (
       exif: loaded?.exif ?? info.exif ?? null,
       metadata: loaded?.metadata ?? null,
       asShotWhiteBalance: loaded?.as_shot_white_balance,
+      hasCameraMatch: loaded?.has_camera_match,
       thumbnailUrl: useProcessStore.getState().thumbnails[path] ?? '',
       width,
       height,

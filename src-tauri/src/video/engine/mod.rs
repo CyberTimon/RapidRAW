@@ -2505,6 +2505,7 @@ impl Engine {
                                 .as_ref()
                                 .is_some_and(|timelapse| timelapse.deflicker),
                         ),
+                        timelapse: reference.is_some().then_some(path),
                         maps: &maps,
                         follows: &[],
                         retouch: kind == MediaKind::Video,
@@ -3119,6 +3120,7 @@ impl Engine {
                                     time: Some(seconds(local.max(0))),
                                     source_peak: None,
                                     white_balance: None,
+                                    timelapse: None,
                                     maps: &[],
                                     follows: &follows,
                                     retouch: false,

@@ -8,7 +8,8 @@ use crate::metadata::exif_processing::{
 };
 use crate::metadata::history;
 use crate::render::adjustment_utils::{
-    differs_from_default, is_default_adjustments, is_effect_enabled, is_tool_active, is_unedited,
+    CAMERA_MATCH_KEY, differs_from_default, is_default_adjustments, is_effect_enabled,
+    is_tool_active, is_unedited,
 };
 
 const LENS_CORRECTION_KEYS: &[&str] = &[
@@ -405,6 +406,13 @@ pub fn is_image_edited(
             .any(|key| differs_from_default(adj, key, source_path));
     if ((has_lens_selection(adj) || has_lens_selection(&develop_defaults_json)) && lens_differs)
         || !is_geometry_identity(&user_geometry_params(adj))
+    {
+        return true;
+    }
+
+    if is_raw
+        && adj.get(CAMERA_MATCH_KEY).is_some()
+        && differs_from_default(adj, CAMERA_MATCH_KEY, source_path)
     {
         return true;
     }

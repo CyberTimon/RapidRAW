@@ -37,6 +37,7 @@ const KEY_NAMES: Record<string, string> = {
   colorGrading: 'Color Grading',
   colorCalibration: 'Color Calibration',
   toneMapper: 'Tone Mapper',
+  cameraMatch: 'Match Camera',
   showClipping: 'Show Clipping',
   activeTools: 'Tool Visibility',
   flareAmount: 'Flare Amount',

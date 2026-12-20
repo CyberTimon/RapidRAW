@@ -1,3 +1,4 @@
+use crate::adjustments::develop_defaults;
 use crate::catalog::index::rows::Stamp;
 use crate::metadata::sidecar::ImageMetadata;
 use crate::render::adjustment_utils::{factory_adjustments, is_unedited, mark_baseline_exposure};
@@ -273,8 +274,11 @@ fn adjustment_diff(before: &Value, after: &Value) -> Changes {
     changes
 }
 
-fn diff(before: &Value, after: &Value) -> Changes {
-    let mut changes = adjustment_diff(before, after);
+fn diff(source: &Path, before: &Value, after: &Value) -> Changes {
+    let mut changes = adjustment_diff(
+        &develop_defaults::resolve(before, source),
+        &develop_defaults::resolve(after, source),
+    );
     if !changes.is_empty() && is_unedited(before) != is_unedited(after) {
         changes.insert(WHOLE_KEY.to_string(), (before.clone(), after.clone()));
     }
@@ -556,7 +560,7 @@ pub fn record(source: &Path, sidecar: &Path, before: &Value, after: &Value, reco
                 undo(&mut start, &last.changes, &log.blobs);
                 Step {
                     at,
-                    changes: diff(&start, after),
+                    changes: diff(source, &start, after),
                     ..last
                 }
             }
@@ -565,7 +569,7 @@ pub fn record(source: &Path, sidecar: &Path, before: &Value, after: &Value, reco
                 at,
                 kind: record.kind.as_str().to_string(),
                 label: record.label.clone(),
-                changes: diff(before, after),
+                changes: diff(source, before, after),
                 extra: Map::new(),
             },
         };

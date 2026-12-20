@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Vùng đen",
       "brightness": "Độ sáng",
+      "cameraMatch": "Khớp máy ảnh",
+      "cameraMatchDesc": "Dùng độ sáng và màu của ảnh JPEG do máy ảnh tạo",
       "contrast": "Tương phản",
       "exposure": "Phơi sáng",
       "highlights": "Vùng sáng",
@@ -2728,6 +2730,8 @@
         "autoLensCorrectionDesc": "Sửa méo hình, viền màu và tối góc theo hồ sơ ống kính trong thông tin của từng ảnh.",
         "cameraDefaults": "Mặc định riêng cho từng máy ảnh",
         "cameraDefaultsDesc": "Ảnh từ các máy này dùng preset riêng; máy khác dùng preset mặc định.",
+        "cameraMatch": "Khớp với ảnh từ máy",
+        "cameraMatchDesc": "Tệp RAW chưa chỉnh sửa bắt đầu với độ sáng và màu của ảnh JPEG mà máy ảnh nhúng trong tệp.",
         "cameraPresetMissing": "Preset đã chọn bị xoá, nên máy này dùng preset mặc định.",
         "description": "Khi có mặc định, ảnh nhỏ RAW được dựng lại thay vì dùng ảnh xem trước trong tệp, nên lúc đầu tải chậm hơn.",
         "lensCorrection": "Tự sửa lỗi ống kính",

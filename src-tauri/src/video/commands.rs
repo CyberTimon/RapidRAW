@@ -48,6 +48,7 @@ pub struct FrameSize {
     #[serde(skip_serializing_if = "Option::is_none")]
     is_raw: Option<bool>,
     as_shot_white_balance: WhiteBalance,
+    has_camera_match: bool,
 }
 
 fn source_path(path: &str) -> std::path::PathBuf {
@@ -170,6 +171,7 @@ pub async fn install_image(
         height,
         is_raw: source.is_raw.then_some(true),
         as_shot_white_balance: source.as_shot.white_balance,
+        has_camera_match: source.as_shot.camera_match.is_some(),
     };
     let (installed, done) = tokio::sync::oneshot::channel();
     worker
@@ -533,6 +535,7 @@ fn grade_filmstrip(
                 time: Some(index as f64 * info.duration / count as f64),
                 source_peak: None,
                 white_balance: None,
+                timelapse: None,
                 maps: &[],
                 follows: &[],
                 retouch: false,

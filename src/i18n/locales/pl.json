@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Czernie",
       "brightness": "Jasność",
+      "cameraMatch": "Jak aparat",
+      "cameraMatchDesc": "Używa jasności i kolorów pliku JPEG z aparatu",
       "contrast": "Kontrast",
       "exposure": "Ekspozycja",
       "highlights": "Światła",
@@ -2945,6 +2947,8 @@
         "autoLensCorrectionDesc": "Koryguje dystorsję, aberrację chromatyczną i winietowanie na podstawie profilu obiektywu w metadanych każdego zdjęcia.",
         "cameraDefaults": "Ustawienia domyślne dla aparatów",
         "cameraDefaultsDesc": "Zdjęcia z tych aparatów dostają własny preset; pozostałe aparaty używają domyślnego presetu.",
+        "cameraMatch": "Dopasuj do wyglądu z aparatu",
+        "cameraMatchDesc": "Nieedytowane pliki RAW zaczynają od jasności i kolorów pliku JPEG osadzonego w nich przez aparat.",
         "cameraPresetMissing": "Wybrany preset został usunięty, więc ten aparat używa domyślnego presetu.",
         "description": "Przy ustawieniach domyślnych miniatury RAW są renderowane zamiast używać osadzonych podglądów, więc na początku ładują się wolniej.",
         "lensCorrection": "Automatyczna korekcja obiektywu",

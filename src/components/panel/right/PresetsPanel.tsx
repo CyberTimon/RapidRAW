@@ -48,7 +48,12 @@ import PreviewThumbnail, { isPreviewInterrupted, renderPreviewUrl } from '../../
 import Slider from '../../ui/Slider';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { Adjustments, INITIAL_ADJUSTMENTS, ADJUSTMENT_GROUPS, MaskContainer } from '../../../utils/adjustments';
-import { cameraDisplayName, getDefaultAdjustments, isSameCamera } from '../../../utils/developDefaults';
+import {
+  cameraDisplayName,
+  getDefaultAdjustments,
+  getOpenImageDefaults,
+  isSameCamera,
+} from '../../../utils/developDefaults';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import type { CameraDefaults, DevelopDefaultsSettings } from '../../../types/settings';
 import { hasAiSubMasks, mergeAiMaskResults, stripAiMaskResults } from '../../../utils/maskUtils';
@@ -703,7 +708,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
       }
 
       try {
-        const url = await renderPreviewUrl({ ...INITIAL_ADJUSTMENTS, ...preset.adjustments });
+        const url = await renderPreviewUrl({ ...(await getOpenImageDefaults()), ...preset.adjustments });
 
         if (itemPath !== previewKeyRef.current) {
           URL.revokeObjectURL(url);
@@ -773,7 +778,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
       const pathAtStart = previewKeyRef.current;
 
       try {
-        const url = await renderPreviewUrl({ ...INITIAL_ADJUSTMENTS, ...preset.adjustments });
+        const url = await renderPreviewUrl({ ...(await getOpenImageDefaults()), ...preset.adjustments });
 
         if (pathAtStart !== previewKeyRef.current) {
           URL.revokeObjectURL(url);

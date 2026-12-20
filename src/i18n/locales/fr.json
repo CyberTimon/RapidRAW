@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Noirs",
       "brightness": "Luminosité",
+      "cameraMatch": "Comme l'appareil",
+      "cameraMatchDesc": "Utilise la luminosité et les couleurs du JPEG de l'appareil",
       "contrast": "Contraste",
       "exposure": "Exposition",
       "highlights": "Hautes lumières",
@@ -2848,6 +2850,8 @@
         "autoLensCorrectionDesc": "Corrige la distorsion, l'aberration chromatique et le vignettage à l'aide du profil d'objectif présent dans les métadonnées de chaque photo.",
         "cameraDefaults": "Valeurs par défaut par appareil",
         "cameraDefaultsDesc": "Les photos de ces appareils ont leur propre préréglage ; les autres appareils utilisent le préréglage par défaut.",
+        "cameraMatch": "Reprendre le rendu de l'appareil",
+        "cameraMatchDesc": "Les fichiers RAW non retouchés partent de la luminosité et des couleurs du JPEG que l'appareil y a intégré.",
         "cameraPresetMissing": "Le préréglage choisi a été supprimé, cet appareil utilise donc le préréglage par défaut.",
         "description": "Avec des valeurs par défaut, les miniatures RAW sont calculées au lieu d'utiliser l'aperçu intégré et se chargent donc plus lentement au début.",
         "lensCorrection": "Correction automatique de l'objectif",

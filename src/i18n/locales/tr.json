@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Siyahlar",
       "brightness": "Parlaklık",
+      "cameraMatch": "Kameraya Uydur",
+      "cameraMatchDesc": "Kameranın kendi JPEG'inin parlaklığını ve renklerini kullanır",
       "contrast": "Kontrast",
       "exposure": "Pozlama",
       "highlights": "Vurgular",
@@ -2751,6 +2753,8 @@
         "autoLensCorrectionDesc": "Her fotoğrafın meta verilerindeki lens profilinden distorsiyonu, kromatik sapmayı ve vinyetlemeyi düzeltir.",
         "cameraDefaults": "Kameraya Özel Varsayılanlar",
         "cameraDefaultsDesc": "Bu kameralardan gelen fotoğraflar kendi ön ayarını alır; diğer kameralar varsayılan ön ayarı kullanır.",
+        "cameraMatch": "Kamera Görünümüne Uydur",
+        "cameraMatchDesc": "Düzenlenmemiş RAW dosyaları, kameranın içlerine gömdüğü JPEG'in parlaklığı ve renkleriyle başlar.",
         "cameraPresetMissing": "Seçili ön ayar silindi, bu nedenle bu kamera varsayılan ön ayarı kullanıyor.",
         "description": "Varsayılanlar ayarlandığında RAW küçük resimleri gömülü önizlemeler yerine yeniden işlenir; bu nedenle başta daha yavaş yüklenirler.",
         "lensCorrection": "Otomatik Lens Düzeltme",

@@ -46,6 +46,15 @@ struct MonochromeSettings {
     _pad3: f32,
 }
 
+struct CameraMatchSettings {
+    matrix: mat3x3<f32>,
+    curve: array<vec4<f32>, 4>,
+    enabled: u32,
+    white_level: f32,
+    hdr_knee_scene: f32,
+    hdr_knee_linear: f32,
+}
+
 struct GlobalAdjustments {
     exposure: f32,
     brightness: f32,
@@ -137,6 +146,7 @@ struct GlobalAdjustments {
 
     monochrome: MonochromeSettings,
     frame_view: array<vec4<f32>, 2>,
+    camera_match: CameraMatchSettings,
 }
 
 struct MaskAdjustments {
@@ -346,6 +356,7 @@ const F_AGX: u32 = 1024u;
 const F_MONOCHROME: u32 = 2048u;
 const F_FRAME_VIEW: u32 = 4096u;
 const F_GRAIN_SHIFT: u32 = 8192u;
+const F_CAMERA_MATCH: u32 = 16384u;
 
 fn has_feature(f: u32) -> bool {
     return (FEATURES & f) != 0u;
@@ -616,11 +627,21 @@ fn shape_detail(d: f32, sigma: f32) -> f32 {
     return d / (1.0 + x * x);
 }
 
+fn display_white_level() -> f32 {
+    if (has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u) {
+        return AGX_WHITE_LEVEL;
+    }
+    if (camera_matched()) {
+        return adjustments.global.camera_match.white_level;
+    }
+    return 0.0;
+}
+
 fn highlight_shift(level: f32, hl: f32, white_level: f32, clipped: f32) -> f32 {
     var shift = tone_lift(-hl, tone_ramp(level - HIGHLIGHT_PIVOT, HIGHLIGHT_KNEE), HIGHLIGHT_PULL, HIGHLIGHT_PUSH, HIGHLIGHT_MAX, HIGHLIGHT_PUSH_MAX);
     if (shift > 0.0) {
         let at_white = tone_lift(-hl, tone_ramp(white_level - HIGHLIGHT_PIVOT, HIGHLIGHT_KNEE), HIGHLIGHT_PULL, HIGHLIGHT_PUSH, HIGHLIGHT_MAX, HIGHLIGHT_PUSH_MAX);
-        let ceiling = select(HIGHLIGHT_CEILING, AGX_WHITE_LEVEL + HIGHLIGHT_CEILING, has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u);
+        let ceiling = display_white_level() + HIGHLIGHT_CEILING;
         let pinned = clamp((white_level - ceiling) / max(at_white, TONE_FLOOR), 0.0, 1.0);
         let dull = clamp(ceiling - white_level, 0.0, 1.0);
         shift *= mix(1.0, max(pinned, dull), smoothstep(white_level - HIGHLIGHT_SHOULDER, white_level, level));
@@ -1618,7 +1639,45 @@ fn basic_raw_curve(c: vec3<f32>) -> vec3<f32> {
     return mix(srgb_emulated, contrast_curve, BASIC_CONTRAST_MIX);
 }
 
+fn camera_matched() -> bool {
+    return has_feature(F_CAMERA_MATCH) && adjustments.global.camera_match.enabled == 1u;
+}
+
+fn camera_knot(index: i32) -> f32 {
+    let knot = u32(clamp(index, 0, CAMERA_LAST_KNOT));
+    return adjustments.global.camera_match.curve[knot / 4u][knot % 4u];
+}
+
+fn camera_tone(scene: f32) -> f32 {
+    let position = clamp(log2(max(scene, CAMERA_MIN_SCENE)) - CAMERA_FIRST_KNOT_EV, 0.0, f32(CAMERA_LAST_KNOT));
+    let index = min(i32(position), CAMERA_LAST_KNOT - 1);
+    let t = position - f32(index);
+    let s = 1.0 - t;
+    return (s * s * s * camera_knot(index - 1)
+          + (t * t * (3.0 * t - 6.0) + 4.0) * camera_knot(index)
+          + (s * s * (3.0 * s - 6.0) + 4.0) * camera_knot(index + 1)
+          + t * t * t * camera_knot(index + 2)) / 6.0;
+}
+
+fn camera_transform(scene: vec3<f32>) -> vec3<f32> {
+    let c = adjustments.global.camera_match.matrix * scene;
+    if (has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u) {
+        return agx_full_transform(c);
+    }
+    let display = vec3<f32>(camera_tone(c.r), camera_tone(c.g), camera_tone(c.b));
+    let headroom = adjustments.global.hdr_headroom;
+    if (headroom <= 1.0) {
+        return display;
+    }
+    let knee = adjustments.global.camera_match.hdr_knee_scene;
+    let extended = hdr_soft_clip(c * (adjustments.global.camera_match.hdr_knee_linear / knee), headroom);
+    return select(linear_to_srgb_extended(extended), display, c <= vec3<f32>(knee));
+}
+
 fn display_transform(c: vec3<f32>) -> vec3<f32> {
+    if (camera_matched()) {
+        return camera_transform(c);
+    }
     if (has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u) {
         return agx_full_transform(c);
     }

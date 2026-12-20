@@ -9,9 +9,11 @@ import Input from '../ui/Input';
 import { Invokes } from '../../types/invokes';
 import { SupportedTypes, ImageFile } from '../../types/library';
 import { INITIAL_ADJUSTMENTS } from '../../utils/adjustments';
+import { matchesCameraByDefault } from '../../utils/developDefaults';
 import Text from '../ui/Text';
 import { TextColors, TextVariants, TextWeights } from '../../types/typography';
 import Dropdown from '../ui/Dropdown';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { useUIStore } from '../../store/useUIStore';
 
 const DEFAULT_PREVIEW_IMAGE_URL = 'https://raw.githubusercontent.com/CyberTimon/RapidRAW-Presets/main/sample-image.jpg';
@@ -168,11 +170,12 @@ const CommunityPage = ({ onBackToLibrary, imageList, currentFolderPath }: Commun
       return {};
     });
 
+    const cameraMatch = matchesCameraByDefault(useSettingsStore.getState().appSettings);
     invoke(Invokes.GenerateAllCommunityPreviews, {
       imagePaths: previewImagePaths,
       presets: presets.map((p) => ({
         ...p,
-        adjustments: { ...INITIAL_ADJUSTMENTS, ...p.adjustments },
+        adjustments: { ...INITIAL_ADJUSTMENTS, cameraMatch, ...p.adjustments },
       })),
       onPreview,
     }).catch((error) => console.error('Failed to generate previews:', error));
