@@ -73,7 +73,9 @@ impl Location {
 
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
 pub struct Gps {
+    #[serde(alias = "latitude")]
     pub lat: f64,
+    #[serde(alias = "longitude")]
     pub lon: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alt: Option<f64>,
