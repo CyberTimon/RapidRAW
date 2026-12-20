@@ -109,6 +109,8 @@ pub struct Meta {
     pub location: Option<Location>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gps: Option<Gps>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cleared: Vec<String>,
 }
 
 impl Meta {
@@ -217,6 +219,11 @@ struct StoredMetadata {
         skip_serializing_if = "Option::is_none"
     )]
     gps: Option<Gps>,
+    #[serde(
+        deserialize_with = "readable_or_default",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    cleared: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     exif: Option<HashMap<String, String>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -250,6 +257,7 @@ impl From<StoredMetadata> for ImageMetadata {
             copyright: stored.copyright,
             location: stored.location.filter(|location| !location.is_empty()),
             gps: stored.gps,
+            cleared: stored.cleared,
             ..Meta::default()
         };
         meta_from_tags(&mut meta, stored.tags.unwrap_or_default());
@@ -281,6 +289,7 @@ impl From<ImageMetadata> for StoredMetadata {
             copyright: meta.copyright,
             location: meta.location.filter(|location| !location.is_empty()),
             gps: meta.gps,
+            cleared: meta.cleared,
             exif: metadata.exif,
             snapshots: metadata.snapshots,
             blobs: metadata.blobs,
@@ -613,7 +622,16 @@ pub fn update_sidecar_recorded(
         crate::metadata::xmp::seed(&mut metadata, recorded);
     }
     let previous_adjustments = metadata.adjustments.clone();
+    let previous_meta = metadata.meta.clone();
     update(&mut metadata);
+    if metadata.meta != previous_meta {
+        metadata.meta.cleared = crate::metadata::xmp::cleared_fields(
+            source_path,
+            sidecar_path,
+            &previous_meta,
+            &metadata.meta,
+        );
+    }
     if metadata.adjustments != previous_adjustments
         && !metadata.adjustments.is_null()
         && is_default_adjustments(&metadata.adjustments, source_path)

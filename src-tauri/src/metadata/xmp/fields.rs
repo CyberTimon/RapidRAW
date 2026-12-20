@@ -248,6 +248,21 @@ impl Fields {
         Fields::written(meta) == Fields::from_meta(&Meta::default())
     }
 
+    pub fn blank_names(meta: &Meta) -> Vec<&'static str> {
+        let blank = Fields::from_meta(&Meta::default());
+        let current = Fields::from_meta(meta);
+        let mut names = Vec::new();
+        macro_rules! name {
+            ($field:ident) => {
+                if current.$field == blank.$field {
+                    names.push(stringify!($field));
+                }
+            };
+        }
+        each_field!(name);
+        names
+    }
+
     pub fn seed(meta: &mut Meta, recorded: &Meta) {
         let blank = Fields::from_meta(&Meta::default());
         let current = Fields::from_meta(meta);
@@ -255,7 +270,9 @@ impl Fields {
         let mut unset = Fields::default();
         macro_rules! fill {
             ($field:ident) => {
-                if current.$field == blank.$field {
+                if current.$field == blank.$field
+                    && !meta.cleared.iter().any(|name| name == stringify!($field))
+                {
                     unset.$field = recorded.$field;
                 }
             };

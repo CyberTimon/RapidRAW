@@ -328,6 +328,31 @@ pub fn seed(metadata: &mut ImageMetadata, recorded: &Meta) {
     Fields::seed(&mut metadata.meta, recorded);
 }
 
+pub fn cleared_fields(
+    source_path: &Path,
+    sidecar_path: &Path,
+    before: &Meta,
+    meta: &Meta,
+) -> Vec<String> {
+    let was_blank = Fields::blank_names(before);
+    let mut cleared = Fields::blank_names(meta);
+    cleared.retain(|name| {
+        !was_blank.contains(name) || before.cleared.iter().any(|known| known == name)
+    });
+    if cleared.is_empty() {
+        return Vec::new();
+    }
+    let Some(recorded) = recorded_meta(source_path, sidecar_path) else {
+        return Vec::new();
+    };
+    let unrecorded = Fields::blank_names(&recorded);
+    cleared
+        .into_iter()
+        .filter(|name| !unrecorded.contains(name))
+        .map(str::to_string)
+        .collect()
+}
+
 fn seeded(source: &Path, sidecar: &Path, mut metadata: ImageMetadata) -> ImageMetadata {
     if let Some(recorded) = recorded_meta(source, sidecar) {
         seed(&mut metadata, &recorded);
