@@ -39,11 +39,12 @@ pub enum ImageFlag {
     Reject,
 }
 
-fn deserialize_image_flag<'de, D>(deserializer: D) -> Result<Option<ImageFlag>, D::Error>
+fn readable_or_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned + Default,
 {
-    Ok(serde_json::from_value(Value::deserialize(deserializer)?).unwrap_or(None))
+    Ok(serde_json::from_value(Value::deserialize(deserializer)?).unwrap_or_default())
 }
 
 pub const COLOR_TAG_PREFIX: &str = "color:";
@@ -86,7 +87,7 @@ pub struct Gps {
 pub struct Meta {
     pub rating: u8,
     #[serde(
-        deserialize_with = "deserialize_image_flag",
+        deserialize_with = "readable_or_default",
         skip_serializing_if = "Option::is_none"
     )]
     pub flag: Option<ImageFlag>,
@@ -180,23 +181,41 @@ struct StoredMetadata {
     version: u32,
     rating: u8,
     #[serde(
-        deserialize_with = "deserialize_image_flag",
+        deserialize_with = "readable_or_default",
         skip_serializing_if = "Option::is_none"
     )]
     flag: Option<ImageFlag>,
     adjustments: Value,
     tags: Option<Vec<String>>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(
+        deserialize_with = "readable_or_default",
+        skip_serializing_if = "String::is_empty"
+    )]
     title: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(
+        deserialize_with = "readable_or_default",
+        skip_serializing_if = "String::is_empty"
+    )]
     caption: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(
+        deserialize_with = "readable_or_default",
+        skip_serializing_if = "String::is_empty"
+    )]
     creator: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(
+        deserialize_with = "readable_or_default",
+        skip_serializing_if = "String::is_empty"
+    )]
     copyright: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "readable_or_default",
+        skip_serializing_if = "Option::is_none"
+    )]
     location: Option<Location>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "readable_or_default",
+        skip_serializing_if = "Option::is_none"
+    )]
     gps: Option<Gps>,
     #[serde(skip_serializing_if = "Option::is_none")]
     exif: Option<HashMap<String, String>>,
