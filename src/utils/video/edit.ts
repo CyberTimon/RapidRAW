@@ -1236,14 +1236,27 @@ export const updateMarker = (project: VideoProject, id: string, patch: Partial<M
     .sort((a, b) => a.time - b.time),
 });
 
-export const removeMarker = (project: VideoProject, id: string): VideoProject => ({
-  ...project,
-  markers: project.markers.filter((marker) => marker.id !== id),
-});
+export const removeMarkers = (project: VideoProject, ids: Array<string>): VideoProject => {
+  const markers = project.markers.filter((marker) => !ids.includes(marker.id));
+  return markers.length === project.markers.length ? project : { ...project, markers };
+};
+
+const markersIn = (project: VideoProject, ids: Array<string>) =>
+  project.markers.filter((marker) => ids.includes(marker.id));
+
+export const limitMarkerShift = (project: VideoProject, ids: Array<string>, delta: Ticks): Ticks =>
+  Math.max(delta, -Math.min(...markersIn(project, ids).map((marker) => marker.time)));
+
+export const shiftMarkers = (project: VideoProject, ids: Array<string>, delta: Ticks): VideoProject => {
+  const shift = limitMarkerShift(project, ids, delta);
+  return shift === 0
+    ? project
+    : markersIn(project, ids).reduce((next, { id, time }) => updateMarker(next, id, { time: time + shift }), project);
+};
 
 export const toggleMarker = (project: VideoProject, time: Ticks): VideoProject => {
   const existing = markerAt(project, time);
-  return existing ? removeMarker(project, existing.id) : addMarker(project, time)[0];
+  return existing ? removeMarkers(project, [existing.id]) : addMarker(project, time)[0];
 };
 
 export const setRangeEdge = (project: VideoProject, edge: keyof TimeRange, time: Ticks): VideoProject => {

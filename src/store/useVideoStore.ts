@@ -67,6 +67,7 @@ import {
   overlayTrackOf,
   placeMedia,
   removeItems,
+  removeMarkers,
   splitItem,
   tidy,
   trackHeights,
@@ -470,19 +471,22 @@ const recordedPast = (past: Array<ProjectStep>, project: VideoProject, next: Vid
     : [...past.slice(-MAX_UNDO + 1), stepTo(project, next)];
 };
 
+const keptSelection = (project: VideoProject, selection: Array<string>) => {
+  const existing = new Set(
+    [...allItems(project), ...(project.captions?.items ?? []), ...project.markers].map(({ id }) => id),
+  );
+  const kept = selection.filter((id) => existing.has(id));
+  return kept.length === selection.length ? selection : kept;
+};
+
 const recordProject = (next: VideoProject, mergeKey?: string) => {
   const { project, past, selection, session } = getVideo();
   if (!project) return;
   const stored = { ...next, modified: Date.now() };
-  const existing = new Set([
-    ...allItems(next).map((item) => item.id),
-    ...(next.captions?.items ?? []).map((c) => c.id),
-  ]);
-  const kept = selection.filter((id) => existing.has(id));
   setVideo((state) => ({
     project: stored,
     playhead: clampPlayhead(next, state.playhead),
-    selection: kept.length === selection.length ? selection : kept,
+    selection: keptSelection(next, selection),
     past: session?.kind === 'project' ? recordedPast(past, project, stored, mergeKey) : past,
     future: [],
   }));
@@ -602,7 +606,7 @@ const restoreHistory = (indexOf: (current: number, states: Array<VideoProject>) 
   lastEdit = NO_EDIT;
   setVideo({
     project: restored,
-    selection: selection.filter((id) => locateItem(restored, id)),
+    selection: keptSelection(restored, selection),
     playhead: clampPlayhead(restored, playhead),
     past: states.slice(0, index).map((state, step) => ({ ...steps[step], project: state })),
     future: states
@@ -988,6 +992,8 @@ const mainOverlap = (project: VideoProject, item: TimelineItem) => {
   return index > 0 ? Math.max(0, itemEnd(items[index - 1]) - item.start) : 0;
 };
 
+export type SelectionPick = 'replace' | 'toggle' | 'range';
+
 export const selectItems = (ids: Array<string>, seek = true, linked = true) => {
   const { project, playhead, isPlaying } = getVideo();
   setVideo({ selection: project && linked ? linkedIds(project, ids) : ids });
@@ -1013,7 +1019,7 @@ export const splitAtPlayhead = () => {
 export const deleteSelection = () => {
   const { selection, project } = getVideo();
   if (!project || selection.length === 0) return;
-  editProject((current) => removeCaptions(removeItems(current, selection), selection));
+  editProject((current) => removeMarkers(removeCaptions(removeItems(current, selection), selection), selection));
   setVideo({ selection: [] });
 };
 

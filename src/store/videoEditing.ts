@@ -1,5 +1,14 @@
 import { create } from 'zustand';
-import { AdjustmentItem, ClipItem, FrameRate, Ticks, TimeRange, TimelineItem, VideoProject } from '../types/video';
+import {
+  AdjustmentItem,
+  ClipItem,
+  FrameRate,
+  Marker,
+  Ticks,
+  TimeRange,
+  TimelineItem,
+  VideoProject,
+} from '../types/video';
 import { Adjustments, INITIAL_ADJUSTMENTS, MaskContainer, copyableAdjustments, pastePatch } from '../utils/adjustments';
 import { stripAiMaskResults } from '../utils/maskUtils';
 import {
@@ -23,11 +32,13 @@ import {
   overwriteItemAt,
   pasteItems,
   removeKeyframes,
+  removeMarkers,
   CopiedKeyframe,
   KeyMark,
   MarkedKeyframes,
   copyKeyframes,
   keyframeShiftLimit,
+  limitMarkerShift,
   pasteKeyframes,
   shiftKeyframes,
   rippleDelete,
@@ -39,8 +50,8 @@ import {
   updateItem,
 } from '../utils/video/edit';
 import { animated } from '../utils/video/animation';
-import { removeCaptions, shiftSelectedCaptions } from '../utils/video/captions';
-import { captionsFollowing } from '../utils/video/captionFollow';
+import { removeCaptions } from '../utils/video/captions';
+import { carrySelected } from '../utils/video/captionFollow';
 import { contentSize } from '../utils/video/layouts';
 import { animateLook, recordLookEdit } from '../utils/video/lookAnimation';
 import type { TrackedContainer } from '../utils/video/maskTracking';
@@ -52,6 +63,7 @@ import { useProcessStore } from './useProcessStore';
 import { useSettingsStore } from './useSettingsStore';
 import { followPastedAiMasks, retryAnalysis, unfollowSubMask, watchFollows } from './videoMotion';
 import {
+  SelectionPick,
   clampPlayhead,
   deleteSelection,
   editProject,
@@ -173,7 +185,7 @@ export const rippleDeleteSelection = () => {
   }
   const { project, selection } = getVideo();
   if (!project || selection.length === 0) return;
-  editProject((current) => removeCaptions(rippleDelete(current, selection), selection));
+  editProject((current) => removeMarkers(removeCaptions(rippleDelete(current, selection), selection), selection));
   setVideo({ selection: [] });
 };
 
@@ -193,20 +205,8 @@ export const nudgeSelection = (frames: number, ids = getVideo().selection) => {
   if (!getVideo().project || ids.length === 0) return;
   editProject(
     (current) => {
-      const delta = frames * frameTicks(current.settings.fps);
-      const nudged = nudgeItems(current, ids, delta);
-      const shifts = ids.flatMap((id) => {
-        const before = locateItem(current, id)?.item;
-        const after = locateItem(nudged, id)?.item;
-        return before && after ? [after.start - before.start] : [];
-      });
-      const applied = shifts.length === 0 ? delta : (shifts.find((shift) => shift !== 0) ?? 0);
-      const following = captionsFollowing(current, nudged);
-      return shiftSelectedCaptions(
-        nudged,
-        ids.filter((id) => !following.has(id)),
-        applied,
-      );
+      const delta = limitMarkerShift(current, ids, frames * frameTicks(current.settings.fps));
+      return carrySelected(current, nudgeItems(current, ids, delta), ids, delta);
     },
     `nudge:${ids.join(',')}`,
   );
@@ -339,6 +339,34 @@ export const jumpTo = (times: Array<Ticks>, direction: 1 | -1) => {
   const { playhead } = getVideo();
   const target = [...times].sort((a, b) => (a - b) * direction).find((time) => (time - playhead) * direction > 0);
   if (target !== undefined) setPlayhead(target);
+};
+
+export const selectedMarkerIds = () => {
+  const { project, selection } = getVideo();
+  return project?.markers.map(({ id }) => id).filter((id) => selection.includes(id)) ?? [];
+};
+
+export const pickMarker = (marker: Marker, pick: SelectionPick) => {
+  const { project, selection } = getVideo();
+  if (!project) return;
+  if (pick === 'replace') {
+    setVideo({ selection: [marker.id] });
+    setPlayhead(marker.time);
+    return;
+  }
+  if (pick === 'toggle' && selection.includes(marker.id)) {
+    setVideo({ selection: selection.filter((id) => id !== marker.id) });
+    return;
+  }
+  const last = selection.findLast((id) => project.markers.some((other) => other.id === id));
+  const anchor = (pick === 'range' && project.markers.find(({ id }) => id === last)) || marker;
+  const [from, to] = [anchor.time, marker.time].sort((a, b) => a - b);
+  const picked = project.markers.filter(({ id, time }) =>
+    anchor === marker ? id === marker.id : time >= from && time <= to,
+  );
+  setVideo({
+    selection: [...selection, ...picked.map(({ id }) => id).filter((id) => !selection.includes(id))],
+  });
 };
 
 export const jumpToMarker = (direction: 1 | -1) => {

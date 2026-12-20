@@ -124,8 +124,7 @@ const itemsAtPlayhead = () => {
   ];
 };
 
-const fallbackTargets = (fallback: () => TimelineItem | undefined) => {
-  const { selection } = getVideo();
+const fallbackTargets = (fallback: () => TimelineItem | undefined, selection = getVideo().selection) => {
   if (selection.length > 0) return selection;
   const item = fallback();
   return item ? [item.id] : [];
@@ -136,7 +135,11 @@ const mainClipAtPlayhead = () => {
   return project ? mainTrack(project).items.find((item) => covers(item, playhead)) : undefined;
 };
 
-const trimTargets = () => fallbackTargets(mainClipAtPlayhead);
+const trimTargets = () => {
+  const { project, selection } = getVideo();
+  const ids = selection.filter((id) => !project?.markers.some((marker) => marker.id === id));
+  return fallbackTargets(mainClipAtPlayhead, ids);
+};
 
 const nudgeTargets = () =>
   fallbackTargets(() => {

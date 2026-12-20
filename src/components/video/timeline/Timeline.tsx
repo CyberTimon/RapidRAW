@@ -66,12 +66,22 @@ import {
 import Text from '../../ui/Text';
 import { TextVariants } from '../../../types/typography';
 import { OPTION_SEPARATOR, Option, Panel } from '../../../types/ui';
-import { ClipItem, TICKS_PER_SECOND, Ticks, TimelineItem, TrackKind, VideoProject } from '../../../types/video';
+import {
+  ClipItem,
+  Marker,
+  TICKS_PER_SECOND,
+  Ticks,
+  TimeRange,
+  TimelineItem,
+  TrackKind,
+  VideoProject,
+} from '../../../types/video';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import TransitionMarker, { transitionCover } from './TransitionMarker';
 import { isLastOpenPanel, toggleSidePanel, toggleTimeline, useUIStore } from '../../../store/useUIStore';
 import {
   DEFAULT_PIXELS_PER_SECOND,
+  SelectionPick,
   editProject,
   getVideo,
   isMediaCandidate,
@@ -111,6 +121,7 @@ import {
   pasteAtPlayhead,
   pasteCopiedLook,
   pasteProperties,
+  pickMarker,
   propertyPastes,
   rippleDeleteSelection,
   selectGap,
@@ -130,6 +141,7 @@ import {
   detachAudio,
   groupLeaders,
   linkedIds,
+  limitMarkerShift,
   lookUsers,
   transitionClips,
   mainSlotOf,
@@ -152,8 +164,7 @@ import {
   updateItem,
   updateTrack,
 } from '../../../utils/video/edit';
-import { shiftSelectedCaptions } from '../../../utils/video/captions';
-import { captionsFollowing, followFootage } from '../../../utils/video/captionFollow';
+import { carrySelected, followFootage } from '../../../utils/video/captionFollow';
 import {
   allItems,
   hasLook,
@@ -181,7 +192,7 @@ import CaptionLane from './CaptionLane';
 import ItemView, { type ItemHandlers, type SlideInfo, type TrimInfo } from './ItemView';
 import GapLayer from './GapLayer';
 import Timecode, { PlayheadState, PlayheadTimecode, usePlayheadEffect } from './Timecode';
-import { LaneGuides, RulerMarkers } from './MarkerLayer';
+import { LaneGuides, MarkerHandlers, RulerMarkers } from './MarkerLayer';
 import { PlaybackMenuButton, playbackOptions, preventFocus } from './PlaybackControls';
 import { OverflowBar, OverflowItem, OverflowMore, actionOption, flexProps, regionProps } from '../../ui/Overflow';
 import PlayButton from '../PlayButton';
@@ -211,7 +222,7 @@ import {
 } from './layout';
 import { snapSpan, snapTargets, snapTo, snapTolerance } from './snapping';
 import { beginDropPreview, draggedPaths, endDropPreview, isDropPreviewing, useDropPlan } from './drop';
-import { useInlineEdit, usePointerDrag } from './gestures';
+import { useInlineEdit, usePointerDrag, Preview } from './gestures';
 import type { VideoDragData } from '../EffectsPanel';
 import { montageMenu } from './montageMenu';
 import { useShortcut, useShortcuts } from '../../../hooks/useShortcuts';
@@ -882,6 +893,16 @@ type Interaction =
       additive: boolean;
       single: boolean;
     }
+  | {
+      kind: 'marker';
+      id: string;
+      ids: Array<string>;
+      startX: number;
+      grab: Ticks;
+      moved: boolean;
+      pick: SelectionPick;
+    }
+  | { kind: 'range'; edge: keyof TimeRange; startX: number; grab: Ticks; moved: boolean }
   | { kind: 'trim' | 'roll'; id: string; edge: 'start' | 'end'; single: boolean; moved: boolean }
   | { kind: 'slip'; id: string; startX: number; moved: boolean }
   | { kind: 'slide'; id: string; startX: number; moved: boolean }
@@ -897,11 +918,15 @@ type Interaction =
       single: boolean;
     };
 
-type Drag = Extract<Interaction, { kind: 'move' | 'trim' | 'roll' | 'slip' | 'slide' | 'transition' | 'fade' }>;
+type Drag = Exclude<Interaction, { kind: 'scrub' | 'empty' }>;
 
-type TimelineHandlers = ItemHandlers & {
-  resizeTransition(event: ReactPointerEvent, item: ClipItem, side: number): void;
-};
+type TimelineHandlers = ItemHandlers &
+  MarkerHandlers & {
+    resizeTransition(event: ReactPointerEvent, item: ClipItem, side: number): void;
+  };
+
+const carriesSelection = (interaction: Interaction | null) =>
+  interaction?.kind === 'move' || interaction?.kind === 'marker' ? interaction : null;
 
 const slideOf = (base: VideoProject, preview: VideoProject, id: string): SlideInfo | null => {
   const before = locateItem(base, id);
@@ -925,11 +950,6 @@ const trimOf = (base: VideoProject, preview: VideoProject, id: string, edge: 'st
   const at = (item: TimelineItem) => (edge === 'start' ? item.start : itemEnd(item));
   return { edge, shift: at(after) - at(before), duration: after.duration };
 };
-
-interface Preview {
-  project: VideoProject;
-  snap: Ticks | null;
-}
 
 interface Box {
   left: number;
@@ -966,8 +986,7 @@ export default function Timeline() {
   const beatAnalyses = useVideoBeats();
   useDuckCurveSync();
   const plan = useDropPlan((state) => state.plan);
-  const [drag, setDrag] = useState<{ project: VideoProject; snap: Ticks | null } | null>(null);
-  const [captionSnap, setCaptionSnap] = useState<Ticks | null>(null);
+  const [drag, setDrag] = useState<Preview | null>(null);
   const [slipping, setSlipping] = useState<string | null>(null);
   const [sliding, setSliding] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<Box | null>(null);
@@ -1001,6 +1020,8 @@ export default function Timeline() {
       contextMenu: (event, item) => itemActions.current?.contextMenu(event, item),
       open: (item) => itemActions.current?.open(item),
       resizeTransition: (event, item, side) => itemActions.current?.resizeTransition(event, item, side),
+      markerDown: (event, marker) => itemActions.current?.markerDown(event, marker),
+      rangeDown: (event, edge) => itemActions.current?.rangeDown(event, edge),
     }),
     [],
   );
@@ -1023,7 +1044,7 @@ export default function Timeline() {
     () => (draft && project ? followFootage(project, draft, false) : (draft ?? project)),
     [draft, project],
   );
-  const reflows = useLinger(!!plan || (!!drag && interactionRef.current?.kind === 'move'), REFLOW_MS);
+  const reflows = useLinger(!!plan || (!!drag && !!carriesSelection(interactionRef.current)), REFLOW_MS);
   const layout = useMemo(
     () => (project ? computeLayout(project, spare, resize?.heights) : null),
     [project, spare, resize],
@@ -1423,6 +1444,36 @@ export default function Timeline() {
     };
   };
 
+  const unlocked = (ids: Array<string>) => (project ? ids.filter((id) => !locateItem(project, id)?.track.locked) : ids);
+
+  const beginMarker = (event: ReactPointerEvent, marker: Marker) => {
+    event.stopPropagation();
+    if (event.button !== 0 || !project) return;
+    capture(event);
+    interactionRef.current = {
+      kind: 'marker',
+      id: marker.id,
+      ids: selection.includes(marker.id) ? unlocked(linkedIds(project, selection)) : [marker.id],
+      startX: event.clientX,
+      grab: pointerTime(event.clientX) - marker.time,
+      moved: false,
+      pick: event.shiftKey ? 'range' : event.ctrlKey || event.metaKey ? 'toggle' : 'replace',
+    };
+  };
+
+  const beginRange = (event: ReactPointerEvent, edge: keyof TimeRange) => {
+    event.stopPropagation();
+    if (event.button !== 0 || !project?.range) return;
+    startDrag(event);
+    interactionRef.current = {
+      kind: 'range',
+      edge,
+      startX: event.clientX,
+      grab: pointerTime(event.clientX) - project.range[edge],
+      moved: false,
+    };
+  };
+
   const beginMove = (event: ReactPointerEvent, item: TimelineItem, row: Row) => {
     event.stopPropagation();
     if (event.button !== 0 || !project) return;
@@ -1449,7 +1500,7 @@ export default function Timeline() {
     interactionRef.current = {
       kind: 'move',
       id: item.id,
-      ids: group.filter((id) => !locateItem(project, id)?.track.locked),
+      ids: unlocked(group),
       startX: event.clientX,
       startY: event.clientY,
       grab: pointerTime(event.clientX) - item.start,
@@ -1481,7 +1532,8 @@ export default function Timeline() {
     if (!location) return null;
     const { item } = location;
     const raw = snapTicks(Math.max(0, pointerTime(clientX) - interaction.grab), base.settings.fps);
-    const { time: start, snap } = snapSpan(raw, item.duration, snapTargets(base, ids), snapTolerance(pps));
+    const { time, snap } = snapSpan(raw, item.duration, snapTargets(base, ids), snapTolerance(pps));
+    const start = item.start + limitMarkerShift(base, ids, time - item.start);
     const hit = layoutRef.current && rowAt(layoutRef.current, pointerY(clientY), scrollRef.current?.scrollTop);
     const kind = item.type === 'audio' ? 'audio' : 'video';
     const isMain = location.kind === 'video' && location.trackIndex === 0;
@@ -1508,16 +1560,56 @@ export default function Timeline() {
     const moved = chosen && moveItems(base, ids, id, chosen, pointerTime(clientX));
     if (!moved) return null;
     const placed = locateItem(moved, id)?.item;
-    const following = placed ? captionsFollowing(base, moved) : new Set<string>();
     return {
-      project: placed
-        ? shiftSelectedCaptions(
-            moved,
-            ids.filter((member) => !following.has(member)),
-            placed.start - item.start,
-          )
-        : moved,
+      project: carrySelected(base, moved, ids, start - item.start),
       snap: placed && (placed.start === snap || itemEnd(placed) === snap) ? snap : null,
+    };
+  };
+
+  const markedProject = (
+    base: VideoProject,
+    { id, ids, grab }: Extract<Interaction, { kind: 'marker' }>,
+    clientX: number,
+  ): Preview | null => {
+    const timeOf = (from: VideoProject) => from.markers.find((marker) => marker.id === id)?.time;
+    const time = timeOf(base);
+    if (time === undefined) return null;
+    const raw = snapTicks(Math.max(0, pointerTime(clientX) - grab), base.settings.fps);
+    const { time: target, snap } = snapTo(raw, snapTargets(base, ids), snapTolerance(pps));
+    const members = ids.flatMap((member) => locateItem(base, member) ?? []);
+    const lead = members.find((member) => member.kind === 'video' && member.trackIndex === 0) ?? members[0];
+    const shift = limitMarkerShift(base, ids, target - time);
+    const start = lead ? Math.max(0, lead.item.start + shift) : 0;
+    const moved = lead
+      ? moveItems(
+          base,
+          ids,
+          lead.item.id,
+          { kind: lead.kind, trackIndex: lead.trackIndex, start },
+          start + lead.item.duration / 2,
+        )
+      : base;
+    const next = carrySelected(base, moved, ids, shift);
+    return { project: next, snap: timeOf(next) === snap ? snap : null };
+  };
+
+  const rangedProject = (
+    base: VideoProject,
+    { edge, grab }: Extract<Interaction, { kind: 'range' }>,
+    clientX: number,
+  ): Preview | null => {
+    const { range } = base;
+    if (!range) return null;
+    const raw = snapTicks(pointerTime(clientX) - grab, base.settings.fps);
+    const { time, snap } = snapTo(raw, snapTargets({ ...base, range: null }), snapTolerance(pps));
+    const frame = frameTicks(base.settings.fps);
+    const limited =
+      edge === 'start'
+        ? Math.min(range.end - frame, Math.max(0, time))
+        : Math.max(range.start + frame, Math.min(sequenceDuration(base), time));
+    return {
+      project: limited === range[edge] ? base : { ...base, range: { ...range, [edge]: limited } },
+      snap: limited === snap ? snap : null,
     };
   };
 
@@ -1576,13 +1668,17 @@ export default function Timeline() {
   const draggedProject = (base: VideoProject, interaction: Drag, clientX: number, clientY: number) =>
     interaction.kind === 'move'
       ? movedProject(base, interaction, clientX, clientY)
-      : interaction.kind === 'slip' || interaction.kind === 'slide'
-        ? shiftedProject(base, interaction, clientX)
-        : interaction.kind === 'transition'
-          ? resizedProject(base, interaction, clientX)
-          : interaction.kind === 'fade'
-            ? fadedProject(base, interaction, clientX)
-            : trimmedProject(base, interaction, clientX);
+      : interaction.kind === 'marker'
+        ? markedProject(base, interaction, clientX)
+        : interaction.kind === 'range'
+          ? rangedProject(base, interaction, clientX)
+          : interaction.kind === 'slip' || interaction.kind === 'slide'
+            ? shiftedProject(base, interaction, clientX)
+            : interaction.kind === 'transition'
+              ? resizedProject(base, interaction, clientX)
+              : interaction.kind === 'fade'
+                ? fadedProject(base, interaction, clientX)
+                : trimmedProject(base, interaction, clientX);
 
   applyPointer.current = () => {
     const interaction = interactionRef.current;
@@ -1604,7 +1700,8 @@ export default function Timeline() {
     } else {
       const base = getVideo().project;
       const preview = base && draggedProject(base, interaction, point.x, point.y);
-      alignHaptic(interaction, preview?.snap, preview && mainSlotOf(preview.project, interaction.id));
+      const slot = preview && 'id' in interaction ? mainSlotOf(preview.project, interaction.id) : null;
+      alignHaptic(interaction, preview?.snap, slot);
       setDrag(preview ?? null);
     }
   };
@@ -1618,7 +1715,9 @@ export default function Timeline() {
           ? Math.hypot(event.clientX - interaction.startX, event.clientY - interaction.startY)
           : interaction.kind === 'empty'
             ? Math.hypot(pointerX(event.clientX) - interaction.x, pointerY(event.clientY) - interaction.y)
-            : DRAG_THRESHOLD;
+            : interaction.kind === 'marker' || interaction.kind === 'range'
+              ? Math.abs(event.clientX - interaction.startX)
+              : DRAG_THRESHOLD;
       if (distance < DRAG_THRESHOLD) return;
       interaction.moved = true;
     }
@@ -1669,6 +1768,9 @@ export default function Timeline() {
       } else {
         selectItems([interaction.id], true, !interaction.single);
       }
+    } else if (interaction.kind === 'marker' && !interaction.moved) {
+      const marker = getVideo().project?.markers.find(({ id }) => id === interaction.id);
+      if (marker) pickMarker(marker, interaction.pick);
     } else if (interaction.kind === 'scrub') {
       setPlayhead(pointerTime(event.clientX));
     } else if (interaction.moved) {
@@ -1678,7 +1780,8 @@ export default function Timeline() {
         applied = !!next;
         return next ?? current;
       });
-      if (applied && interaction.kind === 'move') setVideo({ selection: interaction.ids });
+      const carrier = carriesSelection(interaction);
+      if (applied && carrier) setVideo({ selection: carrier.ids });
     }
   };
 
@@ -1691,7 +1794,8 @@ export default function Timeline() {
     selectKeyframe(null);
     if (!selection.includes(item.id)) selectItems([item.id], false);
     const targets = selection.includes(item.id) ? selection : [item.id];
-    const single = groupLeaders(project, linkedIds(project, targets)).length === 1;
+    const clips = targets.filter((id) => locateItem(project, id));
+    const single = groupLeaders(project, linkedIds(project, clips)).length === 1;
     const cuts = transitionClips(project, targets);
     const playhead = useVideoStore.getState().playhead;
     const canSplit = playhead > item.start && playhead < itemEnd(item);
@@ -2057,13 +2161,13 @@ export default function Timeline() {
   const interaction = interactionRef.current;
   const interacting = !interaction
     ? []
-    : interaction.kind === 'move'
+    : 'ids' in interaction
       ? interaction.ids
       : 'id' in interaction
         ? [interaction.id]
         : [];
-  const ghosts = new Set(drag && interaction?.kind === 'move' ? interaction.ids : (plan?.ghosts ?? []));
-  const snap = drag?.snap ?? plan?.snap ?? captionSnap;
+  const ghosts = new Set((drag && carriesSelection(interaction)?.ids) ?? plan?.ghosts ?? []);
+  const snap = drag?.snap ?? plan?.snap ?? null;
   const trimming = drag && (interaction?.kind === 'trim' || interaction?.kind === 'roll') ? interaction : null;
   const rowOf = (item: TimelineItem) => view.rows.find((row) => row.track.items.some(({ id }) => id === item.id));
   itemActions.current = {
@@ -2081,6 +2185,8 @@ export default function Timeline() {
     contextMenu: openItemMenu,
     open: (item) => openNested(item.id),
     resizeTransition: (event, item, side) => beginTransition(event, item, side),
+    markerDown: beginMarker,
+    rangeDown: beginRange,
   };
 
   const titleButton: ToolbarButtonProps = {
@@ -2207,9 +2313,9 @@ export default function Timeline() {
                 <RulerMarkers
                   markers={shown.markers}
                   range={shown.range ?? null}
-                  fps={shown.settings.fps}
+                  selection={selection}
                   pps={pps}
-                  timeAt={pointerTime}
+                  handlers={itemHandlers}
                 />
                 <PlayheadHead pps={pps} />
               </div>
@@ -2258,7 +2364,7 @@ export default function Timeline() {
                 )}
                 onPointerDown={beginEmpty}
               >
-                <LaneGuides markers={shown.markers} range={shown.range ?? null} pps={pps} />
+                <LaneGuides markers={shown.markers} range={shown.range ?? null} selection={selection} pps={pps} />
                 {view.captions && (
                   <CaptionLane
                     captions={shown.captions}
@@ -2267,7 +2373,7 @@ export default function Timeline() {
                     top={view.captions.top}
                     height={view.captions.height}
                     timeAt={pointerTime}
-                    onSnap={setCaptionSnap}
+                    onPreview={setDrag}
                   />
                 )}
                 {view.rows.map((row) => (

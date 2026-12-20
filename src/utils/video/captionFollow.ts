@@ -8,7 +8,9 @@ import {
   TranscriptWord,
   VideoProject,
 } from '../../types/video';
-import { isRamped, itemEnd, localForSource, sourceOffset, sourceOffsets } from './model';
+import { limitCaptionShift, shiftSelectedCaptions } from './captions';
+import { shiftMarkers } from './edit';
+import { isRamped, itemEnd, localForSource, locateItem, sourceOffset, sourceOffsets } from './model';
 import { fromFrame, toFrame } from './time';
 
 interface Footage {
@@ -255,7 +257,7 @@ const isFollowing = (before: VideoProject, after: VideoProject) =>
   (before.open ?? []).join('/') === (after.open ?? []).join('/') &&
   (before.videoTracks[0] !== after.videoTracks[0] || before.sequences !== after.sequences);
 
-export const captionsFollowing = (before: VideoProject, after: VideoProject): Set<string> => {
+const captionsFollowing = (before: VideoProject, after: VideoProject): Set<string> => {
   if (!isFollowing(before, after)) return new Set();
   const clock = timing(after.settings.fps);
   const placement = placementOf(before, after);
@@ -264,6 +266,24 @@ export const captionsFollowing = (before: VideoProject, after: VideoProject): Se
       .captions!.items.filter((caption) => followed(caption, before, placement, clock) !== caption)
       .map(({ id }) => id),
   );
+};
+
+export const carrySelected = (
+  before: VideoProject,
+  after: VideoProject,
+  ids: Array<string>,
+  delta: Ticks,
+): VideoProject => {
+  const shifts = ids.flatMap((id) => {
+    const was = locateItem(before, id)?.item;
+    const now = locateItem(after, id)?.item;
+    return was && now ? [now.start - was.start] : [];
+  });
+  const following = captionsFollowing(before, after);
+  const free = ids.filter((id) => !following.has(id));
+  const applied =
+    shifts.length === 0 ? limitCaptionShift(after, free, delta) : (shifts.find((shift) => shift !== 0) ?? 0);
+  return shiftMarkers(shiftSelectedCaptions(after, free, applied), ids, applied);
 };
 
 export const followFootage = (before: VideoProject, after: VideoProject, withTranscript = true): VideoProject => {
