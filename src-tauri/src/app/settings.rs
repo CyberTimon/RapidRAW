@@ -767,6 +767,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub filmstrip_wheel_navigation: Option<bool>,
     #[serde(default)]
+    pub canvas_wheel_navigation: Option<bool>,
+    #[serde(default)]
     pub keybinds: HashMap<String, Vec<String>>,
     #[serde(default)]
     pub speed_edit_adjustments: Option<Vec<String>>,
@@ -1053,6 +1055,7 @@ impl Default for AppSettings {
             zoom_speed_multiplier: Some(1.0),
             zoom_photo_to_pixel_click: Some(false),
             filmstrip_wheel_navigation: Some(false),
+            canvas_wheel_navigation: Some(false),
             keybinds: HashMap::new(),
             speed_edit_adjustments: None,
             #[cfg(target_os = "android")]

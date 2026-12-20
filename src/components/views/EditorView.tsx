@@ -238,6 +238,7 @@ export default function EditorView({
 
   const editorNode = (
     <Editor
+      imageList={sortedImageList}
       onBackToLibrary={handleBackToLibrary}
       onContextMenu={handleEditorContextMenu}
       onImageSelect={handleImageClick}

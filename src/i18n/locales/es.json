@@ -2407,7 +2407,9 @@
       "shortcuts": "Controles"
     },
     "controls": {
-      "filmstripWheel": "Cambiar de foto con la rueda",
+      "canvasWheel": "Cambiar de foto con la rueda sobre la foto",
+      "canvasWheelDesc": "Al girar la rueda sobre la foto abierta se abre la foto anterior o siguiente. Mantén pulsada la tecla Mayús para hacer zoom o desplazar la foto.",
+      "filmstripWheel": "Cambiar de foto con la rueda sobre la tira de imágenes",
       "filmstripWheelDesc": "Al girar la rueda sobre la tira de imágenes inferior se abre la foto anterior o siguiente. Mantén pulsada la tecla Mayús para desplazar la tira.",
       "keyboardTitle": "Controles del teclado",
       "modes": {

@@ -159,6 +159,7 @@ export interface AppSettings {
   zoomSpeedMultiplier?: number;
   zoomPhotoToPixelClick?: boolean;
   filmstripWheelNavigation?: boolean;
+  canvasWheelNavigation?: boolean;
   keybinds?: { [action: string]: string[] };
   speedEditAdjustments?: string[];
   enableBaselineExposure?: boolean;

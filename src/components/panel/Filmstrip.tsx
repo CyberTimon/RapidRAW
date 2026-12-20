@@ -19,11 +19,10 @@ import { useDraggable } from '@dnd-kit/core';
 import { openAdjacentImage } from '../../hooks/useLibraryActions';
 import { useCtrlClickMenuGuard } from '../../hooks/useCtrlClickMenuGuard';
 import { useAspectRatioMap } from '../../hooks/useAspectRatioMap';
+import { createWheelStepper } from '../../utils/canvasControls';
 
 const HORIZONTAL_PADDING = 4;
 const ITEM_GAP = 8;
-const WHEEL_STEP_THRESHOLD = 100;
-const WHEEL_GESTURE_GAP_MS = 150;
 
 interface ImageLayer {
   id: string;
@@ -397,7 +396,7 @@ const FilmstripList = ({
   const scrollAnimationTimeout = useRef<any>(null);
   const pendingScrollTarget = useRef<number | null>(null);
   const hasCompletedInitialScroll = useRef(false);
-  const wheelGesture = useRef({ delta: 0, lastEventTime: -Infinity });
+  const [wheelStep] = useState(createWheelStepper);
   const [isRevealed, setIsRevealed] = useState(false);
 
   useEffect(() => {
@@ -601,21 +600,15 @@ const FilmstripList = ({
   }, [data.selectedPath, data.imageList, isItemVisible, performSafeScroll, gridHandle]);
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (e.deltaY === 0 || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-
-    if (!useSettingsStore.getState().appSettings?.filmstripWheelNavigation || e.shiftKey) {
-      e.currentTarget.scrollLeft += e.deltaY;
-      e.preventDefault();
+    if (useSettingsStore.getState().appSettings?.filmstripWheelNavigation && !e.shiftKey) {
+      const direction = wheelStep(e);
+      if (direction !== 0 && data.selectedPath) openAdjacentImage(data.imageList, data.selectedPath, direction);
       return;
     }
-
-    const wheel = wheelGesture.current;
-    const isNewGesture = e.timeStamp - wheel.lastEventTime > WHEEL_GESTURE_GAP_MS;
-    wheel.lastEventTime = e.timeStamp;
-    wheel.delta = isNewGesture ? e.deltaY : wheel.delta + e.deltaY;
-    if (!data.selectedPath || (!isNewGesture && Math.abs(wheel.delta) < WHEEL_STEP_THRESHOLD)) return;
-    wheel.delta = 0;
-    openAdjacentImage(data.imageList, data.selectedPath, Math.sign(e.deltaY));
+    if (e.deltaY !== 0 && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+      e.currentTarget.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }
   };
 
   const cellProps = useMemo(

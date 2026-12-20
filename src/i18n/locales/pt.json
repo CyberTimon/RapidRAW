@@ -2407,7 +2407,9 @@
       "shortcuts": "Controles"
     },
     "controls": {
-      "filmstripWheel": "Trocar de foto com a roda de rolagem",
+      "canvasWheel": "Trocar de foto ao rolar sobre a foto",
+      "canvasWheelDesc": "Rolar sobre a foto aberta abre a foto anterior ou a próxima. Mantenha Shift pressionado para ampliar ou mover a foto.",
+      "filmstripWheel": "Trocar de foto ao rolar sobre a tira de filme",
       "filmstripWheelDesc": "Rolar sobre a tira de filme inferior abre a foto anterior ou a próxima. Mantenha Shift pressionado para rolar a tira.",
       "keyboardTitle": "Controles de Teclado",
       "modes": {

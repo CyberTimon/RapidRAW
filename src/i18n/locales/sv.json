@@ -2313,7 +2313,9 @@
       "shortcuts": "Kontroller"
     },
     "controls": {
-      "filmstripWheel": "Byt foto med rullhjulet",
+      "canvasWheel": "Byt foto genom att rulla över fotot",
+      "canvasWheelDesc": "Att rulla över det öppna fotot öppnar föregående eller nästa foto. Håll ned Skift för att zooma eller panorera i stället.",
+      "filmstripWheel": "Byt foto genom att rulla över bildremsan",
       "filmstripWheelDesc": "Att rulla över den nedre bildremsan öppnar föregående eller nästa foto. Håll ned Skift för att rulla bildremsan i stället.",
       "keyboardTitle": "Tangentbordskontroller",
       "modes": {

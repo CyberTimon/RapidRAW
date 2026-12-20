@@ -2447,6 +2447,19 @@ export default function SettingsPanel({
                           }}
                         />
                       </SettingItem>
+                      <SettingItem
+                        inline
+                        label={t('settings.controls.canvasWheel')}
+                        description={t('settings.controls.canvasWheelDesc')}
+                      >
+                        <Switch
+                          checked={appSettings?.canvasWheelNavigation ?? false}
+                          id="canvas-wheel-navigation"
+                          onChange={(checked) => {
+                            onSettingsChange({ ...appSettings, canvasWheelNavigation: checked });
+                          }}
+                        />
+                      </SettingItem>
                     </div>
                   </SettingsSection>
 

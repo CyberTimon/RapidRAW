@@ -2501,7 +2501,9 @@
       "shortcuts": "Sterowanie"
     },
     "controls": {
-      "filmstripWheel": "Przełączanie zdjęć kółkiem myszy",
+      "canvasWheel": "Przełączanie zdjęć kółkiem nad zdjęciem",
+      "canvasWheelDesc": "Przewijanie nad otwartym zdjęciem otwiera poprzednie lub następne zdjęcie. Przytrzymaj Shift, aby powiększać lub przesuwać.",
+      "filmstripWheel": "Przełączanie zdjęć kółkiem nad paskiem z klatkami",
       "filmstripWheelDesc": "Przewijanie nad dolnym paskiem z klatkami otwiera poprzednie lub następne zdjęcie. Przytrzymaj Shift, aby przewijać pasek.",
       "keyboardTitle": "Sterowanie klawiaturą",
       "modes": {

@@ -2313,7 +2313,9 @@
       "shortcuts": "Kontroller"
     },
     "controls": {
-      "filmstripWheel": "Fare Tekerleğiyle Fotoğraf Değiştir",
+      "canvasWheel": "Fotoğrafın Üzerinde Kaydırarak Fotoğraf Değiştir",
+      "canvasWheelDesc": "Açık fotoğrafın üzerinde kaydırmak önceki veya sonraki fotoğrafı açar. Bunun yerine yakınlaştırmak veya kaydırmak için Shift tuşunu basılı tutun.",
+      "filmstripWheel": "Film Şeridinin Üzerinde Kaydırarak Fotoğraf Değiştir",
       "filmstripWheelDesc": "Alttaki film şeridinin üzerinde kaydırmak önceki veya sonraki fotoğrafı açar. Bunun yerine şeridi kaydırmak için Shift tuşunu basılı tutun.",
       "keyboardTitle": "Klavye Kontrolleri",
       "modes": {

@@ -2501,7 +2501,9 @@
       "shortcuts": "Ovládání"
     },
     "controls": {
-      "filmstripWheel": "Přepínat fotky kolečkem myši",
+      "canvasWheel": "Přepínat fotky kolečkem nad fotkou",
+      "canvasWheelDesc": "Otáčení kolečkem nad otevřenou fotkou otevře předchozí nebo další fotku. Se stisknutým Shiftem se místo toho přibližuje nebo posouvá.",
+      "filmstripWheel": "Přepínat fotky kolečkem nad filmovým pásem",
       "filmstripWheelDesc": "Otáčení kolečkem nad spodním filmovým pásem otevře předchozí nebo další fotku. Se stisknutým Shiftem se místo toho posouvá filmový pás.",
       "keyboardTitle": "Ovládání pomocí klávesnice",
       "modes": {

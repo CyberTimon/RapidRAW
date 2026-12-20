@@ -60,12 +60,16 @@ import {
   useMaskFrameTime,
   useProgramCanvas,
   useVideoPlaying,
+  videoKind,
 } from '../../store/videoIntegration';
 import ViewerModePill from '../video/ViewerModePill';
 import { useAiMasking } from '../../hooks/useAiMasking';
 import { useMaskAnchoring } from '../../hooks/useMaskAnchoring';
 import { useEditorActions, withRotation } from '../../hooks/useEditorActions';
-import { clickZoomTarget, interpretWheel, movedBeyondClick } from '../../utils/canvasControls';
+import { openAdjacentImage } from '../../hooks/useLibraryActions';
+import { ImageFile } from '../../types/library';
+import { useFilmstripActivePath } from './Filmstrip';
+import { clickZoomTarget, createWheelStepper, interpretWheel, movedBeyondClick } from '../../utils/canvasControls';
 import { getVisibleImageRegion } from '../../utils/previewResolution';
 import { getDevicePixelRatio } from '../../utils/displayScale';
 
@@ -199,6 +203,7 @@ interface WgpuRenderState {
 }
 
 interface EditorProps {
+  imageList: ImageFile[];
   onBackToLibrary(): void;
   onContextMenu(event: any): void;
   onImageSelect?(path: string, event?: any): void;
@@ -207,6 +212,7 @@ interface EditorProps {
 }
 
 export default function Editor({
+  imageList,
   onBackToLibrary,
   onContextMenu,
   onImageSelect,
@@ -333,6 +339,8 @@ export default function Editor({
 
   const [isCtrlPressed, setIsCtrlPressed] = useState(false);
   const isCtrlPressedRef = useRef(false);
+  const [wheelStep] = useState(createWheelStepper);
+  const activePath = useFilmstripActivePath(selectedImage?.path, imageList);
 
   const isCropPanningRef = useRef(false);
   const cropPanStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -1035,7 +1043,14 @@ export default function Editor({
         return;
       }
 
-      const gesture = interpretWheel(e, appSettings?.zoomSpeedMultiplier, appSettings?.canvasInputMode);
+      const switchesPhotos = !!appSettings?.canvasWheelNavigation && videoKind() !== 'project';
+      if (switchesPhotos && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        const direction = wheelStep(e);
+        if (direction !== 0 && activePath) openAdjacentImage(imageList, activePath, direction);
+        return;
+      }
+
+      const gesture = interpretWheel(e, appSettings?.zoomSpeedMultiplier, appSettings?.canvasInputMode, switchesPhotos);
 
       if (gesture.kind === 'zoom') {
         const rect = container.getBoundingClientRect();
@@ -1094,7 +1109,11 @@ export default function Editor({
     getTransformBounds,
     startPhysicsLoop,
     appSettings?.canvasInputMode,
+    appSettings?.canvasWheelNavigation,
     appSettings?.zoomSpeedMultiplier,
+    imageList,
+    activePath,
+    wheelStep,
     selectedImage,
     adjustments.orientationSteps,
     adjustments.rotation,

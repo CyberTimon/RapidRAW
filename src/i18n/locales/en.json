@@ -2313,7 +2313,9 @@
       "shortcuts": "Controls"
     },
     "controls": {
-      "filmstripWheel": "Switch Photos with the Scroll Wheel",
+      "canvasWheel": "Scroll over Photo to Switch Photos",
+      "canvasWheelDesc": "Scrolling over the open photo opens the previous or next photo. Hold Shift to zoom or pan instead.",
+      "filmstripWheel": "Scroll over Filmstrip to Switch Photos",
       "filmstripWheelDesc": "Scrolling over the bottom filmstrip opens the previous or next photo. Hold Shift to scroll the filmstrip instead.",
       "keyboardTitle": "Keyboard Controls",
       "modes": {

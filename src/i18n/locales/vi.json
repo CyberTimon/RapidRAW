@@ -2290,7 +2290,9 @@
       "shortcuts": "Điều khiển"
     },
     "controls": {
-      "filmstripWheel": "Chuyển ảnh bằng con lăn chuột",
+      "canvasWheel": "Chuyển ảnh khi lăn chuột trên ảnh",
+      "canvasWheelDesc": "Lăn chuột trên ảnh đang mở sẽ mở ảnh trước hoặc ảnh sau. Giữ Shift để phóng to, thu nhỏ hoặc di chuyển ảnh.",
+      "filmstripWheel": "Chuyển ảnh khi lăn chuột trên dải ảnh",
       "filmstripWheelDesc": "Lăn chuột trên dải ảnh phía dưới sẽ mở ảnh trước hoặc ảnh sau. Giữ Shift để cuộn dải ảnh.",
       "keyboardTitle": "Điều khiển bằng bàn phím",
       "modes": {
