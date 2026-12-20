@@ -13,7 +13,9 @@ import {
   QUICK_ALBUM_ID,
   albumParentId,
   findAlbumItem,
+  findKeyword,
   isAlbumInside,
+  keywordChip,
   keywordParentId,
   loadAlbums,
   loadCounts,
@@ -24,7 +26,7 @@ import { confirmPermanentDelete, transferFiles } from '../hooks/useFileOperation
 import { refreshLibrarySearch } from '../hooks/useSortedLibrary';
 import { writeKeywords } from '../hooks/useLibraryActions';
 import { expandGroupedPaths } from './imageGrouping';
-import { hasKeyword, KeywordChange, KeywordPath, keywordsOf } from './keywords';
+import { flattenKeywordTree, hasKeyword, KeywordPath, keywordsOf } from './keywords';
 import { offerLibraryUndo, recordLibraryChange } from './libraryUndo';
 
 export const reportLibraryError = (err: unknown) => {
@@ -242,12 +244,6 @@ const refreshKeywordData = async () => {
   refreshLibrarySearch();
 };
 
-const changePhotoKeywords = async (paths: string[], change: KeywordChange) => {
-  if (!(await writeKeywords(paths, change))) return false;
-  await loadKeywordTree();
-  return true;
-};
-
 export const assignKeyword = async (paths: string[], keyword: KeywordPath) => {
   const { imageList } = useLibraryStore.getState();
   const grouping = useSettingsStore.getState().appSettings?.grouping ?? 'off';
@@ -258,12 +254,26 @@ export const assignKeyword = async (paths: string[], keyword: KeywordPath) => {
   if (targets.length === 0) return;
   await undoable(
     i18n.t('library.navigator.actions.assignKeyword', { count: targets.length, name: keyword[keyword.length - 1] }),
-    () => changePhotoKeywords(targets, { add: [keyword] }),
-    () => changePhotoKeywords(targets, { remove: [keyword] }),
+    () => writeKeywords(targets, { add: [keyword] }),
+    () => writeKeywords(targets, { remove: [keyword] }),
   );
 };
 
 const keywordTree = () => useOrganizeStore.getState().keywordTree;
+
+const followKeywordMove = (keyword: KeywordNode | null, to: KeywordPath | null) => {
+  if (!keyword) return;
+  const chips = new Map(
+    flattenKeywordTree([keyword]).map(({ path }) => [
+      keywordChip(path),
+      to ? [keywordChip([...to, ...path.slice(keyword.path.length)])] : [],
+    ]),
+  );
+  useLibraryStore.getState().setSearchCriteria((prev) => ({
+    ...prev,
+    tags: [...new Set(prev.tags.flatMap((tag) => chips.get(tag) ?? [tag]))],
+  }));
+};
 
 const keywordCall = (command: Invokes, args: Record<string, unknown>) => invoke(command, args).then(refreshKeywordData);
 
@@ -285,7 +295,9 @@ export const renameKeyword = async (node: KeywordNode, name: string) => {
   if (name === node.name) return;
   let id = node.id;
   const rename = async (to: string) => {
+    const renamed = findKeyword(keywordTree(), id);
     id = await invoke<string>(Invokes.KeywordRename, { id, name: to });
+    followKeywordMove(renamed, [...node.path.slice(0, -1), to]);
     await refreshKeywordData();
   };
   await undoable(
@@ -301,7 +313,10 @@ export const moveKeyword = async (node: KeywordNode, parent: string | null) => {
   if (from === undefined || from === parent || node.id === parent || target) return;
   let id = node.id;
   const move = async (to: string | null) => {
+    const moved = findKeyword(keywordTree(), id);
+    const into = to ? findKeyword(keywordTree(), to) : null;
     id = await invoke<string>(Invokes.KeywordMove, { id, parent: to });
+    followKeywordMove(moved, [...(into?.path ?? []), node.name]);
     await refreshKeywordData();
   };
   await undoable(
@@ -326,6 +341,7 @@ export const mergeKeyword = (node: KeywordNode, into: KeywordNode) => {
     i18n.t('library.navigator.actions.merge', { name: node.name, target: into.name }),
     async () => {
       merged = await invoke(Invokes.KeywordMerge, { id: node.id, into: into.id });
+      followKeywordMove(node, into.path);
       await refreshKeywordData();
     },
     () => keywordCall(Invokes.KeywordRestore, { deleted: merged }),
@@ -339,6 +355,7 @@ export const deleteKeyword = (node: KeywordNode) => {
     i18n.t('library.navigator.actions.delete', { name: node.name }),
     async () => {
       deleted = await invoke(Invokes.KeywordDelete, { id: node.id });
+      followKeywordMove(node, null);
       await refreshKeywordData();
     },
     () => keywordCall(Invokes.KeywordRestore, { deleted }),

@@ -8,7 +8,9 @@ import { SearchCriteria, findAlbum, useLibraryStore } from './useLibraryStore';
 import { loadKeywordTree } from './useOrganizeStore';
 import { useSettingsStore } from './useSettingsStore';
 import { useUIStore } from './useUIStore';
+import { keywordValue } from '../utils/keywords';
 import { describePill } from '../utils/libraryFilter';
+import { conditionQuery, newCondition } from '../utils/smartRules';
 
 const LIBRARY_VIEW_PREFIX = 'library:';
 const PATHS_VIEW_PREFIX = 'paths:';
@@ -184,6 +186,8 @@ const reloadAlbums = coalesced(async () => {
 
 export const loadAlbums = () => reloadAlbums();
 
+const reloadKeywords = coalesced(() => loadKeywordTree());
+
 export const createVirtualCopy = async (sourcePath: string, snapshotId?: string) => {
   const { activeAlbumId } = useLibraryStore.getState();
   const albumId =
@@ -237,9 +241,9 @@ export const refreshStaleFacets = () => {
 
 const RELOADERS: Record<LibraryChangedEvent['what'], Array<(since: number) => Promise<unknown>>> = {
   albums: [reloadAlbums, reloadCounts],
-  keywords: [],
+  keywords: [reloadKeywords],
   roots: [() => loadRoots(true), reloadCounts],
-  counts: [reloadCounts, reloadOpenFacets],
+  counts: [reloadCounts, reloadKeywords, reloadOpenFacets],
 };
 
 const REFRESH_SETTLE_MS = 150;
@@ -261,7 +265,7 @@ export const refreshLibrary = (...kinds: Array<LibraryChangedEvent['what']>) => 
 
 export const loadNavigator = () => Promise.all([loadRoots(), loadCounts(), loadKeywordTree(), loadAlbums()]);
 
-export const keywordChip = (path: string[]) => `kw:${path.join('/')}`;
+export const keywordChip = (path: string[]) => conditionQuery({ ...newCondition('kw'), value: keywordValue(path) });
 
 const browseLibrary = (criteria: Partial<SearchCriteria>) => {
   const { activeAlbumId, setSearchCriteria } = useLibraryStore.getState();

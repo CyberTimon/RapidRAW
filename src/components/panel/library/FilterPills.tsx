@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { openSmartAlbumEditor } from '../../../store/useOrganizeStore';
 import { currentViewRule } from '../../../hooks/useSortedLibrary';
-import { keywordLabel, parseKeyword } from '../../../utils/keywords';
+import { keywordLabel, parseKeywordValue } from '../../../utils/keywords';
 import { compilePills } from '../../../utils/libraryFilter';
 import { RuleCondition, conditionQuery, newCondition, opValueKind, ruleField } from '../../../utils/smartRules';
 import { ALL_COLORS } from '../QuickFilter';
@@ -25,7 +25,7 @@ const conditionValue = (t: TFunction, condition: RuleCondition) => {
   const kind = opValueKind(field, op);
   if (kind === 'none') return '';
   if (kind === 'choice') return ruleField(field).choices?.includes(value) ? choiceLabel(t, value) : value;
-  if (kind === 'keyword') return keywordLabel(parseKeyword(value.replace(/[|/]/g, '>')));
+  if (kind === 'keyword') return keywordLabel(parseKeywordValue(value));
   if (kind === 'relative') {
     const match = value.match(/^(\d+)([dwmy])$/);
     return match ? `${match[1]} ${t(`library.smartAlbum.units.${match[2]}` as ParseKeys)}` : value;

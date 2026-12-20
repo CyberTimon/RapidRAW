@@ -181,7 +181,9 @@ pub fn remove_keywords_for_paths(
             .meta
             .from_ai
             .retain(|keyword| !keys.contains(&path_key(keyword)));
-    })
+    })?;
+    crate::catalog::changed("keywords");
+    Ok(())
 }
 
 fn retain_tags_under(
@@ -234,6 +236,9 @@ fn retain_tags_under(
         if updated.is_ok() {
             updated_count += 1;
         }
+    }
+    if updated_count > 0 {
+        crate::catalog::changed("keywords");
     }
     Ok(updated_count)
 }

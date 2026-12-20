@@ -432,13 +432,41 @@ fn fragment(sql: impl Into<String>, params: Vec<Value>) -> Option<Fragment> {
     Some((sql.into(), params))
 }
 
+fn phrase(columns: &[&str], needle: &str) -> String {
+    format!(
+        "{{{}}} : \"{}\"",
+        columns.join(" "),
+        needle.replace('"', "\"\"")
+    )
+}
+
+fn keyword(value: &str) -> Option<Part> {
+    let path = |separators: &[char]| {
+        let segments: Vec<&str> = value
+            .split(separators)
+            .map(str::trim)
+            .filter(|segment| !segment.is_empty())
+            .collect();
+        (!segments.is_empty()).then(|| {
+            let path = segments.join(&SEGMENT.to_string());
+            phrase(&["keywords"], &format!("{SEGMENT}{path}{SEGMENT}"))
+        })
+    };
+    let named = path(&['|'])?;
+    let nested = if value.contains('|') {
+        None
+    } else {
+        path(&['/', '>'])
+    };
+    Some(Part::Text(match nested {
+        Some(nested) if nested != named => format!("{named} OR {nested}"),
+        _ => named,
+    }))
+}
+
 fn text(columns: &[&str], needle: &str) -> Option<Part> {
     if needle.chars().count() >= 3 {
-        return Some(Part::Text(format!(
-            "{{{}}} : \"{}\"",
-            columns.join(" "),
-            needle.replace('"', "\"\"")
-        )));
+        return Some(Part::Text(phrase(columns, needle)));
     }
     let scans: Vec<String> = columns
         .iter()
@@ -672,21 +700,7 @@ fn term(field: Option<Field>, op: Op, value: &str, context: &Context) -> Option<
         Some(Field::Folder) => {
             return text(&["folder"], &value.replace(['/', '\\'], MAIN_SEPARATOR_STR));
         }
-        Some(Field::Keyword) if value != "none" => {
-            let segments: Vec<&str> = value
-                .split(['/', '>', '|'])
-                .map(str::trim)
-                .filter(|segment| !segment.is_empty())
-                .collect();
-            if segments.is_empty() {
-                return None;
-            }
-            let separator = SEGMENT.to_string();
-            return text(
-                &["keywords"],
-                &format!("{SEGMENT}{}{SEGMENT}", segments.join(&separator)),
-            );
-        }
+        Some(Field::Keyword) if value != "none" => return keyword(value),
         Some(Field::Iso) => numeric(ISO, op, value, js_float, true),
         Some(Field::Aperture) => numeric(APERTURE, op, value, js_float, true),
         Some(Field::Shutter) => numeric(SHUTTER, op, value, js_shutter, true),

@@ -12,6 +12,7 @@ import { TextColors, TextVariants, TextWeights } from '../../../types/typography
 import { IconAperture, IconShutter, IconIso, IconFocalLength, IconLens, IconCamera } from '../editor/ExifIcons';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useProcessStore } from '../../../store/useProcessStore';
+import { toggleOpenSection, useSettingsStore } from '../../../store/useSettingsStore';
 import { isPhotoFile, useMetadataFile, useVideoFacts } from '../../../store/videoIntegration';
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
 import { formatFocalLength } from '../../../utils/exif';
@@ -166,10 +167,14 @@ const KEY_CAMERA_SETTINGS_MAP: CameraSettings = {
   },
 };
 
+const DESCRIPTION_SECTION = 'metadata-description';
+const ORGANIZATION_SECTION = 'metadata-organization';
+
 export default function MetadataPanel() {
   const { t } = useTranslation();
-  const [isOrganizationExpanded, setIsOrganizationExpanded] = useState(false);
-  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+  const openSections = useSettingsStore((s) => s.appSettings?.openTreeSections);
+  const isOrganizationExpanded = !!openSections?.includes(ORGANIZATION_SECTION);
+  const isDescriptionExpanded = !!openSections?.includes(DESCRIPTION_SECTION);
   const { file: selectedImage, editable } = useMetadataFile();
   const multiSelectedPaths = useLibraryStore((s) => s.multiSelectedPaths);
   const imageRatings = useLibraryStore((s) => s.imageRatings);
@@ -446,7 +451,7 @@ export default function MetadataPanel() {
                   </Text>
                   <div className="bg-surface rounded-xl overflow-hidden">
                     <button
-                      onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                      onClick={() => toggleOpenSection(DESCRIPTION_SECTION)}
                       className="w-full flex items-center justify-between p-3 hover:bg-card-active transition-colors"
                     >
                       <Text
@@ -487,7 +492,7 @@ export default function MetadataPanel() {
                   </Text>
                   <div className="bg-surface rounded-xl overflow-hidden">
                     <button
-                      onClick={() => setIsOrganizationExpanded(!isOrganizationExpanded)}
+                      onClick={() => toggleOpenSection(ORGANIZATION_SECTION)}
                       className="w-full flex items-center justify-between p-3 hover:bg-card-active transition-colors"
                     >
                       <Text

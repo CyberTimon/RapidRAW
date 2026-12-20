@@ -442,7 +442,6 @@ pub fn note_added(paths: Vec<Vec<String>>) {
         return;
     }
     let result = change(|stored| {
-        let mut added = false;
         for path in paths.iter().rev() {
             let key = path_key(path);
             stored.recent.retain(|recent| path_key(recent) != key);
@@ -456,17 +455,14 @@ pub fn note_added(paths: Vec<Vec<String>>) {
                     path: path.clone(),
                     ..StoredKeyword::default()
                 });
-                added = true;
             }
         }
         stored.recent.truncate(RECENT_KEPT);
-        added
     });
-    match result {
-        Ok(true) => crate::catalog::changed("keywords"),
-        Ok(false) => {}
-        Err(e) => log::warn!("Keyword list not updated: {}", e),
+    if let Err(e) = result {
+        log::warn!("Keyword list not updated: {}", e);
     }
+    crate::catalog::changed("keywords");
 }
 
 pub fn stored_paths() -> Vec<Vec<String>> {

@@ -23,6 +23,7 @@ import Dropdown from '../../ui/Dropdown';
 import SegmentedControl from '../../ui/SegmentedControl';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
+import { keywordValue } from '../../../utils/keywords';
 import { splitPills } from '../../../utils/libraryFilter';
 import { RULE_FIELDS, RuleCondition, conditionQuery, newCondition } from '../../../utils/smartRules';
 import { useShortcut } from '../../../hooks/useShortcuts';
@@ -106,7 +107,7 @@ const FILTER_FIELDS = RULE_FIELDS.map((field) => field.id).filter((id) => id !==
 const completionValue = (field: string, item: CompletionItem) => {
   const value =
     KEYWORD_FIELDS.has(field.toLowerCase()) && item.detail
-      ? [...item.detail.split(' › '), item.value].join('>')
+      ? keywordValue([...item.detail.split(' › '), item.value])
       : item.value;
   return /[\s()"<>=:]|^-/.test(value) ? `"${value.replace(/"/g, '')}"` : value;
 };

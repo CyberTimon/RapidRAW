@@ -89,6 +89,7 @@ const trackLibraryJob = ({ id, kind, label, state, current, total, detail }: Lib
       announceImport(id, label, report);
     }
     if (jobKind !== JobKind.KeywordSuggestions) refreshLibrary('albums', 'keywords', 'counts');
+    if (jobKind === JobKind.KeywordRewrite) void useUIStore.getState().libraryRefreshHandler?.();
   } else if (state === 'cancelled') {
     updateJob(jobId, { status: JobStatus.Cancelled });
   } else if (state === 'failed') {

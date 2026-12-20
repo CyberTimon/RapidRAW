@@ -16,11 +16,17 @@ export const keywordLeaf = (path: KeywordPath) => path[path.length - 1] ?? '';
 
 export const keywordLabel = (path: KeywordPath) => path.join(' › ');
 
-export const parseKeyword = (text: string): KeywordPath =>
+const splitPath = (text: string, separator: string): KeywordPath =>
   text
-    .split('>')
+    .split(separator)
     .map((segment) => segment.trim())
     .filter(Boolean);
+
+export const parseKeyword = (text: string) => splitPath(text, '>');
+
+export const keywordValue = (path: KeywordPath) => path.join('|');
+
+export const parseKeywordValue = (value: string) => splitPath(value, value.includes('|') ? '|' : '>');
 
 export const sortKeywords = (keywords: Array<KeywordPath>) =>
   [...keywords].sort(
