@@ -1,5 +1,3 @@
-//! Windows: the common print dialog (PrintDlgEx) and GDI on the printer DC.
-
 use image::{RgbImage, imageops};
 use tauri::{AppHandle, Manager};
 use windows::Win32::Foundation::{GlobalFree, HGLOBAL, HWND};
@@ -34,7 +32,6 @@ pub(super) async fn print(
     let window = app_handle
         .get_webview_window("main")
         .ok_or_else(|| "Main window not found".to_string())?;
-    // HWND isn't Send; pass the raw handle to the main thread.
     let owner = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
     let (tx, rx) = tokio::sync::oneshot::channel();
 
@@ -107,7 +104,6 @@ fn print_page(
     dpi: Option<u16>,
     job_name: &str,
 ) -> Result<(), String> {
-    // Printable area in device pixels, and the device's resolution.
     let (dev_w, dev_h, dpi_x, dpi_y) = unsafe {
         (
             GetDeviceCaps(Some(hdc), HORZRES),
@@ -178,7 +174,6 @@ fn print_page(
             bmiHeader: BITMAPINFOHEADER {
                 biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
                 biWidth: pw as i32,
-                // Negative height: rows are stored top-down.
                 biHeight: -(ph as i32),
                 biPlanes: 1,
                 biBitCount: 24,
@@ -216,8 +211,6 @@ fn print_page(
     Ok(())
 }
 
-/// The default printer's settings with the orientation preset (landscape for wide photos),
-/// as a starting point for the dialog. Null on any failure, which leaves the dialog's defaults.
 fn default_devmode(landscape: bool) -> HGLOBAL {
     unsafe {
         let mut len = 0u32;
@@ -263,7 +256,6 @@ fn default_devmode(landscape: bool) -> HGLOBAL {
     }
 }
 
-/// GDI wants 24-bit BGR rows padded to 4 bytes.
 fn bgr_rows(image: &RgbImage) -> Vec<u8> {
     let (w, h) = image.dimensions();
     let stride = (w as usize * 3).div_ceil(4) * 4;

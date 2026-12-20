@@ -90,8 +90,6 @@ pub enum ConflictAction {
     Skip,
 }
 
-/// An internal file at exactly the given path (e.g. the temporary print image).
-/// On Android this skips the usual save to the photo gallery.
 pub const DESTINATION_APP_FILE: &str = "appFile";
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -121,7 +119,6 @@ pub struct ExportSettings {
     pub export_masks: bool,
     #[serde(default)]
     pub preserve_folders: bool,
-    /// `"originalFolder"`, `"customFolder"` or [`DESTINATION_APP_FILE`].
     #[serde(default)]
     pub destination_type: Option<String>,
     #[serde(default)]

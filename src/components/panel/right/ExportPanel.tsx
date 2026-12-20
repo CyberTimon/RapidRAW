@@ -120,9 +120,7 @@ const parsePrintMargin = (value: string): number | null => {
 
 type PrintFit = 'fit' | 'fill' | 'actualSize';
 
-// Platforms with a native print implementation in src-tauri/src/export/print.
 const PRINT_PLATFORMS = ['linux', 'macos', 'windows', 'android'];
-// Android's PrintHelper only fits or fills the page; it has no actual size or custom margin.
 const PRINT_LAYOUT_LIMITED_PLATFORMS = ['android'];
 
 export default function ExportPanel({

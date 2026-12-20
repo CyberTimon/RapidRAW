@@ -60,9 +60,6 @@ class MainActivity : TauriActivity() {
     })
   }
 
-  // Called from Rust on the UI thread (src-tauri/src/export/print/android.rs).
-  // PrintHelper shows the system print dialog and prints asynchronously; the
-  // bitmap is decoded here, so the caller may delete the file once this returns.
   @Suppress("unused")
   fun printImage(path: String, jobName: String, fill: Boolean) {
     val bitmap = BitmapFactory.decodeFile(path) ?: throw IOException("Could not read the print image")

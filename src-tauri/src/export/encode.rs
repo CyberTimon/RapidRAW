@@ -109,7 +109,6 @@ pub fn save_image_with_metadata(
         )?;
     }
 
-    // On Android exports go to the photo gallery; internal files keep their path.
     #[cfg(target_os = "android")]
     if export_settings.destination_type.as_deref()
         != Some(crate::export::settings::DESTINATION_APP_FILE)

@@ -1,5 +1,3 @@
-//! AppKit print panel (NSPrintOperation); it also offers preview and Save as PDF.
-
 use std::cell::RefCell;
 use std::io::Cursor;
 
@@ -48,14 +46,12 @@ fn run_dialog(
     dpi: Option<u16>,
     job_name: &str,
 ) -> Result<PrintOutcome, String> {
-    // A copy keeps the user's last printer and paper without changing the app-wide default.
     let info: Retained<NSPrintInfo> = NSPrintInfo::sharedPrintInfo().copy();
     info.setOrientation(if image.width() > image.height() {
         NSPaperOrientation::Landscape
     } else {
         NSPaperOrientation::Portrait
     });
-    // The view covers the whole sheet; placement inside the printable area is ours.
     info.setLeftMargin(0.0);
     info.setRightMargin(0.0);
     info.setTopMargin(0.0);
@@ -89,14 +85,12 @@ fn run_dialog(
     })
 }
 
-/// Pixel size it was rendered at, and the image.
 type CachedImage = ((u32, u32), Retained<NSImage>);
 
 struct Ivars {
     image: RgbImage,
     layout: PrintLayout,
     dpi: Option<u16>,
-    /// The preview and the real job draw at the same size, so encode once.
     cache: RefCell<Option<CachedImage>>,
     error: RefCell<Option<String>>,
 }
@@ -109,14 +103,12 @@ define_class!(
     struct PrintView;
 
     impl PrintView {
-        /// One page, sized to the paper chosen in the panel.
         #[unsafe(method(knowsPageRange:))]
         fn knows_page_range(&self, range: *mut NSRange) -> bool {
             if let Some(operation) = NSPrintOperation::currentOperation(self.mtm()) {
                 self.setFrameSize(operation.printInfo().paperSize());
             }
             if !range.is_null() {
-                // SAFETY: AppKit passes a valid NSRange out-pointer.
                 unsafe { *range = NSRange::new(1, 1) };
             }
             true
@@ -158,7 +150,6 @@ impl PrintView {
     fn draw_page(&self) -> Result<(), String> {
         let operation =
             NSPrintOperation::currentOperation(self.mtm()).ok_or("No print operation running")?;
-        // In view coordinates: the view is the sheet, origin bottom-left.
         let area = operation.printInfo().imageablePageBounds();
         let ivars = self.ivars();
         let (img_w, img_h) = ivars.image.dimensions();
@@ -176,7 +167,6 @@ impl PrintView {
         let size = print_pixel_size(img_w, img_h, placement.image.w, placement.image.h);
         let ns_image = self.image_at(size)?;
 
-        // place_on_page measures from the top-left of the printable area.
         let to_view = |r: Rect| {
             NSRect::new(
                 NSPoint::new(

@@ -1,5 +1,3 @@
-//! GTK print dialog (CUPS); inside Flatpak GTK uses the print portal itself.
-
 use gtk::cairo;
 use gtk::prelude::*;
 use image::{RgbImage, imageops};
@@ -127,7 +125,6 @@ fn draw_page(
     cr.paint().map_err(|e| e.to_string())
 }
 
-/// Cairo's Rgb24 is native-endian xRGB.
 fn rgb_surface(image: &RgbImage) -> Result<cairo::ImageSurface, String> {
     let (w, h) = image.dimensions();
     let stride = cairo::Format::Rgb24

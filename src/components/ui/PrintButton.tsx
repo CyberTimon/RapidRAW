@@ -21,7 +21,6 @@ interface PrintButtonProps {
   onCancel(): void;
 }
 
-/** Small square button next to Export that prints the selected image. */
 export default function PrintButton({
   status,
   canPrint,
