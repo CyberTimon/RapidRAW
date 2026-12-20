@@ -16,9 +16,7 @@ use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Manager};
 
 use crate::ai::commands::{encode_png, png_data_url};
-use crate::ai::models::{
-    ModelSession, effect_map_session, get_or_init_lama_model, park_effect_map_session,
-};
+use crate::ai::models::{ModelSession, effect_map_session, park_effect_map_session, with_lama};
 use crate::ai::processing::{
     NORMAL_SIZE, run_depth_anything_raw, run_normal_model, run_scene_disparity,
 };
@@ -1068,16 +1066,13 @@ fn build_scene(app: &AppHandle, block: &Block, job: &JobContext) -> Result<(), S
         session.into_inner().unwrap_or_else(|e| e.into_inner()),
     );
     job.progress(0.35);
-    let lama = tauri::async_runtime::block_on(get_or_init_lama_model(
-        app,
-        &state.ai_state,
-        &state.ai_init_lock,
-    ))
-    .map_err(|e| e.to_string())?;
-    if job.is_cancelled() {
-        return Err(CANCELLED.to_string());
-    }
-    let scene = viewpoint::build_scene(&image, disparity, &lama).map_err(|e| e.to_string())?;
+    let scene = tauri::async_runtime::block_on(with_lama(app, &state.ai_init_lock, |lama| {
+        if job.is_cancelled() {
+            return Err(CANCELLED.to_string());
+        }
+        viewpoint::build_scene(&image, disparity, lama).map_err(|e| e.to_string())
+    }))
+    .map_err(|e| e.to_string())??;
     let png = encode_png(&scene.into_rgba16())?;
     proxy::write_cache_file(&block.target, &png).map_err(|e| e.to_string())
 }

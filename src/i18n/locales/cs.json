@@ -2896,6 +2896,8 @@
           "description": "Spouští masky, značkování a jednoduchou generativní náhradu na tomto počítači.",
           "gpuAcceleration": "Akcelerace GPU",
           "gpuAccelerationDesc": "Spouští odšumění, masky, hloubkové mapy a značkování na grafické kartě. Vypněte, pokud funkce AI padají nebo dávají chybné výsledky.",
+          "objectRemoval": "Odstranění objektů pomocí AI",
+          "objectRemovalDesc": "Rychlé vymazání a základní retuš odstraní i stíny a odrazy a vytvoří realističtější pozadí. Při prvním použití stáhne 2,7 GB a nejlépe funguje s alespoň 8 GB grafické paměti.",
           "title": "Vestavěná AI"
         },
         "description": "Vyberte, kde běží funkce AI.",

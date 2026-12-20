@@ -2896,6 +2896,8 @@
           "description": "Uruchamia maski, tagowanie i prostą generatywną zamianę na tym komputerze.",
           "gpuAcceleration": "Akceleracja GPU",
           "gpuAccelerationDesc": "Uruchamia odszumianie, maski, mapy głębi i tagowanie na karcie graficznej. Wyłącz, jeśli funkcje AI się zawieszają lub dają złe wyniki.",
+          "objectRemoval": "Usuwanie obiektów AI",
+          "objectRemovalDesc": "Szybkie wymazanie i podstawowy inpainting usuwają też cienie i odbicia oraz odtwarzają bardziej realistyczne tło. Przy pierwszym użyciu pobiera 2,7 GB i działa najlepiej z co najmniej 8 GB pamięci graficznej.",
           "title": "Wbudowane AI"
         },
         "description": "Wybierz, gdzie działają funkcje AI.",

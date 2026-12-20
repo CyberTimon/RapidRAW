@@ -2799,6 +2799,8 @@
           "description": "Executa máscaras, marcação e substituição generativa simples neste computador.",
           "gpuAcceleration": "Aceleração por GPU",
           "gpuAccelerationDesc": "Executa redução de ruído, máscaras, mapas de profundidade e marcação na placa de vídeo. Desative se os recursos de IA travarem ou parecerem errados.",
+          "objectRemoval": "Remoção de objetos com IA",
+          "objectRemovalDesc": "O apagamento rápido e o preenchimento básico também removem sombras e reflexos e reconstroem um fundo mais realista. Baixa 2,7 GB no primeiro uso e funciona melhor com pelo menos 8 GB de memória gráfica.",
           "title": "IA Integrada"
         },
         "description": "Escolha onde os recursos de IA são executados.",

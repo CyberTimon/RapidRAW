@@ -8,11 +8,11 @@ use std::sync::{Arc, Mutex};
 use anyhow::Result;
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, GenericImageView, GrayImage, ImageBuffer, Luma, Rgba, Rgba32FImage};
-use ort::session::Session;
 use rayon::prelude::*;
 use serde_json::Value;
 
 use crate::ai::lama::{dilate_mask, lama_patch_match, run_lama_inpainting};
+use crate::ai::models::ModelSession;
 use crate::masks::generation::build_converted_source_image;
 use crate::render::gpu::compute::{
     Bind, ComputeEncoder, Grid, Group, MapKey, Out, Slot, upload_image,
@@ -521,7 +521,7 @@ fn imagine_hidden(
     rgb: &[[f32; 3]],
     (edges, layers): (&Edges, &Layers),
     size: Size,
-    lama: &Mutex<Session>,
+    lama: &mut ModelSession,
 ) -> Result<Vec<[f32; 3]>> {
     let (w, h) = size;
     let n = w * h;
@@ -580,7 +580,7 @@ fn imagine_hidden(
 pub fn build_scene(
     image: &DynamicImage,
     (dw, dh, disparity): (u32, u32, Vec<f32>),
-    lama: &Mutex<Session>,
+    lama: &mut ModelSession,
 ) -> Result<DynamicImage> {
     let (sw, sh) = scene_size((image.width(), image.height()));
     let size = (sw as usize, sh as usize);

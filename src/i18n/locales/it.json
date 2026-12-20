@@ -2799,6 +2799,8 @@
           "description": "Esegue maschere, tagging e semplici sostituzioni generative su questo computer.",
           "gpuAcceleration": "Accelerazione GPU",
           "gpuAccelerationDesc": "Esegue riduzione del rumore, maschere, mappe di profondità e tagging sulla scheda grafica. Disattivala se le funzioni IA si bloccano o danno risultati errati.",
+          "objectRemoval": "Rimozione oggetti IA",
+          "objectRemovalDesc": "La cancellazione rapida e l'inpainting semplice rimuovono anche ombre e riflessi e ricostruiscono uno sfondo più realistico. Scarica 2,7 GB al primo utilizzo e funziona meglio con almeno 8 GB di memoria grafica.",
           "title": "AI Integrata"
         },
         "description": "Scegli dove vengono eseguite le funzioni IA.",

@@ -814,6 +814,7 @@ These features are integrated directly into RapidRAW and run entirely on your lo
 - **Spatial Effects:** Depth and surface normal estimation for Lens Blur, Relight, Fog, and Motion Blur, with an interactive 3D view of the depth (powered by Depth Anything V2 and Depth Anything 3).
 - **Automatic Tagging:** The image library is automatically indexed with keywords using a local CLIP model for effortless search.
 - **Simple Generative Replace:** A lightweight inpainting tool (via LaMa) for removing sensor dust, blemishes, and small distractions.
+- **AI Object Removal:** An optional larger model (OSOR-SDXL) that erases objects together with their shadows and reflections, and rebuilds the background with real texture from your photo.
 
 ### 2. Self-Hosted Integration with ComfyUI (Local & Free)
 
@@ -1196,6 +1197,7 @@ A huge thank you to the following projects and tools that were very important in
 - **[rawler](https://github.com/dnglab/dnglab/tree/main/rawler):** For the excellent Rust crate that provides the foundation for RAW file processing in this project.
 - **[lensfun](https://lensfun.github.io/):** For its invaluable open-source library and comprehensive database for automatic lens correction.
 - **[LaMa](https://github.com/advimman/lama):** For the powerful & simple image inpainting model, which enables content-aware fill and object removal.
+- **[OSOR](https://github.com/Zhouqm-Git/osor):** For the one-step SDXL model behind AI Object Removal (CreativeML Open RAIL++-M).
 - **[Segment Anything](https://github.com/facebookresearch/segment-anything):** For providing the foundation model used for the AI subject detection capabilities.
 - **[EfficientSAM3](https://github.com/SimonZeng7108/efficientsam3):** For the efficient promptable segmentation model distilled from SAM 3 that powers the AI sky and text masks.
 - **[BiRefNet](https://github.com/ZhengPeng7/BiRefNet):** For the high-resolution segmentation model that powers the AI foreground detection.

@@ -2679,6 +2679,8 @@
           "description": "在这台电脑上运行蒙版、标签和简单的生成式替换。",
           "gpuAcceleration": "GPU 加速",
           "gpuAccelerationDesc": "在显卡上运行降噪、蒙版、深度图和标签。如果 AI 功能崩溃或结果异常，请关闭此选项。",
+          "objectRemoval": "AI 物体移除",
+          "objectRemovalDesc": "快速擦除和基础图像修复会同时移除阴影和倒影，并重建更真实的背景。首次使用时下载 2.7 GB，建议显存不低于 8 GB。",
           "title": "内置 AI"
         },
         "description": "选择 AI 功能的运行位置。",

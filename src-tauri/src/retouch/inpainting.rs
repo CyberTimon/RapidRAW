@@ -1,13 +1,16 @@
+use std::collections::hash_map::RandomState;
+use std::hash::{BuildHasher, Hasher};
 use std::io::Cursor;
 use std::sync::Arc;
 
 use base64::{Engine as _, engine::general_purpose};
 use image::{DynamicImage, GenericImageView, GrayImage, Rgb, RgbImage, RgbaImage};
+use ort::session::RunOptions;
 use serde_json::Value;
 
 use crate::ai::{connector, lama, models};
 use crate::app::settings::load_settings;
-use crate::app::state::AppState;
+use crate::app::state::{AiTaskToken, AppState};
 use crate::masks::generation::{
     AiPatchDefinition, MaskContent, MaskDefinition, generate_mask_bitmap,
     resolve_warped_image_for_masks,
@@ -21,6 +24,7 @@ use crate::render::preview::{base_image, prepared_base};
 use crate::render::source::{Frame, RenderSource, fit_to_gpu, source_id};
 use crate::retouch::clone_heal::{Bounds, SearchImage, find_source_offset, stroke_anchor};
 use crate::retouch::live::patches_of;
+use crate::retouch::object_removal::{Removal, RemovalWindow, Stop};
 use crate::video::gpu::slot_image;
 
 const CLOUD_API_URL: &str = "https://www.getrapidraw.com/api";
@@ -190,7 +194,7 @@ fn raw_patch_mask(
     ))
 }
 
-fn calculate_mask_bounds(
+pub(crate) fn calculate_mask_bounds(
     mask_bitmap: &image::GrayImage,
 ) -> Result<(usize, usize, usize, usize), String> {
     let (img_w, img_h) = mask_bitmap.dimensions();
@@ -431,6 +435,65 @@ pub async fn find_clone_source(
         .search(source_variant, &current_adjustments)
 }
 
+async fn remove_object(
+    source_image: &DynamicImage,
+    mask: &GrayImage,
+    fill_mask: &GrayImage,
+    repeated: bool,
+    app_handle: &tauri::AppHandle,
+    cancel: Option<&Arc<AiTaskToken>>,
+) -> Result<Option<Removal>, String> {
+    let window = RemovalWindow::new(source_image, mask, fill_mask)?;
+    if window.is_thin() {
+        return Ok(None);
+    }
+    let cancelled = || cancel.is_some_and(|t| t.is_cancelled());
+    static RUNNING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _running = match cancel {
+        Some(token) => tokio::select! {
+            running = RUNNING.lock() => running,
+            _ = token.wait_for_cancel() => return Err(models::CANCELLED.to_string()),
+        },
+        None => RUNNING.lock().await,
+    };
+    let dir = models::RemovalModels::download(app_handle, &cancelled)
+        .await
+        .map_err(|e| e.to_string())?;
+    let variation = match repeated {
+        true => RandomState::new().build_hasher().finish() as u16,
+        false => 0,
+    };
+    let options = Arc::new(RunOptions::new().map_err(|e| e.to_string())?);
+    let token = cancel.cloned();
+    let mut removal = tauri::async_runtime::spawn_blocking({
+        let options = Arc::clone(&options);
+        move || {
+            let mut models = models::RemovalModels::open(&dir)?;
+            let requested = || token.as_ref().is_some_and(|t| t.is_cancelled());
+            let stop = Stop {
+                options: &options,
+                requested: &requested,
+            };
+            let removal = window.remove(&mut models, variation as u32, &stop);
+            models.park();
+            removal
+        }
+    });
+    let removal = match cancel {
+        Some(token) => tokio::select! {
+            removal = &mut removal => removal,
+            _ = token.wait_for_cancel() => {
+                let _ = options.terminate();
+                removal.await
+            }
+        },
+        None => removal.await,
+    };
+    removal
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn invoke_generative_replace_with_mask_def(
@@ -504,25 +567,38 @@ pub async fn invoke_generative_replace_with_mask_def(
     .ok_or("Failed to generate mask bitmap for AI replace")?;
 
     let mask_bitmap = inverse_transform_mask(mask_bitmap, &path, &current_adjustments);
-    let (fill_mask, blend_mask) = generation_masks(&mask_bitmap)?;
+    let (fill_mask, mut blend_mask) = generation_masks(&mask_bitmap)?;
 
     if cancel_flag.as_ref().is_some_and(|t| t.is_cancelled()) {
         return Err("Task cancelled".to_string());
     }
 
     let removal = use_fast_inpaint || patch_definition.prompt.trim().is_empty();
-    let (final_patch, patch_x, patch_y) = if use_fast_inpaint {
-        let lama_model =
-            models::get_or_init_lama_model(&app_handle, &state.ai_state, &state.ai_init_lock)
-                .await
-                .map_err(|e| e.to_string())?;
-
-        if cancel_flag.as_ref().is_some_and(|t| t.is_cancelled()) {
-            return Err("Task cancelled".to_string());
-        }
-
-        lama::run_lama_inpainting(&source_image, &fill_mask, &lama_model)
-            .map_err(|e| e.to_string())?
+    let object = if use_fast_inpaint && settings.ai_object_removal && settings.ai_gpu_acceleration {
+        remove_object(
+            &source_image,
+            &mask_bitmap,
+            &fill_mask,
+            patch_definition.patch_data.is_some(),
+            &app_handle,
+            cancel_flag,
+        )
+        .await?
+    } else {
+        None
+    };
+    let (final_patch, patch_x, patch_y) = if let Some(object) = object {
+        blend_mask = object.blend_mask;
+        (object.patch, object.offset.0, object.offset.1)
+    } else if use_fast_inpaint {
+        models::with_lama(&app_handle, &state.ai_init_lock, |lama| {
+            if cancel_flag.as_ref().is_some_and(|t| t.is_cancelled()) {
+                return Err("Task cancelled".to_string());
+            }
+            lama::run_lama_inpainting(&source_image, &fill_mask, lama).map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())??
     } else if settings.ai_provider.as_deref() == Some("cloud")
         && let Some(auth_token) = token
     {
@@ -647,10 +723,8 @@ fn generation_masks(mask: &GrayImage) -> Result<(GrayImage, GrayImage), String> 
     Ok((fill_mask, blend_mask))
 }
 
-fn context_window(min: usize, max: usize, limit: u32) -> (u32, u32) {
-    let size = (((max - min + 1) * 2) as u32)
-        .max(CLOUD_MIN_CONTEXT)
-        .min(limit);
+pub(crate) fn context_window(min: usize, max: usize, min_size: u32, limit: u32) -> (u32, u32) {
+    let size = (((max - min + 1) * 2) as u32).max(min_size).min(limit);
     let center = (min + max).div_ceil(2) as u32;
     (center.saturating_sub(size / 2).min(limit - size), size)
 }
@@ -663,8 +737,8 @@ async fn cloud_inpaint(
 ) -> Result<(RgbaImage, u32, u32), String> {
     let (img_w, img_h) = source_image.dimensions();
     let (min_x, max_x, min_y, max_y) = calculate_mask_bounds(fill_mask)?;
-    let (crop_x, crop_w) = context_window(min_x, max_x, img_w);
-    let (crop_y, crop_h) = context_window(min_y, max_y, img_h);
+    let (crop_x, crop_w) = context_window(min_x, max_x, CLOUD_MIN_CONTEXT, img_w);
+    let (crop_y, crop_h) = context_window(min_y, max_y, CLOUD_MIN_CONTEXT, img_h);
 
     let src_crop =
         image::imageops::crop_imm(source_image, crop_x, crop_y, crop_w, crop_h).to_image();
@@ -744,14 +818,14 @@ fn luma_noise_sigma(
     Some(*median * 1.4826 / (8.0f32 / 9.0).sqrt())
 }
 
-fn mix64(mut z: u64) -> u64 {
+pub(crate) fn mix64(mut z: u64) -> u64 {
     z = z.wrapping_add(0x9e37_79b9_7f4a_7c15);
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     z ^ (z >> 31)
 }
 
-fn gaussian_noise(x: u32, y: u32) -> f32 {
+pub(crate) fn gaussian_noise(x: u32, y: u32) -> f32 {
     let a = mix64(((y as u64) << 32) | x as u64);
     let b = mix64(a);
     let u1 = ((a >> 40) as f32 + 1.0) / (1u32 << 24) as f32;

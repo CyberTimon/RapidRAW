@@ -2799,6 +2799,8 @@
           "description": "Executa màscares, etiquetatge i substitució generativa simple en aquest ordinador.",
           "gpuAcceleration": "Acceleració per GPU",
           "gpuAccelerationDesc": "Executa la reducció de soroll, les màscares, els mapes de profunditat i l'etiquetatge a la targeta gràfica. Desactiva-ho si les funcions d'IA fallen o donen resultats incorrectes.",
+          "objectRemoval": "Eliminació d'objectes amb IA",
+          "objectRemovalDesc": "L'esborrat ràpid i l'inpainting bàsic també eliminen ombres i reflexos i reconstrueixen un fons més realista. Baixa 2,7 GB el primer cop i funciona millor amb 8 GB o més de memòria gràfica.",
           "title": "IA integrada"
         },
         "description": "Tria on s'executen les funcions d'IA.",

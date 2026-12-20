@@ -1428,6 +1428,23 @@ export default function SettingsPanel({
                                 </SettingItem>
                               </div>
                             )}
+                            {osPlatform === 'windows' && (appSettings?.aiGpuAcceleration ?? true) && (
+                              <div className="mt-8">
+                                <SettingItem
+                                  inline
+                                  label={t('settings.processing.ai.cpu.objectRemoval')}
+                                  description={t('settings.processing.ai.cpu.objectRemovalDesc')}
+                                >
+                                  <Switch
+                                    checked={appSettings?.aiObjectRemoval ?? false}
+                                    id="ai-object-removal-toggle"
+                                    onChange={(checked) =>
+                                      onSettingsChange({ ...appSettings, aiObjectRemoval: checked })
+                                    }
+                                  />
+                                </SettingItem>
+                              </div>
+                            )}
                           </motion.div>
                         )}
 

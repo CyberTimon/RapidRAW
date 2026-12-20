@@ -2896,6 +2896,8 @@
           "description": "Vykdo kaukes, žymėjimą ir paprastą generatyvinį pakeitimą šiame kompiuteryje.",
           "gpuAcceleration": "GPU spartinimas",
           "gpuAccelerationDesc": "Vykdo triukšmo slopinimą, kaukes, gylio žemėlapius ir žymėjimą vaizdo plokštėje. Išjunkite, jei DI funkcijos stringa ar veikia netinkamai.",
+          "objectRemoval": "DI objektų šalinimas",
+          "objectRemovalDesc": "Greitas trynimas ir bazinis objektų užpildymas taip pat pašalina šešėlius ir atspindžius bei sukuria tikroviškesnį foną. Pirmą kartą naudojant atsisiunčiama 2,7 GB, geriausiai veikia su bent 8 GB vaizdo atminties.",
           "title": "Integruotas DI"
         },
         "description": "Pasirinkite, kur veikia DI funkcijos.",

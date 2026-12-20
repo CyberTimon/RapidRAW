@@ -108,6 +108,7 @@ export interface AppSettings {
   videoCacheLimitGb?: number;
   aiConnectorAddress?: string;
   aiGpuAcceleration?: boolean;
+  aiObjectRemoval?: boolean;
   aiProvider?: string;
   decorations?: any;
   editorPreviewResolution?: number;

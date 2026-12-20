@@ -2702,6 +2702,8 @@
           "description": "Führt Masken, Tagging und einfaches generatives Ersetzen auf diesem Computer aus.",
           "gpuAcceleration": "GPU-Beschleunigung",
           "gpuAccelerationDesc": "Führt Entrauschen, Masken, Tiefenkarten und Tagging auf der Grafikkarte aus. Deaktiviere es, wenn KI-Funktionen abstürzen oder falsch aussehen.",
+          "objectRemoval": "KI-Objektentfernung",
+          "objectRemovalDesc": "Schnelles Löschen und einfaches Reparieren entfernen auch Schatten und Spiegelungen und bauen einen realistischeren Hintergrund auf. Lädt bei der ersten Nutzung 2,7 GB herunter und läuft am besten mit mindestens 8 GB Grafikspeicher.",
           "title": "Integrierte KI"
         },
         "description": "Wähle, wo KI-Funktionen ausgeführt werden.",

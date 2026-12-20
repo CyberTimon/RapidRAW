@@ -2799,6 +2799,8 @@
           "description": "Ejecuta máscaras, etiquetado y reemplazo generativo simple en este equipo.",
           "gpuAcceleration": "Aceleración por GPU",
           "gpuAccelerationDesc": "Ejecuta la reducción de ruido, las máscaras, los mapas de profundidad y el etiquetado en la tarjeta gráfica. Desactívala si las funciones de IA fallan o dan resultados incorrectos.",
+          "objectRemoval": "Eliminación de objetos con IA",
+          "objectRemovalDesc": "El borrado rápido y el inpainting básico también eliminan sombras y reflejos y reconstruyen un fondo más realista. Descarga 2,7 GB en el primer uso y funciona mejor con al menos 8 GB de memoria gráfica.",
           "title": "IA integrada"
         },
         "description": "Elige dónde se ejecutan las funciones de IA.",

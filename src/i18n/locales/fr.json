@@ -2799,6 +2799,8 @@
           "description": "Exécute les masques, l'étiquetage et le remplacement génératif simple sur cet ordinateur.",
           "gpuAcceleration": "Accélération GPU",
           "gpuAccelerationDesc": "Exécute le débruitage, les masques, les cartes de profondeur et l'étiquetage sur la carte graphique. Désactivez-la si les fonctions d'IA plantent ou donnent de mauvais résultats.",
+          "objectRemoval": "Suppression d'objets par IA",
+          "objectRemovalDesc": "Le gommage rapide et l'inpainting simple suppriment aussi les ombres et les reflets et recréent un arrière-plan plus réaliste. Télécharge 2,7 Go à la première utilisation et fonctionne mieux avec au moins 8 Go de mémoire graphique.",
           "title": "IA intégrée"
         },
         "description": "Choisissez où s'exécutent les fonctions d'IA.",

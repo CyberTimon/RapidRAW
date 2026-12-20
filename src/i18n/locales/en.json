@@ -2702,6 +2702,8 @@
           "description": "Runs masks, tagging and simple generative replace on this computer.",
           "gpuAcceleration": "GPU Acceleration",
           "gpuAccelerationDesc": "Runs denoise, masks, depth maps and tagging on the graphics card. Turn it off if AI features crash or look wrong.",
+          "objectRemoval": "AI Object Removal",
+          "objectRemovalDesc": "Quick Erase and basic inpainting also remove shadows and reflections and rebuild a more realistic background. Downloads 2.7 GB on first use and works best with 8 GB or more of graphics memory.",
           "title": "Built-in AI"
         },
         "description": "Choose where AI features run.",

@@ -1,11 +1,11 @@
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, GenericImageView, GrayImage, RgbaImage};
 use ndarray::Array;
-use ort::session::Session;
-use ort::value::Tensor;
+use ort::value::TensorRef;
 use rayon::prelude::*;
-use std::sync::Mutex;
+
+use crate::ai::models::{INVALID_OUTPUT, ModelSession};
 
 const LAMA_PIXEL_BUDGET: f32 = 768.0 * 768.0;
 
@@ -212,7 +212,7 @@ pub(crate) fn lama_patch_match(
 pub fn run_lama_inpainting(
     image: &DynamicImage,
     mask: &GrayImage,
-    lama_session: &Mutex<Session>,
+    lama_session: &mut ModelSession,
 ) -> Result<(RgbaImage, u32, u32)> {
     let (w, h) = image.dimensions();
 
@@ -287,14 +287,15 @@ pub fn run_lama_inpainting(
         }
     }
 
-    let t_img = Tensor::from_array(img_tensor.into_dyn().as_standard_layout().into_owned())?;
-    let t_msk = Tensor::from_array(msk_tensor.into_dyn().as_standard_layout().into_owned())?;
-
-    let output_tensor = {
-        let mut session = lama_session.lock().unwrap();
-        let outputs = session.run(ort::inputs!["image" => t_img, "mask" => t_msk])?;
-        outputs[0].try_extract_array::<f32>()?.to_owned()
-    };
+    let output_tensor = lama_session.run(|session| {
+        let outputs = session.run(ort::inputs![
+            "image" => TensorRef::from_array_view(&img_tensor)?,
+            "mask" => TensorRef::from_array_view(&msk_tensor)?,
+        ])?;
+        let output = outputs[0].try_extract_array::<f32>()?;
+        ensure!(output.iter().all(|v| v.is_finite()), INVALID_OUTPUT);
+        Ok(output.to_owned())
+    })?;
 
     let (iw, ih) = (fw as usize, fh as usize);
     let target: Vec<[f32; 3]> = (0..iw * ih)

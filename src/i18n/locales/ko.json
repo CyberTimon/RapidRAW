@@ -2679,6 +2679,8 @@
           "description": "마스크, 태그 지정, 간단한 생성형 교체를 이 컴퓨터에서 실행합니다.",
           "gpuAcceleration": "GPU 가속",
           "gpuAccelerationDesc": "노이즈 제거, 마스크, 깊이 맵, 태그 지정을 그래픽 카드에서 실행합니다. AI 기능이 충돌하거나 결과가 이상하면 끄세요.",
+          "objectRemoval": "AI 개체 제거",
+          "objectRemovalDesc": "빠른 지우기와 기본 인페인팅이 그림자와 반사까지 제거하고 더 사실적인 배경을 복원합니다. 처음 사용할 때 2.7GB를 다운로드하며 그래픽 메모리 8GB 이상을 권장합니다.",
           "title": "내장 AI"
         },
         "description": "AI 기능을 실행할 위치를 선택하세요.",
