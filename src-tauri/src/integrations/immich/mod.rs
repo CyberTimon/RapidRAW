@@ -1,6 +1,7 @@
 mod client;
 pub mod commands;
 mod config;
+pub mod deep_link;
 mod files;
 mod media;
 mod registry;
