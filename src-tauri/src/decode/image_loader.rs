@@ -3,6 +3,7 @@ use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::{AppState, LoadedImage};
 use crate::decode::as_shot;
 use crate::decode::avif::ContainerColor;
+use crate::decode::baseline_exposure::is_nikon_adobe_rgb;
 use crate::decode::formats::{is_raw_file, is_video_file};
 use crate::decode::hdr_source::{self, GainMap, HdrTransfer};
 use crate::decode::white_balance::WhiteBalance;
@@ -413,17 +414,21 @@ fn tiff_embedded_preview(bytes: &[u8]) -> Option<DynamicImage> {
     let Some(exif) = exif_processing::read_exif(bytes) else {
         return Some(img);
     };
-    let img = preview_to_srgb(img, &exif);
+    let img = preview_to_srgb(img, &exif, bytes);
     Some(match exif_orientation(Some(&exif)) {
         Some(orientation) => apply_orientation(img, orientation),
         None => img,
     })
 }
 
-fn preview_to_srgb(preview: DynamicImage, exif: &exif::Exif) -> DynamicImage {
+fn preview_to_srgb(preview: DynamicImage, exif: &exif::Exif, file_bytes: &[u8]) -> DynamicImage {
     const DNG_VERSION: Tag = Tag(exif::Context::Tiff, 50706);
     let is_dng = exif.get_field(DNG_VERSION, exif::In::PRIMARY).is_some();
-    if is_dng || !is_uncalibrated(exif) {
+    let is_nikon = exif
+        .get_field(Tag::Make, exif::In::PRIMARY)
+        .is_some_and(|make| make.display_value().to_string().contains("NIKON"));
+    let is_adobe_rgb = is_uncalibrated(exif) || is_nikon && is_nikon_adobe_rgb(file_bytes);
+    if is_dng || !is_adobe_rgb {
         return preview;
     }
     adobe_rgb_to_srgb(preview)
@@ -476,7 +481,10 @@ fn exif_embedded_preview(exif: &exif::Exif, file_bytes: &[u8]) -> Option<Dynamic
         .and_then(|orientation| Orientation::from_u16(orientation as u16))
         .unwrap_or(Orientation::Normal);
 
-    Some(apply_orientation(preview_to_srgb(img, exif), orientation))
+    Some(apply_orientation(
+        preview_to_srgb(img, exif, file_bytes),
+        orientation,
+    ))
 }
 
 pub fn embedded_raw_preview(bytes: &[u8], path: &str, min_size: u32) -> Option<DynamicImage> {
@@ -1085,7 +1093,7 @@ fn is_uncalibrated(exif: &exif::Exif) -> bool {
         == Some(UNCALIBRATED as u32)
 }
 
-fn is_exif_adobe_rgb(exif: &exif::Exif) -> bool {
+pub fn is_exif_adobe_rgb(exif: &exif::Exif) -> bool {
     let interop_r03 = exif
         .get_field(Tag::InteroperabilityIndex, exif::In::PRIMARY)
         .is_some_and(|f| f.display_value().to_string().contains("R03"));

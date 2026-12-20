@@ -4,8 +4,11 @@ use crate::decode::camera_match::{self, CameraMatch};
 use crate::decode::demosaic::{Mosaic, black_levels, mosaic_domain};
 use crate::decode::develop::{self, Camera, Finish};
 use crate::decode::hot_pixels::repair_hot_pixels;
-use crate::decode::image_loader::{UNCALIBRATED, adobe_rgb_to_srgb, embedded_raw_preview};
+use crate::decode::image_loader::{
+    UNCALIBRATED, adobe_rgb_to_srgb, embedded_raw_preview, is_exif_adobe_rgb,
+};
 use crate::decode::white_balance::WhiteBalance;
+use crate::metadata::exif_processing::read_exif;
 use crate::render::color_space::{GamutCompression, fit_gamut, gamut_limits, srgb_to_working};
 use crate::render::geometry::apply_orientation;
 use crate::render::image_processing::smoothstep;
@@ -13,7 +16,9 @@ use anyhow::{Result, anyhow};
 use glam::Vec3;
 use image::{DynamicImage, ImageBuffer, Rgb};
 use rawler::{
-    decoders::{Decoder, Orientation, RawDecodeParams, RawMetadata},
+    decoders::{
+        Decoder, Orientation, RawDecodeParams, RawMetadata, WellKnownIFD, rw2::PanasonicTag,
+    },
     dng::opcodes::{Opcode, OpcodeStage},
     imgop::{
         Dim2, Point, Rect, matrix::FlatMatrix, raw::apply_linearization_table, xyz::Illuminant,
@@ -85,6 +90,18 @@ pub fn read_from_prefix<T>(
     read(file_bytes, true)
 }
 
+fn panasonic_preview_exif(decoder: &dyn Decoder, source: &RawSource) -> Option<exif::Exif> {
+    let root = decoder
+        .ifd(source, &RawDecodeParams::default(), WellKnownIFD::Root)
+        .ok()??;
+    read_exif(
+        root.get_entry(PanasonicTag::JpegData)?
+            .value
+            .get_data()
+            .ok()?,
+    )
+}
+
 pub fn extract_embedded_preview(file_bytes: &[u8], min_size: u32) -> Option<DynamicImage> {
     read_from_prefix(file_bytes, |bytes, whole_file| {
         let source = RawSource::new_from_slice(bytes);
@@ -105,7 +122,9 @@ pub fn extract_embedded_preview(file_bytes: &[u8], min_size: u32) -> Option<Dyna
         };
         let is_adobe_rgb = metadata
             .as_ref()
-            .is_some_and(|metadata| metadata.exif.color_space == Some(UNCALIBRATED));
+            .is_some_and(|metadata| metadata.exif.color_space == Some(UNCALIBRATED))
+            || panasonic_preview_exif(decoder.as_ref(), &source)
+                .is_some_and(|exif| is_exif_adobe_rgb(&exif));
         let preview = if is_adobe_rgb {
             adobe_rgb_to_srgb(preview)
         } else {

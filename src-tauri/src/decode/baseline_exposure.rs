@@ -17,6 +17,7 @@ const CANON_LIGHTING_OPT: u16 = 0x4018;
 const FUJI_DEVELOPMENT_DYNAMIC_RANGE: u16 = 0x1403;
 const FUJI_AUTO_DYNAMIC_RANGE: u16 = 0x140b;
 const NIKON_COLOR_SPACE: u16 = 0x001e;
+const NIKON_COLOR_SPACE_ADOBE_RGB: i32 = 2;
 const NIKON_ACTIVE_D_LIGHTING: u16 = 0x0022;
 const OLYMPUS_CAMERA_SETTINGS: u16 = 0x2020;
 const OLYMPUS_GRADATION: u16 = 0x050f;
@@ -215,6 +216,11 @@ fn fuji(makernote: &IFD) -> f32 {
         Some(400) => 2.0,
         _ => 0.0,
     }
+}
+
+pub fn is_nikon_adobe_rgb(file_bytes: &[u8]) -> bool {
+    tiff_makernote(file_bytes).and_then(|makernote| first_integer(&makernote, NIKON_COLOR_SPACE))
+        == Some(NIKON_COLOR_SPACE_ADOBE_RGB)
 }
 
 fn nikon(makernote: &IFD) -> f32 {
