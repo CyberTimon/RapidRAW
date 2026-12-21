@@ -10,6 +10,7 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import {
   isPanelVisible,
   toggleBottomPanel,
+  toggleBothSidePanels,
   toggleSidePanel,
   toggleTimeline,
   usableActivePanel,
@@ -474,6 +475,13 @@ export const useKeyboardShortcuts = ({
         execute: (e: any) => {
           e.preventDefault();
           toggleSidePanel('right');
+        },
+      },
+      toggle_both_side_panels: {
+        execute: (e: KeyboardEvent) => {
+          if (e.defaultPrevented || (e.target instanceof HTMLElement && e.target.isContentEditable)) return;
+          e.preventDefault();
+          if (!e.repeat) toggleBothSidePanels();
         },
       },
       toggle_bottom_panel: {
