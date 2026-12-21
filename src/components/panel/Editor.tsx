@@ -43,7 +43,7 @@ import ImageCanvas, { ImageRegion, MaskOverlayImage } from './editor/ImageCanvas
 import SpeedEditOverlay from './editor/overlays/SpeedEditOverlay';
 import WatermarkCanvasOverlay, { useWatermarkFitFrame } from './editor/overlays/WatermarkPlacer';
 import { Mask, SubMask } from '../../types/masks';
-import { CompareView } from '../../types/settings';
+import { CompareView, DEFAULT_CROP_CONTROLS_OUTSIDE_CROP_TOOL } from '../../types/settings';
 import { Panel } from '../../types/ui';
 import { TransformState } from '../../types/editor';
 import { Invokes } from '../../types/invokes';
@@ -487,6 +487,9 @@ export default function Editor({
   }, [isFullScreen]);
 
   const isCropping = activePanel === Panel.Crop;
+  const cropControlsOutsideCropTool =
+    appSettings?.cropControlsOutsideCropTool ?? DEFAULT_CROP_CONTROLS_OUTSIDE_CROP_TOOL;
+  const cropControlsAllowed = isCropping || cropControlsOutsideCropTool;
   const isMasking = activePanel === Panel.Masks;
   const isAiEditing = activePanel === Panel.Ai;
   const isExporting = activePanel === Panel.Export;
@@ -993,7 +996,7 @@ export default function Editor({
       if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
       if (physicsFrameId.current) cancelAnimationFrame(physicsFrameId.current);
 
-      if (isCtrlPressedRef.current && selectedImage) {
+      if (cropControlsAllowed && isCtrlPressedRef.current && selectedImage) {
         const delta = e.deltaY !== 0 ? e.deltaY : e.deltaX;
         const scaleFactor = delta > 0 ? 1.05 : 0.95;
         const orientationSteps = adjustments.orientationSteps || 0;
@@ -1096,6 +1099,7 @@ export default function Editor({
     appSettings?.canvasInputMode,
     appSettings?.zoomSpeedMultiplier,
     selectedImage,
+    cropControlsAllowed,
     adjustments.orientationSteps,
     adjustments.rotation,
     adjustments.aspectRatio,
@@ -1128,6 +1132,8 @@ export default function Editor({
       }
 
       if (e.pointerType === 'mouse' && e.button === 0 && (e.ctrlKey || e.metaKey) && !isBrushActive) {
+        if (!cropControlsAllowed) return;
+
         suppressContextMenuRef.current = e.ctrlKey;
         if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
         if (physicsFrameId.current) cancelAnimationFrame(physicsFrameId.current);
@@ -2707,7 +2713,7 @@ export default function Editor({
   let cursorStyle = 'default';
   if ((isShiftPressed && !isBrushActive && !isCropping) || straightenDragLine) {
     cursorStyle = 'crosshair';
-  } else if (isCtrlPressed && !isBrushActive && !isCropping) {
+  } else if (isCtrlPressed && !isBrushActive && !isCropping && cropControlsOutsideCropTool) {
     cursorStyle = isCropPanningRef.current ? 'grabbing' : 'move';
   } else if (isPanningState && isMiddleMousePanning.current) {
     cursorStyle = 'grabbing';
