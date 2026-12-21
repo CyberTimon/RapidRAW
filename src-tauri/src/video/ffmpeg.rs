@@ -340,6 +340,14 @@ pub fn number(value: &Value) -> Option<f64> {
         .or_else(|| value.as_str().and_then(|s| s.parse().ok()))
 }
 
+fn square_pixel_width(stream: &Value) -> u32 {
+    let width = stream["width"].as_u64().unwrap_or(0) as u32;
+    match parse_rate(stream["sample_aspect_ratio"].as_str()) {
+        Some(aspect) if aspect != 1.0 => (width as f64 * aspect / 2.0).round() as u32 * 2,
+        _ => width,
+    }
+}
+
 fn rotation(stream: &Value) -> i64 {
     stream["side_data_list"]
         .as_array()
@@ -412,7 +420,7 @@ fn parse_probe(json: &Value) -> Result<MediaInfo, String> {
     let (width, height, fps, variable_frame_rate, codec, color) = match video {
         Some(stream) => {
             let (w, h) = (
-                stream["width"].as_u64().unwrap_or(0) as u32,
+                square_pixel_width(stream),
                 stream["height"].as_u64().unwrap_or(0) as u32,
             );
             let (w, h) = if rotation(stream).rem_euclid(180) == 90 {

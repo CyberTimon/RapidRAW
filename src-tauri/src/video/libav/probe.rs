@@ -152,6 +152,11 @@ fn stream_json(libav: &Libav, stream: *const AVStream) -> Value {
             _ => "other",
         };
         let name = |pointer| text(pointer).unwrap_or_default();
+        let pixel_aspect = if (*stream).sample_aspect_ratio.num > 0 {
+            (*stream).sample_aspect_ratio
+        } else {
+            (*parameters).sample_aspect_ratio
+        };
         let side_data: Vec<Value> = rotation(libav, parameters)
             .map(|matrix| {
                 let degrees = libav.util.av_display_rotation_get(matrix.as_ptr());
@@ -166,6 +171,7 @@ fn stream_json(libav: &Libav, stream: *const AVStream) -> Value {
             "codec_name": name(libav.codec.avcodec_get_name((*parameters).codec_id)),
             "width": (*parameters).width,
             "height": (*parameters).height,
+            "sample_aspect_ratio": rate(pixel_aspect),
             "pix_fmt": name(libav.util.av_get_pix_fmt_name((*parameters).format)),
             "color_space": name(libav.util.av_color_space_name((*parameters).color_space)),
             "color_primaries": name(libav.util.av_color_primaries_name((*parameters).color_primaries)),
