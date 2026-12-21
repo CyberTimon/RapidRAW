@@ -758,6 +758,7 @@ pub fn run() {
             library::folders::move_folder,
             library::folders::copy_folder,
             library::folders::delete_folder,
+            library::file_ops::get_file_transfer_conflicts,
             library::file_ops::copy_files,
             library::file_ops::move_files,
             library::folders::rename_folder,
