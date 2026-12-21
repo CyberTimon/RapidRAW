@@ -186,7 +186,7 @@
   },
   "src/components/panel/right/MasksPanel.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 42
+      "count": 40
     }
   },
   "src/components/panel/right/MetadataPanel.tsx": {

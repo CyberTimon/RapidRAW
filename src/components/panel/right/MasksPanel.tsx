@@ -81,13 +81,19 @@ import {
 } from '../../../utils/adjustments';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import { OPTION_SEPARATOR, Orientation, Panel } from '../../../types/ui';
-import { createSubMask, initialDrawParameters } from '../../../utils/maskUtils';
+import {
+  BRUSH_MODES,
+  changeBrushMode,
+  createSubMask,
+  initialDrawParameters,
+  matchBrushFrame,
+} from '../../../utils/maskUtils';
 import { usePresets } from '../../../hooks/usePresets';
 import Text from '../../ui/Text';
 import { TEXT_COLOR_KEYS, TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useEditorStore } from '../../../store/useEditorStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { useMaskCutout, useMaskTypes } from '../../../store/videoIntegration';
+import { useBrushModes, useMaskCutout, useMaskTypes } from '../../../store/videoIntegration';
 import ToolTile, { ToolTileOverlay } from '../../ui/ToolTile';
 import { useProcessStore } from '../../../store/useProcessStore';
 import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
@@ -114,7 +120,10 @@ const SUB_MASK_CONFIG: Record<Mask, any> = {
     parameters: [{ key: 'feather', min: 0, max: 100, step: 1, multiplier: 100, defaultValue: 50 }],
   },
   [Mask.Brush]: { showBrushTools: true },
-  [Mask.Flow]: { showBrushTools: true, showFlowControl: true },
+  [Mask.Flow]: {
+    showBrushTools: true,
+    parameters: [{ key: 'flow', min: 0, max: 100, step: 1, defaultValue: 10 }],
+  },
   [Mask.MatchBrush]: {
     showBrushTools: true,
     parameters: [{ key: 'tolerance', min: 1, max: 100, step: 1, defaultValue: 30 }],
@@ -232,35 +241,38 @@ const BrushTools = ({
   );
 };
 
-const FlowBrushTool = ({
-  flow,
-  onFlowChange,
-  settings,
-  onSettingsChange,
-  onDragStateChange,
+const BrushMode = ({
+  subMask,
+  updateSubMask,
 }: {
-  flow: number;
-  onFlowChange: (flow: number) => void;
-  settings: any;
-  onSettingsChange: any;
-  onDragStateChange?: (isDragging: boolean) => void;
+  subMask: SubMask;
+  updateSubMask: (id: string, data: Partial<SubMask>) => void;
 }) => {
   const { t } = useTranslation();
+  const available = useBrushModes(BRUSH_MODES);
+  const modes = [
+    { id: Mask.Brush, label: t('editor.masks.brush.normal'), tooltip: t('editor.masks.brush.normalTooltip') },
+    { id: Mask.Flow, label: t('editor.masks.brush.flow'), tooltip: t('editor.masks.brush.flowTooltip') },
+    { id: Mask.MatchBrush, label: t('editor.masks.brush.smart'), tooltip: t('editor.masks.brush.smartTooltip') },
+  ].filter((mode) => available.includes(mode.id));
+
+  const switchMode = (type: Mask) => {
+    if (type === subMask.type) return;
+    updateSubMask(subMask.id, changeBrushMode(subMask, type, useEditorStore.getState().adjustments));
+  };
 
   return (
-    <div className="space-y-4 border-t border-surface">
-      <Slider
-        defaultValue={10}
-        label={t('editor.masks.brush.flow')}
-        max={100}
-        min={0}
-        onChange={(e: ChangeEvent<HTMLInputElement>) => onFlowChange(Number(e.target.value))}
-        step={1}
-        value={flow}
-        fillOrigin="min"
-        onDragStateChange={onDragStateChange}
+    <div>
+      <Text variant={TextVariants.label} className="mb-2 block select-none">
+        {t('editor.masks.brush.mode')}
+      </Text>
+      <SegmentedControl
+        variant="embedded"
+        className="p-2 bg-card-active rounded-md"
+        options={modes}
+        value={subMask.type}
+        onChange={switchMode}
       />
-      <BrushTools settings={settings} onSettingsChange={onSettingsChange} onDragStateChange={onDragStateChange} />
     </div>
   );
 };
@@ -511,12 +523,7 @@ export default function MasksPanel() {
       };
     }
 
-    if (type === Mask.MatchBrush && subMask.parameters) {
-      subMask.parameters.rotation = adjustments?.rotation || 0;
-      subMask.parameters.flipHorizontal = adjustments?.flipHorizontal || false;
-      subMask.parameters.flipVertical = adjustments?.flipVertical || false;
-      subMask.parameters.orientationSteps = steps;
-    }
+    if (type === Mask.MatchBrush) Object.assign(subMask.parameters, matchBrushFrame(adjustments));
 
     if (type === Mask.AiDepth) {
       if (!subMask.parameters) subMask.parameters = {};
@@ -542,7 +549,7 @@ export default function MasksPanel() {
     onSelectContainer(newContainer.id);
     onSelectMask(subMask.id);
     setExpandedContainers((prev) => new Set(prev).add(newContainer.id));
-    if (type === Mask.Brush || type === Mask.Flow || type === Mask.MatchBrush) selectBrushToolForNewMask();
+    if (BRUSH_MODES.includes(type)) selectBrushToolForNewMask();
     if (type === Mask.AiForeground) handleGenerateAiForegroundMask(subMask.id);
     else if (type === Mask.AiSky) handleGenerateAiSkyMask(subMask.id);
     else if (type === Mask.AiFace) handleGenerateAiFaceMask(subMask.id, subMask.parameters?.parts ?? []);
@@ -574,7 +581,7 @@ export default function MasksPanel() {
     onSelectContainer(containerId);
     onSelectMask(subMask.id);
     setExpandedContainers((prev) => new Set(prev).add(containerId));
-    if (type === Mask.Brush || type === Mask.Flow || type === Mask.MatchBrush) selectBrushToolForNewMask();
+    if (BRUSH_MODES.includes(type)) selectBrushToolForNewMask();
     if (type === Mask.AiForeground) handleGenerateAiForegroundMask(subMask.id);
     else if (type === Mask.AiSky) handleGenerateAiSkyMask(subMask.id);
     else if (type === Mask.AiFace) handleGenerateAiFaceMask(subMask.id, subMask.parameters?.parts ?? []);
@@ -2358,6 +2365,10 @@ function SettingsPanel({
                 />
               )}
 
+              {BRUSH_MODES.includes(activeSubMask.type) && (
+                <BrushMode subMask={activeSubMask} updateSubMask={updateSubMask} />
+              )}
+
               {subMaskConfig.parameters?.map((param: any) => (
                 <Slider
                   key={param.key}
@@ -2381,23 +2392,13 @@ function SettingsPanel({
                 />
               ))}
 
-              {subMaskConfig.showBrushTools &&
-                brushSettings &&
-                (activeSubMask.type === Mask.Flow ? (
-                  <FlowBrushTool
-                    flow={activeSubMask.parameters?.flow ?? 10}
-                    onFlowChange={(flow: number) => handleSubMaskParametersChange({ flow })}
-                    settings={brushSettings}
-                    onSettingsChange={setBrushSettings}
-                    onDragStateChange={onDragStateChange}
-                  />
-                ) : (
-                  <BrushTools
-                    settings={brushSettings}
-                    onSettingsChange={setBrushSettings}
-                    onDragStateChange={onDragStateChange}
-                  />
-                ))}
+              {subMaskConfig.showBrushTools && brushSettings && (
+                <BrushTools
+                  settings={brushSettings}
+                  onSettingsChange={setBrushSettings}
+                  onDragStateChange={onDragStateChange}
+                />
+              )}
             </>
           )}
         </div>

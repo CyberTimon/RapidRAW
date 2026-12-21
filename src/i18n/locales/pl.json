@@ -937,7 +937,13 @@
         "eraser": "Gumka",
         "feather": "Wtapianie pędzla",
         "flow": "Przepływ",
-        "size": "Rozmiar pędzla"
+        "flowTooltip": "Stopniowo buduje maskę z każdym pociągnięciem",
+        "mode": "Tryb",
+        "normal": "Normalny",
+        "normalTooltip": "Maluje maskę z pełną siłą",
+        "size": "Rozmiar pędzla",
+        "smart": "Smart",
+        "smartTooltip": "Zaznacza tylko obszary podobne do zamalowywanych"
       },
       "comingSoon": "Wkrótce",
       "depthRange": {
@@ -956,7 +962,8 @@
         "grow": "Rozszerzanie",
         "tolerance": "Tolerancja",
         "roundness": "Zaokrąglenie",
-        "points": "Ścieżka"
+        "points": "Ścieżka",
+        "flow": "Przepływ"
       },
       "patches": {
         "copyName": "{{name}} Kopia",
@@ -2144,7 +2151,7 @@
       "linear": "Liniowy",
       "liquify": "Skraplanie",
       "luminance": "Luminancja",
-      "matchBrush": "Pędzel dopasowania",
+      "matchBrush": "Inteligentny pędzel",
       "others": "Inne",
       "quickErase": "Szybkie wymazanie",
       "quickEraser": "Szybka gumka",

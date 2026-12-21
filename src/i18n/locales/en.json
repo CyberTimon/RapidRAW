@@ -841,7 +841,13 @@
         "eraser": "Eraser",
         "feather": "Brush Feather",
         "flow": "Flow",
-        "size": "Brush Size"
+        "flowTooltip": "Build up the mask gradually with each stroke",
+        "mode": "Mode",
+        "normal": "Normal",
+        "normalTooltip": "Paint the mask at full strength",
+        "size": "Brush Size",
+        "smart": "Smart",
+        "smartTooltip": "Select only areas similar to where you paint"
       },
       "comingSoon": "Coming Soon",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "Grow",
         "tolerance": "Tolerance",
         "roundness": "Roundness",
-        "points": "Path"
+        "points": "Path",
+        "flow": "Flow"
       },
       "patches": {
         "copyName": "{{name}} Copy",
@@ -1976,7 +1983,7 @@
       "linear": "Linear",
       "liquify": "Liquify",
       "luminance": "Luminance",
-      "matchBrush": "Match Brush",
+      "matchBrush": "Smart Brush",
       "others": "Others",
       "quickErase": "Quick Erase",
       "quickEraser": "Quick Eraser",

@@ -841,7 +841,13 @@
         "eraser": "Silgi",
         "feather": "Fırça Yumuşatma",
         "flow": "Akış",
-        "size": "Fırça Boyutu"
+        "flowTooltip": "Maskeyi her fırça darbesiyle kademeli olarak oluşturur",
+        "mode": "Mod",
+        "normal": "Normal",
+        "normalTooltip": "Maskeyi tam güçle boyar",
+        "size": "Fırça Boyutu",
+        "smart": "Akıllı",
+        "smartTooltip": "Yalnızca boyadığınız yerlere benzeyen alanları seçer"
       },
       "comingSoon": "Çok Yakında",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "Genişlet",
         "tolerance": "Tolerans",
         "roundness": "Yuvarlaklık",
-        "points": "Yol"
+        "points": "Yol",
+        "flow": "Akış"
       },
       "patches": {
         "copyName": "{{name}} Kopyası",
@@ -1976,7 +1983,7 @@
       "linear": "Doğrusal",
       "liquify": "Sıvılaştırma",
       "luminance": "Luminans",
-      "matchBrush": "Fırçayı Eşleştir",
+      "matchBrush": "Akıllı Fırça",
       "others": "Diğerleri",
       "quickErase": "Hızlı Silme",
       "quickEraser": "Hızlı Silgi",

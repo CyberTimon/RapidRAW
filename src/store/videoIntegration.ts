@@ -525,19 +525,23 @@ export const dropOnProject = (active: Pick<Active, 'id' | 'data'>, path: string)
 
 const FRAME_BOUND_MASKS: Array<Mask> = [Mask.MatchBrush];
 const FRAME_PICKED_MASKS: Array<Mask> = [Mask.Color, Mask.Luminance];
+const isFrameBound = (type: Mask) => FRAME_BOUND_MASKS.includes(type);
 
 export const useMaskTypes = (ai: Array<MaskType>, basic: Array<MaskType>, range: Array<MaskType>) => {
   const kind = useVideoKind();
   const isAdjustmentLayer = useAdjustmentLayerTarget();
   const still = useStillTarget();
   if (kind === 'none') return { ai, basic, range };
-  const shown = (types: Array<MaskType>) => types.filter((maskType) => !FRAME_BOUND_MASKS.includes(maskType.type));
+  const shown = (types: Array<MaskType>) => types.filter((maskType) => !isFrameBound(maskType.type));
   return {
     ai: still && !isAdjustmentLayer ? ai : [],
     basic: shown(basic),
     range: shown(range),
   };
 };
+
+export const useBrushModes = (modes: Array<Mask>) =>
+  useVideoKind() === 'none' ? modes : modes.filter((type) => !isFrameBound(type));
 
 export const sampleMaskReference = (adjustments: Adjustments, x: number, y: number) =>
   videoKind() === 'none'

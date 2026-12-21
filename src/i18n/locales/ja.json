@@ -841,7 +841,13 @@
         "eraser": "消しゴム",
         "feather": "ブラシのぼかし",
         "flow": "流量",
-        "size": "ブラシサイズ"
+        "flowTooltip": "ストロークごとにマスクを徐々に重ねます",
+        "mode": "モード",
+        "normal": "通常",
+        "normalTooltip": "マスクを最大の強さで描画します",
+        "size": "ブラシサイズ",
+        "smart": "スマート",
+        "smartTooltip": "なぞった部分に似た領域だけを選択します"
       },
       "comingSoon": "近日公開",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "拡張",
         "tolerance": "Tolerance",
         "roundness": "丸み",
-        "points": "パス"
+        "points": "パス",
+        "flow": "流量"
       },
       "patches": {
         "copyName": "{{name}} のコピー",
@@ -1953,7 +1960,7 @@
       "linear": "線形",
       "liquify": "ゆがみ",
       "luminance": "ルミナンス",
-      "matchBrush": "マッチブラシ",
+      "matchBrush": "スマートブラシ",
       "others": "その他",
       "quickErase": "クイック消去",
       "quickEraser": "クイック消しゴム",

@@ -841,7 +841,13 @@
         "eraser": "橡皮擦",
         "feather": "畫筆羽化",
         "flow": "流量",
-        "size": "畫筆大小"
+        "flowTooltip": "每一筆逐漸疊加遮罩",
+        "mode": "模式",
+        "normal": "一般",
+        "normalTooltip": "以全強度繪製遮罩",
+        "size": "畫筆大小",
+        "smart": "智慧",
+        "smartTooltip": "僅選取與塗抹區域相似的部分"
       },
       "comingSoon": "即將推出",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "擴張",
         "tolerance": "容差",
         "roundness": "圓度",
-        "points": "路徑"
+        "points": "路徑",
+        "flow": "流量"
       },
       "patches": {
         "copyName": "{{name}} 副本",
@@ -1953,7 +1960,7 @@
       "linear": "線性",
       "liquify": "液化",
       "luminance": "亮度",
-      "matchBrush": "匹配筆刷",
+      "matchBrush": "智慧筆刷",
       "others": "其他",
       "quickErase": "快速擦除",
       "quickEraser": "快速橡皮擦",

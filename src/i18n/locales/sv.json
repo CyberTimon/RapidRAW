@@ -841,7 +841,13 @@
         "eraser": "Suddgummi",
         "feather": "Mjuk penselkant",
         "flow": "Flöde",
-        "size": "Penselstorlek"
+        "flowTooltip": "Bygger upp masken gradvis för varje drag",
+        "mode": "Läge",
+        "normal": "Normal",
+        "normalTooltip": "Målar masken med full styrka",
+        "size": "Penselstorlek",
+        "smart": "Smart",
+        "smartTooltip": "Väljer bara områden som liknar dem du målar över"
       },
       "comingSoon": "Kommer snart",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "Utöka",
         "tolerance": "Tolerans",
         "roundness": "Rundhet",
-        "points": "Bana"
+        "points": "Bana",
+        "flow": "Flöde"
       },
       "patches": {
         "copyName": "{{name}} kopia",
@@ -1976,7 +1983,7 @@
       "linear": "Linjär",
       "liquify": "Gör flytande",
       "luminance": "Luminans",
-      "matchBrush": "Matchningspensel",
+      "matchBrush": "Smart pensel",
       "others": "Övriga",
       "quickErase": "Snabbsudda",
       "quickEraser": "Snabbsuddgummi",

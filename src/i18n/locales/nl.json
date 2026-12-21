@@ -841,7 +841,13 @@
         "eraser": "Gum",
         "feather": "Penseelrandvervaging",
         "flow": "Stroom",
-        "size": "Penseelgrootte"
+        "flowTooltip": "Bouwt het masker geleidelijk op met elke streek",
+        "mode": "Modus",
+        "normal": "Normaal",
+        "normalTooltip": "Schildert het masker op volle sterkte",
+        "size": "Penseelgrootte",
+        "smart": "Slim",
+        "smartTooltip": "Selecteert alleen gebieden die lijken op waar je overheen schildert"
       },
       "comingSoon": "Binnenkort beschikbaar",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "Groeien",
         "tolerance": "Tolerantie",
         "roundness": "Rondheid",
-        "points": "Pad"
+        "points": "Pad",
+        "flow": "Stroom"
       },
       "patches": {
         "copyName": "{{name}} kopie",
@@ -1976,7 +1983,7 @@
       "linear": "Lineair",
       "liquify": "Uitvloeien",
       "luminance": "Luminantie",
-      "matchBrush": "Overeenkomstpenseel",
+      "matchBrush": "Slim penseel",
       "others": "Overige",
       "quickErase": "Snel wissen",
       "quickEraser": "Snel wissen",

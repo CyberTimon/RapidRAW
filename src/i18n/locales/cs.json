@@ -937,7 +937,13 @@
         "eraser": "Guma",
         "feather": "Prolnutí štětce",
         "flow": "Tok",
-        "size": "Velikost štětce"
+        "flowTooltip": "Buduje masku postupně s každým tahem",
+        "mode": "Režim",
+        "normal": "Normální",
+        "normalTooltip": "Maluje masku plnou silou",
+        "size": "Velikost štětce",
+        "smart": "Chytrý",
+        "smartTooltip": "Vybere jen oblasti podobné těm, přes které malujete"
       },
       "comingSoon": "Již brzy",
       "depthRange": {
@@ -956,7 +962,8 @@
         "grow": "Rozšíření",
         "tolerance": "Tolerance",
         "roundness": "Kulatost",
-        "points": "Cesta"
+        "points": "Cesta",
+        "flow": "Tok"
       },
       "patches": {
         "copyName": "{{name}} Kopie",
@@ -2144,7 +2151,7 @@
       "linear": "Lineární",
       "liquify": "Zkapalnění",
       "luminance": "Jas",
-      "matchBrush": "Štětec shody",
+      "matchBrush": "Chytrý štětec",
       "others": "Ostatní",
       "quickErase": "Rychlé vymazání",
       "quickEraser": "Rychlá guma",

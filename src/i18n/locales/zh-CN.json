@@ -841,7 +841,13 @@
         "eraser": "橡皮擦",
         "feather": "画笔羽化",
         "flow": "流量",
-        "size": "画笔大小"
+        "flowTooltip": "每一笔逐渐叠加蒙版",
+        "mode": "模式",
+        "normal": "常规",
+        "normalTooltip": "以全强度绘制蒙版",
+        "size": "画笔大小",
+        "smart": "智能",
+        "smartTooltip": "仅选择与涂抹区域相似的部分"
       },
       "comingSoon": "即将推出",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "扩展",
         "tolerance": "容差",
         "roundness": "圆度",
-        "points": "路径"
+        "points": "路径",
+        "flow": "流量"
       },
       "patches": {
         "copyName": "{{name}} 副本",
@@ -1953,7 +1960,7 @@
       "linear": "线性",
       "liquify": "液化",
       "luminance": "亮度",
-      "matchBrush": "匹配画笔",
+      "matchBrush": "智能画笔",
       "others": "其他",
       "quickErase": "快速擦除",
       "quickEraser": "快速橡皮擦",

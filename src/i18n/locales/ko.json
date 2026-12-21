@@ -841,7 +841,13 @@
         "eraser": "지우개",
         "feather": "브러시 페더",
         "flow": "플로우",
-        "size": "브러시 크기"
+        "flowTooltip": "획을 그을 때마다 마스크를 점차 쌓습니다",
+        "mode": "모드",
+        "normal": "일반",
+        "normalTooltip": "마스크를 최대 강도로 칠합니다",
+        "size": "브러시 크기",
+        "smart": "스마트",
+        "smartTooltip": "칠한 영역과 비슷한 부분만 선택합니다"
       },
       "comingSoon": "출시 예정",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "확장",
         "tolerance": "허용 오차",
         "roundness": "둥글기",
-        "points": "패스"
+        "points": "패스",
+        "flow": "플로우"
       },
       "patches": {
         "copyName": "{{name}} 복사본",
@@ -1953,7 +1960,7 @@
       "linear": "선형",
       "liquify": "픽셀 유동화",
       "luminance": "휘도",
-      "matchBrush": "매치 브러시",
+      "matchBrush": "스마트 브러시",
       "others": "기타",
       "quickErase": "빠른 지우기",
       "quickEraser": "빠른 지우개",

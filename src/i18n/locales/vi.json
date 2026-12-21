@@ -841,7 +841,13 @@
         "eraser": "Tẩy",
         "feather": "Độ mềm cọ",
         "flow": "Lưu lượng",
-        "size": "Cỡ cọ"
+        "flowTooltip": "Tích dần mặt nạ qua từng nét",
+        "mode": "Chế độ",
+        "normal": "Thường",
+        "normalTooltip": "Tô mặt nạ với cường độ tối đa",
+        "size": "Cỡ cọ",
+        "smart": "Smart",
+        "smartTooltip": "Chỉ chọn các vùng giống với vùng bạn tô lên"
       },
       "comingSoon": "Sắp có",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "Mở rộng",
         "tolerance": "Độ dung sai",
         "roundness": "Độ tròn",
-        "points": "Đường"
+        "points": "Đường",
+        "flow": "Lưu lượng"
       },
       "patches": {
         "copyName": "{{name}} (bản sao)",
@@ -1953,7 +1960,7 @@
       "linear": "Dải thẳng",
       "liquify": "Hoá lỏng",
       "luminance": "Độ sáng",
-      "matchBrush": "Cọ theo vùng giống",
+      "matchBrush": "Cọ thông minh",
       "others": "Khác",
       "quickErase": "Xoá nhanh",
       "quickEraser": "Cục tẩy nhanh",

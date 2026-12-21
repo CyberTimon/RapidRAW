@@ -937,7 +937,13 @@
         "eraser": "Trintukas",
         "feather": "Kraštų suliejimas",
         "flow": "Srautas",
-        "size": "Teptuko dydis"
+        "flowTooltip": "Kaukę kaupia palaipsniui su kiekvienu potėpiu",
+        "mode": "Režimas",
+        "normal": "Įprastas",
+        "normalTooltip": "Piešia kaukę visu stiprumu",
+        "size": "Teptuko dydis",
+        "smart": "Išmanus",
+        "smartTooltip": "Pasirenka tik sritis, panašias į tas, per kurias piešiate"
       },
       "comingSoon": "Netrukus",
       "depthRange": {
@@ -956,7 +962,8 @@
         "grow": "Išplėsti plotą",
         "tolerance": "Tolerancija",
         "roundness": "Apvalumas",
-        "points": "Kontūras"
+        "points": "Kontūras",
+        "flow": "Srautas"
       },
       "patches": {
         "copyName": "„{{name}}“ kopija",
@@ -2144,7 +2151,7 @@
       "linear": "Tiesinis gradientas",
       "liquify": "Plastika (Liquify)",
       "luminance": "Skaistis",
-      "matchBrush": "Atitikimo teptukas",
+      "matchBrush": "Išmanusis teptukas",
       "others": "Kiti",
       "quickErase": "Greitas trynimas",
       "quickEraser": "Greitas trintukas",

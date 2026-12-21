@@ -889,7 +889,13 @@
         "eraser": "Goma d'esborrar",
         "feather": "Esvaïment del pinzell",
         "flow": "Flux",
-        "size": "Mida del pinzell"
+        "flowTooltip": "Construeix la màscara gradualment amb cada traç",
+        "mode": "Mode",
+        "normal": "Normal",
+        "normalTooltip": "Pinta la màscara a plena intensitat",
+        "size": "Mida del pinzell",
+        "smart": "Smart",
+        "smartTooltip": "Selecciona només les zones semblants a on pintes"
       },
       "comingSoon": "Aviat disponible",
       "depthRange": {
@@ -908,7 +914,8 @@
         "grow": "Expandir",
         "tolerance": "Tolerància",
         "roundness": "Rodonesa",
-        "points": "Traçat"
+        "points": "Traçat",
+        "flow": "Flux"
       },
       "patches": {
         "copyName": "Còpia de {{name}}",
@@ -2060,7 +2067,7 @@
       "linear": "Lineal",
       "liquify": "Liquar",
       "luminance": "Luminància",
-      "matchBrush": "Pinzell de coincidència",
+      "matchBrush": "Pinzell intel·ligent",
       "others": "Altres",
       "quickErase": "Esborrat ràpid",
       "quickEraser": "Goma d'esborrar ràpida",

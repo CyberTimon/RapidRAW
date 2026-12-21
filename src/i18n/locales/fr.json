@@ -889,7 +889,13 @@
         "eraser": "Gomme",
         "feather": "Contour progressif du pinceau",
         "flow": "Flux",
-        "size": "Taille du pinceau"
+        "flowTooltip": "Construit le masque progressivement à chaque trait",
+        "mode": "Mode",
+        "normal": "Normal",
+        "normalTooltip": "Peint le masque à pleine intensité",
+        "size": "Taille du pinceau",
+        "smart": "Smart",
+        "smartTooltip": "Sélectionne uniquement les zones semblables à celles que vous peignez"
       },
       "comingSoon": "Bientôt disponible",
       "depthRange": {
@@ -908,7 +914,8 @@
         "grow": "Agrandir",
         "tolerance": "Tolérance",
         "roundness": "Arrondi",
-        "points": "Tracé"
+        "points": "Tracé",
+        "flow": "Flux"
       },
       "patches": {
         "copyName": "Copie de {{name}}",
@@ -2060,7 +2067,7 @@
       "linear": "Linéaire",
       "liquify": "Fluidité",
       "luminance": "Luminance",
-      "matchBrush": "Pinceau de correspondance",
+      "matchBrush": "Pinceau intelligent",
       "others": "Autres",
       "quickErase": "Gommage rapide",
       "quickEraser": "Gomme rapide",

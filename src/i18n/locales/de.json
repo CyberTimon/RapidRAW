@@ -841,7 +841,13 @@
         "eraser": "Radierer",
         "feather": "Weiche Kante",
         "flow": "Fluss",
-        "size": "Pinselgröße"
+        "flowTooltip": "Baut die Maske mit jedem Strich schrittweise auf",
+        "mode": "Modus",
+        "normal": "Normal",
+        "normalTooltip": "Malt die Maske mit voller Stärke",
+        "size": "Pinselgröße",
+        "smart": "Smart",
+        "smartTooltip": "Wählt nur Bereiche aus, die den übermalten ähneln"
       },
       "comingSoon": "Demnächst",
       "depthRange": {
@@ -860,7 +866,8 @@
         "grow": "Erweitern",
         "tolerance": "Toleranz",
         "roundness": "Rundheit",
-        "points": "Pfad"
+        "points": "Pfad",
+        "flow": "Fluss"
       },
       "patches": {
         "copyName": "{{name}} Kopie",
@@ -1976,7 +1983,7 @@
       "linear": "Linear",
       "liquify": "Verflüssigen",
       "luminance": "Luminanz",
-      "matchBrush": "Abgleich-Pinsel",
+      "matchBrush": "Smart-Pinsel",
       "others": "Andere",
       "quickErase": "Schnelles Löschen",
       "quickEraser": "Schnell-Radierer",

@@ -889,7 +889,13 @@
         "eraser": "Borrador",
         "feather": "Desvanecimiento de pincel",
         "flow": "Flujo",
-        "size": "Tamaño de pincel"
+        "flowTooltip": "Construye la máscara gradualmente con cada trazo",
+        "mode": "Modo",
+        "normal": "Normal",
+        "normalTooltip": "Pinta la máscara con toda su intensidad",
+        "size": "Tamaño de pincel",
+        "smart": "Smart",
+        "smartTooltip": "Selecciona solo las zonas parecidas a las que pintas"
       },
       "comingSoon": "Próximamente",
       "depthRange": {
@@ -908,7 +914,8 @@
         "grow": "Expandir",
         "tolerance": "Tolerancia",
         "roundness": "Redondez",
-        "points": "Trazado"
+        "points": "Trazado",
+        "flow": "Flujo"
       },
       "patches": {
         "copyName": "{{name}} Copia",
@@ -2060,7 +2067,7 @@
       "linear": "Lineal",
       "liquify": "Licuar",
       "luminance": "Luminancia",
-      "matchBrush": "Pincel de coincidencia",
+      "matchBrush": "Pincel inteligente",
       "others": "Otros",
       "quickErase": "Borrado rápido",
       "quickEraser": "Borrador rápido",

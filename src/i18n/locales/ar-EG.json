@@ -1035,7 +1035,13 @@
         "eraser": "الممحاة",
         "feather": "تنعيم حواف الفرشاة",
         "flow": "التدفق",
-        "size": "حجم الفرشاة"
+        "flowTooltip": "ابنِ القناع تدريجيًا مع كل ضربة",
+        "mode": "الوضع",
+        "normal": "عادي",
+        "normalTooltip": "ارسم القناع بكامل قوته",
+        "size": "حجم الفرشاة",
+        "smart": "ذكي",
+        "smartTooltip": "حدد فقط المناطق المشابهة لما ترسم فوقه"
       },
       "comingSoon": "قريبًا",
       "depthRange": {
@@ -1054,7 +1060,8 @@
         "grow": "توسيع",
         "tolerance": "التسامح",
         "roundness": "الاستدارة",
-        "points": "المسار"
+        "points": "المسار",
+        "flow": "التدفق"
       },
       "patches": {
         "copyName": "نسخة من {{name}}",
@@ -1840,7 +1847,7 @@
       "linear": "خطي",
       "liquify": "تمييع",
       "luminance": "الإضاءة اللونية",
-      "matchBrush": "فرشاة المطابقة",
+      "matchBrush": "فرشاة ذكية",
       "others": "أخرى",
       "quickErase": "محو سريع",
       "quickEraser": "ممحاة سريعة",
