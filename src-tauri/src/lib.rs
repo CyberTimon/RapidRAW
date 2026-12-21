@@ -193,7 +193,6 @@ pub fn run() {
     }
 
     builder
-        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
@@ -226,17 +225,6 @@ pub fn run() {
         })
         .setup(move |app| {
             platform::monitor::watch_screen_changes(app.handle());
-
-            {
-                use tauri_plugin_deep_link::DeepLinkExt;
-                let handle = app.handle().clone();
-                app.deep_link().on_open_url(move |event| {
-                    integrations::immich::deep_link::handle(&handle, event.urls());
-                });
-                if let Ok(Some(urls)) = app.deep_link().get_current() {
-                    integrations::immich::deep_link::handle(app.handle(), urls);
-                }
-            }
 
             #[cfg(feature = "tethering")]
             {
@@ -944,8 +932,10 @@ pub fn run() {
                 tauri::RunEvent::Opened { urls } => open_paths(
                     app_handle,
                     urls.iter()
-                        .filter_map(|url| url.to_file_path().ok())
-                        .filter_map(|path| path.to_str().map(str::to_string))
+                        .filter_map(|url| match url.scheme() {
+                            "file" => url.to_file_path().ok()?.to_str().map(str::to_string),
+                            _ => Some(url.to_string()),
+                        })
                         .collect(),
                 ),
                 tauri::RunEvent::ExitRequested { api, code, .. } => {
