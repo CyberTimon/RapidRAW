@@ -147,3 +147,10 @@ export const samplePreviewArea = async (
   markSent();
   return new Uint8Array(probe);
 };
+
+export const sampleMaskReference = (adjustments: Adjustments, x: number, y: number) =>
+  invoke<[number, number, number] | null>(Invokes.SampleMaskReference, {
+    jsAdjustments: { ...adjustments, masks: [] },
+    x,
+    y,
+  }).catch(() => null);
