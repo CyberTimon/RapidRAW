@@ -950,8 +950,10 @@ pub fn run() {
                 tauri::RunEvent::Opened { urls } => open_paths(
                     app_handle,
                     urls.iter()
-                        .filter_map(|url| url.to_file_path().ok())
-                        .filter_map(|path| path.to_str().map(str::to_string))
+                        .filter_map(|url| match url.scheme() {
+                            "file" => url.to_file_path().ok()?.to_str().map(str::to_string),
+                            _ => Some(url.to_string()),
+                        })
                         .collect(),
                 ),
                 tauri::RunEvent::ExitRequested { api, code, .. } => {
