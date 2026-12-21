@@ -434,6 +434,24 @@ pub fn run() {
                     );
                 }
 
+                #[cfg(target_os = "linux")]
+                {
+                    let app_handle = app.handle().clone();
+                    tauri::async_runtime::spawn(async move {
+                        use tokio::signal::unix::{SignalKind, signal};
+
+                        if let (Ok(mut terminate), Ok(mut interrupt)) =
+                            (signal(SignalKind::terminate()), signal(SignalKind::interrupt()))
+                        {
+                            tokio::select! {
+                                _ = terminate.recv() => {}
+                                _ = interrupt.recv() => {}
+                            }
+                            app_handle.exit(0);
+                        }
+                    });
+                }
+
                 let scale = window.scale_factor().unwrap_or(1.0);
                 let default_w = (1280.0 * scale) as u32;
                 let default_h = (720.0 * scale) as u32;
