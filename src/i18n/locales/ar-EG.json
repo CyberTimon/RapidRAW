@@ -278,6 +278,7 @@
     "albums": {
       "alreadyAtRoot": "موجود بالفعل في الجذر",
       "alreadyHere": "موجود هنا بالفعل",
+      "current": "{{name}} (الحالية)",
       "confirmDeleteAlbum": "تأكيد حذف الألبوم",
       "confirmDeleteGroupEmpty": "تأكيد حذف مجموعة الألبومات",
       "confirmDeleteGroupNested": "تأكيد حذف المجموعة وجميع الألبومات المتداخلة فيها",
@@ -286,6 +287,7 @@
       "moveHere": "نقل إلى هنا",
       "moveTo": "نقل إلى...",
       "newAlbum": "ألبوم جديد",
+      "newAlbumOrGroup": "ألبوم جديد أو مجموعة جديدة",
       "newGroup": "مجموعة جديدة",
       "renameAlbum": "إعادة تسمية الألبوم",
       "renameGroup": "إعادة تسمية المجموعة",
@@ -299,6 +301,7 @@
     "colors": {
       "blue": "أزرق",
       "green": "أخضر",
+      "none": "بدون تسمية",
       "orange": "برتقالي",
       "pink": "وردي",
       "purple": "بنفسجي",
@@ -372,6 +375,8 @@
       "moveHere_few": "نقل {{count}} صور هنا",
       "moveHere_many": "نقل {{count}} صورةً هنا",
       "moveHere_other": "نقل {{count}} صورة هنا",
+      "moveFolderHere": "نقل المجلد إلى هنا",
+      "copyFolderHere": "نسخ المجلد إلى هنا",
       "newFolder": "مجلد جديد",
       "paste": "لصق",
       "pin": "تثبيت المجلد",
@@ -996,6 +1001,16 @@
       },
       "verticalLine": "دليل عمودي #{{index}}"
     },
+    "history": {
+      "clear": "مسح السجل",
+      "clearFailed": "تعذّر مسح السجل: {{err}}",
+      "clearMessage": "ستُحذف جميع خطوات سجل هذه الصورة. تبقى تعديلاتها الحالية ولقطاتها.",
+      "clearProjectMessage": "ستُحذف جميع خطوات سجل هذا المشروع. يبقى المشروع نفسه كما هو.",
+      "empty": "لا يوجد سجل بعد",
+      "imported": "التعديلات المستوردة",
+      "initial": "الحالة الأولية",
+      "snapshotFromStep": "إنشاء لقطة من هذه الخطوة"
+    },
     "layout": {
       "split": "تقسيم"
     },
@@ -1226,6 +1241,21 @@
         "style": "نمط",
         "tool": "أداة"
       }
+    },
+    "snapshots": {
+      "apply": "تطبيق",
+      "create": "لقطة جديدة",
+      "defaultName": "لقطة {{number}}",
+      "delete": "حذف",
+      "deleteTitle": "هل تريد حذف {{name}}؟",
+      "deleteMessage": "ستُحذف هذه اللقطة من الصورة.",
+      "empty": "لا توجد لقطات بعد",
+      "failed": "تعذّر تنفيذ إجراء اللقطة: {{err}}",
+      "historyLabel": "لقطة: {{name}}",
+      "rename": "إعادة تسمية",
+      "title": "اللقطات",
+      "update": "تحديث بالإعدادات الحالية",
+      "virtualCopy": "إنشاء نسخة افتراضية"
     },
     "speedEdit": {
       "copied": "تم نسخ <0>{{label}}</0> <1>{{value}}</1>",
@@ -1542,16 +1572,21 @@
       "cameraSettings": "إعدادات الكاميرا",
       "colorLabel": "التسمية اللونية",
       "dimensions": "الأبعاد",
+      "fewerSideBySide": "عرض صور أقل جنبًا إلى جنب",
       "metadata": "البيانات الوصفية",
+      "moreSideBySide": "عرض صور أكثر جنبًا إلى جنب",
       "noMetadataAvailable": "لا توجد بيانات وصفية متاحة",
       "none": "بدون",
       "noTagsAdded": "لم تُضف أي وسوم",
       "rateAndLabel": "التقييم والتسمية",
       "rating": "التقييم",
+      "removeFromComparison": "إزالة من المقارنة وإلغاء التحديد",
       "selectImagesToCompare": "حدّد الصور للمقارنة",
+      "shownOfSelected": "المعروض: {{shown}} من {{total}} محددة",
       "syncZoomAndPan": "مزامنة التكبير والتحريك",
       "tags": "الوسوم",
       "toggleFit": "التبديل بين 1:1 والملاءمة",
+      "undoRemove": "التراجع عن الإزالة",
       "vc": "VC"
     },
     "filterExit": {
@@ -1565,6 +1600,7 @@
       "undo": "تراجع"
     },
     "filters": {
+      "clearAll": "مسح الكل",
       "edited": {
         "all": "كل الصور",
         "editedOnly": "المعدّلة فقط",
@@ -1576,6 +1612,7 @@
         "picked": "المختارة",
         "rejected": "المرفوضة"
       },
+      "or": "أو",
       "noMatch": "لم يُعثر على صور تطابق المرشّح.",
       "rating": {
         "all": "عرض الكل",
@@ -1593,7 +1630,8 @@
         "all": "كل الأنواع",
         "nonRawOnly": "غير RAW فقط",
         "rawOnly": "RAW فقط"
-      }
+      },
+      "shown": "{{shown}} من {{total}}"
     },
     "folders": {
       "addFolder": "إضافة مجلد",
@@ -1625,7 +1663,8 @@
         "navForward": "الانتقال إلى الأمام",
         "sortFolders": "فرز المجلدات"
       },
-      "noAlbums": "لا توجد ألبومات"
+      "noAlbums": "لا توجد ألبومات",
+      "none": "لا توجد مجلدات جذرية"
     },
     "grid": {
       "columns": {
@@ -1639,7 +1678,13 @@
         "shutter": "سرعة الغالق"
       },
       "emptyFolder": "لا توجد صور في هذا المجلد.",
-      "emptyAlbum": "لا توجد صور في هذا الألبوم."
+      "emptyAlbum": "لا توجد صور في هذا الألبوم.",
+      "emptyViews": {
+        "all": "لا توجد صور في المكتبة بعد.",
+        "recentlyAdded": "لا توجد صور أُضيفت مؤخرًا.",
+        "recentlyEdited": "لا توجد صور عُدِّلت مؤخرًا.",
+        "other": "لا توجد صور للعرض."
+      }
     },
     "header": {
       "cancel": "إلغاء",
@@ -1726,9 +1771,12 @@
         "copy": "نسخ الملفات",
         "export": "تصدير",
         "import": "استيراد",
+        "libraryScan": "فحص المكتبة",
         "modelDownload": "تنزيل نموذج الذكاء الاصطناعي",
         "move": "نقل الملفات",
-        "immichDownload": "تنزيل من Immich"
+        "immichDownload": "تنزيل من Immich",
+        "keywordSuggestions": "اقتراحات الوسوم",
+        "keywordRewrite": "تحديث الوسوم"
       },
       "openInLibrary": "فتح في المكتبة",
       "recent": "الأخيرة",
@@ -1742,7 +1790,11 @@
       "transferred": "{{current}} من {{total}}",
       "rate": "{{size}}/ث",
       "remaining": "المتبقي {{time}}",
-      "cancelDownload": "إلغاء التنزيل"
+      "cancelDownload": "إلغاء التنزيل",
+      "scanStages": {
+        "folders": "جارٍ البحث عن الصور",
+        "photos": "جارٍ قراءة الصور"
+      }
     },
     "opened": {
       "title": "الملفات المفتوحة",
@@ -1769,6 +1821,24 @@
       "virtualCopiesWarning_few": "{{count}} نسخ افتراضية غير مرفوضة ستُحذف أيضًا لأن أصولها مرفوضة.",
       "virtualCopiesWarning_many": "{{count}} نسخةً افتراضيةً غير مرفوضةً ستُحذف أيضًا لأن أصولها مرفوضة.",
       "virtualCopiesWarning_other": "{{count}} نسخة افتراضية غير مرفوضة ستُحذف أيضًا لأن أصولها مرفوضة."
+    },
+    "delete": {
+      "message_zero": "لا توجد صور للحذف.",
+      "message_one": "هل تريد حذف هذه الصورة؟ ستُنقل إلى سلة المهملات. انقر بالزر الأيمن لمزيد من الخيارات (مثل حذف الملفات المرتبطة).",
+      "message_two": "هل تريد حذف {{count}} صورتين؟ ستُنقلان إلى سلة المهملات. انقر بالزر الأيمن لمزيد من الخيارات (مثل حذف الملفات المرتبطة).",
+      "message_few": "هل تريد حذف {{count}} صور؟ ستُنقل إلى سلة المهملات. انقر بالزر الأيمن لمزيد من الخيارات (مثل حذف الملفات المرتبطة).",
+      "message_many": "هل تريد حذف {{count}} صورةً؟ ستُنقل إلى سلة المهملات. انقر بالزر الأيمن لمزيد من الخيارات (مثل حذف الملفات المرتبطة).",
+      "message_other": "هل تريد حذف {{count}} صورة؟ ستُنقل إلى سلة المهملات. انقر بالزر الأيمن لمزيد من الخيارات (مثل حذف الملفات المرتبطة).",
+      "messageVirtualCopies": "هل تريد حذف هذه الصورة وجميع نسخها الافتراضية؟ ستُنقل إلى سلة المهملات.",
+      "trashFailedTitle": "تعذّر النقل إلى سلة المهملات",
+      "trashFailedMessage_zero": "لا توجد صور تعذّر نقلها إلى سلة المهملات.",
+      "trashFailedMessage_one": "تعذّر نقل صورة واحدة إلى سلة المهملات، مثلًا لأنها على محرك أقراص شبكي. هل تريد حذفها نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.",
+      "trashFailedMessage_two": "تعذّر نقل {{count}} صورتين إلى سلة المهملات، مثلًا لأنهما على محرك أقراص شبكي. هل تريد حذفهما نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.",
+      "trashFailedMessage_few": "تعذّر نقل {{count}} صور إلى سلة المهملات، مثلًا لأنها على محرك أقراص شبكي. هل تريد حذفها نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.",
+      "trashFailedMessage_many": "تعذّر نقل {{count}} صورةً إلى سلة المهملات، مثلًا لأنها على محرك أقراص شبكي. هل تريد حذفها نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.",
+      "trashFailedMessage_other": "تعذّر نقل {{count}} صورة إلى سلة المهملات، مثلًا لأنها على محرك أقراص شبكي. هل تريد حذفها نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.",
+      "trashFailedFolderMessage": "تعذّر نقل هذا المجلد إلى سلة المهملات، مثلًا لأنه على محرك أقراص شبكي. هل تريد حذفه نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deletePermanently": "حذف نهائي"
     },
     "search": {
       "noResults": "لم يُعثر على نتائج",
@@ -1831,6 +1901,458 @@
       "culling": "عرض الفرز الانتقائي",
       "grid": "عرض الشبكة",
       "list": "عرض القائمة"
+    },
+    "keywording": {
+      "title": "الوسوم",
+      "none": "لا توجد وسوم",
+      "placeholder": "إضافة وسم...",
+      "add": "إضافة وسم",
+      "remove": "إزالة {{keyword}}",
+      "partialTooltip": "{{keyword}} · الصور: {{fits}} من {{total}}",
+      "implied": "{{keyword}} · ضمني بسبب وسم فرعي",
+      "painter": "فرشاة الوسوم",
+      "painterArmed": "فرشاة الوسوم · {{keyword}}",
+      "useAsPainter": "استخدام كفرشاة",
+      "addToSet": "إضافة إلى طقم وسوم",
+      "removeKeyword": "إزالة",
+      "suggestionCount": "{{keyword}} · {{fits}} من {{total}}",
+      "dismiss": "تجاهل الاقتراح",
+      "suggest": "اقتراح وسوم",
+      "noSuggestions": "لا توجد اقتراحات",
+      "suggestFailed": "تعذّر اقتراح الوسوم: {{error}}",
+      "keywordSets": "أطقم الوسوم",
+      "setName": "الطقم {{number}}",
+      "editSets": "تعديل أطقم الوسوم…",
+      "setShortcut": "الوسم {{number}} من الطقم النشط",
+      "undo": {
+        "added_zero": "لم تتم إضافة {{name}} إلى أي صورة",
+        "added_one": "تمت إضافة {{name}} إلى صورة واحدة",
+        "added_two": "تمت إضافة {{name}} إلى {{count}} صورتين",
+        "added_few": "تمت إضافة {{name}} إلى {{count}} صور",
+        "added_many": "تمت إضافة {{name}} إلى {{count}} صورةً",
+        "added_other": "تمت إضافة {{name}} إلى {{count}} صورة",
+        "removed_zero": "لم تتم إزالة {{name}} من أي صورة",
+        "removed_one": "تمت إزالة {{name}} من صورة واحدة",
+        "removed_two": "تمت إزالة {{name}} من {{count}} صورتين",
+        "removed_few": "تمت إزالة {{name}} من {{count}} صور",
+        "removed_many": "تمت إزالة {{name}} من {{count}} صورةً",
+        "removed_other": "تمت إزالة {{name}} من {{count}} صورة",
+        "remove_zero": "لا توجد صور لإزالة {{name}} منها",
+        "remove_one": "إزالة {{name}} من صورة واحدة",
+        "remove_two": "إزالة {{name}} من {{count}} صورتين",
+        "remove_few": "إزالة {{name}} من {{count}} صور",
+        "remove_many": "إزالة {{name}} من {{count}} صورةً",
+        "remove_other": "إزالة {{name}} من {{count}} صورة",
+        "painted_zero": "فرشاة الوسوم · {{name}}: لا توجد صور",
+        "painted_one": "فرشاة الوسوم · {{name}}: صورة واحدة",
+        "painted_two": "فرشاة الوسوم · {{name}}: {{count}} صورتان",
+        "painted_few": "فرشاة الوسوم · {{name}}: {{count}} صور",
+        "painted_many": "فرشاة الوسوم · {{name}}: {{count}} صورةً",
+        "painted_other": "فرشاة الوسوم · {{name}}: {{count}} صورة"
+      },
+      "sets": {
+        "title": "أطقم الوسوم",
+        "name": "اسم الطقم",
+        "newSet": "طقم جديد",
+        "deleteSet": "حذف الطقم",
+        "slot": "الوسم {{number}}",
+        "clear": "مسح",
+        "save": "حفظ",
+        "cancel": "إلغاء"
+      }
+    },
+    "smartAlbum": {
+      "save": "حفظ كألبوم ذكي…",
+      "newTitle": "ألبوم ذكي جديد",
+      "editTitle": "تعديل الألبوم الذكي",
+      "namePlaceholder": "اسم الألبوم الذكي",
+      "rules": "القواعد",
+      "query": "الاستعلام",
+      "queryOnly": "لا يمكن عرض هذا الاستعلام كقواعد",
+      "addRule": "إضافة قاعدة",
+      "addGroup": "إضافة مجموعة",
+      "removeRule": "إزالة القاعدة",
+      "removeGroup": "إزالة المجموعة",
+      "clearValue": "مسح",
+      "and": "و",
+      "create": "إنشاء",
+      "saveChanges": "حفظ",
+      "cancel": "إلغاء",
+      "matches_zero": "لا توجد صور مطابقة",
+      "matches_one": "صورة واحدة مطابقة",
+      "matches_two": "{{count}} صورتان مطابقتان",
+      "matches_few": "{{count}} صور مطابقة",
+      "matches_many": "{{count}} صورةً مطابقةً",
+      "matches_other": "{{count}} صورة مطابقة",
+      "goToFolder": "الانتقال إلى المجلد",
+      "match": {
+        "all": "مطابقة الكل",
+        "any": "مطابقة أي منها",
+        "none": "عدم مطابقة أي منها"
+      },
+      "fields": {
+        "rating": "التقييم",
+        "flag": "العلامة",
+        "label": "التسمية اللونية",
+        "kw": "الوسم",
+        "taken": "تاريخ الالتقاط",
+        "edited": "التعديل",
+        "added": "الإضافة إلى المكتبة",
+        "camera": "الكاميرا",
+        "lens": "العدسة",
+        "iso": "ISO",
+        "aperture": "فتحة العدسة",
+        "shutter": "سرعة الغالق",
+        "focal": "البعد البؤري",
+        "type": "النوع",
+        "ext": "امتداد الملف",
+        "name": "اسم الملف",
+        "folder": "المجلد",
+        "title": "العنوان",
+        "caption": "التعليق",
+        "text": "أي نص",
+        "dur": "المدة",
+        "fps": "معدل الإطارات",
+        "city": "المدينة",
+        "country": "البلد",
+        "dup": "وجود نسخ مكررة"
+      },
+      "ops": {
+        "is": "يساوي",
+        "isNot": "لا يساوي",
+        "atLeast": "لا يقل عن",
+        "atMost": "لا يزيد عن",
+        "above": "أكبر من",
+        "below": "أقل من",
+        "between": "بين",
+        "before": "قبل",
+        "after": "بعد",
+        "inLast": "خلال آخر",
+        "contains": "يحتوي على",
+        "notContains": "لا يحتوي على",
+        "isEmpty": "بدون قيمة",
+        "isNotEmpty": "بأي قيمة",
+        "never": "لم يحدث قط",
+        "ever": "في أي وقت"
+      },
+      "values": {
+        "pick": "مختارة",
+        "reject": "مرفوضة",
+        "none": "بدون",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "صورة",
+        "video": "فيديو",
+        "project": "مشروع",
+        "yes": "نعم",
+        "no": "لا"
+      },
+      "units": {
+        "d": "يوم",
+        "w": "أسبوع",
+        "m": "شهر",
+        "y": "سنة"
+      },
+      "quick": {
+        "unedited": "غير معدّلة",
+        "noKeywords": "بدون وسوم"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "الاستيراد من Lightroom",
+        "darktable": "الاستيراد من darktable",
+        "digikam": "الاستيراد من digiKam",
+        "captureone": "الاستيراد من Capture One"
+      },
+      "menu": {
+        "anotherApp": "الاستيراد من تطبيق آخر…"
+      },
+      "fileTypes": {
+        "lightroom": "كتالوج Lightroom",
+        "darktable": "مكتبة darktable",
+        "digikam": "قاعدة بيانات digiKam",
+        "captureone": "جلسة أو كتالوج Capture One"
+      },
+      "reading": {
+        "catalog": "جارٍ قراءة الكتالوج…",
+        "library": "جارٍ قراءة المكتبة…",
+        "database": "جارٍ قراءة قاعدة البيانات…",
+        "session": "جارٍ قراءة الجلسة…"
+      },
+      "failed": {
+        "catalog": "تعذّرت قراءة الكتالوج: {{error}}",
+        "library": "تعذّرت قراءة المكتبة: {{error}}",
+        "database": "تعذّرت قراءة قاعدة البيانات: {{error}}",
+        "session": "تعذّرت قراءة الجلسة: {{error}}"
+      },
+      "empty": {
+        "catalog": "لا توجد صور في هذا الكتالوج",
+        "library": "لا توجد صور في هذه المكتبة",
+        "database": "لا توجد صور في قاعدة البيانات هذه",
+        "session": "لا توجد صور في هذه الجلسة"
+      },
+      "counts": {
+        "roots": "المجلدات الجذرية",
+        "foldersNotFound": "مجلدات جذرية غير موجودة",
+        "images": "الصور",
+        "notFound": "صور غير موجودة على القرص",
+        "virtualCopies": "النسخ الافتراضية",
+        "rated": "المقيَّمة",
+        "picks": "المختارة",
+        "rejects": "المرفوضة",
+        "labeled": "التسميات اللونية",
+        "withText": "عناوين أو تعليقات",
+        "withKeywords": "بها وسوم",
+        "withGps": "بها بيانات GPS",
+        "withDevelop": "بها تعديلات",
+        "keywords": "الوسوم",
+        "albums": "الألبومات",
+        "groups": "المجموعات",
+        "smartAlbums": "الألبومات الذكية",
+        "smartAsAlbums": "ألبومات ذكية محفوظة كألبومات عادية"
+      },
+      "startFromEdits": "البدء من تعديلات Lightroom",
+      "startFromEditsTooltip": "تبدأ الصور التي لم تُعدَّل بعد في RapidRAW من تعديلاتها في Lightroom، بما في ذلك القص والتسوية. لا تُنقل الأقنعة وإزالة البقع وتصحيحات العدسة وملفات تعريف الكاميرا.",
+      "warnings_zero": "لا توجد تحذيرات",
+      "warnings_one": "تحذير واحد",
+      "warnings_two": "{{count}} تحذيران",
+      "warnings_few": "{{count}} تحذيرات",
+      "warnings_many": "{{count}} تحذيرًا",
+      "warnings_other": "{{count}} تحذير",
+      "import": "استيراد",
+      "cancel": "إلغاء",
+      "heading": "الاستيراد من تطبيق آخر",
+      "choose": {
+        "lightroom": "اختيار الكتالوج…",
+        "darktable": "اختيار المكتبة…",
+        "digikam": "اختيار قاعدة البيانات…",
+        "captureone": "اختيار كتالوج أو جلسة…"
+      },
+      "done": "تم الاستيراد.",
+      "doneDetail": "الصور: {{photos}} · الألبومات: {{albums}} · الوسوم الجديدة: {{keywords}}",
+      "showPhotos": "عرض الصور",
+      "synced_zero": "لم يتم تطبيق أي تغيير من {{name}}",
+      "synced_one": "تم تطبيق تغيير واحد من {{name}}",
+      "synced_two": "تم تطبيق {{count}} تغييرين من {{name}}",
+      "synced_few": "تم تطبيق {{count}} تغييرات من {{name}}",
+      "synced_many": "تم تطبيق {{count}} تغييرًا من {{name}}",
+      "synced_other": "تم تطبيق {{count}} تغيير من {{name}}",
+      "keepSynced": "المزامنة المستمرة مع Lightroom",
+      "keepSyncedTooltip": "يقرأ RapidRAW تغييرات هذا الكتالوج كلما كان مغلقًا في Lightroom. ومع إضافة RapidRAW في Lightroom، تُرسل التغييرات التي تُجرى هنا إلى الكتالوج أيضًا."
+    },
+    "navigator": {
+      "sections": {
+        "library": "المكتبة",
+        "keywords": "الوسوم",
+        "browseBy": "الاستعراض حسب"
+      },
+      "views": {
+        "all": "كل الصور",
+        "recentlyAdded": "المضافة مؤخرًا",
+        "quick": "الألبوم السريع",
+        "recentlyEdited": "المعدَّلة مؤخرًا",
+        "offline": "غير متاح"
+      },
+      "facets": {
+        "dates": "التواريخ",
+        "cameras": "الكاميرات",
+        "lenses": "العدسات",
+        "places": "الأماكن",
+        "types": "أنواع الملفات"
+      },
+      "targetAlbum": "الألبوم المستهدف",
+      "folderState": {
+        "scanning": "جارٍ الفحص"
+      },
+      "synonyms": "المرادفات: {{list}}",
+      "menu": {
+        "addToLibrary": "إضافة إلى المكتبة",
+        "rescan": "إعادة الفحص",
+        "setTargetAlbum": "تعيين كألبوم مستهدف",
+        "addToTarget": "إضافة إلى {{name}}",
+        "showPhotos": "عرض الصور",
+        "addToFilter": "إضافة إلى المرشّح",
+        "assignToSelection_zero": "لا توجد صور محددة لإسناد الوسم إليها",
+        "assignToSelection_one": "إسناد إلى الصورة المحددة",
+        "assignToSelection_two": "إسناد إلى {{count}} صورتين محددتين",
+        "assignToSelection_few": "إسناد إلى {{count}} صور محددة",
+        "assignToSelection_many": "إسناد إلى {{count}} صورةً محددةً",
+        "assignToSelection_other": "إسناد إلى {{count}} صورة محددة",
+        "newKeyword": "وسم جديد",
+        "newKeywordHere": "وسم جديد هنا…",
+        "renameKeyword": "إعادة تسمية الوسم…",
+        "editSynonyms": "تعديل المرادفات…",
+        "mergeInto": "دمج في",
+        "mergeHere": "دمج هنا",
+        "moveTo": "نقل إلى",
+        "topLevel": "المستوى الأعلى",
+        "exportRules": "قواعد التصدير",
+        "includeOnExport": "تضمين عند التصدير",
+        "exportParents": "تصدير الوسوم الرئيسية",
+        "exportSynonyms": "تصدير المرادفات",
+        "private": "خاص",
+        "deleteKeyword": "حذف الوسم",
+        "deleteItems_zero": "لا توجد عناصر للحذف",
+        "deleteItems_one": "حذف عنصر واحد",
+        "deleteItems_two": "حذف {{count}} عنصرين",
+        "deleteItems_few": "حذف {{count}} عناصر",
+        "deleteItems_many": "حذف {{count}} عنصرًا",
+        "deleteItems_other": "حذف {{count}} عنصر",
+        "undoAction": "التراجع عن {{action}}",
+        "redoAction": "إعادة تنفيذ {{action}}"
+      },
+      "modals": {
+        "newKeyword": "وسم جديد",
+        "renameKeyword": "إعادة تسمية الوسم",
+        "editSynonyms": "مرادفات {{name}}",
+        "keywordPlaceholder": "اسم الوسم",
+        "synonymPlaceholder": "مرادف"
+      },
+      "undo": {
+        "undone": "تم التراجع عن: {{action}}",
+        "redone": "تمت إعادة تنفيذ: {{action}}",
+        "redo": "إعادة",
+        "deleted": "تم حذف {{name}}",
+        "merged": "تم دمج {{name}} في {{target}}",
+        "removedFolder": "تمت إزالة {{name}} من المكتبة",
+        "addedToAlbum_zero": "لم تتم إضافة أي صورة إلى {{name}}",
+        "addedToAlbum_one": "تمت إضافة صورة واحدة إلى {{name}}",
+        "addedToAlbum_two": "تمت إضافة {{count}} صورتين إلى {{name}}",
+        "addedToAlbum_few": "تمت إضافة {{count}} صور إلى {{name}}",
+        "addedToAlbum_many": "تمت إضافة {{count}} صورةً إلى {{name}}",
+        "addedToAlbum_other": "تمت إضافة {{count}} صورة إلى {{name}}"
+      },
+      "actions": {
+        "addToAlbum_zero": "لا توجد صور لإضافتها إلى {{name}}",
+        "addToAlbum_one": "إضافة صورة واحدة إلى {{name}}",
+        "addToAlbum_two": "إضافة {{count}} صورتين إلى {{name}}",
+        "addToAlbum_few": "إضافة {{count}} صور إلى {{name}}",
+        "addToAlbum_many": "إضافة {{count}} صورةً إلى {{name}}",
+        "addToAlbum_other": "إضافة {{count}} صورة إلى {{name}}",
+        "removeFromAlbum_zero": "لا توجد صور لإزالتها من {{name}}",
+        "removeFromAlbum_one": "إزالة صورة واحدة من {{name}}",
+        "removeFromAlbum_two": "إزالة {{count}} صورتين من {{name}}",
+        "removeFromAlbum_few": "إزالة {{count}} صور من {{name}}",
+        "removeFromAlbum_many": "إزالة {{count}} صورةً من {{name}}",
+        "removeFromAlbum_other": "إزالة {{count}} صورة من {{name}}",
+        "assignKeyword_zero": "لا توجد صور لإسناد {{name}} إليها",
+        "assignKeyword_one": "إسناد {{name}} إلى صورة واحدة",
+        "assignKeyword_two": "إسناد {{name}} إلى {{count}} صورتين",
+        "assignKeyword_few": "إسناد {{name}} إلى {{count}} صور",
+        "assignKeyword_many": "إسناد {{name}} إلى {{count}} صورةً",
+        "assignKeyword_other": "إسناد {{name}} إلى {{count}} صورة",
+        "moveFiles_zero": "لا توجد ملفات لنقلها إلى {{name}}",
+        "moveFiles_one": "نقل ملف واحد إلى {{name}}",
+        "moveFiles_two": "نقل {{count}} ملفين إلى {{name}}",
+        "moveFiles_few": "نقل {{count}} ملفات إلى {{name}}",
+        "moveFiles_many": "نقل {{count}} ملفًا إلى {{name}}",
+        "moveFiles_other": "نقل {{count}} ملف إلى {{name}}",
+        "copyFiles_zero": "لا توجد ملفات لنسخها إلى {{name}}",
+        "copyFiles_one": "نسخ ملف واحد إلى {{name}}",
+        "copyFiles_two": "نسخ {{count}} ملفين إلى {{name}}",
+        "copyFiles_few": "نسخ {{count}} ملفات إلى {{name}}",
+        "copyFiles_many": "نسخ {{count}} ملفًا إلى {{name}}",
+        "copyFiles_other": "نسخ {{count}} ملف إلى {{name}}",
+        "create": "إنشاء {{name}}",
+        "rename": "إعادة تسمية {{name}}",
+        "changeIcon": "تغيير أيقونة {{name}}",
+        "move": "نقل {{name}}",
+        "copy": "نسخ {{name}}",
+        "delete": "حذف {{name}}",
+        "edit": "تعديل {{name}}",
+        "addFolder": "إضافة {{name}} إلى المكتبة",
+        "removeFolder": "إزالة {{name}} من المكتبة",
+        "merge": "دمج {{name}} في {{target}}",
+        "rating_zero": "لا توجد صور لتغيير تقييمها",
+        "rating_one": "تغيير تقييم صورة واحدة",
+        "rating_two": "تغيير تقييم {{count}} صورتين",
+        "rating_few": "تغيير تقييم {{count}} صور",
+        "rating_many": "تغيير تقييم {{count}} صورةً",
+        "rating_other": "تغيير تقييم {{count}} صورة",
+        "flag_zero": "لا توجد صور لتغيير علامتها",
+        "flag_one": "تغيير علامة صورة واحدة",
+        "flag_two": "تغيير علامة {{count}} صورتين",
+        "flag_few": "تغيير علامة {{count}} صور",
+        "flag_many": "تغيير علامة {{count}} صورةً",
+        "flag_other": "تغيير علامة {{count}} صورة",
+        "colorLabel_zero": "لا توجد صور لتغيير تسميتها اللونية",
+        "colorLabel_one": "تغيير التسمية اللونية لصورة واحدة",
+        "colorLabel_two": "تغيير التسمية اللونية لـ {{count}} صورتين",
+        "colorLabel_few": "تغيير التسمية اللونية لـ {{count}} صور",
+        "colorLabel_many": "تغيير التسمية اللونية لـ {{count}} صورةً",
+        "colorLabel_other": "تغيير التسمية اللونية لـ {{count}} صورة"
+      },
+      "cancelJob": "إلغاء",
+      "failed": "تعذّر إكمال هذا الإجراء: {{err}}",
+      "cantMoveFolder": "لا يمكن نقل {{name}} إلى هذا الموضع",
+      "alreadyInAlbum": "موجود بالفعل في {{name}}",
+      "fileOffline": "هذا الملف غير متاح."
+    },
+    "duplicates": {
+      "title": "النسخ المكررة",
+      "menu": {
+        "find": "البحث عن النسخ المكررة…",
+        "clear": "مسح النتائج"
+      },
+      "none": "لا توجد نسخ مكررة في {{name}}",
+      "found_zero": "لا توجد نسخ مكررة في {{name}}",
+      "found_one": "مجموعة واحدة من النسخ المكررة في {{name}}",
+      "found_two": "{{count}} مجموعتان من النسخ المكررة في {{name}}",
+      "found_few": "{{count}} مجموعات من النسخ المكررة في {{name}}",
+      "found_many": "{{count}} مجموعةً من النسخ المكررة في {{name}}",
+      "found_other": "{{count}} مجموعة من النسخ المكررة في {{name}}",
+      "show": "عرض",
+      "groups_zero": "لا توجد مجموعات",
+      "groups_one": "مجموعة واحدة",
+      "groups_two": "{{count}} مجموعتان",
+      "groups_few": "{{count}} مجموعات",
+      "groups_many": "{{count}} مجموعةً",
+      "groups_other": "{{count}} مجموعة",
+      "photos_zero": "لا توجد صور",
+      "photos_one": "صورة واحدة",
+      "photos_two": "{{count}} صورتان",
+      "photos_few": "{{count}} صور",
+      "photos_many": "{{count}} صورةً",
+      "photos_other": "{{count}} صورة",
+      "keep": "إبقاء",
+      "reject": "رفض",
+      "keepTooltip": "تمييز هذه الصورة كمختارة وتمييز الصور الأخرى في المجموعة كمرفوضة",
+      "actions": {
+        "keep": "إبقاء {{name}}",
+        "reject": "رفض {{name}}"
+      },
+      "allResolved": "لا توجد نسخ مكررة متبقية في هذا العرض",
+      "selectionName_zero": "الصور المحددة",
+      "selectionName_one": "الصورة المحددة",
+      "selectionName_two": "الصور المحددة ({{count}})",
+      "selectionName_few": "الصور المحددة ({{count}})",
+      "selectionName_many": "الصور المحددة ({{count}})",
+      "selectionName_other": "الصور المحددة ({{count}})",
+      "search": {
+        "yes": "بها نسخ مكررة",
+        "no": "بدون نسخ مكررة"
+      }
+    },
+    "review": {
+      "culling": "الفرز الانتقائي",
+      "reasons": {
+        "fingerprint": "ملفات متطابقة",
+        "capture": "اللقطة نفسها",
+        "similar": "لقطات متشابهة",
+        "blurry": "صور ضبابية",
+        "closedEyes": "عيون مغلقة"
+      },
+      "best": "الأفضل",
+      "score": "الدرجة {{score}}",
+      "sharpness": "الحدة {{sharpness}}",
+      "rejectSuggested_zero": "لا توجد صور مقترحة للرفض",
+      "rejectSuggested_one": "رفض صورة مقترحة واحدة",
+      "rejectSuggested_two": "رفض {{count}} صورتين مقترحتين",
+      "rejectSuggested_few": "رفض {{count}} صور مقترحة",
+      "rejectSuggested_many": "رفض {{count}} صورةً مقترحةً",
+      "rejectSuggested_other": "رفض {{count}} صورة مقترحة",
+      "allReviewed": "لا يوجد ما يحتاج إلى مراجعة في هذا العرض"
     }
   },
   "masks": {
@@ -2341,6 +2863,7 @@
       },
       "noFolders": "لم يتم اختيار أي مجلدات",
       "refresh": "تحديث",
+      "remove": "إزالة",
       "reset": "إعادة تعيين",
       "resetLayoutDesc": "يستعيد مواضع اللوحات المثبّتة وأحجامها وأدوات التبديل إلى التخطيط الافتراضي.",
       "resetLayoutTitle": "إعادة تعيين تخطيط مساحة العمل",
@@ -2445,6 +2968,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "إضافة إلى الألبوم المستهدف",
         "auto_straighten": "تسوية تلقائية",
         "brush_size_down": "تصغير حجم الفرشاة",
         "brush_size_up": "تكبير حجم الفرشاة",
@@ -2457,6 +2981,7 @@
         "copy_adjustments": "نسخ التعديلات المحددة",
         "copy_files": "نسخ الملفات المحددة",
         "copy_image_path": "نسخ مسار الصور المحددة",
+        "cull_remove": "إزالة من مقارنة الفرز الانتقائي",
         "cycle_zoom": "التنقل بين مستويات التكبير",
         "delete_rejected": "حذف الملفات المرفوضة",
         "delete_selected": "حذف الملفات المحددة",
@@ -2572,7 +3097,8 @@
         "video_panel_inspector": "إظهار لوحة الخصائص أو إخفاؤها",
         "video_panel_effects": "إظهار لوحة العناوين والانتقالات أو إخفاؤها",
         "video_panel_captions": "إظهار لوحة التسميات التوضيحية أو إخفاؤها",
-        "video_panel_mixer": "إظهار لوحة خلّاط الصوت أو إخفاؤها"
+        "video_panel_mixer": "إظهار لوحة خلّاط الصوت أو إخفاؤها",
+        "toggle_history": "إظهار لوحة السجل أو إخفاؤها"
       },
       "tips": {
         "cycle_zoom": "يتنقّل بين: ملاءمة العرض، و2x ملاءمة العرض، و100%.",
@@ -2864,7 +3390,19 @@
       "removeShortcutTooltip": "إزالة الاختصار «{{shortcut}}»",
       "shortcuts": "اختصارات الوسم",
       "shortcutsDesc": "الوسوم المعروضة في قائمة السياق الخاصة بالوسم.",
-      "title": "الوسم"
+      "title": "الوسم",
+      "keywordList": "قائمة الوسوم",
+      "keywordListDesc": "يستورد وسومك أو يصدّرها كملف نصي بالتنسيق الذي يستخدمه Lightroom Classic.",
+      "importList": "استيراد…",
+      "exportList": "تصدير…",
+      "listFile": "قائمة الوسوم",
+      "listExported": "تم تصدير قائمة الوسوم",
+      "listImported_zero": "لم يتم استيراد أي وسم جديد",
+      "listImported_one": "تم استيراد وسم جديد واحد",
+      "listImported_two": "تم استيراد {{count}} وسمين جديدين",
+      "listImported_few": "تم استيراد {{count}} وسوم جديدة",
+      "listImported_many": "تم استيراد {{count}} وسمًا جديدًا",
+      "listImported_other": "تم استيراد {{count}} وسم جديد"
     },
     "thanks": {
       "description": "شكر كبير للمشاريع التالية التي كان لها دور مهم في تطوير RapidRAW:",
@@ -2887,18 +3425,61 @@
         "span": "للنموذج الأساسي بالذكاء الاصطناعي وراء RapidRes، ميزة تكبير الدقة 2x في RapidRAW، المضبوط بدقة من RapidRAW على خط معالجته الخاص بملفات RAW (تأليف Philip Hofmann، رخصة CC BY 4.0).",
         "spektrafilm": "لجداول LUT لمحاكاة الفيلم المبنية على الطيف من Andrea Volpato، المستخدمة لتشغيل محاكيات الأفلام المدمجة في RapidRAW. مرخّصة بموجب CC BY-SA 4.0.",
         "you": "لاستخدامك ودعمك لـ RapidRAW. اهتمامك يُبقي هذا المشروع حيًا ومتطورًا.",
-        "youLabel": "أنت"
+        "youLabel": "أنت",
+        "deepfilternet": "لنموذج تحسين الكلام الذي يفصل الأصوات البشرية عن ضوضاء الخلفية في صوت الفيديو (MIT/Apache-2.0).",
+        "demucs": "لنموذج Hybrid Transformer Demucs الذي يفصل الموسيقى إلى طبول وجهير وغناء وآلات أخرى (MIT).",
+        "depthAnything3": "لنموذج تقدير العمق من صورة واحدة الذي تعتمد عليه اتجاهات الأسطح في تأثير «إعادة الإضاءة» والكاميرا ثلاثية الأبعاد في كين بيرنز (Apache-2.0)."
       },
       "title": "شكر خاص"
     },
     "themes": {
       "dark": "داكن",
       "grey": "رمادي",
-      "light": "فاتح"
+      "light": "فاتح",
+      "system": "النظام"
     },
     "title": "الإعدادات",
     "tooltips": {
       "goHome": "الانتقال إلى الرئيسية"
+    },
+    "library": {
+      "title": "المكتبة",
+      "description": "مشاركة التقييمات والتسميات والوسوم مع التطبيقات الأخرى عبر ملفات XMP، ومشاركة الألبومات أيضًا مع Lightroom Classic.",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "يعيد إرسال التقييمات والعلامات والتسميات اللونية والوسوم والألبومات إلى كتالوجات Lightroom Classic المستوردة.",
+        "install": "تثبيت إضافة Lightroom…",
+        "chooseFolder": "اختيار مجلد Modules في Lightroom",
+        "installed": "تم تثبيت الإضافة في {{path}}. ستُحمَّل عند تشغيل Lightroom في المرة التالية.",
+        "pluginMissing": "إضافة Lightroom غير مثبتة",
+        "applying": "جارٍ تطبيق التغييرات في Lightroom…",
+        "missing_zero": "لا توجد صور خارج هذا الكتالوج",
+        "missing_one": "صورة واحدة ليست في هذا الكتالوج",
+        "missing_two": "{{count}} صورتان ليستا في هذا الكتالوج",
+        "missing_few": "{{count}} صور ليست في هذا الكتالوج",
+        "missing_many": "{{count}} صورةً ليست في هذا الكتالوج",
+        "missing_other": "{{count}} صورة ليست في هذا الكتالوج",
+        "failed_zero": "لا توجد تغييرات تعذّر على Lightroom تطبيقها",
+        "failed_one": "تغيير واحد تعذّر على Lightroom تطبيقه",
+        "failed_two": "{{count}} تغييران تعذّر على Lightroom تطبيقهما",
+        "failed_few": "{{count}} تغييرات تعذّر على Lightroom تطبيقها",
+        "failed_many": "{{count}} تغييرًا تعذّر على Lightroom تطبيقها",
+        "failed_other": "{{count}} تغيير تعذّر على Lightroom تطبيقها",
+        "waiting_zero": "لا توجد تغييرات في انتظار Lightroom",
+        "waiting_one": "تغيير واحد في انتظار Lightroom",
+        "waiting_two": "{{count}} تغييران في انتظار Lightroom",
+        "waiting_few": "{{count}} تغييرات في انتظار Lightroom",
+        "waiting_many": "{{count}} تغييرًا في انتظار Lightroom",
+        "waiting_other": "{{count}} تغيير في انتظار Lightroom",
+        "upToDate": "محدّث · آخر تطبيق للتغييرات: {{date}}",
+        "neverApplied": "لم يتم إرسال أي تغييرات بعد",
+        "syncNow": "مزامنة الآن",
+        "stopSyncing": "إيقاف المزامنة",
+        "lastRead": "آخر قراءة من Lightroom: {{date}}",
+        "closeLightroom": "هذا الكتالوج مفتوح في Lightroom. تُقرأ تغييراته بعد إغلاق Lightroom.",
+        "stopSyncingMessage": "سيتوقف RapidRAW عن قراءة التغييرات من {{name}} وعن إرسال التغييرات إليه. تبقى الصور والوسوم والألبومات التي سبق استيرادها."
+      },
+      "importDescription": "يجلب التقييمات والتسميات والوسوم والألبومات من Lightroom Classic أو Capture One أو darktable أو digiKam."
     }
   },
   "tethering": {
@@ -3299,6 +3880,12 @@
       "buttonMultiple_many": "تصدير {{count}} فيديوًا",
       "buttonMultiple_other": "تصدير {{count}} فيديو",
       "uploading": "جارٍ الرفع إلى Immich… {{percent}}%",
+      "waiting_zero": "بانتظار الملفات الأصلية",
+      "waiting_one": "بانتظار الملفات الأصلية · مقطع واحد غير متاح",
+      "waiting_two": "بانتظار الملفات الأصلية · {{count}} مقطعان غير متاحين",
+      "waiting_few": "بانتظار الملفات الأصلية · {{count}} مقاطع غير متاحة",
+      "waiting_many": "بانتظار الملفات الأصلية · {{count}} مقطعًا غير متاح",
+      "waiting_other": "بانتظار الملفات الأصلية · {{count}} مقطع غير متاح",
       "keptLocally": "لم يُرفع إلى Immich ({{reason}}). حُفظ في {{folder}}."
     },
     "inspector": {
@@ -3375,7 +3962,9 @@
       "editLook": "تحرير التعديلات",
       "eq": {
         "high": "الترددات العالية",
+        "highMid": "الترددات المتوسطة العالية",
         "low": "الترددات المنخفضة",
+        "lowMid": "الترددات المتوسطة المنخفضة",
         "mid": "الترددات المتوسطة"
       },
       "fade": "التلاشي",
@@ -3488,7 +4077,15 @@
         "upper": "أحرف كبيرة",
         "lower": "أحرف صغيرة"
       },
-      "backdropOpacity": "عتامة الخلفية"
+      "backdropOpacity": "عتامة الخلفية",
+      "channels": "القنوات",
+      "channelModes": {
+        "stereo": "ستيريو",
+        "mono": "أحادي",
+        "left": "اليسرى",
+        "right": "اليمنى"
+      },
+      "duckFade": "تلاشي الخفض"
     },
     "jobs": {
       "cancel": "إلغاء",
@@ -3506,7 +4103,10 @@
         "loudness": "مستوى الصوت",
         "captions": "تفريغ النص",
         "beats": "رصد النبضات",
-        "upload": "الرفع إلى Immich"
+        "upload": "الرفع إلى Immich",
+        "voice": "فصل الصوت البشري",
+        "instruments": "فصل الآلات الموسيقية",
+        "scene": "مشهد ثلاثي الأبعاد"
       }
     },
     "keyframes": {
@@ -3758,7 +4358,12 @@
       "dragOut": "اسحب لتحريك نقطة الخروج",
       "collapse": "طيّ الخط الزمني",
       "expand": "توسيع الخط الزمني",
-      "portraitLayout": "تخطيط عمودي"
+      "portraitLayout": "تخطيط عمودي",
+      "splitChannels": "فصل القنوات",
+      "renameTrack": "إعادة تسمية المسار",
+      "trimLinkedHint": "اسحب للقص، أو اسحب مع {{alt}} للتعديل المتبادل، أو اسحب مع {{shift}} لقص هذا المقطع فقط",
+      "volumeHint": "اسحب لتغيير مستوى الصوت، أو انقر مع {{alt}} لإضافة إطار مفتاحي أو إزالته",
+      "normalizeLoudness": "توحيد مستوى الصوت"
     },
     "titles": {
       "presets": {
@@ -3896,7 +4501,24 @@
       "mixed": "مختلط",
       "beatsFailed": "تعذّر العثور على النبضات.",
       "noBeats": "لم يُعثر على نبضات.",
-      "customLayout": "تخطيط مخصص"
+      "customLayout": "تخطيط مخصص",
+      "camera": {
+        "title": "كاميرا ثلاثية الأبعاد",
+        "moves": {
+          "pushIn": "تقريب",
+          "pullOut": "إبعاد",
+          "orbitLeft": "دوران لليسار",
+          "orbitRight": "دوران لليمين",
+          "rise": "صعود",
+          "swoop": "انقضاض",
+          "vertigo": "تأثير الدُّوار",
+          "float": "طفو"
+        },
+        "push": "تقريب",
+        "zoom": "تكبير",
+        "parallax": "اختلاف المنظر",
+        "pivot": "نقطة الارتكاز"
+      }
     },
     "presets": {
       "applyToSelection": "تطبيق على المقاطع المحددة"
@@ -3969,7 +4591,29 @@
       "equalizer": "المعادل",
       "enhance": "تحسين الصوت",
       "off": "إيقاف",
-      "compressorInfo": "العتبة {{threshold}} · النسبة {{ratio}}:1"
+      "compressorInfo": "العتبة {{threshold}} · النسبة {{ratio}}:1",
+      "loudnessFailed": "تعذّر قياس مستوى الصوت.",
+      "loudnessUnmeasured": "بعض المقاطع قصيرة جدًا أو هادئة جدًا بحيث يتعذّر قياسها.",
+      "loudnessLimited": "تبقى بعض المقاطع دون المستوى المستهدف لأن مستوى صوتها بلغ الحد الأقصى بالفعل.",
+      "separation": "الفصل",
+      "separationModes": {
+        "voice": "الصوت البشري",
+        "instruments": "الآلات"
+      },
+      "separationTips": {
+        "voice": "يفصل الكلام عن ضوضاء الخلفية",
+        "instruments": "يفصل الموسيقى إلى طبول وجهير وغناء وآلات أخرى"
+      },
+      "separating": "جارٍ الفصل… {{percent}}%",
+      "separationFailed": "تعذّر فصل هذا الصوت.",
+      "stems": {
+        "voice": "الصوت البشري",
+        "background": "الخلفية",
+        "drums": "الطبول",
+        "bass": "الجهير",
+        "other": "أخرى",
+        "vocals": "الغناء"
+      }
     },
     "timelapse": {
       "create": "إنشاء التسريع الزمني",
@@ -4038,8 +4682,18 @@
       "edit_few": "تعديل {{count}} عناصر",
       "edit_many": "تعديل {{count}} عنصرًا",
       "edit_other": "تعديل {{count}} عنصر",
-      "speed": "تغيير السرعة",
-      "transition": "تعديل الانتقال",
+      "speed_zero": "تغيير السرعة",
+      "speed_one": "تغيير السرعة",
+      "speed_two": "تغيير السرعة",
+      "speed_few": "تغيير السرعة",
+      "speed_many": "تغيير السرعة",
+      "speed_other": "تغيير السرعة",
+      "transition_zero": "تعديل الانتقال",
+      "transition_one": "تعديل الانتقال",
+      "transition_two": "تعديل الانتقال",
+      "transition_few": "تعديل الانتقال",
+      "transition_many": "تعديل الانتقال",
+      "transition_other": "تعديل الانتقال",
       "split": "تقسيم",
       "join": "دمج",
       "timeline": "تعديل الخط الزمني",
@@ -4070,6 +4724,25 @@
       "reset": "إعادة تعيين الصورة المصغرة",
       "failed": "تعذّر تعيين الصورة المصغرة.",
       "imageFiles": "الصور"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "الوصف",
+      "details": "العنوان والمنشئ والموقع",
+      "mixed": "مختلط",
+      "location": "الموقع",
+      "fields": {
+        "title": "العنوان",
+        "caption": "التعليق",
+        "creator": "المنشئ",
+        "copyright": "حقوق النشر",
+        "sublocation": "الموقع الفرعي",
+        "city": "المدينة",
+        "state": "الولاية / المقاطعة",
+        "country": "البلد",
+        "countryCode": "رمز البلد"
+      }
     }
   }
 }
