@@ -52,6 +52,8 @@ const KEY_NAMES: Record<string, string> = {
   vignetteFeather: 'Vignette Feather',
   vignetteMidpoint: 'Vignette Midpoint',
   vignetteRoundness: 'Vignette Roundness',
+  vignetteOval: 'Vignette Oval',
+  vignetteAngle: 'Vignette Angle',
   dehaze: 'Dehaze',
   exposure: 'Exposure',
   blacks: 'Blacks',

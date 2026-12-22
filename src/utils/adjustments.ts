@@ -138,10 +138,12 @@ export enum Effect {
   LutSize = 'lutSize',
   LutIsSceneReferred = 'lutIsSceneReferred',
   VignetteAmount = 'vignetteAmount',
+  VignetteAngle = 'vignetteAngle',
   VignetteCenterX = 'vignetteCenterX',
   VignetteCenterY = 'vignetteCenterY',
   VignetteFeather = 'vignetteFeather',
   VignetteMidpoint = 'vignetteMidpoint',
+  VignetteOval = 'vignetteOval',
   VignetteRoundness = 'vignetteRoundness',
   LensBlurEnabled = 'lensBlurEnabled',
   LensBlurAmount = 'lensBlurAmount',
@@ -441,10 +443,12 @@ export interface Adjustments {
   transformYOffset: number;
   vibrance: number;
   vignetteAmount: number;
+  vignetteAngle: number;
   vignetteCenterX: number;
   vignetteCenterY: number;
   vignetteFeather: number;
   vignetteMidpoint: number;
+  vignetteOval: number;
   vignetteRoundness: number;
   whiteBalance: WhiteBalance | null;
   whites: number;
@@ -1040,6 +1044,8 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
         Effect.VignetteFeather,
         Effect.VignetteMidpoint,
         Effect.VignetteRoundness,
+        Effect.VignetteOval,
+        Effect.VignetteAngle,
         Effect.VignetteCenterX,
         Effect.VignetteCenterY,
       ],
@@ -1300,6 +1306,8 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     Effect.VignetteFeather,
     Effect.VignetteMidpoint,
     Effect.VignetteRoundness,
+    Effect.VignetteOval,
+    Effect.VignetteAngle,
     Effect.VignetteCenterX,
     Effect.VignetteCenterY,
     Effect.LensBlurEnabled,
@@ -1373,6 +1381,8 @@ const CANVAS_ADJUSTMENT_KEYS = new Set([
   'vignetteCenterY',
   'vignetteMidpoint',
   'vignetteRoundness',
+  'vignetteOval',
+  'vignetteAngle',
   'centréX',
   'centréY',
   'relightLights',
