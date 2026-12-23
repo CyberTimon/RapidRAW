@@ -125,6 +125,7 @@ pub struct WgpuDisplay {
     pub pipeline: wgpu::RenderPipeline,
     hdr_pipeline: Option<wgpu::RenderPipeline>,
     sdr_format: wgpu::TextureFormat,
+    supports_display_p3: bool,
     hdr: Option<HdrDisplay>,
     color: MonitorColor,
     space: OutputColorSpace,
@@ -421,10 +422,17 @@ impl WgpuDisplay {
         } else {
             self.sdr_format
         };
+        let color_space =
+            if cfg!(target_os = "linux") && tag == SurfaceTag::Space(OutputColorSpace::DisplayP3) {
+                wgpu::SurfaceColorSpace::DisplayP3
+            } else {
+                wgpu::SurfaceColorSpace::Auto
+            };
         let retag = tag != self.tag;
         self.tag = tag;
-        if format != self.config.format {
+        if format != self.config.format || color_space != self.config.color_space {
             self.config.format = format;
+            self.config.color_space = color_space;
             self.configure_surface(device);
         } else if retag {
             monitor::tag_surface(&self.surface, tag);
@@ -791,6 +799,9 @@ pub fn build_wgpu_display(
         pipeline,
         hdr_pipeline,
         sdr_format: swapchain_format,
+        supports_display_p3: swapchain_caps
+            .color_spaces(swapchain_format)
+            .contains(wgpu::SurfaceColorSpaces::DISPLAY_P3),
         hdr: None,
         color: MonitorColor::Unmanaged,
         space: OutputColorSpace::Srgb,
@@ -1214,11 +1225,11 @@ pub fn refresh_displays(
         let Some(window) = app_handle.get_webview_window(label) else {
             continue;
         };
-        let Some(supports_hdr) = display
+        let Some((supports_hdr, supports_display_p3)) = display
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .as_ref()
-            .map(WgpuDisplay::supports_hdr)
+            .map(|display| (display.supports_hdr(), display.supports_display_p3))
         else {
             continue;
         };
@@ -1246,6 +1257,7 @@ pub fn refresh_displays(
                     WideGamut::Linear { .. } if !supports_hdr || !settings.wide_gamut_preview => {
                         WideGamut::Unavailable
                     }
+                    WideGamut::Tagged if !supports_display_p3 => WideGamut::Unavailable,
                     available => available,
                 })
             }
