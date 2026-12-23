@@ -509,7 +509,7 @@ function EffectsPanel({
   const toolOrder = getAdjustmentToolOrder('effects', appSettings?.adjustmentLayout?.toolOrder);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       {!hiddenTools.includes('creative') && (
         <AdjustmentSubSection
           id="creative"
