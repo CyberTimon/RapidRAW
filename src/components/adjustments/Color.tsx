@@ -92,11 +92,11 @@ const tabPillClassName = (isActive: boolean) =>
       : 'bg-bg-secondary text-text-secondary hover:text-text-primary hover:bg-bg-secondary/80'
   }`;
 
-const HeaderToggleButton = ({ isActive, onClick, tooltip, children }: HeaderToggleButtonProps) => (
+export const HeaderToggleButton = ({ isActive, onClick, tooltip, children }: HeaderToggleButtonProps) => (
   <button
     onClick={onClick}
     className={`min-w-6 h-6 px-1 flex items-center justify-center rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
-      isActive ? 'bg-accent text-button-text' : 'hover:bg-bg-secondary text-text-secondary'
+      isActive ? 'bg-card-active text-text-primary' : 'hover:bg-bg-secondary text-text-secondary'
     }`}
     data-tooltip={tooltip}
   >
