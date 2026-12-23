@@ -774,7 +774,11 @@ pub fn build_wgpu_display(
     let pipeline = create_pipeline(swapchain_format);
     let hdr_pipeline = (adapter.get_info().backend != wgpu::Backend::Gl
         && swapchain_caps.formats.contains(&HDR_FORMAT)
-        && usable(&HDR_FORMAT))
+        && usable(&HDR_FORMAT)
+        && (cfg!(not(target_os = "linux"))
+            || swapchain_caps
+                .color_spaces(HDR_FORMAT)
+                .contains(wgpu::SurfaceColorSpaces::EXTENDED_SRGB_LINEAR)))
     .then(|| create_pipeline(HDR_FORMAT));
 
     let transform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
