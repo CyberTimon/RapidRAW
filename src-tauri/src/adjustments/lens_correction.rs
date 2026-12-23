@@ -731,7 +731,8 @@ impl LensDatabase {
     }
 
     fn detect_lens(&self, shot: &Shot, camera_crop: Option<f32>) -> Option<&Lens> {
-        (!shot.lens_model.is_empty())
+        shot.lens_model
+            .contains(|c: char| c.is_ascii_digit())
             .then(|| self.lens_by_fuzzy_model(&shot.make, &shot.lens_model, camera_crop))
             .flatten()
             .or_else(|| self.lens_on_camera_mount(&shot.make, &shot.model))
