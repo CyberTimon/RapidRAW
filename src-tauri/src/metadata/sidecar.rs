@@ -2,9 +2,9 @@ use crate::adjustments::lens_correction::{has_lens_selection, same_lens_selectio
 use crate::decode::as_shot::AsShot;
 use crate::decode::formats::is_video_file;
 use crate::library::{file_ops, sidecars};
-use crate::metadata::exif_cache::save_exif_to_rrcache;
+use crate::metadata::exif_cache::{get_file_stamp, save_exif_to_rrcache};
 use crate::metadata::exif_processing::{
-    read_exif_data_from_bytes, read_rrexif_sidecar, truncate_large_exif,
+    read_exif_data_from_bytes, read_rrexif_sidecar, read_rrexif_snapshot, truncate_large_exif,
 };
 use crate::metadata::history;
 use crate::render::adjustment_utils::{
@@ -227,6 +227,8 @@ struct StoredMetadata {
     cleared: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     exif: Option<HashMap<String, String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    exif_stamp: Option<(u128, u64)>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     snapshots: Vec<history::Snapshot>,
     #[serde(skip_serializing_if = "history::Blobs::is_empty")]
@@ -242,6 +244,7 @@ pub struct ImageMetadata {
     pub meta: Meta,
     pub adjustments: Value,
     pub exif: Option<HashMap<String, String>>,
+    pub exif_stamp: Option<(u128, u64)>,
     pub snapshots: Vec<history::Snapshot>,
     pub blobs: history::Blobs,
     pub extra: serde_json::Map<String, Value>,
@@ -267,6 +270,7 @@ impl From<StoredMetadata> for ImageMetadata {
             meta,
             adjustments: stored.adjustments,
             exif: stored.exif,
+            exif_stamp: stored.exif_stamp,
             snapshots: stored.snapshots,
             blobs: stored.blobs,
             extra: stored.extra,
@@ -292,6 +296,7 @@ impl From<ImageMetadata> for StoredMetadata {
             gps: meta.gps,
             cleared: meta.cleared,
             exif: metadata.exif,
+            exif_stamp: metadata.exif_stamp,
             snapshots: metadata.snapshots,
             blobs: metadata.blobs,
             extra: metadata.extra,
@@ -306,6 +311,7 @@ impl Default for ImageMetadata {
             meta: Meta::default(),
             adjustments: Value::Null,
             exif: None,
+            exif_stamp: None,
             snapshots: Vec::new(),
             blobs: history::Blobs::new(),
             extra: serde_json::Map::new(),
@@ -565,7 +571,8 @@ pub fn fill_missing_exif(meta: &mut ImageMetadata, source_path: &Path) {
         return;
     }
 
-    let exif = read_rrexif_sidecar(source_path).or_else(|| {
+    // Runs inside update_sidecar closures, so it must not refresh (and lock) the primary.
+    let exif = read_rrexif_snapshot(source_path).or_else(|| {
         let source_path_str = source_path.to_string_lossy();
         let extracted = if let Ok(mmap) = file_ops::read_file_mapped(source_path) {
             read_exif_data_from_bytes(&source_path_str, &mmap)
@@ -575,6 +582,7 @@ pub fn fill_missing_exif(meta: &mut ImageMetadata, source_path: &Path) {
         (!extracted.is_empty()).then_some(extracted)
     });
 
+    meta.exif_stamp = exif.as_ref().and_then(|_| get_file_stamp(source_path));
     meta.exif = exif;
 }
 
@@ -770,6 +778,7 @@ pub fn read_exif_data(path: &str, file_bytes: &[u8]) -> HashMap<String, String> 
     if !exif_map.is_empty()
         && let Ok(false) = update_primary_metadata(source_path, false, |metadata| {
             metadata.exif = Some(exif_map.clone());
+            metadata.exif_stamp = get_file_stamp(source_path);
         })
     {
         save_exif_to_rrcache(source_path, exif_map.clone());
@@ -789,7 +798,10 @@ pub fn persist_exif_if_missing(source_path: &Path, source_path_str: &str, file_b
     }
 
     if let Ok(false) = update_primary_metadata(source_path, false, |metadata| {
-        metadata.exif.get_or_insert_with(|| exif_map.clone());
+        if metadata.exif.is_none() {
+            metadata.exif = Some(exif_map.clone());
+            metadata.exif_stamp = get_file_stamp(source_path);
+        }
     }) {
         save_exif_to_rrcache(source_path, exif_map);
     }
