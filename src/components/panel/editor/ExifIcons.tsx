@@ -1,5 +1,8 @@
 import React from 'react';
-import type { SVGProps } from 'react';
+import type { ComponentType, SVGProps } from 'react';
+import { Binary, Film, Gauge, Scan, Timer } from 'lucide-react';
+import type { TFunction } from 'i18next';
+import { Exif, VideoFacts, formatAperture, formatFocalLength, videoFacts } from '../../../utils/exif';
 
 const iconProps = {
   width: 16,
@@ -83,3 +86,57 @@ export const IconCamera = (props: ExifIconProps) => (
     <circle cx="12" cy="13" r="4" />
   </svg>
 );
+export interface ExifItem {
+  key: string;
+  icon: ComponentType<{ className?: string }>;
+  value: string;
+  tooltip: string;
+}
+
+const VIDEO_FACTS = [
+  { key: 'duration', icon: Timer, label: 'video.inspector.duration' },
+  { key: 'resolution', icon: Scan, label: 'video.inspector.resolution' },
+  { key: 'frameRate', icon: Film, label: 'video.inspector.frameRate' },
+  { key: 'codec', icon: Binary, label: 'video.inspector.codec' },
+  { key: 'bitRate', icon: Gauge, label: 'video.export.bitrate' },
+] as const;
+
+export const videoFactItems = (facts: Partial<VideoFacts>, t: TFunction, skip?: keyof VideoFacts): Array<ExifItem> =>
+  VIDEO_FACTS.filter(({ key }) => key !== skip).map(({ key, icon, label }) => ({
+    key,
+    icon,
+    value: facts[key] ?? '',
+    tooltip: t(label),
+  }));
+
+export const photoItems = (exif: Exif, t: TFunction): Array<ExifItem> => [
+  {
+    key: 'shutter',
+    icon: IconShutter,
+    value: exif?.ExposureTime ?? '',
+    tooltip: t('editor.toolbar.tooltips.shutterSpeed'),
+  },
+  {
+    key: 'aperture',
+    icon: IconAperture,
+    value: formatAperture(exif?.FNumber),
+    tooltip: t('editor.toolbar.tooltips.aperture'),
+  },
+  {
+    key: 'iso',
+    icon: IconIso,
+    value: exif?.PhotographicSensitivity || exif?.ISOSpeedRatings || exif?.ISO || '',
+    tooltip: t('editor.toolbar.tooltips.iso'),
+  },
+  {
+    key: 'focal',
+    icon: IconFocalLength,
+    value: formatFocalLength(exif?.FocalLengthIn35mmFilm || exif?.FocalLength),
+    tooltip: t('editor.toolbar.tooltips.focalLength'),
+  },
+];
+
+export const exifItems = (exif: Exif, t: TFunction, skip?: keyof VideoFacts): Array<ExifItem> => {
+  const facts = videoFacts(exif);
+  return facts ? videoFactItems(facts, t, skip) : photoItems(exif, t);
+};

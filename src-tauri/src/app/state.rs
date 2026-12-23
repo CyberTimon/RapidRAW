@@ -4,12 +4,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex};
 
-use image::{DynamicImage, GenericImageView, GrayImage, RgbImage};
+use image::{DynamicImage, GenericImageView, GrayImage};
 use serde::{Deserialize, Serialize};
-use sysinfo::Disks;
 use tokio::sync::Mutex as TokioMutex;
 use tokio::sync::Notify;
-use tokio::task::JoinHandle;
 use wgpu::{Texture, TextureView};
 
 use crate::adjustments::lut_processing::LutCache;
@@ -167,6 +165,15 @@ pub struct LoadedImage {
     pub is_raw: bool,
     pub as_shot: AsShot,
     pub has_gain_map: bool,
+    pub source_time: Option<f64>,
+    pub footage: bool,
+    pub lens_source: Option<String>,
+}
+
+impl LoadedImage {
+    pub fn lens_path(&self) -> &str {
+        self.lens_source.as_deref().unwrap_or(&self.path)
+    }
 }
 
 #[derive(Clone)]
@@ -226,10 +233,14 @@ pub struct GpuImageEntry {
     pub haze_view: TextureView,
     pub airlight_view: TextureView,
     pub is_raw: u32,
+    pub footage: bool,
+    pub needs: crate::render::gpu::processor::GuidedNeeds,
     pub width: u32,
     pub height: u32,
+    pub scale: f32,
     pub transform_key: u64,
     pub source_identity: u64,
+    pub noise_key: u64,
 }
 
 pub struct GpuProcessorState {
@@ -253,6 +264,7 @@ pub struct PreviewJob {
 pub enum PreviewTask {
     Editor(PreviewJob),
     Viewer,
+    InstallFrame(LoadedImage, usize, tokio::sync::oneshot::Sender<bool>),
 }
 
 pub struct AnalyticsJob {
@@ -281,6 +293,9 @@ pub struct ThumbnailManager {
     pub processing_now: Mutex<HashSet<String>>,
     pub rotational_disk: AtomicBool,
     pub io_gate: Mutex<()>,
+    pub cleared: AtomicU64,
+    pub requests: AtomicU64,
+    pub newest_queued: AtomicU64,
 }
 
 impl ThumbnailManager {
@@ -291,6 +306,9 @@ impl ThumbnailManager {
             processing_now: Mutex::new(HashSet::new()),
             rotational_disk: AtomicBool::new(false),
             io_gate: Mutex::new(()),
+            cleared: AtomicU64::new(0),
+            requests: AtomicU64::new(0),
+            newest_queued: AtomicU64::new(0),
         })
     }
 }
@@ -299,6 +317,8 @@ pub struct PendingMetadata {
     pub virtual_path: String,
     pub image_path: PathBuf,
     pub sidecar_path: PathBuf,
+    pub attempts: u32,
+    pub due: Option<std::time::Instant>,
 }
 
 pub struct MetadataManager {
@@ -320,6 +340,7 @@ impl MetadataManager {
 pub struct ThumbnailSource {
     pub hash: u64,
     pub image: Arc<DynamicImage>,
+    pub original_dims: (u32, u32),
     pub full_max_dim: u32,
     pub processing_dim: u32,
     pub raw_scale_factor: f32,
@@ -340,12 +361,11 @@ pub struct AppState {
     pub export_task_token: Arc<Mutex<Option<Arc<AtomicBool>>>>,
     pub merge_session: Arc<Mutex<Option<Box<dyn MergeSession>>>>,
     pub merge_generation: Arc<AtomicU64>,
-    pub indexing_task_handle: Mutex<Option<JoinHandle<()>>>,
     pub lut_cache: Mutex<LutCache>,
     pub swatch_lut_cache: Mutex<LutCache>,
-    pub initial_file_path: Mutex<Option<String>>,
+    pub pending_open_paths: Mutex<Vec<String>>,
+    pub open_generation: AtomicUsize,
     pub pending_edit_session: Mutex<Option<ExternalEditSession>>,
-    pub thumbnail_cancellation_token: Arc<AtomicBool>,
     pub thumbnail_progress: Mutex<ThumbnailProgressTracker>,
     pub preview_worker_tx: Mutex<Option<Sender<PreviewTask>>>,
     pub analytics_worker_tx: Mutex<Option<Sender<AnalyticsJob>>>,
@@ -355,11 +375,14 @@ pub struct AppState {
     pub uncropped_source_cache: Mutex<HashMap<u64, Arc<DynamicImage>>>,
     pub thumbnail_source_cache: Mutex<HashMap<String, Arc<ThumbnailSource>>>,
     pub load_image_generation: Arc<AtomicUsize>,
+    pub image_load_epoch: AtomicUsize,
     pub wgpu_presented_generation: AtomicUsize,
     pub full_warped_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
     pub full_warped_build_lock: Mutex<()>,
-    pub patched_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
-    pub cleanup_source_cache: Mutex<Option<(u64, Arc<RgbImage>)>>,
+    pub lazy_mask_source_cache: Mutex<Option<(u64, Arc<crate::masks::source::LazyMaskSource>)>>,
+    pub lazy_mask_source_lock: Mutex<()>,
+    pub base_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
+    pub base_build_lock: Mutex<()>,
     pub working_cache: Mutex<Option<(u64, Arc<DynamicImage>)>>,
     pub decoded_image_cache: Mutex<DecodedImageCache>,
     pub decode_flights: DecodeFlights,
@@ -367,8 +390,6 @@ pub struct AppState {
     pub thumbnail_manager: Arc<ThumbnailManager>,
     pub memory_budget: Arc<crate::app::memory_budget::MemoryBudget>,
     pub metadata_manager: Arc<MetadataManager>,
-    pub disks_cache: Mutex<Option<Disks>>,
-    pub disks_cache_refreshing: AtomicBool,
     #[cfg_attr(not(feature = "tethering"), allow(dead_code))]
     pub camera_session: Mutex<CameraSession>,
     pub viewer: Mutex<ViewerState>,

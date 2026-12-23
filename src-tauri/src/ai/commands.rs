@@ -1,15 +1,19 @@
-use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
 use std::io::Cursor;
 use std::sync::{Arc, Mutex};
 
 use base64::{Engine as _, engine::general_purpose};
-use image::{DynamicImage, GenericImageView, GrayImage, ImageFormat};
+use image::{
+    DynamicImage, EncodableLayout, GenericImageView, GrayImage, ImageBuffer, ImageFormat,
+    PixelWithColorType,
+};
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::ai::connector;
-use crate::ai::models::{AiMaskModel, AiModels, AiState, get_or_init_ai_models};
+use crate::ai::models::{
+    AiMaskModel, AiModels, AiState, effect_map_session, get_or_init_ai_models,
+    park_effect_map_session,
+};
 use crate::ai::processing::{
     AiDepthMaskParameters, AiFaceMaskParameters, AiForegroundMaskParameters, AiSkyMaskParameters,
     AiSubjectMaskParameters, AiTextMaskParameters, CachedDepthMap, ESAM3_FACE_SCORE_THRESHOLD,
@@ -21,8 +25,10 @@ use crate::ai::processing::{
 use crate::app::settings::load_settings;
 use crate::app::state::{AiTaskGuard, AppState, LoadedImage};
 use crate::effects::maps::EffectMapKind;
-use crate::masks::face::{FaceAnalysis, FacePart, analyze_faces, compose_face_mask};
-use crate::render::cache_utils::GEOMETRY_KEYS;
+use crate::masks::face::{
+    FaceAnalysis, FacePart, FittedFace, analyze_faces, compose_face_mask, fit_faces,
+};
+use crate::render::cache_utils::calculate_geometry_hash;
 use crate::render::preview::get_cached_full_warped_image;
 
 const NO_FOREGROUND_FOUND: &str = "No foreground found";
@@ -51,13 +57,33 @@ pub fn cancel_ai_task(task_id: String, state: tauri::State<'_, AppState>) -> Res
     Ok(())
 }
 
-fn encode_to_base64_png(image: &GrayImage) -> Result<String, String> {
+pub(crate) fn encode_png<P>(image: &ImageBuffer<P, Vec<P::Subpixel>>) -> Result<Vec<u8>, String>
+where
+    P: PixelWithColorType,
+    [P::Subpixel]: EncodableLayout,
+{
     let mut buf = Cursor::new(Vec::new());
     image
         .write_to(&mut buf, ImageFormat::Png)
         .map_err(|e| e.to_string())?;
-    let base64_str = general_purpose::STANDARD.encode(buf.get_ref());
-    Ok(format!("data:image/png;base64,{}", base64_str))
+    Ok(buf.into_inner())
+}
+
+pub(crate) fn png_data_url(png: &[u8]) -> String {
+    format!(
+        "data:image/png;base64,{}",
+        general_purpose::STANDARD.encode(png)
+    )
+}
+
+pub(crate) fn data_url_bytes(data_url: &str) -> Option<Vec<u8>> {
+    general_purpose::STANDARD
+        .decode(data_url.split_once(',').map_or(data_url, |(_, data)| data))
+        .ok()
+}
+
+pub(crate) fn encode_to_base64_png(image: &GrayImage) -> Result<String, String> {
+    Ok(png_data_url(&encode_png(image)?))
 }
 
 #[derive(Clone, Copy)]
@@ -129,14 +155,7 @@ fn mask_command_result(
 pub fn ai_cache_key(path: &str, adjustments: &serde_json::Value) -> String {
     let mut hasher = blake3::Hasher::new();
     hasher.update(path.as_bytes());
-    let mut geo_hasher = DefaultHasher::new();
-    for key in GEOMETRY_KEYS {
-        if let Some(val) = adjustments.get(key) {
-            key.hash(&mut geo_hasher);
-            val.to_string().hash(&mut geo_hasher);
-        }
-    }
-    hasher.update(&geo_hasher.finish().to_le_bytes());
+    hasher.update(&calculate_geometry_hash(adjustments).to_le_bytes());
     hasher.finalize().to_hex().to_string()
 }
 
@@ -274,6 +293,35 @@ pub fn generate_text_mask(
     })
 }
 
+fn face_boxes(models: &AiModels, features: &Esam3Features) -> Result<Vec<(f32, [f32; 4])>, String> {
+    run_esam3_boxes(
+        &*models.esam3_decoder().map_err(|e| e.to_string())?,
+        features,
+        &*models.esam3_face_prompt().map_err(|e| e.to_string())?,
+        ESAM3_FACE_SCORE_THRESHOLD,
+    )
+    .map_err(|e| e.to_string())
+}
+
+pub fn detect_faces(models: &AiModels, image: &DynamicImage) -> Result<Vec<FittedFace>, String> {
+    let features = run_esam3_image_encoder(
+        image,
+        &*models.esam3_image_encoder().map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+    let detections = face_boxes(models, &features)?;
+    if detections.is_empty() {
+        return Ok(Vec::new());
+    }
+    fit_faces(
+        &image.to_rgb8(),
+        &detections,
+        &*models.face_landmarks().map_err(|e| e.to_string())?,
+        0.0,
+    )
+    .map_err(|e| e.to_string())
+}
+
 fn cached_face_analysis(
     ai_state: &Mutex<Option<AiState>>,
     models: &AiModels,
@@ -292,13 +340,7 @@ fn cached_face_analysis(
     }
 
     let features = cached_esam3_features(ai_state, models, cache_key, warped_image)?;
-    let detections = run_esam3_boxes(
-        &*models.esam3_decoder().map_err(|e| e.to_string())?,
-        &features,
-        &*models.esam3_face_prompt().map_err(|e| e.to_string())?,
-        ESAM3_FACE_SCORE_THRESHOLD,
-    )
-    .map_err(|e| e.to_string())?;
+    let detections = face_boxes(models, &features)?;
     let analysis = Arc::new(
         analyze_faces(
             warped_image,
@@ -434,7 +476,7 @@ fn cached_image_embeddings(
     Ok(embeddings)
 }
 
-fn unrotate_box(
+pub(crate) fn unrotate_box(
     start_point: (f64, f64),
     end_point: (f64, f64),
     (img_w, img_h): (u32, u32),
@@ -905,6 +947,7 @@ pub async fn generate_effect_map(
     app_handle: &tauri::AppHandle,
     kind: EffectMapKind,
     source_image: &DynamicImage,
+    path: &str,
     source_id: &str,
 ) -> Result<String, String> {
     let state = tauri::Manager::state::<AppState>(app_handle);
@@ -924,17 +967,28 @@ pub async fn generate_effect_map(
             )
         }
         EffectMapKind::Normal => {
-            let session = crate::ai::models::get_or_init_normal_model(
-                app_handle,
-                &state.ai_state,
-                &state.ai_init_lock,
-            )
-            .await
-            .map_err(|e| e.to_string())?;
-            DynamicImage::ImageRgba8(
-                crate::ai::processing::run_normal_model(source_image, &session)
+            let session = Mutex::new(
+                effect_map_session(app_handle, &state.ai_state, &state.ai_init_lock, kind)
+                    .await
                     .map_err(|e| e.to_string())?,
+            );
+            let focal_35mm = crate::library::file_ops::read_file_mapped(
+                &crate::library::sidecars::parse_virtual_path(path).0,
             )
+            .ok()
+            .and_then(|file| crate::metadata::exif_processing::read_focal_length_35mm(&file));
+            let normals = crate::ai::processing::run_normal_model(
+                source_image,
+                &session,
+                crate::ai::processing::NORMAL_SIZE,
+                focal_35mm,
+            )
+            .map_err(|e| e.to_string())?;
+            park_effect_map_session(
+                kind,
+                session.into_inner().unwrap_or_else(|e| e.into_inner()),
+            );
+            DynamicImage::ImageRgba8(normals)
         }
     };
 
@@ -955,7 +1009,14 @@ async fn generate_loaded_effect_map(
         loaded_image.is_raw,
         &js_adjustments,
     );
-    generate_effect_map(&app_handle, kind, &source_image, &source_id).await
+    generate_effect_map(
+        &app_handle,
+        kind,
+        &source_image,
+        &loaded_image.path,
+        &source_id,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -985,11 +1046,14 @@ pub async fn get_depth_preview(
     state: tauri::State<'_, AppState>,
 ) -> Result<tauri::ipc::Response, String> {
     let loaded_image = get_loaded_image(&state)?;
+    let mut js_adjustments = js_adjustments;
+    crate::render::adjustment_utils::hydrate_adjustments(&state, &mut js_adjustments);
+    crate::masks::anchor::resolve_loaded(&mut js_adjustments, &loaded_image, None);
     tauri::async_runtime::spawn_blocking(move || {
         crate::effects::maps::build_depth_preview(
             &loaded_image.image,
             loaded_image.is_raw,
-            &loaded_image.path,
+            loaded_image.lens_path(),
             &js_adjustments,
             map_key.as_deref(),
             map_data.as_deref(),

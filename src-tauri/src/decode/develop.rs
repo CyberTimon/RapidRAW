@@ -23,6 +23,7 @@ const STRIDE_GROUPS: u32 = 1024;
 const STATS_WORDS: u64 = 8196;
 const GLOBALS: u64 = 32;
 const BAND_BYTES: u64 = 64 << 20;
+const OUT_GROUP: u32 = crate::ai::denoise::LOW_BLOCK as u32;
 const COPY_CHUNK: usize = 1 << 20;
 const PAD: u32 = 2;
 const PYRAMID_LEVELS: usize = 16;
@@ -32,7 +33,6 @@ const PLATEAU_SHARE: u32 = 5000;
 
 const HIGHLIGHTS: u32 = 1;
 const DENOISE: u32 = 2;
-const SHARPEN: u32 = 4;
 const COLOR: u32 = 8;
 
 const ENTRIES: &[&str] = &[
@@ -51,7 +51,6 @@ const ENTRIES: &[&str] = &[
     "nr_filter",
     "nr_upsample",
     "nr_core",
-    "sh_luma",
     "md_sample",
     "md_hist",
     "md_pick",
@@ -71,7 +70,25 @@ pub struct Finish {
     pub camera: Option<Camera>,
     pub orientation: Orientation,
     pub denoise: f32,
-    pub sharpen: f32,
+    pub floor: [f32; 3],
+}
+
+impl Finish {
+    fn shift(&self) -> f32 {
+        match self.camera {
+            Some(camera) => camera
+                .matrix
+                .iter()
+                .map(|row| {
+                    (0..3)
+                        .map(|c| (row[c] * self.floor[c] / camera.wb[c]).powi(2))
+                        .sum::<f32>()
+                        .sqrt()
+                })
+                .fold(0.0, f32::max),
+            None => self.floor.into_iter().fold(0.0, f32::max),
+        }
+    }
 }
 
 #[repr(C)]
@@ -175,6 +192,10 @@ fn with_kernels<T>(device: &Arc<wgpu::Device>, f: impl FnOnce(&Kernels) -> Resul
     f(kernels.as_ref().map_err(|e| anyhow!("{}", e))?)
 }
 
+pub fn forget() {
+    *KERNELS.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
 pub fn warm(device: &Arc<wgpu::Device>) -> Result<()> {
     with_kernels(device, |_| Ok(()))
 }
@@ -188,11 +209,11 @@ fn orientation_code(orientation: Orientation) -> u32 {
         Orientation::Rotate90 => 5,
         Orientation::Transverse => 6,
         Orientation::Rotate270 => 7,
-        Orientation::Normal | Orientation::Unknown => 0,
+        Orientation::Normal => 0,
     }
 }
 
-fn swaps_axes(orientation: Orientation) -> bool {
+pub(crate) fn swaps_axes(orientation: Orientation) -> bool {
     matches!(
         orientation,
         Orientation::Transpose
@@ -264,14 +285,11 @@ fn layout(w: u32, h: u32, finish: &Finish) -> Layout {
         (w, h)
     };
     let denoise = finish.denoise > 0.0;
-    let sharpen_samples = oh.div_ceil(16) * ow.div_ceil(5);
-    let sharpen = finish.sharpen > 0.0 && sharpen_samples > 0;
     let highlights = finish.camera.is_some();
 
     let mut flags = 0;
     flags |= if highlights { HIGHLIGHTS | COLOR } else { 0 };
     flags |= if denoise { DENOISE } else { 0 };
-    flags |= if sharpen { SHARPEN } else { 0 };
 
     let cell = (w.max(h) / 1024).clamp(1, 8);
     let gw = w.div_ceil(cell);
@@ -288,7 +306,11 @@ fn layout(w: u32, h: u32, finish: &Finish) -> Layout {
         take(gw as u64 * gh as u64),
         take(gw as u64 * gh as u64),
         take(gw as u64 * gh as u64),
-        0,
+        take(if denoise && finish.shift() > 0.0 {
+            drift_cells(ow, oh) * 3
+        } else {
+            0
+        }),
     ];
     let mut pyr = [[0u32; 4]; 2 * PYRAMID_LEVELS];
     let mut levels = 0usize;
@@ -324,7 +346,6 @@ fn layout(w: u32, h: u32, finish: &Finish) -> Layout {
         2 * quarter_samples,
         core_samples,
         full_samples,
-        sharpen_samples,
     ]
     .into_iter()
     .max()
@@ -356,8 +377,7 @@ fn layout(w: u32, h: u32, finish: &Finish) -> Layout {
     let quarter_widen = plane(qpadded, denoise);
     let quarter_fr = plane(qunpadded, denoise);
     let quarter_fb = plane(qunpadded, denoise);
-    let luma = plane(ow as u64 * oh as u64, sharpen);
-    let samples = plane(max_samples as u64, denoise || sharpen);
+    let samples = plane(max_samples as u64, denoise);
 
     let (wb, neutral, matrix, comp, clamp_limit) = match finish.camera {
         Some(camera) => (
@@ -381,12 +401,12 @@ fn layout(w: u32, h: u32, finish: &Finish) -> Layout {
         ],
         grid: [gw, gh, levels as u32, (w * h / PLATEAU_SHARE).max(64)],
         wb: [wb[0], wb[1], wb[2], clamp_limit],
-        neutral: [neutral[0], neutral[1], neutral[2], 0.0],
+        neutral: [neutral[0], neutral[1], neutral[2], finish.shift()],
         matrix,
         comp,
         amounts: [
             finish.denoise.min(1.0),
-            finish.sharpen,
+            0.0,
             0.25 * (cell * cell) as f32,
             0.5 * support * support,
         ],
@@ -397,7 +417,7 @@ fn layout(w: u32, h: u32, finish: &Finish) -> Layout {
             [half_widen, ref_r, ref_b, half_fr],
             [quarter_q, quarter_cr, quarter_cb, half_fb],
             [quarter_rel, quarter_widen, quarter_fr, quarter_fb],
-            [luma, samples, 0, 0],
+            [samples, 0, 0, 0],
         ],
         cells,
         pyr,
@@ -449,10 +469,6 @@ fn layout(w: u32, h: u32, finish: &Finish) -> Layout {
         plan.grid("nr_core", [0; 4], hw, hh);
         plan.median(5, 5, full_samples);
     }
-    if sharpen {
-        plan.grid("sh_luma", [0; 4], ow, oh);
-        plan.median(6, 6, sharpen_samples);
-    }
 
     Layout {
         params,
@@ -462,11 +478,15 @@ fn layout(w: u32, h: u32, finish: &Finish) -> Layout {
     }
 }
 
+fn drift_cells(w: u32, h: u32) -> u64 {
+    w.div_ceil(OUT_GROUP) as u64 * h.div_ceil(OUT_GROUP) as u64
+}
+
 struct Band {
     slot: usize,
     first_row: usize,
     rows: usize,
-    submission: wgpu::SubmissionIndex,
+    submission: Option<wgpu::SubmissionIndex>,
 }
 
 pub(crate) fn whole(binding: u32, buffer: &wgpu::Buffer) -> wgpu::BindGroupEntry<'_> {
@@ -549,8 +569,8 @@ pub fn finish_rgb(data: &[[f32; 3]], width: u32, height: u32, finish: &Finish) -
     .unwrap_or_else(|| cpu::finish(data, width as usize, height as usize, finish))
 }
 
-pub fn enhance(image: DynamicImage, denoise: f32, sharpen: f32) -> DynamicImage {
-    if denoise <= 0.0 && sharpen <= 0.0 {
+pub fn enhance(image: DynamicImage, denoise: f32) -> DynamicImage {
+    if denoise <= 0.0 {
         return image;
     }
     let image = into_rgb32f_parallel(image);
@@ -563,7 +583,7 @@ pub fn enhance(image: DynamicImage, denoise: f32, sharpen: f32) -> DynamicImage 
             camera: None,
             orientation: Orientation::Normal,
             denoise: denoise.max(0.0),
-            sharpen: sharpen.max(0.0),
+            floor: [0.0; 3],
         },
     );
     DynamicImage::ImageRgb32F(enhanced)
@@ -597,7 +617,8 @@ fn run(
     }
 
     let row_bytes = ow as u64 * 12;
-    let band_rows = (BAND_BYTES.min(binding_limit) / row_bytes).clamp(1, oh as u64) as u32;
+    let band_rows = ((BAND_BYTES.min(binding_limit) / row_bytes) as u32 / OUT_GROUP * OUT_GROUP)
+        .clamp(OUT_GROUP.min(oh), oh);
     let band_bytes = row_bytes * band_rows as u64;
 
     let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -630,7 +651,7 @@ fn run(
         device,
         "Develop Grid",
         grid_floats * 4,
-        wgpu::BufferUsages::STORAGE,
+        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
     );
     let planes = storage(
         device,
@@ -706,7 +727,7 @@ fn run(
                 &[((band_step + band as usize) * step_stride) as u32],
             );
             pass.set_pipeline(&kernels.pipelines["out_band"]);
-            pass.dispatch_workgroups(ow.div_ceil(WORKGROUP), rows.div_ceil(WORKGROUP), 1);
+            pass.dispatch_workgroups(ow.div_ceil(OUT_GROUP), rows.div_ceil(OUT_GROUP), 1);
         }
         encoder.copy_buffer_to_buffer(&bands[slot], 0, &staging[slot], 0, row_bytes * rows as u64);
         let submission = queue.submit(Some(encoder.finish()));
@@ -726,9 +747,43 @@ fn run(
     if let Some(finished) = pending {
         read_band(device, &staging, finished, ow as usize, &mut out)?;
     }
+    let cells = drift_cells(ow, oh) as usize;
+    let shift = finish.shift();
+    let drift = if finish.denoise > 0.0 && shift > 0.0 && cells as u64 * 12 <= band_bytes {
+        encoder.copy_buffer_to_buffer(
+            &grid,
+            params.cells[3] as u64 * 4,
+            &staging[0],
+            0,
+            cells as u64 * 12,
+        );
+        let submission = queue.submit(Some(encoder.finish()));
+        let mut drift = vec![[0.0f32; 3]; cells];
+        let band = Band {
+            slot: 0,
+            first_row: 0,
+            rows: 1,
+            submission,
+        };
+        read_band(device, &staging, band, cells, &mut drift)?;
+        let flat: &[f32] = bytemuck::cast_slice(&drift);
+        Some(flat.chunks_exact(cells).map(<[f32]>::to_vec).collect())
+    } else {
+        None
+    };
     release((bind_groups, staging, bands, planes, grid, stats));
-    Rgb32FImage::from_raw(ow, oh, out.into_flattened())
-        .ok_or_else(|| anyhow!("Developed image size does not match its dimensions"))
+    let mut image = Rgb32FImage::from_raw(ow, oh, out.into_flattened())
+        .ok_or_else(|| anyhow!("Developed image size does not match its dimensions"))?;
+    if let Some(drift) = drift {
+        crate::ai::denoise::add_low_frequencies(
+            &mut image,
+            ow as usize,
+            oh as usize,
+            drift,
+            |px| cpu::darkness(px, shift),
+        );
+    }
+    Ok(image)
 }
 
 fn read_band(
@@ -747,14 +802,16 @@ fn read_band(
     });
     device
         .poll(wgpu::PollType::Wait {
-            submission_index: Some(band.submission),
+            submission_index: band.submission,
             timeout: Some(Duration::from_secs(60)),
         })
         .map_err(|e| anyhow!("Develop readback poll failed: {}", e))?;
     rx.recv()?
         .map_err(|e| anyhow!("Develop readback failed: {}", e))?;
     {
-        let mapped = slice.get_mapped_range();
+        let mapped = slice
+            .get_mapped_range()
+            .map_err(|e| anyhow!("Develop map range failed: {}", e))?;
         let bytes: &mut [u8] = bytemuck::cast_slice_mut(target);
         bytes
             .par_chunks_mut(COPY_CHUNK)

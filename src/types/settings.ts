@@ -1,8 +1,10 @@
 import type { CopyPasteSettings } from '../utils/adjustments';
 import type { WhiteBalanceMode } from '../utils/whiteBalance';
 import type { ExportPreset } from './export';
+import type { KeywordSet } from './organize';
 import type { FilterCriteria, SortCriteria, SortDirection } from './library';
 import type { CollapsibleSectionsState, Panel, PanelRegion, UiVisibility } from './ui';
+import type { CustomVideoExportPreset, MediaPoolView, SavedVideoExport } from './video';
 
 export enum ExifOverlay {
   Off = 'off',
@@ -26,6 +28,7 @@ export enum Theme {
   MutedGreen = 'muted-green',
   Sepia = 'sepia',
   Snow = 'snow',
+  System = 'system',
 }
 
 export enum ThumbnailAspectRatio {
@@ -44,6 +47,10 @@ export interface WorkspaceState {
   panelSwitcherPlacement: Record<PanelRegion, 'left' | 'right' | 'top' | 'bottom'>;
   filmstripColumns: number;
   filmstripShowFileInfo: boolean;
+  timelineHeight?: number;
+  timelineCollapsed?: boolean;
+  viewerWidth?: number | null;
+  portraitSplit?: number;
 }
 
 export interface CustomAspectRatio {
@@ -86,6 +93,7 @@ export type DefaultsSource = 'factory' | 'allCameras' | 'camera';
 
 export interface DevelopDefaultsSettings {
   presetId?: string | null;
+  cameraMatch?: boolean;
   autoLensCorrection?: boolean;
   applyToNonRaw?: boolean;
   cameras?: CameraDefaults[];
@@ -95,9 +103,12 @@ export interface AppSettings {
   aiCacheLimitGb?: number;
   aiMapsCacheLimitGb?: number;
   aiUpscaleCacheLimitGb?: number;
+  aiShakeReductionCacheLimitGb?: number;
   thumbnailCacheLimitGb?: number;
+  videoCacheLimitGb?: number;
   aiConnectorAddress?: string;
   aiGpuAcceleration?: boolean;
+  aiObjectRemoval?: boolean;
   aiProvider?: string;
   decorations?: any;
   editorPreviewResolution?: number;
@@ -112,9 +123,9 @@ export interface AppSettings {
   exportWorkerThreads?: number;
   exportMemoryLimit?: number;
   enableAiTagging?: boolean;
-  aiTagCount?: number;
   customAiTags?: string[];
   filterCriteria?: FilterCriteria;
+  libraryFilter?: Array<string>;
   lastFolderState?: any;
   pinnedFolders?: any;
   lastRootPath: string | null;
@@ -136,7 +147,6 @@ export interface AppSettings {
   adjustmentLayout?: AdjustmentLayout;
   enableFolderImageCounts?: boolean;
   displayEditIcon?: boolean;
-  linearRawMode?: string;
   removeHotPixels?: boolean;
   enableXmpSync?: boolean;
   createXmpIfMissing?: boolean;
@@ -169,21 +179,32 @@ export interface AppSettings {
   enableFocusMode?: boolean;
   enableToolFocusMode?: boolean;
   hideCollapsedPanels?: boolean;
+  checkForUpdates?: boolean;
   openTreeSections?: string[];
   folderIcons?: Record<string, string>;
+  targetAlbumId?: string | null;
   exifOverlay?: ExifOverlay;
   language?: string;
   fontFamily?: string;
   folderTreeSort?: FolderTreeSort;
   taggingShortcuts?: string[];
   libraryDisplayMode?: LibraryDisplayMode;
+  cullingSlots?: number;
   grouping?: GroupingMode;
   requireMatchingExif?: boolean;
   groupEditedFiles?: boolean;
   groupPreferredType?: GroupPreference; // legacy
   alwaysDecodeRawThumbnails?: boolean;
   workspace?: WorkspaceState;
+  videoWorkspace?: WorkspaceState;
+  videoPortraitWorkspace?: WorkspaceState;
+  videoLayout?: 'landscape' | 'portrait';
+  videoExport?: Partial<SavedVideoExport>;
+  videoExportPresets?: Array<CustomVideoExportPreset>;
+  videoMediaPool?: Partial<MediaPoolView>;
   immich?: ImmichSettings;
+  keywordSets?: KeywordSet[];
+  activeKeywordSet?: number;
 }
 
 export enum LibraryViewMode {

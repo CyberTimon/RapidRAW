@@ -97,7 +97,7 @@ fn transpose(src: &[f32], dest: &mut [f32], w: usize, h: usize) {
         });
 }
 
-fn box_filter_opt(
+pub(crate) fn box_filter_opt(
     src: &[f32],
     dest: &mut [f32],
     temp1: &mut [f32],
@@ -110,6 +110,13 @@ fn box_filter_opt(
     transpose(temp1, temp2, w, h);
     box_filter_horiz(temp2, temp1, h, r);
     transpose(temp1, dest, h, w);
+}
+
+pub(crate) fn box_mean(plane: &[f32], w: usize, h: usize, radius: usize) -> Vec<f32> {
+    let mut out = vec![0.0f32; plane.len()];
+    let (mut a, mut b) = (vec![0.0f32; plane.len()], vec![0.0f32; plane.len()]);
+    box_filter_opt(plane, &mut out, &mut a, &mut b, w, h, radius);
+    out
 }
 
 pub fn fast_guided_filter(

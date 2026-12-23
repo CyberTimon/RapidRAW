@@ -61,7 +61,9 @@ fn raw_size(path: &Path) -> Option<(usize, usize)> {
     let source = RawSource::new(path).ok()?;
     let decoder = rawler::get_decoder(&source).ok()?;
     if is_dng(path) {
-        let ifd = decoder.ifd(WellKnownIFD::Raw).ok()??;
+        let ifd = decoder
+            .ifd(&source, &RawDecodeParams::default(), WellKnownIFD::Raw)
+            .ok()??;
         return Some(match ifd.get_entry(DngTag::DefaultCropSize) {
             Some(size) => (size.force_usize(0), size.force_usize(1)),
             None => (

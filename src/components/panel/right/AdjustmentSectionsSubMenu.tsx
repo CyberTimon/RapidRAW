@@ -113,7 +113,7 @@ function ToolRow({ isHidden, isSectionHidden, onDragEnd, onToggle, tool }: ToolR
   return (
     <Reorder.Item
       as="div"
-      className="flex items-center gap-1 pl-6 pr-1 rounded-md bg-surface hover:bg-bg-primary transition-colors"
+      className="flex items-center gap-1 pl-6 pr-1 rounded-md bg-surface hover:bg-menu-hover transition-colors"
       dragControls={dragControls}
       dragListener={false}
       layout="position"
@@ -159,7 +159,7 @@ function SectionRow({
       transition={{ duration: 0 }}
       value={section}
     >
-      <div className="flex items-center gap-1 pl-2 pr-1 rounded-md hover:bg-bg-primary transition-colors">
+      <div className="flex items-center gap-1 pl-2 pr-1 rounded-md hover:bg-menu-hover transition-colors">
         <DragHandle
           dragControls={dragControls}
           isMuted={isHidden}
@@ -289,7 +289,7 @@ function AdjustmentSectionsSubMenu() {
       </Reorder.Group>
       <div className="h-px bg-text-secondary/20 my-1 mx-2" />
       <button
-        className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 transition-colors duration-150 text-text-primary hover:bg-bg-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+        className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 transition-colors duration-150 text-text-primary hover:bg-menu-hover disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         disabled={isDefaultLayout}
         onClick={handleReset}
         role="menuitem"

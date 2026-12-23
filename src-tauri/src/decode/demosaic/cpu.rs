@@ -199,19 +199,21 @@ impl Tile {
 
         let period = mosaic.pattern.period() as isize;
         let domain = mosaic.domain;
+        let pedestal = mosaic.lift()[3];
         let columns: Vec<usize> = (0..w)
             .map(|x| fold(origin[0] + x as isize, domain.p.x, domain.d.w, period))
             .collect();
         for y in 0..h {
             let ay = fold(origin[1] + y as isize, domain.p.y, domain.d.h, period);
-            let line = &mosaic.data[ay * mosaic.stride..];
+            let line = ay * mosaic.stride;
             let colors = &mosaic.colors[(self.phase[1] + y) % 6];
             for (x, &ax) in columns.iter().enumerate() {
                 let color = colors[(self.phase[0] + x) % 6];
                 let black = mosaic.black[(ay & 1) * 2 + (ax & 1)];
                 self.tint[y * w + x] = color;
                 self.cfa[y * w + x] =
-                    (line[ax] as f32 - black).max(0.0) * mosaic.scale * mosaic.wb[color as usize];
+                    ((mosaic.sample(line + ax) - black) * mosaic.scale + pedestal).max(0.0)
+                        * mosaic.wb[color as usize];
             }
         }
     }
@@ -825,6 +827,7 @@ impl Mosaic<'_> {
             [sum[0] + radius[0], sum[1] + radius[1]]
         });
         let width = crop.d.w;
+        let lift = self.lift();
         let mut out = vec![[0.0f32; 3]; width * crop.d.h];
         out.par_chunks_mut(TILE * width).enumerate().for_each_init(
             || {
@@ -848,7 +851,8 @@ impl Mosaic<'_> {
                     for (y, row) in rows.chunks_exact_mut(width).enumerate() {
                         let start = (margin[1] + y) * tile.w + margin[0];
                         for (x, pixel) in row[left..left + cols].iter_mut().enumerate() {
-                            *pixel = output(tile, start + x);
+                            let rgb = output(tile, start + x);
+                            *pixel = std::array::from_fn(|c| rgb[c] - lift[c]);
                         }
                     }
                 }

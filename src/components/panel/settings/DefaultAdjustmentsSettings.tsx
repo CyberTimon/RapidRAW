@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react';
 import Dropdown, { OptionItem } from '../../ui/Dropdown';
 import Switch from '../../ui/Switch';
 import Text from '../../ui/Text';
+import SettingItem from './SettingItem';
 import { TextVariants } from '../../../types/typography';
 import {
   AppSettings,
@@ -18,7 +19,8 @@ import type { Preset } from '../../../types/editor';
 import type { UserPreset } from '../../../hooks/usePresets';
 import { useEditorStore } from '../../../store/useEditorStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
-import { cameraDisplayName, isSameCamera } from '../../../utils/developDefaults';
+import { cameraDisplayName, isSameCamera, matchesCameraByDefault } from '../../../utils/developDefaults';
+import { loadExif } from '../../../utils/thumbnails';
 
 const NO_PRESET = '';
 const SAME_AS_ALL_CAMERAS = '\u0000all';
@@ -96,6 +98,9 @@ export default function DefaultAdjustmentsSettings({ appSettings, onSettingsChan
 
   const openImageCamera = useEditorStore((state) => state.imageDefaults?.camera ?? null);
   const exifByPath = useLibraryStore((state) => state.exifByPath);
+  useEffect(() => {
+    void loadExif(useLibraryStore.getState().imageList.map((image) => image.path));
+  }, []);
   const availableCameras = useMemo(() => {
     const cameras: Camera[] = openImageCamera ? [openImageCamera] : [];
     for (const exif of Object.values(exifByPath)) {
@@ -119,60 +124,60 @@ export default function DefaultAdjustmentsSettings({ appSettings, onSettingsChan
   };
 
   return (
-    <div className="space-y-6">
-      <Text variant={TextVariants.small}>{t('settings.processing.defaultAdjustments.description')}</Text>
-
-      <div>
-        <Text variant={TextVariants.heading} className="block mb-2">
-          {t('settings.processing.defaultAdjustments.preset')}
-        </Text>
+    <div className="space-y-8">
+      <SettingItem
+        label={t('settings.processing.defaultAdjustments.preset')}
+        description={t('settings.processing.defaultAdjustments.presetTooltip')}
+        status={presetMissing ? t('settings.processing.defaultAdjustments.presetMissing') : null}
+      >
         <Dropdown
           onChange={(value: string) => update({ presetId: value === NO_PRESET ? null : value })}
           options={presetOptions}
           value={presetMissing ? NO_PRESET : selectedPresetId}
           triggerClassName="bg-bg-primary"
         />
-        <Text variant={TextVariants.small} className="mt-2">
-          {presetMissing
-            ? t('settings.processing.defaultAdjustments.presetMissing')
-            : t('settings.processing.defaultAdjustments.presetDesc')}
-        </Text>
-      </div>
+      </SettingItem>
 
-      <div>
-        <Text variant={TextVariants.heading} className="block mb-2">
-          {t('settings.processing.defaultAdjustments.lensCorrection')}
-        </Text>
+      <SettingItem
+        inline
+        label={t('settings.processing.defaultAdjustments.cameraMatch')}
+        description={t('settings.processing.defaultAdjustments.cameraMatchDesc')}
+      >
+        <Switch
+          checked={matchesCameraByDefault(appSettings)}
+          id="default-camera-match-toggle"
+          onChange={(checked) => update({ cameraMatch: checked })}
+        />
+      </SettingItem>
+
+      <SettingItem
+        inline
+        label={t('settings.processing.defaultAdjustments.lensCorrection')}
+        description={t('settings.processing.defaultAdjustments.autoLensCorrectionDesc')}
+      >
         <Switch
           checked={developDefaults.autoLensCorrection ?? false}
           id="default-auto-lens-correction-toggle"
-          label={t('settings.processing.defaultAdjustments.autoLensCorrection')}
           onChange={(checked) => update({ autoLensCorrection: checked })}
         />
-        <Text variant={TextVariants.small} className="mt-2">
-          {t('settings.processing.defaultAdjustments.autoLensCorrectionDesc')}
-        </Text>
-      </div>
+      </SettingItem>
 
-      <div>
-        <Text variant={TextVariants.heading} className="block mb-2">
-          {t('settings.processing.defaultAdjustments.scope')}
-        </Text>
+      <SettingItem
+        inline
+        label={t('settings.processing.defaultAdjustments.applyToNonRaw')}
+        description={t('settings.processing.defaultAdjustments.applyToNonRawDesc')}
+      >
         <Switch
           checked={developDefaults.applyToNonRaw ?? false}
           id="default-adjustments-non-raw-toggle"
-          label={t('settings.processing.defaultAdjustments.applyToNonRaw')}
           onChange={(checked) => update({ applyToNonRaw: checked })}
         />
-        <Text variant={TextVariants.small} className="mt-2">
-          {t('settings.processing.defaultAdjustments.applyToNonRawDesc')}
-        </Text>
-      </div>
+      </SettingItem>
 
-      <div>
-        <Text variant={TextVariants.heading} className="block mb-2">
-          {t('settings.processing.defaultAdjustments.sliderReset')}
-        </Text>
+      <SettingItem
+        label={t('settings.processing.defaultAdjustments.sliderReset')}
+        description={t('settings.processing.defaultAdjustments.sliderResetDesc')}
+      >
         <Dropdown
           onChange={(value: SliderResetTarget) =>
             appSettings && onSettingsChange({ ...appSettings, sliderResetTarget: value })
@@ -181,18 +186,13 @@ export default function DefaultAdjustmentsSettings({ appSettings, onSettingsChan
           value={appSettings?.sliderResetTarget ?? 'neutral'}
           triggerClassName="bg-bg-primary"
         />
-        <Text variant={TextVariants.small} className="mt-2">
-          {t('settings.processing.defaultAdjustments.sliderResetDesc')}
-        </Text>
-      </div>
+      </SettingItem>
 
-      <div>
-        <Text variant={TextVariants.heading} className="block mb-2">
-          {t('settings.processing.defaultAdjustments.cameraDefaults')}
-        </Text>
-        <Text variant={TextVariants.small} className="mb-3">
-          {t('settings.processing.defaultAdjustments.cameraDefaultsDesc')}
-        </Text>
+      <SettingItem
+        stacked
+        label={t('settings.processing.defaultAdjustments.cameraDefaults')}
+        description={t('settings.processing.defaultAdjustments.cameraDefaultsDesc')}
+      >
         <div className="space-y-3">
           {cameraRules.map((rule, index) => (
             <div
@@ -236,7 +236,7 @@ export default function DefaultAdjustmentsSettings({ appSettings, onSettingsChan
             <Text variant={TextVariants.small}>{t('settings.processing.defaultAdjustments.noCamerasFound')}</Text>
           )}
         </div>
-      </div>
+      </SettingItem>
     </div>
   );
 }

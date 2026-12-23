@@ -1,7 +1,8 @@
 use crate::decode::as_shot::AsShot;
+use crate::decode::camera_match::{CameraMatch, KNOTS};
 use crate::decode::white_balance::{self, WhiteBalance};
 use crate::masks::generation::MaskDefinition;
-use crate::render::adjustment_utils::{effective_baseline_exposure, is_tool_active};
+use crate::render::adjustment_utils::{BaseLook, base_look, is_tool_active};
 use crate::render::color_space::{
     OutputTransform, TransferCurve, compression_uniform, srgb_decode, working_to_srgb,
 };
@@ -66,6 +67,31 @@ pub struct MonochromeSettings {
     _pad1: f32,
     _pad2: f32,
     _pad3: f32,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, Pod, Zeroable, Default)]
+#[repr(C)]
+pub struct CameraMatchSettings {
+    matrix: GpuMat3,
+    curve: [[f32; 4]; KNOTS / 4],
+    pub enabled: u32,
+    white_level: f32,
+    hdr_knee_scene: f32,
+    hdr_knee_linear: f32,
+}
+
+impl CameraMatchSettings {
+    fn new(camera_match: &CameraMatch, agx: bool) -> Self {
+        let knee = camera_match.hdr_knee();
+        Self {
+            matrix: mat3_to_gpu_mat3(Mat3::from_cols_array_2d(&camera_match.color(agx).matrix)),
+            curve: bytemuck::cast(camera_match.curve),
+            enabled: 1,
+            white_level: camera_match.white_level(),
+            hdr_knee_scene: knee.scene,
+            hdr_knee_linear: knee.display,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Pod, Zeroable)]
@@ -144,9 +170,9 @@ pub struct GlobalAdjustments {
     pub wb_lms_to_rgb_matrix: GpuMat3,
 
     pub source_peak: f32,
-    _pad_cg2: f32,
-    _pad_cg3: f32,
-    _pad_cg4: f32,
+    pub grain_shift_x: f32,
+    pub grain_shift_y: f32,
+    pub texel_scale: f32,
     pub color_grading_shadows: ColorGradeSettings,
     pub color_grading_midtones: ColorGradeSettings,
     pub color_grading_highlights: ColorGradeSettings,
@@ -167,7 +193,7 @@ pub struct GlobalAdjustments {
     pub red_curve_count: u32,
     pub green_curve_count: u32,
     pub blue_curve_count: u32,
-    _pad_end1: f32,
+    pub pixelate: f32,
     _pad_end2: f32,
     _pad_end3: f32,
     _pad_end4: f32,
@@ -178,6 +204,8 @@ pub struct GlobalAdjustments {
     pub sharpness_threshold: f32,
 
     pub monochrome: MonochromeSettings,
+    pub frame_view: [[f32; 4]; 2],
+    pub camera_match: CameraMatchSettings,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Pod, Zeroable, Default)]
@@ -216,7 +244,7 @@ pub struct MaskAdjustments {
     pub color_grading_global: ColorGradeSettings,
     pub color_grading_blending: f32,
     pub color_grading_balance: f32,
-    _pad5: f32,
+    pub pixelate: f32,
     _pad6: f32,
 
     pub hsl: [HslColor; 8],
@@ -531,12 +559,11 @@ fn get_global_adjustments_from_json(
     js_adjustments: &serde_json::Value,
     is_raw: bool,
     white_balance_gains: [f32; 3],
-    baseline_exposure: f32,
+    base: BaseLook,
     render: RenderOptions,
     source_peak: f32,
 ) -> GlobalAdjustments {
     let RenderOptions {
-        tonemapper_override,
         output_space,
         headroom,
         ..
@@ -641,7 +668,6 @@ fn get_global_adjustments_from_json(
         ColorCalibrationSettings::default()
     };
 
-    let tone_mapper = js_adjustments["toneMapper"].as_str().unwrap_or("basic");
     let output = OutputTransform::new(output_space, is_raw);
     let rgb_to_lms = white_balance::rgb_to_lms();
 
@@ -670,7 +696,7 @@ fn get_global_adjustments_from_json(
     let grain_size = 0.243 * get_val("grain", "grainSize", SCALES.grain_size, Some(25.0)).exp2();
 
     GlobalAdjustments {
-        exposure: get_val("basic", "exposure", SCALES.exposure, None) + baseline_exposure,
+        exposure: get_val("basic", "exposure", SCALES.exposure, None) + base.exposure,
         brightness: get_val("basic", "brightness", SCALES.brightness, None),
         contrast: get_val("basic", "contrast", SCALES.contrast, None),
         highlights: get_val("basic", "highlights", SCALES.highlights, None),
@@ -768,8 +794,7 @@ fn get_global_adjustments_from_json(
         has_lut,
         lut_intensity,
 
-        tonemapper_mode: tonemapper_override
-            .unwrap_or_else(|| if tone_mapper == "agx" { 1 } else { 0 }),
+        tonemapper_mode: base.agx as u32,
         lut_is_scene_referred,
         vignette_center_x: get_val("vignette", "vignetteCenterX", 1.0, Some(0.5)),
         vignette_center_y: get_val("vignette", "vignetteCenterY", 1.0, Some(0.5)),
@@ -793,9 +818,9 @@ fn get_global_adjustments_from_json(
         wb_lms_to_rgb_matrix: mat3_to_gpu_mat3(rgb_to_lms.inverse()),
 
         source_peak,
-        _pad_cg2: 0.0,
-        _pad_cg3: 0.0,
-        _pad_cg4: 0.0,
+        grain_shift_x: 0.0,
+        grain_shift_y: 0.0,
+        texel_scale: 1.0,
         color_grading_shadows: if color_grading_visible {
             parse_color_grade_settings(&cg_obj["shadows"])
         } else {
@@ -844,7 +869,7 @@ fn get_global_adjustments_from_json(
         red_curve_count: red_points.len() as u32,
         green_curve_count: green_points.len() as u32,
         blue_curve_count: blue_points.len() as u32,
-        _pad_end1: 0.0,
+        pixelate: get_val("pixelate", "pixelateAmount", 1.0, None),
         _pad_end2: 0.0,
         _pad_end3: 0.0,
         _pad_end4: 0.0,
@@ -868,6 +893,11 @@ fn get_global_adjustments_from_json(
         } else {
             MonochromeSettings::default()
         },
+        frame_view: [[0.0; 4]; 2],
+        camera_match: base
+            .camera_match
+            .map(|camera_match| CameraMatchSettings::new(&camera_match, base.agx))
+            .unwrap_or_default(),
     }
 }
 
@@ -998,7 +1028,7 @@ fn get_mask_adjustments_from_json(
         } else {
             0.0
         },
-        _pad5: 0.0,
+        pixelate: get_val("pixelate", "pixelateAmount", 1.0),
         _pad6: 0.0,
 
         hsl: if color_mixer_visible {
@@ -1054,7 +1084,7 @@ pub fn get_all_adjustments_from_json(
         js_adjustments,
         is_raw,
         white_balance::adaptation_log_gains(as_shot.white_balance, target_white_balance),
-        effective_baseline_exposure(js_adjustments, as_shot, render.baseline),
+        base_look(js_adjustments, is_raw, as_shot, render),
         render,
         as_shot.source_peak,
     );

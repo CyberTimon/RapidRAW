@@ -16,6 +16,7 @@ struct Transform {
     frame_curve: vec4<f32>,
     frame_to_srgb: mat3x3<f32>,
     linear_max: f32,
+    checker: f32,
 };
 
 @group(0) @binding(0) var<uniform> transform: Transform;
@@ -102,6 +103,18 @@ fn present(color: vec4<f32>) -> vec4<f32> {
     return color;
 }
 
+fn over_checker(color: vec4<f32>, position: vec2<f32>) -> vec4<f32> {
+    if (transform.checker <= 0.0) {
+        return color;
+    }
+    let base = transform.bg_secondary.rgb;
+    let lift = select(-1.0, 1.0, dot(base, SRGB_LUMA_COEFF) < 0.5);
+    let cell = vec2<i32>(floor((position - transform.rect.xy) / transform.checker));
+    let shade = select(0.035, 0.07, ((cell.x + cell.y) & 1) == 1);
+    let tile = clamp(base + lift * shade, vec3<f32>(0.0), vec3<f32>(1.0));
+    return vec4<f32>(color.rgb + tile * (1.0 - color.a), 1.0);
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let is_original = dot(in.pos.xy - transform.split_origin, transform.split_normal) < 0.0;
@@ -114,5 +127,5 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     if (is_original) {
         return present(sample_layer(original_tex, uv, transform.original_size, transform.original_size));
     }
-    return present(sample_layer(tex, uv, transform.image_size, transform.texture_size));
+    return present(over_checker(sample_layer(tex, uv, transform.image_size, transform.texture_size), in.pos.xy));
 }

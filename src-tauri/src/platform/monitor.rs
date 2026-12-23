@@ -16,6 +16,7 @@ pub enum WideGamut {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[allow(dead_code)]
 pub enum SystemColor {
     Unmanaged,
     Managed(WideGamut),
@@ -407,77 +408,110 @@ mod platform {
     use std::path::PathBuf;
     use std::sync::{LazyLock, Mutex};
     use std::time::{Duration, Instant};
-    use zbus::blocking::{Connection, Proxy};
-    use zbus::zvariant::OwnedObjectPath;
+    use tauri::Manager;
+    use zbus::{Connection, OwnedObjectPath, Proxy};
 
     const COLORD: &str = "org.freedesktop.ColorManager";
     const COLORD_PATH: &str = "/org/freedesktop/ColorManager";
     const COLORD_DEVICE: &str = "org.freedesktop.ColorManager.Device";
     const COLORD_PROFILE: &str = "org.freedesktop.ColorManager.Profile";
-    const LOOKUP_TIMEOUT: Duration = Duration::from_millis(500);
     const LOOKUP_INTERVAL: Duration = Duration::from_secs(5);
 
     fn colord_profile(model: Option<&str>) -> Option<PathBuf> {
-        let connection = Connection::system().ok()?;
-        let manager = Proxy::new(&connection, COLORD, COLORD_PATH, COLORD).ok()?;
-        let devices: Vec<OwnedObjectPath> = manager.call("GetDevicesByKind", &("display",)).ok()?;
-        let devices: Vec<Proxy> = devices
-            .into_iter()
-            .filter_map(|path| Proxy::new(&connection, COLORD, path, COLORD_DEVICE).ok())
-            .collect();
-        let device = match devices.as_slice() {
-            [only] => only,
-            several => {
-                let model = model?;
-                several.iter().find(|device| {
-                    device
-                        .get_property::<String>("Model")
-                        .is_ok_and(|name| name == model)
-                })?
+        zbus::block_on(async {
+            let connection = Connection::system().await.ok()?;
+            let manager = Proxy::new(&connection, COLORD, COLORD_PATH, COLORD)
+                .await
+                .ok()?;
+            let devices: Vec<OwnedObjectPath> =
+                manager.call("GetDevicesByKind", &("display",)).await.ok()?;
+            let mut devices_proxies = Vec::with_capacity(devices.len());
+            for path in devices {
+                if let Ok(device) = Proxy::new(&connection, COLORD, path, COLORD_DEVICE).await {
+                    devices_proxies.push(device);
+                }
             }
-        };
-        let profiles: Vec<OwnedObjectPath> = device.get_property("Profiles").ok()?;
-        let profile = Proxy::new(
-            &connection,
-            COLORD,
-            profiles.into_iter().next()?,
-            COLORD_PROFILE,
-        )
-        .ok()?;
-        let metadata: HashMap<String, String> = profile.get_property("Metadata").ok()?;
-        if metadata
-            .get("DATA_source")
-            .is_some_and(|source| source == "edid")
-        {
-            return None;
+            let device = match devices_proxies.as_slice() {
+                [only] => only,
+                several => {
+                    let model = model?;
+                    let mut found = None;
+                    for device in several {
+                        if device
+                            .get_property::<String>("Model")
+                            .await
+                            .is_ok_and(|name| name == model)
+                        {
+                            found = Some(device);
+                            break;
+                        }
+                    }
+                    found?
+                }
+            };
+            let profiles: Vec<OwnedObjectPath> = device.get_property("Profiles").await.ok()?;
+            let profile = Proxy::new(
+                &connection,
+                COLORD,
+                profiles.into_iter().next()?,
+                COLORD_PROFILE,
+            )
+            .await
+            .ok()?;
+            let metadata: HashMap<String, String> = profile.get_property("Metadata").await.ok()?;
+            if metadata
+                .get("DATA_source")
+                .is_some_and(|source| source == "edid")
+            {
+                return None;
+            }
+            let filename: String = profile.get_property("Filename").await.ok()?;
+            (!filename.is_empty()).then(|| PathBuf::from(filename))
+        })
+    }
+
+    #[derive(Default)]
+    struct Lookup {
+        checked_at: Option<Instant>,
+        running: bool,
+        profile: Option<PathBuf>,
+    }
+
+    static LOOKUPS: LazyLock<Mutex<HashMap<String, Lookup>>> = LazyLock::new(Default::default);
+
+    fn finish_lookup(window: &tauri::WebviewWindow, profile: Option<PathBuf>) {
+        let mut lookups = LOOKUPS.lock().unwrap_or_else(|e| e.into_inner());
+        let lookup = lookups.entry(window.label().to_string()).or_default();
+        lookup.running = false;
+        lookup.checked_at = Some(Instant::now());
+        let changed = lookup.profile != profile;
+        lookup.profile = profile;
+        drop(lookups);
+        if changed {
+            crate::render::gpu::display::request_display_refresh(window.app_handle());
         }
-        let filename: String = profile.get_property("Filename").ok()?;
-        (!filename.is_empty()).then(|| PathBuf::from(filename))
     }
 
     fn assigned_profile(window: &tauri::WebviewWindow) -> Option<PathBuf> {
-        type Lookups = HashMap<String, (Instant, Option<PathBuf>)>;
-        static LATEST: LazyLock<Mutex<Lookups>> = LazyLock::new(Default::default);
-        let mut latest = LATEST.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((checked_at, profile)) = latest.get(window.label())
-            && checked_at.elapsed() < LOOKUP_INTERVAL
+        let mut lookups = LOOKUPS.lock().unwrap_or_else(|e| e.into_inner());
+        let lookup = lookups.entry(window.label().to_string()).or_default();
+        if !lookup.running
+            && lookup
+                .checked_at
+                .is_none_or(|checked_at| checked_at.elapsed() >= LOOKUP_INTERVAL)
         {
-            return profile.clone();
+            lookup.running = true;
+            let window = window.clone();
+            std::thread::spawn(move || {
+                let model = window
+                    .current_monitor()
+                    .ok()
+                    .flatten()
+                    .and_then(|monitor| monitor.name().cloned());
+                finish_lookup(&window, colord_profile(model.as_deref()));
+            });
         }
-        let label = window.label().to_string();
-        let (tx, rx) = std::sync::mpsc::channel();
-        let window = window.clone();
-        std::thread::spawn(move || {
-            let model = window
-                .current_monitor()
-                .ok()
-                .flatten()
-                .and_then(|monitor| monitor.name().cloned());
-            let _ = tx.send(colord_profile(model.as_deref()));
-        });
-        let profile = rx.recv_timeout(LOOKUP_TIMEOUT).ok().flatten();
-        latest.insert(label, (Instant::now(), profile.clone()));
-        profile
+        lookup.profile.clone()
     }
 
     pub fn query(

@@ -1,5 +1,9 @@
 use crate::masks::morphology::for_each_mask_row;
+use crate::render::geometry::WarpModel;
 use image::GrayImage;
+use rayon::prelude::*;
+
+const REMAP_SPACING: f32 = 32.0;
 
 pub struct TransformParams {
     pub rotation: f32,
@@ -12,8 +16,65 @@ pub struct TransformParams {
     pub crop_offset: (f32, f32),
 }
 
+pub struct Remap {
+    columns: usize,
+    rows: usize,
+    nodes: Vec<(f32, f32)>,
+}
+
+impl Remap {
+    pub fn new(
+        from: Option<&WarpModel>,
+        to: Option<&WarpModel>,
+        (width, height): (u32, u32),
+    ) -> Self {
+        let columns = (width as f32 / REMAP_SPACING).ceil() as usize + 2;
+        let rows = (height as f32 / REMAP_SPACING).ceil() as usize + 2;
+        let nodes = (0..columns * rows)
+            .into_par_iter()
+            .map(|index| {
+                let at = (
+                    (index % columns) as f64 * REMAP_SPACING as f64 - 0.5,
+                    (index / columns) as f64 * REMAP_SPACING as f64 - 0.5,
+                );
+                let raw = to.map_or(Some(at), |model| model.raw_point(at.0, at.1));
+                let source = raw.and_then(|raw| {
+                    from.map_or(Some(raw), |model| model.warped_point(raw.0, raw.1))
+                });
+                let (x, y) = source.unwrap_or(at);
+                (x as f32 + 0.5, y as f32 + 0.5)
+            })
+            .collect();
+        Self {
+            columns,
+            rows,
+            nodes,
+        }
+    }
+
+    fn apply(&self, (x, y): (f32, f32)) -> (f32, f32) {
+        let (gx, gy) = (
+            (x / REMAP_SPACING).clamp(0.0, (self.columns - 1) as f32),
+            (y / REMAP_SPACING).clamp(0.0, (self.rows - 1) as f32),
+        );
+        let (x0, y0) = (
+            (gx as usize).min(self.columns - 2),
+            (gy as usize).min(self.rows - 2),
+        );
+        let (tx, ty) = (gx - x0 as f32, gy - y0 as f32);
+        let node = |c: usize, r: usize| self.nodes[r * self.columns + c];
+        let lerp =
+            |a: (f32, f32), b: (f32, f32), t: f32| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+        let top = lerp(node(x0, y0), node(x0 + 1, y0), tx);
+        let bottom = lerp(node(x0, y0 + 1), node(x0 + 1, y0 + 1), tx);
+        let warped = lerp(top, bottom, ty);
+        let offset = (x - gx * REMAP_SPACING, y - gy * REMAP_SPACING);
+        (warped.0 + offset.0, warped.1 + offset.1)
+    }
+}
+
 pub fn generate_edge_clamped_bitmap(full_map: &GrayImage, tf: &TransformParams) -> GrayImage {
-    transform_full_mask(full_map, tf, true)
+    transform_full_mask(full_map, tf, true, None)
 }
 
 pub fn output_to_source(
@@ -80,11 +141,16 @@ pub fn transform_full_mask(
     full_mask_image: &GrayImage,
     tf: &TransformParams,
     clamp_edges: bool,
+    remap: Option<&Remap>,
 ) -> GrayImage {
     let (full_mask_w, full_mask_h) = full_mask_image.dimensions();
     let mut final_mask = GrayImage::new(tf.width, tf.height);
 
-    let to_source = output_to_source(tf, full_mask_w, full_mask_h);
+    let unmapped = output_to_source(tf, full_mask_w, full_mask_h);
+    let to_source = |x: f32, y: f32| {
+        let at = unmapped(x, y);
+        remap.map_or(at, |remap| remap.apply(at))
+    };
 
     let raw = full_mask_image.as_raw();
     let sample = |(x_src, y_src): (f32, f32)| {

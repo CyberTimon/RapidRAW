@@ -6,6 +6,7 @@ struct Params {
     pattern: vec4<i32>,
     black: vec4<f32>,
     wb: vec4<f32>,
+    lift: vec4<f32>,
     colors: array<vec4<u32>, 9>,
     hex: array<vec4<i32>, 36>,
 }
@@ -52,7 +53,7 @@ fn in_inner(id: vec3<u32>) -> bool {
 
 fn emit(id: vec3<u32>, c: vec3<f32>) {
     let o = P.strides.w + id.y * (P.strides.z * 3u) + id.x * 3u;
-    let value = max(c, vec3<f32>(0.0));
+    let value = max(c, vec3<f32>(0.0)) - P.lift.xyz;
     dst[o] = value.x;
     dst[o + 1u] = value.y;
     dst[o + 2u] = value.z;
@@ -86,9 +87,14 @@ fn unpack(@builtin(global_invocation_id) id: vec3<u32>) {
     let ax = fold(P.tile.x + x, P.domain.x, P.domain.z, P.pattern.x);
     let ay = fold(P.tile.y + y, P.domain.y, P.domain.w, P.pattern.x);
     let e = u32(ay) * P.strides.x + u32(ax) - P.strides.y;
-    let value = f32((raw[e >> 1u] >> ((e & 1u) * 16u)) & 0xffffu);
+    var value: f32;
+    if (P.pattern.w == 1) {
+        value = bitcast<f32>(raw[e]);
+    } else {
+        value = f32((raw[e >> 1u] >> ((e & 1u) * 16u)) & 0xffffu);
+    }
     let black = P.black[u32((ay & 1) * 2 + (ax & 1))];
-    cfa[at(x, y)] = max(value - black, 0.0) * P.wb.w * P.wb[color(x, y)];
+    cfa[at(x, y)] = max((value - black) * P.wb.w + P.lift.w, 0.0) * P.wb[color(x, y)];
 }
 
 const EPS: f32 = 1e-5;
@@ -317,30 +323,6 @@ fn color_coef(s0: vec4<f32>, s1: vec4<f32>) -> ColorCoef {
 }
 
 @compute @workgroup_size(8, 8)
-fn rb_coef(@builtin(global_invocation_id) id: vec3<u32>) {
-    let p = vec2<i32>(id.xy);
-    if (!in_tile(id)) {
-        return;
-    }
-    var m0 = vec4<f32>(0.0);
-    var m1 = vec4<f32>(0.0);
-    var m2 = vec4<f32>(0.0);
-    var m3 = vec4<f32>(0.0);
-    for (var s = -RB_RADIUS; s <= RB_RADIUS; s++) {
-        let q = p + vec2<i32>(0, s);
-        m0 += layer(STATS, q);
-        m1 += layer(STATS + 1u, q);
-        m2 += layer(STATS + 2u, q);
-        m3 += layer(STATS + 3u, q);
-    }
-    let r = color_coef(m0 / RB_AREA, m1 / RB_AREA);
-    let b = color_coef(m2 / RB_AREA, m3 / RB_AREA);
-    put(COEF, p, vec4<f32>(r.ri, b.ri));
-    put(COEF + 1u, p, vec4<f32>(r.ml, b.ml.x));
-    put(COEF + 2u, p, vec4<f32>(b.ml.yz, 0.0, 0.0));
-}
-
-@compute @workgroup_size(8, 8)
 fn rb_average(@builtin(global_invocation_id) id: vec3<u32>) {
     let p = vec2<i32>(id.xy);
     if (!in_tile(id)) {
@@ -358,30 +340,6 @@ fn rb_average(@builtin(global_invocation_id) id: vec3<u32>) {
     put(STATS, p, s0);
     put(STATS + 1u, p, s1);
     put(STATS + 2u, p, s2);
-}
-
-@compute @workgroup_size(8, 8)
-fn rb_tentative(@builtin(global_invocation_id) id: vec3<u32>) {
-    let p = vec2<i32>(id.xy);
-    if (!in_tile(id)) {
-        return;
-    }
-    var s0 = vec4<f32>(0.0);
-    var s1 = vec4<f32>(0.0);
-    var s2 = vec4<f32>(0.0);
-    for (var s = -RB_RADIUS; s <= RB_RADIUS; s++) {
-        let q = p + vec2<i32>(0, s);
-        s0 += layer(STATS, q);
-        s1 += layer(STATS + 1u, q);
-        s2 += layer(STATS + 2u, q);
-    }
-    let g = green_at(p);
-    put(TENTATIVE, p, vec4<f32>(
-        (s0.x * g + s0.y) / RB_AREA,
-        (s1.x * g + s1.y) / s1.z,
-        (s0.z * g + s0.w) / RB_AREA,
-        (s1.w * g + s2.x) / s2.y,
-    ));
 }
 
 @compute @workgroup_size(8, 8)
@@ -440,19 +398,121 @@ fn rb_smooth(@builtin(global_invocation_id) id: vec3<u32>) {
     put(SMOOTH, p, acc / total);
 }
 
+const RUN: i32 = 4;
+const PAIR: i32 = 2;
+
+struct Moments {
+    r0: vec4<f32>,
+    r1: vec4<f32>,
+    u0: vec4<f32>,
+    u1: vec4<f32>,
+}
+
+fn covers(j: i32, k: i32, reach: i32) -> bool {
+    return j >= k && j <= k + 2 * reach;
+}
+
+fn sum4(m: ptr<function, Moments>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>, d: vec4<f32>) {
+    (*m).r0 += a;
+    (*m).r1 += b;
+    (*m).u0 += c;
+    (*m).u1 += d;
+}
+
+fn store_coef(p: vec2<i32>, m: Moments) {
+    if (p.x < P.tile.z && p.y < P.tile.w) {
+        let r = color_coef(m.r0 / RB_AREA, m.r1 / RB_AREA);
+        let b = color_coef(m.u0 / RB_AREA, m.u1 / RB_AREA);
+        put(COEF, p, vec4<f32>(r.ri, b.ri));
+        put(COEF + 1u, p, vec4<f32>(r.ml, b.ml.x));
+        put(COEF + 2u, p, vec4<f32>(b.ml.yz, 0.0, 0.0));
+    }
+}
+
 @compute @workgroup_size(8, 8)
-fn rb_out(@builtin(global_invocation_id) id: vec3<u32>) {
-    if (!in_inner(id)) {
+fn rb_coef(@builtin(global_invocation_id) id: vec3<u32>) {
+    let p = vec2<i32>(i32(id.x), i32(id.y) * PAIR);
+    if (p.x >= P.tile.z || p.y >= P.tile.w) {
         return;
     }
-    let p = P.inner.xy + vec2<i32>(id.xy);
-    var acc = vec4<f32>(0.0);
-    var total = 0.0;
-    for (var s = -5; s <= 5; s++) {
-        let k = gauss(s, RB_SIGMA);
-        acc += k * layer(SMOOTH, p + vec2<i32>(0, s));
-        total += k;
+    let zero = Moments(vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0));
+    var m0 = zero;
+    var m1 = zero;
+    for (var j = 0; j < 2 * RB_RADIUS + PAIR; j++) {
+        let q = p + vec2<i32>(0, j - RB_RADIUS);
+        let a = layer(STATS, q);
+        let b = layer(STATS + 1u, q);
+        let c = layer(STATS + 2u, q);
+        let d = layer(STATS + 3u, q);
+        if (covers(j, 0, RB_RADIUS)) { sum4(&m0, a, b, c, d); }
+        if (covers(j, 1, RB_RADIUS)) { sum4(&m1, a, b, c, d); }
     }
+    store_coef(p, m0);
+    store_coef(p + vec2<i32>(0, 1), m1);
+}
+
+struct Triple {
+    a: vec4<f32>,
+    b: vec4<f32>,
+    c: vec4<f32>,
+}
+
+fn sum3(t: ptr<function, Triple>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) {
+    (*t).a += a;
+    (*t).b += b;
+    (*t).c += c;
+}
+
+fn store_tentative(p: vec2<i32>, t: Triple) {
+    if (p.x < P.tile.z && p.y < P.tile.w) {
+        let g = green_at(p);
+        put(TENTATIVE, p, vec4<f32>(
+            (t.a.x * g + t.a.y) / RB_AREA,
+            (t.b.x * g + t.b.y) / t.b.z,
+            (t.a.z * g + t.a.w) / RB_AREA,
+            (t.b.w * g + t.c.x) / t.c.y,
+        ));
+    }
+}
+
+@compute @workgroup_size(8, 8)
+fn rb_tentative(@builtin(global_invocation_id) id: vec3<u32>) {
+    let p = vec2<i32>(i32(id.x), i32(id.y) * RUN);
+    if (p.x >= P.tile.z || p.y >= P.tile.w) {
+        return;
+    }
+    let zero = Triple(vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0));
+    var t0 = zero;
+    var t1 = zero;
+    var t2 = zero;
+    var t3 = zero;
+    for (var j = 0; j < 2 * RB_RADIUS + RUN; j++) {
+        let q = p + vec2<i32>(0, j - RB_RADIUS);
+        let a = layer(STATS, q);
+        let b = layer(STATS + 1u, q);
+        let c = layer(STATS + 2u, q);
+        if (covers(j, 0, RB_RADIUS)) { sum3(&t0, a, b, c); }
+        if (covers(j, 1, RB_RADIUS)) { sum3(&t1, a, b, c); }
+        if (covers(j, 2, RB_RADIUS)) { sum3(&t2, a, b, c); }
+        if (covers(j, 3, RB_RADIUS)) { sum3(&t3, a, b, c); }
+    }
+    store_tentative(p, t0);
+    store_tentative(p + vec2<i32>(0, 1), t1);
+    store_tentative(p + vec2<i32>(0, 2), t2);
+    store_tentative(p + vec2<i32>(0, 3), t3);
+}
+
+const SMOOTH_REACH: i32 = 5;
+
+fn gauss_total() -> f32 {
+    var total = 0.0;
+    for (var s = -SMOOTH_REACH; s <= SMOOTH_REACH; s++) {
+        total += gauss(s, RB_SIGMA);
+    }
+    return total;
+}
+
+fn finish_out(id: vec3<u32>, p: vec2<i32>, acc: vec4<f32>, total: f32) {
     let wt = 1.0 / (acc / total + vec4<f32>(RB_TINY));
     let x = layer(REFINED, p) * wt;
     var r = (x.x + x.y) / (wt.x + wt.y);
@@ -462,6 +522,31 @@ fn rb_out(@builtin(global_invocation_id) id: vec3<u32>) {
     r = select(r, c, col == 0u);
     b = select(b, c, col == 2u);
     emit(id, vec3<f32>(r, green_at(p), b));
+}
+
+@compute @workgroup_size(8, 8)
+fn rb_out(@builtin(global_invocation_id) id: vec3<u32>) {
+    let base = vec3<u32>(id.x, id.y * u32(RUN), 0u);
+    if (!in_inner(base)) {
+        return;
+    }
+    let p = P.inner.xy + vec2<i32>(base.xy);
+    var a0 = vec4<f32>(0.0);
+    var a1 = vec4<f32>(0.0);
+    var a2 = vec4<f32>(0.0);
+    var a3 = vec4<f32>(0.0);
+    for (var j = 0; j < 2 * SMOOTH_REACH + RUN; j++) {
+        let c = layer(SMOOTH, p + vec2<i32>(0, j - SMOOTH_REACH));
+        if (covers(j, 0, SMOOTH_REACH)) { a0 += gauss(j - SMOOTH_REACH, RB_SIGMA) * c; }
+        if (covers(j, 1, SMOOTH_REACH)) { a1 += gauss(j - 1 - SMOOTH_REACH, RB_SIGMA) * c; }
+        if (covers(j, 2, SMOOTH_REACH)) { a2 += gauss(j - 2 - SMOOTH_REACH, RB_SIGMA) * c; }
+        if (covers(j, 3, SMOOTH_REACH)) { a3 += gauss(j - 3 - SMOOTH_REACH, RB_SIGMA) * c; }
+    }
+    let total = gauss_total();
+    finish_out(base, p, a0, total);
+    if (in_inner(base + vec3<u32>(0u, 1u, 0u))) { finish_out(base + vec3<u32>(0u, 1u, 0u), p + vec2<i32>(0, 1), a1, total); }
+    if (in_inner(base + vec3<u32>(0u, 2u, 0u))) { finish_out(base + vec3<u32>(0u, 2u, 0u), p + vec2<i32>(0, 2), a2, total); }
+    if (in_inner(base + vec3<u32>(0u, 3u, 0u))) { finish_out(base + vec3<u32>(0u, 3u, 0u), p + vec2<i32>(0, 3), a3, total); }
 }
 
 fn hex(p: vec2<i32>, k: u32) -> vec2<i32> {

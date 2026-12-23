@@ -2,10 +2,12 @@ use image::DynamicImage;
 use std::borrow::Cow;
 use std::collections::HashMap;
 
+use crate::adjustments::negative_conversion;
 use crate::app::state::AppState;
 use crate::decode::as_shot::AsShot;
-use crate::decode::baseline_exposure::BaselineOptions;
+use crate::decode::camera_match::CameraMatch;
 use crate::render::geometry::{Crop, IntoCowImage, apply_coarse_rotation, apply_flip, crop_rect};
+use crate::render::options::RenderOptions;
 use serde_json::{Value, json};
 use std::sync::OnceLock;
 
@@ -156,6 +158,7 @@ pub fn transformed_dimensions(
 }
 
 const BASELINE_EXPOSURE_KEY: &str = "baselineExposure";
+pub const CAMERA_MATCH_KEY: &str = "cameraMatch";
 
 pub fn mark_baseline_exposure(adjustments: &mut Value) {
     if let Some(object) = adjustments.as_object_mut() {
@@ -278,15 +281,37 @@ fn uses_baseline_exposure(adjustments: &Value) -> bool {
             .unwrap_or(false)
 }
 
-pub fn effective_baseline_exposure(
+#[derive(Clone, Copy)]
+pub struct BaseLook {
+    pub agx: bool,
+    pub exposure: f32,
+    pub camera_match: Option<CameraMatch>,
+}
+
+pub fn base_look(
     adjustments: &Value,
+    is_raw: bool,
     as_shot: AsShot,
-    options: BaselineOptions,
-) -> f32 {
-    if uses_baseline_exposure(adjustments) {
-        as_shot.exposure.compensation(options)
-    } else {
-        0.0
+    render: RenderOptions,
+) -> BaseLook {
+    let agx = render
+        .tonemapper_override
+        .map_or_else(|| adjustments["toneMapper"] == "agx", |mode| mode == 1);
+    let camera_match = as_shot.camera_match.filter(|_| {
+        negative_conversion::effective_is_raw(is_raw, adjustments)
+            && adjustments[CAMERA_MATCH_KEY] == true
+    });
+    let exposure = match &camera_match {
+        Some(camera_match) => camera_match.color(agx).exposure,
+        None if uses_baseline_exposure(adjustments) => {
+            as_shot.exposure.compensation(render.baseline)
+        }
+        None => 0.0,
+    };
+    BaseLook {
+        agx,
+        exposure,
+        camera_match,
     }
 }
 
@@ -319,6 +344,7 @@ const LEGACY_SECTION_TOOLS: &[(&str, &[&str])] = &[
             "presence",
             "noiseReduction",
             "superResolution",
+            "shakeReduction",
             "chromaticAberration",
             "negativeConversion",
         ],
@@ -328,6 +354,7 @@ const LEGACY_SECTION_TOOLS: &[(&str, &[&str])] = &[
         &[
             "creative",
             "motionBlur",
+            "pixelate",
             "lensBlur",
             "relight",
             "fog",

@@ -24,7 +24,6 @@ struct Finish {
 
 const HIGHLIGHTS: u32 = 1u;
 const DENOISE: u32 = 2u;
-const SHARPEN: u32 = 4u;
 const COLOR: u32 = 8u;
 
 const CLIP_THRESHOLD: f32 = 0.985;
@@ -42,6 +41,7 @@ const LEVEL_LOW: f32 = 0.75;
 const LEVEL_HIGH: f32 = 1.25;
 const PLATEAU_RATIO: f32 = 8.0;
 const FLOOR: f32 = 0.002;
+const DARK_SPAN: f32 = 8.0;
 const PAD: i32 = 2;
 
 const HIST: u32 = 0u;
@@ -64,7 +64,6 @@ const MED_QUARTER_Q: u32 = 2u;
 const MED_QUARTER_C: u32 = 3u;
 const MED_CORE: u32 = 4u;
 const MED_FULL_C: u32 = 5u;
-const MED_SHARPEN: u32 = 6u;
 
 var<workgroup> bins: array<atomic<u32>, 2048>;
 
@@ -269,6 +268,14 @@ fn refill(x: i32, y: i32, obs: vec3<f32>, rebuilt: vec3<f32>) -> vec3<f32> {
     return rebuilt + (scale * tint - rebuilt) * full;
 }
 
+fn lift(rgb: vec3<f32>) -> f32 {
+    let n = F.neutral.w;
+    let t = max(max(rgb.x, max(rgb.y, rgb.z)), 0.0) / max(n, 1e-20);
+    let x = max(1.0 - t * t / DARK_SPAN, 0.0);
+    let x2 = x * x;
+    return n * x2 * x2 * x2 * x2;
+}
+
 fn to_output(p: vec3<f32>) -> vec3<f32> {
     if (!flag(COLOR)) {
         return p;
@@ -279,7 +286,8 @@ fn to_output(p: vec3<f32>) -> vec3<f32> {
         F.matrix[1].x * c.x + F.matrix[1].y * c.y + F.matrix[1].z * c.z,
         F.matrix[2].x * c.x + F.matrix[2].y * c.y + F.matrix[2].z * c.z,
     );
-    return min(fit_gamut(rgb, F.comp.w, F.comp.xyz), vec3<f32>(F.wb.w));
+    let s = lift(rgb);
+    return min(fit_gamut(rgb + s, F.comp.w, F.comp.xyz) - s, vec3<f32>(F.wb.w));
 }
 
 fn source(o: vec2<i32>) -> vec2<i32> {
@@ -319,10 +327,18 @@ fn developed(o: vec2<i32>) -> vec3<f32> {
     return to_output(refill(s.x, s.y, obs, rebuild(s.x, s.y, obs)));
 }
 
+fn stab(x: f32) -> f32 {
+    return select(2.0 * sqrt(FLOOR) - sqrt(FLOOR - x), sqrt(x + FLOOR), x >= 0.0);
+}
+
+fn unstab(v: f32) -> f32 {
+    let r = sqrt(FLOOR);
+    return select(FLOOR - (2.0 * r - v) * (2.0 * r - v), v * v - FLOOR, v >= r);
+}
+
 fn stabilize(rgb: vec3<f32>) -> vec3<f32> {
-    let l = dot(rgb, LUMA_COEFF);
-    let s = sqrt(max(l, 0.0) + FLOOR);
-    return vec3<f32>(s, sqrt(max(rgb.x, 0.0) + FLOOR) - s, sqrt(max(rgb.z, 0.0) + FLOOR) - s);
+    let s = stab(dot(rgb, LUMA_COEFF));
+    return vec3<f32>(s, stab(rgb.x) - s, stab(rgb.z) - s);
 }
 
 @compute @workgroup_size(256)
@@ -904,31 +920,6 @@ fn nr_core(@builtin(global_invocation_id) id: vec3<u32>) {
     pl[F.planes[2].w + o] = rb + eb * keep;
 }
 
-fn luma_at(x: i32, y: i32) -> f32 {
-    let cx = clamp(x, 0, i32(F.dims.z) - 1);
-    let cy = clamp(y, 0, i32(F.dims.w) - 1);
-    return pl[F.planes[4].x + u32(cy * i32(F.dims.z) + cx)];
-}
-
-@compute @workgroup_size(8, 8)
-fn sh_luma(@builtin(global_invocation_id) id: vec3<u32>) {
-    if (id.x >= F.dims.z || id.y >= F.dims.w) {
-        return;
-    }
-    let p = developed(vec2<i32>(id.xy));
-    pl[F.planes[4].x + id.y * F.dims.z + id.x] = sqrt(max(dot(p, LUMA_COEFF), 0.0) + FLOOR);
-}
-
-fn blur(x: i32, y: i32) -> f32 {
-    var v: array<f32, 5>;
-    for (var k = 0; k < 5; k++) {
-        let cx = x + k - 2;
-        v[k] = (luma_at(cx, y - 2) + luma_at(cx, y + 2) + 4.0 * (luma_at(cx, y - 1) + luma_at(cx, y + 1))
-            + 6.0 * luma_at(cx, y)) * (1.0 / 16.0);
-    }
-    return (v[0] + v[4] + 4.0 * (v[1] + v[3]) + 6.0 * v[2]) * (1.0 / 16.0);
-}
-
 @compute @workgroup_size(256)
 fn md_sample(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nw: vec3<u32>) {
     let n = T.y;
@@ -955,7 +946,7 @@ fn md_sample(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgro
                 let eb = pl[F.planes[2].w + i] - pl[F.planes[1].z + i];
                 v = sqrt(er * er + eb * eb);
             }
-            case 5u: {
+            default: {
                 let w = F.dims.z;
                 let cols = (w - 4u + 6u) / 7u;
                 let k = s / 2u;
@@ -965,14 +956,8 @@ fn md_sample(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgro
                 let b = stabilize(developed(vec2<i32>(i32(x) + 4, i32(y))));
                 v = select(abs(b.z - a.z), abs(b.y - a.y), s % 2u == 0u);
             }
-            default: {
-                let cols = (F.dims.z + 4u) / 5u;
-                let y = i32((s / cols) * 16u);
-                let x = i32((s % cols) * 5u);
-                v = abs(luma_at(x, y) - blur(x, y));
-            }
         }
-        pl[F.planes[4].y + s] = v;
+        pl[F.planes[4].x + s] = v;
     }
 }
 
@@ -986,7 +971,7 @@ fn md_hist(@builtin(local_invocation_index) li: u32, @builtin(global_invocation_
     let n = T.y;
     let prefix = atomicLoad(&stats[PREFIX]);
     for (var s = gid.x; s < n; s += nw.x * 256u) {
-        let bits = bitcast<u32>(pl[F.planes[4].y + s]);
+        let bits = bitcast<u32>(pl[F.planes[4].x + s]);
         if (pass_index == 0u) {
             atomicAdd(&bins[bits >> 21u], 1u);
         } else if (pass_index == 1u) {
@@ -1063,83 +1048,66 @@ fn md_pick(@builtin(local_invocation_index) li: u32) {
     }
 }
 
-@compute @workgroup_size(8, 8)
-fn out_band(@builtin(global_invocation_id) id: vec3<u32>) {
+var<workgroup> drift: array<vec4<f32>, 256>;
+
+@compute @workgroup_size(16, 16)
+fn out_band(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_index) li: u32, @builtin(workgroup_id) wg: vec3<u32>) {
     let x = i32(id.x);
     let y = i32(T.x + id.y);
-    if (id.x >= F.dims.z || id.y >= T.y) {
-        return;
-    }
-    var rgb = developed(vec2<i32>(x, y));
-    let qc = sqrt(max(dot(rgb, LUMA_COEFF), 0.0) + FLOOR);
-    if (flag(DENOISE)) {
-        let a = F.amounts.x;
-        let lk = dot(rgb, LUMA_COEFF);
-        let cr = sqrt(max(rgb.x, 0.0) + FLOOR) - qc;
-        let cb = sqrt(max(rgb.z, 0.0) + FLOOR) - qc;
-        let eps = upsample_eps();
-        let half = scale_of(0u);
-        let up = upsample(id.x, u32(y), qc, half, F.planes[1].w, F.planes[2].w, eps);
-        let edge_scale = 0.5 / sqrt(eps);
-        let core = (2.0 + 2.0 * a) * noise(MED_FULL_C);
-        let texture = 4.0 * (0.5 + a);
-        let er = cr - up.r;
-        let eb = cb - up.b;
-        let edge = up.q_range * edge_scale;
-        let keep = clamp(sqrt(er * er + eb * eb) / (core + texture * up.q_range) - 1.0, 0.0, 1.0)
-            / (1.0 + edge * edge);
-        let nr = min(max(up.r + er * keep, up.r_min), up.r_max);
-        let nb = min(max(up.b + eb * keep, up.b_min), up.b_max);
-        let vr = max(qc + nr, 0.0);
-        let vb = max(qc + nb, 0.0);
-        let dr = vr * vr - FLOOR - lk;
-        let db = vb * vb - FLOOR - lk;
-        let dg = -(LUMA_COEFF.r * dr + LUMA_COEFF.b * db) / LUMA_COEFF.g;
-        let m = min(min(dr, dg), db);
-        let s = select(1.0, -lk / m, lk + m < 0.0);
-        if (lk > 0.0) {
-            rgb = max(vec3<f32>(lk + dr * s, lk + dg * s, lk + db * s), vec3<f32>(0.0));
-        }
-    }
-    if (flag(SHARPEN)) {
-        let n = median(MED_SHARPEN) * 1.4826;
-        let threshold = max((1.5 * n) * (1.5 * n), 1e-12);
-        let strength = 4.5 * F.amounts.y;
-        let taper = 0.3 / sqrt(threshold);
-        var d = qc - blur(x, y);
-        d = d * d * d / (d * d + threshold);
-        d = d / (1.0 + abs(d) * taper);
-        var lo = 3.4e38;
-        var hi = -3.4e38;
-        for (var i = -1; i <= 1; i++) {
-            for (var j = -1; j <= 1; j++) {
-                let v = luma_at(x + i, y + j);
-                lo = min(lo, v);
-                hi = max(hi, v);
+    var change = vec4<f32>(0.0);
+    if (id.x < F.dims.z && id.y < T.y) {
+        var rgb = developed(vec2<i32>(x, y));
+        if (flag(DENOISE)) {
+            let before = rgb;
+            let lk = dot(rgb, LUMA_COEFF);
+            let qc = stab(lk);
+            let a = F.amounts.x;
+            let cr = stab(rgb.x) - qc;
+            let cb = stab(rgb.z) - qc;
+            let eps = upsample_eps();
+            let half = scale_of(0u);
+            let up = upsample(id.x, u32(y), qc, half, F.planes[1].w, F.planes[2].w, eps);
+            let edge_scale = 0.5 / sqrt(eps);
+            let core = (2.0 + 2.0 * a) * noise(MED_FULL_C);
+            let texture = 4.0 * (0.5 + a);
+            let er = cr - up.r;
+            let eb = cb - up.b;
+            let edge = up.q_range * edge_scale;
+            let keep = clamp(sqrt(er * er + eb * eb) / (core + texture * up.q_range) - 1.0, 0.0, 1.0)
+                / (1.0 + edge * edge);
+            let nr = min(max(up.r + er * keep, up.r_min), up.r_max);
+            let nb = min(max(up.b + eb * keep, up.b_min), up.b_max);
+            let dr = unstab(qc + nr) - lk;
+            let db = unstab(qc + nb) - lk;
+            let dg = -(LUMA_COEFF.r * dr + LUMA_COEFF.b * db) / LUMA_COEFF.g;
+            let low = lift(rgb);
+            let m = min(min(dr, dg), db);
+            let s = select(1.0, -(lk + low) / m, lk + low + m < 0.0);
+            if (lk + low > 0.0) {
+                rgb = max(vec3<f32>(lk + dr * s, lk + dg * s, lk + db * s), vec3<f32>(-low));
             }
+            change = vec4<f32>(before - rgb, 1.0);
         }
-        let delta = strength * d;
-        let range = hi - lo;
-        let up_room = hi - qc + range * 0.15 + 0.004;
-        let down_room = qc - lo + range * 0.05 + 0.002;
-        let up = max(delta, 0.0);
-        let down = max(-delta, 0.0) * 0.7;
-        let qn = qc + up * up_room / (up_room + up) - down * down_room / (down_room + down);
-        let l = qc * qc - FLOOR;
-        let ln = max(qn * qn - FLOOR, 0.0);
-        if (l > 1e-6) {
-            let peak = max(max(rgb.x, rgb.y), rgb.z);
-            var ratio = ln / l;
-            if (ratio > 1.0 && peak * ratio > 1.0) {
-                ratio = max(1.0 / peak, 1.0);
+        let o = (id.y * F.dims.z + id.x) * 3u;
+        dst[o] = rgb.x;
+        dst[o + 1u] = rgb.y;
+        dst[o + 2u] = rgb.z;
+    }
+    if (flag(DENOISE) && F.neutral.w > 0.0) {
+        drift[li] = change;
+        workgroupBarrier();
+        if (li == 0u) {
+            var sum = vec4<f32>(0.0);
+            for (var k = 0u; k < 256u; k++) {
+                sum += drift[k];
             }
-            rgb *= ratio;
-        } else {
-            rgb = max(rgb + vec3<f32>(ln - l), vec3<f32>(0.0));
+            let cols = (F.dims.z + 15u) / 16u;
+            let cells = cols * ((F.dims.w + 15u) / 16u);
+            let cell = F.cells.w + (T.x / 16u + wg.y) * cols + wg.x;
+            let mean = sum.xyz / max(sum.w, 1.0);
+            grid[cell] = mean.x;
+            grid[cell + cells] = mean.y;
+            grid[cell + 2u * cells] = mean.z;
         }
     }
-    let o = (id.y * F.dims.z + id.x) * 3u;
-    dst[o] = rgb.x;
-    dst[o + 1u] = rgb.y;
-    dst[o + 2u] = rgb.z;
 }

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 use super::secrets;
@@ -90,20 +90,11 @@ pub fn save_api_key(app_handle: &AppHandle, api_key: &str) -> Result<ApiKeyInfo,
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        fs::write(&path, api_key).map_err(|e| e.to_string())?;
-        restrict_permissions(&path);
+        crate::library::file_ops::write_file_atomic(&path, api_key.as_bytes())
+            .map_err(|e| e.to_string())?;
     }
     Ok(ApiKeyInfo {
         api_key: api_key.to_string(),
         in_credential_store,
     })
 }
-
-#[cfg(unix)]
-fn restrict_permissions(path: &Path) {
-    use std::os::unix::fs::PermissionsExt;
-    let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
-}
-
-#[cfg(not(unix))]
-fn restrict_permissions(_path: &Path) {}

@@ -6,7 +6,8 @@ use serde_json::Value;
 use tauri::Manager;
 
 use crate::app::settings::AppSettings;
-use crate::export::settings::ExportSettings;
+use crate::export::settings::{ExportSettings, WatermarkSource};
+use crate::metadata::export_metadata::ExportXmp;
 use crate::render::cache_utils::DecodeFingerprint;
 use crate::render::options::resolve_render_options;
 
@@ -34,6 +35,7 @@ impl ExportRecords {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn fingerprint(
         &self,
         source_path: &Path,
@@ -42,15 +44,20 @@ impl ExportRecords {
         export_settings: &ExportSettings,
         app_settings: &AppSettings,
         is_raw: bool,
+        export_xmp: &ExportXmp,
     ) -> String {
         let settings = ExportSettings {
             on_conflict: None,
             ..export_settings.clone()
         };
-        let watermark = export_settings
-            .watermark
-            .as_ref()
-            .map(|watermark| file_stamp(Path::new(&watermark.path)));
+        let watermark =
+            export_settings
+                .watermark
+                .as_ref()
+                .and_then(|watermark| match &watermark.source {
+                    WatermarkSource::Image { path } => Some(file_stamp(Path::new(path))),
+                    WatermarkSource::Text(_) => None,
+                });
         let context = serde_json::json!({
             "version": self.app_version,
             "source": record_key(source_path),
@@ -59,6 +66,7 @@ impl ExportRecords {
             "format": output_format,
             "settings": settings,
             "watermark": watermark,
+            "xmp": export_settings.keep_metadata.then_some(export_xmp),
         });
         let mut hasher = blake3::Hasher::new();
         hash_canonical(&mut hasher, &context);

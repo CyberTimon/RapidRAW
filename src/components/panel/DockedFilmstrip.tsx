@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { Captions, Filter } from 'lucide-react';
 import clsx from 'clsx';
-import Text from '../ui/Text';
-import { TextVariants } from '../../types/typography';
+import PanelHeader from '../ui/PanelHeader';
 import { ImageFile } from '../../types/library';
 import { ThumbnailAspectRatio } from '../../types/settings';
 import { GroupBadgeInfo, GroupId } from '../../utils/imageGrouping';
@@ -13,7 +12,6 @@ import { useEditorStore } from '../../store/useEditorStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
 import { MAX_FILMSTRIP_COLUMNS, useUIStore } from '../../store/useUIStore';
 import { useAspectRatioMap } from '../../hooks/useAspectRatioMap';
-import { useThumbnailRequestQueue } from '../../hooks/useThumbnailRequestQueue';
 import { buildJustifiedRows } from './library/LibraryGrid';
 import { Row } from './library/LibraryItems';
 import { useFilmstripActivePath } from './Filmstrip';
@@ -87,8 +85,7 @@ export default function DockedFilmstrip({
     useShallow((s) => ({ imageRatings: s.imageRatings, multiSelectedPaths: s.multiSelectedPaths })),
   );
   const activePath = useFilmstripActivePath(selectedPath, imageList);
-  const { ratioMapRef, ratioMapVersion, onAspectRatioLoaded } = useAspectRatioMap();
-  const { queueThumbnailRequest } = useThumbnailRequestQueue(onRequestThumbnails);
+  const { ratioMap, ratioMapVersion } = useAspectRatioMap(thumbnailAspectRatio === ThumbnailAspectRatio.Justified);
   const columns = useUIStore((s) => s.filmstripColumns);
   const showFileInfo = useUIStore((s) => s.filmstripShowFileInfo);
   const setUI = useUIStore((s) => s.setUI);
@@ -136,7 +133,7 @@ export default function DockedFilmstrip({
       const availableWidth = width - OUTER_PADDING * 2;
       const itemWidth = (availableWidth - ITEM_GAP * (columns - 1)) / columns;
       const rows: GridRow[] = isJustified
-        ? buildJustifiedRows(imageList, ratioMapRef.current, availableWidth, itemWidth, ITEM_GAP)
+        ? buildJustifiedRows(imageList, ratioMap, availableWidth, itemWidth, ITEM_GAP)
         : Array.from({ length: Math.ceil(imageList.length / columns) }, (_, i) => ({
             type: 'images',
             images: imageList.slice(i * columns, (i + 1) * columns),
@@ -151,7 +148,7 @@ export default function DockedFilmstrip({
     const fitted = buildLayout(size.width);
     const { rows, itemWidth } = fitted.contentHeight > size.height ? buildLayout(size.width - SCROLLBAR_SIZE) : fitted;
     return { rows: [...rows, { type: 'footer' } as GridRow], itemWidth };
-  }, [size, imageList, thumbnailAspectRatio, columns, ratioMapRef, ratioMapVersion]);
+  }, [size, imageList, thumbnailAspectRatio, columns, ratioMap, ratioMapVersion]);
 
   const activeRowIndex = useMemo(
     () => layout?.rows.findIndex((row) => row.images?.some((image) => image.path === activePath)) ?? -1,
@@ -175,10 +172,9 @@ export default function DockedFilmstrip({
       outerPadding: OUTER_PADDING,
       gap: ITEM_GAP,
       isListView: false,
-      queueThumbnailRequest,
+      onRequestThumbnails,
       onToggleRecursiveFolder: noop,
       groupBadgeInfo,
-      onAspectRatioLoaded,
       showFileInfo,
     }),
     [
@@ -189,9 +185,8 @@ export default function DockedFilmstrip({
       onImageSelect,
       thumbnailAspectRatio,
       imageRatings,
-      queueThumbnailRequest,
+      onRequestThumbnails,
       groupBadgeInfo,
-      onAspectRatioLoaded,
       showFileInfo,
     ],
   );
@@ -224,25 +219,22 @@ export default function DockedFilmstrip({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-3 flex justify-between items-center shrink-0 border-b border-surface">
-        <Text variant={TextVariants.title}>{t('editor.switcher.tooltips.filmstrip')}</Text>
-        <div className="flex items-center gap-1">
-          <HeaderToggleButton
-            isActive={showFileInfo}
-            onClick={() => setUI((s) => ({ filmstripShowFileInfo: !s.filmstripShowFileInfo }))}
-            tooltip={t('library.sort.fileName')}
-          >
-            <Captions size={18} />
-          </HeaderToggleButton>
-          <HeaderToggleButton
-            isActive={isFilterExpanded}
-            onClick={toggleQuickFilter}
-            tooltip={t('ui.bottomBar.tooltips.quickFilter')}
-          >
-            <Filter size={18} />
-          </HeaderToggleButton>
-        </div>
-      </div>
+      <PanelHeader title={t('editor.switcher.tooltips.filmstrip')}>
+        <HeaderToggleButton
+          isActive={showFileInfo}
+          onClick={() => setUI((s) => ({ filmstripShowFileInfo: !s.filmstripShowFileInfo }))}
+          tooltip={t('library.sort.fileName')}
+        >
+          <Captions size={18} />
+        </HeaderToggleButton>
+        <HeaderToggleButton
+          isActive={isFilterExpanded}
+          onClick={toggleQuickFilter}
+          tooltip={t('ui.bottomBar.tooltips.quickFilter')}
+        >
+          <Filter size={18} />
+        </HeaderToggleButton>
+      </PanelHeader>
       <div
         className={clsx(
           'grid shrink-0 transition-[grid-template-rows] duration-300 ease-in-out',
@@ -250,7 +242,10 @@ export default function DockedFilmstrip({
         )}
       >
         <div className="min-h-0 overflow-hidden">
-          <QuickFilterControls className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 border-b border-surface" />
+          <QuickFilterControls
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 border-b border-surface"
+            canSave
+          />
         </div>
       </div>
       <div

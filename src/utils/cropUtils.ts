@@ -370,7 +370,7 @@ export function fitCropTowards<T extends Crop>(from: T, to: T, isValid: (crop: T
   return bestCrop;
 }
 
-export function forceCropInBounds(crop: Crop, imageW: number, imageH: number, rotation: number): Crop {
+function forceCropInBounds(crop: Crop, imageW: number, imageH: number, rotation: number): Crop {
   if (isCropWithinBounds(crop, imageW, imageH, rotation)) {
     return crop;
   }

@@ -1,16 +1,48 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useLayoutEffect } from 'react';
+import debounce from 'lodash.debounce';
 import {
   BorderBasis,
   ConflictAction,
   DEFAULT_EXPORT_DPI,
+  DEFAULT_FILENAME_TEMPLATE,
   DEFAULT_HDR_HEADROOM,
   ExportColorSpace,
   ExportPreset,
+  LAST_USED_PRESET_ID,
   TiffBitDepth,
-  WatermarkAnchor,
 } from '../types/export';
+import { AppSettings } from '../types/settings';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { useWatermarkStore } from '../store/useWatermarkStore';
+import { watermarkFromPreset, watermarkPresetFields } from '../utils/watermark';
+
+type SessionSettings = Omit<ExportPreset, 'id' | 'name'>;
+
+let sessionSettings: SessionSettings | null = null;
+
+export const lastUsedPreset = (settings: AppSettings | null) =>
+  settings?.exportPresets?.find((preset) => preset.id === LAST_USED_PRESET_ID);
+
+export const saveLastUsedPreset = (changes: Partial<ExportPreset>) => {
+  const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+  if (!appSettings) return;
+  const lastUsed = lastUsedPreset(appSettings);
+  if (lastUsed && Object.entries(changes).every(([key, value]) => lastUsed[key as keyof ExportPreset] === value))
+    return;
+  const preset = { ...lastUsed, ...changes, id: LAST_USED_PRESET_ID, name: LAST_USED_PRESET_ID } as ExportPreset;
+  void handleSettingsChange({
+    ...appSettings,
+    exportPresets: [...(appSettings.exportPresets ?? []).filter((p) => p.id !== LAST_USED_PRESET_ID), preset],
+  });
+};
+
+const rememberSettings = debounce(saveLastUsedPreset, 500);
 
 export function useExportSettings() {
+  const [restored] = useState(() => sessionSettings);
+  const [ready, setReady] = useState(false);
+  const lastUsed = useSettingsStore((state) => lastUsedPreset(state.appSettings));
+  const settingsLoaded = useSettingsStore((state) => state.appSettings !== null);
   const [fileFormat, setFileFormat] = useState('jpeg');
   const [jpegQuality, setJpegQuality] = useState(90);
   const [tiffBitDepth, setTiffBitDepth] = useState<TiffBitDepth>(16);
@@ -39,18 +71,13 @@ export function useExportSettings() {
   const [originalCrop, setOriginalCrop] = useState(true);
   const [originalKeepExposure, setOriginalKeepExposure] = useState(false);
   const [preserveFolders, setPreserveFolders] = useState(false);
-  const [filenameTemplate, setFilenameTemplate] = useState('{original_filename}_edited');
-  const [enableWatermark, setEnableWatermark] = useState(false);
-  const [watermarkPath, setWatermarkPath] = useState<string | null>(null);
-  const [watermarkAnchor, setWatermarkAnchor] = useState<WatermarkAnchor>(WatermarkAnchor.BottomRight);
-  const [watermarkScale, setWatermarkScale] = useState(10);
-  const [watermarkSpacing, setWatermarkSpacing] = useState(5);
-  const [watermarkOpacity, setWatermarkOpacity] = useState(75);
+  const [filenameTemplate, setFilenameTemplate] = useState(DEFAULT_FILENAME_TEMPLATE);
+  const watermark = useWatermarkStore((state) => state.watermark);
   const [destinationType, setDestinationType] = useState<string>('customFolder');
   const [subfolder, setSubfolder] = useState<string>('');
   const [onConflict, setOnConflict] = useState<ConflictAction>(ConflictAction.CreateUnique);
 
-  const handleApplyPreset = useCallback((preset: ExportPreset) => {
+  const handleApplyPreset = useCallback((preset: SessionSettings) => {
     setFileFormat(preset.fileFormat);
     setJpegQuality(preset.jpegQuality);
     setTiffBitDepth(preset.tiffBitDepth ?? 16);
@@ -80,12 +107,7 @@ export function useExportSettings() {
     setOriginalKeepExposure(preset.originalKeepExposure ?? false);
     setPreserveFolders(preset.preserveFolders ?? false);
     setFilenameTemplate(preset.filenameTemplate);
-    setEnableWatermark(preset.enableWatermark);
-    setWatermarkPath(preset.watermarkPath);
-    setWatermarkAnchor(preset.watermarkAnchor as WatermarkAnchor);
-    setWatermarkScale(preset.watermarkScale);
-    setWatermarkSpacing(preset.watermarkSpacing);
-    setWatermarkOpacity(preset.watermarkOpacity);
+    useWatermarkStore.getState().setWatermark(watermarkFromPreset(preset));
     setDestinationType(preset.destinationType || 'customFolder');
     setSubfolder(preset.subfolder || '');
     setOnConflict(preset.onConflict ?? ConflictAction.CreateUnique);
@@ -122,12 +144,7 @@ export function useExportSettings() {
       originalKeepExposure,
       preserveFolders,
       filenameTemplate,
-      enableWatermark,
-      watermarkPath,
-      watermarkAnchor,
-      watermarkScale,
-      watermarkSpacing,
-      watermarkOpacity,
+      ...watermarkPresetFields(watermark),
       destinationType,
       subfolder,
       onConflict,
@@ -162,17 +179,27 @@ export function useExportSettings() {
       originalKeepExposure,
       preserveFolders,
       filenameTemplate,
-      enableWatermark,
-      watermarkPath,
-      watermarkAnchor,
-      watermarkScale,
-      watermarkSpacing,
-      watermarkOpacity,
+      watermark,
       destinationType,
       subfolder,
       onConflict,
     ],
   );
+
+  useLayoutEffect(() => {
+    if (ready || (!restored && !settingsLoaded)) return;
+    const source = restored
+      ? { ...restored, ...watermarkPresetFields(useWatermarkStore.getState().watermark) }
+      : lastUsed;
+    if (source) handleApplyPreset(source);
+    setReady(true);
+  }, [ready, restored, settingsLoaded, lastUsed, handleApplyPreset]);
+
+  useEffect(() => {
+    if (!ready) return;
+    sessionSettings = currentSettingsObject;
+    rememberSettings(currentSettingsObject);
+  }, [ready, currentSettingsObject]);
 
   return {
     fileFormat,
@@ -233,18 +260,7 @@ export function useExportSettings() {
     setPreserveFolders,
     filenameTemplate,
     setFilenameTemplate,
-    enableWatermark,
-    setEnableWatermark,
-    watermarkPath,
-    setWatermarkPath,
-    watermarkAnchor,
-    setWatermarkAnchor,
-    watermarkScale,
-    setWatermarkScale,
-    watermarkSpacing,
-    setWatermarkSpacing,
-    watermarkOpacity,
-    setWatermarkOpacity,
+    watermark,
     destinationType,
     setDestinationType,
     subfolder,

@@ -142,6 +142,37 @@ fn get_file_stamp(path: &Path) -> Option<(u128, u64)> {
     Some((mtime_ns, meta.len()))
 }
 
+#[derive(Default)]
+pub struct FolderCache(HashMap<String, CachedExifEntry>);
+
+impl FolderCache {
+    pub fn get(&self, name: &str, mtime_ns: i64, size: u64) -> Option<&HashMap<String, String>> {
+        self.0
+            .get(name)
+            .filter(|entry| {
+                u128::try_from(mtime_ns).ok() == Some(entry.mtime_ns) && entry.size == size
+            })
+            .map(|entry| &entry.data)
+    }
+}
+
+pub fn read_folder(folder: &Path) -> FolderCache {
+    let path = {
+        let Ok(state) = get_exif_cache().lock() else {
+            return FolderCache::default();
+        };
+        if let Some(entries) = state.cache.get(folder) {
+            return FolderCache(entries.clone());
+        }
+        state.get_cache_file_path(folder)
+    };
+    FolderCache(
+        path.and_then(|path| fs::read(path).ok())
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default(),
+    )
+}
+
 pub fn get_exif_from_rrcache(image_path: &Path) -> Option<HashMap<String, String>> {
     let folder = image_path.parent()?;
     let filename = image_path.file_name()?.to_string_lossy().to_string();

@@ -33,10 +33,6 @@ jobs:
             target: aarch64-apple-darwin
             args: '--features tethering'
             asset-prefix: '02_tethering'
-          - platform: 'macos-15-intel'
-            target: x86_64-apple-darwin
-            args: '--features tethering'
-            asset-prefix: '02_tethering'
           - platform: 'ubuntu-22.04'
             target: ''
             asset-prefix: '03'

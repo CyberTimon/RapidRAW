@@ -1,4 +1,6 @@
 use crate::render::cache_utils::GEOMETRY_KEYS;
+use crate::render::gpu::compute::MapKey;
+use crate::retouch::live::LiveRetouch;
 
 use crate::render::adjustment_utils::is_effect_enabled;
 use crate::render::geometry::{
@@ -14,17 +16,23 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const SOURCE_SPACE_MAP_PREFIX: &str = "data:image/png;space=source;base64,";
 const MAP_REFERENCE_PREFIX: &str = "rrmap:";
+const FRAME_MAP_PREFIX: &str = "rrframe:";
 
 const MAP_CACHE_CAPACITY: usize = 4;
+const FRAME_MAP_STREAMS: usize = 16;
 
-static LUMA_MAP_CACHE: Mutex<Vec<(u64, Arc<GrayImage>)>> = Mutex::new(Vec::new());
-static RGBA_MAP_CACHE: Mutex<Vec<(u64, Arc<RgbaImage>)>> = Mutex::new(Vec::new());
+type MapCache<T> = Mutex<Vec<(u64, Arc<T>)>>;
+
+static LUMA_MAP_CACHE: MapCache<GrayImage> = Mutex::new(Vec::new());
+static RGBA_MAP_CACHE: MapCache<RgbaImage> = Mutex::new(Vec::new());
+static FOLLOWED_LUMA_CACHE: MapCache<GrayImage> = Mutex::new(Vec::new());
+static FOLLOWED_RGBA_CACHE: MapCache<RgbaImage> = Mutex::new(Vec::new());
 static MAP_CACHE_DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
 static MAP_DISK_CACHE_LIMIT_BYTES: AtomicU64 = AtomicU64::new(u64::MAX);
+static FRAME_MAPS: Mutex<Vec<(String, Arc<DynamicImage>)>> = Mutex::new(Vec::new());
 
 enum EffectMapOwner {
     Global {
@@ -58,6 +66,28 @@ impl EffectMapUse {
         }
     }
 
+    fn disable(&self, adjustments: &mut serde_json::Value) {
+        let off = |adjustments: &mut serde_json::Value, key: &str| {
+            if let Some(object) = adjustments.as_object_mut() {
+                object.insert(key.to_string(), serde_json::Value::Bool(false));
+            }
+        };
+        match self.owner {
+            EffectMapOwner::Global { enabled_key, .. } => off(adjustments, enabled_key),
+            EffectMapOwner::MotionBlurMasks => {
+                off(adjustments, "motionBlurDepthEnabled");
+                let masks = adjustments
+                    .get_mut("masks")
+                    .and_then(|masks| masks.as_array_mut());
+                for mask in masks.into_iter().flatten() {
+                    if let Some(adjustments) = mask.get_mut("adjustments") {
+                        off(adjustments, "motionBlurDepthEnabled");
+                    }
+                }
+            }
+        }
+    }
+
     pub fn is_enabled(&self, adjustments: &serde_json::Value) -> bool {
         match self.owner {
             EffectMapOwner::Global { tool, enabled_key } => {
@@ -84,6 +114,19 @@ const NORMAL_MAP_USES: &[EffectMapUse] = &[EffectMapUse::global(
     "relightNormalMap",
 )];
 
+pub fn uses_maps(adjustments: &serde_json::Value) -> bool {
+    DEPTH_MAP_USES
+        .iter()
+        .chain(NORMAL_MAP_USES)
+        .any(|effect| effect.is_enabled(adjustments))
+}
+
+pub fn without_mapped_effects(adjustments: &mut serde_json::Value) {
+    for effect in DEPTH_MAP_USES.iter().chain(NORMAL_MAP_USES) {
+        effect.disable(adjustments);
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EffectMapKind {
     Depth,
@@ -93,10 +136,10 @@ pub enum EffectMapKind {
 impl EffectMapKind {
     pub const ALL: [EffectMapKind; 2] = [EffectMapKind::Depth, EffectMapKind::Normal];
 
-    fn model_tag(self) -> &'static str {
+    pub fn model_tag(self) -> &'static str {
         match self {
             EffectMapKind::Depth => "depth-anything-v2",
-            EffectMapKind::Normal => "normal-v1",
+            EffectMapKind::Normal => "normal-v2",
         }
     }
 
@@ -132,6 +175,9 @@ fn map_file_name(kind: EffectMapKind, source_id: &str) -> String {
 }
 
 fn map_file_path(file_name: &str) -> Option<PathBuf> {
+    if Path::new(file_name).file_name() != Some(std::ffi::OsStr::new(file_name)) {
+        return None;
+    }
     MAP_CACHE_DIR
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -171,37 +217,19 @@ pub fn is_map_valid_for(value: &serde_json::Value, kind: EffectMapKind, source_i
             map[MAP_REFERENCE_PREFIX.len()..] == file_name
                 && map_file_path(&file_name).is_some_and(|path| path.exists())
         }
+        Some(map) if map.starts_with(SOURCE_SPACE_MAP_PREFIX) => kind == EffectMapKind::Depth,
         Some(map) => !map.is_empty(),
         None => false,
     }
 }
 
 fn evict_map_disk_cache(dir: &Path, keep: Option<&Path>) {
-    let Ok(read_dir) = fs::read_dir(dir) else {
-        return;
-    };
-    let limit = MAP_DISK_CACHE_LIMIT_BYTES.load(Ordering::Relaxed);
-
-    let mut entries: Vec<(PathBuf, u64, SystemTime)> = read_dir
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().extension().is_some_and(|ext| ext == "png"))
-        .filter_map(|e| {
-            let meta = e.metadata().ok()?;
-            Some((e.path(), meta.len(), meta.modified().unwrap_or(UNIX_EPOCH)))
-        })
-        .collect();
-
-    let mut total: u64 = entries.iter().map(|(_, len, _)| len).sum();
-    entries.sort_by_key(|(_, _, modified)| *modified);
-
-    for (path, len, _) in entries {
-        if total <= limit {
-            break;
-        }
-        if Some(path.as_path()) != keep && fs::remove_file(&path).is_ok() {
-            total = total.saturating_sub(len);
-        }
-    }
+    crate::app::storage::evict_oldest(
+        dir,
+        "png",
+        MAP_DISK_CACHE_LIMIT_BYTES.load(Ordering::Relaxed),
+        |path| Some(path) == keep,
+    );
 }
 
 pub fn clear_disk_cache() -> Result<(), String> {
@@ -222,23 +250,92 @@ pub fn clear_disk_cache() -> Result<(), String> {
 }
 
 pub fn is_source_space_map(data_url: &str) -> bool {
-    data_url.starts_with(SOURCE_SPACE_MAP_PREFIX) || data_url.starts_with(MAP_REFERENCE_PREFIX)
+    data_url.starts_with(SOURCE_SPACE_MAP_PREFIX)
+        || data_url.starts_with(MAP_REFERENCE_PREFIX)
+        || data_url.starts_with(FRAME_MAP_PREFIX)
 }
 
-pub fn effect_map_key(data_url: &str, adjustments: &serde_json::Value) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    data_url.hash(&mut hasher);
+pub fn frame_map(stream: u64, version: u64, map: DynamicImage) -> String {
+    let reference = format!("{}{:016x}:{:016x}", FRAME_MAP_PREFIX, stream, version);
+    let mut maps = FRAME_MAPS.lock().unwrap_or_else(|e| e.into_inner());
+    maps.retain(|(existing, _)| frame_stream(existing) != frame_stream(&reference));
+    if maps.len() >= FRAME_MAP_STREAMS {
+        maps.remove(0);
+    }
+    maps.push((reference.clone(), Arc::new(map)));
+    reference
+}
 
-    if is_source_space_map(data_url) {
-        for key in GEOMETRY_KEYS {
-            if let Some(val) = adjustments.get(key) {
-                key.hash(&mut hasher);
-                val.to_string().hash(&mut hasher);
+fn frame_stream(data_url: &str) -> Option<&str> {
+    data_url
+        .strip_prefix(FRAME_MAP_PREFIX)?
+        .split_once(':')
+        .map(|(stream, _)| stream)
+}
+
+pub fn effect_map_key(data_url: &str, adjustments: &serde_json::Value) -> MapKey {
+    let key = |identity: &str| {
+        let mut hasher = DefaultHasher::new();
+        identity.hash(&mut hasher);
+        if is_source_space_map(data_url) {
+            for key in GEOMETRY_KEYS {
+                if let Some(val) = adjustments.get(key) {
+                    key.hash(&mut hasher);
+                    val.to_string().hash(&mut hasher);
+                }
             }
         }
+        hasher.finish()
+    };
+    let version = key(data_url);
+    MapKey {
+        slot: frame_stream(data_url).map_or(version, key),
+        version,
     }
+}
 
-    hasher.finish()
+fn followed<P: image::Pixel<Subpixel = u8>>(
+    cache: &MapCache<image::ImageBuffer<P, Vec<u8>>>,
+    map: Arc<image::ImageBuffer<P, Vec<u8>>>,
+    key: MapKey,
+    follow: Option<&LiveRetouch>,
+) -> (Arc<image::ImageBuffer<P, Vec<u8>>>, MapKey) {
+    let Some(follow) = follow else {
+        return (map, key);
+    };
+    let mut hasher = DefaultHasher::new();
+    (key.version, follow.key()).hash(&mut hasher);
+    let version = hasher.finish();
+    let moved = MapKey {
+        slot: match key.slot == key.version {
+            true => version,
+            false => key.slot,
+        },
+        version,
+    };
+    let followed = cached_map(cache, moved, || {
+        let mut copy = (*map).clone();
+        let size = copy.dimensions();
+        follow.follow(&mut copy, P::CHANNEL_COUNT as usize, size);
+        Some(copy)
+    });
+    (followed.unwrap_or(map), moved)
+}
+
+pub fn followed_luma_map(
+    map: Arc<GrayImage>,
+    key: MapKey,
+    follow: Option<&LiveRetouch>,
+) -> (Arc<GrayImage>, MapKey) {
+    followed(&FOLLOWED_LUMA_CACHE, map, key, follow)
+}
+
+pub fn followed_rgba_map(
+    map: Arc<RgbaImage>,
+    key: MapKey,
+    follow: Option<&LiveRetouch>,
+) -> (Arc<RgbaImage>, MapKey) {
+    followed(&FOLLOWED_RGBA_CACHE, map, key, follow)
 }
 
 pub fn resolve_luma_map(
@@ -351,9 +448,23 @@ pub fn build_depth_preview(
     let sampled = image.resize_exact(w * 2, h * 2, FilterType::Nearest);
     let converted =
         crate::masks::generation::build_converted_source_image(&sampled, is_raw, adjustments);
-    let color = warp_effect_map(&converted, geometry.as_ref())
+    let mut color = warp_effect_map(&converted, geometry.as_ref())
         .resize_exact(w, h, FilterType::Triangle)
         .into_rgb8();
+    let mut map = map;
+    if let Some(follow) = crate::retouch::live::following_image(
+        adjustments,
+        path,
+        image::GenericImageView::dimensions(image),
+        (w, h),
+    ) {
+        follow.follow(&mut color, 3, (w, h));
+        match &mut map {
+            DynamicImage::ImageRgba8(normals) => follow.follow(normals, 4, (w, h)),
+            DynamicImage::ImageLuma8(depth) => follow.follow(depth, 1, (w, h)),
+            _ => {}
+        }
+    }
 
     let pixels = (w * h) as usize;
     let mut out = Vec::with_capacity(12 + pixels * if with_normals { 8 } else { 4 });
@@ -449,6 +560,14 @@ fn rotate_normal(r: u8, g: u8, (cos, sin): (f32, f32)) -> (u8, u8) {
 }
 
 fn decode_data_url(data_url: &str) -> Option<DynamicImage> {
+    if data_url.starts_with(FRAME_MAP_PREFIX) {
+        return FRAME_MAPS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .find(|(reference, _)| reference == data_url)
+            .map(|(_, map)| (**map).clone());
+    }
     if let Some(file_name) = data_url.strip_prefix(MAP_REFERENCE_PREFIX) {
         let path = map_file_path(file_name)?;
         let map = image::open(&path).ok()?;
@@ -465,10 +584,14 @@ fn decode_data_url(data_url: &str) -> Option<DynamicImage> {
 }
 
 fn cached_map<T>(
-    cache: &Mutex<Vec<(u64, Arc<T>)>>,
-    key: u64,
+    cache: &MapCache<T>,
+    map_key: MapKey,
     build: impl FnOnce() -> Option<T>,
 ) -> Option<Arc<T>> {
+    if map_key.slot != map_key.version {
+        return build().map(Arc::new);
+    }
+    let key = map_key.version;
     if let Some((_, map)) = cache
         .lock()
         .unwrap_or_else(|e| e.into_inner())

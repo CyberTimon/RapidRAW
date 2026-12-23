@@ -1,3 +1,4 @@
+use crate::adjustments::develop_defaults::TONE_MAPPER_KEY;
 use crate::app::settings::load_settings;
 use crate::app::state::AppState;
 use crate::decode::formats::is_raw_file;
@@ -5,13 +6,15 @@ use crate::library::file_ops::write_file_atomic;
 use crate::library::preset_converter;
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::{
-    MaskDefinition, generate_mask_bitmap, get_cached_or_generate_masks,
+    MaskContent, MaskDefinition, generate_mask_bitmap, get_cached_or_generate_masks,
 };
+use crate::masks::source::MaskBase;
 #[cfg(target_os = "android")]
 use crate::platform::android::{
     is_android_content_uri, read_android_content_uri, resolve_android_content_uri_name,
 };
-use crate::render::cache_utils::calculate_patch_hash;
+use crate::render::adjustment_utils::CAMERA_MATCH_KEY;
+use crate::render::cache_utils::calculate_base_hash;
 use crate::render::geometry::Crop;
 use crate::render::gpu::context::get_or_init_gpu_context;
 use crate::render::gpu::output::process_and_get_dynamic_image;
@@ -84,6 +87,8 @@ pub async fn generate_preset_preview(
             }
         }
 
+        crate::masks::anchor::resolve_loaded(&mut js_adjustments, &loaded_image, None);
+
         const PRESET_PREVIEW_DIM: u32 = 400;
 
         let preview = prepare_preview_source(
@@ -107,6 +112,7 @@ pub async fn generate_preset_preview(
             unscaled_crop_offset.0 * scale_for_gpu,
             unscaled_crop_offset.1 * scale_for_gpu,
         );
+        let source = source.retouched(scale_for_gpu, scaled_crop_offset, is_raw);
 
         let mask_bitmaps = get_cached_or_generate_masks(
             &state,
@@ -117,6 +123,7 @@ pub async fn generate_preset_preview(
             scale_for_gpu,
             scaled_crop_offset,
             &js_adjustments,
+            None,
         )
         .bitmaps;
 
@@ -140,8 +147,7 @@ pub async fn generate_preset_preview(
                 roi: None,
                 hsl_probe: false,
                 motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                    &loaded_image.path,
-                    &js_adjustments,
+                    &source,
                     (img_w, img_h),
                     scaled_crop_offset,
                     loaded_image.image.width().max(loaded_image.image.height()) as f32
@@ -179,10 +185,13 @@ pub async fn fetch_community_presets() -> Result<Vec<CommunityPreset>, String> {
         return Err(format!("GitHub returned an error: {}", response.status()));
     }
 
-    let presets: Vec<CommunityPreset> = response
+    let mut presets: Vec<CommunityPreset> = response
         .json()
         .await
         .map_err(|e| format!("Failed to parse manifest.json: {}", e))?;
+    for preset in &mut presets {
+        complete_base_look(&mut preset.adjustments);
+    }
 
     Ok(presets)
 }
@@ -268,6 +277,12 @@ pub async fn generate_all_community_previews(
                 base_thumbnails.iter()
             {
                 let mut scaled_adjustments = js_adjustments.clone();
+                crate::masks::anchor::resolve_anchors(
+                    &mut scaled_adjustments,
+                    None,
+                    image_path,
+                    crate::masks::anchor::original_dims(base_image, *base_scale),
+                );
                 if let Some(crop_val) = scaled_adjustments.get_mut("crop")
                     && let Ok(c) = serde_json::from_value::<Crop>(crop_val.clone())
                 {
@@ -288,7 +303,7 @@ pub async fn generate_all_community_previews(
                 let source_id = {
                     let mut hasher = DefaultHasher::new();
                     sample_id.hash(&mut hasher);
-                    calculate_patch_hash(&scaled_adjustments).hash(&mut hasher);
+                    calculate_base_hash(&scaled_adjustments).hash(&mut hasher);
                     hasher.finish()
                 };
                 let source =
@@ -308,7 +323,23 @@ pub async fn generate_all_community_previews(
                     unscaled_crop_offset.0 * base_scale,
                     unscaled_crop_offset.1 * base_scale,
                 );
+                let source = source.retouched(*base_scale, actual_scaled_crop_offset, *is_raw);
 
+                let mask_source = mask_definitions
+                    .iter()
+                    .any(MaskDefinition::requires_warped_image)
+                    .then(|| {
+                        MaskBase {
+                            image: &converted,
+                            units: *base_scale,
+                            is_raw: *is_raw,
+                        }
+                        .source(
+                            image_path,
+                            &scaled_adjustments,
+                            *base_scale,
+                        )
+                    });
                 let mask_bitmaps: Vec<ImageBuffer<Luma<u8>, Vec<u8>>> = mask_definitions
                     .iter()
                     .filter_map(|def| {
@@ -318,7 +349,7 @@ pub async fn generate_all_community_previews(
                             img_h,
                             *base_scale,
                             actual_scaled_crop_offset,
-                            None,
+                            MaskContent::of(&scaled_adjustments, mask_source.as_ref()),
                         )
                     })
                     .collect();
@@ -344,8 +375,7 @@ pub async fn generate_all_community_previews(
                             roi: None,
                             hsl_probe: false,
                             motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                                image_path,
-                                &scaled_adjustments,
+                                &source,
                                 (img_w, img_h),
                                 actual_scaled_crop_offset,
                                 base_image.width().max(base_image.height()) as f32,
@@ -491,19 +521,48 @@ fn get_presets_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, String
     Ok(presets_dir.join("presets.json"))
 }
 
+fn complete_base_look(adjustments: &mut Value) {
+    if let Some(adjustments) = adjustments.as_object_mut()
+        && adjustments.contains_key(TONE_MAPPER_KEY)
+    {
+        adjustments
+            .entry(CAMERA_MATCH_KEY)
+            .or_insert(Value::Bool(false));
+    }
+}
+
+fn complete_base_looks(mut items: Vec<PresetItem>) -> Vec<PresetItem> {
+    items
+        .iter_mut()
+        .flat_map(|item| match item {
+            PresetItem::Preset(preset) => std::slice::from_mut(preset),
+            PresetItem::Folder(folder) => folder.children.as_mut_slice(),
+        })
+        .filter(|preset| preset.preset_type.as_deref() != Some("tool"))
+        .for_each(|preset| complete_base_look(&mut preset.adjustments));
+    items
+}
+
+fn read_preset_catalog(path: &Path) -> Result<Vec<PresetItem>, String> {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(format!("Could not read {}: {error}", path.display())),
+    };
+    serde_json::from_slice(&bytes)
+        .map(complete_base_looks)
+        .map_err(|error| format!("Could not parse preset catalog {}: {error}", path.display()))
+}
+
 #[tauri::command]
 pub fn load_presets(app_handle: AppHandle) -> Result<Vec<PresetItem>, String> {
-    let path = get_presets_path(&app_handle)?;
-    if !path.exists() {
-        return Ok(Vec::new());
-    }
-    let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    serde_json::from_str(&content).map_err(|e| e.to_string())
+    read_preset_catalog(&get_presets_path(&app_handle)?)
 }
 
 #[tauri::command]
 pub fn save_presets(presets: Vec<PresetItem>, app_handle: AppHandle) -> Result<(), String> {
     let path = get_presets_path(&app_handle)?;
+    read_preset_catalog(&path)?;
     let json_string = serde_json::to_string_pretty(&presets).map_err(|e| e.to_string())?;
     write_file_atomic(&path, json_string.as_bytes()).map_err(|e| e.to_string())?;
     crate::adjustments::develop_defaults::refresh(&app_handle);
@@ -564,7 +623,7 @@ fn parse_preset_file(file_path: &str) -> Result<Vec<PresetItem>, String> {
     if !is_legacy {
         let preset_file: PresetFile = serde_json::from_str(&content)
             .map_err(|e| format!("Failed to parse preset file: {}", e))?;
-        return Ok(preset_file.presets);
+        return Ok(complete_base_looks(preset_file.presets));
     }
 
     let xmp_content = if lower_path.ends_with(".lrtemplate") {

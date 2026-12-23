@@ -1,5 +1,7 @@
+use crate::adjustments::capture_sharpening;
 use crate::ai::base_cache::{BaseCache, entry_key, source_string};
 use crate::ai::denoise::DenoiseMethod;
+use crate::ai::shake_reduction;
 use crate::app::state::{AppState, LoadedImage};
 use crate::render::adjustment_utils::is_effect_enabled;
 use crate::render::color_space::working_luma;
@@ -11,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 pub const FACTOR: u32 = 2;
-const MODEL_TAG: &str = "upscale-v4";
+const MODEL_TAG: &str = "upscale-v6";
 const GAMMA: f32 = 2.2;
 const DETAIL_GAIN: f32 = 1.5;
 const DETAIL_NOISE_FLOOR: f32 = 2.0;
@@ -28,7 +30,7 @@ static CACHE: BaseCache = BaseCache::new(
     "AI upscale",
 );
 
-type Session = Arc<Mutex<ort::session::Session>>;
+type Session = Arc<Mutex<crate::ai::models::ModelSession>>;
 
 pub fn initialize_cache_dir(cache_dir: &Path) {
     CACHE.initialize_dir(cache_dir);
@@ -51,9 +53,10 @@ fn denoise_input(adjustments: &serde_json::Value) -> Option<DenoiseMethod> {
         .then(|| DenoiseMethod::from_adjustments(adjustments))
 }
 
-fn key(path: &str, denoise: Option<DenoiseMethod>) -> String {
+fn key(path: &str, denoise: Option<DenoiseMethod>, steady: bool) -> String {
     let input = denoise.map_or("none", DenoiseMethod::tag);
-    entry_key(&source_string(path), &format!("{MODEL_TAG}+{input}"))
+    let tag = shake_reduction::tag(&format!("{MODEL_TAG}+{input}"), steady).into_owned();
+    entry_key(&source_string(path), &capture_sharpening::tag(&tag, path))
 }
 
 pub fn scale_between(base: &DynamicImage, prepared: &DynamicImage) -> f32 {
@@ -86,7 +89,8 @@ fn upsample_add(dst: &mut [f32], src: &[f32], width: usize, height: usize) {
                 for c in 0..3 {
                     let near = 0.75 * r0[x0 * 3 + c] + 0.25 * r0[x1 * 3 + c];
                     let far = 0.75 * r1[x0 * 3 + c] + 0.25 * r1[x1 * 3 + c];
-                    row[ox * 3 + c] += 0.75 * near + 0.25 * far;
+                    let v = &mut row[ox * 3 + c];
+                    *v = (*v + 0.75 * near + 0.25 * far).max(0.0);
                 }
             }
         });
@@ -335,6 +339,7 @@ pub fn apply_ai_upscale<'a>(
     image: Cow<'a, DynamicImage>,
     path: &str,
     adjustments: &serde_json::Value,
+    steady: bool,
 ) -> Cow<'a, DynamicImage> {
     if !is_enabled(adjustments) {
         return image;
@@ -346,7 +351,7 @@ pub fn apply_ai_upscale<'a>(
     let source = source_string(path);
     let load = |input| {
         CACHE
-            .load(&key(path, input), &source)
+            .load(&key(path, input, steady), &source)
             .filter(|entry| (entry.width, entry.height) == (w * FACTOR, h * FACTOR))
     };
 
@@ -379,20 +384,23 @@ fn input_for(
     base: &DynamicImage,
     path: &str,
     denoise: Option<DenoiseMethod>,
+    steady: bool,
 ) -> Result<Rgb32FImage, String> {
-    let Some(method) = denoise else {
-        return Ok(base.to_rgb32f());
-    };
-    crate::ai::denoise::full_strength(path, method)
-        .filter(|entry| (entry.width, entry.height) == base.dimensions())
-        .map(|entry| entry.to_rgb32f())
-        .ok_or_else(|| "AI denoise result is not available".to_string())
+    match denoise {
+        None => Ok(capture_sharpening::ai_input(base, path, steady)?
+            .into_owned()
+            .into_rgb32f()),
+        Some(method) => crate::ai::denoise::full_strength(path, method, steady)
+            .filter(|entry| (entry.width, entry.height) == base.dimensions())
+            .map(|entry| entry.to_rgb32f())
+            .ok_or_else(|| "AI denoise result is not available".to_string()),
+    }
 }
 
 fn run_upscaler(
     input: &Rgb32FImage,
     session: &Session,
-    on_progress: &(dyn Fn(f32) + Sync),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage, String> {
     let (w, h) = input.dimensions();
     let mut encoded = input.clone();
@@ -414,12 +422,12 @@ fn run_upscaler(
     }
     output.par_iter_mut().for_each(|v| *v = v.powf(GAMMA));
 
-    let excess: Vec<f32> = input
-        .as_raw()
-        .par_iter()
-        .map(|&v| v - v.clamp(0.0, 1.0))
-        .collect();
-    upsample_add(&mut output, &excess, w as usize, h as usize);
+    let mut residual = shake_reduction::halve(&output);
+    residual
+        .par_iter_mut()
+        .zip(input.as_raw().par_iter())
+        .for_each(|(v, &s)| *v = s - *v);
+    upsample_add(&mut output, &residual, w as usize, h as usize);
     Ok(output)
 }
 
@@ -430,8 +438,11 @@ async fn load_session(app_handle: tauri::AppHandle) -> Result<Session, String> {
         .map_err(|e| e.to_string())
 }
 
-fn waiting_for_denoise(path: &str, denoise: Option<DenoiseMethod>) -> bool {
-    denoise.is_some_and(|method| crate::ai::denoise::full_strength(path, method).is_none())
+fn waiting_for_denoise(path: &str, denoise: Option<DenoiseMethod>, steady: bool) -> bool {
+    denoise.is_some_and(|method| {
+        crate::ai::denoise::is_generating(path)
+            || crate::ai::denoise::full_strength(path, method, steady).is_none()
+    })
 }
 
 pub fn ensure_generated(
@@ -443,11 +454,15 @@ pub fn ensure_generated(
         return;
     }
     let path = loaded_image.path.clone();
+    let steady = shake_reduction::is_enabled(adjustments);
+    if shake_reduction::is_waiting(&path, steady) {
+        return;
+    }
     for input in inputs(adjustments) {
-        if waiting_for_denoise(&path, input) {
+        if waiting_for_denoise(&path, input, steady) {
             continue;
         }
-        let key = key(&path, input);
+        let key = key(&path, input, steady);
         if CACHE.is_pending(&key) {
             return;
         }
@@ -462,7 +477,7 @@ pub fn ensure_generated(
             false,
             load_session(app_handle.clone()),
             move |session, base, progress| {
-                run_upscaler(&input_for(base, &path, input)?, &session, progress)
+                run_upscaler(&input_for(base, &path, input, steady)?, &session, progress)
             },
         );
         return;
@@ -471,15 +486,34 @@ pub fn ensure_generated(
 
 pub fn has_cached_entry(path: &str, adjustments: &serde_json::Value) -> bool {
     let source = source_string(path);
-    inputs(adjustments)
-        .into_iter()
-        .all(|input| CACHE.has_entry(&key(path, input), &source))
+    wanted_keys(path, adjustments)
+        .iter()
+        .all(|key| CACHE.has_entry(key, &source))
 }
 
 pub fn is_generating(path: &str) -> bool {
     [None, Some(DenoiseMethod::Nind), Some(DenoiseMethod::Bm3d)]
         .into_iter()
-        .any(|input| CACHE.is_pending(&key(path, input)))
+        .any(|input| {
+            [false, true]
+                .into_iter()
+                .any(|steady| CACHE.is_pending(&key(path, input, steady)))
+        })
+}
+
+pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
+    if !is_enabled(adjustments) {
+        return Vec::new();
+    }
+    let steady = shake_reduction::is_enabled(adjustments);
+    inputs(adjustments)
+        .into_iter()
+        .map(|input| key(path, input, steady))
+        .collect()
+}
+
+pub fn cancel(path: &str, keys: Option<&[String]>) {
+    CACHE.cancel(path, keys);
 }
 
 pub fn generate_for_base(
@@ -488,8 +522,12 @@ pub fn generate_for_base(
     base: &DynamicImage,
     adjustments: &serde_json::Value,
 ) -> Result<bool, String> {
+    let steady = shake_reduction::is_enabled(adjustments);
+    if let Some(waiting) = shake_reduction::wait(path, steady) {
+        return waiting;
+    }
     for input in inputs(adjustments) {
-        if waiting_for_denoise(path, input) {
+        if waiting_for_denoise(path, input, steady) {
             return if crate::ai::denoise::is_generating(path) {
                 Ok(false)
             } else {
@@ -500,10 +538,10 @@ pub fn generate_for_base(
             app_handle,
             path,
             base,
-            key(path, input),
+            key(path, input, steady),
             load_session(app_handle.clone()),
             |session, base, progress| {
-                run_upscaler(&input_for(base, path, input)?, &session, progress)
+                run_upscaler(&input_for(base, path, input, steady)?, &session, progress)
             },
         )?;
         if !generated {

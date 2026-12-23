@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import {
@@ -43,6 +42,7 @@ import Slider from '../../ui/Slider';
 import Input from '../../ui/Input';
 import Button from '../../ui/Button';
 import Dropdown from '../../ui/Dropdown';
+import SegmentedControl from '../../ui/SegmentedControl';
 
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import {
@@ -55,24 +55,28 @@ import {
 } from './Masks';
 import { Mask, MaskType, SubMask, SubMaskMode, ToolType } from '../../../types/masks';
 import { formatMaskTypeName, getSubMaskName } from '../../../utils/maskNames';
-import { Adjustments, AiPatch, Coord } from '../../../utils/adjustments';
-import { OPTION_SEPARATOR } from '../../../types/ui';
-import { countPatchesOfType, createSubMask } from '../../../utils/maskUtils';
+import { Adjustments, AiPatch } from '../../../utils/adjustments';
+import { OPTION_SEPARATOR, Panel } from '../../../types/ui';
+import { countPatchesOfType, createSubMask, initialDrawParameters } from '../../../utils/maskUtils';
 import Text from '../../ui/Text';
+import PanelHeader from '../../ui/PanelHeader';
 import { TEXT_COLOR_KEYS, TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useEditorStore } from '../../../store/useEditorStore';
-import { selectAiModelDownloadStatus, useProcessStore } from '../../../store/useProcessStore';
-import { useUIStore } from '../../../store/useUIStore';
+import { useProcessStore } from '../../../store/useProcessStore';
+import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
+import { releaseEscapeHandler, usableActivePanel, useUIStore } from '../../../store/useUIStore';
 import { useEditorActions } from '../../../hooks/useEditorActions';
 import { useAiMasking } from '../../../hooks/useAiMasking';
 import { useCloudUsage } from '../../../hooks/useCloudUsage';
 import { useDelayedLoading } from '../../../hooks/useDelayedLoading';
+import ToolTile from '../../ui/ToolTile';
+import { StampControls, useVideoRetouch } from '../../../store/videoIntegration';
 
-export const STANDALONE_MASK_TYPES: Mask[] = [Mask.Clone, Mask.Heal, Mask.Liquify, Mask.Retouch];
+const STANDALONE_MASK_TYPES: Mask[] = [Mask.Clone, Mask.Heal, Mask.Liquify, Mask.Retouch];
 
-export const isStandaloneMask = (type?: Mask): boolean => Boolean(type && STANDALONE_MASK_TYPES.includes(type));
+const isStandaloneMask = (type?: Mask): boolean => Boolean(type && STANDALONE_MASK_TYPES.includes(type));
 
-export const isStandaloneContainer = (container?: AiPatch | null): boolean =>
+const isStandaloneContainer = (container?: AiPatch | null): boolean =>
   Boolean(container?.subMasks?.length === 1 && isStandaloneMask(container.subMasks[0].type));
 
 interface DragData {
@@ -161,28 +165,15 @@ const BrushTools = ({
         />
       )}
       {showToolSwitch && (
-        <div className="grid grid-cols-2 gap-2 pt-2">
-          <button
-            className={`p-2 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${
-              settings.tool === ToolType.Brush
-                ? 'text-primary bg-surface'
-                : 'bg-surface text-text-secondary hover:bg-card-active'
-            }`}
-            onClick={() => onSettingsChange((s: any) => ({ ...s, tool: ToolType.Brush }))}
-          >
-            {t('editor.ai.brush.add')}
-          </button>
-          <button
-            className={`p-2 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${
-              settings.tool === ToolType.Eraser
-                ? 'text-primary bg-surface'
-                : 'bg-surface text-text-secondary hover:bg-card-active'
-            }`}
-            onClick={() => onSettingsChange((s: any) => ({ ...s, tool: ToolType.Eraser }))}
-          >
-            {t('editor.ai.brush.erase')}
-          </button>
-        </div>
+        <SegmentedControl
+          className="mt-2"
+          options={[
+            { id: ToolType.Brush, label: t('editor.ai.brush.add') },
+            { id: ToolType.Eraser, label: t('editor.ai.brush.erase') },
+          ]}
+          value={settings.tool}
+          onChange={(tool) => onSettingsChange((s: any) => ({ ...s, tool }))}
+        />
       )}
     </div>
   );
@@ -193,36 +184,18 @@ const CloneHealControls = ({
   container,
   updateSubMask,
   updateContainer,
-  onRegenerate,
+  onNewSource,
 }: {
   subMask: SubMask;
   container: AiPatch;
   updateSubMask(id: string, data: Partial<SubMask>): void;
   updateContainer(id: string, data: Partial<AiPatch>): void;
-  onRegenerate(id: string, source?: Coord | null, sourceVariant?: number): void;
+  onNewSource(id: string, variant: number): void;
 }) => {
   const { t } = useTranslation();
   const hasStrokes = (subMask.parameters?.lines?.length ?? 0) > 0;
   const isGenerating = useDelayedLoading(!!container.isLoading);
-  const source =
-    subMask.parameters?.sourceX !== undefined && subMask.parameters?.sourceY !== undefined
-      ? { x: subMask.parameters.sourceX, y: subMask.parameters.sourceY }
-      : null;
   const opacity = subMask.opacity ?? 100;
-  const lastOpacity = useRef({ id: subMask.id, opacity });
-
-  useEffect(() => {
-    if (lastOpacity.current.id !== subMask.id) {
-      lastOpacity.current = { id: subMask.id, opacity };
-      return;
-    }
-    if (lastOpacity.current.opacity === opacity || !hasStrokes) return;
-    const timer = setTimeout(() => {
-      lastOpacity.current = { id: subMask.id, opacity };
-      onRegenerate(subMask.id, source);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [subMask.id, opacity]);
 
   const patchNameKey = (type: Mask) => (type === Mask.Heal ? 'editor.ai.patches.heal' : 'editor.ai.patches.clone');
 
@@ -233,78 +206,29 @@ const CloneHealControls = ({
       updateContainer(container.id, { name: t(patchNameKey(type), { count }) });
     }
     updateSubMask(subMask.id, { type, name: formatMaskTypeName(type) });
-    if (hasStrokes) setTimeout(() => onRegenerate(subMask.id, source), 0);
   };
 
   const modes = useMemo(
     () => [
-      { type: Mask.Clone, label: t('masks.types.clone'), title: t('editor.ai.cloneHeal.cloneTooltip') },
-      { type: Mask.Heal, label: t('masks.types.heal'), title: t('editor.ai.cloneHeal.healTooltip') },
+      { id: Mask.Clone, label: t('masks.types.clone'), tooltip: t('editor.ai.cloneHeal.cloneTooltip') },
+      { id: Mask.Heal, label: t('masks.types.heal'), tooltip: t('editor.ai.cloneHeal.healTooltip') },
     ],
     [t],
   );
-  const [bubbleStyle, setBubbleStyle] = useState({});
-  const isInitialAnimation = useRef(true);
-
-  useEffect(() => {
-    const selectedIndex = modes.findIndex((m) => m.type === subMask.type);
-    const safeIndex = selectedIndex >= 0 ? selectedIndex : 0;
-
-    const widthPercent = 100 / modes.length;
-    const targetX = `${safeIndex * 100}%`;
-    const targetWidth = `${widthPercent}%`;
-
-    if (isInitialAnimation.current) {
-      const initialX = subMask.type === Mask.Heal ? `${modes.length * 100}%` : '-25%';
-      setBubbleStyle({
-        x: [initialX, targetX],
-        width: targetWidth,
-      });
-      isInitialAnimation.current = false;
-    } else {
-      setBubbleStyle({
-        x: targetX,
-        width: targetWidth,
-      });
-    }
-  }, [subMask.type, modes]);
 
   return (
     <div className="space-y-3">
-      <Text variant={TextVariants.small} className="leading-relaxed">
-        {hasStrokes ? t('editor.ai.cloneHeal.hintActive') : t('editor.ai.cloneHeal.hintEmpty')}
-      </Text>
       <div>
         <div className="flex justify-between items-center mb-2">
           <span className="text-sm font-medium text-text-secondary select-none">{t('editor.ai.cloneHeal.mode')}</span>
         </div>
-        <div className="w-full p-2 bg-card-active rounded-md">
-          <div className="relative flex w-full">
-            <motion.div
-              className="absolute top-0 bottom-0 z-0 bg-accent"
-              style={{ borderRadius: 6 }}
-              animate={bubbleStyle}
-              transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
-            />
-            {modes.map((mode) => (
-              <button
-                key={mode.type}
-                data-tooltip={mode.title}
-                onClick={() => switchMode(mode.type)}
-                className={clsx(
-                  'relative flex-1 flex items-center justify-center gap-2 px-3 p-1.5 text-sm font-medium rounded-md transition-colors',
-                  {
-                    'text-text-primary hover:bg-surface': subMask.type !== mode.type,
-                    'text-button-text': subMask.type === mode.type,
-                  },
-                )}
-                style={{ WebkitTapHighlightColor: 'transparent' }}
-              >
-                <span className="relative z-10 flex items-center">{mode.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <SegmentedControl
+          variant="embedded"
+          className="p-2 bg-card-active rounded-md"
+          options={modes}
+          value={subMask.type}
+          onChange={switchMode}
+        />
       </div>
       <Slider
         defaultValue={100}
@@ -319,7 +243,7 @@ const CloneHealControls = ({
       <Button
         className="w-full"
         disabled={!hasStrokes || isGenerating}
-        onClick={() => onRegenerate(subMask.id, null, (subMask.parameters?.sourceVariant ?? 0) + 1)}
+        onClick={() => onNewSource(subMask.id, (subMask.parameters?.sourceVariant ?? 0) + 1)}
       >
         <Shuffle size={16} />
         <span className="ml-2">{t('editor.ai.cloneHeal.newSource')}</span>
@@ -482,20 +406,24 @@ export default function AIPanel() {
   const setEditor = useEditorStore((s) => s.setEditor);
 
   const activeAiTasks = useProcessStore((s) => s.activeAiTasks);
-  const aiModelDownloadStatus = useProcessStore(selectAiModelDownloadStatus);
   const setCustomEscapeHandler = useUIStore((s) => s.setCustomEscapeHandler);
+  const isAiEditing = useUIStore((s) => usableActivePanel(s) === Panel.Ai);
 
   const { setAdjustments } = useEditorActions();
   const {
     handleGenerativeReplace,
     handleDeleteAiPatch,
     handleGenerateAiForegroundMask,
-    handleDirectPatch,
+    handleStampSource,
     handleCancelAiTask,
   } = useAiMasking();
 
   const { cloudUsage, isSignedIn, isPro, aiProvider } = useCloudUsage();
   const isAiFree = aiProvider === 'ai-free';
+  const stampsOnly = useVideoRetouch();
+  const touchUpTypes = stampsOnly ? [] : AI_TOUCH_UP_TYPES;
+  const generativeTypes = isAiFree || stampsOnly ? [] : AI_GENERATIVE_CREATION_TYPES;
+  const creationGroups = [AI_DIRECT_PATCH_TYPES, touchUpTypes, generativeTypes].filter((types) => types.length > 0);
 
   const isGenerativeAvailable =
     (aiProvider === 'cloud' && isSignedIn && isPro) || (aiProvider === 'ai-connector' && isAIConnectorConnected);
@@ -606,10 +534,10 @@ export default function AIPanel() {
         onSelectSubMask(null);
       }
     };
-    if (activePatchContainerId || renamingId) setCustomEscapeHandler(handler);
-    else setCustomEscapeHandler(null);
-    return () => setCustomEscapeHandler(null);
+    if ((isAiEditing && activePatchContainerId) || renamingId) setCustomEscapeHandler(handler);
+    return () => releaseEscapeHandler(handler);
   }, [
+    isAiEditing,
     activePatchContainerId,
     activeSubMaskId,
     isActiveContainerStandalone,
@@ -668,18 +596,8 @@ export default function AIPanel() {
       subMask.parameters.range = Math.min(imgW, imgH) * 0.1;
     }
 
-    if (type === Mask.Linear || type === Mask.Radial) {
-      if (!subMask.parameters) subMask.parameters = {};
-      subMask.parameters.isInitialDraw = true;
-      subMask.parameters.startX = -10000;
-      subMask.parameters.startY = -10000;
-      subMask.parameters.endX = -10000;
-      subMask.parameters.endY = -10000;
-      subMask.parameters.centerX = -10000;
-      subMask.parameters.centerY = -10000;
-      subMask.parameters.radiusX = 0;
-      subMask.parameters.radiusY = 0;
-    }
+    const drawn = initialDrawParameters(type);
+    if (drawn) subMask.parameters = { ...subMask.parameters, ...drawn };
     return subMask;
   };
 
@@ -796,14 +714,10 @@ export default function AIPanel() {
     let options: any[];
 
     if (!targetContainerId) {
-      options = [
-        ...buildMenu(AI_DIRECT_PATCH_TYPES, SubMaskMode.Additive),
-        { type: OPTION_SEPARATOR },
-        ...buildMenu(AI_TOUCH_UP_TYPES, SubMaskMode.Additive),
-        ...(isAiFree
-          ? []
-          : [{ type: OPTION_SEPARATOR }, ...buildMenu(AI_GENERATIVE_CREATION_TYPES, SubMaskMode.Additive)]),
-      ];
+      options = creationGroups.flatMap((types, index) => [
+        ...(index > 0 ? [{ type: OPTION_SEPARATOR }] : []),
+        ...buildMenu(types, SubMaskMode.Additive),
+      ]);
     } else {
       options = buildMenu(AI_SUB_MASK_COMPONENT_TYPES, SubMaskMode.Additive);
 
@@ -1011,30 +925,16 @@ export default function AIPanel() {
       return;
     }
 
-    const manualSubMenu = AI_DIRECT_PATCH_TYPES.filter((maskType) => !maskType.disabled).map((maskType) => ({
-      label: formatMaskTypeName(maskType.type),
-      icon: maskType.icon,
-      onClick: () => handleAddAiPatchContainer(maskType.type),
-    }));
-
-    const touchUpSubMenu = AI_TOUCH_UP_TYPES.filter((maskType) => !maskType.disabled).map((maskType) => ({
-      label: formatMaskTypeName(maskType.type),
-      icon: maskType.icon,
-      onClick: () => handleAddAiPatchContainer(maskType.type),
-    }));
-
-    const genSubMenu = AI_GENERATIVE_CREATION_TYPES.filter((maskType) => !maskType.disabled).map((maskType) => ({
-      label: formatMaskTypeName(maskType.type),
-      icon: maskType.icon,
-      onClick: () => handleAddAiPatchContainer(maskType.type),
-    }));
-
-    const newEditSubMenu = [
-      ...manualSubMenu,
-      { type: OPTION_SEPARATOR },
-      ...touchUpSubMenu,
-      ...(isAiFree ? [] : [{ type: OPTION_SEPARATOR }, ...genSubMenu]),
-    ];
+    const newEditSubMenu = creationGroups.flatMap((types, index) => [
+      ...(index > 0 ? [{ type: OPTION_SEPARATOR }] : []),
+      ...types
+        .filter((maskType) => !maskType.disabled)
+        .map((maskType) => ({
+          label: formatMaskTypeName(maskType.type),
+          icon: maskType.icon,
+          onClick: () => handleAddAiPatchContainer(maskType.type),
+        })),
+    ]);
 
     showContextMenu(e.clientX, e.clientY, [
       {
@@ -1216,8 +1116,7 @@ export default function AIPanel() {
       collisionDetection={pointerWithin}
     >
       <div className="flex flex-col h-full select-none overflow-hidden" onContextMenu={handlePanelContextMenu}>
-        <div className="p-3 flex justify-between items-center shrink-0 border-b border-surface">
-          <Text variant={TextVariants.title}>{t('editor.ai.inpaintingTitle')}</Text>
+        <PanelHeader title={t('editor.ai.inpaintingTitle')}>
           <button
             className="p-2 rounded-full hover:bg-surface transition-colors"
             onClick={handleResetAllAiEdits}
@@ -1225,10 +1124,10 @@ export default function AIPanel() {
           >
             <RotateCcw size={18} />
           </button>
-        </div>
+        </PanelHeader>
 
         <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col min-h-0 p-3">
-          {!isAiFree && (
+          {generativeTypes.length > 0 && (
             <div className="mb-4 shrink-0">
               <ConnectionStatus
                 aiProvider={aiProvider}
@@ -1278,27 +1177,31 @@ export default function AIPanel() {
                       ))}
                     </div>
 
-                    <Text variant={TextVariants.heading} className="mb-2">
-                      {t('editor.ai.touchUpTitle')}
-                    </Text>
-                    <div className="grid grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
-                      {AI_TOUCH_UP_TYPES.map((maskType: MaskType) => (
-                        <DraggableGridItem
-                          key={maskType.type}
-                          maskType={maskType}
-                          isGenerating={hasAnyActiveAiTask}
-                          onClick={() => handleAddAiPatchContainer(maskType.type)}
-                        />
-                      ))}
-                    </div>
+                    {touchUpTypes.length > 0 && (
+                      <>
+                        <Text variant={TextVariants.heading} className="mb-2">
+                          {t('editor.ai.touchUpTitle')}
+                        </Text>
+                        <div className="grid grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
+                          {touchUpTypes.map((maskType: MaskType) => (
+                            <DraggableGridItem
+                              key={maskType.type}
+                              maskType={maskType}
+                              isGenerating={hasAnyActiveAiTask}
+                              onClick={() => handleAddAiPatchContainer(maskType.type)}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
 
-                    {!isAiFree && (
+                    {generativeTypes.length > 0 && (
                       <>
                         <Text variant={TextVariants.heading} className="mb-2">
                           {t('editor.ai.generativeEditTitle')}
                         </Text>
                         <div className="grid grid-cols-3 gap-2" onClick={(e) => e.stopPropagation()}>
-                          {AI_GENERATIVE_CREATION_TYPES.map((maskType: MaskType) => (
+                          {generativeTypes.map((maskType: MaskType) => (
                             <DraggableGridItem
                               key={maskType.type}
                               maskType={maskType}
@@ -1404,7 +1307,6 @@ export default function AIPanel() {
                     <SettingsPanel
                       container={activeContainer || null}
                       activeSubMask={activeSubMaskData || null}
-                      aiModelDownloadStatus={aiModelDownloadStatus}
                       brushSettings={brushSettings}
                       setBrushSettings={setBrushSettings}
                       updateContainer={updatePatch}
@@ -1415,7 +1317,7 @@ export default function AIPanel() {
                       collapsibleState={collapsibleState}
                       setCollapsibleState={setCollapsibleState}
                       isGenerativeAvailable={isGenerativeAvailable}
-                      onManualCleanup={handleDirectPatch}
+                      onStampSource={handleStampSource}
                       aiProvider={aiProvider}
                     />
                   </motion.div>
@@ -1496,36 +1398,21 @@ function DraggableGridItem({ maskType, isGenerating, onClick }: any) {
     disabled: isGenerating,
   });
   return (
-    <motion.div
+    <ToolTile
       ref={setNodeRef}
       {...listeners}
       {...attributes}
+      icon={maskType.icon}
+      label={formatMaskTypeName(maskType.type)}
+      disabled={maskType.disabled || isGenerating}
+      dragging={isDragging}
       onClick={onClick}
-      className={`bg-surface text-text-primary rounded-lg p-2 flex flex-col items-center justify-center gap-2 aspect-square transition-colors
-            ${
-              maskType.disabled || isGenerating
-                ? 'opacity-50 cursor-not-allowed'
-                : 'hover:bg-card-active active:bg-accent/20'
-            }
-            ${isDragging ? 'opacity-50' : ''}`}
       data-tooltip={
         maskType.disabled
           ? t('editor.ai.comingSoon')
           : t('editor.ai.createNewTooltip', { name: formatMaskTypeName(maskType.type) })
       }
-      whileTap={{ scale: 0.98 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-    >
-      <maskType.icon size={24} />
-      <Text
-        as="span"
-        variant={TextVariants.small}
-        color={TextColors.primary}
-        className="text-center w-full leading-tight"
-      >
-        {formatMaskTypeName(maskType.type)}
-      </Text>
-    </motion.div>
+    />
   );
 }
 
@@ -2083,7 +1970,6 @@ function SubMaskRow({
 function SettingsPanel({
   container,
   activeSubMask,
-  aiModelDownloadStatus,
   brushSettings,
   setBrushSettings,
   updateContainer,
@@ -2094,7 +1980,7 @@ function SettingsPanel({
   collapsibleState,
   setCollapsibleState,
   isGenerativeAvailable,
-  onManualCleanup,
+  onStampSource,
   aiProvider,
 }: any) {
   const { t } = useTranslation();
@@ -2160,29 +2046,7 @@ function SettingsPanel({
           isContentVisible={true}
         >
           <div className="space-y-4 pt-2">
-            {aiModelDownloadStatus && aiModelDownloadStatus.includes('Inpainting') && (
-              <Text
-                as="div"
-                variant={TextVariants.small}
-                color={TextColors.accent}
-                weight={TextWeights.medium}
-                className="p-3 bg-card-active rounded-md border border-surface flex items-center gap-3"
-              >
-                <Loader2 size={16} className="animate-spin shrink-0" />
-                <div className="leading-relaxed">
-                  <Text variant={TextVariants.small}>{t('editor.ai.settings.downloading')}</Text>
-                  <span>{aiModelDownloadStatus}</span>
-                </div>
-              </Text>
-            )}
-
-            <Text variant={TextVariants.small}>
-              {isQuickErasePatch
-                ? t('editor.ai.settings.quickEraseDesc')
-                : useFastInpaint || isCloud
-                  ? t('editor.ai.settings.fastInpaintDesc')
-                  : t('editor.ai.settings.generativeDesc')}
-            </Text>
+            <AiModelDownloadNotice label={t('editor.ai.settings.downloading')} model="Inpainting" />
 
             <div>
               <Switch
@@ -2289,30 +2153,19 @@ function SettingsPanel({
 
           {isComponentMode && (
             <>
-              {isAiMask && aiModelDownloadStatus && (
-                <Text
-                  as="div"
-                  variant={TextVariants.small}
-                  color={TextColors.accent}
-                  weight={TextWeights.medium}
-                  className="p-3 bg-card-active rounded-md border border-surface flex items-center gap-3"
-                >
-                  <Loader2 size={16} className="animate-spin shrink-0" />
-                  <div className="leading-relaxed">
-                    <Text variant={TextVariants.small}>{t('editor.ai.settings.aiModelDownloading')}</Text>
-                    <span>{aiModelDownloadStatus}</span>
-                  </div>
-                </Text>
-              )}
+              {isAiMask && <AiModelDownloadNotice label={t('editor.ai.settings.aiModelDownloading')} />}
 
               {(activeSubMask.type === Mask.Clone || activeSubMask.type === Mask.Heal) && (
-                <CloneHealControls
-                  subMask={activeSubMask}
-                  container={displayContainer}
-                  updateSubMask={updateSubMask}
-                  updateContainer={updateContainer}
-                  onRegenerate={onManualCleanup}
-                />
+                <>
+                  <CloneHealControls
+                    subMask={activeSubMask}
+                    container={displayContainer}
+                    updateSubMask={updateSubMask}
+                    updateContainer={updateContainer}
+                    onNewSource={onStampSource}
+                  />
+                  <StampControls container={displayContainer} updateContainer={updateContainer} />
+                </>
               )}
 
               {subMaskConfig.parameters?.map((param: any) => (
@@ -2332,15 +2185,6 @@ function SettingsPanel({
                       },
                     })
                   }
-                  onPointerUp={() => {
-                    const isDirectTool = activeSubMask.type === Mask.Liquify || activeSubMask.type === Mask.Retouch;
-
-                    if (isDirectTool && activeSubMask.parameters?.lines?.length > 0) {
-                      setTimeout(() => {
-                        onManualCleanup(activeSubMask.id);
-                      }, 0);
-                    }
-                  }}
                   {...(param.key !== 'grow' && { fillOrigin: 'min' })}
                 />
               ))}
@@ -2362,12 +2206,6 @@ function SettingsPanel({
                       updateSubMask(activeSubMask.id, {
                         parameters: { ...activeSubMask.parameters, liquifyMode: val },
                       });
-
-                      setTimeout(() => {
-                        if (activeSubMask.parameters?.lines?.length > 0) {
-                          onManualCleanup(activeSubMask.id);
-                        }
-                      }, 0);
                     }}
                   />
                 </div>

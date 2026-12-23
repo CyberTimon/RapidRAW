@@ -1,7 +1,6 @@
-use once_cell::sync::Lazy;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::RwLock;
+use std::sync::{LazyLock, RwLock};
 
 #[derive(Debug, Clone)]
 pub struct RemoteImage {
@@ -10,8 +9,29 @@ pub struct RemoteImage {
     pub album_id: Option<String>,
 }
 
-static ENTRIES: Lazy<RwLock<HashMap<PathBuf, RemoteImage>>> =
-    Lazy::new(|| RwLock::new(HashMap::new()));
+#[derive(Debug, Clone, Default)]
+pub struct AssetDetails {
+    pub modified: Option<String>,
+    pub checksum: Option<String>,
+    pub original_path: Option<String>,
+}
+
+static ENTRIES: LazyLock<RwLock<HashMap<PathBuf, RemoteImage>>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
+
+static DETAILS: LazyLock<RwLock<HashMap<String, AssetDetails>>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
+
+pub fn set_details(asset_id: &str, details: AssetDetails) {
+    DETAILS
+        .write()
+        .unwrap()
+        .insert(asset_id.to_string(), details);
+}
+
+pub fn details(asset_id: &str) -> Option<AssetDetails> {
+    DETAILS.read().unwrap().get(asset_id).cloned()
+}
 
 pub fn insert(path: PathBuf, image: RemoteImage) {
     ENTRIES.write().unwrap().insert(path, image);
@@ -39,7 +59,7 @@ pub fn remove(path: &Path) {
     ENTRIES.write().unwrap().remove(path);
 }
 
-static TRASHING: Lazy<RwLock<HashSet<String>>> = Lazy::new(|| RwLock::new(HashSet::new()));
+static TRASHING: LazyLock<RwLock<HashSet<String>>> = LazyLock::new(|| RwLock::new(HashSet::new()));
 
 pub fn mark_trashing(asset_ids: &[String]) {
     TRASHING.write().unwrap().extend(asset_ids.iter().cloned());
@@ -58,4 +78,5 @@ pub fn is_trashing(asset_id: &str) -> bool {
 
 pub fn clear() {
     ENTRIES.write().unwrap().clear();
+    DETAILS.write().unwrap().clear();
 }

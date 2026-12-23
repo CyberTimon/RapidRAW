@@ -60,3 +60,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 }));
+
+export const DEFAULT_OPEN_SECTIONS = ['current'];
+
+export const toggleOpenSection = (section: string) => {
+  const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+  if (!appSettings) return;
+  const openSections = appSettings.openTreeSections ?? DEFAULT_OPEN_SECTIONS;
+  void handleSettingsChange({
+    ...appSettings,
+    openTreeSections: openSections.includes(section)
+      ? openSections.filter((open) => open !== section)
+      : [...openSections, section],
+  });
+};

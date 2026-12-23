@@ -1,6 +1,6 @@
 use crate::app::settings::AppSettings;
 use crate::app::state::{AppState, PreviewTarget};
-use crate::render::adjustment_utils::is_effect_enabled;
+use crate::render::adjustment_utils::{CAMERA_MATCH_KEY, is_effect_enabled};
 use crate::render::geometry::{get_geometry_params_from_json, is_geometry_identity};
 use half::f16;
 use half::slice::HalfFloatSliceExt;
@@ -34,68 +34,12 @@ pub const GEOMETRY_KEYS: &[&str] = &[
     "guidedPerspective",
 ];
 
-fn hash_ai_patches(adjustments: &serde_json::Value, hasher: &mut DefaultHasher) {
-    if let Some(patches_val) = adjustments.get("aiPatches")
-        && let Some(patches_arr) = patches_val.as_array()
-    {
-        patches_arr.len().hash(hasher);
-
-        for patch in patches_arr {
-            if let Some(id) = patch.get("id").and_then(|v| v.as_str()) {
-                id.hash(hasher);
-            }
-
-            let is_visible = patch
-                .get("visible")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(true);
-            is_visible.hash(hasher);
-
-            let mask_from_sub_masks = if let Some(patch_data) = patch.get("patchData") {
-                let color = patch_data
-                    .get("color")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("");
-                let color_len = color.len();
-                color_len.hash(hasher);
-                color
-                    .as_bytes()
-                    .iter()
-                    .step_by((color_len / 256).max(1))
-                    .for_each(|b| b.hash(hasher));
-
-                let mask_len = patch_data
-                    .get("mask")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .len();
-                mask_len.hash(hasher);
-
-                color_len > 0 && mask_len == 0
-            } else {
-                let data_len = patch
-                    .get("patchDataBase64")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .len();
-                data_len.hash(hasher);
-                true
-            };
-
-            if mask_from_sub_masks && let Some(sub_masks_val) = patch.get("subMasks") {
-                sub_masks_val.to_string().hash(hasher);
-            }
-
-            let invert = patch
-                .get("invert")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(false);
-            invert.hash(hasher);
-        }
+fn hash_ai_bases(adjustments: &serde_json::Value, hasher: &mut DefaultHasher) {
+    let steady = crate::ai::shake_reduction::is_enabled(adjustments);
+    steady.hash(hasher);
+    if steady {
+        crate::ai::shake_reduction::cache_epoch().hash(hasher);
     }
-}
-
-fn hash_ai_denoise(adjustments: &serde_json::Value, hasher: &mut DefaultHasher) {
     let enabled = crate::ai::denoise::is_enabled(adjustments);
     enabled.hash(hasher);
     if enabled {
@@ -158,45 +102,17 @@ fn hash_effect_keys(adjustments: &serde_json::Value, keys: &[&str], hasher: &mut
     }
 }
 
-pub fn calculate_patch_hash(adjustments: &serde_json::Value) -> u64 {
+pub fn calculate_base_hash(adjustments: &serde_json::Value) -> u64 {
     let mut hasher = DefaultHasher::new();
-
-    hash_ai_patches(adjustments, &mut hasher);
-    hash_ai_denoise(adjustments, &mut hasher);
+    hash_ai_bases(adjustments, &mut hasher);
     hash_negative_conversion(adjustments, &mut hasher);
-
-    let uses_generated_masks = adjustments
-        .get("aiPatches")
-        .and_then(|v| v.as_array())
-        .is_some_and(|patches| {
-            patches.iter().any(|patch| {
-                patch
-                    .get("patchData")
-                    .and_then(|data| data.get("mask"))
-                    .and_then(|mask| mask.as_str())
-                    .is_none_or(|mask| mask.is_empty())
-            })
-        });
-    uses_generated_masks.hash(&mut hasher);
-
-    if uses_generated_masks {
-        hash_orientation(adjustments, &mut hasher);
-
-        for key in GEOMETRY_KEYS {
-            if let Some(val) = adjustments.get(key) {
-                key.hash(&mut hasher);
-                val.to_string().hash(&mut hasher);
-            }
-        }
-    }
-
     hasher.finish()
 }
 
 pub fn calculate_geometry_hash(adjustments: &serde_json::Value) -> u64 {
     let mut hasher = DefaultHasher::new();
 
-    calculate_patch_hash(adjustments).hash(&mut hasher);
+    calculate_base_hash(adjustments).hash(&mut hasher);
 
     for key in GEOMETRY_KEYS {
         if let Some(val) = adjustments.get(key) {
@@ -277,8 +193,13 @@ pub fn calculate_effects_hash(adjustments: &serde_json::Value) -> u64 {
 
 pub fn calculate_thumbnail_source_hash(path: &str, adjustments: &serde_json::Value) -> u64 {
     let mut hasher = DefaultHasher::new();
-    calculate_patch_hash(adjustments).hash(&mut hasher);
+    calculate_base_hash(adjustments).hash(&mut hasher);
+    (adjustments[CAMERA_MATCH_KEY] == true).hash(&mut hasher);
     (!is_geometry_identity(&get_geometry_params_from_json(path, adjustments))).hash(&mut hasher);
+    adjustments["video"]["thumbnail"]
+        .as_f64()
+        .map(f64::to_bits)
+        .hash(&mut hasher);
     hasher.finish()
 }
 
@@ -381,8 +302,7 @@ pub fn calculate_transform_hash(adjustments: &serde_json::Value) -> u64 {
         }
     }
 
-    hash_ai_patches(adjustments, &mut hasher);
-    hash_ai_denoise(adjustments, &mut hasher);
+    hash_ai_bases(adjustments, &mut hasher);
     hash_negative_conversion(adjustments, &mut hasher);
 
     hasher.finish()
@@ -398,7 +318,11 @@ pub fn calculate_full_job_hash(path: &str, adjustments: &serde_json::Value) -> u
 const HALF_CONVERSION_CHUNK: usize = 64 * 1024;
 
 static DECODED_CACHE_BUDGET_BYTES: LazyLock<usize> = LazyLock::new(|| {
-    let mut sys = sysinfo::System::new();
+    let mut sys = match sysinfo::System::new() {
+        Ok(sys) => sys,
+        Err(_) => sysinfo::System::new_with_specifics(sysinfo::RefreshKind::nothing())
+            .expect("sysinfo must support this platform"),
+    };
     sys.refresh_memory();
     let total = sys.total_memory() as usize;
     if total > 0 {
@@ -493,26 +417,35 @@ pub struct DecodeFingerprint {
     settings_hash: u64,
 }
 
+type DecodeSettings = (
+    Option<u32>,
+    Option<u32>,
+    Option<u32>,
+    Option<bool>,
+    Option<bool>,
+    Option<bool>,
+);
+
+fn decode_settings(settings: &AppSettings) -> DecodeSettings {
+    (
+        settings.raw_highlight_compression.map(f32::to_bits),
+        settings.raw_preprocessing_color_nr.map(f32::to_bits),
+        settings.capture_sharpening.map(f32::to_bits),
+        settings.apply_preprocessing_to_non_raws,
+        settings.use_apple_raw9,
+        settings.remove_hot_pixels,
+    )
+}
+
+pub fn stable_decode_settings(settings: &AppSettings) -> String {
+    serde_json::to_string(&decode_settings(settings)).unwrap_or_default()
+}
+
 impl DecodeFingerprint {
     pub fn for_file(path: &Path, settings: &AppSettings) -> Option<Self> {
         let metadata = std::fs::metadata(path).ok()?;
         let mut hasher = DefaultHasher::new();
-        settings
-            .raw_highlight_compression
-            .map(f32::to_bits)
-            .hash(&mut hasher);
-        settings.linear_raw_mode.hash(&mut hasher);
-        settings
-            .raw_preprocessing_color_nr
-            .map(f32::to_bits)
-            .hash(&mut hasher);
-        settings
-            .raw_preprocessing_sharpening
-            .map(f32::to_bits)
-            .hash(&mut hasher);
-        settings.apply_preprocessing_to_non_raws.hash(&mut hasher);
-        settings.use_apple_raw9.hash(&mut hasher);
-        settings.remove_hot_pixels.hash(&mut hasher);
+        decode_settings(settings).hash(&mut hasher);
         Some(Self {
             len: metadata.len(),
             modified: metadata.modified().ok(),
@@ -761,16 +694,38 @@ impl DecodeFlights {
 }
 
 pub fn clear_preview_stage_caches(state: &AppState) {
-    *state
-        .patched_cache
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = None;
-    *state
-        .cleanup_source_cache
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = None;
+    *state.base_cache.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *state
         .working_cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+pub fn clear_source_caches(state: &AppState) {
+    for target in PreviewTarget::ALL {
+        clear_preview_slot(state, target);
+    }
+    clear_mask_sources(state);
+    clear_preview_stage_caches(state);
+    state
+        .mask_cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
+    state
+        .uncropped_source_cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
+}
+
+fn clear_mask_sources(state: &AppState) {
+    *state
+        .full_warped_cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = None;
+    *state
+        .lazy_mask_source_cache
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = None;
 }
@@ -794,9 +749,7 @@ pub fn clear_image_caches(state: tauri::State<AppState>) {
     for target in PreviewTarget::ALL {
         clear_preview_slot(&state, target);
     }
-    if let Ok(mut warped_cache) = state.full_warped_cache.lock() {
-        *warped_cache = None;
-    }
+    clear_mask_sources(&state);
     clear_preview_stage_caches(&state);
 }
 

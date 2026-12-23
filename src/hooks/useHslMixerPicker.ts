@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { useEditorStore } from '../store/useEditorStore';
 import { Adjustments, INITIAL_ADJUSTMENTS, INITIAL_MASK_ADJUSTMENTS } from '../utils/adjustments';
 import { HslMixerBand, HslMixerProperty, HslPresence, HslPresenceMode, sampleHslPresence } from '../utils/hslMixer';
 import { RenderSize } from './useImageRenderSize';
-import { Invokes } from '../types/invokes';
 import { FINE_ADJUSTMENT_MULTIPLIER, hasFineAdjustmentModifier } from '../utils/fineAdjustment';
-import { prepareAdjustmentsPayload } from '../utils/backendPayload';
+import { samplePreviewArea } from '../utils/backendPayload';
 
-export const MIXER_SAMPLE_SCREEN_SIZE = 16;
+export const SAMPLE_SCREEN_SIZE = 16;
+
+export const sampleRadius = (zoomScale: number, width: number) => SAMPLE_SCREEN_SIZE / 2 / zoomScale / width;
+
 const DRAG_GAIN = 0.5;
 
 interface Coord {
@@ -106,13 +107,6 @@ export function useHslMixerPicker({
   const dragRef = useRef<PickerDrag | null>(null);
   const detachRef = useRef<(() => void) | null>(null);
 
-  const sampleArea = useCallback(async (u: number, v: number, radius: number): Promise<Uint8Array> => {
-    const { payload, markSent } = prepareAdjustmentsPayload(useEditorStore.getState().adjustments);
-    const probe = await invoke<ArrayBuffer>(Invokes.SampleHslMixerArea, { jsAdjustments: payload, x: u, y: v, radius });
-    markSent();
-    return new Uint8Array(probe);
-  }, []);
-
   const getPick = useCallback(
     (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
       const stage = e.target.getStage();
@@ -120,7 +114,7 @@ export function useHslMixerPicker({
       const maskId = isMasking ? activeMaskContainerId : null;
       if (!property || !pos || (isMasking && !maskId)) return null;
       if (pos.x < 0 || pos.y < 0 || pos.x > imageRenderSize.width || pos.y > imageRenderSize.height) return null;
-      const radius = MIXER_SAMPLE_SCREEN_SIZE / 2 / zoomScale / imageRenderSize.width;
+      const radius = sampleRadius(zoomScale, imageRenderSize.width);
       const isMonochrome = !!useEditorStore.getState().adjustments.monochromeEnabled;
       const target: MixerTarget = {
         property: isMonochrome ? 'luminance' : property,
@@ -130,10 +124,17 @@ export function useHslMixerPicker({
       };
       return {
         ...target,
-        sample: () => sampleArea(pos.x / imageRenderSize.width, pos.y / imageRenderSize.height, radius),
+        sample: () =>
+          samplePreviewArea(
+            useEditorStore.getState().adjustments,
+            pos.x / imageRenderSize.width,
+            pos.y / imageRenderSize.height,
+            radius,
+            true,
+          ),
       };
     },
-    [property, isMasking, activeMaskContainerId, imageRenderSize, zoomScale, getCanvasPointer, sampleArea],
+    [property, isMasking, activeMaskContainerId, imageRenderSize, zoomScale, getCanvasPointer],
   );
 
   const applyDrag = useCallback(

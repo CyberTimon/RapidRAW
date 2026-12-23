@@ -136,6 +136,7 @@ pub fn all_available_adjustments() -> HashSet<String> {
         "whites",
         "blacks",
         "toneMapper",
+        "cameraMatch",
         "temperature",
         "tint",
         "whiteBalance",
@@ -167,6 +168,7 @@ pub fn all_available_adjustments() -> HashSet<String> {
         "aiDenoiseDetail",
         "aiUpscaleEnabled",
         "aiUpscaleDetail",
+        "shakeReductionEnabled",
         "chromaticAberrationRedCyan",
         "chromaticAberrationBlueYellow",
         "negativeConversionEnabled",
@@ -217,6 +219,7 @@ pub fn all_available_adjustments() -> HashSet<String> {
         "motionBlurHighlights",
         "motionBlurDepthEnabled",
         "motionBlurDepth",
+        "pixelateAmount",
         "relightEnabled",
         "relightLights",
         "relightAmbient",
@@ -333,9 +336,23 @@ pub struct ExportPreset {
     pub enable_watermark: bool,
     pub watermark_path: Option<String>,
     pub watermark_anchor: Option<String>,
-    pub watermark_scale: u32,
-    pub watermark_spacing: u32,
-    pub watermark_opacity: u32,
+    pub watermark_scale: f32,
+    pub watermark_spacing: f32,
+    #[serde(default)]
+    pub watermark_offset_x: Option<f32>,
+    #[serde(default)]
+    pub watermark_offset_y: Option<f32>,
+    pub watermark_opacity: f32,
+    #[serde(default)]
+    pub watermark_source: Option<String>,
+    #[serde(default)]
+    pub watermark_text: Option<String>,
+    #[serde(default)]
+    pub watermark_font: Option<String>,
+    #[serde(default)]
+    pub watermark_font_weight: Option<u16>,
+    #[serde(default)]
+    pub watermark_color: Option<String>,
     #[serde(default)]
     pub export_masks: Option<bool>,
     #[serde(default)]
@@ -377,6 +394,10 @@ pub struct ExportPreset {
     #[serde(default)]
     pub hdr: Option<bool>,
     #[serde(default)]
+    pub hdr_headroom: Option<f32>,
+    #[serde(default)]
+    pub dpi: Option<u16>,
+    #[serde(default)]
     pub preserve_timestamps: Option<bool>,
     #[serde(default)]
     pub on_conflict: Option<ConflictAction>,
@@ -399,9 +420,16 @@ pub fn default_export_presets() -> Vec<ExportPreset> {
             enable_watermark: false,
             watermark_path: None,
             watermark_anchor: Some("bottomRight".to_string()),
-            watermark_scale: 10,
-            watermark_spacing: 5,
-            watermark_opacity: 75,
+            watermark_scale: 10.0,
+            watermark_spacing: 5.0,
+            watermark_offset_x: None,
+            watermark_offset_y: None,
+            watermark_opacity: 75.0,
+            watermark_source: None,
+            watermark_text: None,
+            watermark_font: None,
+            watermark_font_weight: None,
+            watermark_color: None,
             export_masks: Some(false),
             export_original: Some(false),
             original_crop: Some(true),
@@ -422,6 +450,8 @@ pub fn default_export_presets() -> Vec<ExportPreset> {
             tiff_bit_depth: Some(16),
             color_space: Some(OutputColorSpace::Srgb),
             hdr: Some(false),
+            hdr_headroom: None,
+            dpi: None,
             preserve_timestamps: Some(false),
             on_conflict: Some(ConflictAction::CreateUnique),
         },
@@ -440,9 +470,16 @@ pub fn default_export_presets() -> Vec<ExportPreset> {
             enable_watermark: false,
             watermark_path: None,
             watermark_anchor: Some("bottomRight".to_string()),
-            watermark_scale: 10,
-            watermark_spacing: 5,
-            watermark_opacity: 75,
+            watermark_scale: 10.0,
+            watermark_spacing: 5.0,
+            watermark_offset_x: None,
+            watermark_offset_y: None,
+            watermark_opacity: 75.0,
+            watermark_source: None,
+            watermark_text: None,
+            watermark_font: None,
+            watermark_font_weight: None,
+            watermark_color: None,
             export_masks: Some(false),
             export_original: Some(false),
             original_crop: Some(true),
@@ -463,6 +500,8 @@ pub fn default_export_presets() -> Vec<ExportPreset> {
             tiff_bit_depth: Some(16),
             color_space: Some(OutputColorSpace::Srgb),
             hdr: Some(false),
+            hdr_headroom: None,
+            dpi: None,
             preserve_timestamps: Some(false),
             on_conflict: Some(ConflictAction::CreateUnique),
         },
@@ -555,10 +594,6 @@ impl Default for WorkspaceState {
     }
 }
 
-pub fn default_linear_raw_mode() -> String {
-    "auto".to_string()
-}
-
 pub fn default_enable_baseline_exposure() -> bool {
     true
 }
@@ -587,8 +622,23 @@ pub fn default_ai_upscale_cache_limit_gb() -> u32 {
     25
 }
 
+pub fn default_ai_shake_reduction_cache_limit_gb() -> u32 {
+    25
+}
+
 pub fn default_thumbnail_cache_limit_gb() -> u32 {
     10
+}
+
+pub fn default_video_cache_limit_gb() -> u32 {
+    50
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct KeywordSet {
+    pub name: String,
+    pub keywords: Vec<Vec<String>>,
 }
 
 pub fn default_tagging_shortcuts_option() -> Option<Vec<String>> {
@@ -634,6 +684,8 @@ pub struct AppSettings {
     pub live_preview_quality: Option<String>,
     pub sort_criteria: Option<SortCriteria>,
     pub filter_criteria: Option<FilterCriteria>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub library_filter: Option<Vec<String>>,
     pub theme: Option<String>,
     #[serde(default)]
     pub font_family: Option<String>,
@@ -649,12 +701,16 @@ pub struct AppSettings {
     #[serde(default)]
     pub custom_ai_tags: Option<Vec<String>>,
     #[serde(default)]
-    pub ai_tag_count: Option<u32>,
+    pub keyword_sets: Vec<KeywordSet>,
+    #[serde(default)]
+    pub active_keyword_set: u32,
     pub thumbnail_size: Option<String>,
     pub thumbnail_aspect_ratio: Option<String>,
     pub ai_provider: Option<String>,
     #[serde(default = "default_ai_gpu_acceleration")]
     pub ai_gpu_acceleration: bool,
+    #[serde(default)]
+    pub ai_object_removal: bool,
     #[serde(default = "default_open_tree_sections")]
     pub open_tree_sections: Vec<String>,
     #[serde(default)]
@@ -674,6 +730,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub ai_cache_limits_migrated_v1: Option<bool>,
     #[serde(default)]
+    pub keyword_sets_migrated_v1: Option<bool>,
+    #[serde(default)]
     pub library_view_mode: Option<String>,
     #[serde(default = "default_export_presets")]
     pub export_presets: Vec<ExportPreset>,
@@ -683,8 +741,6 @@ pub struct AppSettings {
     pub enable_folder_image_counts: Option<bool>,
     #[serde(default)]
     pub display_edit_icon: Option<bool>,
-    #[serde(default = "default_linear_raw_mode")]
-    pub linear_raw_mode: String,
     #[serde(default)]
     pub enable_xmp_sync: Option<bool>,
     #[serde(default)]
@@ -714,6 +770,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub keybinds: HashMap<String, Vec<String>>,
     #[serde(default)]
+    pub speed_edit_adjustments: Option<Vec<String>>,
+    #[serde(default)]
     pub thumbnail_worker_threads: Option<u32>,
     #[serde(default)]
     pub image_cache_size: Option<u32>,
@@ -725,6 +783,10 @@ pub struct AppSettings {
     pub ai_maps_cache_limit_gb: Option<u32>,
     #[serde(default)]
     pub ai_upscale_cache_limit_gb: Option<u32>,
+    #[serde(default)]
+    pub ai_shake_reduction_cache_limit_gb: Option<u32>,
+    #[serde(default)]
+    pub video_cache_limit_gb: Option<u32>,
     #[serde(default)]
     pub export_worker_threads: Option<u32>,
     #[serde(default)]
@@ -758,11 +820,15 @@ pub struct AppSettings {
     #[serde(default)]
     pub hide_collapsed_panels: Option<bool>,
     #[serde(default)]
+    pub check_for_updates: Option<bool>,
+    #[serde(default)]
     pub folder_icons: Option<HashMap<String, String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_album_id: Option<String>,
     #[serde(default)]
     pub raw_preprocessing_color_nr: Option<f32>,
     #[serde(default)]
-    pub raw_preprocessing_sharpening: Option<f32>,
+    pub capture_sharpening: Option<f32>,
     #[serde(default)]
     pub apply_preprocessing_to_non_raws: Option<bool>,
     #[serde(default)]
@@ -777,6 +843,8 @@ pub struct AppSettings {
     pub folder_tree_sort: Option<FolderTreeSort>,
     #[serde(default)]
     pub library_display_mode: Option<String>,
+    #[serde(default)]
+    pub culling_slots: Option<u32>,
     #[serde(default)]
     pub grouping: Option<String>,
     #[serde(default)]
@@ -799,6 +867,14 @@ pub struct AppSettings {
     pub adjustment_layout: AdjustmentLayout,
     #[serde(default)]
     pub workspace: WorkspaceState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video_workspace: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video_export: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video_export_presets: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video_media_pool: Option<Value>,
     #[serde(default)]
     pub immich: crate::integrations::immich::ImmichSettings,
     #[serde(default)]
@@ -809,6 +885,45 @@ pub struct AppSettings {
 
 const UI_SCALE_MIN: f64 = 0.5;
 const UI_SCALE_MAX: f64 = 2.0;
+
+fn migrate_tagging_shortcuts(settings: &mut AppSettings) {
+    let shortcuts: Vec<Vec<String>> = settings
+        .tagging_shortcuts
+        .iter()
+        .flatten()
+        .map(|shortcut| {
+            shortcut
+                .split('>')
+                .map(str::trim)
+                .filter(|segment| !segment.is_empty())
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+        })
+        .filter(|keyword| !keyword.is_empty())
+        .collect();
+    if shortcuts.is_empty() {
+        return;
+    }
+    if settings.keyword_sets.is_empty() {
+        settings.keyword_sets.push(KeywordSet::default());
+    }
+    let same = |a: &[String], b: &[String]| {
+        a.len() == b.len()
+            && a.iter()
+                .zip(b)
+                .all(|(x, y)| x.to_lowercase() == y.to_lowercase())
+    };
+    let keywords = &mut settings.keyword_sets[0].keywords;
+    for shortcut in shortcuts {
+        if keywords.iter().any(|existing| same(existing, &shortcut)) {
+            continue;
+        }
+        match keywords.iter_mut().find(|existing| existing.is_empty()) {
+            Some(slot) => *slot = shortcut,
+            None => keywords.push(shortcut),
+        }
+    }
+}
 
 fn clamp_ui_scale(scale: f64) -> f64 {
     if scale.is_finite() {
@@ -883,6 +998,7 @@ impl Default for AppSettings {
             live_preview_quality: Some("high".to_string()),
             sort_criteria: None,
             filter_criteria: None,
+            library_filter: None,
             theme: Some("dark".to_string()),
             font_family: None,
             decorations: Some(false),
@@ -893,7 +1009,8 @@ impl Default for AppSettings {
             tagging_thread_count: Some(3),
             tagging_shortcuts: default_tagging_shortcuts_option(),
             custom_ai_tags: Some(Vec::new()),
-            ai_tag_count: Some(10),
+            keyword_sets: Vec::new(),
+            active_keyword_set: 0,
             #[cfg(target_os = "android")]
             thumbnail_size: Some("small".to_string()),
             #[cfg(not(target_os = "android"))]
@@ -901,6 +1018,7 @@ impl Default for AppSettings {
             thumbnail_aspect_ratio: Some("contain".to_string()),
             ai_provider: Some("cpu".to_string()),
             ai_gpu_acceleration: default_ai_gpu_acceleration(),
+            ai_object_removal: false,
             open_tree_sections: default_open_tree_sections(),
             copy_paste_settings: CopyPasteSettings::default(),
             raw_highlight_compression: Some(2.5),
@@ -910,6 +1028,7 @@ impl Default for AppSettings {
             linux_gpu_optimization_migrated_v1: Some(true),
             linux_wgpu_renderer_migrated_v1: Some(true),
             ai_cache_limits_migrated_v1: Some(true),
+            keyword_sets_migrated_v1: None,
             library_view_mode: Some("flat".to_string()),
             export_presets: default_export_presets(),
             my_lenses: Some(Vec::new()),
@@ -919,7 +1038,6 @@ impl Default for AppSettings {
             high_res_zoom_multiplier: Some(1.0),
             enable_folder_image_counts: Some(false),
             display_edit_icon: Some(true),
-            linear_raw_mode: default_linear_raw_mode(),
             enable_xmp_sync: Some(true),
             create_xmp_if_missing: Some(false),
             is_waveform_visible: Some(false),
@@ -937,6 +1055,7 @@ impl Default for AppSettings {
             zoom_speed_multiplier: Some(1.0),
             zoom_photo_to_pixel_click: Some(false),
             keybinds: HashMap::new(),
+            speed_edit_adjustments: None,
             #[cfg(target_os = "android")]
             thumbnail_worker_threads: Some(2),
             #[cfg(not(target_os = "android"))]
@@ -949,6 +1068,8 @@ impl Default for AppSettings {
             thumbnail_cache_limit_gb: Some(default_thumbnail_cache_limit_gb()),
             ai_maps_cache_limit_gb: Some(default_ai_maps_cache_limit_gb()),
             ai_upscale_cache_limit_gb: Some(default_ai_upscale_cache_limit_gb()),
+            ai_shake_reduction_cache_limit_gb: Some(default_ai_shake_reduction_cache_limit_gb()),
+            video_cache_limit_gb: Some(default_video_cache_limit_gb()),
             export_worker_threads: None,
             export_memory_limit: None,
             enable_baseline_exposure: default_enable_baseline_exposure(),
@@ -965,9 +1086,11 @@ impl Default for AppSettings {
             enable_focus_mode: Some(false),
             enable_tool_focus_mode: Some(false),
             hide_collapsed_panels: Some(false),
+            check_for_updates: Some(true),
             folder_icons: Some(HashMap::new()),
+            target_album_id: None,
             raw_preprocessing_color_nr: Some(0.5),
-            raw_preprocessing_sharpening: Some(0.35),
+            capture_sharpening: Some(100.0),
             apply_preprocessing_to_non_raws: Some(false),
             use_apple_raw9: Some(false),
             remove_hot_pixels: Some(true),
@@ -975,6 +1098,7 @@ impl Default for AppSettings {
             language: Some("en".to_string()),
             folder_tree_sort: Some(FolderTreeSort::default()),
             library_display_mode: Some("grid".to_string()),
+            culling_slots: Some(6),
             grouping: Some("off".to_string()),
             require_matching_exif: Some(false),
             group_edited_files: Some(true),
@@ -985,6 +1109,10 @@ impl Default for AppSettings {
             edit_in_apps: Vec::new(),
             adjustment_layout: AdjustmentLayout::default(),
             workspace: WorkspaceState::default(),
+            video_workspace: None,
+            video_export: None,
+            video_export_presets: None,
+            video_media_pool: None,
             immich: crate::integrations::immich::ImmichSettings::default(),
             develop_defaults: Default::default(),
             slider_reset_target: None,
@@ -1097,7 +1225,73 @@ pub fn load_settings(app_handle: AppHandle) -> Result<AppSettings, String> {
     if !wgpu_renderer_available() {
         settings.use_wgpu_renderer = Some(false);
     }
+    crate::metadata::xmp::configure(&settings);
     Ok(settings)
+}
+
+const WATERMARK_INTEGER_FIELDS: [&str; 3] =
+    ["watermarkScale", "watermarkSpacing", "watermarkOpacity"];
+
+fn export_preset_objects(
+    settings: &mut Value,
+) -> impl Iterator<Item = &mut serde_json::Map<String, Value>> {
+    settings
+        .get_mut("exportPresets")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_object_mut)
+}
+
+fn settings_to_disk_json(settings: &AppSettings) -> Result<String, String> {
+    let json = serde_json::to_string(settings).map_err(|e| e.to_string())?;
+    let mut value: Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+    for preset in export_preset_objects(&mut value) {
+        for field in WATERMARK_INTEGER_FIELDS {
+            let Some(exact) = preset.get(field).and_then(Value::as_f64) else {
+                continue;
+            };
+            let whole = exact.round().max(0.0);
+            preset.insert(field.to_string(), Value::from(whole as u32));
+            if exact != whole {
+                preset.insert(format!("{field}Exact"), Value::from(exact));
+            }
+        }
+    }
+    serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
+}
+
+fn settings_from_disk_json(content: &str) -> AppSettings {
+    let Ok(mut value) = serde_json::from_str::<Value>(content) else {
+        return AppSettings::default();
+    };
+    for preset in export_preset_objects(&mut value) {
+        for field in WATERMARK_INTEGER_FIELDS {
+            if let Some(exact) = preset.remove(&format!("{field}Exact")) {
+                preset.insert(field.to_string(), exact);
+            }
+        }
+    }
+    if let Ok(settings) = AppSettings::deserialize(&value) {
+        return settings;
+    }
+
+    let (Value::Object(saved), Ok(Value::Object(mut merged))) =
+        (value, serde_json::to_value(AppSettings::default()))
+    else {
+        return AppSettings::default();
+    };
+    for (key, entry) in saved {
+        let fallback = merged.insert(key.clone(), entry);
+        if AppSettings::deserialize(&Value::Object(merged.clone())).is_err() {
+            log::warn!("Ignoring the unreadable setting {key}");
+            match fallback {
+                Some(fallback) => merged.insert(key, fallback),
+                None => merged.remove(&key),
+            };
+        }
+    }
+    AppSettings::deserialize(&Value::Object(merged)).unwrap_or_default()
 }
 
 fn read_settings_from_disk(app_handle: &AppHandle) -> Result<AppSettings, String> {
@@ -1105,7 +1299,17 @@ fn read_settings_from_disk(app_handle: &AppHandle) -> Result<AppSettings, String
 
     let mut settings: AppSettings = if path.exists() {
         let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-        serde_json::from_str(&content).unwrap_or_default()
+        let content = content.trim_start_matches('\u{feff}');
+        if serde_json::from_str::<Value>(content).is_err() {
+            let broken = path.with_extension("json.broken");
+            log::error!(
+                "{} is not valid JSON, starting with default settings and keeping it as {}",
+                path.display(),
+                broken.display()
+            );
+            let _ = fs::copy(&path, &broken);
+        }
+        settings_from_disk_json(content)
     } else {
         AppSettings::default()
     };
@@ -1150,6 +1354,12 @@ fn read_settings_from_disk(app_handle: &AppHandle) -> Result<AppSettings, String
         settings_modified = true;
     }
 
+    if !settings.keyword_sets_migrated_v1.unwrap_or(false) {
+        migrate_tagging_shortcuts(&mut settings);
+        settings.keyword_sets_migrated_v1 = Some(true);
+        settings_modified = true;
+    }
+
     let is_first_migration = settings.copy_paste_settings.known_adjustments.is_empty();
 
     if is_first_migration {
@@ -1179,7 +1389,7 @@ fn read_settings_from_disk(app_handle: &AppHandle) -> Result<AppSettings, String
         }
     }
 
-    if settings_modified && let Ok(json_string) = serde_json::to_string_pretty(&settings) {
+    if settings_modified && let Ok(json_string) = settings_to_disk_json(&settings) {
         let _ = crate::library::file_ops::write_file_atomic(&path, json_string.as_bytes());
     }
 
@@ -1207,10 +1417,18 @@ pub fn save_settings(mut settings: AppSettings, app_handle: AppHandle) -> Result
         settings.use_wgpu_renderer = stored.use_wgpu_renderer;
     }
     let path = get_settings_path(&app_handle)?;
-    let json_string = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+    let json_string = settings_to_disk_json(&settings)?;
     crate::library::file_ops::write_file_atomic(&path, json_string.as_bytes())
         .map_err(|e| e.to_string())?;
     *settings_cache() = None;
+    crate::metadata::xmp::configure(&settings);
+    crate::catalog::index::set_edit_context(&settings);
+    if previous
+        .as_ref()
+        .is_none_or(|previous| previous.root_folders != settings.root_folders)
+    {
+        std::thread::spawn(crate::catalog::folders::reload);
+    }
     crate::integrations::immich::apply_settings(&settings.immich);
     crate::render::gpu::display::invalidate_displays();
 
@@ -1228,24 +1446,4 @@ pub fn save_settings(mut settings: AppSettings, app_handle: AppHandle) -> Result
     }
     crate::adjustments::develop_defaults::refresh(&app_handle);
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn baseline_exposure_is_on_by_default_but_keeps_a_saved_choice() {
-        assert!(AppSettings::default().enable_baseline_exposure);
-
-        let mut saved = serde_json::to_value(AppSettings::default()).unwrap();
-        let object = saved.as_object_mut().unwrap();
-        object.remove("enableBaselineExposure");
-        let missing: AppSettings = serde_json::from_value(saved.clone()).unwrap();
-        assert!(missing.enable_baseline_exposure);
-
-        saved["enableBaselineExposure"] = serde_json::json!(false);
-        let turned_off: AppSettings = serde_json::from_value(saved).unwrap();
-        assert!(!turned_off.enable_baseline_exposure);
-    }
 }

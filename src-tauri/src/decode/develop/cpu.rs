@@ -2,8 +2,10 @@ use image::Rgb32FImage;
 use rayon::prelude::*;
 
 use super::{Camera, FILL_SUPPORT_DIVISOR, Finish, PLATEAU_SHARE, SAMPLE_BAND_PX};
+use crate::ai::denoise::{block_means, restore_means};
 use crate::render::color_space::{fit_gamut, working_luma};
 use crate::render::geometry::oriented_rgb32f;
+use crate::render::image_processing::smoothstep;
 
 const CLIP_THRESHOLD: f32 = 0.985;
 const SOFT_THRESHOLD: f32 = 0.90;
@@ -21,6 +23,7 @@ const LEVEL_HIGH: f32 = 1.25;
 const PLATEAU_RATIO: f32 = 8.0;
 const BLOWN: u8 = 8;
 const FLOOR: f32 = 0.002;
+const DARK_SPAN: f32 = 8.0;
 const PAD: usize = 2;
 const CHUNK: usize = 64;
 
@@ -30,9 +33,10 @@ pub(super) fn finish(
     height: usize,
     finish: &Finish,
 ) -> Rgb32FImage {
+    let shift = finish.shift();
     let highlights = finish
         .camera
-        .map(|camera| Highlights::new(data, width, height, camera));
+        .map(|camera| Highlights::new(data, width, height, camera, shift));
     let mut image = oriented_rgb32f(width, height, finish.orientation, |x, y| {
         let observed = data[y * width + x];
         highlights
@@ -40,11 +44,13 @@ pub(super) fn finish(
             .map_or(observed, |highlights| highlights.developed(x, y, observed))
     });
 
-    let luma =
-        (finish.denoise > 0.0).then(|| reduce_chroma_noise(&mut image, finish.denoise.min(1.0)));
-    if finish.sharpen > 0.0 {
-        let luma = luma.unwrap_or_else(|| sqrt_luma_plane(&image));
-        sharpen(&mut image, &luma, finish.sharpen);
+    if finish.denoise > 0.0 {
+        let (w, h) = (image.width() as usize, image.height() as usize);
+        let before = (shift > 0.0).then(|| block_means(&image, w, h));
+        reduce_chroma_noise(&mut image, finish.denoise.min(1.0), shift);
+        if let Some(before) = before {
+            restore_means(&mut image, w, h, before, |px| darkness(px, shift));
+        }
     }
     image
 }
@@ -85,12 +91,6 @@ impl Grid {
 }
 
 #[inline]
-fn ease(edge0: f32, edge1: f32, x: f32) -> f32 {
-    let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-#[inline]
 fn cube_root(v: f32) -> f32 {
     v.max(0.0).cbrt()
 }
@@ -107,6 +107,7 @@ struct Highlights<'a> {
     height: usize,
     camera: Camera,
     neutral: [f32; 3],
+    shift: f32,
     clips: [f32; 3],
     thresholds: [f32; 3],
     softs: [f32; 3],
@@ -116,7 +117,7 @@ struct Highlights<'a> {
 }
 
 impl<'a> Highlights<'a> {
-    fn new(data: &'a [[f32; 3]], width: usize, height: usize, camera: Camera) -> Self {
+    fn new(data: &'a [[f32; 3]], width: usize, height: usize, camera: Camera, shift: f32) -> Self {
         let neutral = camera.wb.map(|c| 1.0 / c);
         let levels = clip_levels(
             data,
@@ -131,6 +132,7 @@ impl<'a> Highlights<'a> {
             height,
             camera,
             neutral,
+            shift,
             clips,
             thresholds: clips.map(|c| c * CLIP_THRESHOLD),
             softs: clips.map(|c| c * SOFT_THRESHOLD),
@@ -244,7 +246,7 @@ impl<'a> Highlights<'a> {
 
     #[inline]
     fn blends(&self, p: [f32; 3]) -> [f32; 3] {
-        std::array::from_fn(|c| ease(self.softs[c], self.thresholds[c], p[c]))
+        std::array::from_fn(|c| smoothstep(self.softs[c], self.thresholds[c], p[c]))
     }
 
     #[inline]
@@ -307,7 +309,8 @@ impl<'a> Highlights<'a> {
             .filter(|&c| bits & (1 << c) == 0)
             .map(|c| 1.0 - observed[c] / self.clips[c])
             .fold(0.0f32, f32::max);
-        let keep = FULL_CLIP_CHROMA + (1.0 - FULL_CLIP_CHROMA) * ease(0.0, HEADROOM_FADE, headroom);
+        let keep =
+            FULL_CLIP_CHROMA + (1.0 - FULL_CLIP_CHROMA) * smoothstep(0.0, HEADROOM_FADE, headroom);
         let mean = (pixel[0] + pixel[1] + pixel[2]) / 3.0;
         for c in 0..3 {
             if blend[c] > 0.0 {
@@ -328,7 +331,8 @@ impl<'a> Highlights<'a> {
         }
         let [rg, bg, _] = chroma.sample(self.cell_coord(x), self.cell_coord(y));
         let spread = rg.max(bg).max(0.0) - rg.min(bg).min(0.0);
-        let strength = FILL_STRENGTH * (1.0 - ease(FILL_SPREAD_START, FILL_SPREAD_END, spread));
+        let strength =
+            FILL_STRENGTH * (1.0 - smoothstep(FILL_SPREAD_START, FILL_SPREAD_END, spread));
         let tint = [(rg * strength).exp(), 1.0, (bg * strength).exp()];
         let brightness = (rebuilt[0] + rebuilt[1] + rebuilt[2]) / (tint[0] + tint[1] + tint[2]);
         let scale = (0..3)
@@ -345,7 +349,9 @@ impl<'a> Highlights<'a> {
             .camera
             .matrix
             .map(|row| row[0] * camera[0] + row[1] * camera[1] + row[2] * camera[2]);
-        fit_gamut(rgb, &self.camera.compression).map(|v| v.min(self.camera.clamp_limit))
+        let s = lift(rgb, self.shift);
+        fit_gamut(rgb.map(|v| v + s), &self.camera.compression)
+            .map(|v| (v - s).min(self.camera.clamp_limit))
     }
 }
 
@@ -497,14 +503,37 @@ fn push_pull(base: Vec<Cell>, width: usize, height: usize, full_weight: f32) -> 
     filled
 }
 
+pub(super) fn darkness(rgb: &[f32], shift: f32) -> f32 {
+    let t = rgb[0].max(rgb[1]).max(rgb[2]).max(0.0) / shift.max(1e-20);
+    let x = (1.0 - t * t / DARK_SPAN).max(0.0);
+    let x2 = x * x;
+    x2 * x2 * x2 * x2
+}
+
+fn lift(rgb: [f32; 3], shift: f32) -> f32 {
+    shift * darkness(&rgb, shift)
+}
+
+fn stab(x: f32) -> f32 {
+    if x >= 0.0 {
+        (x + FLOOR).sqrt()
+    } else {
+        2.0 * FLOOR.sqrt() - (FLOOR - x).sqrt()
+    }
+}
+
+fn unstab(v: f32) -> f32 {
+    let r = FLOOR.sqrt();
+    if v >= r {
+        v * v - FLOOR
+    } else {
+        FLOOR - (2.0 * r - v) * (2.0 * r - v)
+    }
+}
+
 fn stabilize(rgb: [f32; 3], luma: [f32; 3]) -> (f32, f32, f32) {
-    let l = luma[0] * rgb[0] + luma[1] * rgb[1] + luma[2] * rgb[2];
-    let s = (l.max(0.0) + FLOOR).sqrt();
-    (
-        s,
-        (rgb[0].max(0.0) + FLOOR).sqrt() - s,
-        (rgb[2].max(0.0) + FLOOR).sqrt() - s,
-    )
+    let s = stab(luma[0] * rgb[0] + luma[1] * rgb[1] + luma[2] * rgb[2]);
+    (s, stab(rgb[0]) - s, stab(rgb[2]) - s)
 }
 
 struct ChromaPlanes {
@@ -899,7 +928,7 @@ fn upsample_taps(v: usize, n: usize) -> [(usize, f32); 2] {
     }
 }
 
-fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32) -> Vec<f32> {
+fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32, shift: f32) {
     let w = buffer.width() as usize;
     let h = buffer.height() as usize;
     let luma = working_luma();
@@ -918,12 +947,10 @@ fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32) -> Vec<f32> {
     let texture = 4.0 * (0.5 + amount);
     let (hw, hh) = (half.w, half.h);
 
-    let mut q = vec![0.0f32; w * h];
     buffer
         .par_chunks_mut(w * 3)
-        .zip(q.par_chunks_mut(w))
         .enumerate()
-        .for_each(|(y, (row, q_row))| {
+        .for_each(|(y, row)| {
             let low_rows = upsample_taps(y, hh).map(|(ly, wy)| {
                 let o = half.at(0, ly);
                 (
@@ -948,14 +975,13 @@ fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32) -> Vec<f32> {
                 let mut cb = [0.0f32; CHUNK];
                 for k in 0..n {
                     let lk = luma[0] * rgb[0][k] + luma[1] * rgb[1][k] + luma[2] * rgb[2][k];
-                    let s = (lk.max(0.0) + FLOOR).sqrt();
+                    let s = stab(lk);
                     l[k] = lk;
                     qc[k] = s;
-                    cr[k] = (rgb[0][k].max(0.0) + FLOOR).sqrt() - s;
-                    cb[k] = (rgb[2][k].max(0.0) + FLOOR).sqrt() - s;
+                    cr[k] = stab(rgb[0][k]) - s;
+                    cb[k] = stab(rgb[2][k]) - s;
                 }
 
-                q_row[x0..x0 + n].copy_from_slice(&qc[..n]);
                 let up = upsample_chunk(low_rows, &qc[..n], x0, hw, eps);
 
                 for k in 0..n {
@@ -968,15 +994,18 @@ fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32) -> Vec<f32> {
                         / (1.0 + edge * edge);
                     let nr = (up.r[k] + er * keep).max(up.r_min[k]).min(up.r_max[k]);
                     let nb = (up.b[k] + eb * keep).max(up.b_min[k]).min(up.b_max[k]);
-                    let vr = (qc[k] + nr).max(0.0);
-                    let vb = (qc[k] + nb).max(0.0);
                     let lk = l[k];
-                    let dr = vr * vr - FLOOR - lk;
-                    let db = vb * vb - FLOOR - lk;
+                    let dr = unstab(qc[k] + nr) - lk;
+                    let db = unstab(qc[k] + nb) - lk;
                     let dg = -(luma[0] * dr + luma[2] * db) / luma[1];
+                    let low = lift([rgb[0][k], rgb[1][k], rgb[2][k]], shift);
                     let m = dr.min(dg).min(db);
-                    let s = if lk + m < 0.0 { -lk / m } else { 1.0 };
-                    let apply = |v: f32, orig: f32| if lk > 0.0 { v.max(0.0) } else { orig };
+                    let s = if lk + low + m < 0.0 {
+                        -(lk + low) / m
+                    } else {
+                        1.0
+                    };
+                    let apply = |v: f32, orig: f32| if lk + low > 0.0 { v.max(-low) } else { orig };
                     rgb[0][k] = apply(lk + dr * s, rgb[0][k]);
                     rgb[1][k] = apply(lk + dg * s, rgb[1][k]);
                     rgb[2][k] = apply(lk + db * s, rgb[2][k]);
@@ -988,7 +1017,6 @@ fn reduce_chroma_noise(buffer: &mut Rgb32FImage, amount: f32) -> Vec<f32> {
                 }
             }
         });
-    q
 }
 
 fn estimate_noise(w: usize, h: usize, channels: &[&(dyn Fn(usize) -> f32 + Sync)]) -> f32 {
@@ -1008,105 +1036,4 @@ fn estimate_noise(w: usize, h: usize, channels: &[&(dyn Fn(usize) -> f32 + Sync)
     let mid = diffs.len() / 2;
     let (_, median, _) = diffs.select_nth_unstable_by(mid, f32::total_cmp);
     *median * 1.4826 / std::f32::consts::SQRT_2
-}
-
-fn sqrt_luma_plane(buffer: &Rgb32FImage) -> Vec<f32> {
-    let luma = working_luma();
-    buffer
-        .as_raw()
-        .par_chunks_exact(3)
-        .map(|p| ((luma[0] * p[0] + luma[1] * p[1] + luma[2] * p[2]).max(0.0) + FLOOR).sqrt())
-        .collect()
-}
-
-fn sharpen(buffer: &mut Rgb32FImage, q: &[f32], amount: f32) {
-    let w = buffer.width() as usize;
-    let h = buffer.height() as usize;
-    let row_at = |y: isize| {
-        let y = y.clamp(0, h as isize - 1) as usize;
-        &q[y * w..(y + 1) * w]
-    };
-    let blur_row = |y: usize, v: &mut [f32], out: &mut [f32]| {
-        let r: [&[f32]; 5] = std::array::from_fn(|k| row_at(y as isize + k as isize - 2));
-        for x in 0..w {
-            v[x + 2] =
-                (r[0][x] + r[4][x] + 4.0 * (r[1][x] + r[3][x]) + 6.0 * r[2][x]) * (1.0 / 16.0);
-        }
-        (v[0], v[1]) = (v[2], v[2]);
-        (v[w + 2], v[w + 3]) = (v[w + 1], v[w + 1]);
-        for x in 0..w {
-            out[x] =
-                (v[x] + v[x + 4] + 4.0 * (v[x + 1] + v[x + 3]) + 6.0 * v[x + 2]) * (1.0 / 16.0);
-        }
-    };
-
-    let mut samples: Vec<f32> = (0..h)
-        .into_par_iter()
-        .step_by(16)
-        .flat_map_iter(|y| {
-            let (mut v, mut blur) = (vec![0.0f32; w + 4], vec![0.0f32; w]);
-            blur_row(y, &mut v, &mut blur);
-            let row = &q[y * w..(y + 1) * w];
-            (0..w)
-                .step_by(5)
-                .map(|x| (row[x] - blur[x]).abs())
-                .collect::<Vec<_>>()
-        })
-        .collect();
-    if samples.is_empty() {
-        return;
-    }
-    let mid = samples.len() / 2;
-    let noise = *samples.select_nth_unstable_by(mid, f32::total_cmp).1 * 1.4826;
-    let threshold = (1.5 * noise).powi(2).max(1e-12);
-    let strength = 4.5 * amount;
-    let taper = 0.3 / threshold.sqrt();
-
-    buffer.par_chunks_mut(w * 3).enumerate().for_each_init(
-        || {
-            (
-                vec![0.0f32; w + 4],
-                vec![0.0f32; w],
-                vec![0.0f32; w + 2],
-                vec![0.0f32; w + 2],
-            )
-        },
-        |(v, blur, lo, hi), (y, row)| {
-            blur_row(y, v, blur);
-            let r: [&[f32]; 3] = std::array::from_fn(|k| row_at(y as isize + k as isize - 1));
-            for x in 0..w {
-                lo[x + 1] = r[0][x].min(r[1][x]).min(r[2][x]);
-                hi[x + 1] = r[0][x].max(r[1][x]).max(r[2][x]);
-            }
-            (lo[0], hi[0], lo[w + 1], hi[w + 1]) = (lo[1], hi[1], lo[w], hi[w]);
-            let center = r[1];
-            for (x, p) in row.as_chunks_mut::<3>().0.iter_mut().enumerate() {
-                let qc = center[x];
-                let d = qc - blur[x];
-                let d = d * d * d / (d * d + threshold);
-                let d = d / (1.0 + d.abs() * taper);
-                let min = lo[x].min(lo[x + 1]).min(lo[x + 2]);
-                let max = hi[x].max(hi[x + 1]).max(hi[x + 2]);
-                let delta = strength * d;
-                let range = max - min;
-                let up_room = max - qc + range * 0.15 + 0.004;
-                let down_room = qc - min + range * 0.05 + 0.002;
-                let up = delta.max(0.0);
-                let down = (-delta).max(0.0) * 0.7;
-                let qn = qc + up * up_room / (up_room + up) - down * down_room / (down_room + down);
-                let l = qc * qc - FLOOR;
-                let ln = (qn * qn - FLOOR).max(0.0);
-                if l > 1e-6 {
-                    let peak = p[0].max(p[1]).max(p[2]);
-                    let mut ratio = ln / l;
-                    if ratio > 1.0 && peak * ratio > 1.0 {
-                        ratio = (1.0 / peak).max(1.0);
-                    }
-                    p.iter_mut().for_each(|c| *c *= ratio);
-                } else {
-                    p.iter_mut().for_each(|c| *c = (*c + ln - l).max(0.0));
-                }
-            }
-        },
-    );
 }

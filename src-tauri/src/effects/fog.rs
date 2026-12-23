@@ -7,7 +7,7 @@ use image::GrayImage;
 
 use crate::render::adjustment_utils::is_effect_enabled;
 use crate::render::color_space::{luminance, srgb_to_working};
-use crate::render::gpu::compute::{Bind, ComputeEncoder, Grid, Group, Out, RGB_MODE, Slot};
+use crate::render::gpu::compute::{Bind, ComputeEncoder, Grid, Group, MapKey, Out, RGB_MODE, Slot};
 
 const EPS: f32 = 2.0e-3;
 const NEAR: f32 = 0.1;
@@ -39,7 +39,7 @@ struct Params {
 
 pub struct Fog {
     depth_map: Arc<GrayImage>,
-    map_key: u64,
+    map_key: MapKey,
     tint: [f32; 4],
     amount: f32,
     start: f32,
@@ -56,6 +56,7 @@ pub fn prepare(
     adjustments: &serde_json::Value,
     geometry: Option<&GeometryParams>,
     (w, h): (u32, u32),
+    follow: Option<&crate::retouch::live::LiveRetouch>,
 ) -> Option<Fog> {
     if !is_effect_enabled(adjustments, "fog", "fogEnabled") {
         return None;
@@ -83,13 +84,18 @@ pub fn prepare(
     let tint_luma = luminance(&tint.to_array()).max(1e-3);
 
     let depth_map = crate::effects::maps::resolve_luma_map(depth_b64, adjustments, geometry)?;
+    let (depth_map, map_key) = crate::effects::maps::followed_luma_map(
+        depth_map,
+        crate::effects::maps::effect_map_key(depth_b64, adjustments),
+        follow,
+    );
     let depth_size = depth_map.dimensions();
     if depth_size.0 < 2 || depth_size.1 < 2 || w < 2 || h < 2 {
         return None;
     }
 
     Some(Fog {
-        map_key: crate::effects::maps::effect_map_key(depth_b64, adjustments),
+        map_key,
         depth_map,
         tint: [tint.x, tint.y, tint.z, tint_luma],
         amount,

@@ -1,5 +1,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, Once};
+use std::time::Duration;
 
 use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
@@ -8,7 +9,8 @@ use tauri::Manager;
 use crate::app::settings::load_settings;
 use crate::app::state::AppState;
 use crate::render::gpu::context::{
-    DecodeGpu, adapter_label, app_handle, current_gpu_context, decode_gpu_context,
+    DecodeGpu, adapter_label, app_handle, capture_errors, current_gpu_context, decode_gpu_context,
+    release_decode_gpu,
 };
 use crate::render::gpu::fallback::{gpu_identity, load_record, store_record};
 
@@ -92,6 +94,17 @@ pub fn cpu_limit() -> Option<usize> {
     lowest(memory.confirmed, memory.session).map(|limit| limit.pixels)
 }
 
+pub fn has_failed(adapter: &str) -> bool {
+    if app_handle().is_none() {
+        return false;
+    }
+    let mut memory = memory();
+    memory.recall(&gpu_identity(adapter));
+    [memory.confirmed, memory.suspected, memory.session]
+        .iter()
+        .any(Option::is_some)
+}
+
 pub fn reset() {
     let mut memory = memory();
     memory.confirmed = None;
@@ -165,26 +178,19 @@ impl Memory {
 }
 
 pub(crate) fn scoped<T>(device: &wgpu::Device, run: impl FnOnce() -> Result<T>) -> Result<T> {
-    let out_of_memory = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    let invalid = device.push_error_scope(wgpu::ErrorFilter::Validation);
-    let internal = device.push_error_scope(wgpu::ErrorFilter::Internal);
-    let result = run();
-    let internal = pollster::block_on(internal.pop());
-    let invalid = pollster::block_on(invalid.pop());
-    if let Some(error) = pollster::block_on(out_of_memory.pop())
-        .or(invalid)
-        .or(internal)
-    {
-        return Err(anyhow!("{}", error));
+    match capture_errors(device, run) {
+        (_, Some(error)) => Err(anyhow!("{}", error)),
+        (result, None) => result,
     }
-    result
 }
 
 static KERNELS_FAILED: AtomicBool = AtomicBool::new(false);
 
 pub fn prepare(context: &DecodeGpu) -> bool {
     let built = crate::decode::demosaic::warm(&context.device)
-        .and_then(|()| crate::decode::develop::warm(&context.device));
+        .and_then(|()| crate::decode::develop::warm(&context.device))
+        .and_then(|()| crate::adjustments::capture_sharpening::warm(&context.device))
+        .and_then(|()| crate::decode::hot_pixels::warm(&context.device));
     let failed = built.is_err();
     if !KERNELS_FAILED.swap(failed, Ordering::AcqRel)
         && let Err(e) = built
@@ -238,7 +244,17 @@ pub(crate) fn on_gpu<T>(load: Load, run: impl FnOnce(&DecodeGpu) -> Result<T>) -
                 load.pixels,
                 e
             );
+            let _ = context.device.poll(wgpu::PollType::Wait {
+                submission_index: None,
+                timeout: Some(Duration::from_secs(5)),
+            });
             memory().failed(gpu, load);
+            if release_decode_gpu(&context.device) {
+                crate::decode::demosaic::forget();
+                crate::decode::develop::forget();
+                crate::adjustments::capture_sharpening::forget();
+                crate::decode::hot_pixels::forget();
+            }
             None
         }
     }

@@ -2,7 +2,7 @@ struct GfParams {
     radius: u32,
     is_raw: u32,
     eps: f32,
-    _pad: f32,
+    footage: u32,
 }
 
 @group(0) @binding(0) var src_a: texture_2d<f32>;
@@ -184,6 +184,8 @@ const TB_CLIP_BAND: f32 = 0.1;
 const TB_CLIP_FLAT: f32 = 0.02;
 const TB_CLIP_LO: f32 = 0.0005;
 const TB_CLIP_HI: f32 = 0.0015;
+const TB_FOOTAGE_WHITE: f32 = 24.0;
+const TB_FOOTAGE_KEY: f32 = -2.4739;
 const TB_CLIP_HEADROOM: f32 = 8.0;
 const TB_CLIP_NEAR_LO: f32 = 0.25;
 const TB_CLIP_NEAR_HI: f32 = 1.0;
@@ -212,13 +214,43 @@ fn tb_upsample(p: vec2<i32>, level: f32, level_channel: i32) -> vec4<f32> {
     return total / weight_sum;
 }
 
+const TILE_HALO: i32 = 4;
+const TILE_SIDE: i32 = 8 + 2 * TILE_HALO;
+
+var<workgroup> tile_a: array<f32, 256>;
+var<workgroup> tile_b: array<f32, 256>;
+
+fn fill_tile(group: vec2<u32>, local: u32, dims: vec2<i32>) {
+    let origin = vec2<i32>(group) * 8 - vec2<i32>(TILE_HALO);
+    for (var t = i32(local); t < TILE_SIDE * TILE_SIDE; t = t + 64) {
+        let q = clamp(origin + vec2<i32>(t % TILE_SIDE, t / TILE_SIDE), vec2<i32>(0), dims - vec2<i32>(1));
+        tile_a[t] = textureLoad(src_a, q, 0).x;
+        tile_b[t] = textureLoad(src_b, q, 0).x;
+    }
+}
+
+fn tile_index(local: vec2<u32>, offset: vec2<i32>) -> i32 {
+    let at = vec2<i32>(local) + vec2<i32>(TILE_HALO) + offset;
+    return at.y * TILE_SIDE + at.x;
+}
+
 @compute @workgroup_size(8, 8, 1)
-fn tb_bilateral(@builtin(global_invocation_id) id: vec3<u32>) {
+fn tb_bilateral(
+    @builtin(global_invocation_id) id: vec3<u32>,
+    @builtin(local_invocation_id) lid: vec3<u32>,
+    @builtin(local_invocation_index) local: u32,
+    @builtin(workgroup_id) group: vec3<u32>,
+) {
     let dims = vec2<i32>(textureDimensions(dst));
+    let radius = i32(params.radius);
+    let tiled = radius <= TILE_HALO;
+    if (tiled) {
+        fill_tile(group.xy, local, dims);
+    }
+    workgroupBarrier();
     let p = vec2<i32>(id.xy);
     if (p.x >= dims.x || p.y >= dims.y) { return; }
 
-    let radius = i32(params.radius);
     let sigma = max(f32(radius) * 0.5, 0.5);
     let own = textureLoad(src_a, p, 0).xy;
     let centre = textureLoad(src_b, p, 0).x;
@@ -226,10 +258,20 @@ fn tb_bilateral(@builtin(global_invocation_id) id: vec3<u32>) {
     var weight_sum = 0.0;
     for (var j = -radius; j <= radius; j = j + 1) {
         for (var i = -radius; i <= radius; i = i + 1) {
-            let c = clamp(p + vec2<i32>(i, j), vec2<i32>(0), dims - vec2<i32>(1));
-            let d = (textureLoad(src_b, c, 0).x - centre) / params.eps;
+            var a: f32;
+            var b: f32;
+            if (tiled) {
+                let k = tile_index(lid.xy, vec2<i32>(i, j));
+                a = tile_a[k];
+                b = tile_b[k];
+            } else {
+                let c = clamp(p + vec2<i32>(i, j), vec2<i32>(0), dims - vec2<i32>(1));
+                a = textureLoad(src_a, c, 0).x;
+                b = textureLoad(src_b, c, 0).x;
+            }
+            let d = (b - centre) / params.eps;
             let w = exp(-f32(i * i + j * j) / (2.0 * sigma * sigma) - 0.5 * d * d);
-            total += textureLoad(src_a, c, 0).x * w;
+            total += a * w;
             weight_sum += w;
         }
     }
@@ -354,47 +396,74 @@ fn tb_tone(@builtin(global_invocation_id) id: vec3<u32>) {
     textureStore(dst, id.xy, vec4<f32>(base.x, broad_guide, base.z, base.x - (fit.x * base.x + fit.y)));
 }
 
-@compute @workgroup_size(8, 8, 1)
-fn tb_peak(@builtin(global_invocation_id) id: vec3<u32>) {
-    if (id.x != 0u || id.y != 0u) { return; }
+var<workgroup> tb_hist: array<atomic<u32>, 72>;
+var<workgroup> tb_peaks: array<f32, 256>;
+var<workgroup> tb_clipped: atomic<u32>;
 
-    let dims = vec2<i32>(textureDimensions(src_a));
-    var peak = -1.0e9;
-    var hist: array<f32, 72>;
-    for (var i = 0; i < 72; i = i + 1) {
-        hist[i] = 0.0;
+@compute @workgroup_size(256, 1, 1)
+fn tb_peak(@builtin(local_invocation_index) li: u32) {
+    if (li < 72u) {
+        atomicStore(&tb_hist[li], 0u);
     }
-    var counted = 0.0;
-    for (var y = 0; y < dims.y; y = y + 1) {
-        for (var x = 0; x < dims.x; x = x + 1) {
-            let cell = textureLoad(src_a, vec2<i32>(x, y), 0);
-            peak = max(peak, cell.z);
-            if (cell.x > TB_KEY_LO) {
-                hist[clamp(i32((cell.x - TB_KEY_LO) * 4.0), 0, 71)] += 1.0;
-                counted += 1.0;
-            }
+    if (li == 0u) {
+        atomicStore(&tb_clipped, 0u);
+    }
+    workgroupBarrier();
+
+    let dims = textureDimensions(src_a);
+    let count = dims.x * dims.y;
+    var own_peak = -1.0e9;
+    for (var i = li; i < count; i = i + 256u) {
+        let cell = textureLoad(src_a, vec2<u32>(i % dims.x, i / dims.x), 0);
+        own_peak = max(own_peak, cell.z);
+        if (cell.x > TB_KEY_LO) {
+            atomicAdd(&tb_hist[clamp(i32((cell.x - TB_KEY_LO) * 4.0), 0, 71)], 1u);
         }
+    }
+    tb_peaks[li] = own_peak;
+    workgroupBarrier();
+    for (var stride = 128u; stride > 0u; stride = stride >> 1u) {
+        if (li < stride) {
+            tb_peaks[li] = max(tb_peaks[li], tb_peaks[li + stride]);
+        }
+        workgroupBarrier();
+    }
+
+    let peak = tb_peaks[0];
+    var own_clipped = 0u;
+    for (var i = li; i < count; i = i + 256u) {
+        let cell = textureLoad(src_a, vec2<u32>(i % dims.x, i / dims.x), 0).yz;
+        if (peak - cell.y < TB_CLIP_BAND && cell.x < TB_CLIP_FLAT) {
+            own_clipped += 1u;
+        }
+    }
+    atomicAdd(&tb_clipped, own_clipped);
+    workgroupBarrier();
+    if (li != 0u) { return; }
+
+    var counted = 0.0;
+    for (var i = 0; i < 72; i = i + 1) {
+        counted += f32(atomicLoad(&tb_hist[i]));
     }
     var key = TB_KEY_LO;
     var below = 0.0;
     for (var i = 0; i < 72; i = i + 1) {
-        if (counted > 0.0 && below + hist[i] >= 0.5 * counted) {
-            key = TB_KEY_LO + (f32(i) + (0.5 * counted - below) / max(hist[i], 1.0)) * 0.25;
+        let bin = f32(atomicLoad(&tb_hist[i]));
+        if (counted > 0.0 && below + bin >= 0.5 * counted) {
+            key = TB_KEY_LO + (f32(i) + (0.5 * counted - below) / max(bin, 1.0)) * 0.25;
             break;
         }
-        below += hist[i];
+        below += bin;
     }
-    var clipped = 0.0;
-    for (var y = 0; y < dims.y; y = y + 1) {
-        for (var x = 0; x < dims.x; x = x + 1) {
-            let cell = textureLoad(src_a, vec2<i32>(x, y), 0).yz;
-            if (peak - cell.y < TB_CLIP_BAND && cell.x < TB_CLIP_FLAT) {
-                clipped += 1.0;
-            }
-        }
+    let clipped = f32(atomicLoad(&tb_clipped));
+    var confidence = smoothstep(TB_CLIP_LO, TB_CLIP_HI, clipped / f32(count));
+    var white = peak + (1.0 - confidence) * TB_CLIP_HEADROOM;
+    if (params.footage != 0u) {
+        confidence = 0.0;
+        white = TB_FOOTAGE_WHITE;
+        key = TB_FOOTAGE_KEY;
     }
-    let confidence = smoothstep(TB_CLIP_LO, TB_CLIP_HI, clipped / f32(dims.x * dims.y));
-    textureStore(dst, vec2<u32>(2u, 0u), vec4<f32>(peak + (1.0 - confidence) * TB_CLIP_HEADROOM, confidence, peak, key));
+    textureStore(dst, vec2<u32>(2u, 0u), vec4<f32>(white, confidence, peak, key));
 }
 
 @compute @workgroup_size(8, 8, 1)

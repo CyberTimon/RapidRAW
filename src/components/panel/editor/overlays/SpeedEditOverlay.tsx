@@ -1,12 +1,21 @@
-import { RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Trans } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEditorStore } from '../../../../store/useEditorStore';
 import { useSettingsStore } from '../../../../store/useSettingsStore';
 import { useUIStore } from '../../../../store/useUIStore';
+import { isProjectSession } from '../../../../store/useVideoStore';
 import { getSpeedEditTarget } from '../../../ui/Slider';
-import { formatKeyCode, normalizeCombo } from '../../../../utils/keyboardUtils';
+import {
+  formatPhysicalKeyCode,
+  isIgnoredKeyEvent,
+  keyboardLayout,
+  normalizeCombo,
+  speedEditKeyCode,
+  subscribeKeyboardLayout,
+} from '../../../../utils/keyboardUtils';
 import { FINE_ADJUSTMENT_MULTIPLIER, hasFineAdjustmentModifier } from '../../../../utils/fineAdjustment';
+import { detentHaptic } from '../../../../utils/haptics';
 import { SpeedEditTarget } from '../../../../types/editor';
 import { Coord, DEFAULT_SPEED_EDIT_ADJUSTMENTS } from '../../../../utils/adjustments';
 import { Panel, PanelRegion } from '../../../../types/ui';
@@ -57,9 +66,16 @@ interface SpeedEditDrag {
 }
 
 const canSpeedEdit = () => {
-  const { activeView, isSettingsOpen } = useUIStore.getState();
+  const { activeView, isSettingsOpen, openModals } = useUIStore.getState();
   const focusedTag = document.activeElement?.tagName;
-  return activeView === 'editor' && !isSettingsOpen && focusedTag !== 'INPUT' && focusedTag !== 'TEXTAREA';
+  return (
+    activeView === 'editor' &&
+    !isProjectSession() &&
+    !isSettingsOpen &&
+    openModals === 0 &&
+    focusedTag !== 'INPUT' &&
+    focusedTag !== 'TEXTAREA'
+  );
 };
 
 const toLocalPoint = (element: HTMLElement | null, client: Coord | null): Coord | null => {
@@ -117,6 +133,7 @@ const getFraction = (target: SpeedEditTarget, value: number) =>
 
 export default function SpeedEditOverlay() {
   const osPlatform = useSettingsStore((state) => state.osPlatform);
+  useSyncExternalStore(subscribeKeyboardLayout, keyboardLayout);
   const speedEditTarget = useEditorStore((state) => state.speedEditTarget);
   const adjustments = useEditorStore((state) => state.adjustments);
   const liveRotation = useEditorStore((state) => state.liveRotation);
@@ -211,14 +228,21 @@ export default function SpeedEditOverlay() {
   }, [speedEditTarget, adjustments, liveRotation]);
 
   useEffect(() => {
+    const isSpeedEditTrigger = (e: KeyboardEvent) => {
+      if (keyboardLayout()) {
+        return !isIgnoredKeyEvent(e) && !e.ctrlKey && !e.metaKey && e.code === SPEED_EDIT_KEY;
+      }
+      const pressed = normalizeCombo(e, osPlatform).filter((part) => !FINE_ADJUSTMENT_KEYS.includes(part));
+      return pressed.join('+') === SPEED_EDIT_KEY;
+    };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!canSpeedEdit()) return;
-      const pressed = normalizeCombo(e, osPlatform).filter((part) => !FINE_ADJUSTMENT_KEYS.includes(part));
-      if (pressed.join('+') !== SPEED_EDIT_KEY) {
+      if (!isSpeedEditTrigger(e)) {
         markUsed();
         return;
       }
       e.preventDefault();
+      e.stopPropagation();
       if (e.repeat) return;
       if (latchedRef.current) {
         exitSpeedEdit();
@@ -235,7 +259,8 @@ export default function SpeedEditOverlay() {
     };
     const handleKeyUp = (e: KeyboardEvent) => {
       const press = pressRef.current;
-      if (!press || normalizeCombo(e, osPlatform).at(-1) !== SPEED_EDIT_KEY) return;
+      const key = keyboardLayout() ? e.code : normalizeCombo(e, osPlatform).at(-1);
+      if (!press || key !== SPEED_EDIT_KEY) return;
       pressRef.current = null;
       if (!press.isUsed && e.timeStamp - press.time < TAP_DURATION_MS) {
         setLatched(true);
@@ -247,11 +272,11 @@ export default function SpeedEditOverlay() {
       if (!latchedRef.current) exitSpeedEdit();
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', handleBlur);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
@@ -260,7 +285,7 @@ export default function SpeedEditOverlay() {
   useEffect(() => {
     if (!isSpeedEditing) return;
     const handleHeldKey = (e: KeyboardEvent) => {
-      const key = normalizeCombo(e, osPlatform).at(-1) ?? '';
+      const key = speedEditKeyCode(e, osPlatform);
       if (
         !canSpeedEdit() ||
         !(
@@ -322,7 +347,8 @@ export default function SpeedEditOverlay() {
       if (nextTarget.current) beginDrag(nextTarget.current, drag.last);
     };
     const handleHeldKeyUp = (e: KeyboardEvent) => {
-      if ((normalizeCombo(e, osPlatform).at(-1) ?? '') in NUDGE_DIRECTIONS) endNudge();
+      const key = keyboardLayout() ? e.code : (normalizeCombo(e, osPlatform).at(-1) ?? '');
+      if (key in NUDGE_DIRECTIONS) endNudge();
     };
     window.addEventListener('keydown', handleHeldKey, true);
     window.addEventListener('keyup', handleHeldKeyUp);
@@ -352,6 +378,13 @@ export default function SpeedEditOverlay() {
         drag.last = point;
         const nextValue = target.toValue(drag.position);
         if (nextValue !== drag.value) {
+          detentHaptic(
+            drag.value,
+            nextValue,
+            target.defaultValue,
+            target.toValue(target.minPosition),
+            target.toValue(target.maxPosition),
+          );
           drag.value = nextValue;
           target.onChange(nextValue);
         }
@@ -413,7 +446,7 @@ export default function SpeedEditOverlay() {
 
   const renderKey = (code: string) => (
     <kbd className="px-1 rounded-sm border border-border-color bg-bg-primary font-sans text-[10px]">
-      {formatKeyCode(code, osPlatform)}
+      {formatPhysicalKeyCode(code, osPlatform)}
     </kbd>
   );
 
@@ -448,7 +481,7 @@ export default function SpeedEditOverlay() {
               <div className="relative flex items-center gap-2 p-2 w-max" ref={measureHud}>
                 {isLatched && (
                   <kbd className="px-1 rounded-sm bg-accent text-button-text font-sans text-[10px] font-semibold">
-                    {formatKeyCode(SPEED_EDIT_KEY, osPlatform)}
+                    {formatPhysicalKeyCode(SPEED_EDIT_KEY, osPlatform)}
                   </kbd>
                 )}
                 {previousLabel && renderKey(PREVIOUS_KEY)}
