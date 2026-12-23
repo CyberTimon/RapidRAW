@@ -2,6 +2,7 @@ use crate::ai::processing::{CachedDepthMap, Esam3Features, ImageEmbeddings};
 use crate::app::state::AppState;
 use crate::effects::maps::EffectMapKind;
 use crate::masks::face::FaceAnalysis;
+use crate::render::gpu::context::get_or_init_gpu_context;
 use anyhow::Result;
 use ndarray::{Array, IxDyn};
 use once_cell::sync::OnceCell;
@@ -920,6 +921,18 @@ fn half_precision_gpu() -> bool {
     gpu_allowed_on_platform() && !cfg!(target_os = "linux")
 }
 
+fn webgpu_half_precision(app_handle: &tauri::AppHandle) -> bool {
+    cfg!(target_os = "linux")
+        && get_or_init_gpu_context(&app_handle.state::<AppState>(), app_handle).is_ok_and(
+            |context| {
+                context
+                    .adapter
+                    .features()
+                    .contains(wgpu::Features::SHADER_F16)
+            },
+        )
+}
+
 type ModelPatch = fn() -> ort::Result<Model>;
 
 fn i64_initializer(values: &[i64]) -> ort::Result<Tensor<i64>> {
@@ -1596,7 +1609,7 @@ pub async fn load_shake_reduction_model(
     let gpu = gpu_acceleration_enabled(app_handle)
         && gpu_provider_available()
         && !gpu_failed(&models_dir.join(SHAKE_REDUCTION_FP16_FILENAME));
-    let asset = if gpu && half_precision_gpu() {
+    let asset = if gpu && (half_precision_gpu() || webgpu_half_precision(app_handle)) {
         &SHAKE_REDUCTION_FP16_ASSET
     } else {
         &SHAKE_REDUCTION_FP32_ASSET
