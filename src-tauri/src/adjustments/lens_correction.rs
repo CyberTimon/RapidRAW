@@ -246,10 +246,16 @@ fn pick_name(names: &[MultiName], fallback: &str) -> String {
         .unwrap_or_else(|| fallback.to_string())
 }
 
+fn compact_name(name: &str) -> impl Iterator<Item = char> {
+    name.chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| c.to_ascii_lowercase())
+}
+
 fn any_name_matches(names: &[MultiName], needle: &str) -> bool {
     names
         .iter()
-        .any(|n| n.value.trim().eq_ignore_ascii_case(needle))
+        .any(|n| compact_name(&n.value).eq(compact_name(needle)))
 }
 
 fn clean_exif_text(value: &str) -> &str {
