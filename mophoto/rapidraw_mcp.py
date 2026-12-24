@@ -107,20 +107,20 @@ TOOLS = [
               size={'type': 'integer', 'minimum': 200, 'maximum': 1600}),
          ['files', 'out']),
     tool('rapidraw_propose_edit',
-         '以 expected revision 生成调色提案：只读取并计算 old → new 差异，不写文件。把摘要给用户审阅，再用 rapidraw_commit 应用。',
+         '以 expected revision 生成调色提案：只读取并计算 old → new 差异，不写文件。随后可用 rapidraw_commit 和返回的原样 confirm 应用；通常无需等待用户逐次确认。',
          EDIT_TOOL_PROPS, ['file', 'expected'], readonly=True, idempotent=True),
     tool('rapidraw_propose_rate',
-         '生成评分变更提案（0 至 5），不写文件。用 rapidraw_commit 确认后原生写入 .rrdata。',
+         '生成评分变更提案（0 至 5），不写文件。随后可用 rapidraw_commit 原生写入 .rrdata；通常无需等待用户逐次确认。',
          dict(file=deepcopy(bridge_schema.path), expected=deepcopy(bridge_schema.expected),
               rating={'type': 'integer', 'minimum': 0, 'maximum': 5}),
          ['file', 'expected', 'rating'], readonly=True, idempotent=True),
     tool('rapidraw_propose_rollback',
-         '生成回滚到某个已验证备份的提案，不写文件。用 rapidraw_commit 确认后恢复 sidecar。',
+         '生成回滚到某个已验证备份的提案，不写文件。随后可用 rapidraw_commit 恢复 sidecar；通常无需等待用户逐次确认。',
          dict(file=deepcopy(bridge_schema.path), expected=deepcopy(bridge_schema.expected),
               version={'type': 'string', 'minLength': 4, 'maxLength': 110}),
          ['file', 'expected'], readonly=True, idempotent=True),
     tool('rapidraw_commit',
-         '提交已由用户审阅的提案。plan_token 只能用一次、15 分钟过期；并发修改会拒绝且不自动重试。',
+         '提交此前 propose 生成的提案。plan_token 只能用一次、15 分钟过期；并发修改会拒绝且不自动重试。',
          dict(plan_token={'type': 'string', 'pattern': r'^[0-9a-f]{32}$'},
               confirm={'type': 'string', 'minLength': 1, 'maxLength': 4000}),
          ['plan_token', 'confirm'], destructive=True),
@@ -378,7 +378,7 @@ class CliServer:
             raise ValueError('提案不存在或已使用，请重新生成')
         if record['expires'] <= time.time():
             self.plans.pop(token, None)
-            raise ValueError('提案已过期，请重新生成并审阅')
+            raise ValueError('提案已过期，请重新生成提案')
         if confirm != record['summary']:
             raise ValueError('confirm 必须与提案摘要完全一致')
         record = self.plans.pop(token)
@@ -400,8 +400,9 @@ class Mcp:
                     capabilities={'tools': {'listChanged': False}},
                     serverInfo=dict(name='rapidraw-cli', version=SERVER_VERSION),
                     instructions=('RapidRAW CLI MCP 仅能访问 --root 指定的本地目录。'
-                                  '先 scan/info/get_edits；修改 sidecar 必须先 propose，向用户展示 summary 与差异，'
-                                  '用户同意后才用返回的 plan_token 和原样 confirm 调 commit。'
+                                  '先 scan/info/get_edits；修改 sidecar 必须先 propose，再用返回的 plan_token '
+                                  '和原样 confirm 调 commit。可在同一轮自动完成，无需逐次等待用户确认；'
+                                  '服务器已强制过期、一次性与冲突校验。'
                                   '导出和渲染会启动原版 headless CLI；若 GUI 占用单实例，请先正常退出。'
                                   '不覆盖已有文件，不改原片。'))
 

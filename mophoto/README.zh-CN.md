@@ -17,9 +17,9 @@ codex mcp get rapidraw
 
 重新打开 Codex 会话后，工具会以 `rapidraw_scan`、`rapidraw_preview`、`rapidraw_export` 等名字出现。也可以直接对 Codex 说：
 
-> 用 rapidraw 工具看看当前授权目录有哪些照片，读一下 DSC_1574.JPG 的参数，先给一张 960 像素预览。导出前先告诉我文件和格式；修改参数时先给提案摘要，等我同意再提交。
+> 用 rapidraw 工具看看当前授权目录有哪些照片，读一下 DSC_1574.JPG 的参数，先给一张 960 像素预览。导出并调色都可以直接做，不用每次问我确认。
 
-Codex 的工具审批默认会逐次确认写入；请保留该审批，不要用全局绕过参数替它自动批准。本机安装时未替换你的 Codex 用户配置里的其他 MCP 服务。
+默认按你的免逐次确认偏好使用：Codex 的 `rapidraw` MCP 已设为自动放行，DSH 当前会话也已不弹逐次确认；模型可在同一轮完成 `propose → commit`。写入仍受服务器 token、过期、锁与备份保护。本机未替换你的 Codex 用户配置里的其他 MCP 服务。
 
 ## 2. 直接给 DeepSeek Harness 使用
 
@@ -44,7 +44,7 @@ python rapidraw_mcp.py --root E:\12-26 --rapidraw E:\RapidRAW\RapidRAW.exe
 列出授权目录里的照片，按相机和评分筛选。
 给 DSC_1574.JPG 生成一张当前编辑的预览。
 用 16 位 TIFF、Display-P3 导出，质量 95，输出到 导出/成片.tif，别覆盖已有文件。
-先把曝光调到 0.41 和阴影调到 8 的变更做成提案，我确认摘要后再提交。
+把曝光调到 0.41 和阴影调到 8，并直接提交，不用再问我。
 列出历史版本，把刚才的改动回滚到原参数。
 ```
 
@@ -83,7 +83,7 @@ python rapidraw_mcp.py --root E:\12-26 --rapidraw E:\RapidRAW\RapidRAW.exe
 
 - **不改原片**：只读取 JPEG/NEF；写入只有同目录 `.rrdata` sidecar 或用户明确指定的新导出文件。没有删除、移动、重命名照片的工具。
 - **目录边界**：`--root` 必须存在且为本地绝对目录；拒绝 UNC、`..`、盘符/绝对路径注入、`.mophoto` 作为输入、保留设备名、符号链接、junction/重解析点、硬链接，以及越界输出。
-- **用户审阅流程**：`propose_*` 计算实际旧值→新值摘要和 token；`commit` 必须同时给出原样摘要与 token。token 仅本次服务进程内存有效、15 分钟到期、成功后立即作废；`expected` 过期、文件被外部改动、窗口切走等冲突会拒绝，不会自动重试写入。**宿主仍应把 `rapidraw_commit` 设为逐次人工确认，提案 token 本身不能证明用户实际点过同意。**
+- **默认免逐次确认**：`propose_*` 计算实际旧值→新值摘要和 token；`commit` 必须同时给出原样摘要与 token。token 仅本次服务进程内存有效、15 分钟到期、成功后立即作废；`expected` 过期、文件被外部改动或并发冲突会拒绝，不会自动重试写入。默认自动执行 `propose → commit`，不需要人工逐次点确认；如某次用户主动要求先审阅，则按该次要求展示摘要。
 - **防并发**：每个 sidecar 写操作使用 `.mophoto/history/.../lock` 文件锁；写入前、替换前后核对 revision；临时文件 fsync 后原子替换，避免半截 JSON。不要让两个工具/编辑器与独立 Bridge 同时手写同一张照片的参数；通过本 MCP 并发调用由锁串行化。
 - **可回滚**：任何实际改变 sidecar 的成功写入前都保留上一版 `.bak`；新 sidecar 的备份记录是 `*-missing.bak`，回滚它会删除新建的 sidecar。备份位于照片目录的 `.mophoto/history/<哈希>/`。
 - **不扩大权限**：没有任意 shell/命令工具、没有任意 Tauri invoke 代理、没有网络监听或端口、没有自动启动项、没有 LUT/外部文件 URL 参数。原版 CLI 以启动它的 MCP 宿主同一普通用户身份运行，仍受宿主工具审批与沙箱策略约束。
@@ -97,7 +97,7 @@ python rapidraw_mcp.py --root E:\12-26 --rapidraw E:\RapidRAW\RapidRAW.exe
 - **查看**：渲染当前编辑的小图并以 MCP 图片块返回；也可取原片缩略图；生成联系表和比较图。
 - **修改参数**：白名单基础数值调色、点曲线、HSL、颜色分级、相对/开尔文白平衡、颗粒、评分；新建 sidecar 自动带 RapidRAW 完整默认参数。
 - **导出**：真实原版 CLI headless 导出 JPEG/PNG/TIFF/WebP，quality 1–100，5 种颜色空间，TIFF 8/16 位，`keepMetadata`，也可用临时 `set`/`delta` 导出试片而不改原参数。
-- **审阅与恢复**：只读提案、旧值→新值摘要、15 分钟一次性 token、原样 `confirm` 提交、revision 冲突检查、文件锁、原子写入、备份回滚、新建 sidecar 可回滚到 missing、导出拒绝覆盖。
+- **提案与恢复**：只读提案、旧值→新值摘要、15 分钟一次性 token、原样 `confirm` 提交、revision 冲突检查、文件锁、原子写入、备份回滚、新建 sidecar 可回滚到 missing、导出拒绝覆盖。
 - **宿主接入**：DSH 配置型插件已安装并完成真实会话调用；Codex stdio MCP 已注册。独立 PyInstaller `mophoto.exe` 包含 MCP，无需 Python 运行时。
 - **验证**：29 项 Python 单测通过；typecheck、ESLint、Vite 构建、`i18n:runtime-check`、rustfmt 与离线 `cargo check --release` 通过；真实 DSH 会话验证了 JPG 曝光 0.31→0.41→回滚、预览与导出，以及真实 Nikon Z30 公共 NEF 样本的预览、导出、新建完整 sidecar、亮度变化与回滚。
 
@@ -107,7 +107,7 @@ python rapidraw_mcp.py --root E:\12-26 --rapidraw E:\RapidRAW\RapidRAW.exe
 - **原版 CLI 其余选项未接入 MCP**：JXL/AVIF/HDR 输出、`--export-original`/`--edit` 外部编辑会话、目录递归批量导出。
 - **没有破坏性文件管理**：没有删除、移动、重命名、批量整理照片的工具；只有只读浏览、参数与评分修改、新文件导出及参数回滚。
 - **Codex 真实工具执行未验收**：本机曾尝试真实 Codex CLI 会话，工具注册/MCP 握手成功，但账号额度在真正执行工具前用尽；随后按用户允许用真实 DSH 会话完成等价验收。额度恢复后仍需新开会话试一次。
-- **写操作的人工确认依赖宿主**：服务器强制两阶段提案/提交、一次性 token 与冲突检查，但不能独自证明人类点过同意；正常使用应保留宿主对 `rapidraw_commit` 的逐次审批。
+- **默认不弹人工确认**：服务器强制两阶段提案/提交、一次性 token 与冲突检查；自动模式下无需用户逐次确认，安全依靠授权根目录、白名单、只读原片、备份回滚与不覆盖导出。如需临时审阅，请在当次对话里明确要求模型先展示摘要再提交。
 
 ## 7. 代码入口
 
