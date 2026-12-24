@@ -134,7 +134,7 @@
         "blackLevel": "黑色色階",
         "darks": "暗部",
         "highlights": "亮部",
-        "lights": "亮部",
+        "lights": "亮調",
         "shadows": "陰影",
         "whiteLevel": "白色色階"
       },
@@ -258,7 +258,7 @@
   },
   "contextMenus": {
     "album": {
-      "emptyGroup": "（空組）"
+      "emptyGroup": "（空群組）"
     },
     "albumIcons": {
       "automotive": "汽車",
@@ -279,14 +279,14 @@
       "alreadyHere": "已在此處",
       "current": "{{name}}（目前）",
       "deleteAlbum": "刪除相簿",
-      "deleteGroup": "刪除組",
+      "deleteGroup": "刪除群組",
       "moveHere": "移動至此",
       "moveTo": "移動到...",
       "newAlbum": "新建相簿",
-      "newAlbumOrGroup": "新建相簿或組",
-      "newGroup": "新建組",
+      "newAlbumOrGroup": "新建相簿或群組",
+      "newGroup": "新建群組",
       "renameAlbum": "重新命名相簿",
-      "renameGroup": "重新命名組",
+      "renameGroup": "重新命名群組",
       "rootDir": "根目錄"
     },
     "autoAdjustModes": {
@@ -366,7 +366,7 @@
       "refresh": "重新整理資料夾",
       "removeRoot": "從圖庫中移除",
       "renameFolder": "重新命名資料夾",
-      "showExplorer": "在檔案資源管理器中顯示",
+      "showExplorer": "在檔案總管中顯示",
       "unpin": "取消固定資料夾"
     },
     "library": {
@@ -391,7 +391,7 @@
       "collage_one": "邊框編輯器",
       "collage_other": "建立拼貼畫",
       "confirmDelete": "確認刪除",
-      "confirmDeleteVc": "確認刪除 + 虛擬副本",
+      "confirmDeleteVc": "確認刪除（含虛擬副本）",
       "copyImage_one": "複製影像",
       "copyImage_other": "複製 {{count}} 張影像",
       "cullImage_one": "自動篩選",
@@ -402,8 +402,8 @@
       "deleteSelected": "僅刪除選中項",
       "denoise_one": "降噪",
       "denoise_other": "降噪",
-      "duplicateImage": "複製影像",
-      "duplicateProject": "複製專案",
+      "duplicateImage": "建立影像副本",
+      "duplicateProject": "建立專案副本",
       "enable": "啟用",
       "exportImage_one": "匯出影像",
       "exportImage_other": "匯出 {{count}} 張影像",
@@ -422,7 +422,7 @@
       "resetAdjustments_other": "重置 {{count}} 張影像的調整",
       "shakeReduction_one": "防手震修復",
       "shakeReduction_other": "防手震修復",
-      "showExplorer": "在檔案資源管理器中顯示",
+      "showExplorer": "在檔案總管中顯示",
       "superResolution_one": "RapidRes (2x)",
       "superResolution_other": "RapidRes (2x)",
       "openVideoProject": "開啟專案",
@@ -433,17 +433,17 @@
       "renameFile_other": "重新命名 {{count}} 個檔案"
     },
     "toasts": {
-      "couldNotShowExplorer": "無法在檔案資源管理器中顯示檔案：{{err}}",
+      "couldNotShowExplorer": "無法在檔案總管中顯示檔案：{{err}}",
       "couldNotShowFolder": "無法顯示資料夾：{{err}}",
       "editInFailed": "{{app}} 失敗：{{err}}",
       "editInNoOutput": "{{app}} 已關閉，未儲存。",
       "editInWaiting": "正在等待 {{app}}。在該程式中儲存檔案即可將其帶回，關閉此訊息可停止等待。",
       "failedAddToAlbum": "新增到相簿失敗：{{err}}",
-      "failedApplyAuto": "應用自動調整失敗：{{err}}",
+      "failedApplyAuto": "套用自動調整失敗：{{err}}",
       "failedCopy": "複製檔案失敗：{{err}}",
       "failedCreateVirtualCopy": "建立虛擬副本失敗：{{err}}",
       "failedDeleteFolder": "刪除資料夾失敗：{{err}}",
-      "failedDuplicate": "複製檔案失敗：{{err}}"
+      "failedDuplicate": "建立檔案副本失敗：{{err}}"
     },
     "videos": {
       "copy_one": "複製影片",
@@ -531,10 +531,10 @@
         "copyEdit": "複製編輯",
         "deleteComponent": "刪除元件",
         "deleteEdit": "刪除編輯",
-        "duplicateAndInvertComponent": "複製並反轉元件",
-        "duplicateAndInvertEdit": "複製並反轉編輯",
-        "duplicateComponent": "複製元件",
-        "duplicateEdit": "複製編輯",
+        "duplicateAndInvertComponent": "建立元件副本並反轉",
+        "duplicateAndInvertEdit": "建立編輯副本並反轉",
+        "duplicateComponent": "建立元件副本",
+        "duplicateEdit": "建立編輯副本",
         "hideEdit": "隱藏編輯",
         "intersectEditWith": "與編輯相交",
         "pasteComponent": "貼上元件",
@@ -572,7 +572,7 @@
         "connectorLabel": "AI 聯結器：",
         "loginRequiredDesc": "透過設定登入以使用雲端 AI。",
         "monthlyUsage": "月度使用量",
-        "notDetected": "未檢測到",
+        "notDetected": "未偵測到",
         "notLoggedIn": "未登入",
         "proRequiredDesc": "需要 Pro 訂閱。請在設定中升級。",
         "ready": "就緒",
@@ -630,7 +630,7 @@
       "resetInpaintingTooltip": "重置影像修復",
       "settings": {
         "aiModelDownloading": "AI 模型下載中：",
-        "basicInpaintTooltipDisabled": "生成式後端不可用或未配置。需要基礎影像修復。",
+        "basicInpaintTooltipDisabled": "生成式後端不可用或未設定。需要基礎影像修復。",
         "basicInpaintTooltipEnabled": "基礎影像修復更快但不具備生成式能力。取消勾選以使用生成式 AI 並輸入文字提示。",
         "cancelGeneration": "取消生成",
         "componentPropertiesTitle": "{{name}} 屬性",
@@ -664,7 +664,7 @@
         "hTooltip": "高度",
         "removeTooltip": "刪除已儲存的寬高比",
         "savedTooltip": "已儲存的寬高比 {{ratio}}",
-        "saveTooltip": "將寬高比儲存為預設",
+        "saveTooltip": "將寬高比儲存為預設集",
         "wPlaceholder": "寬",
         "wTooltip": "寬度"
       },
@@ -714,11 +714,11 @@
       },
       "presets": {
         "custom": {
-          "name": "自定義",
-          "tooltip": "輸入自定義寬高比"
+          "name": "自訂",
+          "tooltip": "輸入自訂寬高比"
         },
         "free": {
-          "desc": "自由裁剪",
+          "desc": "自由裁切",
           "name": "自由"
         },
         "original": {
@@ -726,7 +726,7 @@
           "name": "原始"
         },
         "r169": {
-          "desc": "16:9 - 寬屏、桌面桌布、YouTube",
+          "desc": "16:9 - 寬螢幕、桌面桌布、YouTube",
           "name": "16:9"
         },
         "r219": {
@@ -734,7 +734,7 @@
           "name": "21:9"
         },
         "r32": {
-          "desc": "3:2 - 35mm 膠片、單反相機",
+          "desc": "3:2 - 35mm 底片、數位單眼相機",
           "name": "3:2"
         },
         "r43": {
@@ -754,9 +754,9 @@
           "name": "1:1"
         }
       },
-      "resetTooltip": "重置裁剪和變換",
+      "resetTooltip": "重置裁切和變換",
       "rotationHeading": "旋轉",
-      "title": "裁剪與變換",
+      "title": "裁切與變換",
       "tooltips": {
         "autoStraighten": "自動拉直",
         "compositionOverlay": "構圖疊加",
@@ -784,7 +784,7 @@
       "drawingActive": "繪圖中",
       "hint": "沿著照片中應該是垂直或水平的邊緣繪製。",
       "horizontalLine": "水平引導線 {{index}}",
-      "linesStatus": "活躍引導線",
+      "linesStatus": "使用中的引導線",
       "toast": {
         "angleRejected": "線條角度偏離水平或垂直太遠",
         "maxLines": "最多允許 2 條垂直線和 2 條水平線"
@@ -807,19 +807,19 @@
     "masks": {
       "actions": {
         "addNewComponent": "新增新元件",
-        "applyPreset": "應用預設",
+        "applyPreset": "套用預設集",
         "copyComponent": "複製元件",
         "copyMask": "複製遮色片",
         "deleteComponent": "刪除元件",
         "deleteMask": "刪除遮色片",
-        "duplicateAndInvertComponent": "複製並反轉元件",
-        "duplicateAndInvertMask": "複製並反轉遮色片",
-        "duplicateComponent": "複製元件",
-        "duplicateMask": "複製遮色片",
+        "duplicateAndInvertComponent": "建立元件副本並反轉",
+        "duplicateAndInvertMask": "建立遮色片副本並反轉",
+        "duplicateComponent": "建立元件副本",
+        "duplicateMask": "建立遮色片副本",
         "hideComponent": "隱藏元件",
         "hideMask": "隱藏遮色片",
         "intersectMaskWith": "與遮色片相交",
-        "noPresets": "無預設",
+        "noPresets": "無預設集",
         "pasteComponent": "貼上元件",
         "pasteMask": "貼上遮色片",
         "pasteMaskAdjustments": "貼上遮色片調整",
@@ -840,10 +840,10 @@
         "eraser": "橡皮擦",
         "feather": "畫筆羽化",
         "flow": "流量",
-        "flowTooltip": "每一筆逐漸疊加遮罩",
+        "flowTooltip": "每一筆逐漸疊加遮色片",
         "mode": "模式",
         "normal": "一般",
-        "normalTooltip": "以全強度繪製遮罩",
+        "normalTooltip": "以全強度繪製遮色片",
         "size": "畫筆大小",
         "smart": "智慧",
         "smartTooltip": "僅選取與塗抹區域相似的部分"
@@ -879,7 +879,7 @@
       "resetMaskingTooltip": "重置遮色片",
       "settings": {
         "aiModelDownloading": "AI 模型下載中：",
-        "applyPreset": "應用預設",
+        "applyPreset": "套用預設集",
         "componentPropertiesTitle": "{{name}} 屬性",
         "copySectionSettings": "複製 {{section}} 設定",
         "faceParts": {
@@ -893,23 +893,23 @@
           "nose": "鼻子",
           "teeth": "牙齒"
         },
-        "generateTextMask": "產生遮罩",
+        "generateTextMask": "產生遮色片",
         "invertComponent": "反轉元件",
         "invertMask": "反轉遮色片",
         "maskPropertiesTitle": "遮色片屬性",
-        "noPresetsFound": "未找到預設",
+        "noPresetsFound": "未找到預設集",
         "opacity": "不透明度",
         "pasteSectionSettings": "貼上 {{section}} 設定",
         "pasteSettings": "貼上設定",
         "resetSectionSettings": "重置 {{section}} 設定",
         "select": "選擇",
-        "selectPresetTooltip": "選擇一個預設以應用",
+        "selectPresetTooltip": "選擇要套用的預設集",
         "textPromptPlaceholder": "例如，人物、汽車、水面"
       },
       "toggleAnalyticsInAdjustments": "在調整面板中切換分析",
       "toggleAnalyticsTooltip": "切換分析顯示",
       "tooltips": {
-        "addToCurrent": "將 {{name}} 新增到當前遮色片或建立新遮色片（右鍵單擊）",
+        "addToCurrent": "將 {{name}} 新增到目前遮色片或建立新遮色片（按右鍵）",
         "createNew": "建立新 {{name}} 遮色片"
       },
       "pen": {
@@ -934,15 +934,15 @@
         "title": "擴充 EXIF"
       },
       "fileInfo": {
-        "dimensions": "{{width}} × {{height}} 畫素 · {{megapixels}} MP",
-        "dimensionsNoMp": "{{width}} × {{height}} 畫素",
-        "emptyDimensions": "- × - 畫素",
+        "dimensions": "{{width}} × {{height}} 像素 · {{megapixels}} MP",
+        "dimensionsNoMp": "{{width}} × {{height}} 像素",
+        "emptyDimensions": "- × - 像素",
         "title": "檔案資訊",
         "virtualCopy": "虛擬副本"
       },
       "gps": {
         "altitude": "海拔",
-        "clickToOpenTooltip": "點選在新標籤頁中開啟地圖",
+        "clickToOpenTooltip": "按一下即可在新分頁中開啟地圖",
         "latitude": "緯度",
         "longitude": "經度",
         "title": "GPS 位置"
@@ -952,32 +952,32 @@
         "none": "無",
         "rating": "評分",
         "ratingLabels": "評分、標籤與關鍵字",
-        "title": "組織"
+        "title": "整理"
       },
-      "title": "後設資料"
+      "title": "中繼資料"
     },
     "presets": {
       "amount": "數量",
       "defaultForAllCameras": "所有相機的預設值",
       "defaultForCamera": "{{camera}} 的預設值",
       "dialog": {
-        "allPresetFiles": "所有預設檔案",
-        "exportAllTitle": "匯出所有預設",
+        "allPresetFiles": "所有預設集檔案",
+        "exportAllTitle": "匯出所有預設集",
         "exportTitle": "匯出 {{type}}",
-        "importPresetsTitle": "匯入預設",
-        "legacyPreset": "舊版預設",
-        "presetFile": "預設檔案",
-        "rapidRawPreset": "RapidRAW 預設"
+        "importPresetsTitle": "匯入預設集",
+        "legacyPreset": "舊版預設集",
+        "presetFile": "預設集檔案",
+        "rapidRawPreset": "RapidRAW 預設集"
       },
       "menu": {
-        "configurePreset": "配置預設",
+        "configurePreset": "設定預設集",
         "deleteFolder": "刪除資料夾",
-        "deletePreset": "刪除預設",
-        "duplicatePreset": "複製預設",
+        "deletePreset": "刪除預設集",
+        "duplicatePreset": "複製預設集",
         "exportFolder": "匯出資料夾",
-        "exportPreset": "匯出預設",
+        "exportPreset": "匯出預設集",
         "newFolder": "新建資料夾",
-        "newPreset": "新建預設",
+        "newPreset": "新建預設集",
         "overwrite": "覆蓋",
         "renameFolder": "重新命名資料夾",
         "setDefaultAllCameras": "設為所有相機的預設值",
@@ -988,33 +988,33 @@
       },
       "status": {
         "empty": "尚無預設集。",
-        "getCommunity": "取得社群預設",
-        "loading": "載入預設中..."
+        "getCommunity": "取得社群預設集",
+        "loading": "載入預設集中..."
       },
       "supports": {
-        "cropTransform": "裁剪與變換",
+        "cropTransform": "裁切與變換",
         "label": "支援 {{features}}",
         "masks": "遮色片"
       },
-      "title": "預設",
+      "title": "預設集",
       "toasts": {
         "importFailed": "匯入 {{fileName}} 失敗: {{error}}"
       },
       "tooltips": {
-        "explore": "探索社群預設",
-        "export": "將所有預設匯出為 .rrpreset 檔案",
-        "import": "從 .rrpreset 檔案匯入預設",
-        "saveNew": "儲存為新預設"
+        "explore": "探索社群預設集",
+        "export": "將所有預設集匯出為 .rrpreset 檔案",
+        "import": "從 .rrpreset 檔案匯入預設集",
+        "saveNew": "儲存為新預設集"
       },
       "types": {
         "folder": "資料夾",
-        "preset": "預設",
+        "preset": "預設集",
         "style": "風格",
         "tool": "工具"
       }
     },
     "snapshots": {
-      "apply": "應用",
+      "apply": "套用",
       "create": "新增快照",
       "defaultName": "快照 {{number}}",
       "delete": "刪除",
@@ -1034,7 +1034,7 @@
     },
     "switcher": {
       "tooltips": {
-        "filmstrip": "膠片條",
+        "filmstrip": "底片條",
         "mediaPool": "專案"
       }
     },
@@ -1046,7 +1046,7 @@
       "switchToVariant": "切換到 {{label}}",
       "tooltips": {
         "aperture": "光圈",
-        "backToLibrary": "返回相簿",
+        "backToLibrary": "返回圖庫",
         "compare": "前後對比或模式（按右鍵）",
         "focalLength": "焦距",
         "fullscreen": "切換全螢幕",
@@ -1138,7 +1138,7 @@
     },
     "metadata": {
       "removeGps": "移除 GPS 資料",
-      "saveWithMetadata": "儲存時包含後設資料"
+      "saveWithMetadata": "儲存時包含中繼資料"
     },
     "pad": {
       "aspectRatio": "寬高比",
@@ -1156,17 +1156,17 @@
         "shortEdge": "短邊",
         "width": "寬度"
       },
-      "pixels": "畫素",
+      "pixels": "像素",
       "resizeToFit": "調整大小以適應"
     },
     "sections": {
-      "advanced": "高階",
+      "advanced": "進階",
       "destination": "目標位置",
       "fileNaming": "檔案命名",
       "format": "格式",
       "imageSizing": "影像大小",
-      "metadata": "後設資料",
-      "watermark": "水印"
+      "metadata": "中繼資料",
+      "watermark": "浮水印"
     },
     "status": {
       "allSkipped": "已略過所有影像",
@@ -1191,9 +1191,9 @@
     },
     "title": "匯出",
     "watermark": {
-      "addWatermark": "新增水印",
+      "addWatermark": "新增浮水印",
       "opacity": "不透明度",
-      "watermarkImage": "水印影像",
+      "watermarkImage": "浮水印影像",
       "size": "大小",
       "margin": "邊界",
       "resetPlacement": "重設位置",
@@ -1279,14 +1279,14 @@
       "kinds": {
         "denoise": "正在 AI 降噪",
         "depthMap": "正在分析深度",
-        "depthMask": "正在產生深度遮罩",
-        "faceMask": "正在產生臉部遮罩",
-        "foregroundMask": "正在產生前景遮罩",
+        "depthMask": "正在產生深度遮色片",
+        "faceMask": "正在產生臉部遮色片",
+        "foregroundMask": "正在產生前景遮色片",
         "normalMap": "正在分析表面",
         "shakeReduction": "正在防手震修復",
-        "skyMask": "正在產生天空遮罩",
-        "subjectMask": "正在產生主體遮罩",
-        "textMask": "正在產生文字遮罩",
+        "skyMask": "正在產生天空遮色片",
+        "subjectMask": "正在產生主體遮色片",
+        "textMask": "正在產生文字遮色片",
         "upscale": "正在 RapidRes 放大"
       },
       "more": "另外 {{moreCount}} 項",
@@ -1312,13 +1312,13 @@
       "actionSave": "儲存",
       "actionSaved": "已儲存",
       "actionSaving": "儲存中...",
-      "fetchingPresets": "正在從 GitHub 取得預設...",
-      "footerHeading": "想讓您的預設被推薦？",
+      "fetchingPresets": "正在從 GitHub 取得預設集...",
+      "footerHeading": "想讓您的預設集被推薦？",
       "footerLinkText": "在 GitHub 上建立 Issue",
-      "headerDesc": "發現社群建立的預設。",
-      "headerTitle": "社群預設",
+      "headerDesc": "發現社群建立的預設集。",
+      "headerTitle": "社群預設集",
       "presetBy": "作者 {{creator}}",
-      "searchPlaceholder": "搜尋預設...",
+      "searchPlaceholder": "搜尋預設集...",
       "sortBy": "排序方式：",
       "sortMethods": {
         "name": "名稱（A-Z）"
@@ -1369,7 +1369,7 @@
       },
       "raw": {
         "rawOnly": "僅 RAW",
-        "all": "所有型別",
+        "all": "所有類型",
         "nonRawOnly": "僅非 RAW"
       },
       "shown": "{{shown}} / {{total}}",
@@ -1437,15 +1437,15 @@
       "search": {
         "addFilterOrSearch": "新增過濾或搜尋...",
         "searchOrQuery": "搜尋或新增查詢",
-        "tooltipAdvancedQueries": "高階查詢：iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes。用 OR 組合，用 - 排除",
+        "tooltipAdvancedQueries": "進階查詢：iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes。用 OR 組合，用 - 排除",
         "tooltipClearSearch": "清除搜尋",
         "tooltipSearchFilter": "搜尋或過濾"
       },
       "selectAll": "全選",
       "selectItems": "選擇項目",
-      "title": "相簿",
+      "title": "圖庫",
       "viewOptions": {
-        "currentFolder": "當前資料夾",
+        "currentFolder": "目前資料夾",
         "displayMode": "顯示模式",
         "exifDisabledTooltip": "在設定中啟用 EXIF 讀取以使用此選項。",
         "filterByColorLabel": "按顏色標籤過濾",
@@ -1467,21 +1467,21 @@
           "lte": "此評分及以下"
         },
         "recursive": "遞迴",
-        "showMetadata": "顯示後設資料",
+        "showMetadata": "顯示中繼資料",
         "sortAscending": "升序排列",
         "sortBy": "排序方式",
         "sortDescending": "降序排列",
         "thumbnailFit": "縮圖適應",
         "thumbnailSize": "縮圖大小",
         "title": "檢視選項",
-        "filterByFileType": "按檔案型別過濾",
+        "filterByFileType": "按檔案類型過濾",
         "filterByEdited": "按編輯狀態過濾"
       }
     },
     "items": {
       "cloudPlaceholder": "儲存在 iCloud 中 — 未下載",
       "collapseFolder": "摺疊資料夾",
-      "currentFolder": "當前資料夾",
+      "currentFolder": "目前資料夾",
       "expandFolder": "展開資料夾",
       "imagesCount_one": "1 張影像",
       "imagesCount_other": "{{count}} 張影像",
@@ -1565,9 +1565,9 @@
     "splash": {
       "addFolder": "新增資料夾",
       "brand": "RapidRAW",
-      "continueSession": "繼續會話",
+      "continueSession": "繼續工作階段",
       "contribute": "在 GitHub 上貢獻",
-      "descriptionAndroid": "一款極速、GPU 加速的 RAW 影像編輯器。開啟相簿以開始。",
+      "descriptionAndroid": "一款極速、GPU 加速的 RAW 影像編輯器。開啟圖庫以開始。",
       "descriptionDesktop": "一款極速、GPU 加速的 RAW 影像編輯器。開啟資料夾以開始。",
       "donate": "在 Ko-Fi 上捐贈",
       "downloadVersion": "點選下載版本 {{version}}",
@@ -1576,11 +1576,11 @@
       "latestVersion": "您已是最新版本",
       "newVersionAvailable": "新版本可用！",
       "openFolder": "開啟資料夾",
-      "openLibrary": "開啟相簿",
+      "openLibrary": "開啟圖庫",
       "or": "或",
       "version": "版本 {{version}}",
       "welcomeBack": "歡迎回來！",
-      "welcomeBackDesc": "繼續上次的進度或開始新會話。"
+      "welcomeBackDesc": "繼續上次的進度或開始新工作階段。"
     },
     "status": {
       "downloading": "下載中 {{status}}...",
@@ -1597,7 +1597,7 @@
       "list": "列表"
     },
     "tooltips": {
-      "communityPresets": "社群預設",
+      "communityPresets": "社群預設集",
       "goHome": "返回首頁",
       "importImages": "匯入影像",
       "select": "選擇"
@@ -1647,7 +1647,7 @@
       }
     },
     "smartAlbum": {
-      "save": "儲存為智慧相簿",
+      "save": "儲存為智慧相簿…",
       "newTitle": "新增智慧相簿",
       "editTitle": "編輯智慧相簿",
       "namePlaceholder": "智慧相簿名稱",
@@ -1671,7 +1671,7 @@
         "none": "全部不符合"
       },
       "fields": {
-        "rating": "星等",
+        "rating": "評分",
         "flag": "標記",
         "label": "色彩標籤",
         "kw": "關鍵字",
@@ -1777,8 +1777,8 @@
         "foldersNotFound": "找不到的圖庫資料夾",
         "images": "照片",
         "notFound": "磁碟上找不到的照片",
-        "virtualCopies": "虛擬拷貝",
-        "rated": "已評星",
+        "virtualCopies": "虛擬副本",
+        "rated": "已評分",
         "picks": "留用",
         "rejects": "已拒絕",
         "labeled": "色彩標籤",
@@ -1953,13 +1953,13 @@
       "color": "顏色",
       "depth": "深度",
       "face": "臉部",
-      "flow": "流線",
+      "flow": "流量",
       "foreground": "前景",
       "heal": "修復",
       "linear": "線性",
       "liquify": "液化",
       "luminance": "亮度",
-      "matchBrush": "智慧筆刷",
+      "matchBrush": "智慧畫筆",
       "others": "其他",
       "quickErase": "快速擦除",
       "quickEraser": "快速橡皮擦",
@@ -1981,7 +1981,7 @@
       "close": "關閉",
       "done": "完成",
       "errorTitle": "發生錯誤",
-      "exportSize": "匯出大小（畫素）",
+      "exportSize": "匯出大小（像素）",
       "keepOriginalRatio": "保持原始寬高比",
       "layout": "版面配置",
       "original": "原始",
@@ -1993,15 +1993,15 @@
     },
     "configurePreset": {
       "cancel": "取消",
-      "includeCropTransform": "包含裁剪與變換",
+      "includeCropTransform": "包含裁切與變換",
       "includeMasks": "包含遮色片",
-      "placeholder": "輸入預設名稱...",
+      "placeholder": "輸入預設集名稱...",
       "save": "儲存",
-      "titleConfigure": "配置預設",
-      "titleSave": "儲存新預設",
-      "typeStyleDesc": "應用完整外觀。這將覆蓋您當前的所有設定以完全匹配預設。",
+      "titleConfigure": "設定預設集",
+      "titleSave": "儲存新預設集",
+      "typeStyleDesc": "套用完整外觀。這將覆蓋您目前的所有設定，以完全符合預設集。",
       "typeStyleLabel": "風格",
-      "typeToolDesc": "僅應用特定更改而不影響您的其他設定。",
+      "typeToolDesc": "僅套用特定變更，而不影響您的其他設定。",
       "typeToolLabel": "工具"
     },
     "confirm": {
@@ -2023,7 +2023,7 @@
         "colorCalibration": "顏色校準",
         "colorGrading": "顏色分級",
         "colorMixer": "顏色混合器",
-        "cropAspectRatio": "裁剪與寬高比",
+        "cropAspectRatio": "裁切與寬高比",
         "curves": "曲線",
         "fog": "霧",
         "grain": "顆粒",
@@ -2065,11 +2065,11 @@
       "title": "建立新資料夾"
     },
     "createGroup": {
-      "placeholder": "輸入組名稱..."
+      "placeholder": "輸入群組名稱..."
     },
     "culling": {
       "blurLevels": {
-        "high": "也標記略微發軟的照片",
+        "high": "也標記略微不夠清晰的照片",
         "low": "僅明顯模糊的照片",
         "medium": "模糊和失焦的照片"
       },
@@ -2081,9 +2081,9 @@
       "downloadingModel": "正在下載人臉 AI 模型…",
       "failedNote_one": "{{count}} 張照片無法分析，已略過。",
       "failedNote_other": "{{count}} 張照片無法分析，已略過。",
-      "filterBlurry": "過濾模糊影像",
+      "filterBlurry": "標記模糊照片",
       "filterBlurryDesc": "尋找沒有任何清晰對焦區域的照片。",
-      "groupSimilar": "分組相似影像",
+      "groupSimilar": "將相似照片分組",
       "groupSimilarDesc": "將連拍和同一時刻的重複拍攝歸為一組，並挑選最佳的一張。",
       "noIssuesDesc": "無需清理：未發現重複、模糊照片或閉眼。",
       "progressCount": "{{current}} / {{total}}",
@@ -2094,13 +2094,13 @@
         "medium": "中"
       },
       "similarityLevels": {
-        "high": "也歸組構圖略有變化的照片",
+        "high": "也將構圖略有變化的照片歸為一組",
         "low": "僅幾乎相同的照片",
         "medium": "同一時刻的照片"
       },
       "stage": {
         "analyzing": "正在分析照片…",
-        "grouping": "正在歸組相似照片…",
+        "grouping": "正在將相似照片分組…",
         "preparing": "正在準備人臉偵測…"
       },
       "startCulling": "開始篩選",
@@ -2137,7 +2137,7 @@
       "dateFormat": "日期格式",
       "dateFormatPlaceholder": "例如，YYYY/MM-DD",
       "deleteAfterImport": "成功匯入後刪除原始檔案",
-      "deleteWarning": "檔案將被移至垃圾桶。",
+      "deleteWarning": "檔案將被移至資源回收筒。",
       "fileNaming": "檔案命名",
       "folderOrganization": "資料夾組織",
       "notUniqueWarning": "如果不包含 {original_filename}、{original_filename_number} 或 {sequence}，檔案可能會重名。重名的檔案不會被匯入。",
@@ -2148,20 +2148,20 @@
     },
     "lensCorrection": {
       "amount": "數量",
-      "apply": "應用",
-      "autoDetectLens": "自動檢測鏡頭",
-      "autoDetectStatus": "自動檢測狀態",
+      "apply": "套用",
+      "autoDetectLens": "自動偵測鏡頭",
+      "autoDetectStatus": "自動偵測狀態",
       "cancel": "取消",
       "chooseSavedLens": "選擇已儲存的鏡頭",
       "chromaticAberration": "色差",
       "compareTooltip": "按住以對比",
       "corrections": "校正",
       "databaseNotice": "鏡頭資料庫由 <0>Lensfun 專案</0>（<1>CC BY-SA 3.0</1>）提供。",
-      "detecting": "檢測中...",
-      "detectingExif": "檢測 EXIF 中...",
+      "detecting": "偵測中...",
+      "detectingExif": "偵測 EXIF 中...",
       "distortion": "畸變",
       "lensFound": "已找到鏡頭",
-      "lensProfileNotFound": "未找到鏡頭配置檔案",
+      "lensProfileNotFound": "找不到鏡頭描述檔",
       "manageLensesPlaceholder": "在設定中管理您的鏡頭",
       "manualSelection": "手動選擇",
       "maskWarning": "鏡頭校正會更新基礎幾何形狀。現有遮色片可能會偏移，AI 遮色片需要重新生成。",
@@ -2240,11 +2240,11 @@
       "title": "重新命名資料夾"
     },
     "renameGroup": {
-      "placeholder": "輸入新的組名稱..."
+      "placeholder": "輸入新的群組名稱..."
     },
     "transform": {
       "amount": "數量",
-      "apply": "應用",
+      "apply": "套用",
       "aspect": "縱橫比",
       "cancel": "取消",
       "compareTooltip": "按住以對比",
@@ -2293,7 +2293,7 @@
   },
   "settings": {
     "categories": {
-      "general": "通用",
+      "general": "一般",
       "processing": "處理",
       "shortcuts": "控制"
     },
@@ -2306,7 +2306,7 @@
       "notAssigned": "未分配",
       "optimization": "輸入裝置最佳化",
       "optimizationDesc": "針對滑鼠或觸控板調整畫布的平移與縮放。",
-      "pressKey": "按下按鍵...（Esc 清除）",
+      "pressKey": "按下按鍵...（Esc 取消）",
       "resetDefaults": "全部重置為預設值",
       "speed": "速度",
       "speedEdit": {
@@ -2372,7 +2372,7 @@
         "sidecarMessage": "您確定要刪除所有附屬檔案嗎？\n\n這將永久刪除所有圖庫資料夾及其子資料夾中所有影像的所有編輯資料。",
         "videoProxiesMessage": "確定要清除影片代理嗎？\n\n使用代理時會重新建立。",
         "videoReversedMessage": "確定要清除倒轉片段嗎？\n\n倒轉片段會在下次使用時重新準備。",
-        "videoAnalysisMessage": "確定要清除影片分析嗎？\n\n穩定、逐影格跟隨的 AI 遮色片、節拍和膠片條都需要重新分析。",
+        "videoAnalysisMessage": "確定要清除影片分析嗎？\n\n穩定、逐影格跟隨的 AI 遮色片、節拍和底片條都需要重新分析。",
         "videoTimelapsesMessage": "確定要清除縮時攝影嗎？\n\n縮時攝影會在下次使用時從其照片重新算繪。"
       },
       "noFolders": "未選擇資料夾",
@@ -2423,7 +2423,7 @@
         "videoReversed": "倒轉片段",
         "videoReversedDesc": "倒轉片段的反向副本。",
         "videoAnalysis": "影片分析",
-        "videoAnalysisDesc": "穩定、AI 遮色片、節拍、膠片條和巢狀音訊。",
+        "videoAnalysisDesc": "穩定、AI 遮色片、節拍、底片條和巢狀音訊。",
         "videoTimelapses": "縮時攝影",
         "videoTimelapsesDesc": "為縮時攝影沖洗的照片序列。需要時會重新算繪。",
         "video": "影片快取",
@@ -2449,7 +2449,7 @@
       "fontDesc": "介面的字型。",
       "hideCollapsedPanels": "隱藏折疊的面板",
       "hideCollapsedPanelsDesc": "收合的側邊面板會消失，而不是留下一道窄條。可透過底部列或其快速鍵重新開啟。",
-      "nativeTitlebar": "原生標題欄",
+      "nativeTitlebar": "原生標題列",
       "nativeTitlebarDesc": "使用系統視窗標題列，而非 RapidRAW 自己的標題列。",
       "neutralGreyCanvas": "中性灰畫布",
       "neutralGreyCanvasDesc": "無論使用哪種主題，都在中性灰背景上顯示照片，方便判斷色彩與曝光。",
@@ -2457,7 +2457,7 @@
       "system": "系統預設",
       "theme": "主題",
       "themeDesc": "介面的配色。",
-      "title": "通用設定",
+      "title": "一般設定",
       "toolFocusMode": "工具專注模式",
       "toolFocusModeDesc": "展開某個工具時，收合同一面板中的其他工具。",
       "uiScale": "介面縮放",
@@ -2465,7 +2465,7 @@
       "uiScaleDefault": "預設",
       "uiScaleDesc": "不受系統顯示縮放影響。精簡尺寸可在小螢幕上顯示更多內容。",
       "uiScaleLarge": "大",
-      "xmpSync": "XMP 後設資料同步",
+      "xmpSync": "XMP 中繼資料同步",
       "xmpSyncDesc": "將評分、色彩標籤和關鍵字與 XMP 附屬檔案同步。"
     },
     "keybinds": {
@@ -2484,14 +2484,14 @@
         "copy_files": "複製選中的檔案",
         "copy_image_path": "複製所選圖片的路徑",
         "cull_remove": "從篩選比較中移除",
-        "cycle_zoom": "迴圈縮放",
+        "cycle_zoom": "循環縮放",
         "delete_rejected": "刪除已拒絕的檔案",
         "delete_selected": "刪除選中的檔案",
         "focus_search": "聚焦搜尋框",
         "open_image": "開啟選中的影像",
         "open_settings": "開啟設定",
         "paste_adjustments": "貼上複製的調整",
-        "paste_files": "將檔案貼上到當前資料夾",
+        "paste_files": "將檔案貼上到目前資料夾",
         "preview_next": "下一張",
         "preview_prev": "上一張",
         "rate_0": "星級評分：0",
@@ -2509,19 +2509,19 @@
         "toggle_ai": "切換 AI 面板",
         "toggle_analytics": "切換分析顯示",
         "toggle_black_white": "切換黑白",
-        "toggle_bottom_panel": "切換膠片條",
-        "toggle_crop": "切換裁剪/拉直",
-        "toggle_crop_panel": "切換裁剪面板",
+        "toggle_bottom_panel": "切換底片條",
+        "toggle_crop": "切換裁切/拉直",
+        "toggle_crop_panel": "切換裁切面板",
         "toggle_export": "切換匯出面板",
         "toggle_folder_tree": "切換資料夾樹面板",
-        "toggle_fullscreen": "切換全屏",
+        "toggle_fullscreen": "切換全螢幕",
         "toggle_left_panel": "切換左側面板",
         "toggle_library_exif": "切換 EXIF 疊加",
         "toggle_mask_overlay": "切換遮色片疊加",
         "toggle_masks": "切換遮色片面板",
-        "toggle_metadata": "切換後設資料面板",
+        "toggle_metadata": "切換中繼資料面板",
         "toggle_pick": "切換留用標記",
-        "toggle_presets": "切換預設面板",
+        "toggle_presets": "切換預設集面板",
         "toggle_reject": "切換拒絕標記",
         "toggle_right_panel": "切換右側面板",
         "toggle_viewer_window": "切換第二視窗",
@@ -2609,7 +2609,7 @@
       },
       "sections": {
         "editing": "編輯",
-        "library": "相簿",
+        "library": "圖庫",
         "panels": "面板",
         "rating": "評分與標籤",
         "videoEditing": "影片編輯",
@@ -2654,7 +2654,7 @@
           "signedIn": {
             "active": "雲端訂閱已啟用",
             "inactive": "無有效訂閱",
-            "logout": "退出登入",
+            "logout": "登出",
             "manage": "管理",
             "usage": "月度使用量",
             "usageStats": "{{requests}} / {{limit}} 請求"
@@ -2673,8 +2673,8 @@
           "title": "雲端服務"
         },
         "connector": {
-          "address": "AI 聯結器地址",
-          "addressDesc": "正在執行的 AI Connector 的位址和連接埠。",
+          "address": "AI 聯結器位址",
+          "addressDesc": "正在執行的 AI 聯結器的位址和連接埠。",
           "description": "使用你自己的 ComfyUI 伺服器進行生成式編輯和自訂工作流程。免費，但需要效能足夠的 GPU 和正在執行的 ComfyUI。",
           "failed": "連線失敗。",
           "success": "連線成功！",
@@ -2683,7 +2683,7 @@
           "title": "自託管（RapidRAW AI 聯結器）"
         },
         "cpu": {
-          "description": "在這台電腦上執行遮色片、標籤和簡單的生成式取代。",
+          "description": "在這台電腦上執行遮色片、標籤和簡單的生成式替換。",
           "gpuAcceleration": "GPU 加速",
           "gpuAccelerationDesc": "在顯示卡上執行降噪、遮色片、深度圖和標籤。如果 AI 功能當機或結果異常，請關閉此選項。",
           "objectRemoval": "AI 物件移除",
@@ -2810,7 +2810,7 @@
       "preprocessing": {
         "appleRaw9": "Apple RAW 9 引擎",
         "appleRaw9Desc": "使用 Apple 的 Core Image 解碼，可在神經網路引擎上降噪，但速度較慢。需要 macOS 27 和支援的相機；其他檔案使用內建解碼器。",
-        "applyPreprocessing": "對非 RAW 影像應用預處理",
+        "applyPreprocessing": "對非 RAW 影像套用預處理",
         "applyPreprocessingDesc": "同時將基礎降噪套用於 JPEG、PNG 及其他非 RAW 檔案。",
         "baselineExposure": "基礎曝光",
         "baselineExposureAmount": "基礎量",
@@ -2824,10 +2824,10 @@
         "defaultNonRawTonemapperDesc": "用於所有非 RAW 影像的色調映射。",
         "defaultRawTonemapper": "預設 RAW 色調映射",
         "defaultRawTonemapperDesc": "用於所有 RAW 檔案的色調映射。",
-        "highlightPreservation": "高光保護補償",
+        "highlightPreservation": "亮部保護補償",
         "highlightPreservationDesc": "恢復由富士 DR200/DR400 或 Nikon 動態 D-Lighting 等模式降低的曝光。",
         "highlightRecovery": "RAW 亮部恢復",
-        "highlightRecoveryDesc": "控制從 RAW 檔案的裁剪亮部中恢復細節的程度。較高的值可恢復更多細節，但可能引入紫色偽影。",
+        "highlightRecoveryDesc": "控制從 RAW 檔案過曝的亮部中恢復細節的程度。較高的值可恢復更多細節，但可能引入紫色偽影。",
         "hotPixels": "熱像素移除",
         "hotPixelsDesc": "修復 RAW 檔案中感光元件的熱像素、卡住像素與壞點。僅替換孤立的像素，因此星星會被保留。",
         "title": "影像預處理",
@@ -2896,24 +2896,24 @@
     "thanks": {
       "description": "衷心感謝以下專案，它們在 RapidRAW 的開發過程中非常重要：",
       "list": {
-        "birefnet": "為提供高解析度分割模型，用於 AI 前景檢測功能。",
-        "darktable": "為部分參考實現提供了指導。",
-        "depth": "為強大的單目深度估計模型提供支援，實現了 AI 深度遮色片功能。",
-        "efficientsam3": "為提供從 SAM 3 蒸餾而來的高效提示式分割模型，用於 AI 天空和文字遮罩。",
+        "birefnet": "感謝提供高解析度分割模型，用於 AI 前景偵測功能。",
+        "darktable": "感謝提供部分參考實作，為本專案的部分開發工作提供了指引。",
+        "depth": "感謝提供強大的單目深度估計模型，實現了 AI 深度遮色片功能。",
+        "efficientsam3": "感謝提供從 SAM 3 蒸餾而來的高效提示式分割模型，用於 AI 天空和文字遮色片。",
         "ffmpeg": "感謝提供解碼、播放和匯出影片與音訊的程式庫（LGPL）。",
         "fftformer": "為防手震修復提供 AI 去模糊模型（以 RealBlur 資料集訓練，MIT）。",
-        "lama": "為強大且簡單的影像修復模型提供支援，實現了內容感知填充和物件移除。",
-        "lensfun": "為無價的開源庫和全面的資料庫提供支援，實現了自動鏡頭校正。",
+        "lama": "感謝提供強大且簡單的影像修復模型，實現了內容感知填充和物件移除。",
+        "lensfun": "感謝提供極為寶貴的開源程式庫和全面的資料庫，實現了自動鏡頭校正。",
         "libgphoto2": "感謝提供全面的相機通訊函式庫，為 RapidRAW 的連線拍攝與遠端控制子系統提供支援。",
-        "mediapipe": "感謝其快速的臉部特徵點與分割模型，為 AI 臉部遮罩提供支援。",
+        "mediapipe": "感謝其快速的臉部特徵點與分割模型，為 AI 臉部遮色片提供支援。",
         "negpy": "為負片轉換邏輯提供了靈感。",
-        "nind": "為 AI 模型提供支援，驅動了 RapidRAW 中的 AI 降噪功能。",
+        "nind": "感謝提供 AI 模型，驅動 RapidRAW 中的 AI 降噪功能。",
         "parakeet": "感謝提供用於自動產生影片字幕的語音辨識模型（CC BY 4.0，ONNX 匯出由 istupakov 完成）。",
-        "rawler": "為優秀的 Rust 庫提供支援，構成了本專案 RAW 檔案處理的基礎。",
-        "sam2": "為提供基礎模型，用於 AI 主體檢測功能。",
+        "rawler": "感謝提供優秀的 Rust 程式庫，構成了本專案 RAW 檔案處理的基礎。",
+        "sam2": "感謝提供基礎模型，用於 AI 主體偵測功能。",
         "span": "RapidRAW 的 AI 2 倍放大功能 RapidRes 的基礎 AI 模型，由 RapidRAW 針對自身的 RAW 處理流程進行微調（作者 Philip Hofmann，CC BY 4.0）。",
         "spektrafilm": "感謝 Andrea Volpato 提供基於光譜的底片模擬 LUT，為 RapidRAW 的內建底片模擬提供支援。採用 CC BY-SA 4.0 授權。",
-        "you": "感謝您使用和支援 RapidRAW。您的關注使本專案持續發展。",
+        "you": "感謝您使用和支持 RapidRAW。您的關注使本專案持續發展。",
         "youLabel": "您",
         "deepfilternet": "感謝提供將影片音訊中的語音與背景雜訊分離的語音增強模型（MIT/Apache-2.0）。",
         "demucs": "感謝提供將音樂分離為鼓、貝斯、人聲和其他樂器的 Hybrid Transformer Demucs 模型（MIT）。",
@@ -2933,7 +2933,7 @@
     },
     "library": {
       "title": "圖庫",
-      "description": "透過 XMP 檔案與其他應用程式共用評等、標籤和關鍵字，並與 Lightroom Classic 共用相簿。",
+      "description": "透過 XMP 檔案與其他應用程式共用評分、標籤和關鍵字，並與 Lightroom Classic 共用相簿。",
       "lightroom": {
         "title": "Lightroom Classic",
         "description": "將評分、標記、色彩標籤、關鍵字和相簿傳回已匯入的 Lightroom Classic 目錄。",
@@ -2949,7 +2949,7 @@
         "neverApplied": "尚未傳送任何變更",
         "syncNow": "立即同步",
         "stopSyncing": "停止同步",
-        "lastRead": "已從 Lightroom 讀取 {{date}}",
+        "lastRead": "於 {{date}} 從 Lightroom 讀取",
         "closeLightroom": "Lightroom 正在開啟此目錄。關閉 Lightroom 後會讀取變更。",
         "stopSyncingMessage": "RapidRAW 將停止讀取 {{name}} 中的變更，也不再向其傳送變更。已匯入的照片、關鍵字和相簿會保留。"
       },
@@ -3000,7 +3000,7 @@
       "detectionFailed": "偵測失敗: {{err}}",
       "noCamerasFound": "未找到相機。請確保處於 PC 遙控模式。",
       "presetApplyFailed": "對拍攝的影像套用預設集失敗",
-      "selectFolderFirst": "請先在媒體庫中選擇一個一般資料夾。",
+      "selectFolderFirst": "請先在圖庫中選擇一個一般資料夾。",
       "setFailed": "設定 {{key}} 失敗: {{err}}"
     },
     "triggerAutofocus": "觸發自動對焦",
@@ -3017,7 +3017,7 @@
         "collapseRight": "折疊右側面板",
         "copyPasteSettings": "複製與貼上設定",
         "copySettings": "複製設定",
-        "customZoom": "點選輸入自定義縮放百分比",
+        "customZoom": "點選輸入自訂縮放百分比",
         "expandLeft": "展開左側面板",
         "expandRight": "展開右側面板",
         "export": "匯出",
@@ -3032,8 +3032,8 @@
       "zoomLabelReset": "重置縮放"
     },
     "collapsibleSection": {
-      "disableSection": "停用部分",
-      "enableSection": "啟用部分"
+      "disableSection": "停用區段",
+      "enableSection": "啟用區段"
     },
     "colorWheel": {
       "hue": "色相",
@@ -3044,12 +3044,12 @@
       "saturationAbbreviation": "S:"
     },
     "exportPresets": {
-      "deleteTooltip": "刪除預設",
-      "heading": "匯出預設",
-      "overwriteTooltip": "覆蓋所選預設",
-      "placeholder": "選擇一個預設...",
-      "presetNamePlaceholder": "預設名稱",
-      "saveAsNewTooltip": "將當前設定儲存為新預設",
+      "deleteTooltip": "刪除預設集",
+      "heading": "匯出預設集",
+      "overwriteTooltip": "覆蓋所選預設集",
+      "placeholder": "選擇一個預設集...",
+      "presetNamePlaceholder": "預設集名稱",
+      "saveAsNewTooltip": "將目前設定儲存為新預設集",
       "savedTooltip": "已儲存！"
     },
     "filmstrip": {
@@ -3083,7 +3083,7 @@
       "removeLut": "移除 LUT",
       "select": "選擇",
       "selectLutFile": "選擇 LUT 檔案",
-      "unsupportedFormat": "檢測到不支援的檔案格式：.{{ext}}"
+      "unsupportedFormat": "偵測到不支援的檔案格式：.{{ext}}"
     },
     "slider": {
       "clickToEdit": "點選編輯",
@@ -3091,12 +3091,12 @@
     },
     "waveform": {
       "tooltips": {
-        "hideClipping": "隱藏裁剪警告",
+        "hideClipping": "隱藏剪裁警告",
         "histogram": "直方圖",
         "luma": "亮度",
         "parade": "分量",
         "rgb": "RGB 疊加",
-        "showClipping": "顯示裁剪警告",
+        "showClipping": "顯示剪裁警告",
         "vectorscope": "向量示波器"
       }
     },
@@ -3164,7 +3164,7 @@
       "replaceMessage_other": "現有的 {{count}} 則字幕將被取代。",
       "replace": "取代",
       "append": "附加",
-      "splitAtPlayhead": "在播放頭處分割",
+      "splitAtPlayhead": "在播放磁頭處分割",
       "mergeSelected": "合併所選",
       "deleteSelected": "刪除所選",
       "selectAll": "選取全部字幕",
@@ -3487,7 +3487,7 @@
       "frameInterpolation": "影格插補",
       "cameraLogDetected": "{{name}}（已偵測）",
       "mixed": "混合",
-      "detachMuted": "取消剪輯靜音後才能分離音訊。",
+      "detachMuted": "取消片段靜音後才能分離音訊。",
       "cornerPin": "邊角固定",
       "views": {
         "video": "影片",
@@ -3584,7 +3584,7 @@
       "aiFollow": "逐影格跟隨",
       "aiFollowing": "跟隨每個影格。",
       "lost": "目標遺失。請嘗試細節較多的區域。",
-      "noShape": "請先繪製形狀或筆刷遮色片。",
+      "noShape": "請先繪製形狀或畫筆遮色片。",
       "aiFollowPartial": "跟隨片段的一部分。",
       "mask": "遮色片",
       "custom": "自訂",
@@ -3840,7 +3840,7 @@
         "pinTip": "精確貼合追蹤的平面"
       },
       "fit": {
-        "title": "適配",
+        "title": "貼合方式",
         "fill": "填滿",
         "fit": "符合",
         "stretch": "延展",
@@ -3988,7 +3988,7 @@
       },
       "keyColor": "鍵控色彩",
       "pickColor": "從影像挑選",
-      "tolerance": "容許度",
+      "tolerance": "容差",
       "softness": "柔和度",
       "spill": "溢色"
     },

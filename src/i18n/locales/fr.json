@@ -651,7 +651,7 @@
         "aiEdit": "Retouche IA {{count}}",
         "aiEdit_one": "Retouche IA {{count}}",
         "aiEdit_many": "Retouche IA {{count}}",
-        "aiEdit_other": "Retouches IA {{count}}",
+        "aiEdit_other": "Retouche IA {{count}}",
         "clone": "Cloner {{count}}",
         "clone_one": "Cloner {{count}}",
         "clone_many": "Cloner {{count}}",
@@ -668,7 +668,7 @@
         "quickErase": "Gommage rapide {{count}}",
         "quickErase_one": "Gommage rapide {{count}}",
         "quickErase_many": "Gommage rapide {{count}}",
-        "quickErase_other": "Gommages rapides {{count}}",
+        "quickErase_other": "Gommage rapide {{count}}",
         "retouch": "Retouche {{count}}",
         "retouch_one": "Retouche {{count}}",
         "retouch_many": "Retouche {{count}}",
@@ -893,7 +893,7 @@
         "normal": "Normal",
         "normalTooltip": "Peint le masque à pleine intensité",
         "size": "Taille du pinceau",
-        "smart": "Smart",
+        "smart": "Intelligent",
         "smartTooltip": "Sélectionne uniquement les zones semblables à celles que vous peignez"
       },
       "comingSoon": "Bientôt disponible",
@@ -922,7 +922,7 @@
         "maskName": "Masque {{count}}",
         "maskName_one": "Masque {{count}}",
         "maskName_many": "Masque {{count}}",
-        "maskName_other": "Masques {{count}}"
+        "maskName_other": "Masque {{count}}"
       },
       "rangeTitle": "Plages & Global",
       "resetMaskingTooltip": "Réinitialiser le masquage",
@@ -955,7 +955,7 @@
         "selectPresetTooltip": "Sélectionner un paramètre prédéfini à appliquer",
         "textPromptPlaceholder": "ex. : personne, voiture, eau"
       },
-      "toggleAnalyticsInAdjustments": "Afficher/Masquer l'analyse dans le panneau Réglages",
+      "toggleAnalyticsInAdjustments": "Afficher/Masquer l'analyse dans le panneau Ajustements",
       "toggleAnalyticsTooltip": "Basculer l'affichage des analyses",
       "tooltips": {
         "addToCurrent": "Ajouter {{name}} au masque actuel ou en créer un nouveau (Clic-droit)",
@@ -998,7 +998,7 @@
       },
       "organization": {
         "colorLabel": "Étiquette de couleur",
-        "none": "Aucun",
+        "none": "Aucune",
         "rating": "Note",
         "ratingLabels": "Note, étiquettes et mots-clés",
         "title": "Organisation"
@@ -1037,7 +1037,7 @@
       },
       "status": {
         "empty": "Aucun paramètre prédéfini pour le moment.",
-        "getCommunity": "Obtenir les paramètres de la communauté",
+        "getCommunity": "Obtenir les paramètres prédéfinis de la communauté",
         "loading": "Chargement des paramètres prédéfinis..."
       },
       "supports": {
@@ -1160,7 +1160,7 @@
       "saveEditedImageTitle": "Enregistrer l'image modifiée",
       "selectFolderTitle": "Sélectionner le dossier pour exporter {{count}} image(s)",
       "selectFolderTitle_one": "Sélectionner le dossier pour exporter {{count}} image",
-      "selectFolderTitle_many": "Sélectionner le dossier pour exporter {{count}} image(s)",
+      "selectFolderTitle_many": "Sélectionner le dossier pour exporter {{count}} images",
       "selectFolderTitle_other": "Sélectionner le dossier pour exporter {{count}} images"
     },
     "file": {
@@ -1370,7 +1370,7 @@
       "headerDesc": "Découvrez des paramètres prédéfinis créés par la communauté.",
       "headerTitle": "Paramètres prédéfinis de la communauté",
       "presetBy": "par {{creator}}",
-      "searchPlaceholder": "Rechercher des paramètres...",
+      "searchPlaceholder": "Rechercher des paramètres prédéfinis...",
       "sortBy": "Trier par :",
       "sortMethods": {
         "name": "Nom (A-Z)"
@@ -1386,7 +1386,7 @@
       "metadata": "Métadonnées",
       "moreSideBySide": "Plus de photos côte à côte",
       "noMetadataAvailable": "Aucune métadonnée disponible",
-      "none": "Aucun",
+      "none": "Aucune",
       "rateAndLabel": "Noter et Étiqueter",
       "rating": "Note",
       "removeFromComparison": "Retirer de la comparaison et désélectionner",
@@ -1675,7 +1675,7 @@
       "add": "Ajouter un mot-clé",
       "remove": "Retirer {{keyword}}",
       "partialTooltip": "{{keyword}} · sur {{fits}} photos sur {{total}}",
-      "implied": "{{keyword}} · implicite par un mot-clé enfant",
+      "implied": "{{keyword}} · impliqué par un mot-clé enfant",
       "painter": "Pinceau de mots-clés",
       "painterArmed": "Pinceau de mots-clés · {{keyword}}",
       "useAsPainter": "Utiliser comme pinceau",
@@ -1716,7 +1716,7 @@
       }
     },
     "smartAlbum": {
-      "save": "Enregistrer comme album dynamique",
+      "save": "Enregistrer comme album dynamique…",
       "newTitle": "Nouvel album dynamique",
       "editTitle": "Modifier l’album dynamique",
       "namePlaceholder": "Nom de l’album dynamique",
@@ -1743,8 +1743,8 @@
       },
       "fields": {
         "rating": "Note",
-        "flag": "Marqueur",
-        "label": "Libellé de couleur",
+        "flag": "Marquage",
+        "label": "Étiquette de couleur",
         "kw": "Mot-clé",
         "taken": "Date de prise de vue",
         "edited": "Modifiée",
@@ -1778,13 +1778,13 @@
         "between": "est entre",
         "before": "est avant",
         "after": "est après",
-        "inLast": "est dans les derniers",
+        "inLast": "il y a moins de",
         "contains": "contient",
         "notContains": "ne contient pas",
         "isEmpty": "n’en a aucun",
         "isNotEmpty": "en a au moins un",
         "never": "jamais",
-        "ever": "à tout moment"
+        "ever": "au moins une fois"
       },
       "values": {
         "pick": "Retenue",
@@ -1852,7 +1852,7 @@
         "rated": "Notées",
         "picks": "Retenues",
         "rejects": "Rejetées",
-        "labeled": "Libellés de couleur",
+        "labeled": "Étiquettes de couleur",
         "withText": "Titres ou légendes",
         "withKeywords": "Avec mots-clés",
         "withGps": "Avec GPS",
@@ -2160,7 +2160,7 @@
       "save": "Enregistrer",
       "selectAll": "Tout sélectionner",
       "selectNone": "Ne rien sélectionner",
-      "title": "Copier & Coller les paramètres"
+      "title": "Réglages du copier-coller"
     },
     "createAlbum": {
       "placeholder": "Saisir le nom de l'album..."
@@ -2189,7 +2189,7 @@
       "failedNote_many": "{{count}} photos n'ont pas pu être analysées et ont été ignorées.",
       "failedNote_one": "{{count}} photo n'a pas pu être analysée et a été ignorée.",
       "failedNote_other": "{{count}} photos n'ont pas pu être analysées et ont été ignorées.",
-      "filterBlurry": "Filtrer les images floues",
+      "filterBlurry": "Signaler les photos floues",
       "filterBlurryDesc": "Trouve les photos où rien n'est net.",
       "groupSimilar": "Grouper les images similaires",
       "groupSimilarDesc": "Regroupe les rafales et les prises répétées d'un même moment et choisit la meilleure.",
@@ -2245,7 +2245,7 @@
     "importSettings": {
       "cancel": "Annuler",
       "dateFormat": "Format de date",
-      "dateFormatPlaceholder": "ex. : AAAA/MM-JJ",
+      "dateFormatPlaceholder": "ex. : YYYY/MM-DD",
       "deleteAfterImport": "Supprimer les originaux après importation réussie",
       "deleteWarning": "Les fichiers seront déplacés vers la corbeille du système.",
       "fileNaming": "Nommage des fichiers",
@@ -2295,7 +2295,7 @@
       "close": "Fermer",
       "excludedImages": "{{count}} images n'ont pas pu être associées et ont été ignorées",
       "excludedImages_one": "{{count}} image n'a pas pu être associée et a été ignorée",
-      "excludedImages_many": "{{count}} d'images n'ont pas pu être associées et ont été ignorées",
+      "excludedImages_many": "{{count}} images n'ont pas pu être associées et ont été ignorées",
       "excludedImages_other": "{{count}} images n'ont pas pu être associées et ont été ignorées",
       "initializing": "Initialisation...",
       "openInEditor": "Ouvrir dans l'éditeur",
@@ -2306,7 +2306,7 @@
       "speedNotice": "Cela peut prendre quelques minutes selon le nombre et la taille des images.",
       "start": "Démarrer",
       "unalignedImages_one": "{{count}} image n'a pas pu être alignée",
-      "unalignedImages_many": "{{count}} d'images n'ont pas pu être alignées",
+      "unalignedImages_many": "{{count}} images n'ont pas pu être alignées",
       "unalignedImages_other": "{{count}} images n'ont pas pu être alignées"
     },
     "panorama": {
@@ -2318,7 +2318,7 @@
       "descriptionWithCount_many": "Combinez {{count}} images superposées en un panorama parfait.",
       "descriptionWithCount_other": "Combinez {{count}} images superposées en un panorama parfait.",
       "exposureCompensation": "Compensation de l'exposition",
-      "exposureCompensationHint": "Harmonise l'exposition, la balance des blancs et le vignetage entre les images.",
+      "exposureCompensationHint": "Harmonise l'exposition, la balance des blancs et le vignettage entre les images.",
       "failed": "Échec du panorama",
       "processing": "Assemblage du panorama",
       "projection": "Projection",
@@ -2427,11 +2427,11 @@
       "resetDefaults": "Réinitialiser aux valeurs par défaut",
       "speed": "Vitesse",
       "speedEdit": {
-        "adjustments": "Réglages",
-        "adjustmentsDesc": "Les réglages que A et D font défiler.",
+        "adjustments": "Ajustements",
+        "adjustmentsDesc": "Les ajustements que A et D font défiler.",
         "gestures": {
           "doubleClick": "Double-clic pour réinitialiser",
-          "drag": "Glisser sur le canevas pour ajuster",
+          "drag": "Glisser sur la toile pour ajuster",
           "fine": "Maj pour affiner"
         },
         "keys": {
@@ -2558,7 +2558,7 @@
       "checkForUpdates": "Rechercher les mises à jour",
       "checkForUpdatesDesc": "Consulte la dernière version sur GitHub à l'ouverture de l'écran d'accueil.",
       "createXmp": "Créer les fichiers XMP manquants",
-      "createXmpDesc": "Écrit un fichier XMP pour les photos qui n’en ont pas, afin que d’autres applications voient vos notes, libellés de couleur et mots-clés.",
+      "createXmpDesc": "Écrit un fichier XMP pour les photos qui n’en ont pas, afin que d’autres applications voient vos notes, étiquettes de couleur et mots-clés.",
       "displayEditIcon": "Afficher l'icône de retouche",
       "displayEditIconDesc": "Marque les photos retouchées d'une icône dans la bibliothèque.",
       "focusMode": "Mode de concentration",
@@ -2586,7 +2586,7 @@
       "uiScaleDesc": "Indépendante de la mise à l'échelle du système. Les tailles compactes en affichent plus sur les petits écrans.",
       "uiScaleLarge": "Grande",
       "xmpSync": "Synchronisation des métadonnées XMP",
-      "xmpSyncDesc": "Synchronise les notes, les libellés de couleur et les mots-clés avec des fichiers annexes XMP."
+      "xmpSyncDesc": "Synchronise les notes, les étiquettes de couleur et les mots-clés avec des fichiers annexes XMP."
     },
     "keybinds": {
       "actions": {
@@ -2858,16 +2858,16 @@
         "applyToNonRawDesc": "Inclut JPEG, TIFF et PNG. Les JPEG de l'appareil sont généralement déjà traités, les valeurs par défaut peuvent donc être excessives.",
         "autoLensCorrectionDesc": "Corrige la distorsion, l'aberration chromatique et le vignettage à l'aide du profil d'objectif présent dans les métadonnées de chaque photo.",
         "cameraDefaults": "Valeurs par défaut par appareil",
-        "cameraDefaultsDesc": "Les photos de ces appareils ont leur propre préréglage ; les autres appareils utilisent le préréglage par défaut.",
+        "cameraDefaultsDesc": "Les photos de ces appareils ont leur propre paramètre prédéfini ; les autres appareils utilisent le paramètre prédéfini par défaut.",
         "cameraMatch": "Reprendre le rendu de l'appareil",
         "cameraMatchDesc": "Les fichiers RAW non retouchés partent de la luminosité et des couleurs du JPEG que l'appareil y a intégré.",
-        "cameraPresetMissing": "Le préréglage choisi a été supprimé, cet appareil utilise donc le préréglage par défaut.",
+        "cameraPresetMissing": "Le paramètre prédéfini choisi a été supprimé, cet appareil utilise donc le paramètre prédéfini par défaut.",
         "description": "Avec des valeurs par défaut, les miniatures RAW sont calculées au lieu d'utiliser l'aperçu intégré et se chargent donc plus lentement au début.",
         "lensCorrection": "Correction automatique de l'objectif",
         "noCamerasFound": "Aucun autre appareil trouvé dans le dossier ouvert.",
         "noPreset": "Aucun (neutre)",
-        "preset": "Préréglage par défaut",
-        "presetMissing": "Le préréglage choisi a été supprimé, les photos non retouchées utilisent donc des valeurs neutres.",
+        "preset": "Paramètre prédéfini par défaut",
+        "presetMissing": "Le paramètre prédéfini choisi a été supprimé, les photos non retouchées utilisent donc des valeurs neutres.",
         "removeCamera": "Retirer l'appareil",
         "sameAsAllCameras": "Comme tous les appareils",
         "sliderReset": "Réinitialisation des curseurs",
@@ -2934,7 +2934,7 @@
         "applyPreprocessingDesc": "Applique aussi la réduction du bruit de base aux fichiers JPEG, PNG et autres fichiers non RAW.",
         "baselineExposure": "Exposition de base",
         "baselineExposureAmount": "Valeur de base",
-        "baselineExposureAmountDesc": "Exposition ajoutée aux fichiers RAW. darktable utilise +0,7 IL.",
+        "baselineExposureAmountDesc": "Exposition ajoutée aux fichiers RAW. darktable utilise +0,7 EV.",
         "baselineExposureDesc": "Éclaircit les fichiers RAW d'une valeur fixe, ou de la valeur de la balise DNG BaselineExposure si présente.",
         "captureSharpening": "Netteté de capture",
         "captureSharpeningDesc": "Restaure les détails fins perdus par l'objectif, le capteur et le dématriçage dans les fichiers RAW.",
@@ -3024,7 +3024,7 @@
         "efficientsam3": "Pour le modèle de segmentation efficace guidé par texte, distillé de SAM 3, qui alimente les masques de ciel et de texte par l'IA.",
         "ffmpeg": "Pour les bibliothèques qui décodent, lisent et exportent la vidéo et l'audio (LGPL).",
         "fftformer": "Pour le modèle d'IA de suppression du flou derrière la réduction du flou de bougé, entraîné sur le jeu de données RealBlur (MIT).",
-        "lama": "Pour le modèle d'inpainting d'image puissant & simple, qui permet le remplissage génératif et la suppression d'objets.",
+        "lama": "Pour le modèle d'inpainting d'image puissant & simple, qui permet le remplissage basé sur le contenu et la suppression d'objets.",
         "lensfun": "Pour son inestimable bibliothèque open-source et sa base de données complète pour la correction automatique de l'objectif.",
         "libgphoto2": "Pour la bibliothèque complète de communication avec les appareils photo qui alimente le tethering et la capture à distance de RapidRAW.",
         "mediapipe": "Pour les modèles rapides de points faciaux et de segmentation qui alimentent les masques de visage IA.",
@@ -3039,7 +3039,7 @@
         "youLabel": "Vous",
         "deepfilternet": "Pour le modèle d'amélioration de la parole qui sépare les voix du bruit de fond dans l'audio des vidéos (MIT/Apache-2.0).",
         "demucs": "Pour le modèle Hybrid Transformer Demucs qui sépare la musique en batterie, basse, voix et autres instruments (MIT).",
-        "depthAnything3": "Pour le modèle de profondeur monoculaire à l'origine des normales de surface de l'effet Relight et de la Caméra 3D de Ken Burns (Apache-2.0)."
+        "depthAnything3": "Pour le modèle de profondeur monoculaire à l'origine des normales de surface de l'effet Rééclairage et de la Caméra 3D de Ken Burns (Apache-2.0)."
       },
       "title": "Remerciements spéciaux"
     },
@@ -3055,10 +3055,10 @@
     },
     "library": {
       "title": "Bibliothèque",
-      "description": "Partage des notes, libellés et mots-clés avec d’autres applications via des fichiers XMP, et aussi des albums avec Lightroom Classic.",
+      "description": "Partage des notes, étiquettes et mots-clés avec d’autres applications via des fichiers XMP, et aussi des albums avec Lightroom Classic.",
       "lightroom": {
         "title": "Lightroom Classic",
-        "description": "Renvoie les notes, marqueurs, libellés de couleur, mots-clés et albums vers les catalogues Lightroom Classic importés.",
+        "description": "Renvoie les notes, marquages, étiquettes de couleur, mots-clés et albums vers les catalogues Lightroom Classic importés.",
         "install": "Installer le module externe Lightroom…",
         "chooseFolder": "Choisir le dossier Modules de Lightroom",
         "installed": "Module externe installé dans {{path}}. Il sera chargé au prochain démarrage de Lightroom.",
@@ -3081,18 +3081,18 @@
         "closeLightroom": "Lightroom a ce catalogue ouvert. Les modifications sont lues une fois Lightroom fermé.",
         "stopSyncingMessage": "RapidRAW cessera de lire les modifications de {{name}} et de lui en envoyer. Les photos, mots-clés et albums déjà importés sont conservés."
       },
-      "importDescription": "Reprend les notes, libellés, mots-clés et albums depuis Lightroom Classic, Capture One, darktable ou digiKam."
+      "importDescription": "Reprend les notes, étiquettes, mots-clés et albums depuis Lightroom Classic, Capture One, darktable ou digiKam."
     }
   },
   "tethering": {
     "aperture": "Ouverture",
     "aperturePlaceholder": "ex. 2.8",
-    "autoApplyPreset": "Appliquer preset auto.",
+    "autoApplyPreset": "Appliquer auto. un paramètre prédéfini",
     "autoOpenCaptured": "Ouvrir automatiquement l'image capturée",
     "cameraConnected": "Appareil connecté",
     "capturing": "Capture en cours...",
     "changePreset": "Changer",
-    "clearPreset": "Effacer le preset",
+    "clearPreset": "Effacer le paramètre prédéfini",
     "connectCamera": "Connecter l'appareil",
     "expComp": "Comp. Exp.",
     "expCompPlaceholder": "ex. 0.0",
@@ -3127,13 +3127,13 @@
       "connectionFailed": "Échec de la connexion : {{err}}",
       "detectionFailed": "Échec de la détection : {{err}}",
       "noCamerasFound": "Aucun appareil trouvé. Assurez-vous qu'il est en mode PC Remote.",
-      "presetApplyFailed": "Échec de l'application du preset à la photo",
+      "presetApplyFailed": "Échec de l'application du paramètre prédéfini à la photo",
       "selectFolderFirst": "Veuillez d'abord sélectionner un dossier standard dans votre bibliothèque.",
       "setFailed": "Échec de la définition de {{key}} : {{err}}"
     },
     "triggerAutofocus": "Déclencher l'autofocus",
     "triggerCapture": "Capturer",
-    "wbTemp": "Témperature WB (K)",
+    "wbTemp": "Température BB (K)",
     "wbTempPlaceholder": "ex. 5600",
     "whiteBalance": "Balance des blancs"
   },
@@ -3143,7 +3143,7 @@
       "tooltips": {
         "collapseLeft": "Réduire le panneau gauche",
         "collapseRight": "Réduire le panneau droit",
-        "copyPasteSettings": "Copier & Coller les paramètres",
+        "copyPasteSettings": "Réglages du copier-coller",
         "copySettings": "Copier les paramètres",
         "customZoom": "Cliquez pour entrer un pourcentage de zoom personnalisé",
         "expandLeft": "Agrandir le panneau gauche",
@@ -3174,11 +3174,11 @@
     },
     "exportPresets": {
       "deleteTooltip": "Supprimer le paramètre prédéfini",
-      "heading": "Paramètres d'exportation",
-      "overwriteTooltip": "Écraser le paramètre sélectionné",
-      "placeholder": "Sélectionner un paramètre...",
-      "presetNamePlaceholder": "Nom du paramètre",
-      "saveAsNewTooltip": "Enregistrer les paramètres actuels comme nouveau",
+      "heading": "Paramètres d'exportation prédéfinis",
+      "overwriteTooltip": "Écraser le paramètre prédéfini sélectionné",
+      "placeholder": "Sélectionner un paramètre prédéfini...",
+      "presetNamePlaceholder": "Nom du paramètre prédéfini",
+      "saveAsNewTooltip": "Enregistrer les paramètres actuels comme nouveau paramètre prédéfini",
       "savedTooltip": "Enregistré !"
     },
     "filmstrip": {
@@ -3189,7 +3189,7 @@
       "virtualCopyAbbreviation": "CV"
     },
     "flags": {
-      "togglePick": "Basculer retenue",
+      "togglePick": "Basculer le marquage retenu",
       "toggleReject": "Basculer le rejet"
     },
     "imagePicker": {
@@ -4098,7 +4098,7 @@
       "removeFromRecent": "Retirer des projets récents",
       "more": "Plus…",
       "saveAs": "Enregistrer le projet sous",
-      "fpsMismatch": "Ce clip est à {{clip}} ips, le projet à {{project}} ips."
+      "fpsMismatch": "Ce clip est à {{clip}} fps, le projet à {{project}} fps."
     },
     "proxies": {
       "title": "Proxys",

@@ -97,7 +97,7 @@
         "saturation": "Verzadiging",
         "shadows": "Schaduwen",
         "strength": "Sterkte",
-        "toning": "Tonen",
+        "toning": "Toning",
         "tonings": {
           "cyanotype": "Cyanotypie",
           "gold": "Goud",
@@ -195,7 +195,7 @@
       "glow": "Gloed",
       "grain": "Korrel",
       "halation": "Halatie",
-      "lensBlur": "Lensonscherpte",
+      "lensBlur": "Lensvervaging",
       "lensDiffusion": "Diffusie",
       "lightFlares": "Lensflare",
       "lut": "LUT",
@@ -204,7 +204,7 @@
       "pixelate": "Pixeleren",
       "motionBlurAngle": "Hoek",
       "motionBlurDepth": "Diepte",
-      "motionBlurHighlights": "Hoge lichten",
+      "motionBlurHighlights": "Hooglichten",
       "motionBlurLayer": "Beweging",
       "motionBlurLayers": {
         "auto": "Automatisch",
@@ -391,7 +391,7 @@
       "collage_one": "Kadereditor",
       "collage_other": "Collage maken",
       "confirmDelete": "Verwijderen bevestigen",
-      "confirmDeleteVc": "Verwijderen + virtuele kopieën bevestigen",
+      "confirmDeleteVc": "Verwijderen incl. virtuele kopieën bevestigen",
       "copyImage_one": "Afbeelding kopiëren",
       "copyImage_other": "{{count}} afbeeldingen kopiëren",
       "cullImage_one": "Autom. selecteren",
@@ -564,12 +564,12 @@
       "comingSoon": "Binnenkort beschikbaar",
       "connection": {
         "backendLabel": "AI-backend:",
-        "builtinDesc": "Gebruikt de ingebouwde basis-AI. Selecteer Cloud of AI-verbinding in instellingen voor generatieve vervanging.",
+        "builtinDesc": "Gebruikt de ingebouwde basis-AI. Selecteer Cloud of AI Connector in instellingen voor generatieve vervanging.",
         "builtinLabel": "Ingebouwde AI:",
         "cloudLabel": "Cloud AI:",
         "connectorConnectedDesc": "Verbonden met lokale generatieve backend.",
         "connectorDisconnectedDesc": "Alleen eenvoudig inpainting beschikbaar. Start uw lokale backend.",
-        "connectorLabel": "AI-verbinding:",
+        "connectorLabel": "AI Connector:",
         "loginRequiredDesc": "Meld u aan via Instellingen om Cloud AI te gebruiken.",
         "monthlyUsage": "Maandelijks gebruik",
         "notDetected": "Niet gedetecteerd",
@@ -619,9 +619,9 @@
         "liquify": "Uitvloeien {{count}}",
         "liquify_one": "Uitvloeien {{count}}",
         "liquify_other": "Uitvloeien {{count}}",
-        "quickErase": "Snel verwijderen {{count}}",
-        "quickErase_one": "Snel verwijderen {{count}}",
-        "quickErase_other": "Snel verwijderen {{count}}",
+        "quickErase": "Snel wissen {{count}}",
+        "quickErase_one": "Snel wissen {{count}}",
+        "quickErase_other": "Snel wissen {{count}}",
         "retouch": "Retouche {{count}}",
         "retouch_one": "Retouche {{count}}",
         "retouch_other": "Retouche {{count}}"
@@ -630,8 +630,8 @@
       "resetInpaintingTooltip": "Inpainting herstellen",
       "settings": {
         "aiModelDownloading": "AI-model downloaden: ",
-        "basicInpaintTooltipDisabled": "Generatieve backend niet beschikbaar of niet geconfigureerd. Basis inpainting is vereist.",
-        "basicInpaintTooltipEnabled": "Basis inpainting is sneller maar niet generatief. Uitvinken om generatieve AI met tekstprompt te gebruiken.",
+        "basicInpaintTooltipDisabled": "Generatieve backend niet beschikbaar of niet geconfigureerd. Basisinpainting is vereist.",
+        "basicInpaintTooltipEnabled": "Basisinpainting is sneller maar niet generatief. Uitvinken om generatieve AI met tekstprompt te gebruiken.",
         "cancelGeneration": "Genereren annuleren",
         "componentPropertiesTitle": "{{name}} eigenschappen",
         "downloading": "Downloaden: ",
@@ -643,7 +643,7 @@
         "invertSelection": "Selectie omkeren",
         "placeholder": "bijv. een bloemenveld",
         "selectionPropertiesTitle": "Selectie-eigenschappen",
-        "useBasicInpaint": "Basis inpainting gebruiken"
+        "useBasicInpaint": "Basisinpainting gebruiken"
       },
       "touchUpTitle": "Retoucheren",
       "upscaling": "RapidRes wordt uitgevoerd..."
@@ -770,7 +770,7 @@
         "switchOrientation": "Oriëntatie wisselen",
         "switchToLandscape": "Overschakelen naar liggend",
         "switchToPortrait": "Overschakelen naar staand",
-        "transform": "Perspectief en keystonecorrectie",
+        "transform": "Perspectief- en keystonecorrectie",
         "overlayName": "Overlay: {{name}}"
       }
     },
@@ -1193,7 +1193,7 @@
     "watermark": {
       "addWatermark": "Watermerk toevoegen",
       "opacity": "Dekking",
-      "watermarkImage": "Watermarkafbeelding",
+      "watermarkImage": "Watermerkafbeelding",
       "size": "Grootte",
       "margin": "Marge",
       "resetPlacement": "Plaatsing herstellen",
@@ -1454,8 +1454,8 @@
         "groupEditedFiles": "Bewerkte bestanden in groepen opnemen",
         "groupIgnoreMetadata": "Niet-overeenkomende EXIF-datums negeren",
         "groupOff": "Uit",
-        "groupPreferJpeg": "JPEG voorkeur",
-        "groupPreferRaw": "RAW voorkeur",
+        "groupPreferJpeg": "Voorkeur voor JPEG",
+        "groupPreferRaw": "Voorkeur voor RAW",
         "groupRawJpeg": "RAW + JPEG groeperen",
         "metadataAlways": "Altijd",
         "metadataHover": "Bij aanwijzen",
@@ -1590,7 +1590,7 @@
     },
     "thumbnailFit": {
       "fillSquare": "Vierkant vullen",
-      "justified": "Metselwerk",
+      "justified": "Mozaïek",
       "originalRatio": "Originele verhouding"
     },
     "thumbnailSize": {
@@ -1651,7 +1651,7 @@
       }
     },
     "smartAlbum": {
-      "save": "Opslaan als slim album",
+      "save": "Opslaan als slim album…",
       "newTitle": "Nieuw slim album",
       "editTitle": "Slim album bewerken",
       "namePlaceholder": "Naam van het slimme album",
@@ -1695,7 +1695,7 @@
         "folder": "Map",
         "title": "Titel",
         "caption": "Bijschrift",
-        "text": "Willekeurige tekst",
+        "text": "Alle tekst",
         "dur": "Duur",
         "fps": "Framesnelheid",
         "city": "Stad",
@@ -1976,7 +1976,7 @@
       "color": "Kleur",
       "depth": "Diepte",
       "face": "Gezicht",
-      "flow": "Doorstroming",
+      "flow": "Stroom",
       "foreground": "Voorgrond",
       "heal": "Herstellen",
       "linear": "Lineair",
@@ -2042,7 +2042,7 @@
         "aiUpscale": "RapidRes",
         "blackWhite": "Zwart-wit",
         "chromaticAberration": "Chromatische aberratie",
-        "clarityDehaze": "Contrast en nevelreductie",
+        "clarityDehaze": "Lokaal contrast en nevel verwijderen",
         "colorCalibration": "Kleurkalibratie",
         "colorGrading": "Kleurgradering",
         "colorMixer": "Kleurenmixer",
@@ -2076,7 +2076,7 @@
       "save": "Opslaan",
       "selectAll": "Alles selecteren",
       "selectNone": "Niets selecteren",
-      "title": "Instellingen kopiëren & plakken"
+      "title": "Instellingen voor kopiëren & plakken"
     },
     "createAlbum": {
       "placeholder": "Albumnaam invoeren..."
@@ -2104,7 +2104,7 @@
       "downloadingModel": "AI-gezichtsmodel downloaden…",
       "failedNote_one": "{{count}} foto kon niet worden geanalyseerd en is overgeslagen.",
       "failedNote_other": "{{count}} foto's konden niet worden geanalyseerd en zijn overgeslagen.",
-      "filterBlurry": "Onscherpe afbeeldingen filteren",
+      "filterBlurry": "Onscherpe foto's markeren",
       "filterBlurryDesc": "Vindt foto's waarop niets scherp is.",
       "groupSimilar": "Vergelijkbare afbeeldingen groeperen",
       "groupSimilarDesc": "Groepeert reeksen en herhaalde opnamen van hetzelfde moment en kiest de beste.",
@@ -2146,10 +2146,10 @@
       "methodSmoothHint": "Zachtere overgangen en minder ruis"
     },
     "hdr": {
-      "description": "Combineer uw belichting met haakjes tot één High Dynamic Range-afbeelding.",
-      "descriptionWithCount": "Combineer {{count}} belichtingen met haakjes tot één High Dynamic Range-afbeelding.",
-      "descriptionWithCount_one": "Combineer {{count}} belichting met haakjes tot één High Dynamic Range-afbeelding.",
-      "descriptionWithCount_other": "Combineer {{count}} belichtingen met haakjes tot één High Dynamic Range-afbeelding.",
+      "description": "Combineer uw belichtingsreeks (bracketing) tot één High Dynamic Range-afbeelding.",
+      "descriptionWithCount": "Combineer {{count}} opnamen uit een belichtingsreeks (bracketing) tot één High Dynamic Range-afbeelding.",
+      "descriptionWithCount_one": "Combineer {{count}} opname uit een belichtingsreeks (bracketing) tot één High Dynamic Range-afbeelding.",
+      "descriptionWithCount_other": "Combineer {{count}} opnamen uit een belichtingsreeks (bracketing) tot één High Dynamic Range-afbeelding.",
       "failed": "HDR-samenvoeging mislukt",
       "processing": "HDR samenvoegen",
       "savedSuccess": "HDR succesvol opgeslagen!",
@@ -2486,7 +2486,7 @@
       "uiScale": "Interfaceschaal",
       "uiScaleCompact": "Compact",
       "uiScaleDefault": "Standaard",
-      "uiScaleDesc": "Los van de schermschaal van het systeem. Compact past meer op kleine schermen.",
+      "uiScaleDesc": "Los van de schermschaal van het systeem. Met Compact past er meer op kleine schermen.",
       "uiScaleLarge": "Groot",
       "xmpSync": "XMP-metadatasynchronisatie",
       "xmpSyncDesc": "Synchroniseert beoordelingen, kleurlabels en trefwoorden met XMP-sidecarbestanden."
@@ -2684,7 +2684,7 @@
           },
           "signedOut": {
             "noAccount": "Nog geen account?",
-            "signup": "Aanmelden op de website",
+            "signup": "Registreren op de website",
             "upgradeBtn": "Upgraden op website",
             "upgradeDesc": "Om Cloud AI-functies te gebruiken heeft u een cloudabonnement nodig."
           },
@@ -2696,7 +2696,7 @@
           "title": "Cloudservice"
         },
         "connector": {
-          "address": "AI-verbindingsadres",
+          "address": "Adres van AI Connector",
           "addressDesc": "Adres en poort van je actieve AI Connector.",
           "description": "Gebruikt je eigen ComfyUI-server voor generatieve bewerkingen en aangepaste workflows. Gratis, maar vereist een krachtige GPU en een actieve ComfyUI.",
           "failed": "Verbinding mislukt.",
@@ -2710,12 +2710,12 @@
           "gpuAcceleration": "GPU-versnelling",
           "gpuAccelerationDesc": "Voert ruisonderdrukking, maskers, dieptekaarten en tagging uit op de grafische kaart. Schakel dit uit als AI-functies crashen of er verkeerd uitzien.",
           "objectRemoval": "AI-objectverwijdering",
-          "objectRemovalDesc": "Snel wissen en basis inpainting verwijderen ook schaduwen en weerspiegelingen en bouwen een realistischere achtergrond op. Downloadt 2,7 GB bij het eerste gebruik en werkt het best met minstens 8 GB grafisch geheugen.",
+          "objectRemovalDesc": "Snel wissen en basisinpainting verwijderen ook schaduwen en weerspiegelingen en bouwen een realistischere achtergrond op. Downloadt 2,7 GB bij het eerste gebruik en werkt het best met minstens 8 GB grafisch geheugen.",
           "title": "Ingebouwde AI"
         },
         "description": "Kies waar AI-functies worden uitgevoerd.",
         "providers": {
-          "aiConnector": "AI-verbinding",
+          "aiConnector": "AI Connector",
           "aiFree": "Zonder AI",
           "cloud": "Cloud",
           "cpu": "Ingebouwd"
@@ -2753,7 +2753,7 @@
         "statusProfile": "Gebruikt {{name}}.",
         "statusSystem": "Kleuren worden beheerd door het besturingssysteem.",
         "statusUnavailable": "Kleurbeheer vereist WGPU directe rendering.",
-        "wideGamut": "Wide-gamutvoorvertoning ({{space}})."
+        "wideGamut": "Voorvertoning met breed gamut ({{space}})."
       },
       "defaultAdjustments": {
         "addCamera": "Camera toevoegen…",
@@ -2806,7 +2806,7 @@
       "hdr": {
         "gainMaps": "HDR-foto's",
         "gainMapsAuto": "Automatisch",
-        "gainMapsDesc": "Toont de HDR-hooglichten van foto's met een gainmap, zoals van recente telefoons, zover je scherm dat toelaat. Exports volgen de exportinstellingen.",
+        "gainMapsDesc": "Toont de HDR-hooglichten van foto's met een gainmap, zoals van recente telefoons, voor zover je scherm dat toelaat. Exports volgen de exportinstellingen.",
         "gainMapsNever": "Altijd als SDR",
         "statusActive": "Dit scherm staat in HDR-modus. Zet HDR aan in de werkbalk van de editor om het te bekijken.",
         "statusInactive": "Dit scherm staat niet in HDR-modus. Schakel HDR in bij de beeldscherminstellingen van het systeem.",
@@ -2821,7 +2821,7 @@
       "linuxCompat": "Linux-compatibiliteitsmodus",
       "linuxCompatDesc": "Omzeilt fouten in GPU-stuurprogramma's die het venster leeg laten. Nvidia op X11 krijgt dit al automatisch.",
       "livePreviewQuality": "Live-voorbeeldkwaliteit",
-      "livePreviewQualityDesc": "Resolutie en compressie tijdens het slepen van schuifregelaars. De bediening reageert sneller.",
+      "livePreviewQualityDesc": "Resolutie en compressie tijdens het slepen van schuifregelaars. ‘Prestaties’ reageert sneller.",
       "livePreviews": "Live interactieve voorbeelden",
       "livePreviewsDesc": "Werkt het voorbeeld bij terwijl je schuifregelaars sleept. Schakel dit uit als aanpassen traag aanvoelt.",
       "mediumThumbnailRes": "Editorminiatuurresolutie",
@@ -2832,7 +2832,7 @@
       },
       "preprocessing": {
         "appleRaw9": "Apple RAW 9-engine",
-        "appleRaw9Desc": "Decodeert met Apple's Core Image, dat ruis onderdrukt op de Neural Engine maar trager is. Vereist macOS 27 en een ondersteunde camera; andere bestanden gebruiken de ingebouwde decoder.",
+        "appleRaw9Desc": "Decodeert met Core Image van Apple, dat ruis onderdrukt op de Neural Engine maar trager is. Vereist macOS 27 en een ondersteunde camera; andere bestanden gebruiken de ingebouwde decoder.",
         "applyPreprocessing": "Voorverwerking toepassen op niet-RAW-bestanden",
         "applyPreprocessingDesc": "Past de basisruisonderdrukking ook toe op JPEG, PNG en andere niet-RAW-bestanden.",
         "baselineExposure": "Basisbelichting",
@@ -2841,16 +2841,16 @@
         "baselineExposureDesc": "Maakt RAW-bestanden een vaste hoeveelheid lichter, of met de DNG-tag BaselineExposure indien aanwezig.",
         "captureSharpening": "Opnameverscherping",
         "captureSharpeningDesc": "Herstelt fijne details die in RAW-bestanden verloren gaan door objectief, sensor en demozaïeken.",
-        "colorNr": "Basis kleurruisonderdrukking",
+        "colorNr": "Basisonderdrukking van kleurruis",
         "colorNrDesc": "Verwijdert kleurruis vroeg in de RAW-pijplijn.",
         "defaultNonRawTonemapper": "Standaard niet-RAW-toonmapping",
         "defaultNonRawTonemapperDesc": "Toonmapping voor alle niet-RAW-afbeeldingen.",
         "defaultRawTonemapper": "Standaard RAW-toonmapping",
         "defaultRawTonemapperDesc": "Toonmapping voor alle RAW-bestanden.",
-        "highlightPreservation": "Compensatie voor bescherming van hoge lichten",
+        "highlightPreservation": "Compensatie voor bescherming van hooglichten",
         "highlightPreservationDesc": "Herstelt belichting die is verlaagd door modi zoals Fujifilm DR200/DR400 of Nikon Actieve D-Lighting.",
         "highlightRecovery": "RAW-hooglichtenherstel",
-        "highlightRecoveryDesc": "Bepaalt hoeveel detail wordt hersteld van uitgeknipte hooglichten in RAW-bestanden. Hogere waarden herstellen meer detail maar kunnen paarse artefacten introduceren.",
+        "highlightRecoveryDesc": "Bepaalt hoeveel detail wordt hersteld van uitgebeten hooglichten in RAW-bestanden. Hogere waarden herstellen meer detail maar kunnen paarse artefacten introduceren.",
         "hotPixels": "Hete pixels verwijderen",
         "hotPixelsDesc": "Herstelt hete, vastzittende en dode sensorpixels in RAW-bestanden. Alleen geïsoleerde pixels worden vervangen, zodat sterren behouden blijven.",
         "title": "Afbeeldingsvoorverwerking",
@@ -2931,7 +2931,7 @@
         "libgphoto2": "Voor de uitgebreide cameracommuicatiebibliotheek die het tethering- en afstandsbedieningssysteem van RapidRAW aandrijft.",
         "mediapipe": "Voor de snelle gezichtslandmark- en segmentatiemodellen achter de AI-gezichtsmaskers.",
         "negpy": "Voor de inspiratie achter de negatief-omzetlogica.",
-        "nind": "Voor het leveren van AI-modellen die de AI-ruisonderdrukkingmogelijkheden in RapidRAW aandrijven.",
+        "nind": "Voor het leveren van AI-modellen die de AI-ruisonderdrukkingsmogelijkheden in RapidRAW aandrijven.",
         "parakeet": "Voor het spraakherkenningsmodel dat automatische video-ondertitels maakt (CC BY 4.0, ONNX-export door istupakov).",
         "rawler": "Voor de uitstekende Rust-crate die de basis vormt voor RAW-bestandsverwerking in dit project.",
         "sam2": "Voor het leveren van het basismodel dat wordt gebruikt voor de AI-onderwerpdetectiemogelijkheden.",
@@ -2941,7 +2941,7 @@
         "youLabel": "U",
         "deepfilternet": "Voor het spraakverbeteringsmodel dat stemmen scheidt van achtergrondgeluid in video-audio (MIT/Apache-2.0).",
         "demucs": "Voor het Hybrid Transformer Demucs-model dat muziek splitst in drums, bas, zang en andere instrumenten (MIT).",
-        "depthAnything3": "Voor het monoculaire dieptemodel achter de oppervlaktenormalen van het Relight-effect en de Ken Burns 3D-camera (Apache-2.0)."
+        "depthAnything3": "Voor het monoculaire dieptemodel achter de oppervlaktenormalen van het effect Herbelichten en de Ken Burns 3D-camera (Apache-2.0)."
       },
       "title": "Speciale dank"
     },
@@ -3020,7 +3020,7 @@
     "title": "Kabelopname",
     "toasts": {
       "afFailed": "Autofocustrigger mislukt",
-      "cameraDisconnected": "Camera verbroken",
+      "cameraDisconnected": "Verbinding met camera verbroken",
       "captureFailed": "Vastleggen mislukt: {{err}}",
       "communicationFailed": "Communicatie met camera mislukt",
       "connectionFailed": "Verbinding mislukt: {{err}}",
@@ -3042,7 +3042,7 @@
       "tooltips": {
         "collapseLeft": "Linkerpaneel inklappen",
         "collapseRight": "Rechterpaneel inklappen",
-        "copyPasteSettings": "Instellingen kopiëren & plakken",
+        "copyPasteSettings": "Instellingen voor kopiëren & plakken",
         "copySettings": "Instellingen kopiëren",
         "customZoom": "Klik om aangepast zoompercentage in te voeren",
         "expandLeft": "Linkerpaneel uitklappen",
@@ -3050,9 +3050,9 @@
         "export": "Exporteren",
         "pasteSettings": "Instellingen plakken",
         "quickFilter": "Snel filter",
-        "rateStars_one": "1 ster beoordelen",
-        "rateStars_other": "{{count}} sterren beoordelen",
-        "resetZoom": "Zoom herstellen om venster te passen",
+        "rateStars_one": "Met 1 ster beoordelen",
+        "rateStars_other": "Met {{count}} sterren beoordelen",
+        "resetZoom": "Zoom herstellen naar passend in venster",
         "selectToRate": "Selecteer een afbeelding om te beoordelen"
       },
       "zoomLabel": "Zoom",
@@ -3118,13 +3118,13 @@
     },
     "waveform": {
       "tooltips": {
-        "hideClipping": "Uitknipwaarschuwingen verbergen",
+        "hideClipping": "Clippingwaarschuwingen verbergen",
         "histogram": "Histogram",
         "luma": "Luma",
         "parade": "Parade",
         "rgb": "RGB-overlay",
-        "showClipping": "Uitknipwaarschuwingen weergeven",
-        "vectorscope": "Vectoroscoop"
+        "showClipping": "Clippingwaarschuwingen weergeven",
+        "vectorscope": "Vectorscoop"
       }
     },
     "fontPicker": {
@@ -3553,7 +3553,7 @@
         "timelapse": "Timelapse",
         "depth": "Diepte",
         "surfaces": "Oppervlakken",
-        "tracking": "Tracking",
+        "tracking": "Volgen",
         "aiMasks": "AI-maskers",
         "reframe": "Automatisch herkaderen",
         "export": "Video-export",
@@ -3754,7 +3754,7 @@
       "join": "Clips samenvoegen",
       "lockTrack": "Track vergrendelen",
       "loop": "Herhalen",
-      "main": "Hoofd",
+      "main": "Hoofdtrack",
       "makeLookUnique": "Aanpassingen ontkoppelen",
       "missing": "Ontbreekt",
       "nextFrame": "Volgend frame",
@@ -3800,7 +3800,7 @@
       "reverse": "Achteruit",
       "split": "Splitsen",
       "removeTransition": "Overgang verwijderen",
-      "slipHint": "Sleep om de media binnen de clip te verschuiven, of {{alt}}+slepen voor de clip",
+      "slipHint": "Sleep, of {{alt}}+sleep de clip, om de media binnen de clip te verschuiven",
       "deleteGap": "Gat verwijderen",
       "closeAllGaps": "Alle gaten sluiten",
       "dragIn": "Sleep om het in-punt te verplaatsen",

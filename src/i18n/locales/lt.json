@@ -16,11 +16,11 @@
       },
       "reset": "Atstatyti",
       "shadows": "Šešėliai",
-      "toneMapper": "Tonų parinkiklis",
+      "toneMapper": "Tonų atvaizdavimas",
       "whites": "Balti tonai"
     },
     "color": {
-      "ariaSelectColor": "Pasirinkti {{name}} spalvą",
+      "ariaSelectColor": "Pasirinkti spalvą: {{name}}",
       "calibration": {
         "colors": {
           "blue": "Mėlyna",
@@ -96,7 +96,7 @@
         "mixPickerTooltip": "J/B maišymo parinkiklis: spustelėkite ir vilkite aukštyn arba žemyn ant nuotraukos",
         "saturation": "Sodrumas",
         "shadows": "Šešėliai",
-        "strength": "Galia",
+        "strength": "Stiprumas",
         "toning": "Tonavimas",
         "tonings": {
           "cyanotype": "Cianotipija",
@@ -125,9 +125,9 @@
         "luma": "Skaistis",
         "red": "Raudona"
       },
-      "channelTitle": "{{channel}} kanalas",
-      "copyParametric": "Kopijuoti {{channel}} parametrinę kreivę",
-      "copyPoint": "Kopijuoti {{channel}} taškų kreivę",
+      "channelTitle": "Kanalas: {{channel}}",
+      "copyParametric": "Kopijuoti parametrinę kreivę ({{channel}})",
+      "copyPoint": "Kopijuoti taškų kreivę ({{channel}})",
       "curveDataUnavailable": "Kreivės duomenys nepasiekiami.",
       "parametricCurve": "Parametrinė kreivė",
       "params": {
@@ -144,8 +144,8 @@
       "pointCurve": "Taškų kreivė",
       "resetAllParametric": "Atstatyti visas parametrines kreives",
       "resetAllPoint": "Atstatyti visas taškų kreives",
-      "resetParametric": "Atstatyti {{channel}} parametrinę kreivę",
-      "resetPoint": "Atstatyti {{channel}} taškų kreivę"
+      "resetParametric": "Atstatyti parametrinę kreivę ({{channel}})",
+      "resetPoint": "Atstatyti taškų kreivę ({{channel}})"
     },
     "details": {
       "aiDenoise": "DI triukšmo slopinimas",
@@ -169,7 +169,7 @@
       "negativeGreen": "Žalia",
       "negativeRed": "Raudona",
       "noiseReduction": "Triukšmo slopinimas",
-      "presence": "Ryškumas ir buvimas",
+      "presence": "Raiškumas",
       "redCyan": "Raudona / Žalsvai mėlyna",
       "shakeReduction": "Drebėjimo mažinimas",
       "shakeReductionHint": "Pašalina drebėjimo sukeltą susiliejimą naudojant DI.",
@@ -334,7 +334,7 @@
       "ratingLabel_one": "{{count}} žvaigždutė",
       "ratingLabel_few": "{{count}} žvaigždutės",
       "ratingLabel_many": "{{count}} žvaigždučių",
-      "ratingLabel_other": "{{count}} žvaigždutė",
+      "ratingLabel_other": "{{count}} žvaigždučių",
       "redo": "Pakartoti",
       "reduceShake": "Mažinti fotoaparato drebėjimą",
       "removeBlackWhite": "Pašalinti nespalvotą (J/B)",
@@ -477,7 +477,7 @@
       "couldNotShowFolder": "Nepavyko parodyti aplanko: {{err}}",
       "editInFailed": "Programos {{app}} klaida: {{err}}",
       "editInNoOutput": "{{app}} užsidarė neišsaugojus.",
-      "editInWaiting": "Laukiama {{app}}. Išsaugokite failą ten, kad jis sugrįžtų, arba uždarykite šį pranešimą.",
+      "editInWaiting": "Laukiama {{app}}. Išsaugokite failą ten, kad jis sugrįžtų, arba uždarykite šį pranešimą, jei nebenorite laukti.",
       "failedAddToAlbum": "Nepavyko pridėti į albumą: {{err}}",
       "failedApplyAuto": "Nepavyko pritaikyti automatinių koregavimų: {{err}}",
       "failedCopy": "Nepavyko nukopijuoti failų: {{err}}",
@@ -648,7 +648,7 @@
       "comingSoon": "Netrukus",
       "connection": {
         "backendLabel": "DI posistemė:",
-        "builtinDesc": "Naudojamas bazinis integruotas DI. Nustatymuose pasirinkite „Cloud“ arba „AI Connector“ generatyviniam objektų pakeitimui.",
+        "builtinDesc": "Naudojamas bazinis integruotas DI. Nustatymuose pasirinkite „Debesis“ arba „AI Connector“ generatyviniam objektų pakeitimui.",
         "builtinLabel": "Integruotas DI:",
         "cloudLabel": "Debesijos DI:",
         "connectorConnectedDesc": "Prisijungta prie vietinės generatyvinės posistemės.",
@@ -658,7 +658,7 @@
         "monthlyUsage": "Mėnesio naudojimas",
         "notDetected": "Neaptikta",
         "notLoggedIn": "Neprisijungta",
-        "proRequiredDesc": "Reikalinga „Pro“ prenumerata. Pagerinkite nustatymuose.",
+        "proRequiredDesc": "Reikalinga „Pro“ prenumerata. Atnaujinkite planą nustatymuose.",
         "ready": "Paruošta",
         "upgradeRequired": "Reikalingas plano atnaujinimas"
       },
@@ -692,9 +692,9 @@
       "patches": {
         "aiEdit": "DI redagavimas {{count}}",
         "aiEdit_one": "DI redagavimas {{count}}",
-        "aiEdit_few": "DI redagavimai {{count}}",
-        "aiEdit_many": "DI redagavimų {{count}}",
-        "aiEdit_other": "DI redagavimų {{count}}",
+        "aiEdit_few": "DI redagavimas {{count}}",
+        "aiEdit_many": "DI redagavimas {{count}}",
+        "aiEdit_other": "DI redagavimas {{count}}",
         "clone": "Klonuoti {{count}}",
         "clone_one": "Klonuoti {{count}}",
         "clone_few": "Klonuoti {{count}}",
@@ -718,9 +718,9 @@
         "quickErase_other": "Greitas trynimas {{count}}",
         "retouch": "Retušavimas {{count}}",
         "retouch_one": "Retušavimas {{count}}",
-        "retouch_few": "Retušavimai {{count}}",
-        "retouch_many": "Retušavimų {{count}}",
-        "retouch_other": "Retušavimų {{count}}"
+        "retouch_few": "Retušavimas {{count}}",
+        "retouch_many": "Retušavimas {{count}}",
+        "retouch_other": "Retušavimas {{count}}"
       },
       "reducingShake": "Vykdomas drebėjimo mažinimas...",
       "resetInpaintingTooltip": "Atstatyti visus generatyvinius redagavimus",
@@ -873,14 +873,14 @@
     "externalEdit": {
       "done": "Atlikta",
       "exporting": "Eksportuojama…",
-      "savesTo": "Išsaugoma į: {{path}}"
+      "savesTo": "Išorinis redagavimas — išsaugoma į"
     },
     "guided": {
       "cancel": "Atšaukti",
-      "drawingActive": "Nubrėžkite liniją palei objektą, kuris turėtų būti horizontalus arba vertikalus.",
-      "hint": "Nubrėžkite 2–4 linijas, kad ištaisytumėte perspektyvą.",
+      "drawingActive": "Braižymas aktyvus",
+      "hint": "Nubrėžkite linijas palei nuotraukoje matomus kraštus, kurie turėtų būti vertikalūs arba horizontalūs.",
       "horizontalLine": "Horizontali linija Nr. {{index}}",
-      "linesStatus": "Nubrėžta linijų: {{count}} iš 4",
+      "linesStatus": "Aktyvios pagalbinės linijos",
       "toast": {
         "angleRejected": "Linijos kampas per daug nutolęs nuo horizontalės ar vertikalės",
         "maxLines": "Leidžiamos daugiausiai 2 vertikalios ir 2 horizontalios linijos"
@@ -969,11 +969,11 @@
         "invertedName": "{{name}} Invertuota",
         "maskName": "Kaukė {{count}}",
         "maskName_one": "Kaukė {{count}}",
-        "maskName_few": "Kaukės {{count}}",
-        "maskName_many": "Kaukių {{count}}",
-        "maskName_other": "Kaukių {{count}}"
+        "maskName_few": "Kaukė {{count}}",
+        "maskName_many": "Kaukė {{count}}",
+        "maskName_other": "Kaukė {{count}}"
       },
-      "rangeTitle": "Spalvos ir skaistumo rėžis",
+      "rangeTitle": "Rėžiai ir visa nuotrauka",
       "resetMaskingTooltip": "Atstatyti visas kaukes",
       "settings": {
         "aiModelDownloading": "Atsisiunčiamas DI modelis: ",
@@ -1061,7 +1061,7 @@
       "dialog": {
         "allPresetFiles": "Visi nustatymų failai",
         "exportAllTitle": "Eksportuoti visus nustatymus",
-        "exportTitle": "Eksportuoti {{type}}",
+        "exportTitle": "Eksportuoti: {{type}}",
         "importPresetsTitle": "Importuoti nustatymus",
         "legacyPreset": "Senojo formato nustatymas",
         "presetFile": "Nustatymo failas",
@@ -1211,7 +1211,7 @@
       "selectFolderTitle_one": "Pasirinkite aplanką eksportuoti {{count}} nuotrauką",
       "selectFolderTitle_few": "Pasirinkite aplanką eksportuoti {{count}} nuotraukas",
       "selectFolderTitle_many": "Pasirinkite aplanką eksportuoti {{count}} nuotraukų",
-      "selectFolderTitle_other": "Pasirinkite aplanką eksportuoti {{count}} nuotrauką"
+      "selectFolderTitle_other": "Pasirinkite aplanką eksportuoti {{count}} nuotraukų"
     },
     "file": {
       "colorSpace": "Spalvų erdvė",
@@ -1261,8 +1261,8 @@
     },
     "sections": {
       "advanced": "Išplėstiniai",
-      "destination": "Paskirtis",
-      "fileNaming": "Failų pervadinimas",
+      "destination": "Paskirties vieta",
+      "fileNaming": "Failų pavadinimai",
       "format": "Formatas",
       "imageSizing": "Nuotraukos dydis",
       "metadata": "Metaduomenys",
@@ -1279,12 +1279,12 @@
       "estimatingSize": "Skaičiuojamas dydis...",
       "exporting": "Eksportuojama…",
       "exportingProgress": "Eksportuojama… ({{current}}/{{total}})",
-      "exportMultiple": "Eksportuoti {{count}} {{label}}",
-      "exportMultiple_one": "Eksportuoti {{count}} {{label}}",
-      "exportMultiple_few": "Eksportuoti {{count}} {{label}}",
-      "exportMultiple_many": "Eksportuoti {{count}} {{label}}",
-      "exportMultiple_other": "Eksportuoti {{count}} {{label}}",
-      "exportSingle": "Eksportuoti {{label}}",
+      "exportMultiple": "Eksportuoti: {{label}} ({{count}})",
+      "exportMultiple_one": "Eksportuoti: {{label}} ({{count}})",
+      "exportMultiple_few": "Eksportuoti: {{label}} ({{count}})",
+      "exportMultiple_many": "Eksportuoti: {{label}} ({{count}})",
+      "exportMultiple_other": "Eksportuoti: {{label}} ({{count}})",
+      "exportSingle": "Eksportuoti: {{label}}",
       "failed": "Eksportavimas nepavyko",
       "noImageSelected": "Nepasirinkta jokia nuotrauka eksportavimui.",
       "noImagesSelected": "Nepasirinkta jokių nuotraukų.",
@@ -1592,7 +1592,7 @@
       "imagesCount_one": "{{count}} nuotrauka",
       "imagesCount_few": "{{count}} nuotraukos",
       "imagesCount_many": "{{count}} nuotraukų",
-      "imagesCount_other": "{{count}} nuotrauka",
+      "imagesCount_other": "{{count}} nuotraukų",
       "immichPlaceholder": "Saugoma Immich — neatsisiųsta",
       "rejected": "Atmesta",
       "tooltipVirtualCopy": "Virtuali kopija"
@@ -1608,7 +1608,7 @@
       "images_one": "{{count}} nuotrauka",
       "images_few": "{{count}} nuotraukos",
       "images_many": "{{count}} nuotraukų",
-      "images_other": "{{count}} nuotrauka",
+      "images_other": "{{count}} nuotraukų",
       "kinds": {
         "copy": "Kopijuoti failus",
         "export": "Eksportuoti",
@@ -1654,7 +1654,7 @@
       "virtualCopiesWarning_one": "{{count}} neatmesta virtuali kopija taip pat bus ištrinta, nes jos originalas yra atmestas.",
       "virtualCopiesWarning_few": "{{count}} neatmestos virtualios kopijos taip pat bus ištrintos, nes jų originalai yra atmesti.",
       "virtualCopiesWarning_many": "{{count}} neatmestų virtualių kopijų taip pat bus ištrintos, nes jų originalai yra atmesti.",
-      "virtualCopiesWarning_other": "{{count}} neatmestų virtualių kopijų taip pat bus ištrintos, nes jų originalai yra atmesti."
+      "virtualCopiesWarning_other": "{{count}} neatmestų virtualių kopijų taip pat bus ištrinta, nes jų originalai yra atmesti."
     },
     "delete": {
       "message_one": "Ar tikrai norite ištrinti {{count}} nuotrauką? Failai bus perkelti į šiukšlinę. Spustelėkite dešiniuoju pelės mygtuku, kad matytumėte daugiau parinkčių (pvz., ištrinti su susijusiais failais).",
@@ -1688,7 +1688,7 @@
       "addFolder": "Pridėti aplanką",
       "brand": "RapidRAW",
       "continueSession": "Tęsti seansą",
-      "contribute": "Prisidėti prie GitHub",
+      "contribute": "Prisidėti GitHub platformoje",
       "descriptionAndroid": "Žaibiškai greitas, GPU spartinamas RAW nuotraukų redaktorius. Pradėkite atidarę biblioteką.",
       "descriptionDesktop": "Žaibiškai greitas, GPU spartinamas RAW nuotraukų redaktorius. Pradėkite atidarę aplanką.",
       "donate": "Paremkite per Ko-Fi",
@@ -1781,7 +1781,7 @@
       }
     },
     "smartAlbum": {
-      "save": "Išsaugoti kaip išmanųjį albumą",
+      "save": "Išsaugoti kaip išmanųjį albumą…",
       "newTitle": "Naujas išmanusis albumas",
       "editTitle": "Redaguoti išmanųjį albumą",
       "namePlaceholder": "Išmaniojo albumo pavadinimas",
@@ -1826,7 +1826,7 @@
         "name": "Failo pavadinimas",
         "folder": "Aplankas",
         "title": "Pavadinimas",
-        "caption": "Antraštė",
+        "caption": "Aprašymas",
         "text": "Bet koks tekstas",
         "dur": "Trukmė",
         "fps": "Kadrų dažnis",
@@ -1919,7 +1919,7 @@
         "picks": "Atrinktos",
         "rejects": "Atmestos",
         "labeled": "Spalvų žymos",
-        "withText": "Pavadinimai ar antraštės",
+        "withText": "Pavadinimai ar aprašymai",
         "withKeywords": "Su raktažodžiais",
         "withGps": "Su GPS",
         "withDevelop": "Su pakeitimais",
@@ -1965,7 +1965,7 @@
         "recentlyAdded": "Neseniai pridėtos",
         "quick": "Greitasis albumas",
         "recentlyEdited": "Neseniai redaguotos",
-        "offline": "Neprisijungę"
+        "offline": "Nepasiekiama"
       },
       "facets": {
         "dates": "Datos",
@@ -2078,7 +2078,7 @@
       "failed": "Nepavyko užbaigti: {{err}}",
       "cantMoveFolder": "{{name}} negalima perkelti čia",
       "alreadyInAlbum": "Jau albume {{name}}",
-      "fileOffline": "Šis failas neprisijungęs."
+      "fileOffline": "Šis failas nepasiekiamas."
     },
     "duplicates": {
       "title": "Dublikatai",
@@ -2146,7 +2146,7 @@
       "face": "Veidas",
       "flow": "Srautas",
       "foreground": "Pirmas planas",
-      "heal": "Gydyti (Heal)",
+      "heal": "Taisyti (Heal)",
       "linear": "Tiesinis gradientas",
       "liquify": "Plastika (Liquify)",
       "luminance": "Skaistis",
@@ -2190,7 +2190,7 @@
       "save": "Išsaugoti",
       "titleConfigure": "Konfigūruoti išankstinį nustatymą",
       "titleSave": "Išsaugoti naują išankstinį nustatymą",
-      "typeStyleDesc": "Pritaikomas visas stilius. Tai perrašys visus esamus nustatymus, kad atitiktų šabloną.",
+      "typeStyleDesc": "Pritaikomas visas stilius. Tai perrašys visus esamus nustatymus, kad atitiktų išankstinį nustatymą.",
       "typeStyleLabel": "Stilius",
       "typeToolDesc": "Pritaikomi tik konkretūs pakeitimai, neliečiant kitų nustatymų.",
       "typeToolLabel": "Įrankis"
@@ -2244,7 +2244,7 @@
       "save": "Išsaugoti",
       "selectAll": "Pažymėti viską",
       "selectNone": "Nežymėti nieko",
-      "title": "Kopijuoti ir įklijuoti nustatymus"
+      "title": "Kopijavimo ir įklijavimo nustatymai"
     },
     "createAlbum": {
       "placeholder": "Įveskite albumo pavadinimą..."
@@ -2274,8 +2274,8 @@
       "failedNote_many": "{{count}} nuotraukos nepavyko išanalizuoti, jos praleistos.",
       "failedNote_one": "{{count}} nuotraukos nepavyko išanalizuoti, ji praleista.",
       "failedNote_other": "{{count}} nuotraukų nepavyko išanalizuoti, jos praleistos.",
-      "filterBlurry": "Filtruoti neryškias nuotraukas",
-      "filterBlurryDesc": "Randa nuotraukas, kuriose niekas nėra ryšku.",
+      "filterBlurry": "Žymėti neryškias nuotraukas",
+      "filterBlurryDesc": "Randa nuotraukas, kuriose nėra nieko ryškaus.",
       "groupSimilar": "Grupuoti panašias nuotraukas",
       "groupSimilarDesc": "Sugrupuoja serijas ir pakartotinius to paties momento kadrus ir išrenka geriausią.",
       "noIssuesDesc": "Nėra ką tvarkyti: nerasta dublikatų, neryškių nuotraukų ar užmerktų akių.",
@@ -2335,7 +2335,7 @@
       "dateFormatPlaceholder": "pvz., YYYY/MM-DD",
       "deleteAfterImport": "Ištrinti originalus po sėkmingo importavimo",
       "deleteWarning": "Failai bus perkelti į sistemos šiukšlinę.",
-      "fileNaming": "Failų pervadinimas",
+      "fileNaming": "Failų pavadinimai",
       "folderOrganization": "Aplankų organizavimas",
       "notUniqueWarning": "Be {original_filename}, {original_filename_number} arba {sequence}, failai gali gauti vienodus pavadinimus. Tokie failai nebus importuoti.",
       "organizeByDate": "Grupuoti į poaplankius pagal datą",
@@ -2552,7 +2552,7 @@
       "aiTags": "Pašalinti DI raktažodžius iš visų nuotraukų",
       "aiTagsDesc": "Pašalina DI raktažodžius iš bibliotekos aplankų nuotraukų. Jūsų pačių raktažodžiai išlieka.",
       "allTags": "Pašalinti visus raktažodžius iš visų nuotraukų…",
-      "allTagsDesc": "Pašalina visus raktažodžius iš bibliotekos aplankų nuotraukų. Spalvų žymės išlieka.",
+      "allTagsDesc": "Pašalina visus raktažodžius iš bibliotekos aplankų nuotraukų. Spalvų žymos išlieka.",
       "clear": "Išvalyti",
       "delete": "Ištrinti",
       "deleteEdits": "Ištrinti visus redagavimus",
@@ -2666,7 +2666,7 @@
       "fontDesc": "Sąsajos šriftas.",
       "hideCollapsedPanels": "Visiškai paslėpti suskleistus skydelius",
       "hideCollapsedPanelsDesc": "Suskleisti šoniniai skydeliai pasislepia, nepalikdami siauros juostos. Atidarykite juos iš apatinės juostos arba sparčiaisiais klavišais.",
-      "nativeTitlebar": "Gimtoji OS lango antraštė",
+      "nativeTitlebar": "Sistemos lango antraštė",
       "nativeTitlebarDesc": "Naudoja sistemos lango antraštę vietoj RapidRAW antraštės.",
       "neutralGreyCanvas": "Neutraliai pilka drobė",
       "neutralGreyCanvasDesc": "Rodo nuotraukas ant neutraliai pilko fono spalvoms ir ekspozicijai vertinti, nepriklausomai nuo temos.",
@@ -2726,7 +2726,7 @@
         "toggle_ai": "Perjungti DI skydelį",
         "toggle_analytics": "Perjungti analizės rodymą",
         "toggle_black_white": "Perjungti nespalvotą (J/B)",
-        "toggle_bottom_panel": "Perjungti juostą",
+        "toggle_bottom_panel": "Perjungti kadrų juostą",
         "toggle_crop": "Perjungti kadravimą / tiesinimą",
         "toggle_crop_panel": "Perjungti Kadravimo skydelį",
         "toggle_export": "Perjungti Eksporto skydelį",
@@ -2821,7 +2821,7 @@
         "toggle_history": "Perjungti istorijos skydelį"
       },
       "tips": {
-        "cycle_zoom": "Perjungia Talpinti, 2x ir 100%.",
+        "cycle_zoom": "Perjungia talpinimą, dvigubą talpinimą ir 100%.",
         "show_original": "Rodo nuotrauką prieš redagavimą ir po jo."
       },
       "sections": {
@@ -2856,7 +2856,7 @@
         "exportMemoryLimit": "Eksporto atminties limitas",
         "exportMemoryLimitDesc": "Laisvos operatyviosios atminties (RAM) dalis, kurią gali naudoti paketinis eksportavimas. Sumažinkite, kad kitos programos veiktų sklandžiai.",
         "exportThreads": "Lygiagretus eksportavimas",
-        "exportThreadsDesc": "Vienu metu eksportuojamų nuotraukų skaičius. „Auto“ prisitaiko prie procesoriaus; sumažinkite, jei eksportas stringa ar GPU turi mažai atminties.",
+        "exportThreadsDesc": "Vienu metu eksportuojamų nuotraukų skaičius. „Automatinis“ prisitaiko prie procesoriaus; sumažinkite, jei eksportas stringa ar GPU turi mažai atminties.",
         "heading": "Išplėstiniai",
         "headingDesc": "Miniatiūrų, podėlio ir eksporto našumo optimizavimas. Numatytieji nustatymai tinka daugumai sistemų.",
         "title": "Išplėstiniai nustatymai"
@@ -2919,7 +2919,7 @@
       "alwaysDecodeRaw": "Visada dekoduoti RAW miniatiūroms",
       "alwaysDecodeRawDesc": "Miniatiūroms dekoduoja RAW failus vietoj įterpto JPEG. Įjunkite, jei miniatiūros skiriasi nuo atidarytos nuotraukos.",
       "backend": "Apdorojimo posistemė (Backend)",
-      "backendDesc": "Apdorojimui naudojama grafikos API. Palikite „Auto“, nebent kita išsprendžia strigtis.",
+      "backendDesc": "Apdorojimui naudojama grafikos API. Palikite „Automatinis“, nebent kita išsprendžia strigtis.",
       "backendFallback": "{{failed}} užstrigo paleidžiant šiame GPU, todėl kol kas naudojamas {{using}}.",
       "backendFallbackRetry": "Bandyti {{failed}} dar kartą",
       "backendFallbackRetryPending": "{{failed}} bus išbandytas dar kartą kito paleidimo metu.",
@@ -2955,16 +2955,16 @@
         "applyToNonRawDesc": "Įskaitant JPEG, TIFF ir PNG. Fotoaparato JPEG paprastai jau apdoroti, todėl su numatytosiomis reikšmėmis galima persistengti.",
         "autoLensCorrectionDesc": "Ištaiso iškraipymą, chromatinę aberaciją ir vinjetavimą pagal objektyvo profilį kiekvienos nuotraukos metaduomenyse.",
         "cameraDefaults": "Numatytosios reikšmės pagal fotoaparatą",
-        "cameraDefaultsDesc": "Šių fotoaparatų nuotraukos gauna savo šabloną; kiti fotoaparatai naudoja numatytąjį šabloną.",
+        "cameraDefaultsDesc": "Šių fotoaparatų nuotraukos gauna savo išankstinį nustatymą; kiti fotoaparatai naudoja numatytąjį išankstinį nustatymą.",
         "cameraMatch": "Atitikti fotoaparato vaizdą",
         "cameraMatchDesc": "Neredaguoti RAW failai pradedami nuo fotoaparato į juos įterpto JPEG šviesumo ir spalvų.",
-        "cameraPresetMissing": "Pasirinktas šablonas ištrintas, todėl šis fotoaparatas naudoja numatytąjį šabloną.",
+        "cameraPresetMissing": "Pasirinktas išankstinis nustatymas ištrintas, todėl šis fotoaparatas naudoja numatytąjį išankstinį nustatymą.",
         "description": "Nustačius numatytąsias reikšmes, RAW miniatiūros atvaizduojamos vietoj įterptų peržiūrų, todėl iš pradžių įkeliamos lėčiau.",
         "lensCorrection": "Automatinė objektyvo korekcija",
         "noCamerasFound": "Atidarytame aplanke kitų fotoaparatų nerasta.",
         "noPreset": "Nėra (neutralu)",
-        "preset": "Numatytasis šablonas",
-        "presetMissing": "Pasirinktas šablonas ištrintas, todėl neredaguotos nuotraukos naudoja neutralias reikšmes.",
+        "preset": "Numatytasis išankstinis nustatymas",
+        "presetMissing": "Pasirinktas išankstinis nustatymas ištrintas, todėl neredaguotos nuotraukos naudoja neutralias reikšmes.",
         "removeCamera": "Pašalinti fotoaparatą",
         "sameAsAllCameras": "Kaip visiems fotoaparatams",
         "sliderReset": "Slankiklių atstatymas",
@@ -3052,7 +3052,7 @@
           "agx": "AgX",
           "basic": "Standartinis"
         },
-        "tonemapperOverride": "Visuotinis tonų atvaizdavimo nepaisymas",
+        "tonemapperOverride": "Bendras tonų atvaizdavimas visoms nuotraukoms",
         "tonemapperOverrideDesc": "Visoms nuotraukoms naudoja vieną tonų atvaizdavimą ir paslepia jo perjungiklį koregavimų skydelyje."
       },
       "previewRes": "Peržiūros raiška",
@@ -3064,8 +3064,8 @@
         "performance": "Maksimalus našumas"
       },
       "rawDecoding": "RAW dekodavimas",
-      "rawDecodingDesc": "„Auto“ naudoja GPU ir persijungia į CPU, kai GPU nesusidoroja su failu. CPU lėtesnis, bet veikia visur.",
-      "rawDecodingFallback": "GPU nesusitvarkė su dideliais RAW failais, todėl kol kas {{megapixels}} MP ir didesni failai ryškinami CPU.",
+      "rawDecodingDesc": "„Automatinis“ naudoja GPU ir persijungia į CPU, kai GPU nesusidoroja su failu. CPU lėtesnis, bet veikia visur.",
+      "rawDecodingFallback": "GPU nesusitvarkė su dideliais RAW failais, todėl kol kas {{megapixels}} MP ir didesni failai apdorojami CPU.",
       "rawDecodingFallbackRetry": "Bandyti GPU dar kartą",
       "rawDecodingOptions": {
         "auto": "Automatinis",
@@ -3122,7 +3122,7 @@
         "efficientsam3": "Už efektyvų segmentavimo modelį, kuris palaiko DI dangaus ir teksto kaukes.",
         "ffmpeg": "Už bibliotekas, kurios dekoduoja, atkuria ir eksportuoja vaizdą ir garsą (LGPL).",
         "fftformer": "Už DI ryškinimo modelį, kuriuo grindžiamas drebėjimo mažinimas, apmokytą su RealBlur duomenų rinkiniu (MIT).",
-        "lama": "Už galingą ir paprastą vaizdo užpildymo modelį turinio šalinimui ir objektų trynimui.",
+        "lama": "Už galingą ir paprastą vaizdo užpildymo modelį, leidžiantį užpildyti sritis pagal turinį ir šalinti objektus.",
         "lensfun": "Už neįkainojamą atvirojo kodo biblioteką ir išsamią duomenų bazę automatinei objektyvų korekcijai.",
         "libgphoto2": "Už kamerų ryšio biblioteką, valdančią fotografavimą prijungus prie kompiuterio.",
         "mediapipe": "Už greitus veido bruožų ir segmentavimo modelius, kuriais paremtos DI veido kaukės.",
@@ -3244,7 +3244,7 @@
       "tooltips": {
         "collapseLeft": "Suskleisti kairįjį skydelį",
         "collapseRight": "Suskleisti dešinįjį skydelį",
-        "copyPasteSettings": "Kopijuoti ir įklijuoti nustatymus",
+        "copyPasteSettings": "Kopijavimo ir įklijavimo nustatymai",
         "copySettings": "Kopijuoti nustatymus",
         "customZoom": "Spustelėkite, kad įvestumėte mastelį procentais",
         "expandLeft": "Išskleisti kairįjį skydelį",
@@ -3255,7 +3255,7 @@
         "rateStars_one": "Įvertinti {{count}} žvaigždute",
         "rateStars_few": "Įvertinti {{count}} žvaigždutėmis",
         "rateStars_many": "Įvertinti {{count}} žvaigždučių",
-        "rateStars_other": "Įvertinti {{count}} žvaigždute",
+        "rateStars_other": "Įvertinti {{count}} žvaigždučių",
         "resetZoom": "Atstatyti mastelį pagal langą",
         "selectToRate": "Pasirinkite nuotrauką įvertinimui"
       },
@@ -3310,7 +3310,7 @@
       "importFailed": "Nepavyko importuoti LUT",
       "intensity": "Intensyvumas",
       "label": "LUT",
-      "cameraLut": "Konvertuoja log medžiagą. Pasirinkite ją skiltyje „Kameros Log“.",
+      "cameraLut": "Konvertuoja log medžiagą. Pasirinkite šį LUT skiltyje „Kameros Log“.",
       "removeLut": "Pašalinti LUT",
       "select": "Pasirinkti",
       "selectLutFile": "Pasirinkite LUT failą",
@@ -3397,7 +3397,7 @@
       "replaceMessage_other": "Bus pakeista {{count}} esamų subtitrų.",
       "replace": "Pakeisti",
       "append": "Pridėti",
-      "splitAtPlayhead": "Padalyti ties atkūrimo žymekliu",
+      "splitAtPlayhead": "Padalyti ties atkūrimo galvute",
       "mergeSelected": "Sujungti pažymėtus",
       "deleteSelected": "Ištrinti pažymėtus",
       "selectAll": "Pažymėti visus subtitrus",
@@ -3801,7 +3801,7 @@
       "deleteAll": "Ištrinti visus raktinius kadrus",
       "allValues": "Visos reikšmės",
       "transform": "Transformacijos raktiniai kadrai",
-      "equalizer": "Ekvalaizerio rakto kadrai",
+      "equalizer": "Ekvalaizerio raktiniai kadrai",
       "ease": {
         "linear": "Tiesinis",
         "easeIn": "Greitėjimas",
@@ -4021,7 +4021,7 @@
       "zoom": "Mastelis",
       "zoomIn": "Didinti",
       "zoomOut": "Mažinti",
-      "saveAsPreset": "Išsaugoti kaip šabloną",
+      "saveAsPreset": "Išsaugoti kaip išankstinį nustatymą",
       "link": "Susieti",
       "unlink": "Atsieti",
       "freezeFrame": "Sustabdyti kadrą",
@@ -4145,7 +4145,7 @@
       "clipOnly": "Tik klipas",
       "clipOnlyHint": "Titrai ir kiti sluoksniai paslėpti",
       "goToClip": "Eiti į klipą",
-      "showProgram": "Rodyti programą"
+      "showProgram": "Rodyti visą vaizdą"
     },
     "montage": {
       "kenBurns": "Ken Burns",
@@ -4385,7 +4385,7 @@
       "location": "Vieta",
       "fields": {
         "title": "Pavadinimas",
-        "caption": "Antraštė",
+        "caption": "Aprašymas",
         "creator": "Autorius",
         "copyright": "Autorių teisės",
         "sublocation": "Vietos patikslinimas",

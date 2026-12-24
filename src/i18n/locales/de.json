@@ -64,7 +64,7 @@
         "blackWhite": "Schwarzweiß",
         "film": "Film",
         "filmDescriptions": {
-          "balanced": "Gleichmäßige Empfindlichkeit für alle Farben, mit helleren Rottönen und Haut",
+          "balanced": "Gleichmäßige Empfindlichkeit für alle Farben, mit helleren Rot- und Hauttönen",
           "extendedRed": "Rotempfindlicher Film mit leuchtender Haut und dunkleren Himmeln",
           "infrared": "Leuchtendes Laub und fast schwarze Himmel",
           "neutral": "Entspricht der wahrgenommenen Helligkeit jeder Farbe",
@@ -391,7 +391,7 @@
       "collage_one": "Rahmen-Editor",
       "collage_other": "Collage erstellen",
       "confirmDelete": "Löschen bestätigen",
-      "confirmDeleteVc": "Löschen + virtuelle Kopien bestätigen",
+      "confirmDeleteVc": "Löschen inkl. virtueller Kopien bestätigen",
       "copyImage_one": "Bild kopieren",
       "copyImage_other": "{{count}} Bilder kopieren",
       "cullImage_one": "Autom. aussortieren",
@@ -550,7 +550,7 @@
       "addNewEdit": "Neue Bearbeitung hinzufügen",
       "brush": {
         "add": "Hinzufügen",
-        "erase": "Löschen",
+        "erase": "Radieren",
         "feather": "Weiche Kante",
         "size": "Pinselgröße"
       },
@@ -564,11 +564,11 @@
       "comingSoon": "Demnächst",
       "connection": {
         "backendLabel": "KI-Backend:",
-        "builtinDesc": "Nutzt die integrierte KI. Für generatives Ersetzen wählen Sie Cloud oder AI Connector.",
+        "builtinDesc": "Nutzt die einfache integrierte KI. Für generatives Ersetzen in den Einstellungen Cloud oder AI Connector auswählen.",
         "builtinLabel": "Integrierte KI:",
         "cloudLabel": "Cloud-KI:",
         "connectorConnectedDesc": "Verbunden mit lokalem generativen Backend.",
-        "connectorDisconnectedDesc": "Nur einfaches Reparieren verfügbar. Starten Sie Ihr lokales Backend.",
+        "connectorDisconnectedDesc": "Nur einfaches Reparieren verfügbar. Starte dein lokales Backend.",
         "connectorLabel": "AI Connector:",
         "loginRequiredDesc": "In den Einstellungen anmelden, um Cloud-KI zu nutzen.",
         "monthlyUsage": "Monatliche Nutzung",
@@ -680,8 +680,8 @@
       "orientationHeading": "Ausrichtung",
       "overlays": {
         "armature": {
-          "desc": "Harmonische Dreiecke",
-          "name": "Dreiecke"
+          "desc": "Harmonisches Raster (Armature)",
+          "name": "Harmonisches Raster"
         },
         "center": {
           "desc": "Mittellinien",
@@ -734,7 +734,7 @@
           "name": "21:9"
         },
         "r32": {
-          "desc": "3:2 - 35mm Film, DSLR Kameras",
+          "desc": "3:2 - 35-mm-Film, DSLR-Kameras",
           "name": "3:2"
         },
         "r43": {
@@ -742,11 +742,11 @@
           "name": "4:3"
         },
         "r54": {
-          "desc": "5:4 - Instagram Landschaft, 8x10 Drucke",
+          "desc": "5:4 - Instagram-Querformat, 8x10-Drucke",
           "name": "5:4"
         },
         "r6524": {
-          "desc": "65:24 - Panorama 35mm Breitformat",
+          "desc": "65:24 - Panorama-Breitformat auf 35-mm-Film",
           "name": "65:24"
         },
         "sq": {
@@ -754,7 +754,7 @@
           "name": "1:1"
         }
       },
-      "resetTooltip": "Zuschnitt & Transformation zurücksetzen",
+      "resetTooltip": "Zuschnitt & Form zurücksetzen",
       "rotationHeading": "Drehung",
       "title": "Zuschnitt & Form",
       "tooltips": {
@@ -782,7 +782,7 @@
     "guided": {
       "cancel": "Abbrechen",
       "drawingActive": "Zeichnen aktiv",
-      "hint": "Zeichnen Sie entlang der Kanten in Ihrem Foto, die vertikal oder horizontal sein sollten.",
+      "hint": "Zeichne entlang der Kanten in deinem Foto, die vertikal oder horizontal sein sollten.",
       "horizontalLine": "Horizontale Hilfslinie {{index}}",
       "linesStatus": "Aktive Hilfslinien",
       "toast": {
@@ -967,7 +967,7 @@
         "importPresetsTitle": "Vorgaben importieren",
         "legacyPreset": "Alte Vorgabe",
         "presetFile": "Vorgabendatei",
-        "rapidRawPreset": "RapidRAW Vorgabe"
+        "rapidRawPreset": "RapidRAW-Vorgabe"
       },
       "menu": {
         "configurePreset": "Vorgabe konfigurieren",
@@ -1082,7 +1082,7 @@
       },
       "basis": "Basis der Stärke",
       "color": "Rahmenfarbe",
-      "invalidPercent": "Geben Sie für beide eine Zahl zwischen 0 und 100 ein.",
+      "invalidPercent": "Gib für beide eine Zahl zwischen 0 und 100 ein.",
       "leftRight": "Links & Rechts",
       "percent": "%",
       "topBottom": "Oben & Unten"
@@ -1143,7 +1143,7 @@
     "pad": {
       "aspectRatio": "Seitenverhältnis",
       "backgroundColor": "Hintergrundfarbe",
-      "invalidRatio": "Geben Sie für Breite und Höhe eine positive Zahl ein.",
+      "invalidRatio": "Gib für Breite und Höhe eine positive Zahl ein.",
       "padToAspectRatio": "Auf Seitenverhältnis erweitern",
       "ratioHeight": "Höhe des Seitenverhältnisses",
       "ratioWidth": "Breite des Seitenverhältnisses"
@@ -1313,9 +1313,9 @@
       "actionSaved": "Gespeichert",
       "actionSaving": "Speichert...",
       "fetchingPresets": "Vorgaben werden von GitHub abgerufen...",
-      "footerHeading": "Möchten Sie Ihre Vorgabe hier sehen?",
-      "footerLinkText": "Erstellen Sie ein Issue auf GitHub",
-      "headerDesc": "Entdecken Sie Vorgaben, die von der Community erstellt wurden.",
+      "footerHeading": "Möchtest du deine Vorgabe hier sehen?",
+      "footerLinkText": "Erstelle ein Issue auf GitHub",
+      "headerDesc": "Entdecke Vorgaben, die von der Community erstellt wurden.",
       "headerTitle": "Community-Vorgaben",
       "presetBy": "von {{creator}}",
       "searchPlaceholder": "Vorgaben durchsuchen...",
@@ -1325,7 +1325,7 @@
       }
     },
     "culling": {
-      "altCullingPreviewHighRes": "Culling-Vorschau in hoher Auflösung",
+      "altCullingPreviewHighRes": "Aussortier-Vorschau in hoher Auflösung",
       "altThumbnailLoading": "Miniaturansicht wird geladen",
       "cameraSettings": "Kameraeinstellungen",
       "colorLabel": "Farbmarkierung",
@@ -1338,7 +1338,7 @@
       "rateAndLabel": "Bewerten & Markieren",
       "rating": "Bewertung",
       "removeFromComparison": "Aus dem Vergleich entfernen und abwählen",
-      "selectImagesToCompare": "Wählen Sie Bilder zum Vergleichen aus",
+      "selectImagesToCompare": "Wähle Bilder zum Vergleichen aus",
       "shownOfSelected": "{{shown}} von {{total}} ausgewählten angezeigt",
       "syncZoomAndPan": "Zoom und Schwenken synchronisieren",
       "toggleFit": "1:1 / Einpassen umschalten",
@@ -1452,7 +1452,7 @@
         "filterByFlag": "Nach Markierung filtern",
         "filterByRating": "Nach Bewertung filtern",
         "groupEditedFiles": "Bearbeitete Dateien in Gruppen einbeziehen",
-        "groupIgnoreMetadata": "Abweichende EXIF-Daten ignorieren",
+        "groupIgnoreMetadata": "Abweichende EXIF-Datumsangaben ignorieren",
         "groupOff": "Aus",
         "groupPreferJpeg": "JPEG bevorzugen",
         "groupPreferRaw": "RAW bevorzugen",
@@ -1471,7 +1471,7 @@
         "sortAscending": "Aufsteigend sortieren",
         "sortBy": "Sortieren nach",
         "sortDescending": "Absteigend sortieren",
-        "thumbnailFit": "Miniaturansicht Einpassen",
+        "thumbnailFit": "Miniaturbild-Anpassung",
         "thumbnailSize": "Miniaturbildgröße",
         "title": "Ansichtsoptionen",
         "filterByFileType": "Nach Dateityp filtern",
@@ -1531,17 +1531,17 @@
     },
     "reject": {
       "deleteConfirm": "Abgelehnte löschen",
-      "deleteMessage_one": "Möchten Sie {{count}} abgelehntes Bild wirklich löschen? Es wird in den Papierkorb verschoben.",
-      "deleteMessage_other": "Möchten Sie {{count}} abgelehnte Bilder wirklich löschen? Sie werden in den Papierkorb verschoben.",
+      "deleteMessage_one": "Möchtest du {{count}} abgelehntes Bild wirklich löschen? Es wird in den Papierkorb verschoben.",
+      "deleteMessage_other": "Möchtest du {{count}} abgelehnte Bilder wirklich löschen? Sie werden in den Papierkorb verschoben.",
       "deleteTitle": "Abgelehnte Bilder löschen",
       "noneToDelete": "Es gibt keine abgelehnten Bilder zum Löschen.",
       "virtualCopiesWarning_one": "{{count}} nicht abgelehnte virtuelle Kopie wird ebenfalls gelöscht, weil ihr Original abgelehnt ist.",
       "virtualCopiesWarning_other": "{{count}} nicht abgelehnte virtuelle Kopien werden ebenfalls gelöscht, weil ihre Originale abgelehnt sind."
     },
     "delete": {
-      "message_one": "Möchten Sie dieses Bild wirklich löschen? Es wird in den Papierkorb verschoben. Rechtsklick für weitere Optionen (z. B. zugehörige Dateien löschen).",
-      "message_other": "Möchten Sie diese {{count}} Bilder wirklich löschen? Sie werden in den Papierkorb verschoben. Rechtsklick für weitere Optionen (z. B. zugehörige Dateien löschen).",
-      "messageVirtualCopies": "Möchten Sie dieses Bild und alle virtuellen Kopien wirklich löschen? Sie werden in den Papierkorb verschoben.",
+      "message_one": "Möchtest du dieses Bild wirklich löschen? Es wird in den Papierkorb verschoben. Rechtsklick für weitere Optionen (z. B. zugehörige Dateien löschen).",
+      "message_other": "Möchtest du diese {{count}} Bilder wirklich löschen? Sie werden in den Papierkorb verschoben. Rechtsklick für weitere Optionen (z. B. zugehörige Dateien löschen).",
+      "messageVirtualCopies": "Möchtest du dieses Bild und alle virtuellen Kopien wirklich löschen? Sie werden in den Papierkorb verschoben.",
       "trashFailedTitle": "Verschieben in den Papierkorb nicht möglich",
       "trashFailedMessage_one": "{{count}} Bild kann nicht in den Papierkorb verschoben werden, zum Beispiel weil es auf einem Netzlaufwerk liegt. Endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
       "trashFailedMessage_other": "{{count}} Bilder können nicht in den Papierkorb verschoben werden, zum Beispiel weil sie auf einem Netzlaufwerk liegen. Endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
@@ -1567,13 +1567,13 @@
       "brand": "RapidRAW",
       "continueSession": "Sitzung fortsetzen",
       "contribute": "Auf GitHub beitragen",
-      "descriptionAndroid": "Ein blitzschneller, GPU-beschleunigter RAW-Bildeditor. Öffnen Sie die Bibliothek, um zu beginnen.",
-      "descriptionDesktop": "Ein blitzschneller, GPU-beschleunigter RAW-Bildeditor. Öffnen Sie einen Ordner, um zu beginnen.",
+      "descriptionAndroid": "Ein blitzschneller, GPU-beschleunigter RAW-Bildeditor. Öffne die Bibliothek, um zu beginnen.",
+      "descriptionDesktop": "Ein blitzschneller, GPU-beschleunigter RAW-Bildeditor. Öffne einen Ordner, um zu beginnen.",
       "donate": "Spenden auf Ko-Fi",
       "downloadVersion": "Klicken, um Version {{version}} herunterzuladen",
       "goToSettings": "Zu den Einstellungen",
       "imagesBy": "Bilder von",
-      "latestVersion": "Sie haben die neueste Version",
+      "latestVersion": "Du hast die neueste Version",
       "newVersionAvailable": "Neue Version verfügbar!",
       "openFolder": "Ordner öffnen",
       "openLibrary": "Bibliothek öffnen",
@@ -1651,7 +1651,7 @@
       }
     },
     "smartAlbum": {
-      "save": "Als intelligentes Album speichern",
+      "save": "Als intelligentes Album speichern…",
       "newTitle": "Neues intelligentes Album",
       "editTitle": "Intelligentes Album bearbeiten",
       "namePlaceholder": "Name des intelligenten Albums",
@@ -1715,8 +1715,8 @@
         "inLast": "liegt in den letzten",
         "contains": "enthält",
         "notContains": "enthält nicht",
-        "isEmpty": "hat keine",
-        "isNotEmpty": "hat welche",
+        "isEmpty": "fehlt",
+        "isNotEmpty": "ist vorhanden",
         "never": "nie",
         "ever": "irgendwann"
       },
@@ -1733,10 +1733,10 @@
         "no": "Nein"
       },
       "units": {
-        "d": "Tage",
+        "d": "Tagen",
         "w": "Wochen",
-        "m": "Monate",
-        "y": "Jahre"
+        "m": "Monaten",
+        "y": "Jahren"
       },
       "quick": {
         "unedited": "Unbearbeitet",
@@ -2024,7 +2024,7 @@
       "titleSave": "Neue Vorgabe speichern",
       "typeStyleDesc": "Wendet den kompletten Look an. Dies überschreibt alle aktuellen Einstellungen, um der Vorgabe exakt zu entsprechen.",
       "typeStyleLabel": "Stil",
-      "typeToolDesc": "Wendet nur spezifische Änderungen an, ohne Ihre anderen Einstellungen zu berühren.",
+      "typeToolDesc": "Wendet nur spezifische Änderungen an, ohne deine anderen Einstellungen zu berühren.",
       "typeToolLabel": "Werkzeug"
     },
     "confirm": {
@@ -2035,7 +2035,7 @@
       "autoSyncLabel": "Auf alle ausgewählten Bilder anwenden",
       "autoSyncTitle": "Auto-Sync",
       "cancel": "Abbrechen",
-      "descMerge": "Fügt Ihre kopierten Änderungen hinzu und lässt andere Einstellungen unberührt.",
+      "descMerge": "Fügt deine kopierten Änderungen hinzu und lässt andere Einstellungen unberührt.",
       "descReplace": "Überschreibt alle ausgewählten Einstellungen und setzt den Rest auf Standardwerte zurück.",
       "groups": {
         "aiDenoise": "KI-Entrauschen",
@@ -2104,7 +2104,7 @@
       "downloadingModel": "KI-Gesichtsmodell wird heruntergeladen…",
       "failedNote_one": "{{count}} Foto konnte nicht analysiert werden und wurde übersprungen.",
       "failedNote_other": "{{count}} Fotos konnten nicht analysiert werden und wurden übersprungen.",
-      "filterBlurry": "Unscharfe Bilder filtern",
+      "filterBlurry": "Unscharfe Bilder markieren",
       "filterBlurryDesc": "Findet Fotos, auf denen nichts scharf ist.",
       "groupSimilar": "Ähnliche Bilder gruppieren",
       "groupSimilarDesc": "Gruppiert Serienbilder und wiederholte Aufnahmen desselben Moments und wählt die beste aus.",
@@ -2132,9 +2132,9 @@
     },
     "focusStack": {
       "depthMap": "Tiefenkarte",
-      "description": "Kombinieren Sie mehrere Bilder mit unterschiedlichen Fokusdistanzen zu einem einzigen, perfekt scharfen Bild.",
-      "descriptionWithCount_one": "Kombinieren Sie {{count}} Bild mit unterschiedlichen Fokusdistanzen zu einem einzigen, perfekt scharfen Bild.",
-      "descriptionWithCount_other": "Kombinieren Sie {{count}} Bilder mit unterschiedlichen Fokusdistanzen zu einem einzigen, perfekt scharfen Bild.",
+      "description": "Kombiniere mehrere Bilder mit unterschiedlichen Fokusdistanzen zu einem einzigen, perfekt scharfen Bild.",
+      "descriptionWithCount_one": "Kombiniere {{count}} Bild mit unterschiedlichen Fokusdistanzen zu einem einzigen, perfekt scharfen Bild.",
+      "descriptionWithCount_other": "Kombiniere {{count}} Bilder mit unterschiedlichen Fokusdistanzen zu einem einzigen, perfekt scharfen Bild.",
       "failed": "Fokus-Stacking fehlgeschlagen",
       "method": "Methode",
       "methodDetail": "Detail",
@@ -2146,10 +2146,10 @@
       "methodSmoothHint": "Weichere Übergänge und weniger Rauschen"
     },
     "hdr": {
-      "description": "Kombinieren Sie Ihre Belichtungsreihen zu einem einzigen High Dynamic Range Bild.",
-      "descriptionWithCount": "Kombinieren Sie {{count}} Belichtungen zu einem einzigen High Dynamic Range Bild.",
-      "descriptionWithCount_one": "Kombinieren Sie {{count}} Belichtung zu einem einzigen High Dynamic Range Bild.",
-      "descriptionWithCount_other": "Kombinieren Sie {{count}} Belichtungen zu einem einzigen High Dynamic Range Bild.",
+      "description": "Kombiniere deine Belichtungsreihen zu einem einzigen High-Dynamic-Range-Bild.",
+      "descriptionWithCount": "Kombiniere {{count}} Belichtungen zu einem einzigen High-Dynamic-Range-Bild.",
+      "descriptionWithCount_one": "Kombiniere {{count}} Belichtung zu einem einzigen High-Dynamic-Range-Bild.",
+      "descriptionWithCount_other": "Kombiniere {{count}} Belichtungen zu einem einzigen High-Dynamic-Range-Bild.",
       "failed": "HDR-Zusammenfügung fehlgeschlagen",
       "processing": "HDR wird zusammengefügt",
       "savedSuccess": "HDR erfolgreich gespeichert!",
@@ -2158,7 +2158,7 @@
     "importSettings": {
       "cancel": "Abbrechen",
       "dateFormat": "Datumsformat",
-      "dateFormatPlaceholder": "z. B., YYYY/MM-DD",
+      "dateFormatPlaceholder": "z. B. YYYY/MM-DD",
       "deleteAfterImport": "Originale nach erfolgreichem Import löschen",
       "deleteWarning": "Dateien werden in den Systempapierkorb verschoben.",
       "fileNaming": "Dateibenennung",
@@ -2179,13 +2179,13 @@
       "chromaticAberration": "Chromatische Aberration",
       "compareTooltip": "Halten zum Vergleichen",
       "corrections": "Korrekturen",
-      "databaseNotice": "Objektivdatenbank bereitgestellt vom <0>Lensfun Projekt</0> (<1>CC BY-SA 3.0</1>).",
+      "databaseNotice": "Objektivdatenbank bereitgestellt vom <0>Lensfun-Projekt</0> (<1>CC BY-SA 3.0</1>).",
       "detecting": "Wird erkannt...",
       "detectingExif": "EXIF wird erkannt...",
       "distortion": "Verzerrung",
       "lensFound": "Objektiv gefunden",
       "lensProfileNotFound": "Objektivprofil nicht gefunden",
-      "manageLensesPlaceholder": "Verwalten Sie Ihre Objektive in den Einstellungen",
+      "manageLensesPlaceholder": "Verwalte deine Objektive in den Einstellungen",
       "manualSelection": "Manuelle Auswahl",
       "maskWarning": "Objektivkorrektur aktualisiert die Basisgeometrie. Masken können sich verschieben, KI-Masken müssen neu generiert werden.",
       "modeAuto": "Auto",
@@ -2223,10 +2223,10 @@
     "panorama": {
       "autoProjectionUsed": "Verwendet: {{projection}}",
       "boundaryWarp": "Begrenzungsverkrümmung",
-      "description": "Kombinieren Sie Ihre überlappenden Bilder zu einem nahtlosen Panorama.",
-      "descriptionWithCount": "Kombinieren Sie {{count}} überlappende Bilder zu einem nahtlosen Panorama.",
-      "descriptionWithCount_one": "Kombinieren Sie {{count}} überlappendes Bild zu einem nahtlosen Panorama.",
-      "descriptionWithCount_other": "Kombinieren Sie {{count}} überlappende Bilder zu einem nahtlosen Panorama.",
+      "description": "Kombiniere deine überlappenden Bilder zu einem nahtlosen Panorama.",
+      "descriptionWithCount": "Kombiniere {{count}} überlappende Bilder zu einem nahtlosen Panorama.",
+      "descriptionWithCount_one": "Kombiniere {{count}} überlappendes Bild zu einem nahtlosen Panorama.",
+      "descriptionWithCount_other": "Kombiniere {{count}} überlappende Bilder zu einem nahtlosen Panorama.",
       "exposureCompensation": "Belichtungsausgleich",
       "exposureCompensationHint": "Gleicht Belichtung, Weißabgleich und Vignettierung zwischen den Bildern an.",
       "failed": "Panorama fehlgeschlagen",
@@ -2337,7 +2337,7 @@
         "adjustmentsDesc": "Die Anpassungen, durch die A und D schalten.",
         "gestures": {
           "doubleClick": "Doppelklick zum Zurücksetzen",
-          "drag": "Auf der Leinwand ziehen zum Anpassen",
+          "drag": "Auf der Arbeitsfläche ziehen zum Anpassen",
           "fine": "Umschalt für fein"
         },
         "keys": {
@@ -2378,7 +2378,7 @@
         "aiUpscaleMessage": "Möchtest du den RapidRes-Cache wirklich leeren?\n\nBilder mit aktiviertem RapidRes müssen erneut hochskaliert werden.",
         "aiShakeReductionMessage": "Möchtest du den Cache der Verwacklungsreduzierung wirklich leeren?\n\nBilder mit aktivierter Verwacklungsreduzierung müssen erneut verarbeitet werden.",
         "allMessage": "Alle Stichwörter von allen Fotos in deinen Bibliotheksordnern entfernen, auch die selbst hinzugefügten?\n\nDas kann nicht rückgängig gemacht werden.",
-        "cacheMessage": "Sind Sie sicher, dass Sie den Miniaturbild-Cache löschen möchten?\n\nAlle Miniaturbilder müssen neu generiert werden, was bei großen Ordnern dauern kann.",
+        "cacheMessage": "Möchtest du den Miniaturbild-Cache wirklich löschen?\n\nAlle Miniaturbilder müssen neu generiert werden, was bei großen Ordnern dauern kann.",
         "confirmAiTitle": "KI-Stichwörter entfernen?",
         "confirmAllTitle": "Alle Stichwörter entfernen?",
         "confirmClear": "Löschen",
@@ -2391,8 +2391,8 @@
         "immichMessage": "Möchtest du die heruntergeladenen Immich-Originale wirklich leeren?\n\nDeine Bearbeitungen bleiben erhalten. Originale werden beim Öffnen erneut heruntergeladen.",
         "metadataMessage": "Möchtest du den Metadaten-Cache wirklich leeren?\n\nMetadaten werden beim Durchsuchen erneut aus deinen Dateien gelesen.",
         "modelsMessage": "Möchtest du die heruntergeladenen KI-Modelle wirklich entfernen?\n\nSie werden bei der nächsten Nutzung einer KI-Funktion erneut heruntergeladen.",
-        "resetLayoutMessage": "Möchten Sie das Layout des Arbeitsbereichs wirklich zurücksetzen? Alle angedockten Panels, Breiten und Umschalter-Positionen werden auf ihre Standardwerte zurückgesetzt.",
-        "sidecarMessage": "Sind Sie sicher, dass Sie alle Begleitdateien löschen möchten?\n\nDies entfernt dauerhaft alle Ihre Bearbeitungen für alle Bilder in allen Bibliotheksordnern und deren Unterordnern.",
+        "resetLayoutMessage": "Möchtest du das Layout des Arbeitsbereichs wirklich zurücksetzen? Alle angedockten Panels, Breiten und Umschalter-Positionen werden auf ihre Standardwerte zurückgesetzt.",
+        "sidecarMessage": "Möchtest du wirklich alle Begleitdateien löschen?\n\nDies entfernt dauerhaft alle deine Bearbeitungen für alle Bilder in allen Bibliotheksordnern und deren Unterordnern.",
         "videoProxiesMessage": "Möchtest du die Video-Proxys wirklich leeren?\n\nSie werden neu erstellt, sobald Proxys verwendet werden.",
         "videoReversedMessage": "Möchtest du die Rückwärts-Clips wirklich leeren?\n\nRückwärts-Clips werden bei der nächsten Verwendung neu vorbereitet.",
         "videoAnalysisMessage": "Möchtest du die Videoanalyse wirklich leeren?\n\nStabilisierung, KI-Masken, die jedem Frame folgen, Beats und Filmstreifen müssen erneut analysiert werden.",
@@ -2418,9 +2418,9 @@
         "cacheSuccess": "Miniaturbild-Cache erfolgreich gelöscht.",
         "cleared": "Erfolgreich geleert.",
         "layoutResetSuccess": "Layout des Arbeitsbereichs auf Standard zurückgesetzt.",
-        "sidecarSuccess": "{{count}} Filialdateien erfolgreich gelöscht.",
-        "sidecarSuccess_one": "{{count}} Filialdatei erfolgreich gelöscht.",
-        "sidecarSuccess_other": "{{count}} Filialdateien erfolgreich gelöscht."
+        "sidecarSuccess": "{{count}} Begleitdateien erfolgreich gelöscht.",
+        "sidecarSuccess_one": "{{count}} Begleitdatei erfolgreich gelöscht.",
+        "sidecarSuccess_other": "{{count}} Begleitdateien erfolgreich gelöscht."
       },
       "storage": {
         "aiDenoise": "KI-Entrauschen",
@@ -2505,7 +2505,7 @@
         "color_label_yellow": "Farbmarkierung: Gelb",
         "copy_adjustments": "Ausgewählte Anpassungen kopieren",
         "copy_files": "Ausgewählte Datei(en) kopieren",
-        "copy_image_path": "Pfad des/der ausgewählten Bilder kopieren",
+        "copy_image_path": "Pfad der ausgewählten Bilder kopieren",
         "cull_remove": "Aus dem Vergleich der Aussortieransicht entfernen",
         "cycle_zoom": "Zoom durchwechseln",
         "delete_rejected": "Abgelehnte Datei(en) löschen",
@@ -2624,7 +2624,7 @@
         "video_panel_effects": "Panel „Titel & Übergänge“ ein-/ausblenden",
         "video_panel_captions": "Untertitel-Panel ein-/ausblenden",
         "video_panel_mixer": "Audiomixer-Panel ein-/ausblenden",
-        "toggle_history": "Verlaufsbedienfeld ein-/ausblenden"
+        "toggle_history": "Verlaufs-Panel ein-/ausblenden"
       },
       "tips": {
         "cycle_zoom": "Wechselt zwischen Einpassen, 2x Einpassen und 100%.",
@@ -2664,7 +2664,7 @@
         "exportThreads": "Parallele Exporte",
         "exportThreadsDesc": "Gleichzeitig exportierte Bilder. Automatisch passt sich der CPU an; verringere den Wert, wenn große Exporte fehlschlagen oder die GPU wenig Speicher hat.",
         "heading": "Erweitert",
-        "headingDesc": "Leistungsoptimierung für Vorschaubilder, Cache und Exporte. Die Standardwerte passen für die meisten Systeme.",
+        "headingDesc": "Leistungsoptimierung für Miniaturbilder, Cache und Exporte. Die Standardwerte passen für die meisten Systeme.",
         "title": "Erweiterte Einstellungen"
       },
       "ai": {
@@ -2683,10 +2683,10 @@
             "usageStats": "{{requests}} / {{limit}} Anfragen"
           },
           "signedOut": {
-            "noAccount": "Haben Sie kein Konto?",
-            "signup": "Melden Sie sich auf der Website an",
+            "noAccount": "Hast du kein Konto?",
+            "signup": "Registriere dich auf der Website",
             "upgradeBtn": "Upgrade auf der Website",
-            "upgradeDesc": "Um Cloud-KI-Funktionen zu nutzen, benötigen Sie ein Cloud-Abonnement."
+            "upgradeDesc": "Um Cloud-KI-Funktionen zu nutzen, benötigst du ein Cloud-Abonnement."
           },
           "statuses": {
             "connecting": "Verbinden…",
@@ -2696,7 +2696,7 @@
           "title": "Cloud-Dienst"
         },
         "connector": {
-          "address": "AI Connector Adresse",
+          "address": "AI-Connector-Adresse",
           "addressDesc": "Adresse und Port deines laufenden AI Connector.",
           "description": "Nutzt deinen eigenen ComfyUI-Server für generative Bearbeitungen und eigene Workflows. Kostenlos, erfordert aber eine leistungsfähige GPU und ein laufendes ComfyUI.",
           "failed": "Verbindung fehlgeschlagen.",
@@ -2722,8 +2722,8 @@
         },
         "title": "Generative KI"
       },
-      "alwaysDecodeRaw": "RAW für Vorschaubilder immer decodieren",
-      "alwaysDecodeRawDesc": "Decodiert RAW-Dateien für Vorschaubilder, statt das eingebettete JPEG zu verwenden. Aktiviere es, wenn Vorschaubilder vom geöffneten Foto abweichen.",
+      "alwaysDecodeRaw": "RAW für Miniaturbilder immer decodieren",
+      "alwaysDecodeRawDesc": "Decodiert RAW-Dateien für Miniaturbilder, statt das eingebettete JPEG zu verwenden. Aktiviere es, wenn Miniaturbilder vom geöffneten Foto abweichen.",
       "backend": "Verarbeitungs-Backend",
       "backendDesc": "Die Grafik-API für die Verarbeitung. Belasse sie auf Auto, außer eine andere behebt Abstürze.",
       "backendFallback": "{{failed}} ist beim Start auf dieser GPU abgestürzt, daher wird vorerst {{using}} verwendet.",
@@ -2752,8 +2752,8 @@
         "statusNone": "Kein Monitorprofil gefunden. Die Vorschau wird als sRGB angezeigt.",
         "statusProfile": "Verwendet {{name}}.",
         "statusSystem": "Die Farben werden vom Betriebssystem verwaltet.",
-        "statusUnavailable": "Farbmanagement benötigt WGPU Direkt-Rendering.",
-        "wideGamut": "Wide-Gamut-Vorschau ({{space}})."
+        "statusUnavailable": "Farbmanagement benötigt WGPU-Direkt-Rendering.",
+        "wideGamut": "Vorschau mit großem Farbraum ({{space}})."
       },
       "defaultAdjustments": {
         "addCamera": "Kamera hinzufügen…",
@@ -2761,16 +2761,16 @@
         "applyToNonRawDesc": "Gilt für JPEG, TIFF und PNG. Kamera-JPEGs sind meist schon bearbeitet, daher können die Standardwerte zu viel des Guten sein.",
         "autoLensCorrectionDesc": "Korrigiert Verzeichnung, chromatische Aberration und Vignettierung anhand des Objektivprofils in den Metadaten jedes Fotos.",
         "cameraDefaults": "Kameraspezifische Standardwerte",
-        "cameraDefaultsDesc": "Fotos dieser Kameras erhalten ein eigenes Preset; andere Kameras verwenden das Standard-Preset.",
+        "cameraDefaultsDesc": "Fotos dieser Kameras erhalten eine eigene Vorgabe; andere Kameras verwenden die Standardvorgabe.",
         "cameraMatch": "Kamera-Look übernehmen",
         "cameraMatchDesc": "Unbearbeitete RAW-Dateien starten mit Helligkeit und Farben des JPEGs, das die Kamera darin eingebettet hat.",
-        "cameraPresetMissing": "Das gewählte Preset wurde gelöscht, daher verwendet diese Kamera das Standard-Preset.",
+        "cameraPresetMissing": "Die gewählte Vorgabe wurde gelöscht, daher verwendet diese Kamera die Standardvorgabe.",
         "description": "Mit Standardwerten werden RAW-Miniaturen berechnet, statt eingebettete Vorschauen zu nutzen, und laden anfangs langsamer.",
         "lensCorrection": "Automatische Objektivkorrektur",
         "noCamerasFound": "Keine weiteren Kameras im geöffneten Ordner gefunden.",
-        "noPreset": "Keins (neutral)",
-        "preset": "Standard-Preset",
-        "presetMissing": "Das gewählte Preset wurde gelöscht, daher verwenden unbearbeitete Fotos neutrale Werte.",
+        "noPreset": "Keine (neutral)",
+        "preset": "Standardvorgabe",
+        "presetMissing": "Die gewählte Vorgabe wurde gelöscht, daher verwenden unbearbeitete Fotos neutrale Werte.",
         "removeCamera": "Kamera entfernen",
         "sameAsAllCameras": "Wie alle Kameras",
         "sliderReset": "Regler zurücksetzen",
@@ -2810,18 +2810,18 @@
         "gainMapsNever": "Immer als SDR",
         "statusActive": "Dieser Bildschirm ist im HDR-Modus. Für die Vorschau HDR in der Werkzeugleiste des Editors einschalten.",
         "statusInactive": "Dieser Bildschirm ist nicht im HDR-Modus. Aktiviere HDR in den Anzeigeeinstellungen des Systems.",
-        "statusUnsupported": "HDR benötigt WGPU Direkt-Rendering und unter Linux eine Wayland-Sitzung mit HDR-Unterstützung."
+        "statusUnsupported": "HDR benötigt WGPU-Direkt-Rendering und unter Linux eine Wayland-Sitzung mit HDR-Unterstützung."
       },
-      "highDpi": "High-DPI Rendering",
+      "highDpi": "High-DPI-Rendering",
       "highDpiDesc": "Rendert in der nativen {{dpr}}x-Pixeldichte deines Bildschirms. Am schärfsten, braucht aber deutlich mehr Speicher.",
       "highDpiDescStandard": "Betrifft nur High-DPI-Displays. Dieses Display hat Standardauflösung.",
-      "imageCache": "Dekodierter Bild-Cache",
+      "imageCache": "Cache für dekodierte Bilder",
       "imageCacheDesc": "Bilder in voller Auflösung, die im RAM gehalten werden. Mehr macht den Wechsel zwischen den letzten Bildern verzögerungsfrei, braucht aber mehr Speicher.",
       "images": "Bilder",
-      "linuxCompat": "Linux Kompatibilitätsmodus",
+      "linuxCompat": "Linux-Kompatibilitätsmodus",
       "linuxCompatDesc": "Umgeht GPU-Treiberfehler, die das Fenster leer lassen. Nvidia unter X11 erhält dies bereits automatisch.",
       "livePreviewQuality": "Qualität der Live-Vorschau",
-      "livePreviewQualityDesc": "Auflösung und Kompression beim Ziehen von Reglern. Die Bedienung reagiert schneller.",
+      "livePreviewQualityDesc": "Auflösung und Kompression beim Ziehen von Reglern. „Leistung“ reagiert schneller.",
       "livePreviews": "Interaktive Live-Vorschauen",
       "livePreviewsDesc": "Aktualisiert die Vorschau beim Ziehen von Reglern. Deaktiviere es, wenn das Anpassen träge wirkt.",
       "mediumThumbnailRes": "Editor-Miniaturbild-Auflösung",
@@ -2850,7 +2850,7 @@
         "highlightPreservation": "Ausgleich der Lichterschutz-Modi",
         "highlightPreservationDesc": "Gleicht die Belichtung aus, die Modi wie Fujifilm DR200/DR400 oder Nikon Active D-Lighting zurückhalten.",
         "highlightRecovery": "RAW-Lichterwiederherstellung",
-        "highlightRecoveryDesc": "Steuert, wie viele Details aus beschnittenen Lichtern wiederhergestellt werden. Höhere Werte stellen mehr her, können aber rosa Artefakte einführen.",
+        "highlightRecoveryDesc": "Steuert, wie viele Details aus beschnittenen Lichtern in RAW-Dateien wiederhergestellt werden. Höhere Werte stellen mehr her, können aber violette Artefakte erzeugen.",
         "hotPixels": "Hotpixel-Entfernung",
         "hotPixelsDesc": "Repariert heiße, hängende und tote Sensorpixel in RAW-Dateien. Nur isolierte Pixel werden ersetzt, Sterne bleiben erhalten.",
         "title": "Bildvorverarbeitung",
@@ -2888,7 +2888,7 @@
       "staticDesc": "Rendert in fester Größe. Am schnellsten und ideal für schwächere Hardware.",
       "threads": "Threads",
       "title": "Verarbeitungs-Engine",
-      "wgpu": "WGPU Direkt-Rendering",
+      "wgpu": "WGPU-Direkt-Rendering",
       "wgpuDescAndroid": "Unter Android nicht verfügbar.",
       "wgpuDescLinuxExperimental": "Experimentell unter Linux und möglicherweise instabil.",
       "wgpuDescLinuxX11": "Unter X11 nicht verfügbar.",
@@ -2937,11 +2937,11 @@
         "sam2": "Für das grundlegende Modell der KI-Motiverkennung.",
         "span": "Für das KI-Basismodell von RapidRes, der 2x-KI-Hochskalierung in RapidRAW, von RapidRAW auf die eigene RAW-Pipeline feinabgestimmt (von Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Für die spektralbasierten Filmemulations-LUTs von Andrea Volpato, die RapidRAWs integrierte Filmemulationen ermöglichen. Lizenziert unter CC BY-SA 4.0.",
-        "you": "Dafür, dass Sie RapidRAW nutzen. Ihr Interesse hält dieses Projekt am Leben.",
-        "youLabel": "Ihnen",
+        "you": "Dafür, dass du RapidRAW nutzt. Dein Interesse hält dieses Projekt am Leben.",
+        "youLabel": "Dir",
         "deepfilternet": "Für das Sprachverbesserungsmodell, das Stimmen in Video-Audio von Hintergrundgeräuschen trennt (MIT/Apache-2.0).",
         "demucs": "Für das Hybrid-Transformer-Demucs-Modell, das Musik in Schlagzeug, Bass, Gesang und andere Instrumente trennt (MIT).",
-        "depthAnything3": "Für das monokulare Tiefenmodell hinter den Oberflächennormalen des Effekts „Neu beleuchten“ und der 3D-Kamera von Ken Burns (Apache-2.0)."
+        "depthAnything3": "Für das monokulare Tiefenmodell hinter den Oberflächennormalen des Effekts „Neu beleuchten“ und der Ken-Burns-3D-Kamera (Apache-2.0)."
       },
       "title": "Besonderer Dank"
     },
@@ -2957,7 +2957,7 @@
     },
     "library": {
       "title": "Bibliothek",
-      "description": "Bewertungen, Markierungen und Stichwörter über XMP-Dateien mit anderen Apps teilen, mit Lightroom Classic auch Alben.",
+      "description": "Bewertungen, Farbmarkierungen und Stichwörter über XMP-Dateien mit anderen Apps teilen, mit Lightroom Classic auch Alben.",
       "lightroom": {
         "title": "Lightroom Classic",
         "description": "Überträgt Bewertungen, Markierungen, Farbmarkierungen, Stichwörter und Alben zurück in importierte Lightroom-Classic-Kataloge.",
@@ -2980,18 +2980,18 @@
         "closeLightroom": "Lightroom hat diesen Katalog geöffnet. Die Änderungen werden gelesen, sobald Lightroom geschlossen ist.",
         "stopSyncingMessage": "RapidRAW liest dann keine Änderungen mehr aus {{name}} und sendet keine mehr dorthin. Bereits importierte Fotos, Stichwörter und Alben bleiben erhalten."
       },
-      "importDescription": "Übernimmt Bewertungen, Markierungen, Stichwörter und Alben aus Lightroom Classic, Capture One, darktable oder digiKam."
+      "importDescription": "Übernimmt Bewertungen, Farbmarkierungen, Stichwörter und Alben aus Lightroom Classic, Capture One, darktable oder digiKam."
     }
   },
   "tethering": {
     "aperture": "Blende",
     "aperturePlaceholder": "z. B. 2.8",
-    "autoApplyPreset": "Preset autom. anwenden",
+    "autoApplyPreset": "Vorgabe autom. anwenden",
     "autoOpenCaptured": "Aufgenommenes Bild autom. öffnen",
     "cameraConnected": "Kamera verbunden",
     "capturing": "Aufnahme läuft...",
     "changePreset": "Ändern",
-    "clearPreset": "Preset entfernen",
+    "clearPreset": "Vorgabe entfernen",
     "connectCamera": "Kamera verbinden",
     "expComp": "Belichtungskorr.",
     "expCompPlaceholder": "z. B. 0.0",
@@ -3005,7 +3005,7 @@
     "liveViewAlt": "Live-View",
     "metering": "Messmodus",
     "noCameraDetected": "Keine Kamera erkannt",
-    "noCamerasFound": "Keine Kameras gefunden. Stellen Sie sicher, dass sie angeschlossen und im PC-Fernsteuerungsmodus ist.",
+    "noCamerasFound": "Keine Kameras gefunden. Stelle sicher, dass die Kamera angeschlossen und im PC-Fernsteuerungsmodus ist.",
     "overlayLastShot": "Letzte Aufnahme überlagern",
     "overlayOff": "Aus",
     "rotate90": "90° drehen",
@@ -3025,9 +3025,9 @@
       "communicationFailed": "Kommunikation mit der Kamera fehlgeschlagen",
       "connectionFailed": "Verbindung fehlgeschlagen: {{err}}",
       "detectionFailed": "Erkennung fehlgeschlagen: {{err}}",
-      "noCamerasFound": "Keine Kameras gefunden. Stellen Sie sicher, dass sie im PC-Fernsteuerungsmodus ist.",
-      "presetApplyFailed": "Fehler beim Anwenden des Presets auf die Aufnahme",
-      "selectFolderFirst": "Bitte wählen Sie zuerst einen Standardordner in Ihrer Bibliothek aus.",
+      "noCamerasFound": "Keine Kameras gefunden. Stelle sicher, dass die Kamera im PC-Fernsteuerungsmodus ist.",
+      "presetApplyFailed": "Fehler beim Anwenden der Vorgabe auf die Aufnahme",
+      "selectFolderFirst": "Bitte wähle zuerst einen normalen Ordner in deiner Bibliothek aus.",
       "setFailed": "Fehler beim Einstellen von {{key}}: {{err}}"
     },
     "triggerAutofocus": "Autofokus auslösen",
@@ -3087,8 +3087,8 @@
       "virtualCopyAbbreviation": "VK"
     },
     "flags": {
-      "togglePick": "Auswahl umschalten",
-      "toggleReject": "Ablehnung umschalten"
+      "togglePick": "Auswahlmarkierung umschalten",
+      "toggleReject": "Ablehnungsmarkierung umschalten"
     },
     "imagePicker": {
       "clearImage": "Bild löschen",
@@ -3191,7 +3191,7 @@
       "replaceMessage_other": "Die {{count}} vorhandenen Untertitel werden ersetzt.",
       "replace": "Ersetzen",
       "append": "Anhängen",
-      "splitAtPlayhead": "Am Abspielkopf teilen",
+      "splitAtPlayhead": "An Abspielposition teilen",
       "mergeSelected": "Auswahl zusammenführen",
       "deleteSelected": "Auswahl löschen",
       "selectAll": "Alle Untertitel auswählen",
@@ -3800,7 +3800,7 @@
       "reverse": "Rückwärts",
       "split": "Teilen",
       "removeTransition": "Übergang entfernen",
-      "slipHint": "Ziehen, um das Material im Clip zu verschieben, oder {{alt}}+Ziehen für den Clip",
+      "slipHint": "Ziehen oder {{alt}}+Ziehen am Clip, um das Material im Clip zu verschieben",
       "deleteGap": "Lücke löschen",
       "closeAllGaps": "Alle Lücken schließen",
       "dragIn": "Ziehen, um den In-Punkt zu verschieben",

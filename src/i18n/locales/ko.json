@@ -158,7 +158,7 @@
       "clarity": "명료도",
       "classicDenoise": "클래식 노이즈 제거",
       "color": "색상",
-      "convertNegative": "네거티브 반전",
+      "convertNegative": "네거티브 변환",
       "dehaze": "디헤이즈",
       "enhance": "향상",
       "luminance": "휘도",
@@ -197,7 +197,7 @@
       "halation": "헐레이션",
       "lensBlur": "렌즈 블러",
       "lensDiffusion": "확산",
-      "lightFlares": "빛 번짐",
+      "lightFlares": "라이트 플레어",
       "lut": "LUT",
       "midpoint": "중간점",
       "motionBlur": "모션 블러",
@@ -391,7 +391,7 @@
       "collage_one": "프레임 편집기",
       "collage_other": "콜라주 만들기",
       "confirmDelete": "삭제 확인",
-      "confirmDeleteVc": "삭제 + 가상 복사본 확인",
+      "confirmDeleteVc": "가상 복사본까지 삭제 확인",
       "copyImage_one": "이미지 복사",
       "copyImage_other": "이미지 {{count}}개 복사",
       "cullImage_one": "자동 선별",
@@ -1261,7 +1261,7 @@
     "toasts": {
       "backOnline": "Immich에 다시 연결되었으며 모든 편집 내용이 저장되었습니다.",
       "downloadFailed": "Immich에서 다운로드하지 못했습니다: {{error}}",
-      "editsConflict": "{{fileName}}이(가) 다른 컴퓨터에서도 편집되었습니다. 내 편집 내용은 유지되고, 다른 버전은 가상 사본으로 보관됩니다.",
+      "editsConflict": "{{fileName}}이(가) 다른 컴퓨터에서도 편집되었습니다. 내 편집 내용은 유지되고, 다른 버전은 가상 복사본으로 보관됩니다.",
       "editsStayLocal": "{{fileName}}은(는) 다른 사람의 이미지라 Immich가 편집을 받지 않습니다. 편집 내용은 이 컴퓨터에 남습니다.",
       "offline": "Immich에 연결할 수 없습니다. 편집 내용은 여기에 보관되며 다시 연결되면 전송됩니다.",
       "transferFailed": "Immich에 추가하지 못함: {{number}} ({{error}})",
@@ -1269,7 +1269,7 @@
       "transferring": "Immich에 추가하는 중… {{current}}/{{total}}",
       "trashFailed": "Immich 휴지통으로 이동하지 못했습니다: {{error}}",
       "uploaded": "Immich에 업로드됨: {{number}}",
-      "uploadKeptCopy": "{{fileName}}은(는) 이미 다른 편집 내용으로 Immich에 있습니다. 해당 편집은 유지되고, 내 편집은 가상 사본으로 보관됩니다."
+      "uploadKeptCopy": "{{fileName}}은(는) 이미 다른 편집 내용으로 Immich에 있습니다. 해당 편집은 유지되고, 내 편집은 가상 복사본으로 보관됩니다."
     }
   },
   "library": {
@@ -1279,7 +1279,7 @@
       "kinds": {
         "denoise": "AI 노이즈 제거 중",
         "depthMap": "깊이 분석 중",
-        "depthMask": "깊이 마스크 생성 중",
+        "depthMask": "심도 마스크 생성 중",
         "faceMask": "얼굴 마스크 생성 중",
         "foregroundMask": "전경 마스크 생성 중",
         "normalMap": "표면 분석 중",
@@ -1328,15 +1328,15 @@
       "altCullingPreviewHighRes": "고해상도 선별 미리보기",
       "altThumbnailLoading": "썸네일 로딩 중",
       "cameraSettings": "카메라 설정",
-      "colorLabel": "색상 라벨",
+      "colorLabel": "색상 레이블",
       "dimensions": "크기",
       "fewerSideBySide": "나란히 표시할 사진 줄이기",
       "metadata": "메타데이터",
       "moreSideBySide": "나란히 표시할 사진 늘리기",
       "noMetadataAvailable": "메타데이터 없음",
       "none": "없음",
-      "rateAndLabel": "평가 및 라벨",
-      "rating": "평가",
+      "rateAndLabel": "평점 및 레이블",
+      "rating": "평점",
       "removeFromComparison": "비교에서 제거하고 선택 해제",
       "selectImagesToCompare": "비교할 이미지 선택",
       "shownOfSelected": "선택한 {{total}}장 중 {{shown}}장 표시",
@@ -1414,7 +1414,7 @@
     "grid": {
       "columns": {
         "aperture": "조리개",
-        "focal": "초점",
+        "focal": "초점 거리",
         "iso": "ISO",
         "label": "레이블",
         "modified": "수정됨",
@@ -1647,7 +1647,7 @@
       }
     },
     "smartAlbum": {
-      "save": "스마트 앨범으로 저장",
+      "save": "스마트 앨범으로 저장…",
       "newTitle": "새 스마트 앨범",
       "editTitle": "스마트 앨범 편집",
       "namePlaceholder": "스마트 앨범 이름",
@@ -1671,9 +1671,9 @@
         "none": "모두 불일치"
       },
       "fields": {
-        "rating": "별점",
+        "rating": "평점",
         "flag": "플래그",
-        "label": "색상 라벨",
+        "label": "색상 레이블",
         "kw": "키워드",
         "taken": "촬영 날짜",
         "edited": "편집됨",
@@ -1777,11 +1777,11 @@
         "foldersNotFound": "찾을 수 없는 라이브러리 폴더",
         "images": "사진",
         "notFound": "디스크에서 찾을 수 없는 사진",
-        "virtualCopies": "가상 사본",
-        "rated": "별점 있음",
+        "virtualCopies": "가상 복사본",
+        "rated": "평점 있음",
         "picks": "선택됨",
         "rejects": "거부됨",
-        "labeled": "색상 라벨",
+        "labeled": "색상 레이블",
         "withText": "제목 또는 캡션",
         "withKeywords": "키워드 있음",
         "withGps": "GPS 있음",
@@ -2027,7 +2027,7 @@
         "curves": "커브",
         "fog": "안개",
         "grain": "그레인",
-        "guidedPerspective": "유도된 원근 보정",
+        "guidedPerspective": "안내선 원근 보정",
         "halationGlow": "헐레이션 및 글로우",
         "hueShift": "글로벌 색조 시프트",
         "lensBlur": "렌즈 블러",
@@ -2039,7 +2039,7 @@
         "noiseReduction": "노이즈 감소",
         "pixelate": "픽셀화",
         "presence": "외관",
-        "relight": "리라이트",
+        "relight": "리라이팅",
         "shakeReduction": "흔들림 감소",
         "sharpness": "선명도",
         "transformRotation": "변형 및 회전",
@@ -2053,7 +2053,7 @@
       "save": "저장",
       "selectAll": "모두 선택",
       "selectNone": "선택 해제",
-      "title": "설정 복사 및 붙여넣기"
+      "title": "복사 및 붙여넣기 설정"
     },
     "createAlbum": {
       "placeholder": "앨범 이름 입력..."
@@ -2081,13 +2081,13 @@
       "downloadingModel": "얼굴 AI 모델 다운로드 중…",
       "failedNote_one": "사진 {{count}}장을 분석하지 못해 건너뛰었습니다.",
       "failedNote_other": "사진 {{count}}장을 분석하지 못해 건너뛰었습니다.",
-      "filterBlurry": "흐릿한 이미지 필터링",
+      "filterBlurry": "흐릿한 사진 표시",
       "filterBlurryDesc": "초점이 맞은 곳이 없는 사진을 찾습니다.",
       "groupSimilar": "유사한 이미지 그룹화",
       "groupSimilarDesc": "연사와 같은 순간의 반복 촬영을 묶고 가장 좋은 사진을 고릅니다.",
       "noIssuesDesc": "정리할 것이 없습니다. 중복, 흐릿한 사진, 감은 눈이 없습니다.",
       "progressCount": "{{current}} / {{total}}",
-      "protectedNote": "선택한 사진과 별점 2개 이상인 사진은 삭제 대상으로 제안되지 않습니다.",
+      "protectedNote": "선택됨으로 표시한 사진과 별점 2개 이상인 사진은 삭제 대상으로 제안되지 않습니다.",
       "sensitivity": {
         "high": "높음",
         "low": "낮음",
@@ -2109,9 +2109,9 @@
     },
     "focusStack": {
       "depthMap": "심도 맵",
-      "description": "초점 거리가 다른 여러 이미지를 결합하여 완벽하게 선명한 단일 이미지를 만듭니다.",
-      "descriptionWithCount_one": "초점 거리가 다른 {{count}}개의 이미지를 결합하여 완벽하게 선명한 단일 이미지를 만듭니다.",
-      "descriptionWithCount_other": "초점 거리가 다른 {{count}}개의 이미지를 결합하여 완벽하게 선명한 단일 이미지를 만듭니다.",
+      "description": "초점을 맞춘 거리가 다른 여러 이미지를 결합하여 완벽하게 선명한 단일 이미지를 만듭니다.",
+      "descriptionWithCount_one": "초점을 맞춘 거리가 다른 {{count}}개의 이미지를 결합하여 완벽하게 선명한 단일 이미지를 만듭니다.",
+      "descriptionWithCount_other": "초점을 맞춘 거리가 다른 {{count}}개의 이미지를 결합하여 완벽하게 선명한 단일 이미지를 만듭니다.",
       "failed": "포커스 스태킹 실패",
       "method": "방식",
       "methodDetail": "디테일",
@@ -2249,8 +2249,8 @@
       "cancel": "취소",
       "compareTooltip": "길게 눌러 비교",
       "distortion": "왜곡",
-      "geometry": "기하학",
-      "guided": "유도된 원근 보정",
+      "geometry": "지오메트리",
+      "guided": "안내선 원근 보정",
       "horizontal": "수평",
       "manual": "수동 변형",
       "maskWarning": "변형은 기본 지오메트리를 변경합니다. 기존 마스크가 이동할 수 있으며 AI 마스크는 다시 생성해야 합니다.",
@@ -2350,7 +2350,7 @@
       "limit": "한도",
       "modals": {
         "aiDenoiseMessage": "AI 노이즈 제거 캐시를 지우시겠습니까?\n\nAI 노이즈 제거가 켜진 이미지는 다시 처리해야 하며, 이미지당 몇 분이 걸릴 수 있습니다.",
-        "aiMapsMessage": "깊이 및 노멀 맵을 지우시겠습니까?\n\n렌즈 블러, 안개 또는 리라이트를 사용하는 이미지는 다음에 열 때 맵을 다시 생성합니다.",
+        "aiMapsMessage": "깊이 및 노멀 맵을 지우시겠습니까?\n\n렌즈 블러, 안개 또는 리라이팅을 사용하는 이미지는 다음에 열 때 맵을 다시 생성합니다.",
         "aiMessage": "라이브러리 폴더의 모든 사진에서 AI 키워드를 제거할까요?\n\n직접 추가한 키워드는 유지됩니다. 되돌릴 수 없습니다.",
         "aiUpscaleMessage": "RapidRes 캐시를 지우시겠습니까?\n\nRapidRes가 켜진 이미지는 다시 확대 처리해야 합니다.",
         "aiShakeReductionMessage": "흔들림 감소 캐시를 지우시겠습니까?\n\n흔들림 감소가 켜진 이미지는 다시 처리해야 합니다.",
@@ -2403,7 +2403,7 @@
         "aiDenoise": "AI 노이즈 제거",
         "aiDenoiseDesc": "캐시된 노이즈 제거 결과입니다.",
         "aiMaps": "깊이 및 노멀 맵",
-        "aiMapsDesc": "렌즈 블러, 안개, 리라이트에 사용됩니다.",
+        "aiMapsDesc": "렌즈 블러, 안개, 리라이팅에 사용됩니다.",
         "aiUpscale": "RapidRes",
         "aiUpscaleDesc": "캐시된 RapidRes 2배 확대 결과입니다.",
         "aiShakeReduction": "흔들림 감소",
@@ -2438,7 +2438,7 @@
       "checkForUpdates": "업데이트 확인",
       "checkForUpdatesDesc": "시작 화면을 열 때 GitHub에서 최신 버전을 확인합니다.",
       "createXmp": "누락된 XMP 파일 생성",
-      "createXmpDesc": "XMP 파일이 없는 사진에 XMP 파일을 만들어 다른 앱에서도 평점, 색상 라벨, 키워드를 볼 수 있게 합니다.",
+      "createXmpDesc": "XMP 파일이 없는 사진에 XMP 파일을 만들어 다른 앱에서도 평점, 색상 레이블, 키워드를 볼 수 있게 합니다.",
       "displayEditIcon": "편집 아이콘 표시",
       "displayEditIconDesc": "라이브러리에서 편집된 사진에 아이콘을 표시합니다.",
       "focusMode": "집중 모드",
@@ -2466,7 +2466,7 @@
       "uiScaleDesc": "시스템 디스플레이 배율과 별개로 적용됩니다. 컴팩트는 작은 화면에 더 많은 내용을 표시합니다.",
       "uiScaleLarge": "크게",
       "xmpSync": "XMP 메타데이터 동기화",
-      "xmpSyncDesc": "평점, 색상 라벨, 키워드를 XMP 사이드카 파일과 동기화합니다."
+      "xmpSyncDesc": "평점, 색상 레이블, 키워드를 XMP 사이드카 파일과 동기화합니다."
     },
     "keybinds": {
       "actions": {
@@ -2798,7 +2798,7 @@
       "linuxCompat": "Linux 호환성 모드",
       "linuxCompatDesc": "창이 비어 보이는 GPU 드라이버 버그를 우회합니다. X11의 Nvidia에는 이미 자동으로 적용됩니다.",
       "livePreviewQuality": "실시간 미리보기 품질",
-      "livePreviewQualityDesc": "슬라이더를 드래그하는 동안의 해상도와 압축입니다. 응답성이 향상됩니다.",
+      "livePreviewQualityDesc": "슬라이더를 드래그하는 동안의 해상도와 압축입니다. '성능'이 더 빠르게 반응합니다.",
       "livePreviews": "실시간 인터랙티브 미리보기",
       "livePreviewsDesc": "슬라이더를 드래그하는 동안 미리보기를 업데이트합니다. 조정이 끊기는 느낌이 들면 끄세요.",
       "mediumThumbnailRes": "편집기 썸네일 해상도",
@@ -2904,7 +2904,7 @@
         "fftformer": "흔들림 감소를 구동하는 AI 디블러 모델을 제공해 주었습니다(RealBlur 데이터셋으로 학습, MIT).",
         "lama": "콘텐츠 인식 채우기와 객체 제거를 가능하게 하는 강력하고 간단한 이미지 인페인팅 모델을 제공해 주었습니다.",
         "lensfun": "자동 렌즈 보정을 위한 귀중한 오픈소스 라이브러리와 방대한 데이터베이스를 제공해 주었습니다.",
-        "libgphoto2": "RapidRAW의 테더링 및 원격 촬영 시스템을 구동하는 포괄적인 카메라 통신 라이브러리를 제공해 주셔서.",
+        "libgphoto2": "RapidRAW의 테더링 및 원격 촬영 시스템을 구동하는 포괄적인 카메라 통신 라이브러리를 제공해 주었습니다.",
         "mediapipe": "AI 얼굴 마스크를 구동하는 빠른 얼굴 랜드마크 및 분할 모델에 감사드립니다.",
         "negpy": "네거티브 변환 로직에 영감을 주었습니다.",
         "nind": "RapidRAW의 AI 노이즈 감소 기능을 구동하는 AI 모델을 제공해 주었습니다.",
@@ -2912,12 +2912,12 @@
         "rawler": "이 프로젝트의 RAW 파일 처리 기반이 되는 훌륭한 Rust 크레이트를 제공해 주었습니다.",
         "sam2": "AI 피사체 감지 기능에 사용되는 파운데이션 모델을 제공해 주었습니다.",
         "span": "RapidRAW의 AI 2배 확대 기능인 RapidRes의 기본 AI 모델로, RapidRAW가 자체 RAW 처리에 맞게 미세 조정했습니다 (Philip Hofmann 제작, CC BY 4.0).",
-        "spektrafilm": "RapidRAW의 내장 필름 에뮬레이션을 구동하는, Andrea Volpato의 스펙트럼 기반 필름 에뮬레이션 LUT를 제공해 주셔서. CC BY-SA 4.0 라이선스입니다.",
+        "spektrafilm": "RapidRAW의 내장 필름 에뮬레이션을 구동하는, Andrea Volpato의 스펙트럼 기반 필름 에뮬레이션 LUT를 제공해 주었습니다. CC BY-SA 4.0 라이선스입니다.",
         "you": "RapidRAW를 사용하고 지원해 주셔서 감사합니다. 여러분의 관심이 이 프로젝트를 살아 숨 쉬고 발전하게 합니다.",
         "youLabel": "여러분",
         "deepfilternet": "동영상 오디오에서 음성을 배경 소음과 분리하는 음성 향상 모델을 제공해 주었습니다 (MIT/Apache-2.0).",
         "demucs": "음악을 드럼, 베이스, 보컬 및 그 외 악기로 분리하는 Hybrid Transformer Demucs 모델을 제공해 주었습니다 (MIT).",
-        "depthAnything3": "리라이팅 효과의 표면 법선과 켄 번즈 3D 카메라를 위한 단안 깊이 모델을 제공합니다 (Apache-2.0)."
+        "depthAnything3": "리라이팅 효과의 표면 법선과 켄 번즈 3D 카메라를 위한 단안 깊이 모델을 제공해 주었습니다 (Apache-2.0)."
       },
       "title": "특별한 감사"
     },
@@ -2933,10 +2933,10 @@
     },
     "library": {
       "title": "라이브러리",
-      "description": "XMP 파일을 통해 다른 앱과 평점, 라벨, 키워드를 공유하고, Lightroom Classic과는 앨범도 공유합니다.",
+      "description": "XMP 파일을 통해 다른 앱과 평점, 레이블, 키워드를 공유하고, Lightroom Classic과는 앨범도 공유합니다.",
       "lightroom": {
         "title": "Lightroom Classic",
-        "description": "평점, 플래그, 색상 라벨, 키워드, 앨범을 가져온 Lightroom Classic 카탈로그로 다시 보냅니다.",
+        "description": "평점, 플래그, 색상 레이블, 키워드, 앨범을 가져온 Lightroom Classic 카탈로그로 다시 보냅니다.",
         "install": "Lightroom 플러그인 설치…",
         "chooseFolder": "Lightroom Modules 폴더 선택",
         "installed": "{{path}}에 플러그인 설치됨. 다음에 Lightroom을 시작할 때 로드됩니다.",
@@ -2953,7 +2953,7 @@
         "closeLightroom": "Lightroom에서 이 카탈로그가 열려 있습니다. Lightroom을 닫으면 변경 사항을 읽습니다.",
         "stopSyncingMessage": "RapidRAW가 {{name}}에서 변경 사항을 읽거나 보내는 것을 중지합니다. 이미 가져온 사진, 키워드, 앨범은 그대로 남습니다."
       },
-      "importDescription": "Lightroom Classic, Capture One, darktable 또는 digiKam에서 평점, 라벨, 키워드, 앨범을 가져옵니다."
+      "importDescription": "Lightroom Classic, Capture One, darktable 또는 digiKam에서 평점, 레이블, 키워드, 앨범을 가져옵니다."
     }
   },
   "tethering": {
@@ -3015,7 +3015,7 @@
       "tooltips": {
         "collapseLeft": "왼쪽 패널 접기",
         "collapseRight": "오른쪽 패널 접기",
-        "copyPasteSettings": "설정 복사 및 붙여넣기",
+        "copyPasteSettings": "복사 및 붙여넣기 설정",
         "copySettings": "설정 복사",
         "customZoom": "클릭하여 사용자 지정 확대/축소 비율 입력",
         "expandLeft": "왼쪽 패널 펼치기",
@@ -3772,7 +3772,7 @@
       "reverse": "역재생",
       "split": "분할",
       "removeTransition": "전환 효과 제거",
-      "slipHint": "드래그하여 클립 안의 미디어를 슬립, {{alt}}+드래그하여 클립 이동",
+      "slipHint": "드래그하여 클립 안의 미디어를 슬립, 또는 클립을 {{alt}}+드래그",
       "deleteGap": "간격 삭제",
       "closeAllGaps": "모든 간격 메우기",
       "dragIn": "드래그하여 시작 지점 이동",
