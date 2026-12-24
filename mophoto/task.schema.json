@@ -1,0 +1,1688 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "info"
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "file"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "history"
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "file"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "get-edits"
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "file"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "scan"
+              },
+              "recursive": {
+                "type": "boolean"
+              },
+              "camera": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "lens": {
+                "type": "string",
+                "maxLength": 250
+              },
+              "rating": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "since": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "until": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "catalog"
+              },
+              "camera": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "lens": {
+                "type": "string",
+                "maxLength": 250
+              },
+              "rating": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "since": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "until": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "status"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "rate"
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "rating": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "expected": {
+                "type": "string",
+                "pattern": "^(missing|[a-f0-9]{64})$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "file",
+              "rating"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "apply-edits"
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "expected": {
+                "type": "string",
+                "pattern": "^(missing|[a-f0-9]{64})$"
+              },
+              "set": {
+                "type": "object",
+                "properties": {
+                  "contrast": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "highlights": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "shadows": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "whites": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "blacks": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "tint": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "vibrance": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "saturation": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "clarity": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "dehaze": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "vignetteAmount": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "exposure": {
+                    "type": "number",
+                    "minimum": -5,
+                    "maximum": 5
+                  },
+                  "grainAmount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "grainSize": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "grainRoughness": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "curves": {
+                    "type": "object",
+                    "properties": {
+                      "red": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "x",
+                            "y"
+                          ],
+                          "minProperties": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 32
+                      },
+                      "green": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "x",
+                            "y"
+                          ],
+                          "minProperties": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 32
+                      },
+                      "blue": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "x",
+                            "y"
+                          ],
+                          "minProperties": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 32
+                      },
+                      "luma": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "x",
+                            "y"
+                          ],
+                          "minProperties": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 32
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  "hsl": {
+                    "type": "object",
+                    "properties": {
+                      "reds": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "oranges": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "yellows": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "greens": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "aquas": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "blues": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "purples": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "magentas": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  "colorGrading": {
+                    "type": "object",
+                    "properties": {
+                      "global": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "shadows": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "midtones": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "highlights": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "blending": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "balance": {
+                        "type": "number",
+                        "minimum": -100,
+                        "maximum": 100
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  "whiteBalance": {
+                    "type": "object",
+                    "properties": {
+                      "temperature": {
+                        "type": "number",
+                        "minimum": 2000,
+                        "maximum": 50000
+                      },
+                      "tint": {
+                        "type": "number",
+                        "minimum": -150,
+                        "maximum": 150
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "temperature",
+                      "tint"
+                    ],
+                    "minProperties": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [],
+                "minProperties": 1
+              },
+              "delta": {
+                "type": "object",
+                "properties": {
+                  "contrast": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "highlights": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "shadows": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "whites": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "blacks": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "tint": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "vibrance": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "saturation": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "clarity": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "dehaze": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "vignetteAmount": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "exposure": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "grainAmount": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "grainSize": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "grainRoughness": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  }
+                },
+                "additionalProperties": false,
+                "required": [],
+                "minProperties": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "file"
+            ],
+            "minProperties": 1,
+            "anyOf": [
+              {
+                "required": [
+                  "set"
+                ]
+              },
+              {
+                "required": [
+                  "delta"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "rollback"
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "version": {
+                "type": "string",
+                "maxLength": 110
+              },
+              "expected": {
+                "type": "string",
+                "pattern": "^(missing|[a-f0-9]{64})$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "file"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "export"
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "out": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "expected": {
+                "type": "string",
+                "pattern": "^(missing|[a-f0-9]{64})$"
+              },
+              "quality": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "keepMetadata": {
+                "type": "boolean"
+              },
+              "format": {
+                "enum": [
+                  "jpeg",
+                  "png",
+                  "tiff",
+                  "webp"
+                ]
+              },
+              "colorSpace": {
+                "enum": [
+                  "srgb",
+                  "display-p3",
+                  "adobe-rgb",
+                  "prophoto-rgb",
+                  "rec2020"
+                ]
+              },
+              "tiffBitDepth": {
+                "enum": [
+                  8,
+                  16
+                ]
+              },
+              "timeout": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1800
+              },
+              "retries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 64,
+                "maximum": 4096
+              },
+              "set": {
+                "type": "object",
+                "properties": {
+                  "contrast": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "highlights": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "shadows": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "whites": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "blacks": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "tint": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "vibrance": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "saturation": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "clarity": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "dehaze": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "vignetteAmount": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "exposure": {
+                    "type": "number",
+                    "minimum": -5,
+                    "maximum": 5
+                  },
+                  "grainAmount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "grainSize": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "grainRoughness": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "curves": {
+                    "type": "object",
+                    "properties": {
+                      "red": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "x",
+                            "y"
+                          ],
+                          "minProperties": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 32
+                      },
+                      "green": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "x",
+                            "y"
+                          ],
+                          "minProperties": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 32
+                      },
+                      "blue": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "x",
+                            "y"
+                          ],
+                          "minProperties": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 32
+                      },
+                      "luma": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "x",
+                            "y"
+                          ],
+                          "minProperties": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 32
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  "hsl": {
+                    "type": "object",
+                    "properties": {
+                      "reds": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "oranges": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "yellows": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "greens": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "aquas": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "blues": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "purples": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "magentas": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  "colorGrading": {
+                    "type": "object",
+                    "properties": {
+                      "global": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "shadows": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "midtones": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "highlights": {
+                        "type": "object",
+                        "properties": {
+                          "hue": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "luminance": {
+                            "type": "number",
+                            "minimum": -100,
+                            "maximum": 100
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [],
+                        "minProperties": 1
+                      },
+                      "blending": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "balance": {
+                        "type": "number",
+                        "minimum": -100,
+                        "maximum": 100
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  "whiteBalance": {
+                    "type": "object",
+                    "properties": {
+                      "temperature": {
+                        "type": "number",
+                        "minimum": 2000,
+                        "maximum": 50000
+                      },
+                      "tint": {
+                        "type": "number",
+                        "minimum": -150,
+                        "maximum": 150
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "temperature",
+                      "tint"
+                    ],
+                    "minProperties": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [],
+                "minProperties": 1
+              },
+              "delta": {
+                "type": "object",
+                "properties": {
+                  "contrast": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "highlights": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "shadows": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "whites": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "blacks": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "tint": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "vibrance": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "saturation": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "clarity": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "dehaze": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "vignetteAmount": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "exposure": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "grainAmount": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "grainSize": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  },
+                  "grainRoughness": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                  }
+                },
+                "additionalProperties": false,
+                "required": [],
+                "minProperties": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "file",
+              "out"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "preview"
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "out": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 64,
+                "maximum": 4096
+              },
+              "rendered": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "file",
+              "out"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "contact-sheet"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024,
+                  "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+                },
+                "minItems": 1,
+                "maxItems": 120
+              },
+              "out": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "columns": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 96,
+                "maximum": 600
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "files",
+              "out"
+            ],
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "compare"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024,
+                  "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+                },
+                "minItems": 2,
+                "maxItems": 8
+              },
+              "out": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^(?!.*(?:^|[\\\\/])(?:\\.{1,2}|\\.mophoto)(?:[\\\\/]|$))[^\\\\/:*?\"<>|\\x00-\\x1f]+(?:[\\\\/][^\\\\/:*?\"<>|\\x00-\\x1f]+)*$"
+              },
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 36
+                },
+                "minItems": 2,
+                "maxItems": 8
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 1600
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "files",
+              "out"
+            ],
+            "minProperties": 1
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 500
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "tasks"
+  ],
+  "minProperties": 1,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

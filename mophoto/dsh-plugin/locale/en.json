@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "RapidRAW CLI",
+    "description": "Connect the local RapidRAW headless CLI so the agent can browse photos, read edits, render previews, export images, and apply reviewed sidecar changes with rollback."
+  }
+}

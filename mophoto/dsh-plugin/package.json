@@ -1,0 +1,25 @@
+{
+  "name": "@local/rapidraw-cli",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Connect the local RapidRAW headless CLI to DeepSeek Harness.",
+  "exports": {
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  }
+}

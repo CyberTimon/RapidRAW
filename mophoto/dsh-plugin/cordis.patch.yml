@@ -1,0 +1,16 @@
+- insert:
+    - id: rapidraw-cli-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: rapidraw
+        transport: stdio
+        command: 'C:/Users/olk/Documents/Codex/2026-12-24/github-plugin-github-openai-curated-remote/outputs/MoPhoto/Windows/mophoto.exe'
+        args:
+          - mcp
+          - --root
+          - E:/12-26
+          - --rapidraw
+          - E:/RapidRAW/RapidRAW.exe
+        failOnStartupError: true
+        startupTimeoutMs: 30000
+        toolCallTimeoutMs: 600000

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "RapidRAW CLI",
+    "description": "连接本机 RapidRAW 无界面 CLI，让智能体浏览照片、读取编辑、渲染预览、导出成片，并在用户确认后修改或回滚 .rrdata 参数。"
+  }
+}
