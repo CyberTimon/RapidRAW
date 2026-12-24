@@ -42,6 +42,7 @@ const Dropdown = <T extends React.Key>({
 }: DropdownProps<T>) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
   const [opensUp, setOpensUp] = useState(false);
@@ -55,6 +56,7 @@ const Dropdown = <T extends React.Key>({
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       if (!dropdownRef.current?.contains(target) && !menuRef.current?.contains(target)) {
+        triggerRef.current?.blur();
         setIsOpen(false);
       }
     };
@@ -118,6 +120,7 @@ const Dropdown = <T extends React.Key>({
   const handleContainerKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
+      (e.target as HTMLElement).blur();
       setIsOpen(false);
       return;
     }
@@ -146,6 +149,7 @@ const Dropdown = <T extends React.Key>({
   return (
     <div className={`relative ${className}`} ref={dropdownRef} onKeyDown={handleContainerKeyDown}>
       <button
+        ref={triggerRef}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         disabled={disabled}
@@ -154,7 +158,10 @@ const Dropdown = <T extends React.Key>({
           'focus:ring-accent focus:border-accent focus:outline-hidden focus:ring-2',
           triggerClassName || 'bg-surface',
         )}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={(e) => {
+          if (!isOpen) e.currentTarget.focus({ preventScroll: true });
+          setIsOpen(!isOpen);
+        }}
         type="button"
       >
         <Text as="span" variant={TextVariants.label} color={TextColors.primary} className="truncate">
