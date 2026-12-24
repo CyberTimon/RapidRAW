@@ -54,7 +54,7 @@ import { useEditorStore, WgpuPhase } from '../../../store/useEditorStore';
 import { SAMPLE_SCREEN_SIZE, sampleRadius, useHslMixerPicker } from '../../../hooks/useHslMixerPicker';
 import { isPanelVisible, usableActivePanel, useUIStore } from '../../../store/useUIStore';
 import CompositionOverlays from './overlays/CompositionOverlays';
-import VideoCanvasOverlay from '../../video/VideoCanvasOverlay';
+import VideoCanvasOverlay, { useCanvasHover } from '../../video/VideoCanvasOverlay';
 import MaskTrackArea from '../../video/MaskTrackArea';
 import CropRotateArea from './overlays/CropRotateArea';
 import { RelightBasis } from './overlays/RelightLightShape';
@@ -171,8 +171,7 @@ interface MaskOverlayProps {
   isToolActive: boolean;
   isSelected: boolean;
   showBrushStrokes?: boolean;
-  onMaskMouseEnter(): void;
-  onMaskMouseLeave(): void;
+  onHoverChange(isHovered: boolean): void;
   onPreviewUpdate?(id: string, subMask: Partial<SubMask>): void;
   onSelect(): void;
   onUpdate(id: string, subMask: Partial<SubMask>): void;
@@ -545,8 +544,7 @@ const MaskOverlay = memo(
     isToolActive,
     isSelected,
     showBrushStrokes = true,
-    onMaskMouseEnter,
-    onMaskMouseLeave,
+    onHoverChange,
     onPreviewUpdate,
     onSelect,
     onUpdate,
@@ -585,6 +583,10 @@ const MaskOverlay = memo(
       setP(newP);
       pRef.current = newP;
     }, []);
+
+    const setHovered = useCanvasHover(onHoverChange, !isToolActive && subMask.visible);
+    const onMaskMouseEnter = () => !isToolActive && setHovered(true);
+    const onMaskMouseLeave = () => !isToolActive && setHovered(false);
 
     const handleMaskTouchStart = useCallback(
       (e: any) => {
@@ -3718,6 +3720,15 @@ const ImageCanvas = memo(
       cursorStyle,
     ]);
 
+    const handleShapeHoverChange = useCallback(
+      (isHovered: boolean) => {
+        setIsMaskHovered(isHovered);
+        const stage = maskViewGroupRef.current?.getStage();
+        if (!isHovered && stage) stage.container().style.cursor = '';
+      },
+      [setIsMaskHovered],
+    );
+
     const handleMaskInteractionStart = useCallback(
       (e?: any) => {
         if (isPlaybackRunning()) pausePlayback();
@@ -3957,7 +3968,7 @@ const ImageCanvas = memo(
                               hidden={isShowingOriginal}
                               disabled={isToolActive}
                               getPointer={getCanvasPointer}
-                              setIsMaskHovered={setIsMaskHovered}
+                              setIsMaskHovered={handleShapeHoverChange}
                             />
                             {(isMasking || isAiEditing) &&
                               activeContainer &&
@@ -3999,8 +4010,7 @@ const ImageCanvas = memo(
                                     key={renderSubMask.id}
                                     onMaskInteractionEnd={handleMaskInteractionEnd}
                                     onMaskInteractionStart={handleMaskInteractionStart}
-                                    onMaskMouseEnter={() => !isToolActive && setIsMaskHovered(true)}
-                                    onMaskMouseLeave={() => !isToolActive && setIsMaskHovered(false)}
+                                    onHoverChange={handleShapeHoverChange}
                                     onPreviewUpdate={handlePreviewUpdate}
                                     onSelect={() =>
                                       isMasking ? onSelectMask(renderSubMask.id) : onSelectAiSubMask(renderSubMask.id)
