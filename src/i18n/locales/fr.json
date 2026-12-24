@@ -2415,6 +2415,10 @@
       "shortcuts": "Contrôles"
     },
     "controls": {
+      "canvasWheel": "Changer de photo avec la molette sur la photo",
+      "canvasWheelDesc": "Faire défiler la molette sur la photo ouverte ouvre la photo précédente ou suivante. Maintenez Maj pour zoomer ou déplacer la photo.",
+      "filmstripWheel": "Changer de photo avec la molette sur la bande de film",
+      "filmstripWheelDesc": "Faire défiler la molette sur la bande de film du bas ouvre la photo précédente ou suivante. Maintenez Maj pour faire défiler la bande.",
       "keyboardTitle": "Contrôles au clavier",
       "modes": {
         "mouse": "Souris",

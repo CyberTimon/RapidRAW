@@ -2509,6 +2509,10 @@
       "shortcuts": "Valdymas"
     },
     "controls": {
+      "canvasWheel": "Perjungti nuotraukas ratuku virš nuotraukos",
+      "canvasWheelDesc": "Sukant ratuką virš atidarytos nuotraukos atidaroma ankstesnė arba kita nuotrauka. Laikant nuspaustą Shift keičiamas mastelis arba vaizdas slenkamas.",
+      "filmstripWheel": "Perjungti nuotraukas ratuku virš kadrų juostos",
+      "filmstripWheelDesc": "Sukant ratuką virš apatinės kadrų juostos atidaroma ankstesnė arba kita nuotrauka. Laikant nuspaustą Shift slenkama pati juosta.",
       "keyboardTitle": "Klaviatūros valdymas",
       "modes": {
         "mouse": "Pelė",

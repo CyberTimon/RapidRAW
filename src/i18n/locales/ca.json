@@ -2415,6 +2415,10 @@
       "shortcuts": "Controls"
     },
     "controls": {
+      "canvasWheel": "Canvia de foto amb la roda sobre la foto",
+      "canvasWheelDesc": "En desplaçar la roda sobre la foto oberta s'obre la foto anterior o següent. Mantén premuda la tecla Maj per fer zoom o desplaçar la foto.",
+      "filmstripWheel": "Canvia de foto amb la roda sobre la tira d'imatges",
+      "filmstripWheelDesc": "En desplaçar la roda sobre la tira d'imatges inferior s'obre la foto anterior o següent. Mantén premuda la tecla Maj per desplaçar la tira.",
       "keyboardTitle": "Controls de teclat",
       "modes": {
         "mouse": "Ratolí",

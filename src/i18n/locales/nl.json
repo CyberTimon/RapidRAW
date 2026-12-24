@@ -2321,6 +2321,10 @@
       "shortcuts": "Besturing"
     },
     "controls": {
+      "canvasWheel": "Van foto wisselen door boven de foto te scrollen",
+      "canvasWheelDesc": "Scrollen boven de geopende foto opent de vorige of volgende foto. Houd Shift ingedrukt om te zoomen of te verschuiven.",
+      "filmstripWheel": "Van foto wisselen door boven de filmstrip te scrollen",
+      "filmstripWheelDesc": "Scrollen boven de onderste filmstrip opent de vorige of volgende foto. Houd Shift ingedrukt om de filmstrip te scrollen.",
       "keyboardTitle": "Toetsenbordbesturing",
       "modes": {
         "mouse": "Muis",

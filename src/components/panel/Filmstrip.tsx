@@ -16,8 +16,10 @@ import { useSettingsStore } from '../../store/useSettingsStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
 import { libraryName } from '../../store/videoIntegration';
 import { useDraggable } from '@dnd-kit/core';
+import { openAdjacentImage } from '../../hooks/useLibraryActions';
 import { useCtrlClickMenuGuard } from '../../hooks/useCtrlClickMenuGuard';
 import { useAspectRatioMap } from '../../hooks/useAspectRatioMap';
+import { createWheelStepper } from '../../utils/canvasControls';
 
 const HORIZONTAL_PADDING = 4;
 const ITEM_GAP = 8;
@@ -394,6 +396,7 @@ const FilmstripList = ({
   const scrollAnimationTimeout = useRef<any>(null);
   const pendingScrollTarget = useRef<number | null>(null);
   const hasCompletedInitialScroll = useRef(false);
+  const [wheelStep] = useState(createWheelStepper);
   const [isRevealed, setIsRevealed] = useState(false);
 
   useEffect(() => {
@@ -596,6 +599,18 @@ const FilmstripList = ({
     }
   }, [data.selectedPath, data.imageList, isItemVisible, performSafeScroll, gridHandle]);
 
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (useSettingsStore.getState().appSettings?.filmstripWheelNavigation && !e.shiftKey) {
+      const direction = wheelStep(e);
+      if (direction !== 0 && data.selectedPath) openAdjacentImage(data.imageList, data.selectedPath, direction);
+      return;
+    }
+    if (e.deltaY !== 0 && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+      e.currentTarget.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }
+  };
+
   const cellProps = useMemo(
     () => ({
       ...data,
@@ -623,12 +638,7 @@ const FilmstripList = ({
         cellProps={cellProps}
         className="custom-scrollbar"
         style={{ overflowY: 'hidden' }}
-        onWheel={(e: React.WheelEvent<HTMLDivElement>) => {
-          if (e.deltaY !== 0 && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
-            e.currentTarget.scrollLeft += e.deltaY;
-            e.preventDefault();
-          }
-        }}
+        onWheel={handleWheel}
         onCellsRendered={onCellsRendered}
         overscanCount={16}
       />

@@ -2298,6 +2298,10 @@
       "shortcuts": "控制"
     },
     "controls": {
+      "canvasWheel": "在照片上捲動切換照片",
+      "canvasWheelDesc": "在開啟的照片上捲動會開啟上一張或下一張照片。按住 Shift 可改為縮放或平移。",
+      "filmstripWheel": "在膠片條上捲動切換照片",
+      "filmstripWheelDesc": "在底部膠片條上捲動會開啟上一張或下一張照片。按住 Shift 可改為捲動膠片條。",
       "keyboardTitle": "鍵盤控制",
       "modes": {
         "mouse": "滑鼠",

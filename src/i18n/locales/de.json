@@ -2321,6 +2321,10 @@
       "shortcuts": "Steuerung"
     },
     "controls": {
+      "canvasWheel": "Fotos per Mausrad über dem Bild wechseln",
+      "canvasWheelDesc": "Scrollen über dem geöffneten Foto öffnet das vorherige oder nächste Foto. Mit gedrückter Umschalttaste wird stattdessen gezoomt oder verschoben.",
+      "filmstripWheel": "Fotos per Mausrad über dem Filmstreifen wechseln",
+      "filmstripWheelDesc": "Scrollen über dem unteren Filmstreifen öffnet das vorherige oder nächste Foto. Mit gedrückter Umschalttaste wird stattdessen der Filmstreifen gescrollt.",
       "keyboardTitle": "Tastatursteuerung",
       "modes": {
         "mouse": "Maus",

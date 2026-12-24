@@ -2415,6 +2415,10 @@
       "shortcuts": "Controlli"
     },
     "controls": {
+      "canvasWheel": "Cambia foto con la rotellina sulla foto",
+      "canvasWheelDesc": "Scorrendo sulla foto aperta si apre la foto precedente o successiva. Tieni premuto Maiusc per ingrandire o spostare la foto.",
+      "filmstripWheel": "Cambia foto con la rotellina sulla striscia immagini",
+      "filmstripWheelDesc": "Scorrendo sulla striscia immagini in basso si apre la foto precedente o successiva. Tieni premuto Maiusc per scorrere la striscia.",
       "keyboardTitle": "Controlli da Tastiera",
       "modes": {
         "mouse": "Mouse",
