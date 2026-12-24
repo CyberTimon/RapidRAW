@@ -403,6 +403,12 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
     section: 'editing',
   },
   {
+    action: 'toggle_mask_overlay',
+    description: 'settings.keybinds.actions.toggle_mask_overlay',
+    defaultCombo: ['KeyO'],
+    section: 'editing',
+  },
+  {
     action: 'brush_size_up',
     description: 'settings.keybinds.actions.brush_size_up',
     defaultCombo: ['ctrl', 'ArrowUp'],

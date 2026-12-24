@@ -4,6 +4,8 @@ import { ImageDimensions } from '../hooks/useImageRenderSize';
 import type { Adjustments, AiPatch, Coord, MaskContainer } from './adjustments';
 import { formatMaskTypeName } from './maskNames';
 
+export const MAX_BRUSH_SIZE = 300;
+
 const AI_MASK_TYPES = new Set<string>([
   Mask.AiDepth,
   Mask.AiForeground,

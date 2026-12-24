@@ -2540,6 +2540,7 @@
         "toggle_fullscreen": "Tam Ekranı Aç/Kapat",
         "toggle_left_panel": "Sol Paneli Aç/Kapat",
         "toggle_library_exif": "EXIF Katmanını Aç/Kapat",
+        "toggle_mask_overlay": "Maske Katmanını Aç/Kapat",
         "toggle_masks": "Maskeler Panelini Aç/Kapat",
         "toggle_metadata": "Meta Veri Panelini Aç/Kapat",
         "toggle_pick": "Seçildi Bayrağını Aç/Kapat",

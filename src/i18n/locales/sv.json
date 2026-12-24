@@ -2540,6 +2540,7 @@
         "toggle_fullscreen": "Slå på/av helskärm",
         "toggle_left_panel": "Visa/dölj vänsterpanelen",
         "toggle_library_exif": "Visa/dölj EXIF-överlägg",
+        "toggle_mask_overlay": "Visa/dölj masköverlägg",
         "toggle_masks": "Visa/dölj maskpanelen",
         "toggle_metadata": "Visa/dölj metadatapanelen",
         "toggle_pick": "Slå på/av flaggan för utvald bild",

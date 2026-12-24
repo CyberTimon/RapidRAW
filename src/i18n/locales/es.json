@@ -2637,6 +2637,7 @@
         "toggle_fullscreen": "Alternar pantalla completa",
         "toggle_left_panel": "Alternar panel izquierdo",
         "toggle_library_exif": "Alternar superposición EXIF",
+        "toggle_mask_overlay": "Alternar superposición de la máscara",
         "toggle_masks": "Alternar panel de Máscaras",
         "toggle_metadata": "Alternar panel de Metadatos",
         "toggle_pick": "Alternar marca de elegida",

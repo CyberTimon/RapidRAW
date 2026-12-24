@@ -2517,6 +2517,7 @@
         "toggle_fullscreen": "全画面表示の切り替え",
         "toggle_left_panel": "左パネルの表示/非表示",
         "toggle_library_exif": "EXIF重ね合わせ表示の表示/非表示",
+        "toggle_mask_overlay": "マスクの重ね合わせ表示の表示/非表示",
         "toggle_masks": "マスクパネルの表示/非表示",
         "toggle_metadata": "メタデータパネルの表示/非表示",
         "toggle_pick": "採用フラグを切り替え",

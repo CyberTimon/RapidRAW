@@ -42,6 +42,7 @@ import {
   withRelativeWhiteBalance,
 } from '../../utils/whiteBalance';
 import { TextColors, TextWeights } from '../../types/typography';
+import type { ShortcutProps } from '../../hooks/useShortcuts';
 import { useUIStore } from '../../store/useUIStore';
 import { HSL_MIXER_BANDS, HslMixerBand, HslMixerProperty } from '../../utils/hslMixer';
 
@@ -66,6 +67,7 @@ interface HeaderToggleButtonProps {
   isActive: boolean;
   onClick: () => void;
   tooltip: string;
+  shortcut?: ShortcutProps;
   children: ReactNode;
 }
 
@@ -95,13 +97,14 @@ const tabPillClassName = (isActive: boolean) =>
       : 'bg-bg-secondary text-text-secondary hover:text-text-primary hover:bg-bg-secondary/80'
   }`;
 
-export const HeaderToggleButton = ({ isActive, onClick, tooltip, children }: HeaderToggleButtonProps) => (
+export const HeaderToggleButton = ({ isActive, onClick, tooltip, shortcut, children }: HeaderToggleButtonProps) => (
   <button
     onClick={onClick}
     className={`min-w-6 h-6 px-1 flex items-center justify-center rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
       isActive ? 'bg-card-active text-text-primary' : 'hover:bg-bg-secondary text-text-secondary'
     }`}
     data-tooltip={tooltip}
+    {...shortcut}
   >
     {children}
   </button>

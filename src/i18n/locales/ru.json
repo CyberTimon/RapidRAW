@@ -2734,6 +2734,7 @@
         "toggle_fullscreen": "Полноэкранный режим",
         "toggle_left_panel": "Показать/скрыть левую панель",
         "toggle_library_exif": "Информация EXIF поверх сетки",
+        "toggle_mask_overlay": "Показать/скрыть наложение маски",
         "toggle_masks": "Панель масок",
         "toggle_metadata": "Панель метаданных",
         "toggle_pick": "Переключить отметку «выбрано»",

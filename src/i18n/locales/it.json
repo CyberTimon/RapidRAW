@@ -2637,6 +2637,7 @@
         "toggle_fullscreen": "Attiva/Disattiva schermo intero",
         "toggle_left_panel": "Mostra/Nascondi pannello sinistro",
         "toggle_library_exif": "Attiva/Disattiva overlay EXIF",
+        "toggle_mask_overlay": "Attiva/Disattiva overlay maschera",
         "toggle_masks": "Attiva/Disattiva pannello Maschere",
         "toggle_metadata": "Attiva/Disattiva pannello Metadati",
         "toggle_pick": "Attiva/disattiva flag Scelta",

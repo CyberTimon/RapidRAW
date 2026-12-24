@@ -2517,6 +2517,7 @@
         "toggle_fullscreen": "전체 화면 전환",
         "toggle_left_panel": "왼쪽 패널 토글",
         "toggle_library_exif": "EXIF 오버레이 전환",
+        "toggle_mask_overlay": "마스크 오버레이 전환",
         "toggle_masks": "마스크 패널 전환",
         "toggle_metadata": "메타데이터 패널 전환",
         "toggle_pick": "선택 플래그 전환",

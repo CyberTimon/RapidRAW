@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { ImageFile, ImageFlag } from '../types/library';
 import { Panel } from '../types/ui';
+import { MAX_BRUSH_SIZE } from '../utils/maskUtils';
 import { ExifOverlay, LibraryViewMode } from '../types/settings';
 import { actionFor, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
 import { cancelCanvasTool, getZoomContentSize, getZoomPercent, useEditorStore } from '../store/useEditorStore';
@@ -683,6 +684,14 @@ export const useKeyboardShortcuts = ({
           void addToAlbum(targetAlbumId(), shortcutTargets(), true);
         },
       },
+      toggle_mask_overlay: {
+        shouldFire: (s: ShortcutState) =>
+          s.ui.activeView === 'editor' && !!s.editor.selectedImage && usableActivePanel(s.ui) === Panel.Masks,
+        execute: (e: KeyboardEvent, s: ShortcutState) => {
+          e.preventDefault();
+          s.editor.setEditor({ isMaskOverlayHidden: !s.editor.isMaskOverlayHidden });
+        },
+      },
       brush_size_up: {
         shouldFire: (s: any) =>
           s.ui.activeView === 'editor' &&
@@ -691,7 +700,7 @@ export const useKeyboardShortcuts = ({
         execute: (e: any, s: any) => {
           e.preventDefault();
           const currentSettings = s.editor.brushSettings || { size: 100 };
-          const newSize = Math.min((currentSettings.size || 100) + 10, 200);
+          const newSize = Math.min((currentSettings.size || 100) + 10, MAX_BRUSH_SIZE);
           s.editor.setEditor({
             brushSettings: { ...currentSettings, size: newSize },
           });

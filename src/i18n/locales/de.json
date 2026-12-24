@@ -2540,6 +2540,7 @@
         "toggle_fullscreen": "Vollbild umschalten",
         "toggle_left_panel": "Linkes Panel ein-/ausblenden",
         "toggle_library_exif": "EXIF-Überlagerung ein-/ausblenden",
+        "toggle_mask_overlay": "Maskenüberlagerung ein-/ausblenden",
         "toggle_masks": "Maskieren-Panel ein-/ausblenden",
         "toggle_metadata": "Metadaten-Panel ein-/ausblenden",
         "toggle_pick": "Auswahlmarkierung umschalten",

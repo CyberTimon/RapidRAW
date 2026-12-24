@@ -1597,6 +1597,8 @@ const ImageCanvas = memo(
     const isRelightToolOpen = useUIStore(
       (state) => isPanelVisible(state, Panel.Adjustments) && state.collapsibleSectionsState.effects,
     );
+    const isMaskOverlayHidden = useEditorStore((state) => state.isMaskOverlayHidden);
+    const isMaskShapeDragging = useEditorStore((state) => state.isMaskShapeDragging);
     const setEditor = useEditorStore((state) => state.setEditor);
     const [draftGuideLine, setDraftGuideLine] = useState<{ p1: Coord; p2: Coord } | null>(null);
     const [localDragLines, setLocalDragLines] = useState<any[] | null>(null);
@@ -1958,6 +1960,8 @@ const ImageCanvas = memo(
         activeSubMask?.type === Mask.Flow ||
         activeSubMask?.type === Mask.MatchBrush ||
         isDirectPatchActive);
+
+    const isLiveStroke = isLiquifyActive || isRetouchActive || (isMasking && isBrushActive && isMaskOverlayHidden);
 
     const activeLineFlow = activeSubMask?.type === Mask.Flow ? (activeSubMask?.parameters?.flow ?? 10) : undefined;
 
@@ -3156,7 +3160,7 @@ const ImageCanvas = memo(
             if (stroke.offset) {
               commitCloneLines(stroke.id, lines, stroke.offset);
             }
-          } else if ((isLiquifyActive || isRetouchActive) && activeId) {
+          } else if (isLiveStroke && activeId) {
             const { scale } = imageRenderSize;
 
             const imageSpaceLine: DrawnLine = {
@@ -3182,6 +3186,7 @@ const ImageCanvas = memo(
             updateSubMask(activeId, {
               parameters: {
                 ...activeSubMask?.parameters,
+                ...strokeTransformParams,
                 lines: existingLines,
               },
             });
@@ -3227,10 +3232,10 @@ const ImageCanvas = memo(
         activeSubMask,
         isBrushActive,
         isCloneOrHealActive,
-        isLiquifyActive,
-        isRetouchActive,
+        isLiveStroke,
         commitCloneLines,
         activeLineFlow,
+        strokeTransformParams,
         isAiSubjectActive,
         imageRenderSize,
         cropX,
@@ -3742,7 +3747,7 @@ const ImageCanvas = memo(
 
     const currentActiveSubMaskId = activeAiSubMaskId || activeMaskId;
     const maskOpacity =
-      isShowingOriginal || isSliderDragging || isMaskInteractionActive
+      isShowingOriginal || (isSliderDragging && !isMaskShapeDragging) || isMaskInteractionActive
         ? 0
         : isDirectPatchActive
           ? (hoveredMarkerId === currentActiveSubMaskId && !isCloneOrHealActive) || isMaskControlHovered

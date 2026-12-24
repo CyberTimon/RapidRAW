@@ -2517,6 +2517,7 @@
         "toggle_fullscreen": "Bật/tắt toàn màn hình",
         "toggle_left_panel": "Bật/tắt bảng trái",
         "toggle_library_exif": "Bật/tắt lớp thông tin EXIF",
+        "toggle_mask_overlay": "Bật/tắt lớp phủ mask",
         "toggle_masks": "Bật/tắt bảng Mask",
         "toggle_metadata": "Bật/tắt bảng Thông tin ảnh",
         "toggle_pick": "Bật/tắt đánh dấu chọn",

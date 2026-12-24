@@ -2540,6 +2540,7 @@
         "toggle_fullscreen": "Toggle Fullscreen",
         "toggle_left_panel": "Toggle Left Panel",
         "toggle_library_exif": "Toggle EXIF Overlay",
+        "toggle_mask_overlay": "Toggle Mask Overlay",
         "toggle_masks": "Toggle Masks Panel",
         "toggle_metadata": "Toggle Metadata Panel",
         "toggle_pick": "Toggle Pick Flag",

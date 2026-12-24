@@ -2517,6 +2517,7 @@
         "toggle_fullscreen": "切换全屏",
         "toggle_left_panel": "切换左侧面板",
         "toggle_library_exif": "切换 EXIF 叠加",
+        "toggle_mask_overlay": "切换蒙版叠加",
         "toggle_masks": "切换蒙版面板",
         "toggle_metadata": "切换元数据面板",
         "toggle_pick": "切换留用标记",

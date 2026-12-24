@@ -2734,6 +2734,7 @@
         "toggle_fullscreen": "Přepnout na celou obrazovku",
         "toggle_left_panel": "Přepnout levý panel",
         "toggle_library_exif": "Přepnout překrytí EXIF",
+        "toggle_mask_overlay": "Přepnout překrytí masky",
         "toggle_masks": "Přepnout panel masky",
         "toggle_metadata": "Přepnout panel metadata",
         "toggle_pick": "Přepnout výběr",

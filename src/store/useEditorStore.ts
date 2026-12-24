@@ -109,6 +109,8 @@ interface EditorState {
   activeAiPatchContainerId: string | null;
   activeAiSubMaskId: string | null;
   isMaskControlHovered: boolean;
+  isMaskOverlayHidden: boolean;
+  isMaskShapeDragging: boolean;
   isGeneratingAiMask: boolean;
   isGeneratingAi: boolean;
   aiDenoiseProgress: Record<string, number>;
@@ -457,6 +459,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   aiUpscaleProgress: {},
   aiShakeReductionProgress: {},
   isMaskControlHovered: false,
+  isMaskOverlayHidden: false,
+  isMaskShapeDragging: false,
   wgpuPhase: 'hidden',
   patchesSentToBackend: new Set<string>(),
   shownBoxes: {},

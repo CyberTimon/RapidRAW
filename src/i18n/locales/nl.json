@@ -2540,6 +2540,7 @@
         "toggle_fullscreen": "Volledig scherm aan/uit",
         "toggle_left_panel": "Linkerpaneel aan/uit",
         "toggle_library_exif": "EXIF-overlay aan/uit",
+        "toggle_mask_overlay": "Maskeroverlay aan/uit",
         "toggle_masks": "Maskerpaneel aan/uit",
         "toggle_metadata": "Metadatapaneel aan/uit",
         "toggle_pick": "Keuzemarkering in-/uitschakelen",

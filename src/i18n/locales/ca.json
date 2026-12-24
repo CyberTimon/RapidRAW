@@ -2637,6 +2637,7 @@
         "toggle_fullscreen": "Alternar pantalla completa",
         "toggle_left_panel": "Commutar el panell esquerre",
         "toggle_library_exif": "Alternar superposició EXIF",
+        "toggle_mask_overlay": "Alternar superposició de la màscara",
         "toggle_masks": "Alternar tauler de Màscares",
         "toggle_metadata": "Alternar tauler de Metadades",
         "toggle_pick": "Commuta la marca de seleccionada",
