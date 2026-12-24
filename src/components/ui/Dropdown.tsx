@@ -159,7 +159,8 @@ const Dropdown = <T extends React.Key>({
           triggerClassName || 'bg-surface',
         )}
         onClick={(e) => {
-          if (!isOpen) e.currentTarget.focus({ preventScroll: true });
+          if (isOpen) e.currentTarget.blur();
+          else e.currentTarget.focus({ preventScroll: true });
           setIsOpen(!isOpen);
         }}
         type="button"
