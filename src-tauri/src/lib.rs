@@ -653,7 +653,7 @@ pub fn run() {
         })
         .manage(video::VideoState::default())
         .manage(crate::video::jobs::JobManager::default())
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(library::sidecars::with_pending_saves(tauri::generate_handler![
             render::gpu::fallback::get_gpu_fallbacks,
             render::gpu::fallback::reset_gpu_fallback,
             render::commands::apply_adjustments,
@@ -941,7 +941,7 @@ pub fn run() {
             video::ai_maps::video_clip_maps_stop,
             video::ai_maps::video_prepare_scene,
             video::ai_maps::video_depth_preview,
-        ])
+        ]))
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(#[allow(unused_variables)] |app_handle, event| {
@@ -973,6 +973,7 @@ pub fn run() {
                     std::process::exit(code);
                 }
                 tauri::RunEvent::Exit => {
+                    library::sidecars::wait_for_pending_saves();
                     video::export::cancel_for_exit(app_handle);
                     video::project_files::finish_writes();
                     metadata::xmp::flush_pending();
