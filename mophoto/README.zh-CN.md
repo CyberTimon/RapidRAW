@@ -1,8 +1,8 @@
 # RapidRAW · MoPhoto 原生 Agent 接口
 
-本分支让 Codex、DeepSeek Harness（DSH）等本地智能体直接使用 RapidRAW 的无界面 CLI 功能，不需要先打开编辑器、右键连接照片或点击确认框。RapidRAW 原版 CLI 仍负责真正的 JPEG/PNG/TIFF/WebP 渲染与导出；轻量 Python Bridge 负责授权目录内的扫描、参数读写、预览、备份、并发冲突检查。
+本分支让 Codex、DeepSeek Harness（DSH）等本地智能体直接使用 RapidRAW 的无界面 CLI 功能，不需要打开编辑器或操作界面。RapidRAW 原版 CLI 仍负责真正的 JPEG/PNG/TIFF/WebP 渲染与导出；轻量 Python Bridge 负责授权目录内的扫描、参数读写、预览、备份、并发冲突检查。
 
-推荐入口是 `rapidraw_mcp.py`，或由它构建的独立 Windows 程序 `Windows/mophoto.exe mcp ...`。旧的编辑器右键连接 `server.py` 仅作可选实验保留，不再是前提。
+唯一入口是 `rapidraw_mcp.py`，或由它构建的独立 Windows 程序 `Windows/mophoto.exe mcp ...`。原编辑器右键连接菜单、前端 Hook、Rust 文件通道及旧 `server.py` 已移除。
 
 ## 1. 直接给 Codex 注册
 
@@ -89,20 +89,31 @@ python rapidraw_mcp.py --root E:\12-26 --rapidraw E:\RapidRAW\RapidRAW.exe
 - **不扩大权限**：没有任意 shell/命令工具、没有任意 Tauri invoke 代理、没有网络监听或端口、没有自动启动项、没有 LUT/外部文件 URL 参数。原版 CLI 以启动它的 MCP 宿主同一普通用户身份运行，仍受宿主工具审批与沙箱策略约束。
 - **单实例提示**：原版 RapidRAW GUI 与 headless CLI 共用单实例。执行 `rapidraw_preview(rendered:true)`、`rapidraw_export` 或 NEF 预览前请正常关闭 RapidRAW 编辑器；`rendered:false` 的 JPEG 缩略图不启动 CLI。共享 `.mophoto`、`.rrdata` 目录时不要让 GUI 和 CLI 交替写同一张照片。
 
-## 6. 已验证与边界
+## 6. 功能清单：已实现 / 未实现及验证
 
-- 29 项 Python 单测通过：原有独立 Bridge 18 项 + CLI MCP 11 项（白名单、扫描/信息、提案/错字确认、一次性 token、并发冲突、过期、评分、新建 sidecar、回滚、隔离试片、PNG 导出校验、扩展 CLI 参数、图片返回、`mophoto.py mcp` 入口）。
-- 真实 DSH 会话已调用：状态、扫描、读取编辑、提案/提交曝光 0.31→0.41、图片预览、原版 CLI JPEG 导出、历史备份、回滚到原始 revision；真实 Nikon Z30 公共 NEF 样本上已验证无 sidecar → 创建完整默认参数 sidecar → 渲染亮度变化 → 回滚删除 sidecar，NEF 原文件哈希不变。验收图片在交付根目录 `验收/`。
-- 原版 CLI 的 JPEG/PNG/TIFF/WebP、sRGB/Display-P3 颜色空间与 TIFF 8/16 位已实际跑通；输出尺寸、非空像素与 JPEG 末尾由 Bridge 校验。JXL/AVIF/HDR 输出、`--export-original`、`--edit` 外部编辑会话及目录递归批量导出**尚未接到 MCP**。可从 CLI 原生命令使用，不在当前工具白名单内。
-- 尚未覆盖 GUI 专属 AI 降噪/放大/防抖、蒙版/裁切编辑界面、预设/图库整理、实时直方图、编辑器内 Ctrl+Z 历史等；它们是原生编辑器功能，不是原版 headless CLI 的功能，不应把打开面板说成执行。独立 Bridge 的联系表/比较图与参数 Schema 已可用，原版 GUI 的原生右键实验接口保留但非主路径。
-- 本机曾尝试真实 Codex CLI 会话：工具注册/MCP 握手成功，但账号额度在真正执行工具前用尽，未把 Codex 工具调用算作通过；随后按用户允许改用真实 DSH 会话完成等价验收。
+### 已实现
+
+- **浏览与管理辅助**：状态/版本、目录扫描分页、相机/镜头/评分/日期筛选、只读图库目录查询、照片信息、读取与列出备份。
+- **查看**：渲染当前编辑的小图并以 MCP 图片块返回；也可取原片缩略图；生成联系表和比较图。
+- **修改参数**：白名单基础数值调色、点曲线、HSL、颜色分级、相对/开尔文白平衡、颗粒、评分；新建 sidecar 自动带 RapidRAW 完整默认参数。
+- **导出**：真实原版 CLI headless 导出 JPEG/PNG/TIFF/WebP，quality 1–100，5 种颜色空间，TIFF 8/16 位，`keepMetadata`，也可用临时 `set`/`delta` 导出试片而不改原参数。
+- **审阅与恢复**：只读提案、旧值→新值摘要、15 分钟一次性 token、原样 `confirm` 提交、revision 冲突检查、文件锁、原子写入、备份回滚、新建 sidecar 可回滚到 missing、导出拒绝覆盖。
+- **宿主接入**：DSH 配置型插件已安装并完成真实会话调用；Codex stdio MCP 已注册。独立 PyInstaller `mophoto.exe` 包含 MCP，无需 Python 运行时。
+- **验证**：29 项 Python 单测通过；typecheck、ESLint、Vite 构建、`i18n:runtime-check`、rustfmt 与离线 `cargo check --release` 通过；真实 DSH 会话验证了 JPG 曝光 0.31→0.41→回滚、预览与导出，以及真实 Nikon Z30 公共 NEF 样本的预览、导出、新建完整 sidecar、亮度变化与回滚。
+
+### 未实现 / 未验证
+
+- **GUI 专属摄影能力未接入**：AI 降噪/放大/防抖、蒙版与裁切编辑、预设/图库整理、实时直方图、编辑器内Ctrl+Z 历史等；不应把原版 CLI 没有的能力算作已完成。
+- **原版 CLI 其余选项未接入 MCP**：JXL/AVIF/HDR 输出、`--export-original`/`--edit` 外部编辑会话、目录递归批量导出。
+- **没有破坏性文件管理**：没有删除、移动、重命名、批量整理照片的工具；只有只读浏览、参数与评分修改、新文件导出及参数回滚。
+- **Codex 真实工具执行未验收**：本机曾尝试真实 Codex CLI 会话，工具注册/MCP 握手成功，但账号额度在真正执行工具前用尽；随后按用户允许用真实 DSH 会话完成等价验收。额度恢复后仍需新开会话试一次。
+- **写操作的人工确认依赖宿主**：服务器强制两阶段提案/提交、一次性 token 与冲突检查，但不能独自证明人类点过同意；正常使用应保留宿主对 `rapidraw_commit` 的逐次审批。
 
 ## 7. 代码入口
 
 - `rapidraw_mcp.py`：本地 stdio MCP，MCP 2024-11-05/2025-03-26/2025-06-18/2025-11-25 握手，14 个工具与图片内容块
 - `bridge/`：独立 Python Bridge 及安全存储/渲染/校验代码；`bridge/defaultAdjustments.json` 为新建 sidecar 提供 RapidRAW 完整默认参数模板
 - `mophoto.py`：CLI/GUI 入口，`mcp` 子命令交给上述 MCP；`MoPhotoBridge.exe` 是无控制台 GUI，Codex/DSH 请使用 `mophoto.exe`
-- `server.py`：仅旧的原生编辑器右键连接实验，3 个工具 `rapidraw_current`/`rapidraw_adjust`/`rapidraw_compare`，只在用户主动连接时轮询，不属于无界面快速接入
 - `dsh-plugin/`：可安装的 DSH 配置 bundle 源目录
 
-重新打包（需要 PyInstaller 与 requirements.txt 中依赖）：在本目录运行 `python -m PyInstaller --clean MoPhoto.spec`（spec 位于独立 Bridge 交付构建目录），把 `dist/Windows` 复制到交付的 `MoPhoto/Windows`。无需重新编译 Tauri 即可更新 MCP 与 Bridge；Tauri 原生右键实验沿用 `065dc83` 的构建步骤。
+重新打包（需要 PyInstaller 与 requirements.txt 中依赖）：在本目录运行 `python -m PyInstaller --clean MoPhoto.spec`（spec 位于独立 Bridge 交付构建目录），把 `dist/Windows` 复制到交付的 `MoPhoto/Windows`。右键连接的原生代码已从前端、Rust 后端与文案中移除，原有 Tauri 右键实验构建不再随交付提供。

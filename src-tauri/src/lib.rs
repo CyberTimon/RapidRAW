@@ -654,8 +654,6 @@ pub fn run() {
         .manage(video::VideoState::default())
         .manage(crate::video::jobs::JobManager::default())
         .invoke_handler(tauri::generate_handler![
-            integrations::mophoto::mophoto_take,
-            integrations::mophoto::mophoto_reply,
             render::gpu::fallback::get_gpu_fallbacks,
             render::gpu::fallback::reset_gpu_fallback,
             render::commands::apply_adjustments,
