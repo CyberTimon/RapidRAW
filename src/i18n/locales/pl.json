@@ -1201,6 +1201,8 @@
     },
     "destination": {
       "customFolder": "Folder niestandardowy",
+      "chooseEachTime": "Wybieraj za każdym razem",
+      "selectFolder": "Wybierz folder...",
       "originalFolder": "Folder oryginalnego obrazu",
       "subfolder": "Podfolder",
       "subfolderPlaceholder": "np. final, WebP"
