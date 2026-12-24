@@ -247,10 +247,10 @@ function FolderOptionsMenu({
             className="absolute right-0 top-full mt-2 z-50 origin-top-right"
           >
             <div
-              className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-2 w-64 border border-border-color/50 flex flex-col"
+              className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-1.5 w-64 border border-border-color/50 flex flex-col"
               role="menu"
             >
-              <div className="px-3 py-2 relative flex items-center justify-between">
+              <div className="px-3 py-1.5 relative flex items-center justify-between">
                 <Text
                   as="div"
                   variant={TextVariants.small}
@@ -284,7 +284,7 @@ function FolderOptionsMenu({
                 return (
                   <button
                     key={opt.key}
-                    className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
+                    className="w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                     onClick={() => {
                       if (sort.key !== opt.key) {
                         onChange({ key: opt.key as any, order: sort.order });
@@ -302,7 +302,7 @@ function FolderOptionsMenu({
               })}
               <div className="h-px bg-text-secondary/20 my-1 mx-2" />
               <button
-                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
+                className="w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                 onClick={() => {
                   onAddFolder();
                   setIsOpen(false);
@@ -316,7 +316,7 @@ function FolderOptionsMenu({
               </button>
 
               <button
-                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
+                className="w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                 onClick={() => {
                   onRefresh();
                   setIsOpen(false);
@@ -330,7 +330,7 @@ function FolderOptionsMenu({
               </button>
               <div className="h-px bg-text-secondary/20 my-1 mx-2" />
               <button
-                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
+                className="w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                 onClick={() => {
                   useOrganizeStore.getState().setOrganize({ catalogImport: { app: 'lightroom', path: '' } });
                   setIsOpen(false);

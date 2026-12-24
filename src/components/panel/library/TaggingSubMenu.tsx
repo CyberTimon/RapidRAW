@@ -65,7 +65,7 @@ function ActionRow({
   return (
     <button
       className={clsx(
-        'w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 transition-colors duration-150',
+        'w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 transition-colors duration-150',
         disabled ? 'text-text-secondary cursor-not-allowed' : 'text-text-primary hover:bg-menu-hover',
       )}
       disabled={disabled}
@@ -125,7 +125,7 @@ export default function TaggingSubMenu({ paths, onKeywordsChanged, hideContextMe
 
   return (
     <div
-      className="bg-surface/95 p-2 w-64 text-text-primary rounded-lg"
+      className="bg-surface/95 p-1.5 w-64 text-text-primary rounded-lg"
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
       onKeyDownCapture={handleShortcut}

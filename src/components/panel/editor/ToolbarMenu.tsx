@@ -113,7 +113,7 @@ export function ToolbarMenuItem({
       aria-checked={isSelected}
       data-active={isSelected}
       className={clsx(
-        'mx-1 my-0.5 px-3 py-2 rounded-md flex items-center gap-3 text-left',
+        'mx-1 my-0.5 px-3 py-1.5 rounded-md flex items-center gap-3 text-left',
         isSelected
           ? 'bg-accent'
           : isDimmed

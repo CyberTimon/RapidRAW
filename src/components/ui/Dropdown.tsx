@@ -182,7 +182,7 @@ const Dropdown = <T extends React.Key>({
             >
               <div
                 aria-orientation="vertical"
-                className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-2 max-h-80 overflow-y-auto"
+                className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-1.5 max-h-80 overflow-y-auto"
                 role="listbox"
               >
                 {showSearch && (
@@ -205,7 +205,7 @@ const Dropdown = <T extends React.Key>({
                         onClick={() => handleSelect(option)}
                         disabled={option.disabled}
                         className={clsx(
-                          'w-full text-left px-3 py-2 rounded-md flex items-center justify-between',
+                          'w-full text-left px-3 py-1.5 rounded-md flex items-center justify-between',
                           'transition-colors duration-150 [content-visibility:auto] [contain-intrinsic-size:auto_20px]',
                           {
                             'bg-menu-hover': isSelected,
