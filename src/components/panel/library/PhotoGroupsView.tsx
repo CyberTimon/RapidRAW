@@ -1,23 +1,23 @@
-import { memo, useCallback, useEffect, useMemo, type MouseEvent } from 'react';
-import { List, type RowComponentProps } from 'react-window';
-import { useDraggable } from '@dnd-kit/core';
+import { memo, useCallback, useMemo, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys, TFunction } from 'i18next';
-import { Ban, Check, CopyCheck, Star } from 'lucide-react';
+import { Ban, Check, CopyCheck } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../../ui/Button';
 import Text from '../../ui/Text';
-import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
+import { TextColors, TextVariants } from '../../../types/typography';
 import { PhotoGroup, PhotoGroupReason, ReviewKind } from '../../../types/organize';
-import { ImageFile, ImageFlag } from '../../../types/library';
-import { useLibraryStore } from '../../../store/useLibraryStore';
-import { useProcessStore } from '../../../store/useProcessStore';
+import { ImageFile, ImageFlag, LibrarySection } from '../../../types/library';
+import { LibraryDisplayMode, THUMBNAIL_SIZE_STEPS } from '../../../types/settings';
 import { pendingRejects, rejectSuggested, useReviewStore } from '../../../store/useReviewStore';
 import { libraryName } from '../../../store/videoIntegration';
 import { findImage } from '../../../utils/imageFlags';
 import { baseName, parentFolder, setPhotoFlags } from '../../../utils/libraryOps';
+import type { MainLibraryProps } from '../MainLibrary';
+import LibraryGrid from './LibraryGrid';
 
-const ROW_HEIGHT = 273;
+const ACTIONS_HEIGHT = 56;
+const MIN_LABELED_WIDTH = 160;
 
 const REASON_LABELS: Record<PhotoGroupReason, ParseKeys> = {
   fingerprint: 'library.review.reasons.fingerprint',
@@ -34,28 +34,14 @@ const EMPTY_LABELS: Record<ReviewKind, ParseKeys> = {
   culling: 'library.review.allReviewed',
 };
 
-interface PhotoGroupsViewProps {
+interface PhotoGroupsViewProps extends MainLibraryProps {
   kind: ReviewKind;
-  imageList: ImageFile[];
-  onContextMenu(event: MouseEvent, path: string): void;
-  onImageClick(path: string, event: MouseEvent): void;
-  onImageDoubleClick(path: string): void;
-  onRequestThumbnails?(paths: string[]): void;
+  selectionModeActive: boolean;
 }
 
-interface VisibleGroup {
+interface ReviewSection extends LibrarySection {
   group: PhotoGroup;
-  images: ImageFile[];
   isIndependent: boolean;
-}
-
-interface RowProps {
-  groups: VisibleGroup[];
-  selected: Set<string>;
-  queueThumbnail(path: string): void;
-  onContextMenu(event: MouseEvent, path: string): void;
-  onImageClick(path: string, event: MouseEvent): void;
-  onImageDoubleClick(path: string): void;
 }
 
 const keepPhoto = (image: ImageFile, members: ImageFile[], label: string) => {
@@ -81,192 +67,112 @@ const scoreLabel = (reason: PhotoGroupReason, score: number | undefined, t: TFun
   return null;
 };
 
-const PhotoTile = memo(function PhotoTile({
+const ReviewActions = memo(function ReviewActions({
   image,
-  visible,
-  isSelected,
-  queueThumbnail,
+  section,
+  showLabels,
   onContextMenu,
-  onImageClick,
-  onImageDoubleClick,
 }: {
   image: ImageFile;
-  visible: VisibleGroup;
-  isSelected: boolean;
-  queueThumbnail(path: string): void;
+  section: ReviewSection;
+  showLabels: boolean;
   onContextMenu(event: MouseEvent, path: string): void;
-  onImageClick(path: string, event: MouseEvent): void;
-  onImageDoubleClick(path: string): void;
 }) {
   const { t } = useTranslation();
-  const thumbnail = useProcessStore((state) => state.thumbnails[image.path]);
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `review-${image.path}`,
-    data: { type: 'library-image', path: image.path },
-  });
-  const { group, isIndependent } = visible;
-  const name = libraryName(image.path.split('?vc=')[0]);
-  const detail =
-    scoreLabel(group.reason, group.scores?.[image.path], t) ?? baseName(parentFolder(image.path.split('?vc=')[0]));
+  const { group, isIndependent } = section;
+  const sourcePath = image.path.split('?vc=')[0];
+  const name = libraryName(sourcePath);
   const isKept = image.flag === ImageFlag.Pick;
   const isRejected = image.flag === ImageFlag.Reject;
-
-  useEffect(() => {
-    queueThumbnail(image.path);
-  }, [image.path, queueThumbnail]);
+  const keepLabel = t('library.duplicates.keep');
+  const rejectLabel = t('library.duplicates.reject');
 
   return (
-    <div className="w-40 shrink-0 flex flex-col gap-1.5" onClick={(event) => event.stopPropagation()}>
-      <div
-        ref={setNodeRef}
-        {...listeners}
-        {...attributes}
-        className={clsx(
-          'relative h-32 rounded-md overflow-hidden bg-surface cursor-pointer ring-2 transition-shadow',
-          isSelected ? 'ring-accent' : 'ring-transparent',
-          isDragging && 'opacity-50',
-        )}
-        onClick={(event) => {
-          event.stopPropagation();
-          onImageClick(image.path, event);
-        }}
-        onDoubleClick={() => onImageDoubleClick(image.path)}
-        onContextMenu={(event) => onContextMenu(event, image.path)}
-      >
-        {thumbnail && (
-          <img
-            src={thumbnail}
-            alt=""
-            className={clsx('w-full h-full object-contain', isRejected && 'opacity-40')}
-            draggable={false}
-          />
-        )}
-        {group.best === image.path && (
-          <Text
-            as="span"
-            variant={TextVariants.small}
-            color={TextColors.white}
-            className="absolute top-1.5 left-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded bg-green-600/90"
-          >
-            <Star size={11} />
-            {t('library.review.best')}
-          </Text>
-        )}
-      </div>
-      <div className="min-w-0">
-        <Text variant={TextVariants.small} weight={TextWeights.medium} className="truncate" data-tooltip={image.path}>
-          {name}
-        </Text>
-        <Text variant={TextVariants.small} color={TextColors.secondary} className="truncate">
-          {detail}
-        </Text>
-      </div>
+    <div
+      className="flex flex-col gap-1.5 pt-1.5"
+      style={{ height: ACTIONS_HEIGHT }}
+      onClick={(event) => event.stopPropagation()}
+      onContextMenu={(event) => onContextMenu(event, image.path)}
+    >
+      <Text variant={TextVariants.small} className="truncate" data-tooltip={image.path}>
+        {scoreLabel(group.reason, group.scores?.[image.path], t) ?? baseName(parentFolder(sourcePath))}
+      </Text>
       <div className="flex gap-1">
         <Button
           className={clsx(
-            'flex-1 h-7 py-0! px-2! gap-1! text-xs! font-medium! transition-colors',
+            'flex-1 min-w-0 h-7 py-0! px-2! gap-1! text-xs! font-medium! transition-colors',
             isKept ? 'bg-accent' : 'bg-surface text-text-secondary! hover:text-text-primary!',
           )}
           onClick={() =>
             void keepPhoto(
               image,
-              isIndependent ? [image] : visible.images,
+              isIndependent ? [image] : section.images,
               t('library.duplicates.actions.keep', { name }),
             )
           }
-          data-tooltip={isIndependent ? undefined : t('library.duplicates.keepTooltip')}
+          data-tooltip={isIndependent ? (showLabels ? undefined : keepLabel) : t('library.duplicates.keepTooltip')}
+          aria-label={keepLabel}
           aria-pressed={isKept}
         >
-          <Check size={13} />
-          {t('library.duplicates.keep')}
+          <Check size={13} className="shrink-0" />
+          {showLabels && <span className="truncate">{keepLabel}</span>}
         </Button>
         <Button
           className={clsx(
-            'flex-1 h-7 py-0! px-2! gap-1! text-xs! font-medium! transition-colors',
+            'flex-1 min-w-0 h-7 py-0! px-2! gap-1! text-xs! font-medium! transition-colors',
             isRejected ? 'bg-red-500/80! text-white!' : 'bg-surface text-text-secondary! hover:text-text-primary!',
           )}
           onClick={() => void rejectPhoto(image, t('library.duplicates.actions.reject', { name }))}
+          data-tooltip={showLabels ? undefined : rejectLabel}
+          aria-label={rejectLabel}
           aria-pressed={isRejected}
         >
-          <Ban size={13} />
-          {t('library.duplicates.reject')}
+          <Ban size={13} className="shrink-0" />
+          {showLabels && <span className="truncate">{rejectLabel}</span>}
         </Button>
       </div>
     </div>
   );
 });
 
-function GroupRow({
-  index,
-  style,
-  groups,
-  selected,
-  queueThumbnail,
-  onContextMenu,
-  onImageClick,
-  onImageDoubleClick,
-}: RowComponentProps<RowProps>) {
-  const { t } = useTranslation();
-  const visible = groups[index];
-  return (
-    <div style={style} className="px-4 py-3">
-      <div className="h-full flex flex-col gap-2 border-b border-surface pb-3">
-        <Text variant={TextVariants.small} color={TextColors.secondary} weight={TextWeights.semibold}>
-          {t(REASON_LABELS[visible.group.reason])} · {t('library.duplicates.photos', { count: visible.images.length })}
-        </Text>
-        <div className="flex gap-3 overflow-x-auto custom-scrollbar -m-0.5 p-0.5 pb-1">
-          {visible.images.map((image) => (
-            <PhotoTile
-              key={image.path}
-              image={image}
-              visible={visible}
-              isSelected={selected.has(image.path)}
-              queueThumbnail={queueThumbnail}
-              onContextMenu={onContextMenu}
-              onImageClick={onImageClick}
-              onImageDoubleClick={onImageDoubleClick}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const visibleGroups = (groups: PhotoGroup[] | null, imageList: ImageFile[]): VisibleGroup[] =>
+const reviewSections = (groups: PhotoGroup[] | null, imageList: ImageFile[], t: TFunction): ReviewSection[] =>
   (groups ?? [])
     .map((group) => ({
-      group,
+      id: `${group.reason}-${group.paths[0]}-`,
+      title: t(REASON_LABELS[group.reason]),
       images: group.paths.map((path) => findImage(imageList, path)).filter((image): image is ImageFile => !!image),
+      bestPath: group.best,
+      group,
       isIndependent: INDEPENDENT_REASONS.has(group.reason),
     }))
     .filter(({ images, isIndependent }) => images.length > (isIndependent ? 0 : 1));
 
-export default function PhotoGroupsView({
-  kind,
-  imageList,
-  onContextMenu,
-  onImageClick,
-  onImageDoubleClick,
-  onRequestThumbnails,
-}: PhotoGroupsViewProps) {
+export default function PhotoGroupsView({ kind, ...gridProps }: PhotoGroupsViewProps) {
+  const { imageList, onContextMenu, onEmptyAreaContextMenu } = gridProps;
   const { t } = useTranslation();
   const groups = useReviewStore((state) => state.groups[kind]);
   const suggestedRejects = useReviewStore((state) => state.suggestedRejects);
-  const multiSelectedPaths = useLibraryStore((state) => state.multiSelectedPaths);
-  const clearSelection = useLibraryStore((state) => state.clearSelection);
-  const queueThumbnail = useCallback((path: string) => onRequestThumbnails?.([path]), [onRequestThumbnails]);
-  const shown = useMemo(() => visibleGroups(groups, imageList), [groups, imageList]);
-  const selected = useMemo(() => new Set(multiSelectedPaths), [multiSelectedPaths]);
+  const sections = useMemo(() => reviewSections(groups, imageList, t), [groups, imageList, t]);
   const pending = useMemo(
     () => (kind === 'culling' ? pendingRejects(suggestedRejects, imageList).length : 0),
     [kind, suggestedRejects, imageList],
   );
-  const photoCount = shown.reduce((sum, visible) => sum + visible.images.length, 0);
+  const photoCount = sections.reduce((sum, section) => sum + section.images.length, 0);
+  const renderItemActions = useCallback(
+    (image: ImageFile, section: ReviewSection, width: number) => (
+      <ReviewActions
+        image={image}
+        section={section}
+        showLabels={width >= MIN_LABELED_WIDTH}
+        onContextMenu={onContextMenu}
+      />
+    ),
+    [onContextMenu],
+  );
 
-  if (shown.length === 0) {
+  if (sections.length === 0) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-3">
+      <div className="flex-1 flex flex-col items-center justify-center gap-3" onContextMenu={onEmptyAreaContextMenu}>
         <CopyCheck className="h-12 w-12 text-text-secondary" />
         <Text>{t(EMPTY_LABELS[kind])}</Text>
       </div>
@@ -274,41 +180,30 @@ export default function PhotoGroupsView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col" onClick={clearSelection}>
-      <div className="px-4 pt-3 shrink-0 flex items-center justify-between gap-3 min-h-7">
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="px-3 pt-3 shrink-0 flex items-center justify-between gap-3 min-h-7">
         <Text variant={TextVariants.small} color={TextColors.secondary}>
-          {t('library.duplicates.groups', { count: shown.length })} ·{' '}
+          {t('library.duplicates.groups', { count: sections.length })} ·{' '}
           {t('library.duplicates.photos', { count: photoCount })}
         </Text>
         {pending > 0 && (
           <Button
             className="h-7 py-0! px-3! gap-1.5! text-xs! font-medium!"
-            onClick={(event) => {
-              event.stopPropagation();
-              void rejectSuggested(imageList);
-            }}
+            onClick={() => void rejectSuggested(imageList)}
           >
             <Ban size={13} />
             {t('library.review.rejectSuggested', { count: pending })}
           </Button>
         )}
       </div>
-      <div className="flex-1 min-h-0">
-        <List
-          className="custom-scrollbar"
-          rowCount={shown.length}
-          rowHeight={ROW_HEIGHT}
-          rowComponent={GroupRow}
-          rowProps={{
-            groups: shown,
-            selected,
-            queueThumbnail,
-            onContextMenu,
-            onImageClick,
-            onImageDoubleClick,
-          }}
-        />
-      </div>
+      <LibraryGrid
+        {...gridProps}
+        libraryDisplayMode={LibraryDisplayMode.Grid}
+        thumbnailSizeOptions={THUMBNAIL_SIZE_STEPS}
+        sections={sections}
+        renderItemActions={renderItemActions}
+        itemActionsHeight={ACTIONS_HEIGHT}
+      />
     </div>
   );
 }

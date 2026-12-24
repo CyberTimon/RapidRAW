@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import debounce from 'lodash.debounce';
 import { SearchCriteria, SearchMatches, useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { systemViewId } from '../store/useNavigatorStore';
+import { isPathsViewId, systemViewId } from '../store/useNavigatorStore';
 import { Invokes } from '../types/invokes';
 import { ExifSortValues, FlagStatus, ImageFlag, SortDirection, ImageFile, RatingOperator } from '../types/library';
 import { AppSettings, GroupingMode, LibraryViewMode } from '../types/settings';
@@ -204,6 +204,11 @@ function computeGroupedLibrary(
   const { appSettings } = settingsState;
   const groupingMode: GroupingMode = appSettings?.grouping ?? 'off';
   const list = filterLibrary(libraryState, appSettings);
+  const badges =
+    groupingMode !== 'off' && options.includeBadges
+      ? buildImageGroups(imageList, groupingMode, appSettings?.groupEditedFiles ?? true).badges
+      : null;
+  if (isPathsViewId(libraryState.activeAlbumId)) return { displayList: list, badges };
 
   const getRatingSortValue = (image: ImageFile) =>
     image.flag === ImageFlag.Reject ? -1 : imageRatings[image.path] || 0;
@@ -286,11 +291,6 @@ function computeGroupedLibrary(
 
     return order === SortDirection.Ascending ? comparison : -comparison;
   });
-
-  const badges =
-    groupingMode !== 'off' && options.includeBadges
-      ? buildImageGroups(imageList, groupingMode, appSettings?.groupEditedFiles ?? true).badges
-      : null;
 
   return { displayList: list, badges };
 }

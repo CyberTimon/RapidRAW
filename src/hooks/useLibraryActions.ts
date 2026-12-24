@@ -8,7 +8,6 @@ import { useUIStore } from '../store/useUIStore';
 import { isProjectPath, photoEditorImage, videoKind } from '../store/videoIntegration';
 import { Invokes } from '../types/invokes';
 import { ImageFile, ImageFlag, type FolderNode } from '../types/library';
-import { LibraryViewMode } from '../types/settings';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { computeSortedLibrary, runLibrarySearch, serverQuery } from './useSortedLibrary';
 import { expandGroupedPaths } from '../utils/imageGrouping';
@@ -206,6 +205,21 @@ const showFilterExitToast = (
   } else {
     toast(content, { toastId: FILTER_EXIT_TOAST_ID });
   }
+};
+
+const closestRange = (paths: string[], anchor: string, target: string) => {
+  let anchorIndex = -1;
+  let targetIndex = -1;
+  let range: [number, number] | null = null;
+  paths.forEach((path, index) => {
+    if (path !== anchor && path !== target) return;
+    if (path === anchor) anchorIndex = index;
+    if (path === target) targetIndex = index;
+    if (anchorIndex === -1 || targetIndex === -1) return;
+    const start = Math.min(anchorIndex, targetIndex);
+    if (!range || index - start < range[1] - range[0]) range = [start, index];
+  });
+  return range && paths.slice(range[0], range[1] + 1);
 };
 
 const trackedActivePath = (changedPaths: string[]) => {
@@ -546,19 +560,15 @@ export function useLibraryActions(handleImageSelect?: (path: string, openInEdito
       const isAlreadySelected = multiSelectedPaths.includes(path);
 
       if (shiftKey && shiftAnchor) {
-        const settings = useSettingsStore.getState();
-        // Recursive ranges follow the rendered folder order and omit collapsed sections.
-        const visibleRangePaths =
-          settings.appSettings?.libraryViewMode === LibraryViewMode.Recursive ? options.visibleImagePaths : undefined;
-        const rangePaths = visibleRangePaths ?? computeSortedLibrary(libraryState, settings).map((image) => image.path);
-        const anchorIndex = rangePaths.indexOf(shiftAnchor);
-        const currentIndex = rangePaths.indexOf(path);
+        // Ranges follow the rendered order and omit collapsed sections.
+        const rangePaths =
+          options.visibleImagePaths ??
+          computeSortedLibrary(libraryState, useSettingsStore.getState()).map((image) => image.path);
+        // A hidden anchor becomes a one-item range, resetting the anchor to this click.
+        const range =
+          closestRange(rangePaths, shiftAnchor, path) ?? (options.visibleImagePaths?.includes(path) ? [path] : null);
 
-        if (currentIndex !== -1 && (anchorIndex !== -1 || visibleRangePaths !== undefined)) {
-          // A hidden anchor becomes a one-item range, resetting the anchor to this click.
-          const start = anchorIndex === -1 ? currentIndex : Math.min(anchorIndex, currentIndex);
-          const end = anchorIndex === -1 ? currentIndex : Math.max(anchorIndex, currentIndex);
-          const range = rangePaths.slice(start, end + 1);
+        if (range) {
           const baseSelection = isCtrlPressed ? multiSelectedPaths : [];
           const newSelection = Array.from(new Set([...baseSelection, ...range]));
 

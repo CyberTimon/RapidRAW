@@ -34,7 +34,7 @@ import {
 } from '../store/videoIntegration';
 import { deleteActivePenPoint, hasActivePenPoint } from '../components/panel/editor/overlays/ShapeMaskOverlay';
 import { shortcutTargets, toggleSetKeyword } from '../store/useOrganizeStore';
-import { targetAlbumId } from '../store/useNavigatorStore';
+import { isPathsViewId, targetAlbumId } from '../store/useNavigatorStore';
 import { addToAlbum } from '../utils/libraryOps';
 import { isImmichAlbumId } from '../utils/immichApi';
 
@@ -841,7 +841,9 @@ export const useKeyboardShortcuts = ({
             selectPath(closest.path);
             return;
           }
-          const recursive = s.settings.appSettings?.libraryViewMode === LibraryViewMode.Recursive;
+          const recursive =
+            s.settings.appSettings?.libraryViewMode === LibraryViewMode.Recursive &&
+            !isPathsViewId(s.library.activeAlbumId);
           const navigationList = recursive
             ? sortedListRef.current.filter((img) => getParentFolder(img.path) === getParentFolder(activePath))
             : sortedListRef.current;

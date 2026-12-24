@@ -75,7 +75,7 @@ const emptyViewKey = (albumId: string | null): ParseKeys | null => {
   return isLibraryViewId(albumId) || isPathsViewId(albumId) ? 'library.grid.emptyViews.other' : null;
 };
 
-interface MainLibraryProps {
+export interface MainLibraryProps {
   activePath: string | null;
   aiModelDownloadStatus: string | null;
   appSettings: AppSettings | null;
@@ -671,14 +671,7 @@ export default function MainLibrary(props: MainLibraryProps) {
       <FilterPills />
       {props.imageList.length > 0 ? (
         reviewKind ? (
-          <PhotoGroupsView
-            kind={reviewKind}
-            imageList={props.imageList}
-            onContextMenu={props.onContextMenu}
-            onImageClick={props.onImageClick}
-            onImageDoubleClick={props.onImageDoubleClick}
-            onRequestThumbnails={props.onRequestThumbnails}
-          />
+          <PhotoGroupsView {...props} kind={reviewKind} selectionModeActive={selectionModeActive} />
         ) : libraryDisplayMode === LibraryDisplayMode.Cull ? (
           <CullingView {...props} />
         ) : (

@@ -4,9 +4,9 @@ import { ChevronUp, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Row } from './LibraryItems';
 import { useShallow } from 'zustand/react/shallow';
-import { useLibraryStore } from '../../../store/useLibraryStore';
+import { LibraryGridLayout, useLibraryStore } from '../../../store/useLibraryStore';
 import { LibraryViewMode, LibraryDisplayMode, ThumbnailAspectRatio, ExifOverlay } from '../../../types/settings';
-import { SortDirection, ImageFile } from '../../../types/library';
+import { SortDirection, ImageFile, LibrarySection } from '../../../types/library';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights, TEXT_COLOR_KEYS } from '../../../types/typography';
 import { useSettingsStore } from '../../../store/useSettingsStore';
@@ -212,6 +212,22 @@ export function buildJustifiedRows(
   return rows;
 }
 
+const withoutRepeatedPhotos = (rows: LibraryGridLayout['rows']) => {
+  const seen = new Set<string>();
+  return rows.flatMap((row) => {
+    if (!row.images) return [row];
+    const isFirst = row.images.map(({ path }) => !seen.has(path) && !!seen.add(path));
+    if (!isFirst.includes(true)) return [];
+    return [
+      {
+        ...row,
+        images: row.images.filter((_, i) => isFirst[i]),
+        justifiedWidths: row.justifiedWidths?.filter((_, i) => isFirst[i]),
+      },
+    ];
+  });
+};
+
 export default function LibraryGrid(props: any) {
   const {
     imageList,
@@ -230,7 +246,10 @@ export default function LibraryGrid(props: any) {
     thumbnailSizeOptions,
     onThumbnailSizeChange,
     groupBadgeInfo,
+    renderItemActions,
+    itemActionsHeight = 0,
   } = props;
+  const sections: LibrarySection[] | undefined = props.sections;
   const { listColumnWidths, setLibrary, sortCriteria, setSortCriteria } = useLibraryStore(
     useShallow((state) => ({
       listColumnWidths: state.listColumnWidths,
@@ -369,8 +388,24 @@ export default function LibraryGrid(props: any) {
 
     const rows: any[] = [];
     const isJustified = thumbnailAspectRatio === ThumbnailAspectRatio.Justified && !isListView;
+    const pushImages = (images: ImageFile[], section?: LibrarySection) => {
+      if (isJustified) {
+        buildJustifiedRows(images, ratioMap, availableWidth, minThumbWidth, ITEM_GAP).forEach((row) =>
+          rows.push({ ...row, section }),
+        );
+      } else {
+        for (let i = 0; i < images.length; i += columnCount) {
+          rows.push({ type: 'images', images: images.slice(i, i + columnCount), startIndex: i, section });
+        }
+      }
+    };
 
-    if (libraryViewMode === LibraryViewMode.Recursive) {
+    if (sections) {
+      sections.forEach((section) => {
+        rows.push({ type: 'header', title: section.title, count: section.images.length });
+        pushImages(section.images, section);
+      });
+    } else if (libraryViewMode === LibraryViewMode.Recursive) {
       const groups = groupImagesByFolder(imageList, currentFolderPath);
       groups.forEach((group) => {
         if (group.images.length === 0) return;
@@ -378,32 +413,10 @@ export default function LibraryGrid(props: any) {
         const isExpanded = !collapsedRecursiveFolders.has(group.path);
         rows.push({ type: 'header', path: group.path, count: group.images.length, isExpanded });
 
-        if (isExpanded) {
-          if (isJustified) {
-            rows.push(...buildJustifiedRows(group.images, ratioMap, availableWidth, minThumbWidth, ITEM_GAP));
-          } else {
-            for (let i = 0; i < group.images.length; i += columnCount) {
-              rows.push({
-                type: 'images',
-                images: group.images.slice(i, i + columnCount),
-                startIndex: i,
-              });
-            }
-          }
-        }
+        if (isExpanded) pushImages(group.images);
       });
     } else {
-      if (isJustified) {
-        rows.push(...buildJustifiedRows(imageList, ratioMap, availableWidth, minThumbWidth, ITEM_GAP));
-      } else {
-        for (let i = 0; i < imageList.length; i += columnCount) {
-          rows.push({
-            type: 'images',
-            images: imageList.slice(i, i + columnCount),
-            startIndex: i,
-          });
-        }
-      }
+      pushImages(imageList);
     }
 
     rows.push({ type: 'footer' });
@@ -422,6 +435,7 @@ export default function LibraryGrid(props: any) {
   }, [
     gridSize.width,
     imageList,
+    sections,
     libraryViewMode,
     libraryDisplayMode,
     collapsedRecursiveFolders,
@@ -437,10 +451,14 @@ export default function LibraryGrid(props: any) {
   useEffect(() => {
     setLibrary({
       libraryGridLayout: gridData
-        ? { rows: gridData.rows, itemWidth: gridData.itemWidth, gap: gridData.ITEM_GAP }
+        ? {
+            rows: sections ? withoutRepeatedPhotos(gridData.rows) : gridData.rows,
+            itemWidth: gridData.itemWidth,
+            gap: gridData.ITEM_GAP,
+          }
         : null,
     });
-  }, [gridData, setLibrary]);
+  }, [gridData, sections, setLibrary]);
 
   useEffect(() => () => setLibrary({ libraryGridLayout: null }), [setLibrary]);
 
@@ -479,9 +497,10 @@ export default function LibraryGrid(props: any) {
       if (!row) return 0;
       if (row.type === 'footer') return gridData.isListView ? 24 : gridData.OUTER_PADDING;
       if (row.type === 'header') return gridData.headerHeight;
-      return gridData.isListView ? gridData.listRowHeight : (row.rowHeight || gridData.itemWidth) + gridData.ITEM_GAP;
+      if (gridData.isListView) return gridData.listRowHeight;
+      return (row.rowHeight || gridData.itemWidth) + itemActionsHeight + gridData.ITEM_GAP;
     },
-    [gridData],
+    [gridData, itemActionsHeight],
   );
 
   const prevActivePath = useRef<string | null>(null);
@@ -582,6 +601,7 @@ export default function LibraryGrid(props: any) {
       onRequestThumbnails,
       onToggleRecursiveFolder: handleToggleRecursiveFolder,
       groupBadgeInfo,
+      renderItemActions,
       selectionModeActive: props.selectionModeActive,
     };
   }, [
@@ -600,6 +620,7 @@ export default function LibraryGrid(props: any) {
     onRequestThumbnails,
     handleToggleRecursiveFolder,
     groupBadgeInfo,
+    renderItemActions,
   ]);
 
   if (!gridData) {

@@ -95,6 +95,13 @@ export interface ImageFile {
   is_offline?: boolean;
 }
 
+export interface LibrarySection {
+  id: string;
+  title: string;
+  images: ImageFile[];
+  bestPath?: string;
+}
+
 export interface SortCriteria {
   key: string;
   label?: string;
