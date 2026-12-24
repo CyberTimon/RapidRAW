@@ -493,6 +493,11 @@
   text-shadow: 0 0 18px rgba(255, 255, 255, 0.2);
 }
 
+html[data-dragging],
+html[data-dragging] * {
+  cursor: grabbing !important;
+}
+
 @layer base {
   :where(button, [role='button']):not([disabled]) {
     cursor: pointer;
