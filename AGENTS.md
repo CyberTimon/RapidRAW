@@ -10,7 +10,7 @@ The maintainer reviews every PR by hand. Good ideas often get rewritten or rejec
 - Fix the cause, not the symptom. Do not hot-patch problems with special cases, delays, retries or duplicated logic. If doing it right means reshaping the code around it, refactor it properly instead of building on top of it.
 - Before you write anything, look for an existing function, component, store or setting that already does the job, and reuse it. Do not duplicate adjustment keys, helpers or UI.
 - Do not add code comments. The codebase does not use them. Remove any generated comments before you finish, including commented-out code.
-- Do not add automated tests. The project has no test suite. A human tests changes manually in the running app. Remove any temporary checks or harnesses you used before you finish.
+- Tests live in `tests/`, outside the app source. Read tests/README.md before you add, change or run tests, and run `npm test` after changing `src-tauri` code. A human tests changes manually in the running app. Remove any temporary checks or harnesses you used before you finish.
 - Do not write defensive code, fallback paths, compatibility shims or config options for problems that do not exist. If a new behavior is clearly better, make it the default instead of adding a toggle.
 - Do not add new dependencies when existing code or the standard library can do the job. Avoid C/C++ dependencies, because they break cross-platform builds.
 - Do not reorganize the code into many small files. Keeping related code together is deliberate.
@@ -48,6 +48,7 @@ npm run lint           # ESLint
 npm run format         # Prettier
 npm run knip           # unused files and dependencies
 npm run i18n:check     # translation keys in sync
+npm test               # Rust tests in tests/
 cd src-tauri && cargo fmt && cargo clippy --all-targets -- -D warnings
 ```
 
