@@ -586,6 +586,10 @@ export default function AIPanel() {
       });
     }
 
+    if (type === Mask.Radial || type === Mask.Rectangle || type === Mask.Pen) {
+      subMask.parameters.feather = 0;
+    }
+
     if (type === Mask.Linear && subMask.parameters) {
       subMask.parameters.range = Math.min(imgW, imgH) * 0.1;
     }
