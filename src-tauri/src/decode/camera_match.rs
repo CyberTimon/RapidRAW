@@ -496,9 +496,17 @@ pub fn fit(scene: &Raster, preview: &DynamicImage) -> Option<CameraMatch> {
     let is_grey = samples
         .iter()
         .all(|sample| sample.target.max_element() - sample.target.min_element() < GREY);
-    let color = |matrix: Mat3, exposure: f32| ColorMatch {
-        exposure,
-        matrix: if is_grey { Mat3::IDENTITY } else { matrix }.to_cols_array_2d(),
+    let color = |matrix: Mat3, exposure: f32| {
+        let shared = matrix.transpose() * Vec3::splat(1.0 / 3.0);
+        let matrix = if is_grey {
+            Mat3::from_cols(shared, shared, shared).transpose()
+        } else {
+            matrix
+        };
+        ColorMatch {
+            exposure,
+            matrix: matrix.to_cols_array_2d(),
+        }
     };
     let exposure = basic_exposure(&samples);
     let (basic, curve) = fit_basic(&samples, exposure)?;
