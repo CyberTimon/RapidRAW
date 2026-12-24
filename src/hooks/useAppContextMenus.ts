@@ -68,6 +68,7 @@ import {
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useContextMenu } from '../context/ContextMenuContext';
+import { useMoPhoto } from './useMoPhoto';
 import { useEditorStore } from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { JobKind, useProcessStore } from '../store/useProcessStore';
@@ -287,6 +288,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
   );
   const { t } = useTranslation();
   const { showContextMenu } = useContextMenu();
+  const { connected: moPhotoConnected, toggle: toggleMoPhoto } = useMoPhoto();
 
   const {
     handleAutoAdjustments,
@@ -486,6 +488,16 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
             ]
           : []),
         ...buildEditInOptions(selectedImage.path),
+        ...(osPlatform === 'windows' && videoKind() === 'none' && /\.(jpe?g|nef)$/i.test(selectedImage.path)
+          ? [
+              {
+                label: moPhotoConnected ? t('contextMenus.editor.moPhotoStop') : t('contextMenus.editor.moPhotoStart'),
+                icon: AppWindow,
+                disabled: !selectedImage.isReady && !moPhotoConnected,
+                onClick: toggleMoPhoto,
+              },
+            ]
+          : []),
         ...(osPlatform !== 'android'
           ? [
               {
@@ -698,6 +710,8 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
     [
       handleCopyAdjustments,
       handlePasteAdjustments,
+      moPhotoConnected,
+      toggleMoPhoto,
       handleAutoAdjustments,
       buildRatingMenu,
       buildFlagMenu,
