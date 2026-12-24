@@ -207,21 +207,6 @@ const showFilterExitToast = (
   }
 };
 
-const closestRange = (paths: string[], anchor: string, target: string) => {
-  let anchorIndex = -1;
-  let targetIndex = -1;
-  let range: [number, number] | null = null;
-  paths.forEach((path, index) => {
-    if (path !== anchor && path !== target) return;
-    if (path === anchor) anchorIndex = index;
-    if (path === target) targetIndex = index;
-    if (anchorIndex === -1 || targetIndex === -1) return;
-    const start = Math.min(anchorIndex, targetIndex);
-    if (!range || index - start < range[1] - range[0]) range = [start, index];
-  });
-  return range && paths.slice(range[0], range[1] + 1);
-};
-
 const trackedActivePath = (changedPaths: string[]) => {
   const { activeView } = useUIStore.getState();
   const activePath =
@@ -564,11 +549,14 @@ export function useLibraryActions(handleImageSelect?: (path: string, openInEdito
         const rangePaths =
           options.visibleImagePaths ??
           computeSortedLibrary(libraryState, useSettingsStore.getState()).map((image) => image.path);
-        // A hidden anchor becomes a one-item range, resetting the anchor to this click.
-        const range =
-          closestRange(rangePaths, shiftAnchor, path) ?? (options.visibleImagePaths?.includes(path) ? [path] : null);
+        const anchorIndex = rangePaths.indexOf(shiftAnchor);
+        const currentIndex = rangePaths.indexOf(path);
 
-        if (range) {
+        if (currentIndex !== -1 && (anchorIndex !== -1 || options.visibleImagePaths)) {
+          // A hidden anchor becomes a one-item range, resetting the anchor to this click.
+          const start = anchorIndex === -1 ? currentIndex : Math.min(anchorIndex, currentIndex);
+          const end = anchorIndex === -1 ? currentIndex : Math.max(anchorIndex, currentIndex);
+          const range = rangePaths.slice(start, end + 1);
           const baseSelection = isCtrlPressed ? multiSelectedPaths : [];
           const newSelection = Array.from(new Set([...baseSelection, ...range]));
 

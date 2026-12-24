@@ -1,7 +1,7 @@
-import { memo, useCallback, useMemo, type MouseEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys, TFunction } from 'i18next';
-import { Ban, Check, CopyCheck } from 'lucide-react';
+import { Ban, Check, CopyCheck, Search } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../../ui/Button';
 import Text from '../../ui/Text';
@@ -9,10 +9,13 @@ import { TextColors, TextVariants } from '../../../types/typography';
 import { PhotoGroup, PhotoGroupReason, ReviewKind } from '../../../types/organize';
 import { ImageFile, ImageFlag, LibrarySection } from '../../../types/library';
 import { LibraryDisplayMode, THUMBNAIL_SIZE_STEPS } from '../../../types/settings';
-import { pendingRejects, rejectSuggested, useReviewStore } from '../../../store/useReviewStore';
+import { useLibraryStore } from '../../../store/useLibraryStore';
+import { pendingRejects, rejectSuggested, shownGroups, useReviewStore } from '../../../store/useReviewStore';
+import { useUIStore } from '../../../store/useUIStore';
 import { libraryName } from '../../../store/videoIntegration';
 import { findImage } from '../../../utils/imageFlags';
 import { baseName, parentFolder, setPhotoFlags } from '../../../utils/libraryOps';
+import { clearLibrarySelection } from '../../../hooks/useLibraryActions';
 import type { MainLibraryProps } from '../MainLibrary';
 import LibraryGrid from './LibraryGrid';
 
@@ -27,8 +30,6 @@ const REASON_LABELS: Record<PhotoGroupReason, ParseKeys> = {
   closedEyes: 'library.review.reasons.closedEyes',
 };
 
-const INDEPENDENT_REASONS = new Set<PhotoGroupReason>(['blurry', 'closedEyes']);
-
 const EMPTY_LABELS: Record<ReviewKind, ParseKeys> = {
   duplicates: 'library.duplicates.allResolved',
   culling: 'library.review.allReviewed',
@@ -36,6 +37,7 @@ const EMPTY_LABELS: Record<ReviewKind, ParseKeys> = {
 
 interface PhotoGroupsViewProps extends MainLibraryProps {
   kind: ReviewKind;
+  isFiltered: boolean;
   selectionModeActive: boolean;
 }
 
@@ -70,11 +72,13 @@ const scoreLabel = (reason: PhotoGroupReason, score: number | undefined, t: TFun
 const ReviewActions = memo(function ReviewActions({
   image,
   section,
+  reasons,
   showLabels,
   onContextMenu,
 }: {
   image: ImageFile;
   section: ReviewSection;
+  reasons: PhotoGroup[];
   showLabels: boolean;
   onContextMenu(event: MouseEvent, path: string): void;
 }) {
@@ -86,6 +90,13 @@ const ReviewActions = memo(function ReviewActions({
   const isRejected = image.flag === ImageFlag.Reject;
   const keepLabel = t('library.duplicates.keep');
   const rejectLabel = t('library.duplicates.reject');
+  const details = reasons
+    .map(
+      (reason) =>
+        scoreLabel(reason.reason, reason.scores?.[image.path], t) ??
+        (reason === group ? null : t(REASON_LABELS[reason.reason])),
+    )
+    .filter(Boolean);
 
   return (
     <div
@@ -95,7 +106,7 @@ const ReviewActions = memo(function ReviewActions({
       onContextMenu={(event) => onContextMenu(event, image.path)}
     >
       <Text variant={TextVariants.small} className="truncate" data-tooltip={image.path}>
-        {scoreLabel(group.reason, group.scores?.[image.path], t) ?? baseName(parentFolder(sourcePath))}
+        {details.join(' · ') || baseName(parentFolder(sourcePath))}
       </Text>
       <div className="flex gap-1">
         <Button
@@ -135,24 +146,46 @@ const ReviewActions = memo(function ReviewActions({
   );
 });
 
-const reviewSections = (groups: PhotoGroup[] | null, imageList: ImageFile[], t: TFunction): ReviewSection[] =>
-  (groups ?? [])
-    .map((group) => ({
-      id: `${group.reason}-${group.paths[0]}-`,
-      title: t(REASON_LABELS[group.reason]),
-      images: group.paths.map((path) => findImage(imageList, path)).filter((image): image is ImageFile => !!image),
-      bestPath: group.best,
-      group,
-      isIndependent: INDEPENDENT_REASONS.has(group.reason),
-    }))
-    .filter(({ images, isIndependent }) => images.length > (isIndependent ? 0 : 1));
-
-export default function PhotoGroupsView({ kind, ...gridProps }: PhotoGroupsViewProps) {
-  const { imageList, onContextMenu, onEmptyAreaContextMenu } = gridProps;
+export default function PhotoGroupsView({ kind, isFiltered, ...gridProps }: PhotoGroupsViewProps) {
+  const { activePath, imageList, multiSelectedPaths, onContextMenu, onEmptyAreaContextMenu } = gridProps;
   const { t } = useTranslation();
   const groups = useReviewStore((state) => state.groups[kind]);
   const suggestedRejects = useReviewStore((state) => state.suggestedRejects);
-  const sections = useMemo(() => reviewSections(groups, imageList, t), [groups, imageList, t]);
+  const isLibraryShown = useUIStore((state) => state.activeView === 'library');
+  const sections = useMemo<ReviewSection[]>(
+    () =>
+      shownGroups(groups, imageList).map(({ group, images, isIndependent }) => ({
+        title: t(REASON_LABELS[group.reason]),
+        images,
+        bestPath: group.best,
+        group,
+        isIndependent,
+      })),
+    [groups, imageList, t],
+  );
+  const reasonsByPath = useMemo(() => {
+    const reasons = new Map<string, PhotoGroup[]>();
+    groups?.forEach((group) => group.paths.forEach((path) => reasons.set(path, [...(reasons.get(path) ?? []), group])));
+    return reasons;
+  }, [groups]);
+
+  useEffect(() => {
+    if (!isLibraryShown) return;
+    const shownSelection = multiSelectedPaths.filter((path) => findImage(imageList, path));
+    const isActiveHidden = !!activePath && !findImage(imageList, activePath);
+    if (!isActiveHidden && shownSelection.length === multiSelectedPaths.length) return;
+    if (shownSelection.length === 0) {
+      clearLibrarySelection();
+      return;
+    }
+    useLibraryStore.getState().setLibrary({ multiSelectedPaths: shownSelection });
+    if (isActiveHidden) {
+      const nextPath = shownSelection[shownSelection.length - 1];
+      useLibraryStore.getState().setLibrary({ libraryActivePath: nextPath });
+      useUIStore.getState().imageSelectHandler?.(nextPath, false);
+    }
+  }, [isLibraryShown, imageList, multiSelectedPaths, activePath]);
+
   const pending = useMemo(
     () => (kind === 'culling' ? pendingRejects(suggestedRejects, imageList).length : 0),
     [kind, suggestedRejects, imageList],
@@ -163,18 +196,20 @@ export default function PhotoGroupsView({ kind, ...gridProps }: PhotoGroupsViewP
       <ReviewActions
         image={image}
         section={section}
+        reasons={reasonsByPath.get(image.path)!}
         showLabels={width >= MIN_LABELED_WIDTH}
         onContextMenu={onContextMenu}
       />
     ),
-    [onContextMenu],
+    [onContextMenu, reasonsByPath],
   );
 
   if (sections.length === 0) {
+    const Icon = isFiltered ? Search : CopyCheck;
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-3" onContextMenu={onEmptyAreaContextMenu}>
-        <CopyCheck className="h-12 w-12 text-text-secondary" />
-        <Text>{t(EMPTY_LABELS[kind])}</Text>
+        <Icon className="h-12 w-12 text-text-secondary" />
+        <Text>{t(isFiltered ? 'library.search.noResults' : EMPTY_LABELS[kind])}</Text>
       </div>
     );
   }

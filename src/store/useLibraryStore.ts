@@ -79,7 +79,6 @@ interface LibraryState {
 
   // Actions
   setLibrary: (updater: Partial<LibraryState> | ((state: LibraryState) => Partial<LibraryState>)) => void;
-  clearSelection: () => void;
   setSearchCriteria: (criteria: Partial<SearchCriteria> | ((prev: SearchCriteria) => SearchCriteria)) => void;
   setSortCriteria: (criteria: Partial<SortCriteria> | ((prev: SortCriteria) => SortCriteria)) => void;
   pushNavHistory: (item: NavHistoryItem) => void;
@@ -135,8 +134,6 @@ export const useLibraryStore = create<LibraryState>((set) => ({
   navIndex: -1,
 
   setLibrary: (updater) => set((state) => (typeof updater === 'function' ? updater(state) : updater)),
-
-  clearSelection: () => set({ multiSelectedPaths: [], libraryActivePath: null }),
 
   setSearchCriteria: (criteria) =>
     set((state) => ({

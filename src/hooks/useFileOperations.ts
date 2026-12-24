@@ -20,6 +20,7 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { ImageFlag } from '../types/library';
 import { Invokes } from '../types/invokes';
 import { Status } from '../types/export';
+import { computeSortedLibrary } from './useSortedLibrary';
 
 export const confirmPermanentDelete = (message: string, remove: () => Promise<unknown>) =>
   useUIStore.getState().setUI({
@@ -77,8 +78,11 @@ export function useFileOperations(
         let nextImagePath: string | null = null;
         // Deleting an image also deletes its virtual copies.
         const isDeleted = (path: string) => deletedPaths.includes(path) || deletedPaths.includes(path.split('?vc=')[0]);
+        const shownPaths = new Set(
+          computeSortedLibrary(useLibraryStore.getState(), useSettingsStore.getState()).map((image) => image.path),
+        );
         const isNextCandidate = (path: string) =>
-          !isDeleted(path) && (activeView !== 'editor' || canOpenInEditor(path));
+          !isDeleted(path) && shownPaths.has(path) && (activeView !== 'editor' || canOpenInEditor(path));
 
         if (activePath) {
           const physicalPath = activePath.split('?vc=')[0];

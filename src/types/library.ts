@@ -96,7 +96,6 @@ export interface ImageFile {
 }
 
 export interface LibrarySection {
-  id: string;
   title: string;
   images: ImageFile[];
   bestPath?: string;

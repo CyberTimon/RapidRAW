@@ -4,7 +4,7 @@ import { ChevronUp, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Row } from './LibraryItems';
 import { useShallow } from 'zustand/react/shallow';
-import { LibraryGridLayout, useLibraryStore } from '../../../store/useLibraryStore';
+import { useLibraryStore } from '../../../store/useLibraryStore';
 import { LibraryViewMode, LibraryDisplayMode, ThumbnailAspectRatio, ExifOverlay } from '../../../types/settings';
 import { SortDirection, ImageFile, LibrarySection } from '../../../types/library';
 import Text from '../../ui/Text';
@@ -211,22 +211,6 @@ export function buildJustifiedRows(
 
   return rows;
 }
-
-const withoutRepeatedPhotos = (rows: LibraryGridLayout['rows']) => {
-  const seen = new Set<string>();
-  return rows.flatMap((row) => {
-    if (!row.images) return [row];
-    const isFirst = row.images.map(({ path }) => !seen.has(path) && !!seen.add(path));
-    if (!isFirst.includes(true)) return [];
-    return [
-      {
-        ...row,
-        images: row.images.filter((_, i) => isFirst[i]),
-        justifiedWidths: row.justifiedWidths?.filter((_, i) => isFirst[i]),
-      },
-    ];
-  });
-};
 
 export default function LibraryGrid(props: any) {
   const {
@@ -451,14 +435,10 @@ export default function LibraryGrid(props: any) {
   useEffect(() => {
     setLibrary({
       libraryGridLayout: gridData
-        ? {
-            rows: sections ? withoutRepeatedPhotos(gridData.rows) : gridData.rows,
-            itemWidth: gridData.itemWidth,
-            gap: gridData.ITEM_GAP,
-          }
+        ? { rows: gridData.rows, itemWidth: gridData.itemWidth, gap: gridData.ITEM_GAP }
         : null,
     });
-  }, [gridData, sections, setLibrary]);
+  }, [gridData, setLibrary]);
 
   useEffect(() => () => setLibrary({ libraryGridLayout: null }), [setLibrary]);
 

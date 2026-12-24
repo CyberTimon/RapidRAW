@@ -150,8 +150,8 @@ export const useKeyboardShortcuts = ({
 
     const selectAdjacentImage = (s: ShortcutState, direction: number) => {
       const list = sortedListRef.current;
-      const currentIndex = list.findIndex((img) => img.path === s.editor.selectedImage!.path);
-      if (currentIndex === -1) return;
+      const listIndex = list.findIndex((img) => img.path === s.editor.selectedImage!.path);
+      const currentIndex = listIndex === -1 && direction < 0 ? 0 : listIndex;
       for (let step = 1; step < list.length; step++) {
         const { path } = list[(currentIndex + direction * step + list.length * step) % list.length];
         if (!canOpenInEditor(path)) continue;

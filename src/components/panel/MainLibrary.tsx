@@ -669,9 +669,14 @@ export default function MainLibrary(props: MainLibraryProps) {
       </header>
 
       <FilterPills />
-      {props.imageList.length > 0 ? (
+      {props.imageList.length > 0 || (reviewKind && !props.isLoading && !isSearching) ? (
         reviewKind ? (
-          <PhotoGroupsView {...props} kind={reviewKind} selectionModeActive={selectionModeActive} />
+          <PhotoGroupsView
+            {...props}
+            kind={reviewKind}
+            isFiltered={isFiltered}
+            selectionModeActive={selectionModeActive}
+          />
         ) : libraryDisplayMode === LibraryDisplayMode.Cull ? (
           <CullingView {...props} />
         ) : (

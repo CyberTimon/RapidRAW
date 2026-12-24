@@ -87,7 +87,6 @@ const ThumbnailComponent = ({
   isVideoProject,
   groupBadgeLabel,
   isBest,
-  sectionId = '',
   showFileInfo = true,
 }: any) => {
   const { t } = useTranslation();
@@ -130,7 +129,7 @@ const ThumbnailComponent = ({
   }
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `image-${sectionId}${path}`,
+    id: `image-${path}`,
     data: { type: 'library-image', path },
   });
 
@@ -201,6 +200,7 @@ const ThumbnailComponent = ({
   const [showExifItems, onExifTransitionEnd] = useMountedUntilCollapsed(isAlways || isHover);
 
   const isRejected = flag === ImageFlag.Reject;
+  const hasImage = layers.length > 0;
 
   return (
     <div
@@ -300,7 +300,7 @@ const ThumbnailComponent = ({
             </div>
           ))}
 
-        {layers.length > 0 && (isVideo || isVideoProject || isUnavailable || isBest) && (
+        {(isBest || (hasImage && (isVideo || isVideoProject || isUnavailable))) && (
           <div
             className={clsx(
               'absolute top-1.5 z-10 flex items-center gap-1 pointer-events-none',
@@ -315,8 +315,8 @@ const ThumbnailComponent = ({
                 </Text>
               </div>
             )}
-            {(isVideo || isVideoProject) && <VideoBadge project={isVideoProject} duration={duration} />}
-            {isUnavailable && (
+            {hasImage && (isVideo || isVideoProject) && <VideoBadge project={isVideoProject} duration={duration} />}
+            {hasImage && isUnavailable && (
               <div
                 className="rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md"
                 data-tooltip={unavailableTooltip}
@@ -929,7 +929,7 @@ export const Row = ({
             {displayPath}
           </Text>
           <Text variant={TextVariants.small} color={TextColors.secondary} className="ml-auto">
-            {t('library.items.imagesCount', { count: row.count })}
+            {t(row.title ? 'library.duplicates.photos' : 'library.items.imagesCount', { count: row.count })}
           </Text>
         </div>
       </div>
@@ -1018,7 +1018,6 @@ export const Row = ({
                 isVideoProject={imageFile.is_video_project}
                 groupBadgeLabel={imageFile.group_id && groupBadgeInfo?.get(imageFile.group_id)?.label}
                 isBest={row.section?.bestPath === imageFile.path}
-                sectionId={row.section?.id}
                 showFileInfo={showFileInfo}
               />
             )}
