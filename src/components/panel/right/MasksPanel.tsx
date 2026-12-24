@@ -266,13 +266,7 @@ const BrushMode = ({
       <Text variant={TextVariants.label} className="mb-2 block select-none">
         {t('editor.masks.brush.mode')}
       </Text>
-      <SegmentedControl
-        variant="embedded"
-        className="p-2 bg-card-active rounded-md"
-        options={modes}
-        value={subMask.type}
-        onChange={switchMode}
-      />
+      <SegmentedControl options={modes} value={subMask.type} onChange={switchMode} />
     </div>
   );
 };

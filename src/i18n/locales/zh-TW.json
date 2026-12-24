@@ -46,7 +46,6 @@
       },
       "hue": "色相",
       "kelvinModeTooltip": "以克耳文顯示色溫",
-      "localHue": "局部色調",
       "luminance": "亮度",
       "mixerColors": {
         "aquas": "青色",

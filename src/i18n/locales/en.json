@@ -46,7 +46,6 @@
       },
       "hue": "Hue",
       "kelvinModeTooltip": "Show temperature in Kelvin",
-      "localHue": "Local Hue",
       "luminance": "Luminance",
       "mixerColors": {
         "aquas": "Aquas",

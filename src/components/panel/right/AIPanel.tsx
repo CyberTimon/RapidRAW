@@ -222,13 +222,7 @@ const CloneHealControls = ({
         <div className="flex justify-between items-center mb-2">
           <span className="text-sm font-medium text-text-secondary select-none">{t('editor.ai.cloneHeal.mode')}</span>
         </div>
-        <SegmentedControl
-          variant="embedded"
-          className="p-2 bg-card-active rounded-md"
-          options={modes}
-          value={subMask.type}
-          onChange={switchMode}
-        />
+        <SegmentedControl options={modes} value={subMask.type} onChange={switchMode} />
       </div>
       <Slider
         defaultValue={100}

@@ -412,7 +412,7 @@
 
   --font-sans: var(--font-family);
 
-  --shadow-shiny: 0 0 24px rgba(255, 255, 255, 0.12);
+  --shadow-shiny: 0 0 24px rgba(255, 255, 255, 0.08);
 
   --radius-md: 8px;
   --radius-lg: 15px;
@@ -490,7 +490,7 @@
 }
 
 @utility text-shadow-shiny {
-  text-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.2);
 }
 
 @layer base {
@@ -837,12 +837,6 @@
     hsl(var(--cg-hue), var(--cg-sat), 50%) 50%,
     hsl(var(--cg-hue), var(--cg-sat), 100%) 100%
   ) !important;
-}
-
-@layer utilities {
-  .text-shadow-shiny {
-    text-shadow: 0 0 18px rgba(255, 255, 255, 0.3);
-  }
 }
 
 .ReactCrop {

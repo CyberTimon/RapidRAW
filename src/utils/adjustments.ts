@@ -1426,8 +1426,7 @@ export interface AdjustmentSectionTool {
 const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionTool>> = {
   color: [
     { id: 'whiteBalance', label: 'adjustments.color.whiteBalance' },
-    { id: 'colorPresence', label: 'adjustments.color.presence' },
-    { id: 'hue', label: 'adjustments.color.hue' },
+    { id: 'colorPresence', label: 'adjustments.color.presence', subTools: ['colorPresence', 'hue'] },
     { id: 'colorGrading', label: 'adjustments.color.colorGrading' },
     { id: 'colorMixer', label: 'adjustments.color.colorMixer' },
     { id: 'colorCalibration', label: 'adjustments.color.calibration.title' },

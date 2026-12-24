@@ -46,7 +46,6 @@
       },
       "hue": "Тон",
       "kelvinModeTooltip": "Показувати температуру в кельвінах",
-      "localHue": "Локальний тон",
       "luminance": "Освітленість",
       "mixerColors": {
         "aquas": "Бірюзові",

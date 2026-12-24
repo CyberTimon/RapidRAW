@@ -46,7 +46,6 @@
       },
       "hue": "Teinte",
       "kelvinModeTooltip": "Afficher la température en Kelvin",
-      "localHue": "Teinte locale",
       "luminance": "Luminance",
       "mixerColors": {
         "aquas": "Sarcelle",
