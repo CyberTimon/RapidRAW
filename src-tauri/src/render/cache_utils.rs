@@ -491,6 +491,18 @@ impl DecodedImageCache {
             .any(|e| e.path == path && e.fingerprint == *fingerprint)
     }
 
+    pub fn peek(
+        &self,
+        path: &str,
+        fingerprint: &DecodeFingerprint,
+    ) -> Option<(Arc<DynamicImage>, HashMap<String, String>)> {
+        let entry = self
+            .items
+            .iter()
+            .find(|e| e.path == path && e.fingerprint == *fingerprint)?;
+        Some((entry.image.expand(), entry.exif.clone()))
+    }
+
     pub fn get(
         &mut self,
         path: &str,
@@ -638,18 +650,30 @@ pub struct DecodeFlights {
     inflight: Mutex<HashMap<String, Arc<Flight>>>,
 }
 
+#[derive(Clone)]
+pub struct SharedDecode {
+    pub fingerprint: DecodeFingerprint,
+    pub image: Arc<DynamicImage>,
+    pub exif: HashMap<String, String>,
+}
+
 #[derive(Default)]
 pub struct Flight {
     done: Mutex<bool>,
+    outcome: Mutex<Option<SharedDecode>>,
     finished: Condvar,
 }
 
 impl Flight {
-    pub fn wait(&self) {
+    pub fn wait(&self) -> Option<SharedDecode> {
         let mut done = self.done.lock().unwrap_or_else(|e| e.into_inner());
         while !*done {
             done = self.finished.wait(done).unwrap_or_else(|e| e.into_inner());
         }
+        self.outcome
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 }
 
@@ -663,6 +687,16 @@ pub struct FlightGuard<'a> {
     flights: &'a DecodeFlights,
     path: String,
     flight: Arc<Flight>,
+}
+
+impl FlightGuard<'_> {
+    pub fn publish(&self, decoded: SharedDecode) {
+        *self
+            .flight
+            .outcome
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(decoded);
+    }
 }
 
 impl Drop for FlightGuard<'_> {
