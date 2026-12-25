@@ -1099,6 +1099,9 @@ pub fn redraw_display(window: &tauri::Window, size: tauri::PhysicalSize<u32>) {
 }
 
 fn update_display_size(window: &tauri::Window, size: tauri::PhysicalSize<u32>, wait: bool) {
+    if size.width == 0 || size.height == 0 {
+        return;
+    }
     let Some(ctx) = current_gpu_context(&window.state::<AppState>()) else {
         return;
     };
