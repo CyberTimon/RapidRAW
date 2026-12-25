@@ -13,13 +13,14 @@ use crate::masks::generation::{
 };
 use crate::masks::morphology::grayscale_dilate;
 use crate::masks::shapes::BrushLine;
+use crate::render::color_space::{srgb_decode, srgb_encode};
 use crate::render::geometry::{GeometryParams, WarpModel};
 use crate::render::gpu::compute::{
     Bind, ComputeEncoder, Grid, Group, IMAGE_FORMAT, Out, Slot, Tex,
 };
 use crate::render::source::{Affine, IDENTITY, SourceTransform, apply, inverse};
 use crate::retouch::clone_heal::stroke_anchor;
-use crate::retouch::inpainting::{FILL_THRESHOLD, fill_radius};
+use crate::retouch::inpainting::{FILL_THRESHOLD, calculate_mask_bounds, fill_radius};
 use crate::retouch::liquify::{Field, displacement_field};
 use crate::retouch::membrane::harmonic_fill;
 
@@ -34,6 +35,10 @@ const FIELD_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg32Float;
 const FILL_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const FILL_CACHE_ENTRIES: usize = 16;
 const LOOKUP_SPACING: f64 = 16.0;
+const MAX_STRETCH: f32 = 4.0;
+const SCALE_PRECISION: f64 = 1e6;
+const SEAM_MARGIN: f32 = 64.0;
+const SEAM_ALIGN: u32 = 512;
 const SAMPLED_STRING: usize = 4096;
 const WORKING_PRIMARIES: &str = "rec2020";
 
@@ -125,6 +130,19 @@ impl LiveSpace {
         )
     }
 
+    fn reduction(&self) -> f64 {
+        let long = |size: (u32, u32)| size.0.max(size.1).max(1) as f64;
+        long(self.source) / long(self.size)
+    }
+
+    fn unscaled(&self) -> Self {
+        Self {
+            size: self.source,
+            scale: (self.scale * self.reduction() * SCALE_PRECISION).round() / SCALE_PRECISION,
+            ..self.clone()
+        }
+    }
+
     fn raw_mapping(&self) -> RawMapping {
         let step = (
             self.source.0 as f64 / self.size.0.max(1) as f64,
@@ -132,7 +150,7 @@ impl LiveSpace {
         );
         RawMapping {
             step,
-            per_raw: (self.scale * step.0, self.scale * step.1),
+            per_raw: self.scale * self.reduction(),
             model: self
                 .warp
                 .as_ref()
@@ -143,7 +161,7 @@ impl LiveSpace {
 
 struct RawMapping {
     step: (f64, f64),
-    per_raw: (f64, f64),
+    per_raw: f64,
     model: Option<WarpModel>,
 }
 
@@ -155,15 +173,15 @@ impl RawMapping {
             None => source,
         };
         Some((
-            (rx + 0.5) / self.per_raw.0 - 0.5,
-            (ry + 0.5) / self.per_raw.1 - 0.5,
+            (rx + 0.5) / self.per_raw - 0.5,
+            (ry + 0.5) / self.per_raw - 0.5,
         ))
     }
 
     fn working(&self, (x, y): (f64, f64)) -> Option<(f64, f64)> {
         let source = (
-            (x + 0.5) * self.per_raw.0 - 0.5,
-            (y + 0.5) * self.per_raw.1 - 0.5,
+            (x + 0.5) * self.per_raw - 0.5,
+            (y + 0.5) * self.per_raw - 0.5,
         );
         let (wx, wy) = match &self.model {
             Some(model) => model.warped_point(source.0, source.1)?,
@@ -342,6 +360,7 @@ struct FillData<'a> {
 struct FillContent {
     pixels: RgbaImage,
     masked: bool,
+    bounds: Option<(usize, usize, usize, usize)>,
 }
 
 type FillCache = Vec<(u64, Option<Arc<FillContent>>)>;
@@ -376,8 +395,81 @@ fn fill_content(data: &FillData) -> Option<Arc<FillContent>> {
         Some(Arc::new(FillContent {
             pixels,
             masked: mask.is_some(),
+            bounds: mask.and_then(|mask| calculate_mask_bounds(&mask).ok()),
         }))
     })
+}
+
+fn averaged_pixels(placement: &Placement, (origin, size): Rect, linear: bool) -> RgbaImage {
+    let (pixels, lookup) = (&placement.content.pixels, &placement.lookup);
+    let lookup_width = placement.lookup_size.0 as usize;
+    let levels: [f32; 256] = std::array::from_fn(|level| {
+        let value = level as f32 / 255.0;
+        if linear { srgb_decode(value) } else { value }
+    });
+    let (width, height) = pixels.dimensions();
+    let span = |center: f32, footprint: f32, limit: u32| {
+        let center = (center + 0.5).clamp(0.0, limit as f32);
+        let low = (center - footprint * 0.5).max(0.0);
+        let high = (center + footprint * 0.5).min(limit as f32);
+        (low, high)
+    };
+    let overlap = |texel: usize, (low, high): (f32, f32)| {
+        (high.min(texel as f32 + 1.0) - low.max(texel as f32)).max(0.0)
+    };
+    let mut averaged = RgbaImage::new(size.0, size.1);
+    averaged
+        .par_chunks_mut(size.0 as usize * 4)
+        .enumerate()
+        .for_each(|(y, row)| {
+            for (x, out) in row.chunks_mut(4).enumerate() {
+                let at = ((origin.0 + x as u32) as f64, (origin.1 + y as u32) as f64);
+                let node = apply(&placement.to_lookup, at);
+                let cell = node.1 as usize * lookup_width + node.0 as usize;
+                let [u, v] = [0, 1].map(|axis| {
+                    bilinear(node, |nx, ny| {
+                        lookup[ny as usize * lookup_width + nx as usize][axis]
+                    })
+                });
+                let [across, down] = [0, 1].map(|axis| {
+                    let step = |next: usize| lookup[cell + next][axis] - lookup[cell][axis];
+                    (step(1).hypot(step(lookup_width)) / LOOKUP_SPACING as f32)
+                        .min(placement.density[axis] * MAX_STRETCH)
+                        .max(1.0)
+                });
+                let columns = span(u, across, width);
+                let rows = span(v, down, height);
+                let mut sum = [0.0f32; 4];
+                for ty in rows.0 as usize..rows.1.ceil() as usize {
+                    let start = ty * width as usize * 4;
+                    let texels = &pixels.as_raw()[start..start + width as usize * 4];
+                    let mut line = [0.0f32; 4];
+                    for tx in columns.0 as usize..columns.1.ceil() as usize {
+                        let weight = overlap(tx, columns);
+                        let texel = &texels[tx * 4..tx * 4 + 4];
+                        for c in 0..3 {
+                            line[c] += levels[texel[c] as usize] * weight;
+                        }
+                        line[3] += texel[3] as f32 / 255.0 * weight;
+                    }
+                    let weight = overlap(ty, rows);
+                    sum.iter_mut()
+                        .zip(line)
+                        .for_each(|(sum, line)| *sum += line * weight);
+                }
+                let area = (columns.1 - columns.0) * (rows.1 - rows.0);
+                for (c, (out, sum)) in out.iter_mut().zip(sum).enumerate() {
+                    let value = sum / area;
+                    let value = if linear && c < 3 {
+                        srgb_encode(value)
+                    } else {
+                        value
+                    };
+                    *out = (value * 255.0).round() as u8;
+                }
+            }
+        });
+    averaged
 }
 
 pub fn patches_of(adjustments: &Value) -> &[Value] {
@@ -564,11 +656,42 @@ impl Flow {
 
 struct Placement {
     content: Arc<FillContent>,
+    size: (f32, f32),
+    density: [f32; 2],
+    averaged: bool,
     lookup: Vec<[f32; 2]>,
     lookup_size: (u32, u32),
     to_lookup: Affine,
     brush: Option<Brush>,
     working: bool,
+    seam: Option<Seam>,
+}
+
+struct Seam {
+    op: Box<Op>,
+    level: usize,
+}
+
+impl Placement {
+    fn maps(&self, enc: &mut ComputeEncoder) -> [Slot; 3] {
+        let pixels = enc.map_bytes(
+            "Live Fill Pixels",
+            self.content.pixels.dimensions(),
+            FILL_FORMAT,
+            &self.content.pixels,
+        );
+        let lookup = enc.map(
+            "Live Fill Lookup",
+            self.lookup_size,
+            FIELD_FORMAT,
+            bytemuck::cast_slice(&self.lookup),
+        );
+        let brush = match &self.brush {
+            Some(brush) => enc.map("Live Brush", brush.size, MASK_FORMAT, &brush.alpha),
+            None => enc.map("Live Brush", (1, 1), MASK_FORMAT, &[1.0]),
+        };
+        [pixels, lookup, brush]
+    }
 }
 
 enum Effect {
@@ -614,7 +737,24 @@ impl Op {
             });
             return removal.then(|| Self::clear(patch, space)).flatten();
         }
-        let content = fill_content(&data)?;
+        let mut op = Self::placed(&data, patch, space)?;
+        let linear = space.pixels == Pixels::Linear;
+        if let Effect::Fill(placement) = &mut op.effect
+            && placement.content.masked
+            && space.size != space.source
+        {
+            placement.seam = Self::placed(&data, patch, &space.unscaled())
+                .and_then(Self::around_mask)
+                .map(|op| Seam {
+                    op: Box::new(op.averaged(linear)),
+                    level: space.reduction().log2() as usize,
+                });
+        }
+        Some(op.averaged(linear))
+    }
+
+    fn placed(data: &FillData, patch: &LivePatch, space: &LiveSpace) -> Option<Self> {
+        let content = fill_content(data)?;
         let mapping = space.raw_mapping();
         let size = (
             content.pixels.width() as f64,
@@ -628,31 +768,12 @@ impl Op {
             _ => (
                 (0.0, 0.0),
                 (
-                    space.source.0 as f64 / mapping.per_raw.0,
-                    space.source.1 as f64 / mapping.per_raw.1,
+                    space.source.0 as f64 / mapping.per_raw,
+                    space.source.1 as f64 / mapping.per_raw,
                 ),
             ),
         };
-        let density = (
-            size.0 / extent.0 / space.scale,
-            size.1 / extent.1 / space.scale,
-        );
-        let content = match density.0 > 1.0 || density.1 > 1.0 {
-            true => Arc::new(FillContent {
-                pixels: imageops::resize(
-                    &content.pixels,
-                    (size.0 / density.0.max(1.0)).ceil() as u32,
-                    (size.1 / density.1.max(1.0)).ceil() as u32,
-                    imageops::FilterType::Triangle,
-                ),
-                masked: content.masked,
-            }),
-            false => content,
-        };
-        let texels = (
-            content.pixels.width() as f64 / extent.0,
-            content.pixels.height() as f64 / extent.1,
-        );
+        let texels = (size.0 / extent.0, size.1 / extent.1);
         let border = (0..=32)
             .flat_map(|step| {
                 let t = step as f64 / 32.0;
@@ -683,7 +804,8 @@ impl Op {
             (x.1 as f64 / LOOKUP_SPACING).ceil() as u32 + 1,
             (y.1 as f64 / LOOKUP_SPACING).ceil() as u32 + 1,
         );
-        let lookup = (0..lookup_size.0 * lookup_size.1)
+        let center = ((texels.0 - 1.0) * 0.5, (texels.1 - 1.0) * 0.5);
+        let lookup: Vec<[f32; 2]> = (0..lookup_size.0 * lookup_size.1)
             .into_par_iter()
             .map(|index| {
                 let node = (
@@ -692,8 +814,8 @@ impl Op {
                 );
                 mapping.raw(node).map_or([f32::MIN; 2], |(rx, ry)| {
                     [
-                        ((rx - origin.0) * texels.0) as f32,
-                        ((ry - origin.1) * texels.1) as f32,
+                        ((rx - origin.0) * texels.0 + center.0) as f32,
+                        ((ry - origin.1) * texels.1 + center.1) as f32,
                     ]
                 })
             })
@@ -714,6 +836,12 @@ impl Op {
             size: (x.1, y.1),
             effect: Effect::Fill(Placement {
                 content,
+                size: (size.0 as f32, size.1 as f32),
+                density: [
+                    (texels.0 / space.scale) as f32,
+                    (texels.1 / space.scale) as f32,
+                ],
+                averaged: false,
                 lookup,
                 lookup_size,
                 to_lookup: [
@@ -722,8 +850,78 @@ impl Op {
                 ],
                 brush,
                 working: data.primaries == Some(WORKING_PRIMARIES),
+                seam: None,
             }),
         })
+    }
+
+    fn averaged(mut self, linear: bool) -> Self {
+        if let Effect::Fill(placement) = &mut self.effect
+            && placement.density.iter().any(|density| *density > 1.0)
+        {
+            placement.averaged = true;
+            placement.content = Arc::new(FillContent {
+                pixels: averaged_pixels(placement, (self.origin, self.size), linear),
+                masked: placement.content.masked,
+                bounds: None,
+            });
+        }
+        self
+    }
+
+    fn around_mask(mut self) -> Option<Self> {
+        let Effect::Fill(placement) = &mut self.effect else {
+            return None;
+        };
+        let pixels = &placement.content.pixels;
+        let (left, right, top, bottom) = placement.content.bounds?;
+        let around = |first: usize, last: usize, limit: u32, density: f32| {
+            let margin = (SEAM_MARGIN * density.max(1.0)) as u32;
+            let start = (first as u32).saturating_sub(margin);
+            (start, (last as u32 + 1 + margin).min(limit) - start)
+        };
+        let [density_x, density_y] = placement.density;
+        let (left, width) = around(left, right, pixels.width(), density_x);
+        let (top, height) = around(top, bottom, pixels.height(), density_y);
+        if (width, height) != pixels.dimensions() {
+            placement.content = Arc::new(FillContent {
+                pixels: imageops::crop_imm(pixels, left, top, width, height).to_image(),
+                masked: true,
+                bounds: None,
+            });
+        }
+        placement.size = (width as f32, height as f32);
+        let spacing = LOOKUP_SPACING as u32;
+        let (mut low, mut high) = ((u32::MAX, u32::MAX), (0, 0));
+        for (index, [u, v]) in (0..).zip(&mut placement.lookup) {
+            *u -= left as f32;
+            *v -= top as f32;
+            let (x, y) = (
+                index % placement.lookup_size.0 * spacing,
+                index / placement.lookup_size.0 * spacing,
+            );
+            if (0.0..placement.size.0).contains(u)
+                && (0.0..placement.size.1).contains(v)
+                && x < self.size.0
+                && y < self.size.1
+            {
+                low = (low.0.min(x), low.1.min(y));
+                high = (high.0.max(x + spacing), high.1.max(y + spacing));
+            }
+        }
+        if low.0 > high.0 {
+            return None;
+        }
+        let start = (
+            low.0 / SEAM_ALIGN * SEAM_ALIGN,
+            low.1 / SEAM_ALIGN * SEAM_ALIGN,
+        );
+        self.origin = (self.origin.0 + start.0, self.origin.1 + start.1);
+        self.size = (
+            high.0.min(self.size.0) - start.0,
+            high.1.min(self.size.1) - start.1,
+        );
+        Some(self)
     }
 
     fn clear(patch: &LivePatch, space: &LiveSpace) -> Option<Self> {
@@ -931,7 +1129,13 @@ impl Op {
                     .brush
                     .as_ref()
                     .map_or([[0.0; 4]; 2], |brush| rows(&brush.to_mask));
-                params.tone = [placement.working as u32 as f32, 0.0, 0.0, 0.0];
+                params.tone = [
+                    placement.working as u32 as f32,
+                    placement.averaged as u32 as f32,
+                    placement.size.0,
+                    placement.size.1,
+                ];
+                params.turn = [1.0, 1.0, 0.0, 0.0];
             }
             Effect::Clear(_) => {}
         }
@@ -1052,7 +1256,67 @@ impl Op {
         }
     }
 
-    fn encode(&self, enc: &mut ComputeEncoder, frame: &Slot, linear: bool) {
+    fn seam_ratio(
+        &self,
+        seam: &Seam,
+        enc: &mut ComputeEncoder,
+        (unscaled, src): (&Slot, &Slot),
+        frame: &Slot,
+        linear: bool,
+    ) -> Option<(Tex, [f32; 4])> {
+        let Effect::Fill(placement) = &seam.op.effect else {
+            return None;
+        };
+        let [pixels, lookup, brush] = placement.maps(enc);
+        let shrink = [
+            frame.size.0 as f64 / unscaled.size.0 as f64,
+            frame.size.1 as f64 / unscaled.size.1 as f64,
+        ];
+        let params = Params {
+            turn: [
+                shrink[0] as f32,
+                shrink[1] as f32,
+                (0.5 * shrink[0] - 0.5) as f32,
+                (0.5 * shrink[1] - 0.5) as f32,
+            ],
+            ..seam.op.params(unscaled.size, linear)
+        };
+        let ratio = seam.op.membrane(
+            enc,
+            "lv_fill_seed",
+            &[
+                &unscaled.view,
+                &pixels.view,
+                &lookup.view,
+                &frame.view,
+                &brush.view,
+                &src.view,
+            ],
+            &params,
+            seam.level,
+        );
+        let cell = (1u32 << seam.level) as f64;
+        let start = |origin: u32, shrink: f64, seam_origin: u32| {
+            (((origin as f64 + 0.5) / shrink - seam_origin as f64) / cell - 0.5) as f32
+        };
+        Some((
+            ratio,
+            [
+                (1.0 / (shrink[0] * cell)) as f32,
+                (1.0 / (shrink[1] * cell)) as f32,
+                start(self.origin.0, shrink[0], seam.op.origin.0),
+                start(self.origin.1, shrink[1], seam.op.origin.1),
+            ],
+        ))
+    }
+
+    fn encode(
+        &self,
+        enc: &mut ComputeEncoder,
+        sources: (&Slot, &Slot),
+        frame: &Slot,
+        linear: bool,
+    ) {
         if let Effect::Clear(_) = self.effect {
             return;
         }
@@ -1076,7 +1340,7 @@ impl Op {
             }
             Effect::Heal { brush, .. } => {
                 let mask = brush_map(enc, brush);
-                let ratio = self.membrane(enc, "lv_seed", &[&frame.view, &mask.view], &params);
+                let ratio = self.membrane(enc, "lv_seed", &[&frame.view, &mask.view], &params, 0);
                 enc.run(
                     Group::Live,
                     "lv_heal",
@@ -1129,34 +1393,27 @@ impl Op {
                 );
             }
             Effect::Fill(placement) => {
-                let pixels = enc.map_bytes(
-                    "Live Fill Pixels",
-                    placement.content.pixels.dimensions(),
-                    FILL_FORMAT,
-                    &placement.content.pixels,
-                );
-                let brush = match &placement.brush {
-                    Some(brush) => brush_map(enc, brush),
-                    None => enc.map("Live Brush", (1, 1), MASK_FORMAT, &[1.0]),
-                };
-                let lookup = enc.map(
-                    "Live Fill Lookup",
-                    placement.lookup_size,
-                    FIELD_FORMAT,
-                    bytemuck::cast_slice(&placement.lookup),
-                );
-                let inputs = [
-                    &frame.view,
-                    &pixels.view,
-                    &lookup.view,
-                    &frame.view,
-                    &brush.view,
-                ];
-                let ratio = self.membrane(enc, "lv_fill_seed", &inputs, &params);
+                let [pixels, lookup, brush] = placement.maps(enc);
+                let seam = placement
+                    .seam
+                    .as_ref()
+                    .and_then(|seam| self.seam_ratio(seam, enc, sources, frame, linear));
+                let (ratio, turn) = seam.unwrap_or_else(|| {
+                    let inputs = [
+                        &frame.view,
+                        &pixels.view,
+                        &lookup.view,
+                        &frame.view,
+                        &brush.view,
+                        &frame.view,
+                    ];
+                    let ratio = self.membrane(enc, "lv_fill_seed", &inputs, &params, 0);
+                    (ratio, params.turn)
+                });
                 enc.run(
                     Group::Live,
                     "lv_fill",
-                    &params,
+                    &Params { turn, ..params },
                     self.size,
                     &[
                         &frame.view,
@@ -1214,6 +1471,7 @@ impl Op {
         seed_entry: &str,
         inputs: &[&wgpu::TextureView],
         params: &Params,
+        level: usize,
     ) -> Tex {
         let mut sizes = vec![self.size];
         while let Some(&(width, height)) = sizes.last().filter(|size| **size != (1, 1)) {
@@ -1231,7 +1489,7 @@ impl Op {
         );
         let mut pushed = vec![seed];
         for pair in sizes.windows(2) {
-            let level = enc.texture("Live Level", pair[1], WORK_FORMAT);
+            let sums = enc.texture("Live Level", pair[1], WORK_FORMAT);
             enc.run(
                 Group::Live,
                 "lv_push",
@@ -1241,13 +1499,14 @@ impl Op {
                 },
                 pair[1],
                 &[&pushed.last().unwrap().view],
-                Out::F32(&level.view),
+                Out::F32(&sums.view),
                 Bind::default(),
             );
-            pushed.push(level);
+            pushed.push(sums);
         }
         let mut filled: Option<Tex> = None;
-        for (index, sums) in pushed.iter().enumerate().rev() {
+        let level = level.min(pushed.len() - 1);
+        for (index, sums) in pushed.iter().enumerate().skip(level).rev() {
             let size = sizes[index];
             let grid = Grid::new(size).with_src(sizes.get(index + 1).copied().unwrap_or(size));
             let mut current = enc.texture("Live Fill", size, WORK_FORMAT);
@@ -1416,7 +1675,7 @@ impl LiveRetouch {
         live_retouch(patches, &self.space.following())
     }
 
-    pub fn encode(&self, enc: &mut ComputeEncoder, src: &Slot, dst: &Slot) {
+    pub fn encode(&self, enc: &mut ComputeEncoder, unscaled: &Slot, src: &Slot, dst: &Slot) {
         enc.run(
             Group::Live,
             "lv_copy",
@@ -1431,7 +1690,7 @@ impl LiveRetouch {
         );
         let linear = self.space.pixels == Pixels::Linear;
         for op in &self.list {
-            op.encode(enc, dst, linear);
+            op.encode(enc, (unscaled, src), dst, linear);
         }
     }
 }
