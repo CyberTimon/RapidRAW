@@ -22,6 +22,7 @@ macro_rules! cli_eprintln {
 mod adjustments;
 mod ai;
 mod app;
+mod app_update;
 mod catalog;
 mod decode;
 mod effects;
@@ -190,6 +191,9 @@ pub fn run() {
                     .with_tauri_store()
                     .build(),
             );
+        if let Some(updater) = app_update::plugin() {
+            builder = builder.plugin(updater);
+        }
     }
 
     builder
@@ -654,6 +658,9 @@ pub fn run() {
         .manage(video::VideoState::default())
         .manage(crate::video::jobs::JobManager::default())
         .invoke_handler(tauri::generate_handler![
+            app_update::app_update_supported,
+            app_update::check_app_update,
+            app_update::install_app_update,
             render::gpu::fallback::get_gpu_fallbacks,
             render::gpu::fallback::reset_gpu_fallback,
             render::commands::apply_adjustments,
