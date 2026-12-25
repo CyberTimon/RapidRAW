@@ -53,8 +53,11 @@ pub fn is_structural_tag(tag: u16) -> bool {
             | 0x0201
             | 0x0202
             | TAG_XMP
+            | 0x8649
             | 0x8769
+            | 0x8773
             | 0x8825
+            | 0x935C
             | 0xA005
             | 0x927C
     )

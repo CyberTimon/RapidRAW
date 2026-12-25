@@ -22,6 +22,8 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::path::Path;
 
+const MAX_COPIED_EXIF_BYTES: usize = 48 * 1024;
+
 fn copy_full_exif_from_source(
     metadata: &mut Metadata,
     original_path: &Path,
@@ -32,6 +34,7 @@ fn copy_full_exif_from_source(
     };
 
     let mut copied_any = false;
+    let mut remaining_bytes = MAX_COPIED_EXIF_BYTES;
     for ifd in source_metadata.get_ifds() {
         if ifd.get_generic_ifd_nr() != 0 {
             continue;
@@ -40,10 +43,14 @@ fn copy_full_exif_from_source(
             continue;
         }
         for tag in ifd.get_tags() {
-            if !tag.is_writable() || crate::metadata::tiff_metadata::is_structural_tag(tag.as_u16())
+            let tag_bytes = tag.value_as_u8_vec(&source_metadata.get_endian()).len();
+            if !tag.is_writable()
+                || crate::metadata::tiff_metadata::is_structural_tag(tag.as_u16())
+                || tag_bytes > remaining_bytes
             {
                 continue;
             }
+            remaining_bytes -= tag_bytes;
             metadata.set_tag(tag.clone());
             copied_any = true;
         }
