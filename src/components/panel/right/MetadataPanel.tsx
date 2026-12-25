@@ -1,5 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { useState, useMemo } from 'react';
 import { Check, ChevronDown, ChevronRight, Star, Tag, X, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +8,6 @@ import { findImage, getImageFlag } from '../../../utils/imageFlags';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
 import Text from '../../ui/Text';
 import PanelHeader from '../../ui/PanelHeader';
-import { Invokes } from '../../../types/invokes';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { IconAperture, IconShutter, IconIso, IconFocalLength, IconLens, IconCamera } from '../editor/ExifIcons';
 import { useLibraryStore } from '../../../store/useLibraryStore';
@@ -281,21 +279,8 @@ export default function MetadataPanel() {
   const showsModel = !hidesEmpty || cameraMakeModelSetting.value !== '-';
   const showsLens = !hidesEmpty || lensSetting.value !== '-';
   const fullPath = selectedImage?.path || '';
-  const [metadata, setMetadata] = useState<Record<string, { gps?: GPSData }>>({});
-  useEffect(() => {
-    if (!fullPath || !isPhotoFile(fullPath)) return;
-    let cancelled = false;
-    invoke<typeof metadata>(Invokes.LoadMetaForPaths, { paths: [fullPath] })
-      .then((result) => {
-        if (!cancelled) setMetadata(result);
-      })
-      .catch((err) => console.error('Failed to load photo metadata:', err));
-    return () => {
-      cancelled = true;
-    };
-  }, [fullPath]);
-
-  const gpsData = metadata[fullPath]?.gps ?? exifGps;
+  const sidecarGps: GPSData | undefined = selectedImage?.metadata?.gps;
+  const gpsData = sidecarGps ? { ...exifGps, ...sidecarGps } : exifGps;
   const isVirtualCopy = fullPath.includes('?vc=');
   const basePath = fullPath.split('?vc=')[0];
   const fileName = basePath.split(/[\\/]/).pop() || '';
