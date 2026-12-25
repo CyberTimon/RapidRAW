@@ -1702,7 +1702,8 @@
         "fps": "Framesnelheid",
         "city": "Stad",
         "country": "Land",
-        "dup": "Heeft duplicaten"
+        "dup": "Heeft duplicaten",
+        "vc": "Virtuele kopie"
       },
       "ops": {
         "is": "is",
@@ -1742,7 +1743,8 @@
       },
       "quick": {
         "unedited": "Onbewerkt",
-        "noKeywords": "Zonder trefwoorden"
+        "noKeywords": "Zonder trefwoorden",
+        "virtualCopies": "Virtuele kopie"
       }
     },
     "importCatalog": {

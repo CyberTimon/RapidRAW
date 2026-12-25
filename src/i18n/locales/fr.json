@@ -1767,7 +1767,8 @@
         "fps": "Fréquence d’images",
         "city": "Ville",
         "country": "Pays",
-        "dup": "A des doublons"
+        "dup": "A des doublons",
+        "vc": "Copie virtuelle"
       },
       "ops": {
         "is": "est",
@@ -1807,7 +1808,8 @@
       },
       "quick": {
         "unedited": "Non modifiées",
-        "noKeywords": "Sans mots-clés"
+        "noKeywords": "Sans mots-clés",
+        "virtualCopies": "Copie virtuelle"
       }
     },
     "importCatalog": {

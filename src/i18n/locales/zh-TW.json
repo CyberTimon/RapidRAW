@@ -1697,7 +1697,8 @@
         "fps": "影格速率",
         "city": "城市",
         "country": "國家/地區",
-        "dup": "有重複項目"
+        "dup": "有重複項目",
+        "vc": "虛擬副本"
       },
       "ops": {
         "is": "是",
@@ -1737,7 +1738,8 @@
       },
       "quick": {
         "unedited": "未編輯",
-        "noKeywords": "無關鍵字"
+        "noKeywords": "無關鍵字",
+        "virtualCopies": "虛擬副本"
       }
     },
     "importCatalog": {
