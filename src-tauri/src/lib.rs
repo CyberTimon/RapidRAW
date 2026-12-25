@@ -107,6 +107,25 @@ pub fn register_exit_handler() {
 #[cfg(not(target_os = "macos"))]
 pub fn register_exit_handler() {}
 
+fn exit_app(app_handle: &tauri::AppHandle, requested_code: Option<i32>) -> ! {
+    video::export::cancel_for_exit(app_handle);
+    video::project_files::finish_writes();
+    metadata::xmp::flush_pending();
+    catalog::index::flush();
+    metadata::exif_cache::flush_all_dirty_caches();
+    render::gpu::context::finish_pipeline_compilation();
+    let code = resolve_exit_code(requested_code, process_exit_code());
+    render::gpu::fallback::abandon_attempt();
+
+    #[cfg(target_os = "macos")]
+    unsafe {
+        libc::_exit(code);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    std::process::exit(code);
+}
+
 #[cfg(target_os = "linux")]
 fn force_c_numeric_locale() {
     unsafe {
@@ -958,35 +977,9 @@ pub fn run() {
                 ),
                 tauri::RunEvent::ExitRequested { api, code, .. } => {
                     api.prevent_exit();
-                    video::export::cancel_for_exit(app_handle);
-                    video::project_files::finish_writes();
-                    metadata::xmp::flush_pending();
-                    catalog::index::flush();
-                    metadata::exif_cache::flush_all_dirty_caches();
-                    let code = resolve_exit_code(code, process_exit_code());
-                    render::gpu::fallback::abandon_attempt();
-
-                    #[cfg(target_os = "macos")]
-                    unsafe { libc::_exit(code); }
-
-                    #[cfg(not(target_os = "macos"))]
-                    std::process::exit(code);
+                    exit_app(app_handle, code);
                 }
-                tauri::RunEvent::Exit => {
-                    video::export::cancel_for_exit(app_handle);
-                    video::project_files::finish_writes();
-                    metadata::xmp::flush_pending();
-                    catalog::index::flush();
-                    metadata::exif_cache::flush_all_dirty_caches();
-                    let code = process_exit_code();
-                    render::gpu::fallback::abandon_attempt();
-
-                    #[cfg(target_os = "macos")]
-                    unsafe { libc::_exit(code); }
-
-                    #[cfg(not(target_os = "macos"))]
-                    std::process::exit(code);
-                }
+                tauri::RunEvent::Exit => exit_app(app_handle, None),
                 _ => {}
             }
         });

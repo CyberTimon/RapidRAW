@@ -48,7 +48,9 @@ use tauri::{AppHandle, Manager};
 
 use crate::app::state::{AppState, LoadedImage};
 use crate::render::gpu::compute::PerDevice;
-use crate::render::gpu::context::get_or_init_gpu_context;
+use crate::render::gpu::context::{
+    get_or_init_gpu_context, pipeline_warmup_enabled, shared_gpu_context, spawn_pipeline_worker,
+};
 
 const POSTER_MAX_SECONDS: f64 = 1.0;
 const BUSY_POLL: Duration = Duration::from_millis(100);
@@ -75,16 +77,22 @@ pub fn busy() -> BusyGuard {
 
 pub fn warm_up() {
     WARM_UP.call_once(|| {
-        std::thread::spawn(|| {
-            if let Ok(context) = crate::render::gpu::context::shared_gpu_context()
+        let context = shared_gpu_context();
+        spawn_pipeline_worker(move || {
+            if let Ok(context) = context
                 && !context.shares_one_gl_context()
             {
                 let _ = gpu::convert(&context, &ffmpeg::VideoColor::default(), (2, 2), &[0; 6]);
+                if !pipeline_warmup_enabled() {
+                    return;
+                }
                 let _ = crate::render::gpu::compute::encode(&context, |enc| {
                     compose::fill(enc, (2, 2), [0.0; 4]).detach()
                 });
             }
-            libav::video::warm_hardware();
+            if pipeline_warmup_enabled() {
+                libav::video::warm_hardware();
+            }
         });
     });
 }
