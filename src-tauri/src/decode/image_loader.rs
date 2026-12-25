@@ -1370,7 +1370,7 @@ pub async fn load_image(
 
     crate::integrations::immich::ensure_local(&app_handle, &source_path).await?;
 
-    let metadata: ImageMetadata = crate::metadata::sidecar::load_sidecar(&sidecar_path);
+    let metadata = crate::metadata::xmp::load_shown(&source_path, &sidecar_path, false);
 
     let settings = load_settings(app_handle.clone()).unwrap_or_default();
     let is_raw = is_raw_file(&source_path_str);
