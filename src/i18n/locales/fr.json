@@ -1666,7 +1666,18 @@
     "viewMode": {
       "culling": "Vue de tri",
       "grid": "Vue grille",
-      "list": "Vue liste"
+      "list": "Vue liste",
+      "map": "Vue carte"
+    },
+    "map": {
+      "located": "{{n}} sur {{total}} sur la carte",
+      "placeSelected": "Placer sur la carte ({{n}})",
+      "placingHint": "Cliquez sur la carte pour définir le lieu ({{n}})",
+      "removeLocation": "Retirer le lieu ({{n}})",
+      "removeLocationTooltip": "Retire les lieux que vous avez définis. Ceux enregistrés par l'appareil sont conservés.",
+      "placedPhotos": "Lieu défini ({{n}})",
+      "removedLocation": "Lieu retiré ({{n}})",
+      "emptyHint": "Aucune photo localisée pour l'instant. Sélectionnez des photos, puis utilisez Placer sur la carte."
     },
     "keywording": {
       "title": "Mots-clés",

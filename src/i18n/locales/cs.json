@@ -1727,7 +1727,18 @@
     "viewMode": {
       "culling": "Zobrazení třídění",
       "grid": "Zobrazení mřížky",
-      "list": "Zobrazení seznamu"
+      "list": "Zobrazení seznamu",
+      "map": "Zobrazení mapy"
+    },
+    "map": {
+      "located": "{{n}} z {{total}} na mapě",
+      "placeSelected": "Umístit na mapu ({{n}})",
+      "placingHint": "Klikněte do mapy a nastavte polohu ({{n}})",
+      "removeLocation": "Odebrat polohu ({{n}})",
+      "removeLocationTooltip": "Odebere polohy, které jste nastavili. Polohy z fotoaparátu zůstanou.",
+      "placedPhotos": "Poloha nastavena ({{n}})",
+      "removedLocation": "Poloha odebrána ({{n}})",
+      "emptyHint": "Zatím žádné fotky s polohou. Vyberte fotky a použijte Umístit na mapu."
     },
     "keywording": {
       "title": "Klíčová slova",

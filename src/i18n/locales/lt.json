@@ -1727,7 +1727,18 @@
     "viewMode": {
       "culling": "Atrankos rodinys",
       "grid": "Tinklelio rodinys",
-      "list": "Sąrašo rodinys"
+      "list": "Sąrašo rodinys",
+      "map": "Žemėlapio rodinys"
+    },
+    "map": {
+      "located": "{{n}} iš {{total}} žemėlapyje",
+      "placeSelected": "Pažymėti žemėlapyje ({{n}})",
+      "placingHint": "Spustelėkite žemėlapį, kad nustatytumėte vietą ({{n}})",
+      "removeLocation": "Pašalinti vietą ({{n}})",
+      "removeLocationTooltip": "Pašalina jūsų nustatytas vietas. Fotoaparato įrašytos vietos lieka.",
+      "placedPhotos": "Vieta nustatyta ({{n}})",
+      "removedLocation": "Vieta pašalinta ({{n}})",
+      "emptyHint": "Dar nėra nuotraukų su vieta. Pasirinkite nuotraukas ir naudokite Pažymėti žemėlapyje."
     },
     "keywording": {
       "title": "Raktažodžiai",

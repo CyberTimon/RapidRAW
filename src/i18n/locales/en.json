@@ -1605,7 +1605,18 @@
     "viewMode": {
       "culling": "Culling View",
       "grid": "Grid View",
-      "list": "List View"
+      "list": "List View",
+      "map": "Map View"
+    },
+    "map": {
+      "located": "{{n}} of {{total}} on the map",
+      "placeSelected": "Place on map ({{n}})",
+      "placingHint": "Click the map to set the location ({{n}})",
+      "removeLocation": "Remove location ({{n}})",
+      "removeLocationTooltip": "Remove the locations you set. Locations recorded by the camera stay.",
+      "placedPhotos": "Location set ({{n}})",
+      "removedLocation": "Location removed ({{n}})",
+      "emptyHint": "No photos with a location yet. Select photos, then use Place on map."
     },
     "keywording": {
       "title": "Keywords",

@@ -1605,7 +1605,18 @@
     "viewMode": {
       "culling": "Eleme Görünümü",
       "grid": "Izgara Görünümü",
-      "list": "Liste Görünümü"
+      "list": "Liste Görünümü",
+      "map": "Harita görünümü"
+    },
+    "map": {
+      "located": "{{total}} fotoğraftan {{n}} tanesi haritada",
+      "placeSelected": "Haritaya yerleştir ({{n}})",
+      "placingHint": "Konumu ayarlamak için haritaya tıklayın ({{n}})",
+      "removeLocation": "Konumu kaldır ({{n}})",
+      "removeLocationTooltip": "Ayarladığınız konumları kaldırır. Kameranın kaydettiği konumlar kalır.",
+      "placedPhotos": "Konum ayarlandı ({{n}})",
+      "removedLocation": "Konum kaldırıldı ({{n}})",
+      "emptyHint": "Henüz konumlu fotoğraf yok. Fotoğrafları seçip Haritaya yerleştir'i kullanın."
     },
     "keywording": {
       "title": "Anahtar Kelimeler",

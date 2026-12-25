@@ -1666,7 +1666,18 @@
     "viewMode": {
       "culling": "Vista de cribado",
       "grid": "Vista de cuadrícula",
-      "list": "Vista de lista"
+      "list": "Vista de lista",
+      "map": "Vista de mapa"
+    },
+    "map": {
+      "located": "{{n}} de {{total}} en el mapa",
+      "placeSelected": "Situar en el mapa ({{n}})",
+      "placingHint": "Haz clic en el mapa para fijar la ubicación ({{n}})",
+      "removeLocation": "Quitar ubicación ({{n}})",
+      "removeLocationTooltip": "Quita las ubicaciones que has fijado. Las registradas por la cámara se mantienen.",
+      "placedPhotos": "Ubicación fijada ({{n}})",
+      "removedLocation": "Ubicación quitada ({{n}})",
+      "emptyHint": "Aún no hay fotos con ubicación. Selecciona fotos y usa Situar en el mapa."
     },
     "keywording": {
       "title": "Palabras clave",

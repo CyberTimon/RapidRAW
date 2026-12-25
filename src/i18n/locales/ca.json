@@ -1666,7 +1666,18 @@
     "viewMode": {
       "culling": "Vista de cribratge",
       "grid": "Vista de graella",
-      "list": "Vista de llista"
+      "list": "Vista de llista",
+      "map": "Vista de mapa"
+    },
+    "map": {
+      "located": "{{n}} de {{total}} al mapa",
+      "placeSelected": "Situa al mapa ({{n}})",
+      "placingHint": "Fes clic al mapa per definir la ubicació ({{n}})",
+      "removeLocation": "Elimina la ubicació ({{n}})",
+      "removeLocationTooltip": "Elimina les ubicacions que has definit. Les registrades per la càmera es mantenen.",
+      "placedPhotos": "Ubicació definida ({{n}})",
+      "removedLocation": "Ubicació eliminada ({{n}})",
+      "emptyHint": "Encara no hi ha fotos amb ubicació. Selecciona fotos i fes servir Situa al mapa."
     },
     "keywording": {
       "title": "Paraules clau",

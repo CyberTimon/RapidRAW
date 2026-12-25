@@ -1605,7 +1605,18 @@
     "viewMode": {
       "culling": "筛选视图",
       "grid": "网格视图",
-      "list": "列表视图"
+      "list": "列表视图",
+      "map": "地图视图"
+    },
+    "map": {
+      "located": "{{total}} 张中有 {{n}} 张在地图上",
+      "placeSelected": "放到地图上 ({{n}})",
+      "placingHint": "点击地图设置位置 ({{n}})",
+      "removeLocation": "移除位置 ({{n}})",
+      "removeLocationTooltip": "移除你设置的位置。相机记录的位置会保留。",
+      "placedPhotos": "已设置位置 ({{n}})",
+      "removedLocation": "已移除位置 ({{n}})",
+      "emptyHint": "还没有带位置的照片。请选择照片，然后使用“放到地图上”。"
     },
     "keywording": {
       "title": "关键字",
