@@ -1,4 +1,4 @@
-mod align;
+pub mod align;
 mod fusion;
 
 use crate::decode::formats::is_raw_file;

@@ -111,7 +111,7 @@ export default function MixerPanel() {
         {strips.map(({ track, kind, index }) => (
           <ChannelStrip
             key={track.id}
-            label={trackLabel(kind, index, t('video.timeline.main'))}
+            label={trackLabel(track, kind, index, t('video.timeline.main'))}
             track={track}
             kind={kind}
             index={index}

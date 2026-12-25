@@ -28,7 +28,7 @@ const mediaInfo = (project: VideoProject, item: ClipItem, media: Record<string, 
   return ref ? media[ref.path] : undefined;
 };
 
-export const cellFrame = (width: number, height: number, aspect: number | undefined) => {
+const cellFrame = (width: number, height: number, aspect: number | undefined) => {
   if (!aspect) return { x: 0, y: 0, width, height };
   const framedWidth = Math.min(width, height * aspect);
   const framedHeight = Math.min(height, width / aspect);

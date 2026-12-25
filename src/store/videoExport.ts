@@ -64,7 +64,7 @@ import { withRevision } from '../utils/video/revisions';
 import { prepareImmichExport } from '../utils/immichApi';
 
 export type VideoExportStatus = 'idle' | 'exporting' | 'cancelling' | 'success' | 'error' | 'cancelled';
-export type VideoExportStage = 'analyzing' | 'encoding' | 'measuring' | 'uploading';
+type VideoExportStage = 'analyzing' | 'waiting' | 'encoding' | 'measuring' | 'uploading';
 export type VideoExportTarget = { kind: 'project' } | { kind: 'videos'; paths: Array<string> };
 
 export interface VideoOutputOptions {
@@ -75,7 +75,7 @@ export interface VideoOutputOptions {
   immichAlbum: string;
 }
 
-export interface VideoExportError {
+interface VideoExportError {
   message: string;
   kept: string | null;
 }
@@ -128,6 +128,8 @@ export const LOUDNESS_TARGETS: Array<{ id: LoudnessTarget; lufs: number | null }
   { id: 'podcast', lufs: -16 },
   { id: 'broadcast', lufs: -23 },
 ];
+
+export const formatLufs = (lufs: number) => `−${Math.abs(lufs)} LUFS`;
 
 type PresetSettings = Omit<
   VideoExportSettings,
@@ -513,6 +515,7 @@ const failureOf = (error: unknown): VideoExportError => {
 
 const STAGE_TASKS: Record<VideoExportStage, string> = {
   analyzing: 'stabilize',
+  waiting: 'export',
   encoding: 'export',
   measuring: 'loudness',
   uploading: 'upload',
@@ -554,7 +557,7 @@ const renderVideo = async (
     if (now - lastUpdate < PROGRESS_INTERVAL_MS && frame < total && sameStage) return;
     lastUpdate = now;
     setExport({ frame, frames: total, stage });
-    onFrame(total > 0 ? frame / total : 0, stage);
+    onFrame(total > 0 && stage !== 'waiting' ? frame / total : 0, stage);
   };
   const titleKeys = await ensureTitleRasters(project, project.settings.height);
   return invoke<string>(Invokes.VideoExport, {

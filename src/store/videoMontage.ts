@@ -1,14 +1,19 @@
 import i18n from 'i18next';
+import { invoke } from '@tauri-apps/api/core';
 import { toast } from 'react-toastify';
-import { AudioItem, ClipItem, MediaInfo, VideoProject } from '../types/video';
+import { Invokes } from '../types/invokes';
+import { AudioItem, CameraPath, ClipItem, MediaInfo, VideoProject } from '../types/video';
 import { showError } from '../utils/errors';
 import { linkedIds, updateItem } from '../utils/video/edit';
 import { Arrangement, arrangeItems } from '../utils/video/layouts';
-import { fileName, itemEnd, locateItem, mediaOf } from '../utils/video/model';
+import { fileName, itemEnd, locateItem, lookOf, mediaOf } from '../utils/video/model';
 import {
   KenBurnsChoice,
   KenBurnsMove,
+  applyCamera,
   applyKenBurns,
+  cameraPath,
+  cameraPlan,
   cutToBeats,
   kenBurnsOf,
   kenBurnsPlan,
@@ -80,6 +85,41 @@ export const kenBurnsSelection = (choice: KenBurnsChoice) => {
   if (ids.length === 0) return;
   const plan = kenBurnsPlan(ids.length, choice);
   editProject((current) => applyKenBurns(current, ids, plan));
+};
+
+export const cameraOf = (stills: Array<ClipItem>): CameraPath | null =>
+  stills.find((item) => item.camera)?.camera ?? null;
+
+export const cameraSelection = (
+  update: (camera: CameraPath | null, index: number) => CameraPath | null,
+  mergeKey?: string,
+) => {
+  const { project, selection, media } = getVideo();
+  if (!project) return;
+  const stills = stillsIn(project, selection, media);
+  if (stills.length === 0) return;
+  editProject(
+    (current) =>
+      applyCamera(
+        current,
+        stills.map((item) => item.id),
+        update,
+      ),
+    mergeKey,
+  );
+  stills
+    .filter((item, index) => !item.camera && update(null, index))
+    .forEach((item) => {
+      const path = mediaOf(project, item.media)?.path;
+      if (path) void invoke(Invokes.VideoPrepareScene, { path, look: lookOf(project, item) });
+    });
+};
+
+export const randomCameraSelection = () => {
+  const { project, selection, media } = getVideo();
+  if (!project) return;
+  const plan = cameraPlan(stillsIn(project, selection, media).length);
+  cameraSelection((camera, index) => cameraPath(plan[index], camera));
 };
 
 const findBeats = async (paths: Array<string>) => {

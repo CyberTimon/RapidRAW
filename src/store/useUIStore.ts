@@ -12,12 +12,13 @@ import { pickCropGeometry } from '../utils/adjustments';
 
 export type SwitcherPlacement = 'bottom' | 'right' | 'left' | 'top';
 
-export interface CropSectionsState {
+interface CropSectionsState {
   transform: boolean;
   lens: boolean;
 }
 
 interface ConfirmModalState {
+  confirmOnEnter?: boolean;
   confirmText?: string;
   confirmVariant?: string;
   isOpen: boolean;
@@ -45,7 +46,7 @@ export interface MergeModalState {
   sourcePaths: Array<string>;
 }
 
-export const CLOSED_MERGE_MODAL_STATE: MergeModalState = {
+const CLOSED_MERGE_MODAL_STATE: MergeModalState = {
   error: null,
   isOpen: false,
   isProcessing: false,
@@ -79,15 +80,10 @@ const PHOTO_PANELS: Panel[] = [
   Panel.Masks,
   Panel.Ai,
   Panel.Presets,
+  Panel.History,
 ];
 
-export const VIDEO_ONLY_PANELS: Panel[] = [
-  Panel.MediaPool,
-  Panel.Inspector,
-  Panel.Effects,
-  Panel.Captions,
-  Panel.Mixer,
-];
+const VIDEO_ONLY_PANELS: Panel[] = [Panel.MediaPool, Panel.Inspector, Panel.Effects, Panel.Captions, Panel.Mixer];
 
 const VIDEO_PANELS: Panel[] = [
   Panel.MediaPool,
@@ -103,6 +99,7 @@ const VIDEO_PANELS: Panel[] = [
   Panel.Effects,
   Panel.Captions,
   Panel.Mixer,
+  Panel.History,
 ];
 
 const PANEL_REGIONS: PanelRegion[] = ['leftTop', 'leftBottom', 'rightTop', 'rightBottom'];
@@ -126,6 +123,7 @@ const DEFAULT_PANEL_DEFAULT_REGIONS: Partial<Record<Panel, PanelRegion>> = {
   [Panel.Masks]: 'rightTop',
   [Panel.Ai]: 'rightTop',
   [Panel.Presets]: 'rightTop',
+  [Panel.History]: 'rightTop',
   [Panel.Inspector]: 'rightTop',
   [Panel.Effects]: 'rightTop',
   [Panel.Mixer]: 'rightTop',
@@ -143,7 +141,7 @@ const MIN_PORTRAIT_SPLIT = 0.2;
 const MAX_PORTRAIT_SPLIT = 0.8;
 export const MAX_PANEL_WIDTH = 600;
 export const MAX_TIMELINE_SHARE = 0.7;
-export const DEFAULT_FILMSTRIP_COLUMNS = 2;
+const DEFAULT_FILMSTRIP_COLUMNS = 2;
 export const MAX_FILMSTRIP_COLUMNS = 6;
 const MIN_REOPENED_PANEL_WIDTH = 250;
 
@@ -180,6 +178,7 @@ const defaultLayout = (mode: WorkspaceMode, isTetheringSupported: boolean) =>
             Panel.Presets,
             Panel.Effects,
             Panel.Mixer,
+            Panel.History,
           ],
           rightBottom: [],
         },
@@ -189,7 +188,7 @@ const defaultLayout = (mode: WorkspaceMode, isTetheringSupported: boolean) =>
         panelLayout: {
           leftTop: [Panel.Metadata, Panel.FolderTree, Panel.Export, ...(isTetheringSupported ? [Panel.Tethering] : [])],
           leftBottom: [],
-          rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets],
+          rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets, Panel.History],
           rightBottom: [],
         },
         activePanels: { leftTop: Panel.FolderTree, leftBottom: null, rightTop: Panel.Adjustments, rightBottom: null },
@@ -506,6 +505,7 @@ export interface UIState {
 
   activePanel: Panel | null;
   renderedPanel: Panel | null;
+  panelRequest: number;
   slideDirection: number;
   collapsibleSectionsState: CollapsibleSectionsState;
   isColorGradingExpanded: boolean;
@@ -579,7 +579,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   panelLayout: {
     leftTop: [Panel.Metadata, Panel.FolderTree, Panel.Export],
     leftBottom: [],
-    rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets],
+    rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets, Panel.History],
     rightBottom: [],
   },
   activePanels: {
@@ -599,6 +599,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   activePanel: Panel.Adjustments,
   renderedPanel: Panel.Adjustments,
+  panelRequest: 0,
   slideDirection: 1,
   collapsibleSectionsState: { basic: true, color: false, curves: true, details: false, effects: false },
   isColorGradingExpanded: false,
@@ -696,7 +697,9 @@ export const useUIStore = create<UIState>((set, get) => ({
         break;
       }
     }
-    if (targetRegion) state.setActivePanel(targetRegion, panelId);
+    if (!targetRegion) return;
+    state.setActivePanel(targetRegion, panelId);
+    set((current) => ({ panelRequest: current.panelRequest + 1 }));
   },
 
   toggleFullScreen: () => {
@@ -839,4 +842,9 @@ export const useModalGate = (isOpen: boolean, onClose: () => void) => {
 export const showPanel = (panel: Panel) => {
   const ui = useUIStore.getState();
   if (isPanelAvailable(ui, panel)) ui.setPanel(panel);
+};
+
+export const releaseEscapeHandler = (handler: () => void) => {
+  const ui = useUIStore.getState();
+  if (ui.customEscapeHandler === handler) ui.setCustomEscapeHandler(null);
 };

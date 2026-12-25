@@ -1,5 +1,14 @@
 import { create } from 'zustand';
-import { AdjustmentItem, ClipItem, FrameRate, Ticks, TimeRange, TimelineItem, VideoProject } from '../types/video';
+import {
+  AdjustmentItem,
+  ClipItem,
+  FrameRate,
+  Marker,
+  Ticks,
+  TimeRange,
+  TimelineItem,
+  VideoProject,
+} from '../types/video';
 import { Adjustments, INITIAL_ADJUSTMENTS, MaskContainer, copyableAdjustments, pastePatch } from '../utils/adjustments';
 import { stripAiMaskResults } from '../utils/maskUtils';
 import {
@@ -23,11 +32,13 @@ import {
   overwriteItemAt,
   pasteItems,
   removeKeyframes,
+  removeMarkers,
   CopiedKeyframe,
   KeyMark,
   MarkedKeyframes,
   copyKeyframes,
   keyframeShiftLimit,
+  limitMarkerShift,
   pasteKeyframes,
   shiftKeyframes,
   rippleDelete,
@@ -39,18 +50,20 @@ import {
   updateItem,
 } from '../utils/video/edit';
 import { animated } from '../utils/video/animation';
-import { removeCaptions, shiftSelectedCaptions } from '../utils/video/captions';
-import { captionsFollowing } from '../utils/video/captionFollow';
+import { removeCaptions } from '../utils/video/captions';
+import { carrySelected } from '../utils/video/captionFollow';
 import { contentSize } from '../utils/video/layouts';
 import { animateLook, recordLookEdit } from '../utils/video/lookAnimation';
 import type { TrackedContainer } from '../utils/video/maskTracking';
 import { allItems, hasLook, itemEnd, locateItem, lookOf, mediaDurationTicks, mediaOf } from '../utils/video/model';
+import { PropertyPaste, propertyPastesFor } from '../utils/video/properties';
 import { frameTicks, secondsToTicks, snapTicks } from '../utils/video/time';
 import { useEditorStore } from './useEditorStore';
 import { useProcessStore } from './useProcessStore';
 import { useSettingsStore } from './useSettingsStore';
-import { followPastedAiMasks, unfollowSubMask, watchFollows } from './videoMotion';
+import { followPastedAiMasks, retryAnalysis, unfollowSubMask, watchFollows } from './videoMotion';
 import {
+  SelectionPick,
   clampPlayhead,
   deleteSelection,
   editProject,
@@ -67,6 +80,7 @@ import {
 const FREEZE_SECONDS = 2;
 
 let clipboard: Array<ClipboardEntry> = [];
+let clipboardOrigin: { project: VideoProject; playhead: Ticks } | null = null;
 let keyframeClipboard: Array<CopiedKeyframe> = [];
 
 export const hasClipboard = () => clipboard.length > 0 || keyframeClipboard.length > 0;
@@ -92,7 +106,7 @@ export const canCopySelection = () => {
 };
 
 export const copySelection = () => {
-  const { project, selection } = getVideo();
+  const { project, selection, playhead } = getVideo();
   if (!project) return;
   const keyframes = selectedKeyframeCopy(project);
   if (keyframes) {
@@ -105,6 +119,7 @@ export const copySelection = () => {
   const entries = copyItems(project, selection);
   if (entries.length > 0) {
     clipboard = entries;
+    clipboardOrigin = { project, playhead };
     keyframeClipboard = [];
   }
 };
@@ -170,7 +185,7 @@ export const rippleDeleteSelection = () => {
   }
   const { project, selection } = getVideo();
   if (!project || selection.length === 0) return;
-  editProject((current) => removeCaptions(rippleDelete(current, selection), selection));
+  editProject((current) => removeMarkers(removeCaptions(rippleDelete(current, selection), selection), selection));
   setVideo({ selection: [] });
 };
 
@@ -190,20 +205,8 @@ export const nudgeSelection = (frames: number, ids = getVideo().selection) => {
   if (!getVideo().project || ids.length === 0) return;
   editProject(
     (current) => {
-      const delta = frames * frameTicks(current.settings.fps);
-      const nudged = nudgeItems(current, ids, delta);
-      const shifts = ids.flatMap((id) => {
-        const before = locateItem(current, id)?.item;
-        const after = locateItem(nudged, id)?.item;
-        return before && after ? [after.start - before.start] : [];
-      });
-      const applied = shifts.length === 0 ? delta : (shifts.find((shift) => shift !== 0) ?? 0);
-      const following = captionsFollowing(current, nudged);
-      return shiftSelectedCaptions(
-        nudged,
-        ids.filter((id) => !following.has(id)),
-        applied,
-      );
+      const delta = limitMarkerShift(current, ids, frames * frameTicks(current.settings.fps));
+      return carrySelected(current, nudgeItems(current, ids, delta), ids, delta);
     },
     `nudge:${ids.join(',')}`,
   );
@@ -336,6 +339,34 @@ export const jumpTo = (times: Array<Ticks>, direction: 1 | -1) => {
   const { playhead } = getVideo();
   const target = [...times].sort((a, b) => (a - b) * direction).find((time) => (time - playhead) * direction > 0);
   if (target !== undefined) setPlayhead(target);
+};
+
+export const selectedMarkerIds = () => {
+  const { project, selection } = getVideo();
+  return project?.markers.map(({ id }) => id).filter((id) => selection.includes(id)) ?? [];
+};
+
+export const pickMarker = (marker: Marker, pick: SelectionPick) => {
+  const { project, selection } = getVideo();
+  if (!project) return;
+  if (pick === 'replace') {
+    setVideo({ selection: [marker.id] });
+    setPlayhead(marker.time);
+    return;
+  }
+  if (pick === 'toggle' && selection.includes(marker.id)) {
+    setVideo({ selection: selection.filter((id) => id !== marker.id) });
+    return;
+  }
+  const last = selection.findLast((id) => project.markers.some((other) => other.id === id));
+  const anchor = (pick === 'range' && project.markers.find(({ id }) => id === last)) || marker;
+  const [from, to] = [anchor.time, marker.time].sort((a, b) => a - b);
+  const picked = project.markers.filter(({ id, time }) =>
+    anchor === marker ? id === marker.id : time >= from && time <= to,
+  );
+  setVideo({
+    selection: [...selection, ...picked.map(({ id }) => id).filter((id) => !selection.includes(id))],
+  });
 };
 
 export const jumpToMarker = (direction: 1 | -1) => {
@@ -473,47 +504,67 @@ const editorTargets = () => {
   return editorItemId ? [editorItemId] : [];
 };
 
-const applyLook = (patch: Partial<Adjustments>, ids: Array<string>, source: LookSource | null = null) => {
-  const { project, playhead, recordKeyframes, recordFrom } = getVideo();
-  if (!project) return;
-  const fps = project.settings.fps;
-  const rebound: Array<string> = [];
-  editProject((current) =>
-    ids.reduce((next, id) => {
-      const item = locateItem(next, id)?.item;
-      if (!item || !hasLook(item)) return next;
-      const keep = !patch.masks || keepsMaskResults(next, item, source);
-      if (!keep) rebound.push(id);
-      const stored = lookOf(next, item) ?? INITIAL_ADJUSTMENTS;
-      const time = editorLookTime(next, item, playhead);
-      const pasted = keep
+const withLook = (
+  project: VideoProject,
+  patch: Partial<Adjustments>,
+  ids: Array<string>,
+  source: LookSource | null,
+): VideoProject => {
+  const { playhead, recordKeyframes, recordFrom } = getVideo();
+  return ids.reduce((next, id) => {
+    const item = locateItem(next, id)?.item;
+    if (!item || !hasLook(item)) return next;
+    const stored = lookOf(next, item) ?? INITIAL_ADJUSTMENTS;
+    const time = editorLookTime(next, item, playhead);
+    const pasted =
+      !patch.masks || keepsMaskResults(next, item, source)
         ? patch
-        : { ...patch, masks: unboundMasks(patch.masks ?? [], sameFootage(next, item, source)) };
-      const edited = { ...animateLook(stored, time), ...pasted };
-      const anchor = recordFrom === null ? null : editorLookTime(next, item, recordFrom);
-      const recorded = recordLookEdit(stored, edited, time, time, recordKeyframes, frameTicks(fps) / 2, anchor);
-      return assignLook(next, id, recorded)[0];
-    }, current),
-  );
+        : { ...patch, masks: unboundMasks(patch.masks, sameFootage(next, item, source)) };
+    const edited = { ...animateLook(stored, time), ...pasted };
+    const anchor = recordFrom === null ? null : editorLookTime(next, item, recordFrom);
+    const tolerance = frameTicks(next.settings.fps) / 2;
+    const recorded = recordLookEdit(stored, edited, time, time, recordKeyframes, tolerance, anchor);
+    return assignLook(next, id, recorded)[0];
+  }, project);
+};
+
+const followPastedMasks = (patch: Partial<Adjustments>, ids: Array<string>, source: LookSource | null) => {
+  const { project } = getVideo();
+  if (!project || !patch.masks) return;
+  const rebound = ids.filter((id) => {
+    const item = locateItem(project, id)?.item;
+    return item && hasLook(item) && !keepsMaskResults(project, item, source);
+  });
   if (rebound.length > 0) void followPastedAiMasks(rebound);
+};
+
+const applyLook = (patch: Partial<Adjustments>, ids: Array<string>, source: LookSource | null = null) => {
+  editProject((current) => withLook(current, patch, ids, source));
+  followPastedMasks(patch, ids, source);
 };
 
 export const pasteLook = (patch: Partial<Adjustments>) => applyLook(patch, editorTargets());
 
 export const pasteLookToSelection = (patch: Partial<Adjustments>) => applyLook(patch, getVideo().selection);
 
+const shownLookOf = (project: VideoProject, item: ClipItem | AdjustmentItem, playhead: Ticks) =>
+  animateLook(lookOf(project, item) ?? INITIAL_ADJUSTMENTS, editorLookTime(project, item, playhead));
+
+const lookSourceOf = (project: VideoProject, item: TimelineItem, look: Adjustments): LookSource => ({
+  adjustments: copyableAdjustments(look),
+  itemId: item.id,
+  path: mediaRefOf(project, item)?.path ?? null,
+});
+
 export const copyLook = (itemId: string | null) => {
   const { project, playhead, editorItemId } = getVideo();
   const item = project && itemId ? locateItem(project, itemId)?.item : null;
   if (!project || !item || !hasLook(item)) return;
-  const look =
-    item.id === editorItemId
-      ? useEditorStore.getState().adjustments
-      : animateLook(lookOf(project, item) ?? INITIAL_ADJUSTMENTS, editorLookTime(project, item, playhead));
-  const copied = copyableAdjustments(look);
-  const ref = mediaRefOf(project, item);
-  copiedSource = { adjustments: copied, itemId: item.id, path: ref?.path ?? null };
-  useEditorStore.getState().setEditor({ copiedAdjustments: copied, copiedAdjustmentsDefaults: INITIAL_ADJUSTMENTS });
+  const look = item.id === editorItemId ? useEditorStore.getState().adjustments : shownLookOf(project, item, playhead);
+  copiedSource = lookSourceOf(project, item, look);
+  useEditorStore
+    .getState()
+    .setEditor({ copiedAdjustments: copiedSource.adjustments, copiedAdjustmentsDefaults: INITIAL_ADJUSTMENTS });
   useProcessStore.getState().setProcess({ isCopied: true });
 };
 
@@ -534,6 +585,53 @@ export const pasteCopiedLook = () => pasteCopied(getVideo().selection);
 export const pasteCopiedLookToEditor = () => pasteCopied(editorTargets());
 
 export const pasteCopiedLookToItem = (id: string) => pasteCopied([id]);
+
+const lookPaste = (targets: Array<string>): PropertyPaste | null => {
+  const { project } = getVideo();
+  if (!project || !clipboardOrigin) return null;
+  const { project: origin, playhead } = clipboardOrigin;
+  const settings = useSettingsStore.getState().appSettings?.copyPasteSettings;
+  for (const { item } of clipboard) {
+    if (!hasLook(item) || !item.look) continue;
+    const ids = targets.filter((id) => {
+      const target = locateItem(project, id)?.item;
+      return target && hasLook(target) && target.look !== item.look;
+    });
+    if (ids.length === 0) continue;
+    const source = lookSourceOf(origin, item, shownLookOf(origin, item, playhead));
+    const patch = pastePatch(source.adjustments, INITIAL_ADJUSTMENTS, settings);
+    if (Object.keys(patch).length === 0) continue;
+    return {
+      id: 'look',
+      label: 'video.inspector.look',
+      apply: (current) => withLook(current, patch, ids, source),
+      settle: () => followPastedMasks(patch, ids, source),
+    };
+  }
+  return null;
+};
+
+export const propertyPastes = (): Array<PropertyPaste> => {
+  const { project, selection, media } = getVideo();
+  if (!project || clipboard.length === 0) return [];
+  const sources = clipboard.map(({ item }) => item);
+  const targets = selection.filter((id) => !sources.some((source) => source.id === id));
+  const isAiFree = useSettingsStore.getState().appSettings?.aiProvider === 'ai-free';
+  const look = lookPaste(targets);
+  return [
+    ...(look ? [look] : []),
+    ...propertyPastesFor(project, sources, targets, media).filter(({ id }) => !isAiFree || id !== 'separation'),
+  ];
+};
+
+export const pasteProperties = (pastes = propertyPastes()) => {
+  if (pastes.length === 0) return;
+  if (pastes.some(({ id }) => id === 'stabilize')) retryAnalysis();
+  editProject((current) => pastes.reduce((next, paste) => paste.apply(next), current));
+  pastes.forEach((paste) => paste.settle?.());
+};
+
+export const canPasteProperties = () => propertyPastes().length > 0;
 
 export const resetLook = (id: string) =>
   editProject((project) => {

@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::sync::atomic::AtomicBool;
 
 use tauri::AppHandle;
 
@@ -26,7 +25,6 @@ const PRORES_STANDARD: &str = "2";
 const SEGMENT_BYTES: usize = 768 << 20;
 const MIN_SEGMENT_FRAMES: usize = 8;
 const MAX_SEGMENT_FRAMES: usize = 240;
-const WAIT_INTERVAL: Duration = Duration::from_millis(250);
 const CANCELLED: &str = "Reverse cancelled";
 
 fn cached(app: &AppHandle, source: &Path, extension: &str) -> Option<PathBuf> {
@@ -207,22 +205,7 @@ pub fn ensure(app: &AppHandle, project: &VideoProject, cancel: &AtomicBool) -> R
         return Ok(());
     }
     create(app, &paths)?;
-    loop {
-        let states = JOB.states(app, paths.clone(), job_state);
-        if states.values().all(|state| *state == AnalysisState::Ready) {
-            return Ok(());
-        }
-        if states
-            .values()
-            .any(|state| matches!(state, AnalysisState::Failed | AnalysisState::None))
-        {
-            return Err("A reversed clip could not be prepared".to_string());
-        }
-        if cancel.load(Ordering::Relaxed) {
-            return Err("Export cancelled".to_string());
-        }
-        std::thread::sleep(WAIT_INTERVAL);
-    }
+    JOB.wait(app, paths, cancel, "A reversed clip could not be prepared")
 }
 
 #[tauri::command]

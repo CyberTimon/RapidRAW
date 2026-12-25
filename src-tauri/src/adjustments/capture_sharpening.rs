@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
@@ -10,11 +10,11 @@ use anyhow::{Result, anyhow};
 use glam::{Mat3, Vec3};
 use image::{DynamicImage, Rgb32FImage};
 use rayon::prelude::*;
-use serde_json::Value;
 use wgpu::util::DeviceExt;
 
 use crate::app::settings::AppSettings;
 use crate::decode::develop::{release, storage, upload, whole};
+use crate::decode::formats::is_raw_file;
 use crate::decode::gpu_fallback::{Load, on_gpu, scoped};
 use crate::library::sidecars::parse_virtual_path;
 use crate::render::color_space::working_luma;
@@ -65,18 +65,25 @@ struct Develop {
 
 static DEVELOPS: LazyLock<Mutex<HashMap<String, Develop>>> = LazyLock::new(Default::default);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
+static AMOUNT: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
 static GAINS: Mutex<Option<(u64, Arc<Vec<f32>>)>> = Mutex::new(None);
 
 fn source_key(path: &str) -> String {
     parse_virtual_path(path).0.to_string_lossy().into_owned()
 }
 
-pub fn remember(path: &str, dims: (u32, u32), capture: Option<Capture>, settings: &AppSettings) {
+pub fn configure(settings: &AppSettings) -> f32 {
     let amount = settings
         .capture_sharpening
         .unwrap_or(DEFAULT_AMOUNT)
         .clamp(0.0, 100.0)
         / 100.0;
+    AMOUNT.store(amount.to_bits(), Ordering::Relaxed);
+    amount
+}
+
+pub fn remember(path: &str, dims: (u32, u32), capture: Option<Capture>, settings: &AppSettings) {
+    let amount = configure(settings);
     let mut develops = DEVELOPS.lock().unwrap_or_else(|e| e.into_inner());
     let Some(capture) = capture.filter(|_| amount > 0.0) else {
         develops.remove(&source_key(path));
@@ -109,21 +116,36 @@ fn develop(path: &str) -> Option<Develop> {
         .copied()
 }
 
+pub fn tag(input: &str, path: &str) -> String {
+    let amount = f32::from_bits(AMOUNT.load(Ordering::Relaxed));
+    if amount > 0.0 && is_raw_file(parse_virtual_path(path).0) {
+        format!("{input}+capture{:.0}", amount * 100.0)
+    } else {
+        input.to_string()
+    }
+}
+
+pub fn ai_input<'a>(
+    base: &'a DynamicImage,
+    path: &str,
+    steady: bool,
+) -> Result<Cow<'a, DynamicImage>, String> {
+    let input = crate::ai::shake_reduction::steadied(base, path, steady)?;
+    Ok(apply(input, path, steady))
+}
+
 pub fn apply<'a>(
     image: Cow<'a, DynamicImage>,
     path: &str,
-    adjustments: &Value,
+    steadied: bool,
 ) -> Cow<'a, DynamicImage> {
-    if crate::ai::upscale::is_enabled(adjustments) {
-        return image;
-    }
     let DynamicImage::ImageRgb32F(rgb) = image.as_ref() else {
         return image;
     };
     let Some(mut develop) = develop(path).filter(|d| d.dims == rgb.dimensions()) else {
         return image;
     };
-    if crate::ai::shake_reduction::is_enabled(adjustments) {
+    if steadied {
         develop.radius = crate::ai::shake_reduction::SHARPEN_RADIUS;
     }
     let Some(stops) = gains(rgb, path, develop) else {
@@ -948,7 +970,7 @@ fn deconvolve_gpu(
         .unwrap_or(HALVES.len() - 1)];
 
     let mut stops = vec![0f32; w * h];
-    let mut pending: Option<(&Slot, &mut [f32], wgpu::SubmissionIndex)> = None;
+    let mut pending: Option<(&Slot, &mut [f32], Option<wgpu::SubmissionIndex>)> = None;
     for (band, out) in stops.chunks_mut(band_rows * w).enumerate() {
         let slot = &slots[band % 2];
         let out_top = band * band_rows;
@@ -1015,7 +1037,7 @@ fn read_stops(
     device: &wgpu::Device,
     staging: &wgpu::Buffer,
     out: &mut [f32],
-    submission: wgpu::SubmissionIndex,
+    submission: Option<wgpu::SubmissionIndex>,
 ) -> Result<()> {
     let slice = staging.slice(..(out.len() * 4) as u64);
     let (tx, rx) = std::sync::mpsc::channel();
@@ -1024,14 +1046,16 @@ fn read_stops(
     });
     device
         .poll(wgpu::PollType::Wait {
-            submission_index: Some(submission),
+            submission_index: submission,
             timeout: Some(Duration::from_secs(60)),
         })
         .map_err(|e| anyhow!("Capture sharpening poll failed: {}", e))?;
     rx.recv()?
         .map_err(|e| anyhow!("Capture sharpening readback failed: {}", e))?;
     {
-        let mapped = slice.get_mapped_range();
+        let mapped = slice
+            .get_mapped_range()
+            .map_err(|e| anyhow!("Capture sharpening map range failed: {}", e))?;
         let target: &mut [u8] = bytemuck::cast_slice_mut(out);
         target.copy_from_slice(&mapped);
     }

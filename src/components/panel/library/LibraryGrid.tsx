@@ -1,18 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { List, useListCallbackRef } from 'react-window';
 import { ChevronUp, ChevronDown } from 'lucide-react';
-import debounce from 'lodash.debounce';
 import { useTranslation } from 'react-i18next';
 import { Row } from './LibraryItems';
 import { useShallow } from 'zustand/react/shallow';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { LibraryViewMode, LibraryDisplayMode, ThumbnailAspectRatio, ExifOverlay } from '../../../types/settings';
-import { SortDirection, ImageFile } from '../../../types/library';
+import { SortDirection, ImageFile, LibrarySection } from '../../../types/library';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights, TEXT_COLOR_KEYS } from '../../../types/typography';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useAspectRatioMap } from '../../../hooks/useAspectRatioMap';
-import { useThumbnailRequestQueue } from '../../../hooks/useThumbnailRequestQueue';
 
 function ListHeader({ widths, setWidths, containerRef, sortCriteria, onSortChange }: any) {
   const { t } = useTranslation();
@@ -232,7 +230,10 @@ export default function LibraryGrid(props: any) {
     thumbnailSizeOptions,
     onThumbnailSizeChange,
     groupBadgeInfo,
+    renderItemActions,
+    itemActionsHeight = 0,
   } = props;
+  const sections: LibrarySection[] | undefined = props.sections;
   const { listColumnWidths, setLibrary, sortCriteria, setSortCriteria } = useLibraryStore(
     useShallow((state) => ({
       listColumnWidths: state.listColumnWidths,
@@ -272,7 +273,9 @@ export default function LibraryGrid(props: any) {
     };
   }, []);
 
-  const { ratioMapRef, ratioMapVersion, onAspectRatioLoaded: handleAspectRatioLoaded } = useAspectRatioMap();
+  const { ratioMap, ratioMapVersion } = useAspectRatioMap(
+    thumbnailAspectRatio === ThumbnailAspectRatio.Justified && libraryDisplayMode !== LibraryDisplayMode.List,
+  );
 
   useEffect(() => {
     const el = libraryContainerRef.current;
@@ -326,20 +329,6 @@ export default function LibraryGrid(props: any) {
     };
   }, [thumbnailSize, onThumbnailSizeChange, thumbnailSizeOptions]);
 
-  const handleScroll = useMemo(
-    () =>
-      debounce((top: number) => {
-        setLibrary({ libraryScrollTop: top });
-      }, 200),
-    [setLibrary],
-  );
-
-  useEffect(() => () => handleScroll.cancel(), [handleScroll]);
-
-  const { queueThumbnailRequest, clearThumbnailRequests } = useThumbnailRequestQueue(onRequestThumbnails);
-
-  useEffect(() => clearThumbnailRequests, [currentFolderPath, clearThumbnailRequests]);
-
   const handleToggleRecursiveFolder = useCallback((path: string) => {
     setCollapsedRecursiveFolders((prev) => {
       const next = new Set(prev);
@@ -383,8 +372,24 @@ export default function LibraryGrid(props: any) {
 
     const rows: any[] = [];
     const isJustified = thumbnailAspectRatio === ThumbnailAspectRatio.Justified && !isListView;
+    const pushImages = (images: ImageFile[], section?: LibrarySection) => {
+      if (isJustified) {
+        buildJustifiedRows(images, ratioMap, availableWidth, minThumbWidth, ITEM_GAP).forEach((row) =>
+          rows.push({ ...row, section }),
+        );
+      } else {
+        for (let i = 0; i < images.length; i += columnCount) {
+          rows.push({ type: 'images', images: images.slice(i, i + columnCount), startIndex: i, section });
+        }
+      }
+    };
 
-    if (libraryViewMode === LibraryViewMode.Recursive) {
+    if (sections) {
+      sections.forEach((section) => {
+        rows.push({ type: 'header', title: section.title, count: section.images.length });
+        pushImages(section.images, section);
+      });
+    } else if (libraryViewMode === LibraryViewMode.Recursive) {
       const groups = groupImagesByFolder(imageList, currentFolderPath);
       groups.forEach((group) => {
         if (group.images.length === 0) return;
@@ -392,34 +397,10 @@ export default function LibraryGrid(props: any) {
         const isExpanded = !collapsedRecursiveFolders.has(group.path);
         rows.push({ type: 'header', path: group.path, count: group.images.length, isExpanded });
 
-        if (isExpanded) {
-          if (isJustified) {
-            rows.push(
-              ...buildJustifiedRows(group.images, ratioMapRef.current, availableWidth, minThumbWidth, ITEM_GAP),
-            );
-          } else {
-            for (let i = 0; i < group.images.length; i += columnCount) {
-              rows.push({
-                type: 'images',
-                images: group.images.slice(i, i + columnCount),
-                startIndex: i,
-              });
-            }
-          }
-        }
+        if (isExpanded) pushImages(group.images);
       });
     } else {
-      if (isJustified) {
-        rows.push(...buildJustifiedRows(imageList, ratioMapRef.current, availableWidth, minThumbWidth, ITEM_GAP));
-      } else {
-        for (let i = 0; i < imageList.length; i += columnCount) {
-          rows.push({
-            type: 'images',
-            images: imageList.slice(i, i + columnCount),
-            startIndex: i,
-          });
-        }
-      }
+      pushImages(imageList);
     }
 
     rows.push({ type: 'footer' });
@@ -438,6 +419,7 @@ export default function LibraryGrid(props: any) {
   }, [
     gridSize.width,
     imageList,
+    sections,
     libraryViewMode,
     libraryDisplayMode,
     collapsedRecursiveFolders,
@@ -446,39 +428,19 @@ export default function LibraryGrid(props: any) {
     currentFolderPath,
     thumbnailSizeOptions,
     thumbnailAspectRatio,
+    ratioMap,
     ratioMapVersion,
   ]);
 
-  const visibleImagePaths = useMemo(
-    () =>
-      gridData
-        ? gridData.rows.flatMap((row) =>
-            row.type === 'images' ? row.images.map((image: ImageFile) => image.path) : [],
-          )
-        : [],
-    [gridData],
-  );
-
   useEffect(() => {
-    if (!gridData) {
-      setLibrary({ libraryGridRows: [] });
-      return;
-    }
-    const navRows = gridData.rows
-      .filter((row) => row.type === 'images')
-      .map((row) => {
-        let x = 0;
-        return row.images.map((image: ImageFile, i: number) => {
-          const width = row.justifiedWidths ? row.justifiedWidths[i] : gridData.itemWidth;
-          const center = x + width / 2;
-          x += width + gridData.ITEM_GAP;
-          return { path: image.path, center };
-        });
-      });
-    setLibrary({ libraryGridRows: navRows });
+    setLibrary({
+      libraryGridLayout: gridData
+        ? { rows: gridData.rows, itemWidth: gridData.itemWidth, gap: gridData.ITEM_GAP }
+        : null,
+    });
   }, [gridData, setLibrary]);
 
-  useEffect(() => () => setLibrary({ libraryGridRows: [] }), [setLibrary]);
+  useEffect(() => () => setLibrary({ libraryGridLayout: null }), [setLibrary]);
 
   const handleImageClick = useCallback(
     (path: string, e: any) => {
@@ -487,9 +449,14 @@ export default function LibraryGrid(props: any) {
       clickTimerRef.current = setTimeout(() => {
         isClickSelectionRef.current = false;
       }, 300);
+      const visibleImagePaths = gridData
+        ? gridData.rows.flatMap((row) =>
+            row.type === 'images' ? row.images.map((image: ImageFile) => image.path) : [],
+          )
+        : [];
       onImageClick?.(path, e, visibleImagePaths);
     },
-    [onImageClick, visibleImagePaths],
+    [onImageClick, gridData],
   );
 
   useEffect(() => {
@@ -510,9 +477,10 @@ export default function LibraryGrid(props: any) {
       if (!row) return 0;
       if (row.type === 'footer') return gridData.isListView ? 24 : gridData.OUTER_PADDING;
       if (row.type === 'header') return gridData.headerHeight;
-      return gridData.isListView ? gridData.listRowHeight : (row.rowHeight || gridData.itemWidth) + gridData.ITEM_GAP;
+      if (gridData.isListView) return gridData.listRowHeight;
+      return (row.rowHeight || gridData.itemWidth) + itemActionsHeight + gridData.ITEM_GAP;
     },
-    [gridData],
+    [gridData, itemActionsHeight],
   );
 
   const prevActivePath = useRef<string | null>(null);
@@ -610,10 +578,10 @@ export default function LibraryGrid(props: any) {
       gap: gridData.ITEM_GAP,
       isListView: gridData.isListView,
       columnWidths: listColumnWidths,
-      queueThumbnailRequest,
+      onRequestThumbnails,
       onToggleRecursiveFolder: handleToggleRecursiveFolder,
       groupBadgeInfo,
-      onAspectRatioLoaded: handleAspectRatioLoaded,
+      renderItemActions,
       selectionModeActive: props.selectionModeActive,
     };
   }, [
@@ -629,10 +597,10 @@ export default function LibraryGrid(props: any) {
     imageRatings,
     currentFolderPath,
     listColumnWidths,
-    queueThumbnailRequest,
+    onRequestThumbnails,
     handleToggleRecursiveFolder,
     groupBadgeInfo,
-    handleAspectRatioLoaded,
+    renderItemActions,
   ]);
 
   if (!gridData) {
@@ -682,7 +650,7 @@ export default function LibraryGrid(props: any) {
             listRef={setListHandle}
             rowCount={gridData.rows.length}
             rowHeight={getItemSize}
-            onScroll={(e: React.UIEvent<HTMLElement>) => handleScroll(e.currentTarget.scrollTop)}
+            onScroll={(e: React.UIEvent<HTMLElement>) => setLibrary({ libraryScrollTop: e.currentTarget.scrollTop })}
             className="custom-scrollbar"
             rowComponent={Row}
             rowProps={memoizedRowProps}

@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'react-toastify';
 import { invoke } from '@tauri-apps/api/core';
 import debounce from 'lodash.debounce';
-import { Adjustments, COPYABLE_ADJUSTMENT_KEYS, ADJUSTMENT_GROUPS, INITIAL_ADJUSTMENTS } from '../utils/adjustments';
+import { Adjustments, COPYABLE_ADJUSTMENT_KEYS, ADJUSTMENT_GROUPS } from '../utils/adjustments';
 import { getDefaultAdjustments } from '../utils/developDefaults';
 import { Folder } from '../types/library';
 import { Invokes } from '../types/invokes';
@@ -47,7 +48,7 @@ export function usePresets(currentAdjustments: Adjustments) {
       setPresets(loadedPresets);
     } catch (error) {
       console.error('Failed to load presets:', error);
-      setPresets([]);
+      toast.error(String(error));
     } finally {
       setIsLoading(false);
     }
@@ -55,9 +56,10 @@ export function usePresets(currentAdjustments: Adjustments) {
 
   const savePresetsToBackend = useCallback(
     debounce((presetsToSave: Array<UserPreset>) => {
-      invoke(Invokes.SavePresets, { presets: presetsToSave }).catch((err) =>
-        console.error('Failed to save presets:', err),
-      );
+      invoke(Invokes.SavePresets, { presets: presetsToSave }).catch((error) => {
+        console.error('Failed to save presets:', error);
+        toast.error(String(error));
+      });
     }, 500),
     [],
   );
@@ -223,9 +225,10 @@ export function usePresets(currentAdjustments: Adjustments) {
     const MASK_KEYS = ADJUSTMENT_GROUPS.masks.flatMap((group) => group.keys);
 
     if (oldType !== presetType) {
+      const defaults = getDefaultAdjustments();
       if (presetType === 'tool') {
         for (const key of Object.keys(newAdjustments)) {
-          if (JSON.stringify(newAdjustments[key]) === JSON.stringify(INITIAL_ADJUSTMENTS[key as keyof Adjustments])) {
+          if (JSON.stringify(newAdjustments[key]) === JSON.stringify(defaults[key as keyof Adjustments])) {
             delete newAdjustments[key];
           }
         }
@@ -234,7 +237,7 @@ export function usePresets(currentAdjustments: Adjustments) {
           if (!includeMasks && MASK_KEYS.includes(key)) continue;
           if (!includeCropTransform && GEOMETRY_KEYS.includes(key)) continue;
           if (newAdjustments[key] === undefined) {
-            newAdjustments[key] = INITIAL_ADJUSTMENTS[key as keyof Adjustments];
+            newAdjustments[key] = defaults[key as keyof Adjustments];
           }
         }
       }

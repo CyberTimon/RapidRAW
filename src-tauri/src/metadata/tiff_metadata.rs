@@ -19,6 +19,7 @@ pub enum TiffSamples {
 
 const TAG_EXIF_IFD: u16 = 0x8769;
 const TAG_GPS_IFD: u16 = 0x8825;
+const TAG_XMP: u16 = 0x02BC;
 
 pub fn is_structural_tag(tag: u16) -> bool {
     matches!(
@@ -51,6 +52,7 @@ pub fn is_structural_tag(tag: u16) -> bool {
             | 0x0153
             | 0x0201
             | 0x0202
+            | TAG_XMP
             | 0x8769
             | 0x8825
             | 0xA005
@@ -62,6 +64,7 @@ pub fn encode_tiff_with_metadata(
     image: &DynamicImage,
     samples: TiffSamples,
     metadata: Option<&Metadata>,
+    xmp: Option<&str>,
     icc_profile: Option<&[u8]>,
     dpi: Option<u16>,
 ) -> Result<Vec<u8>, String> {
@@ -84,6 +87,7 @@ pub fn encode_tiff_with_metadata(
             write_main_ifd(
                 image_encoder.encoder(),
                 metadata,
+                xmp,
                 exif_ifd,
                 gps_ifd,
                 icc_profile,
@@ -103,6 +107,7 @@ pub fn encode_tiff_with_metadata(
             write_main_ifd(
                 image_encoder.encoder(),
                 metadata,
+                xmp,
                 exif_ifd,
                 gps_ifd,
                 icc_profile,
@@ -122,6 +127,7 @@ pub fn encode_tiff_with_metadata(
             write_main_ifd(
                 image_encoder.encoder(),
                 metadata,
+                xmp,
                 exif_ifd,
                 gps_ifd,
                 icc_profile,
@@ -172,6 +178,7 @@ fn write_sub_ifd<W: Write + Seek>(
 fn write_main_ifd<W: Write + Seek>(
     directory: &mut DirectoryEncoder<'_, W, tiff::encoder::TiffKindStandard>,
     metadata: Option<&Metadata>,
+    xmp: Option<&str>,
     exif_ifd: Option<u32>,
     gps_ifd: Option<u32>,
     icc_profile: Option<&[u8]>,
@@ -179,6 +186,11 @@ fn write_main_ifd<W: Write + Seek>(
     if let Some(profile) = icc_profile {
         write_aligned(directory, Tag::IccProfile, Undefined(profile))
             .map_err(|e| format!("Failed to write ICC profile: {}", e))?;
+    }
+
+    if let Some(packet) = xmp {
+        write_aligned(directory, Tag::Unknown(TAG_XMP), packet.as_bytes())
+            .map_err(|e| format!("Failed to write XMP packet: {}", e))?;
     }
 
     if let Some(offset) = exif_ifd {

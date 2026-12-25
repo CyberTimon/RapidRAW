@@ -185,6 +185,7 @@ const TB_CLIP_FLAT: f32 = 0.02;
 const TB_CLIP_LO: f32 = 0.0005;
 const TB_CLIP_HI: f32 = 0.0015;
 const TB_FOOTAGE_WHITE: f32 = 24.0;
+const TB_FOOTAGE_KEY: f32 = -2.4739;
 const TB_CLIP_HEADROOM: f32 = 8.0;
 const TB_CLIP_NEAR_LO: f32 = 0.25;
 const TB_CLIP_NEAR_HI: f32 = 1.0;
@@ -460,6 +461,7 @@ fn tb_peak(@builtin(local_invocation_index) li: u32) {
     if (params.footage != 0u) {
         confidence = 0.0;
         white = TB_FOOTAGE_WHITE;
+        key = TB_FOOTAGE_KEY;
     }
     textureStore(dst, vec2<u32>(2u, 0u), vec4<f32>(white, confidence, peak, key));
 }

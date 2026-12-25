@@ -21,6 +21,7 @@ const WARP_LENS: u32 = 1;
 const WARP_TCA: u32 = 2;
 const WARP_VIGNETTE: u32 = 4;
 const WARP_DISTORTION: u32 = 8;
+const WARP_GAIN_MAP: u32 = 16;
 const IDENTITY_SAMPLES: usize = 4096;
 static NO_ADJUSTMENTS: Value = Value::Null;
 
@@ -51,6 +52,10 @@ pub(crate) struct TransformParams {
     oriented_size: [u32; 2],
     flip: [u32; 2],
     grain: [u32; 4],
+    lens_k_high: [f32; 2],
+    gain_size: [u32; 2],
+    gain_camera: [[f32; 4]; 3],
+    gain_inverse: [[f32; 4]; 3],
 }
 
 impl TransformParams {
@@ -223,12 +228,23 @@ impl SourceTransform {
         }
     }
 
+    pub fn keeps(&self, size: (u32, u32)) -> bool {
+        self.warp.is_none() && self.frame.is_identity(size) && self.output_size(size) == size
+    }
+
     pub fn working_size(&self, source: (u32, u32)) -> (u32, u32) {
         fit(source, self.working_fit)
     }
 
     pub fn output_size(&self, source: (u32, u32)) -> (u32, u32) {
         fit(self.frame.size(self.working_size(source)), self.output_fit)
+    }
+
+    pub fn texel_scale(&self, source: (u32, u32)) -> f32 {
+        let long = |size: (u32, u32)| size.0.max(size.1).max(1) as f32;
+        let working = self.working_size(source);
+        let frame = self.frame.size(working);
+        long(source) / long(working) * long(frame) / long(fit(frame, self.output_fit))
     }
 }
 
@@ -370,6 +386,10 @@ impl<'a> RenderSource<'a> {
         self.transform.output_size(self.pixels.dimensions())
     }
 
+    pub fn texel_scale(&self) -> f32 {
+        self.transform.texel_scale(self.pixels.dimensions())
+    }
+
     pub fn identity(&self) -> u64 {
         let mut hasher = DefaultHasher::new();
         (self.id, self.pixels.dimensions()).hash(&mut hasher);
@@ -397,11 +417,22 @@ impl<'a> RenderSource<'a> {
     }
 
     pub fn render(&self, context: &GpuContext, source: &Slot) -> Result<Slot, String> {
-        crate::render::gpu::compute::encode(context, |enc| self.encode(enc, source))?
-            .map_or_else(|| Ok(source.clone()), Ok)
+        self.render_with_lens_blur(context, source, true)
     }
 
-    fn encode(&self, enc: &mut ComputeEncoder, source: &Slot) -> Option<Slot> {
+    pub fn render_with_lens_blur(
+        &self,
+        context: &GpuContext,
+        source: &Slot,
+        lens_blur: bool,
+    ) -> Result<Slot, String> {
+        let output = crate::render::gpu::compute::encode(context, |enc| {
+            self.encode(enc, source, lens_blur)
+        })?;
+        Ok(output.unwrap_or_else(|| source.clone()))
+    }
+
+    fn encode(&self, enc: &mut ComputeEncoder, source: &Slot, lens_blur: bool) -> Option<Slot> {
         let transform = &self.transform;
         let mut current: Option<Tex> = None;
         let stage = |enc: &mut ComputeEncoder,
@@ -454,12 +485,14 @@ impl<'a> RenderSource<'a> {
                     crate::effects::fog::encode(enc, &job, src, dst)
                 });
             }
-            if let Some(job) = crate::effects::lens_blur::prepare(
-                adjustments,
-                transform.warp.as_ref(),
-                working_size,
-                follow,
-            ) {
+            if lens_blur
+                && let Some(job) = crate::effects::lens_blur::prepare(
+                    adjustments,
+                    transform.warp.as_ref(),
+                    working_size,
+                    follow,
+                )
+            {
                 stage(enc, &mut current, working_size, &|enc, src, dst| {
                     crate::effects::lens_blur::encode(enc, &job, src, dst)
                 });
@@ -530,10 +563,25 @@ fn warp(enc: &mut ComputeEncoder, geometry: &GeometryParams, src: &Slot, dst: &S
         (model.has_tca, WARP_TCA),
         (model.has_vignetting, WARP_VIGNETTE),
         (model.k_distortion.abs() > 1e-5, WARP_DISTORTION),
+        (model.gain_map.is_some(), WARP_GAIN_MAP),
     ]
     .iter()
     .filter(|(on, _)| *on)
     .fold(0, |acc, (_, flag)| acc | flag);
+    let k = model.lens_k.map(|k| k as f32);
+    let gains = model.gain_map.as_ref().map(|map| {
+        let texels: Vec<[f32; 4]> = map.gains.iter().map(|&[r, g, b]| [r, g, b, 0.0]).collect();
+        enc.buffer("Lens Gain Map", bytemuck::cast_slice(&texels))
+    });
+    let (gain_size, gain_camera, gain_inverse) =
+        model.gain_map.as_ref().map_or(Default::default(), |map| {
+            let columns = |m: [[f32; 3]; 3]| m.map(|[x, y, z]| [x, y, z, 0.0]);
+            (
+                map.size.map(|n| n as u32),
+                columns(map.camera),
+                columns(map.camera_inverse),
+            )
+        });
     let params = TransformParams {
         grid: Grid::new(dst.size),
         inverse_x: column(0),
@@ -545,13 +593,17 @@ fn warp(enc: &mut ComputeEncoder, geometry: &GeometryParams, src: &Slot, dst: &S
         distortion: model.k_distortion as f32,
         auto_crop_scale: model.auto_crop_scale,
         warp_flags: flags,
-        lens_k: model.lens_k.map(|k| k as f32),
+        lens_k: [k[0], k[1], k[2], k[3]],
         vignette_k: model.vignette_k.map(|k| k as f32),
         vignette_amount: model.vignette_amount as f32,
         tca_red: model.tca_red.map(|k| k as f32),
         tca_scale: model.tca_scale as f32,
         tca_blue: model.tca_blue.map(|k| k as f32),
         vignette_scale: model.vignette_scale as f32,
+        lens_k_high: [k[4], k[5]],
+        gain_size,
+        gain_camera,
+        gain_inverse,
         ..Default::default()
     };
     enc.run(
@@ -561,7 +613,10 @@ fn warp(enc: &mut ComputeEncoder, geometry: &GeometryParams, src: &Slot, dst: &S
         dst.size,
         &[&src.view],
         Out::F16(&dst.view),
-        Bind::default(),
+        Bind {
+            data: gains.as_ref(),
+            ..Default::default()
+        },
     );
 }
 

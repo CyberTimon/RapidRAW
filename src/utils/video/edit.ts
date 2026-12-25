@@ -73,6 +73,7 @@ import {
   lookOf,
   mainTrack,
   mediaOf,
+  normalizeSound,
   sequenceDuration,
   sourceFrameTicks,
   sourceLength,
@@ -84,7 +85,17 @@ import {
 import { frameTicks, fromFrame, secondsToTicks, snapTicks, ticksToSeconds, toFrame } from './time';
 import { placementAt, shownQuad } from './tracking';
 import { scaleQuad } from './planar';
-import { SOUND_KEYS, soundChannel, soundKeyOf, soundValue, withSoundValue, zipSound } from './sound';
+import {
+  SOUND_KEYS,
+  mapStem,
+  soundChannel,
+  soundKeyOf,
+  soundValue,
+  stemChannels,
+  stemOf,
+  withSoundValue,
+  zipSound,
+} from './sound';
 
 const MIN_ITEM_FRAMES = 2;
 export const DEFAULT_TRANSITION_SECONDS = 0.5;
@@ -169,7 +180,7 @@ const withMainGap = (project: VideoProject, id: string, gap: Ticks): VideoProjec
     mainTrack(project).items.map((item) => (item.id === id ? withGap(item, gap) : item)),
   );
 
-const keepGaps = (items: Array<VisualItem>, drop: Set<string>): Array<VisualItem> => {
+const closeUp = (items: Array<VisualItem>, drop: Set<string>): Array<VisualItem> => {
   let carry = 0;
   return items.flatMap((item) => {
     if (drop.has(item.id)) {
@@ -178,6 +189,22 @@ const keepGaps = (items: Array<VisualItem>, drop: Set<string>): Array<VisualItem
     }
     const kept = carry > 0 ? withGap(item, gapOf(item) + carry) : item;
     carry = 0;
+    return [kept];
+  });
+};
+
+const leaveGaps = (items: Array<VisualItem>, drop: Set<string>): Array<VisualItem> => {
+  let end = 0;
+  let removed = false;
+  return items.flatMap((item) => {
+    if (drop.has(item.id)) {
+      removed = true;
+      return [];
+    }
+    const kept =
+      removed && item.type === 'clip' ? { ...withGap(item, Math.max(0, item.start - end)), transitionIn: null } : item;
+    removed = false;
+    end = itemEnd(item);
     return [kept];
   });
 };
@@ -462,8 +489,8 @@ const landOnMain = (project: VideoProject, clips: Array<ClipItem>, index: number
   return insertMainClips(room, clips, index, gap);
 };
 
-const withoutMain = (project: VideoProject, drop: Set<string>) =>
-  normalizeMain(withTrackItems(project, 'video', 0, keepGaps(mainTrack(project).items, drop)));
+const withoutMain = (project: VideoProject, drop: Set<string>, remaining: typeof closeUp) =>
+  normalizeMain(withTrackItems(project, 'video', 0, remaining(mainTrack(project).items, drop)));
 
 const moveMainBlock = (project: VideoProject, block: Array<ClipItem>, start: Ticks, pointer: Ticks) => {
   const ids = new Set(block.map((item) => item.id));
@@ -475,7 +502,7 @@ const moveMainBlock = (project: VideoProject, block: Array<ClipItem>, start: Tic
     const { room, gap } = landBetween(project, others[index - 1], others[index], start, span);
     return normalizeMain(withMainGap(room, block[0].id, gap));
   }
-  return landOnMain(withoutMain(project, ids), block, index, start, span);
+  return landOnMain(withoutMain(project, ids, closeUp), block, index, start, span);
 };
 
 interface TrackGap {
@@ -582,7 +609,7 @@ export const updateItem = <T extends TimelineItem>(
   return location.kind === 'video' && location.trackIndex === 0 ? normalizeMain(updated) : updated;
 };
 
-export const removeItems = (project: VideoProject, ids: Array<string>) => {
+export const removeItems = (project: VideoProject, ids: Array<string>, remaining = leaveGaps) => {
   const drop = new Set(ids);
   const filter = <T extends VideoTrack | AudioTrack>(tracks: Array<T>, main: boolean) =>
     tracks.map((track, index) =>
@@ -591,7 +618,7 @@ export const removeItems = (project: VideoProject, ids: Array<string>) => {
             ...track,
             items:
               main && index === 0
-                ? keepGaps(track.items as Array<VisualItem>, drop)
+                ? remaining(track.items as Array<VisualItem>, drop)
                 : (track.items as Array<TimelineItem>).filter((item) => !drop.has(item.id)),
           }
         : track,
@@ -668,6 +695,7 @@ const trimOne = (
   edgeTime: Ticks,
   mediaDuration: Ticks,
   ripples: boolean,
+  leavesGap = false,
 ): VideoProject => {
   const location = locateItem(project, id);
   if (!location) return project;
@@ -675,14 +703,23 @@ const trimOne = (
   const min = minItemDuration(project.settings.fps);
   const limits = trimLimits(project, item, mediaDuration);
   const room = ripples ? { earliest: Number.NEGATIVE_INFINITY, latest: Number.POSITIVE_INFINITY } : trackRoom(location);
+  const gapped = leavesGap && onMain(location);
   if (edge === 'end') {
     const duration = Math.max(min, Math.min(edgeTime, limits.latest, room.latest) - item.start);
-    return updateItem<TimelineItem>(project, id, { duration });
+    const next = gapped ? location.track.items[location.index + 1] : undefined;
+    const spaced = next ? withMainGap(project, next.id, gapOf(next) + item.duration - duration) : project;
+    return updateItem<TimelineItem>(spaced, id, { duration });
   }
   const start = Math.min(itemEnd(item) - min, Math.max(edgeTime, limits.earliest, room.earliest));
-  return updateItem(project, id, (current: TimelineItem) =>
-    advanceStart(current, start - current.start, project.settings.fps),
-  );
+  return updateItem(project, id, (current: TimelineItem) => {
+    const trimmed = advanceStart(current, start - current.start, project.settings.fps);
+    return gapped ? withGap(trimmed, gapOf(current) + start - current.start) : trimmed;
+  });
+};
+
+const joinedAt = ({ item, track, index }: ItemLocation, edge: 'start' | 'end') => {
+  const clip = edge === 'start' ? item : track.items[index + 1];
+  return clip?.type === 'clip' && !!clip.transitionIn;
 };
 
 export type MediaDurations = (item: TimelineItem) => Ticks;
@@ -693,16 +730,20 @@ export const trimItem = (
   edge: 'start' | 'end',
   edgeTime: Ticks,
   durations: MediaDurations,
+  single = false,
+  leavesGap = false,
 ): VideoProject => {
   const item = locateItem(project, id)?.item;
   if (!item) return project;
   const edgeOf = (member: TimelineItem) => (edge === 'start' ? member.start : itemEnd(member));
-  const located = linkedIds(project, [id]).flatMap((member) => locateItem(project, member) ?? []);
+  const located = (single ? [id] : linkedIds(project, [id])).flatMap((member) => locateItem(project, member) ?? []);
   const members = located.sort((a, b) => Number(onMain(a)) - Number(onMain(b))).map((location) => location.item);
-  const ripples = located.some(onMain);
+  const main = located.find(onMain);
+  const opens = leavesGap && !!main && !joinedAt(main, edge);
+  const ripples = !!main && !opens;
   const reach = (member: TimelineItem, wanted: Ticks) => {
     const trimmed = locateItem(
-      trimOne(project, member.id, edge, edgeOf(member) + wanted, durations(member), ripples),
+      trimOne(project, member.id, edge, edgeOf(member) + wanted, durations(member), ripples, opens),
       member.id,
     );
     const grown = trimmed ? trimmed.item.duration - member.duration : 0;
@@ -717,9 +758,11 @@ export const trimItem = (
   );
   const trimmed = members.reduce((current, member) => {
     const now = locateItem(current, member.id)?.item;
-    return now ? trimOne(current, member.id, edge, edgeOf(now) + delta, durations(now), ripples) : current;
+    return now ? trimOne(current, member.id, edge, edgeOf(now) + delta, durations(now), ripples, opens) : current;
   }, project);
-  return members.length > 1 ? tidy(trimmed) : trimmed;
+  const result = single || members.length > 1 ? tidy(trimmed) : trimmed;
+  const reached = opens ? locateItem(result, id)?.item : undefined;
+  return reached && edgeOf(reached) !== edgeTime ? trimItem(result, id, edge, edgeTime, durations, single) : result;
 };
 
 export interface MoveTarget {
@@ -752,7 +795,7 @@ export const moveItems = (
     .filter((location) => !location.item.link || !anchors.has(location.item.link) || (leaves && location === dragged));
   const moving = [...block, ...free].map((location) => location.item.id);
   const lifted = [...block.filter((location) => !onMain(location)), ...free].map((location) => location.item.id);
-  let next = removeItemsKeepTracks(withoutMain(project, new Set(lifted)), lifted);
+  let next = removeItemsKeepTracks(withoutMain(project, new Set(lifted), leaveGaps), lifted);
   if (block.length > 0) {
     const offset = block[0].item.start - dragged.item.start;
     next = moveMainBlock(
@@ -818,6 +861,13 @@ export const duplicateItems = (project: VideoProject, ids: Array<string>): Video
     if (copy.link) shifts.set(copy.link, shift);
     return tidy(placeItem(current, { ...copy, start: location.item.start + shift }, location.trackIndex));
   }, project);
+};
+
+export const transitionClips = (project: VideoProject, ids: Array<string>) => {
+  const items = mainTrack(project).items;
+  return items.filter(
+    (item, index): item is ClipItem => index > 0 && item.type === 'clip' && !gapOf(item) && ids.includes(item.id),
+  );
 };
 
 export const setTransition = (project: VideoProject, clipId: string, transition: Transition | null) =>
@@ -939,37 +989,60 @@ export const makeLookUnique = (project: VideoProject, itemId: string): VideoProj
   return updateItem(setLook(project, lookId, structuredClone(source)), itemId, { look: lookId });
 };
 
-export const detachAudio = (project: VideoProject, clipId: string) => {
+export const detachAudio = (
+  project: VideoProject,
+  clipId: string,
+  channels: Array<number | undefined> = [undefined],
+) => {
   const clip = locateItem(project, clipId)?.item;
   if (!clip || clip.type !== 'clip' || clip.freeze || !mediaOf(project, clip.media)) return project;
   const link = clip.link ?? uuidv4();
-  const audio = mirrorTiming<AudioItem>(
-    {
-      id: uuidv4(),
-      type: 'audio',
-      start: clip.start,
-      duration: clip.duration,
-      media: clip.media,
-      sourceIn: clip.sourceIn,
-      speed: clip.speed,
-      volume: clip.volume,
-      muted: false,
-      fadeIn: clip.fadeIn,
-      fadeOut: clip.fadeOut,
-      link,
-      ...(clip.reverse ? { reverse: true } : {}),
-    },
-    clip,
-    project.settings.fps,
+  const detached = (channel = clip.channel) =>
+    mirrorTiming<AudioItem>(
+      {
+        id: uuidv4(),
+        type: 'audio',
+        start: clip.start,
+        duration: clip.duration,
+        media: clip.media,
+        sourceIn: clip.sourceIn,
+        speed: clip.speed,
+        volume: clip.volume,
+        muted: false,
+        fadeIn: clip.fadeIn,
+        fadeOut: clip.fadeOut,
+        link,
+        ...normalizeSound(clip),
+        ...(channel === undefined ? {} : { channel }),
+        ...(channel === undefined && clip.mono ? { mono: true } : {}),
+        ...(clip.separation ? { separation: clip.separation } : {}),
+        ...(clip.reverse ? { reverse: true } : {}),
+      },
+      clip,
+      project.settings.fps,
+    );
+  return tidy(
+    channels.reduce(
+      (next, channel) => placeItem(next, detached(channel), 0),
+      updateItem<ClipItem>(project, clipId, { muted: true, link }),
+    ),
   );
-  return tidy(placeItem(updateItem<ClipItem>(project, clipId, { muted: true, link }), audio, 0));
+};
+
+export const splitChannels = (project: VideoProject, id: string) => {
+  const location = locateItem(project, id);
+  if (location?.item.type === 'clip') return detachAudio(project, id, [0, 1]);
+  if (location?.item.type !== 'audio') return project;
+  const link = location.item.link ?? uuidv4();
+  const split = updateItem<AudioItem>(project, id, { channel: 0, link });
+  return tidy(placeItem(split, { ...location.item, id: uuidv4(), channel: 1, link }, location.trackIndex + 1));
 };
 
 export const updateTrack = (
   project: VideoProject,
   kind: TrackKind,
   trackIndex: number,
-  patch: Partial<Pick<VideoTrack, 'muted' | 'hidden' | 'locked' | 'volume' | 'pan' | 'solo'>>,
+  patch: Partial<Pick<VideoTrack, 'name' | 'muted' | 'hidden' | 'locked' | 'volume' | 'pan' | 'solo'>>,
 ) =>
   withTracks(
     project,
@@ -1026,16 +1099,30 @@ export const visualItemsAt = (project: VideoProject, time: Ticks) =>
 export const rippleDelete = (project: VideoProject, ids: Array<string>) => {
   const drop = new Set(ids);
   const anchors = mainLinks(project, drop);
+  const shiftOn = (track: VideoTrack | AudioTrack, item: TimelineItem) =>
+    (track.items as Array<TimelineItem>)
+      .filter((gone) => drop.has(gone.id) && itemEnd(gone) <= item.start)
+      .reduce((total, gone) => total + gone.duration, 0);
+  const groups = new Map<string, Ticks>();
+  const collect = (track: VideoTrack | AudioTrack, isMain: boolean) => {
+    if (isMain) return;
+    for (const item of track.items as Array<TimelineItem>) {
+      if (!item.link || drop.has(item.id) || anchors.has(item.link) || groups.has(item.link)) continue;
+      const shift = shiftOn(track, item);
+      if (shift > 0) groups.set(item.link, shift);
+    }
+  };
+  project.videoTracks.forEach((track, index) => collect(track, index === 0));
+  project.audioTracks.forEach((track) => collect(track, false));
   const ripple = <T extends VideoTrack | AudioTrack>(track: T, isMain: boolean): T => {
-    const removed = (track.items as Array<TimelineItem>).filter((item) => drop.has(item.id));
-    if (removed.length === 0 || isMain) return track;
+    if (isMain) return track;
+    if (!(track.items as Array<TimelineItem>).some((item) => drop.has(item.id)) && groups.size === 0) return track;
     const items = (track.items as Array<TimelineItem>)
       .filter((item) => !drop.has(item.id))
       .map((item) => {
         if (item.link && anchors.has(item.link)) return item;
-        const shift = removed
-          .filter((gone) => itemEnd(gone) <= item.start)
-          .reduce((total, gone) => total + gone.duration, 0);
+        const shift =
+          item.link && groups.has(item.link) ? groups.get(item.link)! : item.link ? 0 : shiftOn(track, item);
         return shift > 0 ? { ...item, start: Math.max(0, item.start - shift) } : item;
       });
     return { ...track, items } as T;
@@ -1047,6 +1134,7 @@ export const rippleDelete = (project: VideoProject, ids: Array<string>) => {
       audioTracks: project.audioTracks.map((track) => ripple(track, false)),
     },
     ids,
+    closeUp,
   );
 };
 
@@ -1148,14 +1236,27 @@ export const updateMarker = (project: VideoProject, id: string, patch: Partial<M
     .sort((a, b) => a.time - b.time),
 });
 
-export const removeMarker = (project: VideoProject, id: string): VideoProject => ({
-  ...project,
-  markers: project.markers.filter((marker) => marker.id !== id),
-});
+export const removeMarkers = (project: VideoProject, ids: Array<string>): VideoProject => {
+  const markers = project.markers.filter((marker) => !ids.includes(marker.id));
+  return markers.length === project.markers.length ? project : { ...project, markers };
+};
+
+const markersIn = (project: VideoProject, ids: Array<string>) =>
+  project.markers.filter((marker) => ids.includes(marker.id));
+
+export const limitMarkerShift = (project: VideoProject, ids: Array<string>, delta: Ticks): Ticks =>
+  Math.max(delta, -Math.min(...markersIn(project, ids).map((marker) => marker.time)));
+
+export const shiftMarkers = (project: VideoProject, ids: Array<string>, delta: Ticks): VideoProject => {
+  const shift = limitMarkerShift(project, ids, delta);
+  return shift === 0
+    ? project
+    : markersIn(project, ids).reduce((next, { id, time }) => updateMarker(next, id, { time: time + shift }), project);
+};
 
 export const toggleMarker = (project: VideoProject, time: Ticks): VideoProject => {
   const existing = markerAt(project, time);
-  return existing ? removeMarker(project, existing.id) : addMarker(project, time)[0];
+  return existing ? removeMarkers(project, [existing.id]) : addMarker(project, time)[0];
 };
 
 export const setRangeEdge = (project: VideoProject, edge: keyof TimeRange, time: Ticks): VideoProject => {
@@ -1774,7 +1875,7 @@ const overwriteAt = (
   const isBefore = (other: TimelineItem) => itemEnd(other) <= time || (touched.includes(other) && head(other) >= min);
   const index = kept.filter(isBefore).length;
   const following = kept.find((other) => !isBefore(other));
-  const cleared = removeItems(trimmed, [...drop]);
+  const cleared = removeItems(trimmed, [...drop], closeUp);
   const items = mainTrack(cleared).items;
   const previousEnd = index > 0 ? itemEnd(items[index - 1]) : 0;
   const placed = insertMainClips(
@@ -1870,6 +1971,7 @@ const valueChannels = (item: TimelineItem): Array<[string, Animated]> => [
     : []),
   ...('volume' in item ? [['volume', item.volume] as [string, Animated]] : []),
   ...('volume' in item ? SOUND_KEYS.map((key): [string, Animated] => [soundChannel(key), soundValue(item, key)]) : []),
+  ...('volume' in item ? stemChannels(item) : []),
   ...('opacity' in item ? [['opacity', item.opacity] as [string, Animated]] : []),
   ...((item.type === 'clip' || item.type === 'audio') && isRamped(item)
     ? [[SPEED_CHANNEL, speedOf(item)] as [string, Animated]]
@@ -1885,6 +1987,8 @@ const withValue = (item: TimelineItem, channel: string, map: (value: Animated) =
   if (head === 'volume' && 'volume' in item) return { ...item, volume: map(item.volume) };
   const sound = soundKeyOf(channel);
   if (sound && 'volume' in item) return withSoundValue(item, sound, map(soundValue(item, sound)));
+  const stem = stemOf(channel);
+  if (stem !== null && 'volume' in item) return mapStem(item, stem, map);
   if (head === 'opacity' && 'opacity' in item) return { ...item, opacity: map(item.opacity) };
   return item;
 };
@@ -2223,7 +2327,7 @@ export const pasteKeyframes = (project: VideoProject, id: string, copied: Array<
   );
 };
 
-export const moveKeyframes = (project: VideoProject, id: string, mark: KeyMark, local: Ticks) => {
+const moveKeyframes = (project: VideoProject, id: string, mark: KeyMark, local: Ticks) => {
   const item = locateItem(project, id)?.item;
   if (!item) return project;
   const fps = project.settings.fps;

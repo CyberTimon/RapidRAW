@@ -6,12 +6,20 @@ import {
   ArrowRight,
   Ban,
   Columns2,
+  Expand,
+  Focus,
   Grid2x2,
   Loader2,
+  MoveUp,
+  Orbit,
   PictureInPicture2,
+  RotateCcw,
+  RotateCw,
   Rows2,
   Scissors,
+  Shrink,
   Shuffle,
+  Spline,
   Square,
   ZoomIn,
   ZoomOut,
@@ -19,22 +27,39 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import SegmentedControl from '../../ui/SegmentedControl';
+import Slider from '../../ui/Slider';
+import Switch from '../../ui/Switch';
 import Text from '../../ui/Text';
 import { TextVariants } from '../../../types/typography';
-import { VideoProject } from '../../../types/video';
-import { useVideoStore } from '../../../store/useVideoStore';
+import { CameraPath, ClipItem, Ease, Ticks, VideoProject } from '../../../types/video';
+import { getVideo, setPlayhead, useVideoStore } from '../../../store/useVideoStore';
 import { beatPathOf, useVideoBeats } from '../../../store/videoBeats';
+import { useVideoJobs } from '../../../store/videoJobs';
 import {
   arrangeSelection,
   beatSources,
+  cameraOf,
+  cameraSelection,
   cutSelectionToBeats,
   kenBurnsMoveOf,
   kenBurnsSelection,
+  randomCameraSelection,
   stillsIn,
 } from '../../../store/videoMontage';
 import { Arrangement, arrangementOf, canArrange } from '../../../utils/video/layouts';
-import { BEAT_STEPS, KenBurnsMove } from '../../../utils/video/montage';
-import { ActionButton, InspectorSection } from './InspectorControls';
+import { mediaOf } from '../../../utils/video/model';
+import {
+  BEAT_STEPS,
+  CAMERA_MOVES,
+  CameraMove,
+  KenBurnsMove,
+  cameraMoveOf,
+  cameraPath,
+} from '../../../utils/video/montage';
+import { frameTicks } from '../../../utils/video/time';
+import { JobProgress } from '../TrackControls';
+import CameraPathPad from './CameraPathPad';
+import { ActionButton, InspectorSection, clipboardMenu } from './InspectorControls';
 import { CameraLogSection } from './ItemSections';
 
 const KEN_BURNS_ICONS: Array<{ id: KenBurnsMove; icon: LucideIcon }> = [
@@ -44,6 +69,26 @@ const KEN_BURNS_ICONS: Array<{ id: KenBurnsMove; icon: LucideIcon }> = [
   { id: 'panLeft', icon: ArrowLeft },
   { id: 'panRight', icon: ArrowRight },
 ];
+
+const CAMERA_ICONS: Record<CameraMove, LucideIcon> = {
+  pushIn: Expand,
+  pullOut: Shrink,
+  orbitLeft: RotateCcw,
+  orbitRight: RotateCw,
+  rise: MoveUp,
+  swoop: Spline,
+  vertigo: Focus,
+  float: Orbit,
+};
+
+const CAMERA_EASES: Array<Ease> = ['linear', 'ease'];
+
+const CAMERA_SLIDERS = {
+  push: 'video.montage.camera.push',
+  zoom: 'video.montage.camera.zoom',
+  depth: 'video.montage.camera.parallax',
+  focus: 'video.montage.camera.pivot',
+} as const;
 
 const LAYOUT_ICONS: Array<{ id: Arrangement; icon: LucideIcon }> = [
   { id: 'fullFrame', icon: Square },
@@ -60,15 +105,39 @@ export function KenBurnsSection() {
   );
   const stills = useMemo(() => (project ? stillsIn(project, selection, media) : []), [project, selection, media]);
   const current = kenBurnsMoveOf(stills);
+  const camera = cameraOf(stills);
   return (
-    <InspectorSection id="kenBurns" title={t('video.montage.kenBurns')}>
-      <SegmentedControl<KenBurnsMove>
-        iconOnly
-        options={KEN_BURNS_ICONS.map(({ id, icon }) => ({ id, icon, label: t(`video.montage.kenBurnsOptions.${id}`) }))}
-        value={current}
-        onChange={kenBurnsSelection}
+    <InspectorSection
+      id="kenBurns"
+      title={t('video.montage.kenBurns')}
+      menu={clipboardMenu<CameraPath | null>(
+        'kenBurnsCamera',
+        () => camera,
+        (value) => cameraSelection(() => value),
+        () => cameraSelection(() => null),
+      )}
+    >
+      <Switch
+        label={t('video.montage.camera.title')}
+        checked={!!camera}
+        onChange={(on) => cameraSelection((existing) => (on ? (existing ?? cameraPath('pushIn', null)) : null))}
+        className="mb-3"
       />
-      {current === null && stills.length > 1 && (
+      {project && camera ? (
+        <CameraControls project={project} stills={stills} camera={camera} />
+      ) : (
+        <SegmentedControl<KenBurnsMove>
+          iconOnly
+          options={KEN_BURNS_ICONS.map(({ id, icon }) => ({
+            id,
+            icon,
+            label: t(`video.montage.kenBurnsOptions.${id}`),
+          }))}
+          value={current}
+          onChange={kenBurnsSelection}
+        />
+      )}
+      {!camera && current === null && stills.length > 1 && (
         <Text variant={TextVariants.small} className="block mt-1.5 px-0.5">
           {t('video.montage.mixed')}
         </Text>
@@ -78,10 +147,99 @@ export function KenBurnsSection() {
           icon={Shuffle}
           label={t('video.montage.kenBurnsOptions.random')}
           className="mt-2"
-          onClick={() => kenBurnsSelection('random')}
+          onClick={() => (camera ? randomCameraSelection() : kenBurnsSelection('random'))}
         />
       )}
     </InspectorSection>
+  );
+}
+
+function CameraControls({
+  project,
+  stills,
+  camera,
+}: {
+  project: VideoProject;
+  stills: Array<ClipItem>;
+  camera: CameraPath;
+}) {
+  const { t } = useTranslation();
+  const paths = stills.flatMap((item) => mediaOf(project, item.media)?.path ?? []);
+  const analysis = useVideoJobs((state) =>
+    state.jobs.findLast((job) => job.kind === 'scene' && paths.some((path) => job.group && path.startsWith(job.group))),
+  );
+  const key = `camera:${stills.map((item) => item.id).join(',')}`;
+  const edit = (patch: Partial<CameraPath>, field: string) =>
+    cameraSelection((existing) => ({ ...(existing ?? camera), ...patch }), `${key}:${field}`);
+  const stillAt = (playhead: Ticks) =>
+    stills.find((item) => playhead >= item.start && playhead < item.start + item.duration);
+  const slider = (field: keyof typeof CAMERA_SLIDERS, min: number, max: number, fallback: number) => (
+    <Slider
+      label={t(CAMERA_SLIDERS[field])}
+      min={min}
+      max={max}
+      step={1}
+      value={Math.round(camera[field] * 100)}
+      defaultValue={fallback}
+      fillOrigin={min === 0 ? 'min' : 'default'}
+      suffix={field === 'zoom' ? '%' : undefined}
+      onChange={(event) => {
+        const value = Number(event.target.value);
+        if (Number.isFinite(value)) edit({ [field]: value / 100 }, field);
+      }}
+    />
+  );
+  return (
+    <div className="space-y-3">
+      <SegmentedControl<CameraMove>
+        iconOnly
+        options={CAMERA_MOVES.map((id) => ({
+          id,
+          icon: CAMERA_ICONS[id],
+          label: t(`video.montage.camera.moves.${id}`),
+        }))}
+        value={cameraMoveOf(camera)}
+        onChange={(move) => cameraSelection((existing) => cameraPath(move, existing))}
+      />
+      <CameraPathPad
+        path={camera}
+        aspect={project.settings.width / Math.max(1, project.settings.height)}
+        playhead={(playhead) => {
+          const item = stillAt(playhead);
+          return item ? (playhead - item.start) / item.duration : null;
+        }}
+        seek={(time) => {
+          const { start, duration } = stillAt(getVideo().playhead) ?? stills[0];
+          setPlayhead(start + Math.min(Math.round(duration * time), duration - frameTicks(project.settings.fps)));
+        }}
+        onChange={(path) => cameraSelection((existing) => ({ ...(existing ?? camera), ...path }), `${key}:path`)}
+      />
+      <div>
+        {slider('push', -100, 100, 0)}
+        {slider('zoom', -30, 50, 0)}
+        {slider('depth', 0, 100, 60)}
+        {slider('focus', 0, 100, 60)}
+      </div>
+      <SegmentedControl<Ease>
+        options={CAMERA_EASES.map((id) => ({
+          id,
+          label: t(id === 'linear' ? 'video.keyframes.ease.linear' : 'video.keyframes.ease.easeInOut'),
+        }))}
+        value={camera.ease}
+        onChange={(ease) => edit({ ease }, 'ease')}
+      />
+      {(analysis?.state === 'queued' || analysis?.state === 'running') && (
+        <JobProgress
+          label={t('video.motion.analyzing', { percent: Math.round(analysis.progress * 100) })}
+          progress={analysis.progress}
+        />
+      )}
+      {analysis?.state === 'failed' && (
+        <Text variant={TextVariants.small} className="text-red-400!">
+          {t('video.motion.analysisFailed')}
+        </Text>
+      )}
+    </div>
   );
 }
 

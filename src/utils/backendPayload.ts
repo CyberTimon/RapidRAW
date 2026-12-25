@@ -51,13 +51,32 @@ export interface AdjustmentsPayload {
   markSent(): void;
 }
 
+const copySubMasks = (subMasks: unknown) => {
+  if (!Array.isArray(subMasks)) return subMasks;
+  return subMasks.map(({ parameters, ...subMask }) => ({
+    ...structuredClone(subMask),
+    parameters: parameters && typeof parameters === 'object' ? { ...parameters } : parameters,
+  }));
+};
+
 export const prepareAdjustmentsPayload = (adjustments: Adjustments): AdjustmentsPayload => {
   const epoch = sentEpoch;
-  const { lensBlurDepthMap, fogDepthMap, motionBlurDepthMap, relightNormalMap, aiPatches, ...rest } = adjustments;
+  const { lensBlurDepthMap, fogDepthMap, motionBlurDepthMap, relightNormalMap, aiPatches, masks, ...rest } =
+    adjustments;
   const payload: any = structuredClone(rest);
   payload.aiPatches = Array.isArray(aiPatches)
-    ? aiPatches.map(({ patchData, ...patch }: any) => ({ ...structuredClone(patch), patchData }))
+    ? aiPatches.map(({ patchData, subMasks, ...patch }: any) => ({
+        ...structuredClone(patch),
+        patchData,
+        subMasks: copySubMasks(subMasks),
+      }))
     : aiPatches;
+  payload.masks = Array.isArray(masks)
+    ? masks.map(({ subMasks, ...container }) => ({
+        ...structuredClone(container),
+        subMasks: copySubMasks(subMasks),
+      }))
+    : masks;
 
   const { patchesSentToBackend } = useEditorStore.getState();
   const newlySent = new Set<string>();
@@ -147,3 +166,10 @@ export const samplePreviewArea = async (
   markSent();
   return new Uint8Array(probe);
 };
+
+export const sampleMaskReference = (adjustments: Adjustments, x: number, y: number) =>
+  invoke<[number, number, number] | null>(Invokes.SampleMaskReference, {
+    jsAdjustments: { ...adjustments, masks: [] },
+    x,
+    y,
+  }).catch(() => null);

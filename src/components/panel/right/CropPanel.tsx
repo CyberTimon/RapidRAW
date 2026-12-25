@@ -495,6 +495,7 @@ export default function CropPanel() {
               value={adjustments.aspectRatio}
               original={originalDimensions}
               allowFree
+              allowOriginalOrientationSwitch
               resetKey={selectedImage.path}
               onChange={applyAspectRatio}
               actions={

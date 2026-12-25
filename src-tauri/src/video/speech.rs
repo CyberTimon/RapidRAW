@@ -265,7 +265,7 @@ fn analyze(app: &AppHandle, path: &Path, key: &str) -> Option<Segments> {
     {
         return Some(Arc::new(analysis.segments));
     }
-    let samples = decode_mono(path, SAMPLE_RATE as u32)
+    let samples = decode_mono(path, SAMPLE_RATE as u32, None)
         .inspect_err(|e| {
             log::warn!(
                 "Could not analyze the speech in '{}': {}",

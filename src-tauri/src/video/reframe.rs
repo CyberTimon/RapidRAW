@@ -4,11 +4,10 @@ use std::sync::{Arc, Mutex};
 
 use image::DynamicImage;
 use image::imageops::{self, FilterType};
-use ort::session::Session;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::ai::models::{AiMaskModel, get_or_init_ai_models};
+use crate::ai::models::{AiMaskModel, ModelSession, get_or_init_ai_models};
 use crate::ai::processing::run_birefnet_pass;
 use crate::app::state::AppState;
 use crate::app::storage::mark_used;
@@ -68,7 +67,7 @@ struct Saved {
 }
 
 struct Saliency {
-    session: Arc<Mutex<Session>>,
+    session: Arc<Mutex<ModelSession>>,
     size: (u32, u32),
     cut: Option<f64>,
     entries: Vec<Entry>,

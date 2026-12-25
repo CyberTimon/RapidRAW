@@ -17,7 +17,7 @@ type SpecializedPipelines =
 
 pub const ALL_SHADER_FEATURES: u32 = u32::MAX;
 #[cfg(test)]
-pub const SHADER_FEATURES: [u32; 13] = [
+pub const SHADER_FEATURES: [u32; 14] = [
     F_HSL,
     F_MASKS,
     F_SHARPEN,
@@ -28,6 +28,7 @@ pub const SHADER_FEATURES: [u32; 13] = [
     F_LUT,
     F_CA,
     F_AGX,
+    F_CAMERA_MATCH,
     F_MONOCHROME,
     F_FRAME_VIEW,
     F_GRAIN_SHIFT,
@@ -58,6 +59,7 @@ const F_MONOCHROME: u32 = 2048;
 const F_FRAME_VIEW: u32 = 4096;
 
 const F_GRAIN_SHIFT: u32 = 8192;
+const F_CAMERA_MATCH: u32 = 16384;
 
 pub fn guided_needs(adjustments: &AllAdjustments) -> GuidedNeeds {
     let features = shader_features(adjustments);
@@ -106,6 +108,7 @@ pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
         g.chromatic_aberration_red_cyan != 0.0 || g.chromatic_aberration_blue_yellow != 0.0,
     );
     set(F_AGX, g.tonemapper_mode == 1);
+    set(F_CAMERA_MATCH, g.camera_match.enabled == 1);
     set(F_MONOCHROME, g.monochrome.enabled == 1);
     set(
         F_FRAME_VIEW,
@@ -120,8 +123,9 @@ pub fn shader_features(adjustments: &AllAdjustments) -> u32 {
 
 pub fn output_shader_source(precision: RenderOutputPrecision) -> String {
     let source = with_shader_prelude(&format!(
-        "{}{}{}\n{}",
+        "{}{}{}{}\n{}",
         agx().shader_constants(),
+        crate::decode::camera_match::shader_constants(),
         crate::render::hdr::shader_constants(),
         include_str!("../../shaders/shader.wgsl"),
         include_str!("../../shaders/lut.wgsl")
@@ -539,6 +543,7 @@ impl GpuPipelines {
             format: wgpu::TextureFormat::Rgba16Float,
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         };
         let dummy_blur_texture = device.create_texture(&dummy_texture_desc);
         let dummy_blur_view = dummy_blur_texture.create_view(&Default::default());

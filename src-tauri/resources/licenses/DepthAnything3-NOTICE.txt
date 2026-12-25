@@ -1,0 +1,12 @@
+RapidRAW estimates surface normals for Relight and scene depth for the 3D
+camera of Ken Burns in video projects with the monocular depth model
+Depth Anything 3 (DA3MONO-LARGE) by ByteDance Seed
+(https://github.com/ByteDance-Seed/Depth-Anything-3), Copyright (c) 2025
+ByteDance Ltd. and/or its affiliates.
+
+The model is licensed under the Apache License 2.0 (see Apache-2.0.txt,
+https://huggingface.co/depth-anything/DA3MONO-LARGE).
+RapidRAW downloads a modified copy of the official weights when one of these
+features is used for the first time: the model was exported to ONNX, its
+matrix multiplication weights were quantized to 8 bits and its convolution
+weights were stored as 16-bit floats.

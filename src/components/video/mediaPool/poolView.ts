@@ -23,7 +23,7 @@ export interface PoolSelection {
   anchor: string | null;
 }
 
-export interface PoolDraft {
+interface PoolDraft {
   parent: string | null;
   media: Array<string>;
 }
@@ -38,14 +38,14 @@ interface PoolViewState {
   renaming: string | null;
 }
 
-export const DEFAULT_POOL_VIEW: MediaPoolView = {
+const DEFAULT_POOL_VIEW: MediaPoolView = {
   sort: 'imported',
   order: SortDirection.Ascending,
   group: 'none',
   size: 'medium',
 };
 
-export const DEFAULT_POOL_FILTERS: PoolFilters = {
+const DEFAULT_POOL_FILTERS: PoolFilters = {
   show: 'all',
   kind: 'all',
   rating: 0,

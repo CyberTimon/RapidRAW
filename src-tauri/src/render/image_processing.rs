@@ -3,6 +3,7 @@ use image::{DynamicImage, GenericImageView, Rgb32FImage, RgbImage, Rgba32FImage}
 use rayon::prelude::*;
 use std::sync::OnceLock;
 
+use crate::decode::camera_match::CameraMatch;
 use crate::render::agx::agx;
 use crate::render::color_space::{OutputTransform, srgb_transfer};
 
@@ -306,9 +307,20 @@ pub fn apply_linear_to_srgb(image: DynamicImage) -> DynamicImage {
 }
 
 pub fn apply_cpu_agx_tonemap(image: &mut DynamicImage) {
-    let agx = agx();
+    map_pixels(image, |scene| agx().tonemap(scene));
+}
+
+pub fn apply_cpu_camera_match(image: &mut DynamicImage, camera_match: &CameraMatch, agx: bool) {
+    let color = camera_match.color(agx);
+    map_pixels(image, |scene| color.apply(scene));
+    if !agx {
+        map_pixels(image, |scene| scene.map(|c| camera_match.encoded(c)));
+    }
+}
+
+fn map_pixels(image: &mut DynamicImage, map: impl Fn(Vec3) -> Vec3 + Sync) {
     rgb32f_mut(image).par_chunks_mut(3).for_each(|pixel| {
-        pixel.copy_from_slice(&agx.tonemap(Vec3::from_slice(pixel)).to_array());
+        pixel.copy_from_slice(&map(Vec3::from_slice(pixel)).to_array());
     });
 }
 

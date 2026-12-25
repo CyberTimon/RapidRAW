@@ -3,14 +3,16 @@
     "basic": {
       "blacks": "Černé",
       "brightness": "Jas",
+      "cameraMatch": "Podle fotoaparátu",
+      "cameraMatchDesc": "Použije jas a barvy vlastního JPEGu fotoaparátu",
       "contrast": "Kontrast",
       "exposure": "Expozice",
       "highlights": "Světla",
       "mappers": {
         "agx": "AgX",
-        "agxDesc": "Tonemapping jako z filmu",
+        "agxDesc": "Mapování tónů jako z filmu",
         "basic": "Základní",
-        "basicDesc": "Standardní Tonemapping"
+        "basicDesc": "Standardní mapování tónů"
       },
       "reset": "Resetovat",
       "shadows": "Stíny",
@@ -44,7 +46,6 @@
       },
       "hue": "Odstín",
       "kelvinModeTooltip": "Zobrazit teplotu v kelvinech",
-      "localHue": "Místní odstín",
       "luminance": "Jas",
       "mixerColors": {
         "aquas": "Tyrkysová",
@@ -132,8 +133,8 @@
       "params": {
         "blackLevel": "Úroveň černé",
         "darks": "Tmavé",
-        "highlights": "Světlé",
-        "lights": "Světla",
+        "highlights": "Světla",
+        "lights": "Světlé",
         "shadows": "Stíny",
         "whiteLevel": "Úroveň bílé"
       },
@@ -219,7 +220,7 @@
         "zoom": "Zoom",
         "shutter": "Závěrka"
       },
-      "relight": "Přesvětlení",
+      "relight": "Nasvícení",
       "relightAddLight": "Přidat světlo",
       "relightAmbient": "Okolní světlo",
       "relightAngle": "Úhel",
@@ -276,14 +277,13 @@
     "albums": {
       "alreadyAtRoot": "Již v kořenovém adresáři",
       "alreadyHere": "Již zde",
-      "confirmDeleteAlbum": "Potvrďte smazání alba",
-      "confirmDeleteGroupEmpty": "Potvrďte odstranění skupiny alb",
-      "confirmDeleteGroupNested": "Potvrďte smazání skupiny a všechna vnořená alba",
+      "current": "{{name}} (aktuální)",
       "deleteAlbum": "Smazat album",
       "deleteGroup": "Smazat skupinu",
       "moveHere": "Přesunout sem",
       "moveTo": "Přesunout do...",
       "newAlbum": "Nové album",
+      "newAlbumOrGroup": "Nové album nebo skupina",
       "newGroup": "Nová skupina",
       "renameAlbum": "Přejmenovat album",
       "renameGroup": "Přejmenovat skupinu",
@@ -297,6 +297,7 @@
     "colors": {
       "blue": "Modrá",
       "green": "Zelená",
+      "none": "Žádný štítek",
       "orange": "Oranžová",
       "pink": "Růžová",
       "purple": "Fialová",
@@ -317,9 +318,9 @@
       "editImage": "Upravit snímek",
       "editIn": "Upravit v",
       "exportImage": "Export snímku",
-      "flag": "Vlajka",
+      "flag": "Příznak",
       "flagPick": "Vybrané",
-      "flagReject": "Zamítnuté",
+      "flagReject": "Odmítnuté",
       "frameImage": "Editor rámečků",
       "lensCorrection": "Korekce objektivu",
       "mergeHdr": "Sloučit do HDR",
@@ -342,33 +343,34 @@
       "removeNegativeConversion": "Odebrat převod negativu",
       "removeShakeReduction": "Odebrat redukci roztřesení",
       "removeSuperResolution": "Odebrat RapidRes",
-      "resetAdjustments": "Obnovit nastavení",
+      "resetAdjustments": "Resetovat úpravy",
       "resetToDefaults": "Obnovit na výchozí",
       "resetToNeutral": "Obnovit na neutrální",
       "stitchPanorama": "Složit panorama",
       "superResolution": "RapidRes (2x)",
-      "tagging": "Otagování",
       "undo": "Zpět",
-      "unflagged": "Bez vlajky"
+      "unflagged": "Bez příznaku"
     },
     "folders": {
       "changeIcon": "Změnit ikonu",
       "confirm": "Potvrdit",
-      "copyHere_one": "Zkopírujte snímek sem",
-      "copyHere_few": "Zkopírujte {{count}} snímky sem",
-      "copyHere_many": "Zkopírujte {{count}} snímku sem",
-      "copyHere_other": "Zkopírujte {{count}} snímků sem",
+      "copyHere_one": "Zkopírovat snímek sem",
+      "copyHere_few": "Zkopírovat {{count}} snímky sem",
+      "copyHere_many": "Zkopírovat {{count}} snímku sem",
+      "copyHere_other": "Zkopírovat {{count}} snímků sem",
       "deleteFolder": "Smazat složku",
       "importImages": "Import snímků",
       "moveHere_one": "Přesunout snímek sem",
       "moveHere_few": "Přesunout {{count}} snímky sem",
       "moveHere_many": "Přesunout {{count}} snímku sem",
       "moveHere_other": "Přesunout {{count}} snímků sem",
+      "moveFolderHere": "Přesunout složku sem",
+      "copyFolderHere": "Zkopírovat složku sem",
       "newFolder": "Nová složka",
       "paste": "Vložit",
       "pin": "Připnout složku",
       "refresh": "Obnovit složky",
-      "removeRoot": "Odebrat kořenovou složku",
+      "removeRoot": "Odebrat z knihovny",
       "renameFolder": "Přejmenovat složku",
       "showExplorer": "Zobrazit v Průzkumníku souborů",
       "unpin": "Odepnout složku"
@@ -378,22 +380,15 @@
       "addCopiedToAlbum_few": "Přidat {{count}} zkopírované snímky do alba",
       "addCopiedToAlbum_many": "Přidat {{count}} zkopírovaného snímku do alba",
       "addCopiedToAlbum_other": "Přidat {{count}} zkopírovaných snímků do alba",
-      "deleteRejected": "Smazat zamítnuté snímky",
+      "deleteRejected": "Smazat odmítnuté snímky",
       "newVideoProject": "Nový video projekt",
       "refreshView": "Obnovit zobrazení"
     },
     "merge": {
-      "focusStack": "Skládání ostrosti",
+      "focusStack": "Skládání zaostření",
       "title": "Sloučit",
       "burstDenoise": "Odšumění ze série",
       "longExposure": "Dlouhá expozice"
-    },
-    "tagging": {
-      "addTagTooltip": "Přidat značku",
-      "noTags": "Nebyly přidány žádné značky",
-      "placeholder": "Přidat značku...",
-      "removeTooltip": "Odebrat značku \"{{tag}}\"",
-      "shortcutsHeading": "ZKRATKY"
     },
     "thumbnail": {
       "addToAlbum": "Přidat do alba",
@@ -455,10 +450,10 @@
       "renameImage_few": "Přejmenovat {{count}} snímky",
       "renameImage_many": "Přejmenovat {{count}} snímku",
       "renameImage_other": "Přejmenovat {{count}} snímků",
-      "resetAdjustments_one": "Obnovit úpravy",
-      "resetAdjustments_few": "Obnovit úpravy u {{count}} snímků",
-      "resetAdjustments_many": "Obnovit úpravy u {{count}} snímku",
-      "resetAdjustments_other": "Obnovit úpravy u {{count}} snímků",
+      "resetAdjustments_one": "Resetovat úpravy",
+      "resetAdjustments_few": "Resetovat úpravy u {{count}} snímků",
+      "resetAdjustments_many": "Resetovat úpravy u {{count}} snímku",
+      "resetAdjustments_other": "Resetovat úpravy u {{count}} snímků",
       "shakeReduction_few": "Redukce roztřesení",
       "shakeReduction_many": "Redukce roztřesení",
       "shakeReduction_one": "Redukce roztřesení",
@@ -485,16 +480,10 @@
       "editInWaiting": "Čekání na {{app}}. Uložte tam soubor, aby se vrátil zpět, nebo zavřete tuto zprávu a čekání ukončete.",
       "failedAddToAlbum": "Nepodařilo se přidat do alba: {{err}}",
       "failedApplyAuto": "Nepodařilo se použít automatické úpravy: {{err}}",
-      "failedChangeIcon": "Ikonu se nepodařilo změnit: {{err}}",
       "failedCopy": "Kopírování souborů se nezdařilo: {{err}}",
       "failedCreateVirtualCopy": "Nepodařilo se vytvořit virtuální kopii: {{err}}",
-      "failedDelete": "Smazání se nezdařilo: {{err}}",
       "failedDeleteFolder": "Nepodařilo se smazat složku: {{err}}",
-      "failedDuplicate": "Nepodařilo se duplikovat soubor: {{err}}",
-      "failedMove": "Nepodařilo se přesunout soubory: {{err}}",
-      "failedMoveError": "Přesun se nezdařil: {{err}}",
-      "failedMoveInvalid": "Přesun se nezdařil: Cílová skupina nebyla nalezena nebo je neplatná.",
-      "failedRemoveImages": "Nepodařilo se odstranit snímky: {{err}}"
+      "failedDuplicate": "Nepodařilo se duplikovat soubor: {{err}}"
     },
     "videos": {
       "copy_one": "Kopírovat video",
@@ -517,10 +506,10 @@
       "pasteAdjustments_few": "Vložit úpravy do {{count}} videí",
       "pasteAdjustments_many": "Vložit úpravy do {{count}} videa",
       "pasteAdjustments_other": "Vložit úpravy do {{count}} videí",
-      "resetAdjustments_one": "Obnovit úpravy",
-      "resetAdjustments_few": "Obnovit úpravy u {{count}} videí",
-      "resetAdjustments_many": "Obnovit úpravy u {{count}} videa",
-      "resetAdjustments_other": "Obnovit úpravy u {{count}} videí",
+      "resetAdjustments_one": "Resetovat úpravy",
+      "resetAdjustments_few": "Resetovat úpravy u {{count}} videí",
+      "resetAdjustments_many": "Resetovat úpravy u {{count}} videa",
+      "resetAdjustments_other": "Resetovat úpravy u {{count}} videí",
       "removeFromAlbum_one": "Odebrat z alba",
       "removeFromAlbum_few": "Odebrat {{count}} videa z alba",
       "removeFromAlbum_many": "Odebrat {{count}} videa z alba",
@@ -557,10 +546,10 @@
       "pasteAdjustments_few": "Vložit úpravy do {{count}} souborů",
       "pasteAdjustments_many": "Vložit úpravy do {{count}} souboru",
       "pasteAdjustments_other": "Vložit úpravy do {{count}} souborů",
-      "resetAdjustments_one": "Obnovit úpravy",
-      "resetAdjustments_few": "Obnovit úpravy u {{count}} souborů",
-      "resetAdjustments_many": "Obnovit úpravy u {{count}} souboru",
-      "resetAdjustments_other": "Obnovit úpravy u {{count}} souborů",
+      "resetAdjustments_one": "Resetovat úpravy",
+      "resetAdjustments_few": "Resetovat úpravy u {{count}} souborů",
+      "resetAdjustments_many": "Resetovat úpravy u {{count}} souboru",
+      "resetAdjustments_other": "Resetovat úpravy u {{count}} souborů",
       "removeFromAlbum_one": "Odebrat z alba",
       "removeFromAlbum_few": "Odebrat {{count}} soubory z alba",
       "removeFromAlbum_many": "Odebrat {{count}} souboru z alba",
@@ -596,12 +585,12 @@
   "editor": {
     "adjustments": {
       "actions": {
-        "copySectionSettings": "Kopírovat {{section}} nastavení",
+        "copySectionSettings": "Kopírovat nastavení: {{section}}",
         "customizePanels": "Přizpůsobit panely",
-        "pasteLabel": "Vložit {{section}} nastavení",
+        "pasteLabel": "Vložit nastavení: {{section}}",
         "pasteSettings": "Vložit nastavení",
         "resetPanelLayout": "Obnovit výchozí",
-        "resetSectionSettings": "Resetovat {{section}} nastavení"
+        "resetSectionSettings": "Resetovat nastavení: {{section}}"
       },
       "sections": {
         "basic": "Základní",
@@ -614,30 +603,30 @@
       "tooltips": {
         "autoAdjust": "Automaticky upravit snímek",
         "hideFromPanel": "Skrýt z panelu",
-        "resetAdjustments": "Obnovit nastavení",
+        "resetAdjustments": "Resetovat úpravy",
         "showInPanel": "Zobrazit v panelu",
-        "toggleAnalytics": "Přepnout zobrazení Analytics"
+        "toggleAnalytics": "Přepnout zobrazení analýzy"
       }
     },
     "ai": {
       "actions": {
         "addNewComponent": "Přidat novou komponentu",
         "copyComponent": "Kopírovat komponentu",
-        "copyEdit": "Kopírovat úpravy",
+        "copyEdit": "Kopírovat úpravu",
         "deleteComponent": "Odstranit komponentu",
-        "deleteEdit": "Smazat úpravy",
+        "deleteEdit": "Smazat úpravu",
         "duplicateAndInvertComponent": "Duplikovat a invertovat komponentu",
-        "duplicateAndInvertEdit": "Duplikovat a invertovat úpravy",
+        "duplicateAndInvertEdit": "Duplikovat a invertovat úpravu",
         "duplicateComponent": "Duplikovat komponentu",
-        "duplicateEdit": "Duplikovat úpravy",
-        "hideEdit": "Skrýt úpravy",
-        "intersectEditWith": "Protnout úpravy s",
+        "duplicateEdit": "Duplikovat úpravu",
+        "hideEdit": "Skrýt úpravu",
+        "intersectEditWith": "Protnout úpravu s",
         "pasteComponent": "Vložit komponentu",
-        "pasteEdit": "Vložit úpravy",
+        "pasteEdit": "Vložit úpravu",
         "rename": "Přejmenovat",
-        "resetSelection": "Obnovit výběr",
-        "showEdit": "Zobrazit úpravy",
-        "subtractFromEdit": "Odečíst od úprav",
+        "resetSelection": "Resetovat výběr",
+        "showEdit": "Zobrazit úpravu",
+        "subtractFromEdit": "Odečíst od úpravy",
         "switchToAdd": "Přepnout na přidání",
         "switchToIntersect": "Přepnout na průnik",
         "switchToSubtract": "Přepnout na rozdíl"
@@ -659,25 +648,25 @@
       "comingSoon": "Již brzy",
       "connection": {
         "backendLabel": "AI Backend:",
-        "builtinDesc": "Použití základní vestavěné AI. Výběr cloudového, nebo AI konektoru v nastavení pro generativní náhradu.",
+        "builtinDesc": "Používá se základní vestavěná AI. Pro generativní náhradu vyberte v nastavení Cloud nebo AI konektor.",
         "builtinLabel": "Vestavěná AI:",
         "cloudLabel": "Cloud AI:",
         "connectorConnectedDesc": "Připojeno k místnímu generativnímu backendu.",
-        "connectorDisconnectedDesc": "K dispozici pouze jednoduché úpravy. Spusťte lokální backend.",
+        "connectorDisconnectedDesc": "K dispozici je pouze jednoduchá retuš. Spusťte lokální backend.",
         "connectorLabel": "AI konektor:",
         "loginRequiredDesc": "Chcete-li používat Cloud AI, přihlaste se přes nastavení.",
         "monthlyUsage": "Měsíční využití",
         "notDetected": "Nezjištěno",
         "notLoggedIn": "Nepřihlášen",
-        "proRequiredDesc": "Vyžaduje se předplatné Pro. Aktualizujte v nastavení.",
+        "proRequiredDesc": "Vyžaduje se předplatné Pro. Upgrade provedete v nastavení.",
         "ready": "Připraven",
         "upgradeRequired": "Je vyžadován upgrade"
       },
       "createNewTitle": "Vytvořit novou generativní úpravu",
-      "createNewTooltip": "Vytvořit novou {{name}} úpravu",
+      "createNewTooltip": "Vytvořit novou úpravu: {{name}}",
       "denoising": "Probíhá AI odšumění...",
       "dropzoneText": "Přetažením sem vytvoříte novou úpravu",
-      "editSettingsTitle": "Upravit nastavení",
+      "editSettingsTitle": "Nastavení úpravy",
       "editsTitle": "Úpravy",
       "generatingDepthMap": "Výpočet hloubkové mapy AI…",
       "generatingNormalMap": "Výpočet AI mapy normál...",
@@ -701,11 +690,11 @@
         "pressure": "Tlak"
       },
       "patches": {
-        "aiEdit": "AI úpravy {{count}}",
+        "aiEdit": "AI úprava {{count}}",
         "aiEdit_one": "AI úprava {{count}}",
-        "aiEdit_few": "AI úpravy {{count}}",
-        "aiEdit_many": "AI úpravy {{count}}",
-        "aiEdit_other": "AI úpravy {{count}}",
+        "aiEdit_few": "AI úprava {{count}}",
+        "aiEdit_many": "AI úprava {{count}}",
+        "aiEdit_other": "AI úprava {{count}}",
         "clone": "Klonování {{count}}",
         "clone_one": "Klonování {{count}}",
         "clone_few": "Klonování {{count}}",
@@ -722,11 +711,6 @@
         "liquify_few": "Zkapalnění {{count}}",
         "liquify_many": "Zkapalnění {{count}}",
         "liquify_other": "Zkapalnění {{count}}",
-        "quickErase": "Rychlé vymazání {{count}}",
-        "quickErase_one": "Rychlé vymazání {{count}}",
-        "quickErase_few": "Rychlé vymazání {{count}}",
-        "quickErase_many": "Rychlé vymazání {{count}}",
-        "quickErase_other": "Rychlé vymazání {{count}}",
         "retouch": "Retuš {{count}}",
         "retouch_one": "Retuš {{count}}",
         "retouch_few": "Retuš {{count}}",
@@ -734,23 +718,28 @@
         "retouch_other": "Retuš {{count}}"
       },
       "reducingShake": "Probíhá redukce roztřesení...",
-      "resetInpaintingTooltip": "Obnovit AI retuš",
+      "resetInpaintingTooltip": "Resetovat AI retuš",
       "settings": {
         "aiModelDownloading": "Stažení modelu AI: ",
-        "basicInpaintTooltipDisabled": "Generativní backend není k dispozici nebo není nakonfigurován. Je vyžadována základní retuš.",
-        "basicInpaintTooltipEnabled": "Základní retuš je rychlejší, ale není generativní. Zrušením zaškrtnutí použijete generativní AI s textovým pokynem.",
         "cancelGeneration": "Zrušit generování",
-        "componentPropertiesTitle": "{{name}} Vlastnosti",
+        "componentPropertiesTitle": "Vlastnosti: {{name}}",
         "downloading": "Stahování: ",
-        "generateWithAiButton": "Generujte pomocí AI",
+        "generateWithAiButton": "Generovat pomocí AI",
         "generating": "Generování...",
         "generativeReplaceTitle": "Generativní náhrada",
-        "inpaintSelectionButton": "Výběr pro retuš",
+        "inpaintFast": "Rychlý",
+        "inpaintFastTooltip": "Rychlé vyplnění malých skvrn a jednoduchého pozadí",
+        "inpaintGenerative": "Generativní",
+        "inpaintGenerativeSetup": "Nastavte Cloud nebo AI konektor v nastavení",
+        "inpaintGenerativeTooltip": "Vyplní výběr novým obsahem vytvořeným pomocí AI",
+        "inpaintObject": "Objekt",
+        "inpaintObjectSetup": "Zapněte „{{setting}}“ v nastavení v části „{{provider}}“",
+        "inpaintObjectTooltip": "Pro osoby a větší objekty včetně jejich stínů a odrazů. Při prvním použití stáhne 2,7 GB a nejlépe funguje s alespoň 8 GB grafické paměti.",
+        "inpaintSelectionButton": "Retušovat výběr",
         "invertComponent": "Invertovat komponentu",
         "invertSelection": "Invertovat výběr",
         "placeholder": "např. pole květin",
-        "selectionPropertiesTitle": "Vlastnosti výběru",
-        "useBasicInpaint": "Použijte základní retuš"
+        "selectionPropertiesTitle": "Vlastnosti výběru"
       },
       "touchUpTitle": "Retuše",
       "upscaling": "Probíhá RapidRes..."
@@ -849,7 +838,7 @@
           "name": "4:3"
         },
         "r54": {
-          "desc": "5:4 – Instagram na šířku, 8x10 tisků",
+          "desc": "5:4 – Instagram na šířku, tisk 8x10",
           "name": "5:4"
         },
         "r6524": {
@@ -866,7 +855,7 @@
       "title": "Oříznout a transformovat",
       "tooltips": {
         "autoStraighten": "Automatické vyrovnání",
-        "compositionOverlay": "Překryvná kompozice",
+        "compositionOverlay": "Kompoziční překryvná vrstva",
         "flipHoriz": "Překlopit snímek vodorovně",
         "flipVert": "Překlopit snímek svisle",
         "lens": "Korekce zkreslení objektivu",
@@ -898,6 +887,16 @@
       },
       "verticalLine": "Svislá vodicí čára č. {{index}}"
     },
+    "history": {
+      "clear": "Vymazat historii",
+      "clearFailed": "Historii se nepodařilo vymazat: {{err}}",
+      "clearMessage": "Všechny kroky historie této fotky budou smazány. Aktuální úpravy a snímky zůstanou.",
+      "clearProjectMessage": "Všechny kroky historie tohoto projektu budou smazány. Samotný projekt zůstane beze změny.",
+      "empty": "Zatím žádná historie",
+      "imported": "Importované úpravy",
+      "initial": "Výchozí stav",
+      "snapshotFromStep": "Vytvořit snímek z tohoto kroku"
+    },
     "layout": {
       "split": "Rozdělit"
     },
@@ -921,7 +920,7 @@
         "pasteMask": "Vložit masku",
         "pasteMaskAdjustments": "Vložit úpravy masky",
         "rename": "Přejmenovat",
-        "resetMaskAdjustments": "Resetovat nastavení masky",
+        "resetMaskAdjustments": "Resetovat úpravy masky",
         "showComponent": "Zobrazit komponentu",
         "showMask": "Zobrazit masku",
         "subtractFromMask": "Odečíst od masky",
@@ -937,7 +936,13 @@
         "eraser": "Guma",
         "feather": "Prolnutí štětce",
         "flow": "Tok",
-        "size": "Velikost štětce"
+        "flowTooltip": "Buduje masku postupně s každým tahem",
+        "mode": "Režim",
+        "normal": "Normální",
+        "normalTooltip": "Maluje masku plnou silou",
+        "size": "Velikost štětce",
+        "smart": "Chytrý",
+        "smartTooltip": "Vybere jen oblasti podobné těm, přes které malujete"
       },
       "comingSoon": "Již brzy",
       "depthRange": {
@@ -956,7 +961,8 @@
         "grow": "Rozšíření",
         "tolerance": "Tolerance",
         "roundness": "Kulatost",
-        "points": "Cesta"
+        "points": "Cesta",
+        "flow": "Tok"
       },
       "patches": {
         "copyName": "{{name}} Kopie",
@@ -972,8 +978,8 @@
       "settings": {
         "aiModelDownloading": "Stažení modelu AI: ",
         "applyPreset": "Použít předvolbu",
-        "componentPropertiesTitle": "{{name}} vlastnosti",
-        "copySectionSettings": "Kopírovat {{section}} nastavení",
+        "componentPropertiesTitle": "Vlastnosti: {{name}}",
+        "copySectionSettings": "Kopírovat nastavení: {{section}}",
         "faceParts": {
           "bodySkin": "Pleť těla",
           "eyebrows": "Obočí",
@@ -991,18 +997,18 @@
         "maskPropertiesTitle": "Vlastnosti masky",
         "noPresetsFound": "Nebyly nalezeny žádné předvolby",
         "opacity": "Neprůhlednost",
-        "pasteSectionSettings": "Vložit {{section}} nastavení",
+        "pasteSectionSettings": "Vložit nastavení: {{section}}",
         "pasteSettings": "Vložit nastavení",
-        "resetSectionSettings": "Resetovat {{section}} nastavení",
+        "resetSectionSettings": "Resetovat nastavení: {{section}}",
         "select": "Vybrat",
         "selectPresetTooltip": "Vyberte předvolbu, kterou chcete použít",
         "textPromptPlaceholder": "např. osoba, auto, voda"
       },
-      "toggleAnalyticsInAdjustments": "Přepnout analytiku v panelu Úpravy",
-      "toggleAnalyticsTooltip": "Přepnout zobrazení Analytics",
+      "toggleAnalyticsInAdjustments": "Přepnout zobrazení analýzy v panelu Úpravy",
+      "toggleAnalyticsTooltip": "Přepnout zobrazení analýzy",
       "tooltips": {
         "addToCurrent": "Přidat {{name}} na aktuální masku nebo vytvořit novou (klikněte pravým tlačítkem)",
-        "createNew": "Vytvořit novou {{name}} masku"
+        "createNew": "Vytvořit novou masku: {{name}}"
       },
       "pen": {
         "makeCorner": "Vytvořit roh",
@@ -1011,10 +1017,6 @@
       }
     },
     "metadata": {
-      "author": {
-        "creatorDetails": "Podrobnosti o tvůrci",
-        "title": "Autor a autorská práva"
-      },
       "camera": {
         "aperture": "Clona",
         "focalLength": "Ohnisková vzdálenost",
@@ -1024,18 +1026,10 @@
         "shutterSpeed": "Rychlost závěrky",
         "title": "Podrobnosti o fotoaparátu"
       },
-      "clickToEdit": "Klikněte pro úpravu",
       "copied": "Zkopírováno",
       "copy": "Kopírovat",
-      "emptyClickToAdd": "Prázdné (přidejte kliknutím)",
       "extendedExif": {
         "title": "Rozšířený EXIF"
-      },
-      "fields": {
-        "author": "Autor",
-        "comments": "Komentáře",
-        "copyright": "Copyright",
-        "title": "Název"
       },
       "fileInfo": {
         "dimensions": "{{width}} × {{height}} px • {{megapixels}} MP",
@@ -1052,13 +1046,10 @@
         "title": "Poloha GPS"
       },
       "organization": {
-        "addTagPlaceholder": "Přidat značku...",
         "colorLabel": "Barevný štítek",
         "none": "Žádný",
-        "noTags": "Žádné značky",
         "rating": "Hodnocení",
-        "ratingLabels": "Hodnocení a štítky",
-        "tags": "Značky",
+        "ratingLabels": "Hodnocení, štítky a klíčová slova",
         "title": "Organizace"
       },
       "title": "Metadata"
@@ -1068,23 +1059,23 @@
       "defaultForAllCameras": "Výchozí pro všechny fotoaparáty",
       "defaultForCamera": "Výchozí pro {{camera}}",
       "dialog": {
-        "allPresetFiles": "Všechny soubory s presety",
-        "exportAllTitle": "Exportovat všechny presety",
-        "exportTitle": "Exportovat {{type}}",
-        "importPresetsTitle": "Importovat presety",
-        "legacyPreset": "Starší preset",
-        "presetFile": "Soubor s presetem",
-        "rapidRawPreset": "Preset RapidRAW"
+        "allPresetFiles": "Všechny soubory s předvolbami",
+        "exportAllTitle": "Exportovat všechny předvolby",
+        "exportTitle": "Export: {{type}}",
+        "importPresetsTitle": "Importovat předvolby",
+        "legacyPreset": "Starší předvolba",
+        "presetFile": "Soubor s předvolbou",
+        "rapidRawPreset": "Předvolba RapidRAW"
       },
       "menu": {
-        "configurePreset": "Nakonfigurovat preset",
+        "configurePreset": "Nakonfigurovat předvolbu",
         "deleteFolder": "Smazat složku",
-        "deletePreset": "Smazat preset",
-        "duplicatePreset": "Duplikovat preset",
+        "deletePreset": "Smazat předvolbu",
+        "duplicatePreset": "Duplikovat předvolbu",
         "exportFolder": "Exportovat složku",
-        "exportPreset": "Exportovat preset",
+        "exportPreset": "Exportovat předvolbu",
         "newFolder": "Nová složka",
-        "newPreset": "Nový preset",
+        "newPreset": "Nová předvolba",
         "overwrite": "Přepsat",
         "renameFolder": "Přejmenovat složku",
         "setDefaultAllCameras": "Nastavit jako výchozí pro všechny fotoaparáty",
@@ -1094,13 +1085,13 @@
         "unsetDefaultForCamera": "Přestat používat jako výchozí pro {{camera}}"
       },
       "status": {
-        "empty": "Zatím žádné presety.",
-        "getCommunity": "Získejte presety komunity",
-        "loading": "Načítání presetů..."
+        "empty": "Zatím žádné předvolby.",
+        "getCommunity": "Získat předvolby komunity",
+        "loading": "Načítání předvoleb..."
       },
       "supports": {
-        "cropTransform": "Oříznout a transformovat",
-        "label": "Podporováno {{features}}",
+        "cropTransform": "Oříznutí a transformace",
+        "label": "Podporuje: {{features}}",
         "masks": "Masky"
       },
       "title": "Předvolby",
@@ -1115,10 +1106,25 @@
       },
       "types": {
         "folder": "Složka",
-        "preset": "Preset",
+        "preset": "Předvolba",
         "style": "Styl",
         "tool": "Nástroj"
       }
+    },
+    "snapshots": {
+      "apply": "Použít",
+      "create": "Nový snímek",
+      "defaultName": "Snímek {{number}}",
+      "delete": "Smazat",
+      "deleteTitle": "Smazat {{name}}?",
+      "deleteMessage": "Tento snímek se z fotky odstraní.",
+      "empty": "Zatím žádné snímky",
+      "failed": "Akce se snímkem selhala: {{err}}",
+      "historyLabel": "Snímek: {{name}}",
+      "rename": "Přejmenovat",
+      "title": "Snímky",
+      "update": "Aktualizovat podle aktuálního nastavení",
+      "virtualCopy": "Vytvořit virtuální kopii"
     },
     "speedEdit": {
       "copied": "Zkopírováno: <0>{{label}}</0> <1>{{value}}</1>",
@@ -1225,8 +1231,8 @@
       "tiffBitDepth8": "8bitová"
     },
     "labels": {
-      "image": "fotografie",
-      "image_plural": "fotografií",
+      "image": "fotografii",
+      "image_plural": "fotografie",
       "lut": "LUT",
       "lut_plural": "LUT"
     },
@@ -1273,11 +1279,11 @@
       "estimatingSize": "Odhad velikosti...",
       "exporting": "Export…",
       "exportingProgress": "Exportuje se… ({{current}}/{{total}})",
-      "exportMultiple": "Exportovat {{count}} {{label}}",
-      "exportMultiple_one": "Exportovat {{count}} {{label}}",
-      "exportMultiple_few": "Exportovat {{count}} {{label}}",
-      "exportMultiple_many": "Exportovat {{count}} {{label}}",
-      "exportMultiple_other": "Exportovat {{count}} {{label}}",
+      "exportMultiple": "Exportovat {{label}} ({{count}})",
+      "exportMultiple_one": "Exportovat {{label}} ({{count}})",
+      "exportMultiple_few": "Exportovat {{label}} ({{count}})",
+      "exportMultiple_many": "Exportovat {{label}} ({{count}})",
+      "exportMultiple_other": "Exportovat {{label}} ({{count}})",
       "exportSingle": "Exportovat {{label}}",
       "failed": "Export se nezdařil",
       "noImageSelected": "Pro export nebyl vybrán žádný snímek.",
@@ -1358,14 +1364,14 @@
       "backOnline": "Immich je opět dostupný a všechny úpravy jsou v něm uložené.",
       "downloadFailed": "Stažení z Immiche se nezdařilo: {{error}}",
       "editsConflict": "{{fileName}} byl upraven také na jiném počítači. Vaše úpravy zůstávají a druhá verze je uložena jako virtuální kopie.",
-      "editsStayLocal": "{{fileName}} patří někomu jinému, proto pro něj Immich nepřijímá úpravy. Tvé úpravy zůstanou v tomto počítači.",
+      "editsStayLocal": "{{fileName}} patří někomu jinému, proto pro něj Immich nepřijímá úpravy. Vaše úpravy zůstanou v tomto počítači.",
       "offline": "Immich není dostupný. Vaše úpravy zůstávají zde a odešlou se, jakmile bude opět dostupný.",
       "transferFailed": "Nepřidáno do Immiche: {{number}} ({{error}})",
       "transferred": "Přidáno do Immiche: {{number}}",
       "transferring": "Přidávání do Immiche… {{current}}/{{total}}",
       "trashFailed": "Přesun do koše Immiche se nezdařil: {{error}}",
       "uploaded": "Nahráno do Immiche: {{number}}",
-      "uploadKeptCopy": "{{fileName}} už je v Immichu s jinými úpravami. Ty zůstanou a tvé úpravy se uloží jako virtuální kopie."
+      "uploadKeptCopy": "{{fileName}} už je v Immichi s jinými úpravami. Ty zůstanou a vaše úpravy se uloží jako virtuální kopie."
     }
   },
   "library": {
@@ -1410,35 +1416,37 @@
       "actionSave": "Uložit",
       "actionSaved": "Uloženo",
       "actionSaving": "Ukládání...",
-      "fetchingPresets": "Načítání presetů z GitHubu...",
-      "footerHeading": "Chcete, aby se váš preset zveřejnil?",
-      "footerLinkText": "Vytvořte problém na GitHubu",
+      "fetchingPresets": "Načítání předvoleb z GitHubu...",
+      "footerHeading": "Chcete, aby se vaše předvolba zveřejnila?",
+      "footerLinkText": "Založte issue na GitHubu",
       "headerDesc": "Objevte předvolby vytvořené komunitou.",
-      "headerTitle": "Presety komunity",
-      "presetBy": "podle {{creator}}",
-      "searchPlaceholder": "Hledat preset...",
+      "headerTitle": "Předvolby komunity",
+      "presetBy": "od {{creator}}",
+      "searchPlaceholder": "Hledat předvolby...",
       "sortBy": "Seřadit podle:",
       "sortMethods": {
-        "name": "Jméno (A–Z)"
+        "name": "Název (A–Z)"
       }
     },
     "culling": {
-      "addTagPlaceholder": "Přidat značku...",
       "altCullingPreviewHighRes": "Náhled třídění ve vysokém rozlišení",
       "altThumbnailLoading": "Načítání miniatury",
       "cameraSettings": "Nastavení fotoaparátu",
       "colorLabel": "Barevný štítek",
       "dimensions": "Rozměry",
+      "fewerSideBySide": "Méně snímků vedle sebe",
       "metadata": "Metadata",
+      "moreSideBySide": "Více snímků vedle sebe",
       "noMetadataAvailable": "Nejsou k dispozici žádná metadata",
       "none": "Žádné",
-      "noTagsAdded": "Nebyly přidány žádné značky",
       "rateAndLabel": "Hodnocení a štítek",
       "rating": "Hodnocení",
+      "removeFromComparison": "Odebrat z porovnání a zrušit výběr",
       "selectImagesToCompare": "Vyberte snímky k porovnání",
+      "shownOfSelected": "Zobrazeno {{shown}} z {{total}} vybraných",
       "syncZoomAndPan": "Synchronizovat přiblížení a posun",
-      "tags": "Tagy",
       "toggleFit": "Přepnout 1:1 / Přizpůsobit",
+      "undoRemove": "Vrátit odebrání",
       "vc": "VC"
     },
     "filterExit": {
@@ -1450,34 +1458,31 @@
       "undo": "Zpět"
     },
     "filters": {
+      "clearAll": "Odebrat vše",
+      "flag": {
+        "picked": "Vybrané",
+        "rejected": "Odmítnuté",
+        "all": "Všechny snímky",
+        "excludeRejected": "Skrýt odmítnuté"
+      },
+      "or": "nebo",
+      "rating": {
+        "all": "Zobrazit vše",
+        "andDownSuffix": "a méně",
+        "andUpSuffix": "a více",
+        "onlySuffix": "pouze",
+        "unrated": "Pouze bez hodnocení"
+      },
+      "raw": {
+        "rawOnly": "Pouze RAW",
+        "all": "Všechny typy",
+        "nonRawOnly": "Pouze jiné než RAW"
+      },
+      "shown": "{{shown}} z {{total}}",
       "edited": {
         "all": "Všechny snímky",
         "editedOnly": "Pouze upravené",
         "uneditedOnly": "Pouze neupravené"
-      },
-      "flag": {
-        "all": "Všechny snímky",
-        "excludeRejected": "Skrýt odmítnuté",
-        "picked": "Vybrané",
-        "rejected": "Odmítnuté"
-      },
-      "noMatch": "Nebyly nalezeny žádné snímky, které by odpovídaly vašemu filtru.",
-      "rating": {
-        "all": "Zobrazit vše",
-        "andDownSuffix": "& dolů",
-        "andUpSuffix": "& nahoru",
-        "fiveOnly": "pouze 5",
-        "fourAndUp": "4 a výše",
-        "oneAndUp": "1 a výš",
-        "onlySuffix": "pouze",
-        "threeAndUp": "3 a výše",
-        "twoAndUp": "2 a výše",
-        "unrated": "Pouze bez hodnocení"
-      },
-      "raw": {
-        "all": "Všechny typy",
-        "nonRawOnly": "Pouze jiné než RAW",
-        "rawOnly": "Pouze RAW"
       }
     },
     "folders": {
@@ -1485,9 +1490,8 @@
       "collapseSection": "Sbalit {{section}}",
       "expandSection": "Rozbalit {{section}}",
       "loading": "Načítání složek...",
-      "noFoldersFound": "Nebyly nalezeny žádné složky.",
-      "openFolderInstruction": "Otevřete složku a zobrazte její strukturu.",
-      "searchPlaceholder": "Prohledat složky...",
+      "noFoldersFound": "Nic nenalezeno",
+      "searchPlaceholder": "Hledat…",
       "sections": {
         "albums": "Alba",
         "folders": "Složky",
@@ -1510,7 +1514,8 @@
         "navForward": "Vpřed",
         "sortFolders": "Seřadit složky"
       },
-      "noAlbums": "Žádná alba"
+      "noAlbums": "Žádná alba",
+      "none": "Žádné složky knihovny"
     },
     "grid": {
       "columns": {
@@ -1518,25 +1523,27 @@
         "focal": "Ohnisko",
         "iso": "ISO",
         "label": "Štítek",
-        "modified": "Upraveno",
+        "modified": "Změněno",
         "name": "Název",
         "rating": "Hodnocení",
         "shutter": "Závěrka"
       },
       "emptyFolder": "V této složce nejsou žádné snímky.",
-      "emptyAlbum": "V tomto albu nejsou žádné snímky."
+      "emptyAlbum": "V tomto albu nejsou žádné snímky.",
+      "emptyViews": {
+        "all": "V knihovně zatím nejsou žádné fotky.",
+        "recentlyAdded": "Žádné nedávno přidané fotky.",
+        "recentlyEdited": "Žádné nedávno upravené fotky.",
+        "other": "Žádné fotky k zobrazení."
+      }
     },
     "header": {
       "cancel": "Zrušit",
       "deselectAll": "Odznačit vše",
       "search": {
         "addFilterOrSearch": "Přidat filtr nebo hledat...",
-        "indexingImages": "Indexování snímků...",
-        "indexingProgress": "Indexuje se... ({{current}}/{{total}})",
-        "matchAll": "Odpovídá VŠEM podmínkám",
-        "matchAny": "Odpovídá JAKÉKOLI z podmínek",
         "searchOrQuery": "Vyhledejte nebo přidejte dotaz",
-        "tooltipAdvancedQueries": "Pokročilé dotazy: iso:>800, f:<=2,8, s:1/200, mm:50, kamera:sony",
+        "tooltipAdvancedQueries": "Pokročilé dotazy: iso:>800, f:<=2.8, s:1/200, mm:50, camera:sony, rating>=3, label:red, flag:pick, kw:Places/Zurich, taken:2026-11, edited:7d, type:raw, dup:yes. Kombinujte pomocí OR, vylučte pomocí -",
         "tooltipClearSearch": "Vymazat vyhledávání",
         "tooltipSearchFilter": "Hledat nebo filtrovat"
       },
@@ -1548,8 +1555,6 @@
         "displayMode": "Režim zobrazení",
         "exifDisabledTooltip": "Chcete-li použít tuto možnost, povolte čtení EXIF v Nastavení.",
         "filterByColorLabel": "Filtrovat podle barevného štítku",
-        "filterByEdited": "Filtrovat podle stavu úprav",
-        "filterByFileType": "Filtrovat podle typu souboru",
         "filterByFlag": "Filtrovat podle příznaku",
         "filterByRating": "Filtrovat podle hodnocení",
         "groupEditedFiles": "Zahrnout upravené soubory do skupin",
@@ -1573,8 +1578,10 @@
         "sortBy": "Seřadit podle",
         "sortDescending": "Seřadit sestupně",
         "thumbnailFit": "Přizpůsobit miniaturu",
-        "thumbnailSize": "Velikost náhledu",
-        "title": "Možnosti zobrazení"
+        "thumbnailSize": "Velikost miniatur",
+        "title": "Možnosti zobrazení",
+        "filterByFileType": "Filtrovat podle typu souboru",
+        "filterByEdited": "Filtrovat podle stavu úprav"
       }
     },
     "items": {
@@ -1603,13 +1610,15 @@
       "images_many": "{{count}} obrázku",
       "images_other": "{{count}} obrázků",
       "kinds": {
-        "aiTagging": "AI štítkování",
         "copy": "Kopírování souborů",
         "export": "Export",
         "import": "Import",
+        "libraryScan": "Prohledávání knihovny",
         "modelDownload": "Stahování AI modelu",
         "move": "Přesun souborů",
-        "immichDownload": "Stahování z Immiche"
+        "immichDownload": "Stahování z Immiche",
+        "keywordSuggestions": "Návrhy klíčových slov",
+        "keywordRewrite": "Aktualizace klíčových slov"
       },
       "openInLibrary": "Otevřít v knihovně",
       "recent": "Nedávné",
@@ -1621,7 +1630,11 @@
       "transferred": "{{current}} z {{total}}",
       "rate": "{{size}}/s",
       "remaining": "zbývá {{time}}",
-      "cancelDownload": "Zrušit stahování"
+      "cancelDownload": "Zrušit stahování",
+      "scanStages": {
+        "folders": "Hledání fotek",
+        "photos": "Čtení fotek"
+      }
     },
     "opened": {
       "title": "Otevřené soubory",
@@ -1643,16 +1656,28 @@
       "virtualCopiesWarning_many": "{{count}} virtuální kopie, které nejsou odmítnuté, bude také smazáno, protože jejich originály jsou odmítnuté.",
       "virtualCopiesWarning_other": "{{count}} virtuálních kopií, které nejsou odmítnuté, bude také smazáno, protože jejich originály jsou odmítnuté."
     },
+    "delete": {
+      "message_one": "Opravdu chcete smazat {{count}} snímek? Soubory budou přesunuty do koše. Kliknutím pravým tlačítkem zobrazíte další možnosti (např. smazání s přidruženými soubory).",
+      "message_few": "Opravdu chcete smazat {{count}} snímky? Soubory budou přesunuty do koše. Kliknutím pravým tlačítkem zobrazíte další možnosti (např. smazání s přidruženými soubory).",
+      "message_many": "Opravdu chcete smazat {{count}} snímku? Soubory budou přesunuty do koše. Kliknutím pravým tlačítkem zobrazíte další možnosti (např. smazání s přidruženými soubory).",
+      "message_other": "Opravdu chcete smazat {{count}} snímků? Soubory budou přesunuty do koše. Kliknutím pravým tlačítkem zobrazíte další možnosti (např. smazání s přidruženými soubory).",
+      "messageVirtualCopies": "Opravdu chcete smazat tento snímek a všechny jeho virtuální kopie? Budou přesunuty do koše.",
+      "trashFailedTitle": "Nelze přesunout do koše",
+      "trashFailedMessage_one": "{{count}} snímek nelze přesunout do koše, například protože je na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "trashFailedMessage_few": "{{count}} snímky nelze přesunout do koše, například protože jsou na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "trashFailedMessage_many": "{{count}} snímku nelze přesunout do koše, například protože jsou na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "trashFailedMessage_other": "{{count}} snímků nelze přesunout do koše, například protože jsou na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "trashFailedFolderMessage": "Tuto složku nelze přesunout do koše, například protože je na síťovém disku. Smazat trvale? Tuto akci nelze vrátit zpět.",
+      "deletePermanently": "Smazat trvale"
+    },
     "search": {
-      "noResults": "Nebyly nalezeny žádné výsledky",
-      "noResultsAiHint": " Pro komplexnější vyhledávání povolte automatické značkování v Nastavení.",
-      "noResultsDesc": "Nelze najít snímek podle názvu souboru nebo značek."
+      "noResults": "Nebyly nalezeny žádné výsledky"
     },
     "sort": {
       "aperture": "Clona",
       "dateModified": "Datum změny",
       "dateTaken": "Datum pořízení",
-      "editedStatus": "Upravený stav",
+      "editedStatus": "Stav úprav",
       "fileName": "Název souboru",
       "focalLength": "Ohnisková vzdálenost",
       "iso": "ISO",
@@ -1682,7 +1707,6 @@
     "status": {
       "downloading": "Stahování {{status}}...",
       "importing": "Import snímků... ({{current}}/{{total}})",
-      "indexing": "Indexují se snímky... ({{current}}/{{total}})",
       "moment": "Může to chvíli trvat.",
       "processing": "Zpracování snímků..."
     },
@@ -1695,7 +1719,7 @@
       "list": "Seznam"
     },
     "tooltips": {
-      "communityPresets": "Presety komunity",
+      "communityPresets": "Předvolby komunity",
       "goHome": "Přejít na domovskou stránku",
       "importImages": "Import snímků",
       "select": "Vybrat"
@@ -1704,6 +1728,412 @@
       "culling": "Zobrazení třídění",
       "grid": "Zobrazení mřížky",
       "list": "Zobrazení seznamu"
+    },
+    "keywording": {
+      "title": "Klíčová slova",
+      "none": "Žádná klíčová slova",
+      "placeholder": "Přidat klíčové slovo...",
+      "add": "Přidat klíčové slovo",
+      "remove": "Odebrat {{keyword}}",
+      "partialTooltip": "{{keyword}} · u {{fits}} z {{total}} fotek",
+      "implied": "{{keyword}} · vyplývá z podřízeného klíčového slova",
+      "painter": "Štětec klíčových slov",
+      "painterArmed": "Štětec klíčových slov · {{keyword}}",
+      "useAsPainter": "Použít jako štětec",
+      "addToSet": "Přidat do sady klíčových slov",
+      "removeKeyword": "Odebrat",
+      "suggestionCount": "{{keyword}} · {{fits}} z {{total}}",
+      "dismiss": "Zamítnout návrh",
+      "suggest": "Navrhnout klíčová slova",
+      "noSuggestions": "Žádné návrhy",
+      "suggestFailed": "Návrhy klíčových slov selhaly: {{error}}",
+      "keywordSets": "Sady klíčových slov",
+      "setName": "Sada {{number}}",
+      "editSets": "Upravit sady klíčových slov…",
+      "setShortcut": "Klíčové slovo {{number}} aktivní sady",
+      "undo": {
+        "added_one": "{{name}} přidáno k {{count}} fotce",
+        "added_few": "{{name}} přidáno ke {{count}} fotkám",
+        "added_many": "{{name}} přidáno k {{count}} fotky",
+        "added_other": "{{name}} přidáno k {{count}} fotkám",
+        "removed_one": "{{name}} odebráno z {{count}} fotky",
+        "removed_few": "{{name}} odebráno ze {{count}} fotek",
+        "removed_many": "{{name}} odebráno z {{count}} fotky",
+        "removed_other": "{{name}} odebráno z {{count}} fotek",
+        "remove_one": "Odebrat {{name}} z {{count}} fotky",
+        "remove_few": "Odebrat {{name}} ze {{count}} fotek",
+        "remove_many": "Odebrat {{name}} z {{count}} fotky",
+        "remove_other": "Odebrat {{name}} z {{count}} fotek",
+        "painted_one": "Štětec klíčových slov · {{name}}: {{count}} fotka",
+        "painted_few": "Štětec klíčových slov · {{name}}: {{count}} fotky",
+        "painted_many": "Štětec klíčových slov · {{name}}: {{count}} fotky",
+        "painted_other": "Štětec klíčových slov · {{name}}: {{count}} fotek"
+      },
+      "sets": {
+        "title": "Sady klíčových slov",
+        "name": "Název sady",
+        "newSet": "Nová sada",
+        "deleteSet": "Smazat sadu",
+        "slot": "Klíčové slovo {{number}}",
+        "clear": "Vymazat",
+        "save": "Uložit",
+        "cancel": "Zrušit"
+      }
+    },
+    "smartAlbum": {
+      "save": "Uložit jako chytré album…",
+      "newTitle": "Nové chytré album",
+      "editTitle": "Upravit chytré album",
+      "namePlaceholder": "Název chytrého alba",
+      "rules": "Pravidla",
+      "query": "Dotaz",
+      "queryOnly": "Tento dotaz nemá zobrazení pravidel",
+      "addRule": "Přidat pravidlo",
+      "addGroup": "Přidat skupinu",
+      "removeRule": "Odebrat pravidlo",
+      "removeGroup": "Odebrat skupinu",
+      "clearValue": "Vymazat",
+      "and": "a",
+      "create": "Vytvořit",
+      "saveChanges": "Uložit",
+      "cancel": "Zrušit",
+      "matches_one": "Odpovídající fotky: {{count}}",
+      "matches_few": "Odpovídající fotky: {{count}}",
+      "matches_many": "Odpovídající fotky: {{count}}",
+      "matches_other": "Odpovídající fotky: {{count}}",
+      "goToFolder": "Přejít do složky",
+      "match": {
+        "all": "Všechna pravidla",
+        "any": "Kterékoli pravidlo",
+        "none": "Žádné pravidlo"
+      },
+      "fields": {
+        "rating": "Hodnocení",
+        "flag": "Příznak",
+        "label": "Barevný štítek",
+        "kw": "Klíčové slovo",
+        "taken": "Datum pořízení",
+        "edited": "Upraveno",
+        "added": "Přidáno do knihovny",
+        "camera": "Fotoaparát",
+        "lens": "Objektiv",
+        "iso": "ISO",
+        "aperture": "Clona",
+        "shutter": "Čas závěrky",
+        "focal": "Ohnisková vzdálenost",
+        "type": "Druh",
+        "ext": "Přípona souboru",
+        "name": "Název souboru",
+        "folder": "Složka",
+        "title": "Název",
+        "caption": "Popisek",
+        "text": "Libovolný text",
+        "dur": "Délka",
+        "fps": "Snímková frekvence",
+        "city": "Město",
+        "country": "Země",
+        "dup": "Má duplikáty"
+      },
+      "ops": {
+        "is": "je",
+        "isNot": "není",
+        "atLeast": "je alespoň",
+        "atMost": "je nejvýše",
+        "above": "je větší než",
+        "below": "je menší než",
+        "between": "je mezi",
+        "before": "je před",
+        "after": "je po",
+        "inLast": "je za posledních",
+        "contains": "obsahuje",
+        "notContains": "neobsahuje",
+        "isEmpty": "nemá žádné",
+        "isNotEmpty": "má nějaké",
+        "never": "nikdy",
+        "ever": "kdykoli"
+      },
+      "values": {
+        "pick": "Vybrané",
+        "reject": "Odmítnuté",
+        "none": "Žádný",
+        "raw": "RAW",
+        "jpeg": "JPEG",
+        "photo": "Fotka",
+        "video": "Video",
+        "project": "Projekt",
+        "yes": "Ano",
+        "no": "Ne"
+      },
+      "units": {
+        "d": "dní",
+        "w": "týdnů",
+        "m": "měsíců",
+        "y": "let"
+      },
+      "quick": {
+        "unedited": "Neupravené",
+        "noKeywords": "Bez klíčových slov"
+      }
+    },
+    "importCatalog": {
+      "title": {
+        "lightroom": "Import z Lightroomu",
+        "darktable": "Import z darktable",
+        "digikam": "Import z digiKamu",
+        "captureone": "Import z Capture One"
+      },
+      "menu": {
+        "anotherApp": "Importovat z jiné aplikace…"
+      },
+      "fileTypes": {
+        "lightroom": "Katalog Lightroomu",
+        "darktable": "Knihovna darktable",
+        "digikam": "Databáze digiKamu",
+        "captureone": "Relace nebo katalog Capture One"
+      },
+      "reading": {
+        "catalog": "Čtení katalogu…",
+        "library": "Čtení knihovny…",
+        "database": "Čtení databáze…",
+        "session": "Čtení relace…"
+      },
+      "failed": {
+        "catalog": "Katalog se nepodařilo přečíst: {{error}}",
+        "library": "Knihovnu se nepodařilo přečíst: {{error}}",
+        "database": "Databázi se nepodařilo přečíst: {{error}}",
+        "session": "Relaci se nepodařilo přečíst: {{error}}"
+      },
+      "empty": {
+        "catalog": "V tomto katalogu nejsou žádné fotky",
+        "library": "V této knihovně nejsou žádné fotky",
+        "database": "V této databázi nejsou žádné fotky",
+        "session": "V této relaci nejsou žádné fotky"
+      },
+      "counts": {
+        "roots": "Složky knihovny",
+        "foldersNotFound": "Nenalezené složky knihovny",
+        "images": "Fotky",
+        "notFound": "Fotky nenalezené na disku",
+        "virtualCopies": "Virtuální kopie",
+        "rated": "Hodnocené",
+        "picks": "Vybrané",
+        "rejects": "Odmítnuté",
+        "labeled": "Barevné štítky",
+        "withText": "Názvy nebo popisky",
+        "withKeywords": "S klíčovými slovy",
+        "withGps": "S GPS",
+        "withDevelop": "S úpravami",
+        "keywords": "Klíčová slova",
+        "albums": "Alba",
+        "groups": "Skupiny alb",
+        "smartAlbums": "Chytrá alba",
+        "smartAsAlbums": "Chytrá alba uložená jako běžná alba"
+      },
+      "startFromEdits": "Začít z úprav Lightroomu",
+      "startFromEditsTooltip": "Fotky, které ještě nebyly upraveny v RapidRAW, začnou z úprav z Lightroomu včetně oříznutí a narovnání. Masky, odstranění skvrn, korekce objektivu a profily fotoaparátu se nepřenesou.",
+      "warnings_one": "{{count}} upozornění",
+      "warnings_few": "{{count}} upozornění",
+      "warnings_many": "{{count}} upozornění",
+      "warnings_other": "{{count}} upozornění",
+      "import": "Importovat",
+      "cancel": "Zrušit",
+      "heading": "Importovat z jiné aplikace",
+      "choose": {
+        "lightroom": "Vybrat katalog…",
+        "darktable": "Vybrat knihovnu…",
+        "digikam": "Vybrat databázi…",
+        "captureone": "Vybrat katalog nebo relaci…"
+      },
+      "done": "Import dokončen.",
+      "doneDetail": "Fotky: {{photos}} · Alba: {{albums}} · Nová klíčová slova: {{keywords}}",
+      "showPhotos": "Zobrazit fotky",
+      "synced_one": "{{count}} změna z {{name}} použita",
+      "synced_few": "{{count}} změny z {{name}} použity",
+      "synced_many": "{{count}} změny z {{name}} použito",
+      "synced_other": "{{count}} změn z {{name}} použito",
+      "keepSynced": "Udržovat synchronizaci s Lightroomem",
+      "keepSyncedTooltip": "RapidRAW načte změny tohoto katalogu, kdykoli ho má Lightroom zavřený. S pluginem RapidRAW v Lightroomu se změny provedené zde vracejí i do katalogu."
+    },
+    "navigator": {
+      "sections": {
+        "library": "Knihovna",
+        "keywords": "Klíčová slova",
+        "browseBy": "Procházet podle"
+      },
+      "views": {
+        "all": "Všechny fotky",
+        "recentlyAdded": "Nedávno přidané",
+        "quick": "Rychlé album",
+        "recentlyEdited": "Nedávno upravené",
+        "offline": "Offline"
+      },
+      "facets": {
+        "dates": "Data",
+        "cameras": "Fotoaparáty",
+        "lenses": "Objektivy",
+        "places": "Místa",
+        "types": "Typy souborů"
+      },
+      "targetAlbum": "Cílové album",
+      "folderState": {
+        "scanning": "Prohledávání"
+      },
+      "synonyms": "Synonyma: {{list}}",
+      "menu": {
+        "addToLibrary": "Přidat do knihovny",
+        "rescan": "Znovu prohledat",
+        "setTargetAlbum": "Nastavit jako cílové album",
+        "addToTarget": "Přidat do {{name}}",
+        "showPhotos": "Zobrazit fotky",
+        "addToFilter": "Přidat do filtru",
+        "assignToSelection_one": "Přiřadit {{count}} vybrané fotce",
+        "assignToSelection_few": "Přiřadit {{count}} vybraným fotkám",
+        "assignToSelection_many": "Přiřadit {{count}} vybrané fotky",
+        "assignToSelection_other": "Přiřadit {{count}} vybraným fotkám",
+        "newKeyword": "Nové klíčové slovo",
+        "newKeywordHere": "Nové klíčové slovo zde…",
+        "renameKeyword": "Přejmenovat klíčové slovo…",
+        "editSynonyms": "Upravit synonyma…",
+        "mergeInto": "Sloučit do",
+        "mergeHere": "Sloučit sem",
+        "moveTo": "Přesunout do",
+        "topLevel": "Nejvyšší úroveň",
+        "exportRules": "Pravidla exportu",
+        "includeOnExport": "Zahrnout při exportu",
+        "exportParents": "Exportovat nadřazená klíčová slova",
+        "exportSynonyms": "Exportovat synonyma",
+        "private": "Soukromé",
+        "deleteKeyword": "Smazat klíčové slovo",
+        "deleteItems_one": "Smazat {{count}} položku",
+        "deleteItems_few": "Smazat {{count}} položky",
+        "deleteItems_many": "Smazat {{count}} položky",
+        "deleteItems_other": "Smazat {{count}} položek",
+        "undoAction": "Zpět: {{action}}",
+        "redoAction": "Znovu: {{action}}"
+      },
+      "modals": {
+        "newKeyword": "Nové klíčové slovo",
+        "renameKeyword": "Přejmenovat klíčové slovo",
+        "editSynonyms": "Synonyma pro {{name}}",
+        "keywordPlaceholder": "Název klíčového slova",
+        "synonymPlaceholder": "Synonymum"
+      },
+      "undo": {
+        "undone": "Vráceno zpět: {{action}}",
+        "redone": "Provedeno znovu: {{action}}",
+        "redo": "Znovu",
+        "deleted": "{{name}} smazáno",
+        "merged": "{{name}} sloučeno do {{target}}",
+        "removedFolder": "{{name}} odebráno z knihovny",
+        "addedToAlbum_one": "{{count}} fotka přidána do {{name}}",
+        "addedToAlbum_few": "{{count}} fotky přidány do {{name}}",
+        "addedToAlbum_many": "{{count}} fotky přidáno do {{name}}",
+        "addedToAlbum_other": "{{count}} fotek přidáno do {{name}}"
+      },
+      "actions": {
+        "addToAlbum_one": "Přidat {{count}} fotku do {{name}}",
+        "addToAlbum_few": "Přidat {{count}} fotky do {{name}}",
+        "addToAlbum_many": "Přidat {{count}} fotky do {{name}}",
+        "addToAlbum_other": "Přidat {{count}} fotek do {{name}}",
+        "removeFromAlbum_one": "Odebrat {{count}} fotku z {{name}}",
+        "removeFromAlbum_few": "Odebrat {{count}} fotky z {{name}}",
+        "removeFromAlbum_many": "Odebrat {{count}} fotky z {{name}}",
+        "removeFromAlbum_other": "Odebrat {{count}} fotek z {{name}}",
+        "assignKeyword_one": "Přiřadit {{name}} {{count}} fotce",
+        "assignKeyword_few": "Přiřadit {{name}} {{count}} fotkám",
+        "assignKeyword_many": "Přiřadit {{name}} {{count}} fotky",
+        "assignKeyword_other": "Přiřadit {{name}} {{count}} fotkám",
+        "moveFiles_one": "Přesunout {{count}} soubor do {{name}}",
+        "moveFiles_few": "Přesunout {{count}} soubory do {{name}}",
+        "moveFiles_many": "Přesunout {{count}} souboru do {{name}}",
+        "moveFiles_other": "Přesunout {{count}} souborů do {{name}}",
+        "copyFiles_one": "Kopírovat {{count}} soubor do {{name}}",
+        "copyFiles_few": "Kopírovat {{count}} soubory do {{name}}",
+        "copyFiles_many": "Kopírovat {{count}} souboru do {{name}}",
+        "copyFiles_other": "Kopírovat {{count}} souborů do {{name}}",
+        "create": "Vytvořit {{name}}",
+        "rename": "Přejmenovat {{name}}",
+        "changeIcon": "Změnit ikonu {{name}}",
+        "move": "Přesunout {{name}}",
+        "copy": "Kopírovat {{name}}",
+        "delete": "Smazat {{name}}",
+        "edit": "Upravit {{name}}",
+        "addFolder": "Přidat {{name}} do knihovny",
+        "removeFolder": "Odebrat {{name}} z knihovny",
+        "merge": "Sloučit {{name}} do {{target}}",
+        "rating_one": "Změnit hodnocení {{count}} fotky",
+        "rating_few": "Změnit hodnocení {{count}} fotek",
+        "rating_many": "Změnit hodnocení {{count}} fotky",
+        "rating_other": "Změnit hodnocení {{count}} fotek",
+        "flag_one": "Změnit příznak {{count}} fotky",
+        "flag_few": "Změnit příznak {{count}} fotek",
+        "flag_many": "Změnit příznak {{count}} fotky",
+        "flag_other": "Změnit příznak {{count}} fotek",
+        "colorLabel_one": "Změnit barevný štítek {{count}} fotky",
+        "colorLabel_few": "Změnit barevný štítek {{count}} fotek",
+        "colorLabel_many": "Změnit barevný štítek {{count}} fotky",
+        "colorLabel_other": "Změnit barevný štítek {{count}} fotek"
+      },
+      "cancelJob": "Zrušit",
+      "failed": "Nepodařilo se dokončit: {{err}}",
+      "cantMoveFolder": "{{name}} sem nelze přesunout",
+      "alreadyInAlbum": "Již v albu {{name}}",
+      "fileOffline": "Tento soubor je offline."
+    },
+    "duplicates": {
+      "title": "Duplikáty",
+      "menu": {
+        "find": "Najít duplikáty…",
+        "clear": "Vymazat výsledky"
+      },
+      "none": "{{name}}: žádné duplikáty",
+      "found_one": "{{name}}: {{count}} skupina duplikátů",
+      "found_few": "{{name}}: {{count}} skupiny duplikátů",
+      "found_many": "{{name}}: {{count}} skupiny duplikátů",
+      "found_other": "{{name}}: {{count}} skupin duplikátů",
+      "show": "Zobrazit",
+      "groups_one": "{{count}} skupina",
+      "groups_few": "{{count}} skupiny",
+      "groups_many": "{{count}} skupiny",
+      "groups_other": "{{count}} skupin",
+      "photos_one": "{{count}} fotka",
+      "photos_few": "{{count}} fotky",
+      "photos_many": "{{count}} fotky",
+      "photos_other": "{{count}} fotek",
+      "keep": "Ponechat",
+      "reject": "Odmítnout",
+      "keepTooltip": "Označit tuto fotku jako vybranou a ostatní ve skupině jako odmítnuté",
+      "actions": {
+        "keep": "Ponechat {{name}}",
+        "reject": "Odmítnout {{name}}"
+      },
+      "allResolved": "V tomto zobrazení už nejsou žádné duplikáty",
+      "selectionName_one": "{{count}} vybraná fotka",
+      "selectionName_few": "{{count}} vybrané fotky",
+      "selectionName_many": "{{count}} vybrané fotky",
+      "selectionName_other": "{{count}} vybraných fotek",
+      "search": {
+        "yes": "Má duplikáty",
+        "no": "Bez duplikátů"
+      }
+    },
+    "review": {
+      "culling": "Třídění",
+      "reasons": {
+        "fingerprint": "Totožné soubory",
+        "capture": "Stejný záběr",
+        "similar": "Podobné snímky",
+        "blurry": "Rozmazané snímky",
+        "closedEyes": "Zavřené oči"
+      },
+      "best": "Nejlepší",
+      "score": "Skóre: {{score}}",
+      "sharpness": "Ostrost: {{sharpness}}",
+      "rejectSuggested_one": "Odmítnout {{count}} navrženou fotku",
+      "rejectSuggested_few": "Odmítnout {{count}} navržené fotky",
+      "rejectSuggested_many": "Odmítnout {{count}} navržené fotky",
+      "rejectSuggested_other": "Odmítnout {{count}} navržených fotek",
+      "allReviewed": "V tomto zobrazení už není co kontrolovat"
     }
   },
   "masks": {
@@ -1714,15 +2144,14 @@
       "color": "Barva",
       "depth": "Hloubka",
       "face": "Obličej",
-      "flow": "Krytí",
+      "flow": "Tok",
       "foreground": "Popředí",
       "heal": "Oprava",
       "linear": "Lineární",
       "liquify": "Zkapalnění",
       "luminance": "Jas",
-      "matchBrush": "Štětec shody",
+      "matchBrush": "Chytrý štětec",
       "others": "Ostatní",
-      "quickErase": "Rychlé vymazání",
       "quickEraser": "Rychlá guma",
       "radial": "Radiální",
       "retouch": "Retuš",
@@ -1731,15 +2160,6 @@
       "text": "Text",
       "rectangle": "Obdélník",
       "pen": "Pero"
-    }
-  },
-  "menus": {
-    "tagging": {
-      "addTagTooltip": "Přidat značku",
-      "noTags": "Nebyly přidány žádné značky",
-      "placeholder": "Přidat značku...",
-      "removeTooltip": "Odebrat značku \"{{tag}}\"",
-      "shortcutsHeading": "ZKRATKY"
     }
   },
   "modals": {
@@ -1763,13 +2183,13 @@
     },
     "configurePreset": {
       "cancel": "Zrušit",
-      "includeCropTransform": "Zahrnout oříznout a transformovat",
+      "includeCropTransform": "Zahrnout oříznutí a transformaci",
       "includeMasks": "Zahrnout masky",
-      "placeholder": "Zadejte název presetu...",
+      "placeholder": "Zadejte název předvolby...",
       "save": "Uložit",
-      "titleConfigure": "Nakonfigurujte preset",
-      "titleSave": "Uložit nový preset",
-      "typeStyleDesc": "Použije kompletní vzhled. Tím přepíše všechna vaše aktuální nastavení, aby přesně odpovídala presetu.",
+      "titleConfigure": "Nakonfigurovat předvolbu",
+      "titleSave": "Uložit novou předvolbu",
+      "typeStyleDesc": "Použije kompletní vzhled. Tím přepíše všechna vaše aktuální nastavení, aby přesně odpovídala předvolbě.",
       "typeStyleLabel": "Styl",
       "typeToolDesc": "Použije pouze konkrétní změny, aniž byste se dotkli ostatních nastavení.",
       "typeToolLabel": "Nástroj"
@@ -1809,7 +2229,7 @@
         "noiseReduction": "Redukce šumu",
         "pixelate": "Pixelizace",
         "presence": "Prezence",
-        "relight": "Přesvětlení",
+        "relight": "Nasvícení",
         "shakeReduction": "Redukce roztřesení",
         "sharpness": "Ostrost",
         "transformRotation": "Transformace a rotace",
@@ -1823,7 +2243,7 @@
       "save": "Uložit",
       "selectAll": "Vybrat vše",
       "selectNone": "Vybrat žádné",
-      "title": "Kopírovat a vložit nastavení"
+      "title": "Nastavení kopírování a vkládání"
     },
     "createAlbum": {
       "placeholder": "Zadejte název alba..."
@@ -1838,56 +2258,33 @@
       "placeholder": "Zadejte název skupiny..."
     },
     "culling": {
-      "actionDelete": "Přesunout do koše",
-      "actionRateOne": "Nastavit hodnocení na 1 hvězdičku",
-      "actionReject": "Označit jako odmítnuté",
-      "applyButton_few": "Použít na {{count}} snímky",
-      "applyButton_many": "Použít na {{count}} snímku",
-      "applyButton_one": "Použít na {{count}} snímek",
-      "applyButton_other": "Použít na {{count}} snímků",
-      "bestImage": "Nejlepší",
       "blurLevels": {
         "high": "Označí i mírně měkké snímky",
         "low": "Jen zjevně rozmazané snímky",
         "medium": "Rozmazané a nezaostřené snímky"
       },
-      "blurryImagesTab": "Rozmazané snímky",
       "cancel": "Zrušit",
       "close": "Zavřít",
-      "closedEyesTab": "Zavřené oči",
       "cullingFailed": "Třídění se nezdařilo",
-      "cullingSuggestions": "Návrhy na vytřídění",
       "detectClosedEyes": "Označit zavřené oči",
       "detectClosedEyesDesc": "Najde snímky, na kterých někdo mrkl. Používá AI model obličejů, takže třídění trvá déle.",
-      "done": "Hotovo",
       "downloadingModel": "Stahování AI modelu obličejů…",
-      "eyesClosed": "Zavřené oči",
       "failedNote_few": "{{count}} snímky nešlo analyzovat a byly přeskočeny.",
       "failedNote_many": "{{count}} snímku nešlo analyzovat a byly přeskočeny.",
       "failedNote_one": "{{count}} snímek nešlo analyzovat a byl přeskočen.",
       "failedNote_other": "{{count}} snímků nešlo analyzovat a byly přeskočeny.",
-      "filterBlurry": "Filtrujte rozmazané snímky",
+      "filterBlurry": "Označit rozmazané snímky",
       "filterBlurryDesc": "Najde snímky, na kterých nic není zaostřené.",
-      "groupHeader_few": "Skupina {{index}} · {{count}} snímky",
-      "groupHeader_many": "Skupina {{index}} · {{count}} snímku",
-      "groupHeader_one": "Skupina {{index}} · {{count}} snímek",
-      "groupHeader_other": "Skupina {{index}} · {{count}} snímků",
       "groupSimilar": "Seskupit podobné snímky",
       "groupSimilarDesc": "Seskupí sekvence a opakované záběry stejného okamžiku a vybere ten nejlepší.",
       "noIssuesDesc": "Není co uklízet: žádné duplikáty, rozmazané snímky ani zavřené oči.",
-      "noIssuesFound": "Nebyly nalezeny žádné problémy!",
       "progressCount": "{{current}} z {{total}}",
-      "protected": "Hodnocené nebo vybrané",
       "protectedNote": "Vybrané snímky a snímky hodnocené 2 a více hvězdičkami nejsou nikdy navrženy k odstranění.",
-      "score": "Skóre: {{score}}",
-      "selectionHint": "Ztlumené snímky budou odstraněny. Kliknutím na snímek jej ponecháte nebo odstraníte.",
       "sensitivity": {
         "high": "Vysoká",
         "low": "Nízká",
         "medium": "Střední"
       },
-      "sharpness": "Ostrost: {{sharpness}}",
-      "similarGroupsTab": "Skupiny podobných snímků",
       "similarityLevels": {
         "high": "Seskupí i záběry s malou změnou kompozice",
         "low": "Jen téměř shodné záběry",
@@ -1904,11 +2301,11 @@
     },
     "focusStack": {
       "depthMap": "Hloubková mapa",
-      "description": "Zkombinujte více snímků s různou ohniskovou vzdáleností do jednoho dokonale ostrého snímku.",
-      "descriptionWithCount_one": "Zkombinujte {{count}} snímek s různou ohniskovou vzdáleností do jednoho dokonale ostrého snímku.",
-      "descriptionWithCount_few": "Zkombinujte {{count}} snímky s různou ohniskovou vzdáleností do jednoho dokonale ostrého snímku.",
-      "descriptionWithCount_many": "Zkombinujte {{count}} snímku s různou ohniskovou vzdáleností do jednoho dokonale ostrého snímku.",
-      "descriptionWithCount_other": "Zkombinujte {{count}} snímků s různou ohniskovou vzdáleností do jednoho dokonale ostrého snímku.",
+      "description": "Zkombinujte více snímků zaostřených na různé vzdálenosti do jednoho dokonale ostrého snímku.",
+      "descriptionWithCount_one": "Zkombinujte {{count}} snímek zaostřený na různé vzdálenosti do jednoho dokonale ostrého snímku.",
+      "descriptionWithCount_few": "Zkombinujte {{count}} snímky zaostřené na různé vzdálenosti do jednoho dokonale ostrého snímku.",
+      "descriptionWithCount_many": "Zkombinujte {{count}} snímku zaostřeného na různé vzdálenosti do jednoho dokonale ostrého snímku.",
+      "descriptionWithCount_other": "Zkombinujte {{count}} snímků zaostřených na různé vzdálenosti do jednoho dokonale ostrého snímku.",
       "failed": "Skládání zaostření se nezdařilo",
       "method": "Metoda",
       "methodDetail": "Detail",
@@ -1934,13 +2331,13 @@
     "importSettings": {
       "cancel": "Zrušit",
       "dateFormat": "Formát data",
-      "dateFormatPlaceholder": "např. RRRR/MM-DD",
+      "dateFormatPlaceholder": "např. YYYY/MM-DD",
       "deleteAfterImport": "Po úspěšném importu smazat originály",
       "deleteWarning": "Soubory budou přesunuty do koše systému.",
       "fileNaming": "Pojmenování souborů",
       "folderOrganization": "Organizace složek",
       "notUniqueWarning": "Bez {original_filename}, {original_filename_number} nebo {sequence} mohou soubory dostat stejný název. Takové soubory se neimportují.",
-      "organizeByDate": "Uspořádejte do podsložek podle data",
+      "organizeByDate": "Uspořádat do podsložek podle data",
       "sourceFiles": "Zdrojové soubory",
       "startImport": "Spustit import",
       "title": "Nastavení importu"
@@ -1955,7 +2352,7 @@
       "chromaticAberration": "Chromatická aberace",
       "compareTooltip": "Podržením porovnáte",
       "corrections": "Opravy",
-      "databaseNotice": "Databáze objektivů poskytovaná společností <0>Projekt Lensfun</0> (<1>CC BY-SA 3.0</1>).",
+      "databaseNotice": "Databázi objektivů poskytuje <0>Projekt Lensfun</0> (<1>CC BY-SA 3.0</1>).",
       "detecting": "Detekce...",
       "detectingExif": "Detekce EXIF...",
       "distortion": "Zkreslení",
@@ -2012,7 +2409,7 @@
       "exposureCompensation": "Kompenzace expozice",
       "exposureCompensationHint": "Vyrovná expozici, vyvážení bílé a vinětaci mezi snímky.",
       "failed": "Panorama se nezdařilo",
-      "processing": "Skládání panorama",
+      "processing": "Skládání panoramatu",
       "projection": "Projekce",
       "projectionAuto": "Automatická",
       "projectionCylindrical": "Válcová",
@@ -2020,7 +2417,7 @@
       "projectionPerspective": "Perspektivní",
       "projectionSpherical": "Sférická",
       "savedSuccess": "Panorama úspěšně uloženo!",
-      "title": "Spojit panorama"
+      "title": "Složit panorama"
     },
     "renameAlbum": {
       "placeholder": "Zadejte název nového alba..."
@@ -2106,7 +2503,7 @@
   },
   "settings": {
     "categories": {
-      "general": "Hlavní",
+      "general": "Obecné",
       "processing": "Zpracování",
       "shortcuts": "Ovládání"
     },
@@ -2116,7 +2513,7 @@
         "mouse": "Myš",
         "trackpad": "Touchpad"
       },
-      "notAssigned": "Nezařazeno",
+      "notAssigned": "Nepřiřazeno",
       "optimization": "Optimalizace vstupního zařízení",
       "optimizationDesc": "Ladí posouvání a přibližování plátna pro myš nebo touchpad.",
       "pressKey": "Stiskněte klávesu... (Esc pro zrušení)",
@@ -2151,29 +2548,29 @@
       "zoomDesc": "Jak rychle se plátno přibližuje kolečkem myši nebo gestem sevření."
     },
     "data": {
-      "aiTags": "Vymazat značky AI",
-      "aiTagsDesc": "Odstraní značky AI z fotografií v kořenových složkách. Vaše vlastní značky zůstanou.",
-      "allTags": "Vymazat všechny značky",
-      "allTagsDesc": "Odstraní všechny značky z fotografií v kořenových složkách. Barevné štítky zůstanou.",
+      "aiTags": "Odstranit klíčová slova AI ze všech fotek",
+      "aiTagsDesc": "Odstraní klíčová slova AI z fotek ve složkách knihovny. Vaše vlastní klíčová slova zůstanou.",
+      "allTags": "Odstranit všechna klíčová slova ze všech fotek…",
+      "allTagsDesc": "Odstraní všechna klíčová slova z fotek ve složkách knihovny. Barevné štítky zůstanou.",
       "clear": "Vymazat",
       "delete": "Smazat",
       "deleteEdits": "Smazat všechny úpravy",
-      "deleteEditsDesc": "Odstraní všechny doprovodné soubory .rrdata v kořenových složkách. Nelze vrátit.",
+      "deleteEditsDesc": "Odstraní všechny doprovodné soubory .rrdata ve složkách knihovny. Nelze vrátit.",
       "libraryAndWorkspace": "Knihovna a pracovní prostor",
       "limit": "Limit",
       "modals": {
         "aiDenoiseMessage": "Opravdu chcete vymazat mezipaměť AI odšumění?\n\nSnímky se zapnutým AI odšuměním bude nutné znovu odšumět, což může trvat několik minut na snímek.",
-        "aiMapsMessage": "Opravdu chcete vymazat hloubkové a normálové mapy?\n\nObrázky s rozostřením objektivu, mlhou nebo přesvícením si mapy při dalším otevření vytvoří znovu.",
-        "aiMessage": "Opravdu chcete odstranit všechny značky generované AI ze všech snímků ve všech aktivních kořenových složkách?\n\nUživatelem přidané značky tím nebudou dotčeny. Tuto akci nelze vrátit.",
+        "aiMapsMessage": "Opravdu chcete vymazat hloubkové a normálové mapy?\n\nObrázky s rozostřením objektivu, mlhou nebo nasvícením si mapy při dalším otevření vytvoří znovu.",
+        "aiMessage": "Odstranit klíčová slova AI ze všech fotek ve složkách knihovny?\n\nKlíčová slova, která jste přidali sami, zůstanou. Tuto akci nelze vrátit.",
         "aiUpscaleMessage": "Opravdu chcete vymazat mezipaměť RapidRes?\n\nSnímky se zapnutým RapidRes bude nutné znovu zvětšit.",
         "aiShakeReductionMessage": "Opravdu chcete vymazat mezipaměť redukce roztřesení?\n\nSnímky se zapnutou redukcí roztřesení bude nutné znovu zpracovat.",
-        "allMessage": "Opravdu chcete odstranit všechny značky generované umělou inteligencí i přidané uživatelem ze všech snímků ve všech aktivních kořenových složkách?\n\nTuto akci nelze vrátit.",
+        "allMessage": "Odstranit všechna klíčová slova ze všech fotek ve složkách knihovny, včetně těch, která jste přidali sami?\n\nTuto akci nelze vrátit.",
         "cacheMessage": "Opravdu chcete vymazat mezipaměť miniatur?\n\nVšechny miniatury bude nutné znovu vygenerovat, což může u velkých složek trvat dlouho.",
-        "confirmAiTitle": "Potvrďte smazání značky AI",
-        "confirmAllTitle": "Potvrďte smazání všech značek",
+        "confirmAiTitle": "Odstranit klíčová slova AI?",
+        "confirmAllTitle": "Odstranit všechna klíčová slova?",
         "confirmClear": "Vymazat",
-        "confirmClearAi": "Vymazat značky AI",
-        "confirmClearAll": "Vymazat všechny značky",
+        "confirmClearAi": "Odstranit klíčová slova AI",
+        "confirmClearAll": "Odstranit všechna klíčová slova",
         "confirmDeleteAllEdits": "Smazat všechny úpravy",
         "confirmResetLayout": "Obnovit rozložení",
         "confirmResetLayoutTitle": "Obnovit rozložení pracovní plochy",
@@ -2182,7 +2579,7 @@
         "metadataMessage": "Opravdu chcete vymazat mezipaměť metadat?\n\nMetadata se při procházení znovu načtou z vašich souborů.",
         "modelsMessage": "Opravdu chcete odstranit stažené AI modely?\n\nPři dalším použití funkce AI se stáhnou znovu.",
         "resetLayoutMessage": "Opravdu chcete obnovit rozložení pracovní plochy? Všechny ukotvené panely, šířky a pozice přepínačů budou obnoveny na výchozí hodnoty.",
-        "sidecarMessage": "Opravdu chcete smazat všechny sidecar soubory?\n\nTím trvale odstraníte všechny úpravy všech snímků ve všech aktivních kořenových složkách a jejich podsložkách.",
+        "sidecarMessage": "Opravdu chcete smazat všechny sidecar soubory?\n\nTím trvale odstraníte všechny úpravy všech snímků ve všech složkách knihovny a jejich podsložkách.",
         "videoProxiesMessage": "Opravdu chcete vymazat video proxy?\n\nZnovu se vytvoří, až budou proxy použity.",
         "videoReversedMessage": "Opravdu chcete vymazat obrácené klipy?\n\nObrácené klipy se znovu připraví při příštím použití.",
         "videoAnalysisMessage": "Opravdu chcete vymazat analýzu videa?\n\nStabilizaci, AI masky sledující každý snímek, beaty a filmové pásy bude nutné znovu analyzovat.",
@@ -2190,23 +2587,24 @@
       },
       "noFolders": "Nejsou vybrány žádné složky",
       "refresh": "Aktualizovat",
+      "remove": "Odstranit",
       "reset": "Obnovit",
       "resetLayoutDesc": "Obnoví ukotvení panelů, velikosti a přepínače na výchozí rozložení.",
       "resetLayoutTitle": "Obnovit rozložení pracovní plochy",
       "show": "Zobrazit",
       "statuses": {
         "aiDenoiseSuccess": "Mezipaměť AI odšumění byla úspěšně vymazána.",
-        "aiSuccess": "{{count}} souborů aktualizováno. Značky AI odstraněny.",
-        "aiSuccess_one": "{{count}} soubor aktualizován. Značky AI odstraněny.",
-        "aiSuccess_few": "{{count}} soubory aktualizovány. Značky AI odstraněny.",
-        "aiSuccess_many": "{{count}} souboru aktualizováno. Značky AI odstraněny.",
-        "aiSuccess_other": "{{count}} souborů aktualizováno. Značky AI odstraněny.",
+        "aiSuccess": "{{count}} fotek aktualizováno. Klíčová slova AI odstraněna.",
+        "aiSuccess_one": "{{count}} fotka aktualizována. Klíčová slova AI odstraněna.",
+        "aiSuccess_few": "{{count}} fotky aktualizovány. Klíčová slova AI odstraněna.",
+        "aiSuccess_many": "{{count}} fotky aktualizováno. Klíčová slova AI odstraněna.",
+        "aiSuccess_other": "{{count}} fotek aktualizováno. Klíčová slova AI odstraněna.",
         "aiUpscaleSuccess": "Mezipaměť RapidRes byla úspěšně vymazána.",
-        "allSuccess": "{{count}} souborů aktualizováno. Odstraněny všechny značky kromě barevných.",
-        "allSuccess_one": "{{count}} soubor aktualizován. Odstraněny všechny značky kromě barevných.",
-        "allSuccess_few": "{{count}} soubory aktualizovány. Odstraněny všechny značky kromě barevných.",
-        "allSuccess_many": "{{count}} souboru aktualizováno. Odstraněny všechny značky kromě barevných.",
-        "allSuccess_other": "{{count}} souborů aktualizováno. Odstraněny všechny značky kromě barevných.",
+        "allSuccess": "{{count}} fotek aktualizováno. Všechna klíčová slova odstraněna.",
+        "allSuccess_one": "{{count}} fotka aktualizována. Všechna klíčová slova odstraněna.",
+        "allSuccess_few": "{{count}} fotky aktualizovány. Všechna klíčová slova odstraněna.",
+        "allSuccess_many": "{{count}} fotky aktualizováno. Všechna klíčová slova odstraněna.",
+        "allSuccess_other": "{{count}} fotek aktualizováno. Všechna klíčová slova odstraněna.",
         "cacheSuccess": "Mezipaměť miniatur byla úspěšně vymazána.",
         "cleared": "Úspěšně vymazáno.",
         "layoutResetSuccess": "Rozložení pracovní plochy bylo obnoveno na výchozí.",
@@ -2221,7 +2619,7 @@
         "aiDenoise": "AI odšumění",
         "aiDenoiseDesc": "Uložené výsledky odšumění.",
         "aiMaps": "Hloubkové a normálové mapy",
-        "aiMapsDesc": "Používá je rozostření objektivu, mlha a přesvícení.",
+        "aiMapsDesc": "Používá je rozostření objektivu, mlha a nasvícení.",
         "aiUpscale": "RapidRes",
         "aiUpscaleDesc": "Uložená 2x zvětšení RapidRes.",
         "aiShakeReduction": "Redukce roztřesení",
@@ -2234,7 +2632,7 @@
         "metadataDesc": "Uložená data EXIF pro rychlejší načítání složek.",
         "models": "AI modely",
         "modelsDesc": "Stahují se na vyžádání při prvním použití funkce AI.",
-        "thumbnails": "Náhledy",
+        "thumbnails": "Miniatury",
         "thumbnailsDesc": "Při procházení se automaticky vytvoří znovu.",
         "videoProxies": "Video proxy",
         "videoProxiesDesc": "Lehčí kopie pro plynulé přehrávání. Podle potřeby se vytvoří znovu.",
@@ -2253,14 +2651,16 @@
       "totalUsed": "RapidRAW na tomto zařízení zabírá {{size}}."
     },
     "general": {
+      "checkForUpdates": "Kontrolovat aktualizace",
+      "checkForUpdatesDesc": "Při otevření úvodní obrazovky zjistí nejnovější verzi na GitHubu.",
       "createXmp": "Vytvořit chybějící soubory XMP",
-      "createXmpDesc": "Zapíše soubor XMP k fotkám, které ho nemají, aby ostatní aplikace viděly hodnocení, barevné štítky a značky.",
+      "createXmpDesc": "Zapíše soubor XMP k fotkám, které ho nemají, aby ostatní aplikace viděly hodnocení, barevné štítky a klíčová slova.",
       "displayEditIcon": "Zobrazit ikonu úprav",
       "displayEditIconDesc": "Označí upravené fotky v knihovně ikonou.",
-      "focusMode": "Focus mode",
+      "focusMode": "Režim zaměření",
       "focusModeDesc": "Při otevření panelu zavře ostatní panely.",
       "folderImageCounts": "Počet snímků ve složce",
-      "folderImageCountsDesc": "Zobrazí se po najetí myší na složku ve stromu složek.",
+      "folderImageCountsDesc": "Zobrazí se u složek, alb a klíčových slov po najetí myší na panel Zdroje.",
       "font": "Písmo",
       "fontDesc": "Písmo rozhraní.",
       "hideCollapsedPanels": "Skrýt sbalené panely",
@@ -2282,10 +2682,11 @@
       "uiScaleDesc": "Nezávisle na systémovém škálování displeje. Kompaktní velikost pojme na malých obrazovkách více.",
       "uiScaleLarge": "Velké",
       "xmpSync": "Synchronizace metadat XMP",
-      "xmpSyncDesc": "Synchronizuje hodnocení, barevné štítky a značky s doprovodnými soubory XMP."
+      "xmpSyncDesc": "Synchronizuje hodnocení, barevné štítky a klíčová slova s doprovodnými soubory XMP."
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Přidat do cílového alba",
         "auto_straighten": "Automatické vyrovnání",
         "brush_size_down": "Zmenšit velikost štětce",
         "brush_size_up": "Zvětšit velikost štětce",
@@ -2298,6 +2699,7 @@
         "copy_adjustments": "Zkopírovat vybrané úpravy",
         "copy_files": "Kopírovat vybrané soubory",
         "copy_image_path": "Kopírovat cestu vybraných snímků",
+        "cull_remove": "Odebrat z porovnání při třídění",
         "cycle_zoom": "Cyklický zoom",
         "delete_rejected": "Smazat odmítnuté soubory",
         "delete_selected": "Smazat vybrané soubory",
@@ -2326,15 +2728,16 @@
         "toggle_bottom_panel": "Přepnout filmový pás",
         "toggle_crop": "Přepnout oříznutí / narovnání",
         "toggle_crop_panel": "Přepnout panel oříznutí",
-        "toggle_export": "Přepnout panel export",
+        "toggle_export": "Přepnout panel exportu",
         "toggle_folder_tree": "Přepnout panel stromu složek",
         "toggle_fullscreen": "Přepnout na celou obrazovku",
         "toggle_left_panel": "Přepnout levý panel",
         "toggle_library_exif": "Přepnout překrytí EXIF",
-        "toggle_masks": "Přepnout panel masky",
-        "toggle_metadata": "Přepnout panel metadata",
+        "toggle_mask_overlay": "Přepnout překrytí masky",
+        "toggle_masks": "Přepnout panel masek",
+        "toggle_metadata": "Přepnout panel metadat",
         "toggle_pick": "Přepnout výběr",
-        "toggle_presets": "Přepnout panel předvolby",
+        "toggle_presets": "Přepnout panel předvoleb",
         "toggle_reject": "Přepnout odmítnutí",
         "toggle_right_panel": "Přepnout pravý panel",
         "toggle_viewer_window": "Přepnout druhé okno",
@@ -2398,6 +2801,7 @@
         "video_export_frame": "Exportovat snímek",
         "video_copy_adjustments": "Kopírovat úpravy",
         "video_paste_adjustments": "Vložit úpravy do výběru",
+        "video_paste_properties": "Vložit vlastnosti do výběru",
         "video_freeze_frame": "Zmrazit snímek u přehrávací hlavy",
         "video_insert": "Vložit aktivní médium u přehrávací hlavy",
         "video_overwrite": "Přepsat aktivním médiem u přehrávací hlavy",
@@ -2412,7 +2816,8 @@
         "video_panel_inspector": "Přepnout panel inspektoru",
         "video_panel_effects": "Přepnout panel textů a přechodů",
         "video_panel_captions": "Přepnout panel titulků",
-        "video_panel_mixer": "Přepnout panel zvukového mixéru"
+        "video_panel_mixer": "Přepnout panel zvukového mixéru",
+        "toggle_history": "Přepnout panel historie"
       },
       "tips": {
         "cycle_zoom": "Přepíná mezi Přizpůsobit, 2x přizpůsobit a 100 %.",
@@ -2426,7 +2831,7 @@
         "videoEditing": "Střih videa",
         "videoPlayback": "Přehrávání videa",
         "videoTimeline": "Časová osa videa",
-        "view": "Pohled",
+        "view": "Zobrazení",
         "videoPanels": "Panely videa"
       },
       "videoHint": "Ve video projektech mají tyto klávesy přednost před zkratkami pro fotografie výše."
@@ -2452,7 +2857,7 @@
         "exportThreads": "Paralelní exporty",
         "exportThreadsDesc": "Počet snímků exportovaných současně. Auto se přizpůsobí procesoru; snižte, pokud velké exporty selhávají nebo má GPU málo paměti.",
         "heading": "Pokročilé",
-        "headingDesc": "Ladění výkonu náhledů, mezipaměti a exportů. Výchozí hodnoty vyhovují většině systémů.",
+        "headingDesc": "Ladění výkonu miniatur, mezipaměti a exportů. Výchozí hodnoty vyhovují většině systémů.",
         "title": "Pokročilá nastavení"
       },
       "ai": {
@@ -2468,7 +2873,7 @@
             "logout": "Odhlásit se",
             "manage": "Spravovat",
             "usage": "Měsíční využití",
-            "usageStats": "{{requests}} / {{limit}} žádosti"
+            "usageStats": "{{requests}} / {{limit}} žádostí"
           },
           "signedOut": {
             "noAccount": "Nemáte účet?",
@@ -2545,9 +2950,11 @@
         "addCamera": "Přidat fotoaparát…",
         "applyToNonRaw": "Použít také na soubory jiné než RAW",
         "applyToNonRawDesc": "Včetně JPEG, TIFF a PNG. JPEG z fotoaparátu jsou obvykle už zpracované, takže je výchozí hodnoty mohou přehnat.",
-        "autoLensCorrectionDesc": "Opraví zkreslení, chromatickou vadu a vinětaci podle profilu objektivu v metadatech každé fotografie.",
+        "autoLensCorrectionDesc": "Opraví zkreslení, chromatickou aberaci a vinětaci podle profilu objektivu v metadatech každé fotografie.",
         "cameraDefaults": "Výchozí hodnoty pro fotoaparáty",
         "cameraDefaultsDesc": "Fotografie z těchto fotoaparátů dostanou vlastní předvolbu; ostatní fotoaparáty používají výchozí předvolbu.",
+        "cameraMatch": "Přizpůsobit vzhledu fotoaparátu",
+        "cameraMatchDesc": "Neupravené soubory RAW začínají s jasem a barvami JPEGu, který do nich fotoaparát vložil.",
         "cameraPresetMissing": "Vybraná předvolba byla smazána, proto tento fotoaparát používá výchozí předvolbu.",
         "description": "S nastavenými výchozími hodnotami se miniatury RAW vykreslují místo použití vložených náhledů, takže se zpočátku načítají pomaleji.",
         "lensCorrection": "Automatická korekce objektivu",
@@ -2562,7 +2969,7 @@
         "sliderResetDesc": "Hodnota, na kterou se posuvník vrátí po dvojkliku nebo v rychlé úpravě. Posuvníky masek se vždy vrací na neutrální hodnotu.",
         "sliderResetNeutral": "Neutrální hodnota",
         "title": "Výchozí úpravy",
-        "presetTooltip": "Použije se na neupravené fotografie a při obnovení úprav. Masky, ořezy a transformace se vynechají, protože sedí jen na fotografii, na které vznikly."
+        "presetTooltip": "Použije se na neupravené fotografie a při resetování úprav. Masky, ořezy a transformace se vynechají, protože sedí jen na fotografii, na které vznikly."
       },
       "display": {
         "title": "Displej"
@@ -2596,7 +3003,7 @@
         "statusInactive": "Tento displej není v režimu HDR. Zapněte HDR v nastavení zobrazení systému.",
         "statusUnsupported": "HDR vyžaduje Přímé vykreslování WGPU a v Linuxu relaci Wayland s podporou HDR."
       },
-      "highDpi": "High-DPI rendering",
+      "highDpi": "Vykreslování s vysokým DPI",
       "highDpiDesc": "Vykresluje v nativní {{dpr}}x hustotě pixelů obrazovky. Nejostřejší, ale spotřebuje mnohem více paměti.",
       "highDpiDescStandard": "Ovlivňuje pouze displeje s vysokým DPI. Tento displej má standardní rozlišení.",
       "imageCache": "Mezipaměť dekódovaného snímku",
@@ -2625,12 +3032,12 @@
         "baselineExposureDesc": "Zesvětlí soubory RAW o pevnou hodnotu, nebo podle značky DNG BaselineExposure, pokud existuje.",
         "captureSharpening": "Doostření při zachycení",
         "captureSharpeningDesc": "Obnovuje jemné detaily ztracené objektivem, snímačem a demozaikováním v souborech RAW.",
-        "colorNr": "Redukce šumu základní barvy",
+        "colorNr": "Základní redukce barevného šumu",
         "colorNrDesc": "Odstraní barevný šum na začátku zpracování RAW.",
-        "defaultNonRawTonemapper": "Výchozí Non-RAW Tonemapper",
-        "defaultNonRawTonemapperDesc": "Tonemapper pro všechny obrázky, které nejsou RAW.",
-        "defaultRawTonemapper": "Výchozí RAW Tonemapper",
-        "defaultRawTonemapperDesc": "Tonemapper pro všechny soubory RAW.",
+        "defaultNonRawTonemapper": "Výchozí mapování tónů pro jiné než RAW",
+        "defaultNonRawTonemapperDesc": "Mapování tónů pro všechny obrázky, které nejsou RAW.",
+        "defaultRawTonemapper": "Výchozí mapování tónů pro RAW",
+        "defaultRawTonemapperDesc": "Mapování tónů pro všechny soubory RAW.",
         "highlightPreservation": "Kompenzace ochrany světel",
         "highlightPreservationDesc": "Vrátí expozici sníženou režimy jako Fujifilm DR200/DR400 nebo Nikon Active D-Lighting.",
         "highlightRecovery": "Obnova světel RAW",
@@ -2647,7 +3054,7 @@
       },
       "previewRes": "Rozlišení náhledu",
       "previewResDesc": "Maximální velikost náhledu. Nižší hodnoty jsou rychlejší.",
-      "previewStrategy": "Náhled strategie vykreslování",
+      "previewStrategy": "Strategie vykreslování náhledu",
       "previewStrategyDesc": "Jak velký je náhled v editoru: pevný kvůli rychlosti, nebo přizpůsobený displeji kvůli plným detailům.",
       "qualities": {
         "high": "Vysoká kvalita",
@@ -2681,71 +3088,109 @@
       "wgpuDesc": "Vykresluje náhled přímo na GPU místo přes webview pro rychlejší živé náhledy."
     },
     "tagging": {
-      "addCustomPlaceholder": "Přidat vlastní značky AI (oddělené čárkami)...",
-      "addCustomTooltip": "Přidejte značku AI",
-      "addShortcutsPlaceholder": "Přidat zkratky (oddělené čárkami)...",
-      "addShortcutTooltip": "Přidat zkratku",
-      "aiTagging": "AI značkování",
-      "aiTaggingDesc": "Označuje fotografie značkami pomocí lokálního modelu CLIP pro vyhledávání. Stáhne model a zpomalí procházení složek.",
+      "addCustomPlaceholder": "Přidat vlastní klíčová slova AI (oddělená čárkou)…",
+      "addCustomTooltip": "Přidat klíčové slovo AI",
+      "aiTagging": "Automatické návrhy klíčových slov",
+      "aiTaggingDesc": "Zobrazuje návrhy klíčových slov pod polem klíčových slov hned po výběru fotek pomocí místního modelu CLIP, který se stáhne při prvním použití. Nic se nepřidá, dokud návrh nepřijmete.",
       "amount": "Počet",
-      "clearCustomTooltip": "Vymazat seznam značek AI",
-      "clearShortcutsTooltip": "Vymazat zkratky značek",
-      "customList": "Vlastní seznam značek AI",
-      "customListDesc": "Je-li nastaven, AI značkování použije jen tyto značky místo vestavěného seznamu. Pouze anglicky.",
-      "maxAiTags": "Maximální počet značek AI",
-      "maxAiTagsDesc": "Nejvyšší počet značek, které AI přidá k jedné fotce.",
-      "noCustomTags": "Žádné vlastní značky AI, používá se vestavěný seznam",
-      "noShortcuts": "Nebyly přidány žádné zkratky",
-      "removeCustomTooltip": "Odebrat značku \"{{tag}}\"",
-      "removeShortcutTooltip": "Odebrat zkratku \"{{shortcut}}\"",
-      "shortcuts": "Zkratky pro označování",
-      "shortcutsDesc": "Značky nabízené v kontextové nabídce značkování.",
-      "title": "Označování"
+      "clearCustomTooltip": "Vymazat seznam klíčových slov AI",
+      "customList": "Vlastní seznam klíčových slov AI",
+      "customListDesc": "Návrhy klíčových slov pomocí AI berou v úvahu i tato klíčová slova, vedle vestavěného seznamu. Pouze anglicky.",
+      "noCustomTags": "Žádná vlastní klíčová slova AI, použije se vestavěný seznam",
+      "removeCustomTooltip": "Odebrat klíčové slovo \"{{tag}}\"",
+      "title": "Klíčová slova",
+      "keywordList": "Seznam klíčových slov",
+      "keywordListDesc": "Importuje nebo exportuje klíčová slova jako textový soubor ve formátu, který používá Lightroom Classic.",
+      "importList": "Importovat…",
+      "exportList": "Exportovat…",
+      "listFile": "Seznam klíčových slov",
+      "listExported": "Seznam klíčových slov exportován",
+      "listImported_one": "Importováno {{count}} nové klíčové slovo",
+      "listImported_few": "Importována {{count}} nová klíčová slova",
+      "listImported_many": "Importováno {{count}} nového klíčového slova",
+      "listImported_other": "Importováno {{count}} nových klíčových slov"
     },
     "thanks": {
       "description": "Velké poděkování patří následujícím projektům, které byly velmi důležité při vývoji RapidRAW:",
       "list": {
         "birefnet": "Za segmentační model s vysokým rozlišením, který pohání detekci popředí pomocí AI.",
-        "darktable": "Pro některé referenční implementace, které vedly části této práce.",
-        "depth": "Pro výkonný monokulární model odhadu hloubky, který umožňuje AI hloubkové maskování.",
-        "efficientsam3": "Za efektivní segmentační model ovládaný textem, odvozený od SAM 3, který pohání AI masky oblohy a textu.",
+        "darktable": "Za některé referenční implementace, podle kterých vznikly části této práce.",
+        "depth": "Za výkonný monokulární model odhadu hloubky, který umožňuje AI hloubkové maskování.",
+        "efficientsam3": "Za efektivní segmentační model ovládaný textem, odvozený od SAM 3, který pohání AI masky oblohy a masky podle textu.",
         "ffmpeg": "Za knihovny, které dekódují, přehrávají a exportují video a zvuk (LGPL).",
         "fftformer": "Za AI model pro odstranění rozmazání, na kterém stojí redukce roztřesení, trénovaný na datové sadě RealBlur (MIT).",
-        "lama": "Pro výkonný a jednoduchý model malování snímků, který umožňuje výplň a odstraňování objektů s ohledem na obsah.",
-        "lensfun": "Pro svou neocenitelnou open-source knihovnu a komplexní databázi pro automatickou korekci objektivů.",
-        "libgphoto2": "Pro komplexní knihovnu pro komunikaci s fotoaparátem, která pohání tethering a vzdálené snímání v RapidRAW.",
+        "lama": "Za výkonný a jednoduchý model pro retuš snímků, který umožňuje výplň podle obsahu a odstraňování objektů.",
+        "lensfun": "Za neocenitelnou open-source knihovnu a komplexní databázi pro automatickou korekci objektivů.",
+        "libgphoto2": "Za komplexní knihovnu pro komunikaci s fotoaparátem, která pohání tethering a vzdálené snímání v RapidRAW.",
         "mediapipe": "Za rychlé modely obličejových bodů a segmentace, které pohánějí AI masky obličeje.",
-        "negpy": "Pro inspiraci negativní konverzní logiky.",
+        "negpy": "Za inspiraci pro logiku převodu negativů.",
         "nind": "Za poskytování modelů AI, které pohánějí funkce redukce šumu AI v RapidRAW.",
         "parakeet": "Za model rozpoznávání řeči, který vytváří automatické titulky k videu (CC BY 4.0, export ONNX od istupakov).",
-        "rawler": "Za vynikající přepravku Rust, která poskytuje základ pro zpracování souborů RAW v tomto projektu.",
-        "sam2": "Za poskytnutí základního modelu používaného pro schopnosti detekce předmětů AI.",
+        "rawler": "Za vynikající knihovnu (crate) v Rustu, která poskytuje základ pro zpracování souborů RAW v tomto projektu.",
+        "sam2": "Za poskytnutí základního modelu používaného pro AI detekci objektů.",
         "span": "Za základní model AI pro RapidRes, 2x AI zvětšování v RapidRAW, který RapidRAW doladil na vlastním zpracování RAW (autor Philip Hofmann, CC BY 4.0).",
-        "spektrafilm": "Pro spektrálně založené filmové emulační LUT od Andrey Volpata, použité pro vestavěné filmové emulace v RapidRAW. Licence CC BY-SA 4.0.",
+        "spektrafilm": "Za spektrálně založené filmové emulační LUT od Andrey Volpata, použité pro vestavěné filmové emulace v RapidRAW. Licence CC BY-SA 4.0.",
         "you": "Za používání a podporu RapidRAW. Váš zájem udržuje tento projekt živý a rozvíjející se.",
-        "youLabel": "Vy"
+        "youLabel": "Vy",
+        "deepfilternet": "Za model pro vylepšení řeči, který ve zvuku videí odděluje hlasy od hluku v pozadí (MIT/Apache-2.0).",
+        "demucs": "Za model Hybrid Transformer Demucs, který rozděluje hudbu na bicí, basu, zpěv a ostatní nástroje (MIT).",
+        "depthAnything3": "Za monokulární model hloubky, ze kterého vycházejí normály povrchu pro efekt Nasvícení a 3D kameru Ken Burns (Apache-2.0)."
       },
       "title": "Zvláštní poděkování"
     },
     "themes": {
       "dark": "Tmavý",
       "grey": "Šedý",
-      "light": "Světlý"
+      "light": "Světlý",
+      "system": "Systémový"
     },
     "title": "Nastavení",
     "tooltips": {
       "goHome": "Přejít na domovskou stránku"
+    },
+    "library": {
+      "title": "Knihovna",
+      "description": "Sdílení hodnocení, štítků a klíčových slov s jinými aplikacemi přes soubory XMP a s Lightroomem Classic i alb.",
+      "lightroom": {
+        "title": "Lightroom Classic",
+        "description": "Odesílá hodnocení, příznaky, barevné štítky, klíčová slova a alba zpět do importovaných katalogů Lightroom Classic.",
+        "install": "Nainstalovat plugin pro Lightroom…",
+        "chooseFolder": "Vyberte složku Modules Lightroomu",
+        "installed": "Plugin nainstalován do {{path}}. Načte se při příštím spuštění Lightroomu.",
+        "pluginMissing": "Plugin pro Lightroom není nainstalován",
+        "applying": "Lightroom provádí změny…",
+        "missing_one": "{{count}} fotka není v tomto katalogu",
+        "missing_few": "{{count}} fotky nejsou v tomto katalogu",
+        "missing_many": "{{count}} fotky není v tomto katalogu",
+        "missing_other": "{{count}} fotek není v tomto katalogu",
+        "failed_one": "{{count}} změnu se v Lightroomu nepodařilo použít",
+        "failed_few": "{{count}} změny se v Lightroomu nepodařilo použít",
+        "failed_many": "{{count}} změny se v Lightroomu nepodařilo použít",
+        "failed_other": "{{count}} změn se v Lightroomu nepodařilo použít",
+        "waiting_one": "{{count}} změna čeká na Lightroom",
+        "waiting_few": "{{count}} změny čekají na Lightroom",
+        "waiting_many": "{{count}} změny čeká na Lightroom",
+        "waiting_other": "{{count}} změn čeká na Lightroom",
+        "upToDate": "Aktuální · naposledy použito {{date}}",
+        "neverApplied": "Zatím nebyly odeslány žádné změny",
+        "syncNow": "Synchronizovat nyní",
+        "stopSyncing": "Ukončit synchronizaci",
+        "lastRead": "načteno z Lightroomu {{date}}",
+        "closeLightroom": "Lightroom má tento katalog otevřený. Změny se načtou po zavření Lightroomu.",
+        "stopSyncingMessage": "RapidRAW přestane načítat změny z {{name}} a odesílat do něj změny. Již importované fotky, klíčová slova a alba zůstanou."
+      },
+      "importDescription": "Převezme hodnocení, štítky, klíčová slova a alba z Lightroomu Classic, Capture One, darktable nebo digiKamu."
     }
   },
   "tethering": {
     "aperture": "Clona",
     "aperturePlaceholder": "např. 2.8",
-    "autoApplyPreset": "Automaticky použít preset",
+    "autoApplyPreset": "Automaticky použít předvolbu",
     "autoOpenCaptured": "Automaticky otevírat nasnímané snímky",
     "cameraConnected": "Fotoaparát připojen",
     "capturing": "Snímání…",
     "changePreset": "Změnit",
-    "clearPreset": "Odstranit preset",
+    "clearPreset": "Odstranit předvolbu",
     "connectCamera": "Připojit fotoaparát",
     "expComp": "Kor. expozice",
     "expCompPlaceholder": "např. 0.0",
@@ -2753,7 +3198,7 @@
     "exposureSettings": "Nastavení expozice",
     "flipHorizontal": "Překlopit vodorovně",
     "generalSettings": "Obecná nastavení",
-    "ghostOverlayAlt": "Duchový překryv",
+    "ghostOverlayAlt": "Poloprůhledné překrytí",
     "iso": "ISO",
     "isoPlaceholder": "např. 400",
     "liveViewAlt": "Živý náhled",
@@ -2780,7 +3225,7 @@
       "connectionFailed": "Připojení se nezdařilo: {{err}}",
       "detectionFailed": "Detekce se nezdařila: {{err}}",
       "noCamerasFound": "Nebyly nalezeny žádné fotoaparáty. Zkontrolujte, zda je v režimu PC Remote.",
-      "presetApplyFailed": "Nepodařilo se použít preset na nasnímaný snímek",
+      "presetApplyFailed": "Nepodařilo se použít předvolbu na nasnímaný snímek",
       "selectFolderFirst": "Nejprve vyberte standardní složku v knihovně.",
       "setFailed": "Nepodařilo se nastavit {{key}}: {{err}}"
     },
@@ -2792,7 +3237,7 @@
   },
   "ui": {
     "bottomBar": {
-      "imagesSelected": "{{current}} z {{total}} vybrané snímky",
+      "imagesSelected": "Vybráno {{current}} z {{total}} snímků",
       "tooltips": {
         "collapseLeft": "Sbalit levý panel",
         "collapseRight": "Sbalit pravý panel",
@@ -2827,12 +3272,12 @@
       "saturationAbbreviation": "S:"
     },
     "exportPresets": {
-      "deleteTooltip": "Smazat preset",
-      "heading": "Exportovat preset",
-      "overwriteTooltip": "Přepsat vybraný preset",
-      "placeholder": "Vyberte preset...",
-      "presetNamePlaceholder": "Název presetu",
-      "saveAsNewTooltip": "Uložit aktuální nastavení jako nový preset",
+      "deleteTooltip": "Smazat předvolbu",
+      "heading": "Předvolby exportu",
+      "overwriteTooltip": "Přepsat vybranou předvolbu",
+      "placeholder": "Vyberte předvolbu...",
+      "presetNamePlaceholder": "Název předvolby",
+      "saveAsNewTooltip": "Uložit aktuální nastavení jako novou předvolbu",
       "savedTooltip": "Uloženo!"
     },
     "filmstrip": {
@@ -2847,7 +3292,7 @@
       "toggleReject": "Přepnout odmítnutí"
     },
     "imagePicker": {
-      "clearImage": "Vymazat snímek",
+      "clearImage": "Odebrat obrázek",
       "filterLabel": "Soubory snímků",
       "select": "Vybrat",
       "selectImageFile": "Vyberte soubor snímku"
@@ -2877,7 +3322,7 @@
         "hideClipping": "Skrýt upozornění na oříznutí",
         "histogram": "Histogram",
         "luma": "Luma",
-        "parade": "Parade*",
+        "parade": "Parade",
         "rgb": "Překrytí RGB",
         "showClipping": "Zobrazit upozornění na oříznutí",
         "vectorscope": "Vektoroskop"
@@ -2949,7 +3394,7 @@
       "replaceMessage_other": "{{count}} stávajících titulků bude nahrazeno.",
       "replace": "Nahradit",
       "append": "Připojit",
-      "splitAtPlayhead": "Rozdělit na pozici přehrávání",
+      "splitAtPlayhead": "Rozdělit u přehrávací hlavy",
       "mergeSelected": "Sloučit vybrané",
       "deleteSelected": "Smazat vybrané",
       "selectAll": "Vybrat všechny titulky",
@@ -3121,6 +3566,10 @@
       "buttonMultiple_many": "Exportovat {{count}} videa",
       "buttonMultiple_other": "Exportovat {{count}} videí",
       "uploading": "Nahrávání do Immiche… {{percent}} %",
+      "waiting_one": "Čeká se na originály · {{count}} klip offline",
+      "waiting_few": "Čeká se na originály · {{count}} klipy offline",
+      "waiting_many": "Čeká se na originály · {{count}} klipu offline",
+      "waiting_other": "Čeká se na originály · {{count}} klipů offline",
       "keptLocally": "Nenahráno do Immiche ({{reason}}). Uloženo do složky {{folder}}."
     },
     "inspector": {
@@ -3197,7 +3646,9 @@
       "editLook": "Otevřít úpravy",
       "eq": {
         "high": "Výšky",
+        "highMid": "Vyšší středy",
         "low": "Basy",
+        "lowMid": "Nižší středy",
         "mid": "Středy"
       },
       "fade": "Prolínání",
@@ -3304,7 +3755,15 @@
         "upper": "Velká písmena",
         "lower": "Malá písmena"
       },
-      "backdropOpacity": "Neprůhlednost podkladu"
+      "backdropOpacity": "Neprůhlednost podkladu",
+      "channels": "Kanály",
+      "channelModes": {
+        "stereo": "Stereo",
+        "mono": "Mono",
+        "left": "Levý",
+        "right": "Pravý"
+      },
+      "duckFade": "Plynulost ztlumení"
     },
     "jobs": {
       "cancel": "Zrušit",
@@ -3322,7 +3781,10 @@
         "loudness": "Měření hlasitosti",
         "captions": "Přepis",
         "beats": "Detekce beatů",
-        "upload": "Nahrávání do Immiche"
+        "upload": "Nahrávání do Immiche",
+        "voice": "Oddělení hlasu",
+        "instruments": "Oddělení nástrojů",
+        "scene": "3D scéna"
       }
     },
     "keyframes": {
@@ -3522,6 +3984,8 @@
       "missing": "Chybí",
       "nextFrame": "Další snímek",
       "paste": "Vložit",
+      "pasteAllProperties": "Vše",
+      "pasteProperties": "Vložit vlastnosti",
       "playInToOut": "Přehrát od vstupu po výstup",
       "playbackSettings": "Kvalita přehrávání",
       "previousFrame": "Předchozí snímek",
@@ -3561,14 +4025,19 @@
       "reverse": "Obrátit",
       "split": "Rozdělit",
       "removeTransition": "Odebrat přechod",
-      "slipHint": "Tažením posunete médium uvnitř klipu, {{alt}}+tažením klip",
+      "slipHint": "Tažením nebo {{alt}}+tažením klipu posunete médium uvnitř klipu",
       "deleteGap": "Smazat mezeru",
       "closeAllGaps": "Zavřít všechny mezery",
       "dragIn": "Tažením posunete vstupní bod",
       "dragOut": "Tažením posunete výstupní bod",
       "collapse": "Sbalit časovou osu",
       "expand": "Rozbalit časovou osu",
-      "portraitLayout": "Rozvržení na výšku"
+      "portraitLayout": "Rozvržení na výšku",
+      "splitChannels": "Rozdělit kanály",
+      "renameTrack": "Přejmenovat stopu",
+      "trimLinkedHint": "Tažením zkrátíte, {{alt}}+tažením posunete střih, {{shift}}+tažením zkrátíte jen tento klip",
+      "volumeHint": "Tažením změníte hlasitost, {{alt}}+kliknutím přidáte nebo odstraníte klíčový snímek",
+      "normalizeLoudness": "Normalizovat hlasitost"
     },
     "titles": {
       "presets": {
@@ -3702,7 +4171,24 @@
       "mixed": "Smíšené",
       "beatsFailed": "Beaty se nepodařilo najít.",
       "noBeats": "Nebyly nalezeny žádné beaty.",
-      "customLayout": "Vlastní rozvržení"
+      "customLayout": "Vlastní rozvržení",
+      "camera": {
+        "title": "3D kamera",
+        "moves": {
+          "pushIn": "Nájezd",
+          "pullOut": "Odjezd",
+          "orbitLeft": "Orbit vlevo",
+          "orbitRight": "Orbit vpravo",
+          "rise": "Stoupání",
+          "swoop": "Oblouk",
+          "vertigo": "Vertigo",
+          "float": "Vznášení"
+        },
+        "push": "Jízda",
+        "zoom": "Zoom",
+        "parallax": "Paralaxa",
+        "pivot": "Otočný bod"
+      }
     },
     "presets": {
       "applyToSelection": "Použít na vybrané klipy"
@@ -3771,7 +4257,29 @@
       "equalizer": "Ekvalizér",
       "enhance": "Vylepšit",
       "off": "Vypnuto",
-      "compressorInfo": "Práh {{threshold}} · Poměr {{ratio}}:1"
+      "compressorInfo": "Práh {{threshold}} · Poměr {{ratio}}:1",
+      "loudnessFailed": "Hlasitost se nepodařilo změřit.",
+      "loudnessUnmeasured": "Některé klipy jsou na měření příliš krátké nebo tiché.",
+      "loudnessLimited": "Některé klipy zůstávají pod cílem, protože jejich hlasitost už je na maximu.",
+      "separation": "Oddělení",
+      "separationModes": {
+        "voice": "Hlas",
+        "instruments": "Nástroje"
+      },
+      "separationTips": {
+        "voice": "Oddělí řeč od hluku v pozadí",
+        "instruments": "Rozdělí hudbu na bicí, basu, zpěv a ostatní nástroje"
+      },
+      "separating": "Oddělování… {{percent}} %",
+      "separationFailed": "Zvuk se nepodařilo oddělit.",
+      "stems": {
+        "voice": "Hlas",
+        "background": "Pozadí",
+        "drums": "Bicí",
+        "bass": "Basa",
+        "other": "Ostatní",
+        "vocals": "Zpěv"
+      }
     },
     "timelapse": {
       "create": "Vytvořit časosběr",
@@ -3806,28 +4314,34 @@
       "done": "Přerámováno"
     },
     "history": {
-      "add_one": "Přidat {{type}}",
+      "add_one": "Přidat: {{type}}",
       "add_few": "Přidat {{count}} položky",
       "add_many": "Přidat {{count}} položky",
       "add_other": "Přidat {{count}} položek",
-      "delete_one": "Smazat {{type}}",
+      "delete_one": "Smazat: {{type}}",
       "delete_few": "Smazat {{count}} položky",
       "delete_many": "Smazat {{count}} položky",
       "delete_other": "Smazat {{count}} položek",
-      "move_one": "Přesunout {{type}}",
+      "move_one": "Přesunout: {{type}}",
       "move_few": "Přesunout {{count}} položky",
       "move_many": "Přesunout {{count}} položky",
       "move_other": "Přesunout {{count}} položek",
-      "trim_one": "Zkrátit {{type}}",
+      "trim_one": "Zkrátit: {{type}}",
       "trim_few": "Zkrátit {{count}} položky",
       "trim_many": "Zkrátit {{count}} položky",
       "trim_other": "Zkrátit {{count}} položek",
-      "edit_one": "Upravit {{type}}",
+      "edit_one": "Upravit: {{type}}",
       "edit_few": "Upravit {{count}} položky",
       "edit_many": "Upravit {{count}} položky",
       "edit_other": "Upravit {{count}} položek",
-      "speed": "Změnit rychlost",
-      "transition": "Upravit přechod",
+      "speed_one": "Změnit rychlost",
+      "speed_few": "Změnit rychlost",
+      "speed_many": "Změnit rychlost",
+      "speed_other": "Změnit rychlost",
+      "transition_one": "Upravit přechod",
+      "transition_few": "Upravit přechod",
+      "transition_many": "Upravit přechod",
+      "transition_other": "Upravit přechod",
       "split": "Rozdělit",
       "join": "Spojit",
       "timeline": "Upravit časovou osu",
@@ -3858,6 +4372,25 @@
       "reset": "Obnovit miniaturu",
       "failed": "Miniaturu se nepodařilo nastavit.",
       "imageFiles": "Obrázky"
+    }
+  },
+  "metadata": {
+    "iptc": {
+      "title": "Popis",
+      "details": "Název, autor a místo",
+      "mixed": "Různé",
+      "location": "Místo",
+      "fields": {
+        "title": "Název",
+        "caption": "Popisek",
+        "creator": "Autor",
+        "copyright": "Copyright",
+        "sublocation": "Upřesnění místa",
+        "city": "Město",
+        "state": "Kraj / Stát",
+        "country": "Země",
+        "countryCode": "Kód země"
+      }
     }
   }
 }

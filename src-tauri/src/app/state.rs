@@ -6,10 +6,8 @@ use std::sync::{Arc, Condvar, Mutex};
 
 use image::{DynamicImage, GenericImageView, GrayImage};
 use serde::{Deserialize, Serialize};
-use sysinfo::Disks;
 use tokio::sync::Mutex as TokioMutex;
 use tokio::sync::Notify;
-use tokio::task::JoinHandle;
 use wgpu::{Texture, TextureView};
 
 use crate::adjustments::lut_processing::LutCache;
@@ -239,6 +237,7 @@ pub struct GpuImageEntry {
     pub needs: crate::render::gpu::processor::GuidedNeeds,
     pub width: u32,
     pub height: u32,
+    pub scale: f32,
     pub transform_key: u64,
     pub source_identity: u64,
     pub noise_key: u64,
@@ -294,6 +293,9 @@ pub struct ThumbnailManager {
     pub processing_now: Mutex<HashSet<String>>,
     pub rotational_disk: AtomicBool,
     pub io_gate: Mutex<()>,
+    pub cleared: AtomicU64,
+    pub requests: AtomicU64,
+    pub newest_queued: AtomicU64,
 }
 
 impl ThumbnailManager {
@@ -304,6 +306,9 @@ impl ThumbnailManager {
             processing_now: Mutex::new(HashSet::new()),
             rotational_disk: AtomicBool::new(false),
             io_gate: Mutex::new(()),
+            cleared: AtomicU64::new(0),
+            requests: AtomicU64::new(0),
+            newest_queued: AtomicU64::new(0),
         })
     }
 }
@@ -312,6 +317,8 @@ pub struct PendingMetadata {
     pub virtual_path: String,
     pub image_path: PathBuf,
     pub sidecar_path: PathBuf,
+    pub attempts: u32,
+    pub due: Option<std::time::Instant>,
 }
 
 pub struct MetadataManager {
@@ -354,13 +361,11 @@ pub struct AppState {
     pub export_task_token: Arc<Mutex<Option<Arc<AtomicBool>>>>,
     pub merge_session: Arc<Mutex<Option<Box<dyn MergeSession>>>>,
     pub merge_generation: Arc<AtomicU64>,
-    pub indexing_task_handle: Mutex<Option<JoinHandle<()>>>,
     pub lut_cache: Mutex<LutCache>,
     pub swatch_lut_cache: Mutex<LutCache>,
     pub pending_open_paths: Mutex<Vec<String>>,
     pub open_generation: AtomicUsize,
     pub pending_edit_session: Mutex<Option<ExternalEditSession>>,
-    pub thumbnail_cancellation_token: Arc<AtomicBool>,
     pub thumbnail_progress: Mutex<ThumbnailProgressTracker>,
     pub preview_worker_tx: Mutex<Option<Sender<PreviewTask>>>,
     pub analytics_worker_tx: Mutex<Option<Sender<AnalyticsJob>>>,
@@ -385,8 +390,6 @@ pub struct AppState {
     pub thumbnail_manager: Arc<ThumbnailManager>,
     pub memory_budget: Arc<crate::app::memory_budget::MemoryBudget>,
     pub metadata_manager: Arc<MetadataManager>,
-    pub disks_cache: Mutex<Option<Disks>>,
-    pub disks_cache_refreshing: AtomicBool,
     #[cfg_attr(not(feature = "tethering"), allow(dead_code))]
     pub camera_session: Mutex<CameraSession>,
     pub viewer: Mutex<ViewerState>,

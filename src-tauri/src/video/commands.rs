@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager};
 use crate::app::settings::load_settings;
 use crate::app::state::{AppState, PreviewTask};
 use crate::decode::formats::{is_audio_file, is_raw_file, is_video_file};
-use crate::decode::image_loader::{get_or_decode_pristine, still_dimensions};
+use crate::decode::image_loader::{get_or_decode_pristine, still_frame};
 use crate::decode::white_balance::WhiteBalance;
 use crate::library::sidecars::parse_virtual_path;
 use crate::render::color_space::OutputColorSpace;
@@ -27,7 +27,9 @@ use crate::video::ffmpeg::{self, MediaInfo};
 use crate::video::gpu::frame_to_working;
 use crate::video::libav;
 use crate::video::libav::video::{VideoPipe, VideoSpec};
+use crate::video::model::SeparationModel;
 use crate::video::proxy::{cache_file, fingerprint, write_cache_file};
+use crate::video::separation;
 use crate::video::timelapse::Deflicker;
 
 const LONG_MEDIA_SECONDS: f64 = 60.0;
@@ -46,6 +48,7 @@ pub struct FrameSize {
     #[serde(skip_serializing_if = "Option::is_none")]
     is_raw: Option<bool>,
     as_shot_white_balance: WhiteBalance,
+    has_camera_match: bool,
 }
 
 fn source_path(path: &str) -> std::path::PathBuf {
@@ -62,7 +65,7 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
             return crate::video::timelapse::probe(&source);
         }
         let settings = load_settings(app_handle.clone()).unwrap_or_default();
-        if let Some((width, height)) = still_dimensions(&source, &settings) {
+        if let Some(((width, height), _)) = still_frame(&source, &settings) {
             return Ok(MediaInfo::still(width, height, is_raw_file(&source)));
         }
         let state = app_handle.state::<AppState>();
@@ -71,6 +74,17 @@ pub async fn video_probe(path: String, app_handle: AppHandle) -> Result<MediaInf
         Ok(MediaInfo::still(width, height, is_raw_file(&source)))
     })
     .await?
+}
+
+#[tauri::command]
+pub async fn video_existing_files(paths: Vec<String>) -> Result<Vec<String>, String> {
+    blocking(move || {
+        paths
+            .into_iter()
+            .filter(|path| source_path(path).is_file())
+            .collect()
+    })
+    .await
 }
 
 pub fn shown_info(
@@ -157,6 +171,7 @@ pub async fn install_image(
         height,
         is_raw: source.is_raw.then_some(true),
         as_shot_white_balance: source.as_shot.white_balance,
+        has_camera_match: source.as_shot.camera_match.is_some(),
     };
     let (installed, done) = tokio::sync::oneshot::channel();
     worker
@@ -297,11 +312,13 @@ fn filmstrip(
     cancel: &AtomicBool,
 ) -> Result<Vec<u8>, String> {
     let info = ffmpeg::probe(path)?;
+    let aspect = info.width as f64 / info.height.max(1) as f64;
+    let width = ((height as f64 * aspect / 2.0).round() as u32 * 2).max(2);
     let mut pipe = VideoPipe::open(&VideoSpec {
         path,
         start: 0.0,
         timing: &format!("fps={:.6}", count as f64 / info.duration.max(0.01)),
-        filters: &format!("scale=-2:{}", height),
+        filters: &format!("scale={}:{}", width, height),
         pixel_format: "rgb24",
         frames: Some(count as u64),
         hwaccel: true,
@@ -520,6 +537,7 @@ fn grade_filmstrip(
                 time: Some(index as f64 * info.duration / count as f64),
                 source_peak: None,
                 white_balance: None,
+                timelapse: None,
                 maps: &[],
                 follows: &[],
                 retouch: false,
@@ -560,34 +578,56 @@ fn grade_filmstrip(
     encode_filmstrip(&sprite)
 }
 
-fn waveform(path: &Path) -> Result<Vec<u8>, String> {
-    let samples = crate::video::audio::decode_mono(path, WAVEFORM_RATE)?;
+fn waveform(tracks: &[Vec<f32>]) -> Vec<u8> {
     let bucket = (WAVEFORM_RATE / WAVEFORM_PEAKS_PER_SECOND) as usize;
-    let mut bytes = Vec::with_capacity(4 + samples.len().div_ceil(bucket));
-    bytes.extend_from_slice(&WAVEFORM_PEAKS_PER_SECOND.to_le_bytes());
-    bytes.extend(samples.chunks(bucket).map(|chunk| {
-        let peak = chunk
-            .iter()
-            .fold(0.0f32, |peak, sample| peak.max(sample.abs()));
-        (peak.min(1.0).sqrt() * 255.0).round() as u8
-    }));
-    Ok(bytes)
+    WAVEFORM_PEAKS_PER_SECOND
+        .to_le_bytes()
+        .into_iter()
+        .chain(tracks.iter().flat_map(|samples| {
+            samples.chunks(bucket).map(|chunk| {
+                let peak = chunk
+                    .iter()
+                    .fold(0.0f32, |peak, sample| peak.max(sample.abs()));
+                (peak.min(1.0).sqrt() * 255.0).round() as u8
+            })
+        }))
+        .collect()
 }
 
 #[tauri::command]
 pub async fn video_waveform(
     path: String,
+    channel: Option<usize>,
+    separation: Option<SeparationModel>,
     ticket: Option<u64>,
     app_handle: AppHandle,
 ) -> Result<Response, String> {
+    let name = format!(
+        "waveform-peaks{}{}",
+        separation.map_or(String::new(), |model| format!("-{}", model.tag())),
+        channel.map_or(String::new(), |channel| format!("-{}", channel))
+    );
+    let app = app_handle.clone();
     cached_strip(
         app_handle,
         &WAVEFORMS,
         ticket,
         source_path(&path),
-        "waveform-peaks".to_string(),
+        name,
         "bin",
-        move |source, _| waveform(source),
+        move |source, _| {
+            let tracks = match separation {
+                Some(model) => {
+                    separation::decode_stems(&app, source, model, channel, WAVEFORM_RATE)?
+                }
+                None => vec![crate::video::audio::decode_mono(
+                    source,
+                    WAVEFORM_RATE,
+                    channel,
+                )?],
+            };
+            Ok(waveform(&tracks))
+        },
     )
     .await
 }

@@ -14,6 +14,7 @@ pub mod ffmpeg;
 pub mod frames;
 pub mod geometry;
 pub mod gpu;
+pub mod history;
 pub mod jobs;
 pub mod libav;
 pub mod loudness;
@@ -28,6 +29,7 @@ pub mod retime;
 pub mod reverse;
 pub mod revisions;
 pub mod scopes;
+pub mod separation;
 pub mod speech;
 pub mod stabilization;
 pub mod timelapse;
@@ -87,8 +89,12 @@ pub fn warm_up() {
     });
 }
 
+pub fn is_busy() -> bool {
+    BUSY.load(Ordering::SeqCst) > 0
+}
+
 pub fn wait_while_busy() {
-    while BUSY.load(Ordering::SeqCst) > 0 {
+    while is_busy() {
         std::thread::sleep(BUSY_POLL);
     }
 }
@@ -366,6 +372,10 @@ pub fn frame_source(
         as_shot: crate::decode::as_shot::AsShot {
             white_balance: timelapse::white_balance(&source_path, Some(time), deflicker)
                 .unwrap_or(as_shot.white_balance),
+            camera_match: match &reference {
+                Some(_) => timelapse::camera_match(&source_path),
+                None => as_shot.camera_match,
+            },
             ..as_shot
         },
         has_gain_map: false,

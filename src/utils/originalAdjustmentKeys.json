@@ -1,6 +1,7 @@
 {
   "preserved": [
     "baselineExposure",
+    "cameraMatch",
     "orientationSteps",
     "flipHorizontal",
     "flipVertical",

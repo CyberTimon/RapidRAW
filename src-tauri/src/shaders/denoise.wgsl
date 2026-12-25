@@ -28,6 +28,7 @@ const SIN: i32 = 22;
 const SH: i32 = 8;
 const SPLANE: i32 = 308;
 const SMALL_MIX: f32 = 0.4;
+const FLAT_GATE: f32 = 8.0;
 const DCT4 = mat4x4<f32>(
     vec4<f32>(0.5, 0.65328148, 0.5, 0.27059805),
     vec4<f32>(0.5, 0.27059805, -0.5, -0.65328148),
@@ -521,8 +522,7 @@ fn dn_guided(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: 
         let e = params.tune.z * max(textureLoad(t2, c, 0).w, MIN_NOISE);
         let w = max(m.z - m.x * m.x, 0.0);
         let a = (m.w - m.x * m.y) / (w + e);
-        let f = params.tune.w * e;
-        rab[t] = vec3<f32>(a, m.y - a * m.x, select(1.0, f / (w + f), f > 0.0));
+        rab[t] = vec3<f32>(a, m.y - a * m.x, 1.0 - params.tune.w * w / max(w + FLAT_GATE * e, 1e-30));
         workgroupBarrier();
         var k = vec3<f32>(0.0);
         if (apply) {
@@ -798,7 +798,9 @@ const DA_BLUR = vec4<f32>(0.39905028, 0.24203623, 0.05400558, 0.00443305);
 const DA_ROW: u32 = 33u;
 const DA_HALF: f32 = 0.70710678;
 const DA_RUN: u32 = 8u;
+const DA_ITEMS: u32 = 4u;
 const DA_TAU: f32 = 0.19634954;
+const DA_MEAN: f32 = 1.0;
 
 var<workgroup> fre: array<f32, 1056>;
 var<workgroup> fim: array<f32, 1056>;
@@ -1021,14 +1023,14 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
     let rd = oy * oy + ox * ox;
     let dr = g - gc;
     let kr = exp(-dr * dr / (DA_RANGE * 10.0 * white) - rd / (4.0 * DA_SPREAD));
-    let e = y - gc;
+    let e = g - gc;
     let r = da_sum(t, vec3<f32>(oy * oy * dot(kr, vec4<f32>(1.0)), oy * dot(kr, ox), dot(kr, ox * ox)), vec3<f32>(oy * dot(kr, e), dot(kr * ox, e), 0.0));
     let det = r.a.x * r.a.z - r.a.y * r.a.y;
     var plane = vec2<f32>(0.0);
     if (abs(det) > 1e-4) {
         plane = vec2<f32>(r.a.z * r.b.x - r.a.y * r.b.y, r.a.x * r.b.y - r.a.y * r.b.x) / det;
     }
-    let pl = plane.x * oy + plane.y * ox;
+    var pl = plane.x * oy + plane.y * ox;
     y -= pl;
     g -= pl;
     let dg = g - gc;
@@ -1038,6 +1040,9 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
     let ym = q.a.y / wsum;
     let gm = q.a.z / wsum;
     let spread = q.b.x * k2;
+    let dm = ym - gm;
+    let vm = DA_MEAN * dpsd[0] * spread / (wsum * wsum);
+    pl -= select(0.0, dm * vm / max(dm * dm + vm, 1e-30), wsum >= DA_SMALL);
     let zr = k * y + (1.0 - k) * ym;
     let zi = k * g + (1.0 - k) * gm;
     da_store4(line * DA_ROW + n, 8u, dft4(vec2<f32>(zr.x, zi.x), vec2<f32>(zr.y, zi.y), vec2<f32>(zr.z, zi.z), vec2<f32>(zr.w, zi.w)), w);
@@ -1090,17 +1095,20 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
 }
 
 @compute @workgroup_size(256, 1, 1)
-fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: vec3<u32>, @builtin(num_workgroups) ng: vec3<u32>) {
-    for (var i = li; i < 289u; i = i + 256u) { dpsd[i] = da_psd(i % 17u, i / 17u); }
-    let w = da_turn(li >> 5u);
+fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: vec3<u32>) {
     let stage = params.level.y;
     let size = vec2<i32>(params.grid.dst);
     let cells = (params.grid.dst + 15u) / 16u;
     let runs = (cells.y + DA_RUN - 1u) / DA_RUN;
-    let lane = vec2<i32>(i32(li & 31u), i32(li >> 5u)) - 15;
     if (li == 0u) { dcount = select(atomicLoad(&scratch[stage]), cells.x * runs, stage == 0u); }
     let count = workgroupUniformLoad(&dcount);
-    for (var i = g.x; i < count; i = i + ng.x) {
+    let start = (params.level.w + g.x) * DA_ITEMS;
+    if (start >= count) { return; }
+    for (var i = li; i < 289u; i = i + 256u) { dpsd[i] = da_psd(i % 17u, i / 17u); }
+    workgroupBarrier();
+    let w = da_turn(li >> 5u);
+    let lane = vec2<i32>(i32(li & 31u), i32(li >> 5u)) - 15;
+    for (var i = start; i < min(start + DA_ITEMS, count); i = i + 1u) {
         if (stage == 0u) {
             let x = i32(i / runs) * 16;
             let first = (i % runs) * DA_RUN;

@@ -25,6 +25,7 @@ use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::AppState;
 use crate::decode::formats::is_raw_file;
 use crate::effects::motion_blur::MotionBlurPipelines;
+use crate::effects::viewpoint;
 use crate::library::sidecars::parse_virtual_path;
 use crate::render::color_space::OutputColorSpace;
 use crate::render::gpu::compute::{self, Slot};
@@ -34,6 +35,7 @@ use crate::render::hdr::Headroom;
 use crate::render::image_processing::downscale_f32_image;
 use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::render::source::{Frame, SourceTransform};
+use crate::video::ai_maps;
 use crate::video::camera_log::camera_input;
 use crate::video::compose::{self, BlendMode, Coverage, LayerPass, Placement, TextEdge};
 use crate::video::geometry::{
@@ -41,9 +43,9 @@ use crate::video::geometry::{
     oriented, scaling, shift, stabilizing,
 };
 use crate::video::model::{
-    Animated, Captions, ClipItem, FitMode, FrameRate, Item, Keyframe, LookJson, MatteKind,
-    MediaKind, MediaRef, MotionBlur, TICKS_PER_SECOND, Track, TrackMatte, Transform, Transition,
-    VideoProject, ramp_offsets, seconds,
+    Animated, CameraPath, Captions, ClipItem, FitMode, FrameRate, Item, Keyframe, LookJson,
+    MatteKind, MediaKind, MediaRef, MotionBlur, TICKS_PER_SECOND, Track, TrackMatte, Transform,
+    Transition, VideoProject, ramp_offsets, seconds,
 };
 use crate::video::stabilization::{self, ClipStabilization, MAX_ZOOM, MotionAnalysis};
 use crate::video::tracking::{Anchor, Follow, MotionTrack, pin_corners, pin_extent};
@@ -68,6 +70,7 @@ const MAX_CACHE_BYTES: u64 = 1 << 30;
 const LAYERS_PER_ITEM: usize = 2;
 const ANALYSIS_RETRY: Duration = Duration::from_secs(1);
 const MAX_NESTING: usize = 8;
+const CAMERA_HEADROOM: f32 = 1.5;
 const RATE_TOLERANCE: f64 = 0.01;
 const CAPTION_WORD_SUFFIX: &str = ":word";
 
@@ -1081,7 +1084,7 @@ pub struct Engine {
     analyses: HashMap<PathBuf, (u64, Instant, Option<Arc<MotionAnalysis>>)>,
     stabilizations: HashMap<String, (u64, Option<Arc<ClipStabilization>>)>,
     flows: HashMap<String, FlowCache>,
-    missing_maps: Vec<crate::video::ai_maps::Block>,
+    missing_maps: Vec<ai_maps::Block>,
     follows: BTreeMap<String, FollowView>,
     kept: KeptKeys,
 }
@@ -1289,6 +1292,51 @@ impl Engine {
                 .insert(path.to_string(), (file, error.clone()));
         }
         result
+    }
+
+    fn moved(
+        &mut self,
+        path: &str,
+        looks: [&Value; 2],
+        camera: &CameraPath,
+        progress: f64,
+        graded: Slot,
+    ) -> Result<Slot, String> {
+        let [shown, saved] = looks;
+        let Some(block) = ai_maps::Block::scene(&self.app, path, shown) else {
+            return Ok(graded);
+        };
+        if self.decoders.warming() && ai_maps::scene_loading(&block) {
+            self.unwarmed = true;
+            return Ok(graded);
+        }
+        let settled = ai_maps::scene_geometry(shown) == ai_maps::scene_geometry(saved);
+        let Some(scene) = ai_maps::scene(&self.app, block, settled, &mut self.missing_maps) else {
+            return Ok(graded);
+        };
+        let view = viewpoint::view(
+            &scene,
+            camera.rig(),
+            &camera.samples(),
+            camera.pose(progress),
+        );
+        let size = viewpoint::fitting(
+            graded.size,
+            self.context.limits.max_storage_buffer_binding_size,
+        );
+        compute::encode(&self.context, |enc| {
+            let fitted =
+                (size != graded.size).then(|| enc.area_down(&graded, size, compute::RGB_MODE));
+            let out = enc.texture("Viewpoint Frame", size, wgpu::TextureFormat::Rgba16Float);
+            viewpoint::encode(
+                enc,
+                &scene,
+                view,
+                fitted.as_deref().unwrap_or(&graded),
+                &out,
+            );
+            out.detach()
+        })
     }
 
     fn still(&mut self, path: &str, size: (u32, u32)) -> Result<Option<Cached>, String> {
@@ -1523,7 +1571,14 @@ impl Engine {
                 .stabilize
                 .as_ref()
                 .is_some_and(|stabilize| stabilize.strength > 0.0);
-        let zoom = if stabilizing { MAX_ZOOM } else { 1.0 };
+        let zoom = match (
+            stabilizing,
+            clip.camera.is_some() && kind == MediaKind::Image,
+        ) {
+            (true, _) => MAX_ZOOM,
+            (false, true) => CAMERA_HEADROOM,
+            (false, false) => 1.0,
+        };
         let framed = cell_crop(output, clip.cell_aspect).map_or(output, |(_, size)| size);
         let tracked = clip
             .transform
@@ -2377,7 +2432,7 @@ impl Engine {
                 };
                 let maps = match (look.as_deref(), source_time) {
                     (Some(look), Some(time)) if kind == MediaKind::Video && reference.is_none() => {
-                        crate::video::ai_maps::overrides(
+                        ai_maps::overrides(
                             &self.app,
                             project,
                             clip,
@@ -2450,6 +2505,7 @@ impl Engine {
                                 .as_ref()
                                 .is_some_and(|timelapse| timelapse.deflicker),
                         ),
+                        timelapse: reference.is_some().then_some(path),
                         maps: &maps,
                         follows: &[],
                         retouch: kind == MediaKind::Video,
@@ -2488,6 +2544,18 @@ impl Engine {
                 }
                 slot
             }
+        };
+        let graded = match clip.camera.as_ref().filter(|_| kind == MediaKind::Image) {
+            Some(camera) => {
+                let progress = local as f64 / clip.duration.max(1) as f64;
+                let saved = clip.look.as_ref().and_then(|id| project.looks.get(id));
+                let looks = [
+                    look.as_ref().map_or(&Value::Null, |look| &look.json),
+                    saved.map_or(&Value::Null, LookJson::json),
+                ];
+                self.moved(path, looks, camera, progress, graded)?
+            }
+            None => graded,
         };
         let graded = match cell_crop(graded.size, clip.cell_aspect) {
             Some((origin, size)) => compute::encode(&self.context, |enc| {
@@ -2856,7 +2924,7 @@ impl Engine {
         collected.map(|_| !self.unwarmed)
     }
 
-    pub fn take_missing_maps(&mut self) -> Vec<crate::video::ai_maps::Block> {
+    pub fn take_missing_maps(&mut self) -> Vec<ai_maps::Block> {
         std::mem::take(&mut self.missing_maps)
     }
 
@@ -3052,6 +3120,7 @@ impl Engine {
                                     time: Some(seconds(local.max(0))),
                                     source_peak: None,
                                     white_balance: None,
+                                    timelapse: None,
                                     maps: &[],
                                     follows: &follows,
                                     retouch: false,

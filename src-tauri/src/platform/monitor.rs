@@ -36,6 +36,11 @@ pub enum SurfaceTag {
     Space(OutputColorSpace),
 }
 
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+pub fn is_wide_gamut(red_x: f32, green_y: f32) -> bool {
+    red_x > 0.66 || green_y > 0.64
+}
+
 pub fn query(window: &tauri::WebviewWindow, hdr: bool, color: bool) -> MonitorState {
     platform::query(window, hdr, color).unwrap_or(MonitorState {
         hdr: None,
@@ -56,7 +61,7 @@ pub fn watch_screen_changes(app_handle: &tauri::AppHandle) {
 
 #[cfg(target_os = "windows")]
 mod platform {
-    use super::{HdrDisplay, MonitorState, SurfaceTag, SystemColor, WideGamut};
+    use super::{HdrDisplay, MonitorState, SurfaceTag, SystemColor, WideGamut, is_wide_gamut};
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
     use std::path::PathBuf;
@@ -85,8 +90,6 @@ mod platform {
     const SCRGB_WHITE_NITS: f32 = 80.0;
     const FALLBACK_SDR_WHITE_NITS: f32 = 200.0;
     const ADVANCED_COLOR_ACTIVE: u32 = 0b0110;
-    const WIDE_RED_X: f32 = 0.66;
-    const WIDE_GREEN_Y: f32 = 0.64;
 
     struct Monitor {
         handle: HMONITOR,
@@ -225,7 +228,7 @@ mod platform {
             .is_some_and(|info| info.Anonymous.value & ADVANCED_COLOR_ACTIVE != 0);
             if advanced_color {
                 let wide_gamut = output.is_some_and(|output| {
-                    output.RedPrimary[0] > WIDE_RED_X || output.GreenPrimary[1] > WIDE_GREEN_Y
+                    is_wide_gamut(output.RedPrimary[0], output.GreenPrimary[1])
                 });
                 return Some(SystemColor::Managed(if wide_gamut {
                     WideGamut::Linear {
@@ -409,8 +412,7 @@ mod platform {
     use std::sync::{LazyLock, Mutex};
     use std::time::{Duration, Instant};
     use tauri::Manager;
-    use zbus::blocking::{Connection, Proxy};
-    use zbus::zvariant::OwnedObjectPath;
+    use zbus::{Connection, OwnedObjectPath, Proxy};
 
     const COLORD: &str = "org.freedesktop.ColorManager";
     const COLORD_PATH: &str = "/org/freedesktop/ColorManager";
@@ -419,41 +421,56 @@ mod platform {
     const LOOKUP_INTERVAL: Duration = Duration::from_secs(5);
 
     fn colord_profile(model: Option<&str>) -> Option<PathBuf> {
-        let connection = Connection::system().ok()?;
-        let manager = Proxy::new(&connection, COLORD, COLORD_PATH, COLORD).ok()?;
-        let devices: Vec<OwnedObjectPath> = manager.call("GetDevicesByKind", &("display",)).ok()?;
-        let devices: Vec<Proxy> = devices
-            .into_iter()
-            .filter_map(|path| Proxy::new(&connection, COLORD, path, COLORD_DEVICE).ok())
-            .collect();
-        let device = match devices.as_slice() {
-            [only] => only,
-            several => {
-                let model = model?;
-                several.iter().find(|device| {
-                    device
-                        .get_property::<String>("Model")
-                        .is_ok_and(|name| name == model)
-                })?
+        zbus::block_on(async {
+            let connection = Connection::system().await.ok()?;
+            let manager = Proxy::new(&connection, COLORD, COLORD_PATH, COLORD)
+                .await
+                .ok()?;
+            let devices: Vec<OwnedObjectPath> =
+                manager.call("GetDevicesByKind", &("display",)).await.ok()?;
+            let mut devices_proxies = Vec::with_capacity(devices.len());
+            for path in devices {
+                if let Ok(device) = Proxy::new(&connection, COLORD, path, COLORD_DEVICE).await {
+                    devices_proxies.push(device);
+                }
             }
-        };
-        let profiles: Vec<OwnedObjectPath> = device.get_property("Profiles").ok()?;
-        let profile = Proxy::new(
-            &connection,
-            COLORD,
-            profiles.into_iter().next()?,
-            COLORD_PROFILE,
-        )
-        .ok()?;
-        let metadata: HashMap<String, String> = profile.get_property("Metadata").ok()?;
-        if metadata
-            .get("DATA_source")
-            .is_some_and(|source| source == "edid")
-        {
-            return None;
-        }
-        let filename: String = profile.get_property("Filename").ok()?;
-        (!filename.is_empty()).then(|| PathBuf::from(filename))
+            let device = match devices_proxies.as_slice() {
+                [only] => only,
+                several => {
+                    let model = model?;
+                    let mut found = None;
+                    for device in several {
+                        if device
+                            .get_property::<String>("Model")
+                            .await
+                            .is_ok_and(|name| name == model)
+                        {
+                            found = Some(device);
+                            break;
+                        }
+                    }
+                    found?
+                }
+            };
+            let profiles: Vec<OwnedObjectPath> = device.get_property("Profiles").await.ok()?;
+            let profile = Proxy::new(
+                &connection,
+                COLORD,
+                profiles.into_iter().next()?,
+                COLORD_PROFILE,
+            )
+            .await
+            .ok()?;
+            let metadata: HashMap<String, String> = profile.get_property("Metadata").await.ok()?;
+            if metadata
+                .get("DATA_source")
+                .is_some_and(|source| source == "edid")
+            {
+                return None;
+            }
+            let filename: String = profile.get_property("Filename").await.ok()?;
+            (!filename.is_empty()).then(|| PathBuf::from(filename))
+        })
     }
 
     #[derive(Default)]
@@ -505,9 +522,10 @@ mod platform {
         want_hdr: bool,
         want_color: bool,
     ) -> Option<MonitorState> {
-        let hdr = want_hdr
-            .then(|| crate::platform::wayland_subsurface::hdr_headroom(window.label()))
-            .flatten()
+        let volume = crate::platform::wayland_subsurface::display_volume(window.label());
+        let hdr = volume
+            .headroom
+            .filter(|_| want_hdr)
             .filter(|&headroom| headroom > 1.0)
             .map(|headroom| HdrDisplay {
                 white_scale: 1.0,
@@ -516,7 +534,11 @@ mod platform {
         let color = if !want_color {
             SystemColor::Unmanaged
         } else if crate::platform::wayland_subsurface::compositor_manages_color() {
-            SystemColor::Managed(WideGamut::Unavailable)
+            SystemColor::Managed(if volume.wide_gamut {
+                WideGamut::Tagged
+            } else {
+                WideGamut::Unavailable
+            })
         } else {
             assigned_profile(window).map_or(SystemColor::Unmanaged, SystemColor::Profile)
         };

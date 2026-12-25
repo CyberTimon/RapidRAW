@@ -3,6 +3,7 @@ import { Track, TimelineItem, VideoProject } from '../../types/video';
 import { INITIAL_ADJUSTMENTS } from '../adjustments';
 import { describeHistoryChange, isSameValue } from '../editHistory';
 import { allItems, itemEnd } from './model';
+import { rootProject } from './nesting';
 
 type ItemChange = 'move' | 'trim' | 'speed' | 'transition' | 'edit';
 type ItemAction = ItemChange | 'add' | 'delete';
@@ -136,3 +137,101 @@ export const describeProjectChange = (before: VideoProject, after: VideoProject,
     t('video.history.project')
   );
 };
+
+type PathSegment = string | [string] | [] | Record<string, never>;
+
+export type ProjectChanges = Array<[Array<PathSegment>, unknown, unknown]>;
+
+const ABSENT = { $absent: true };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isAbsent = (value: unknown) => isRecord(value) && value.$absent === true && Object.keys(value).length === 1;
+
+const idsOf = (value: unknown) => {
+  if (!Array.isArray(value)) return null;
+  const ids = value.map((entry) => (isRecord(entry) && typeof entry.id === 'string' ? entry.id : null));
+  return ids.every((id) => id !== null) && new Set(ids).size === ids.length ? (ids as Array<string>) : null;
+};
+
+const collectChanges = (before: unknown, after: unknown, path: Array<PathSegment>, changes: ProjectChanges) => {
+  if (before === after) return;
+  const beforeIds = idsOf(before);
+  const afterIds = idsOf(after);
+  if (beforeIds && afterIds) {
+    const entries = before as Array<{ id: string }>;
+    const previous = new Map(entries.map((entry) => [entry.id, entry]));
+    (after as Array<{ id: string }>).forEach((entry) =>
+      collectChanges(previous.get(entry.id), entry, [...path, [entry.id]], changes),
+    );
+    const kept = new Set(afterIds);
+    entries
+      .filter((entry) => !kept.has(entry.id))
+      .forEach((entry) => collectChanges(entry, undefined, [...path, [entry.id]], changes));
+    if (beforeIds.join('\n') !== afterIds.join('\n')) changes.push([[...path, []], beforeIds, afterIds]);
+    return;
+  }
+  if (isRecord(before) && isRecord(after)) {
+    const beforeKeys = Object.keys(before);
+    const afterKeys = Object.keys(after);
+    new Set([...beforeKeys, ...afterKeys]).forEach((key) =>
+      collectChanges(before[key], after[key], [...path, key], changes),
+    );
+    if (beforeKeys.join('\n') !== afterKeys.join('\n')) changes.push([[...path, {}], beforeKeys, afterKeys]);
+    return;
+  }
+  changes.push([path, before === undefined ? ABSENT : before, after === undefined ? ABSENT : after]);
+};
+
+export const projectChanges = (before: VideoProject, after: VideoProject) => {
+  const changes: ProjectChanges = [];
+  collectChanges(rootProject(before), rootProject(after), [], changes);
+  return changes;
+};
+
+const isOrder = (path: Array<PathSegment>) => {
+  const last = path.at(-1);
+  return isRecord(last) || (Array.isArray(last) && last.length === 0);
+};
+
+const setAt = (node: unknown, path: Array<PathSegment>, value: unknown): unknown => {
+  if (path.length === 0) return isAbsent(value) ? undefined : value;
+  const [segment, ...rest] = path;
+  if (isRecord(segment)) {
+    if (!isRecord(node)) return node;
+    const keys = (value as Array<string>).filter((key) => key in node);
+    const listed = new Set(keys);
+    return Object.fromEntries(
+      [...keys, ...Object.keys(node).filter((key) => !listed.has(key))].map((key) => [key, node[key]]),
+    );
+  }
+  if (typeof segment === 'string') {
+    if (!isRecord(node)) return node;
+    const child = setAt(node[segment], rest, value);
+    if (child === node[segment]) return node;
+    if (child !== undefined) return { ...node, [segment]: child };
+    const { [segment]: _removed, ...others } = node;
+    return others;
+  }
+  if (!Array.isArray(node)) return node;
+  if (segment.length === 0) {
+    const ids = value as Array<string>;
+    const byId = new Map(node.map((entry) => [entry?.id, entry]));
+    const listed = new Set(ids);
+    return [
+      ...ids.flatMap((id) => (byId.has(id) ? [byId.get(id)] : [])),
+      ...node.filter((entry) => !listed.has(entry?.id)),
+    ];
+  }
+  const index = node.findIndex((entry) => isRecord(entry) && entry.id === segment[0]);
+  if (index < 0 && rest.length > 0) return node;
+  const child = setAt(index < 0 ? undefined : node[index], rest, value);
+  if (child === undefined) return index < 0 ? node : node.filter((_, at) => at !== index);
+  return index < 0 ? [...node, child] : node.map((entry, at) => (at === index ? child : entry));
+};
+
+export const applyProjectChanges = (project: VideoProject, changes: ProjectChanges, side: 0 | 1) =>
+  [...changes]
+    .sort(([a], [b]) => Number(isOrder(a)) - Number(isOrder(b)))
+    .reduce<unknown>((state, change) => setAt(state, change[0], change[side + 1]), project) as VideoProject;

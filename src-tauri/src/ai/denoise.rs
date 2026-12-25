@@ -1,3 +1,4 @@
+use crate::adjustments::capture_sharpening;
 use crate::ai::base_cache::{BaseCache, CachedBase, HALF_CHUNK, entry_key, source_string};
 use crate::ai::shake_reduction;
 use crate::app::state::{AppState, LoadedImage};
@@ -61,14 +62,15 @@ impl DenoiseMethod {
     }
 }
 
-type Session = Arc<Mutex<ort::session::Session>>;
+type Session = Arc<Mutex<crate::ai::models::ModelSession>>;
 
 pub fn cache_epoch() -> u64 {
     CACHE.epoch()
 }
 
 fn key(source: &str, method: DenoiseMethod, steady: bool) -> String {
-    entry_key(source, &shake_reduction::tag(method.tag(), steady))
+    let tag = shake_reduction::tag(method.tag(), steady);
+    entry_key(source, &capture_sharpening::tag(&tag, source))
 }
 
 pub fn full_strength(path: &str, method: DenoiseMethod, steady: bool) -> Option<Arc<CachedBase>> {
@@ -113,6 +115,7 @@ pub fn apply_ai_denoise<'a>(
     base: &'a DynamicImage,
     path: &str,
     adjustments: &serde_json::Value,
+    steady: bool,
 ) -> Cow<'a, DynamicImage> {
     if !is_enabled(adjustments) {
         return Cow::Borrowed(base);
@@ -124,7 +127,6 @@ pub fn apply_ai_denoise<'a>(
     }
 
     let method = DenoiseMethod::from_adjustments(adjustments);
-    let steady = shake_reduction::is_enabled(adjustments);
     let Some(entry) = full_strength(path, method, steady) else {
         return Cow::Borrowed(base);
     };
@@ -449,7 +451,7 @@ pub(crate) fn add_low_frequencies(
 fn run_denoiser(
     base: &DynamicImage,
     session: Option<&Session>,
-    on_progress: &(dyn Fn(f32) + Sync),
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage, String> {
     let source = base.to_rgb32f();
     let mut output = match session {
@@ -460,7 +462,8 @@ fn run_denoiser(
             remove_tile_grid(&mut output);
             output
         }
-        None => crate::ai::bm3d::denoise(&source, BM3D_INTENSITY, on_progress),
+        None => crate::ai::bm3d::denoise(&source, BM3D_INTENSITY, on_progress)
+            .ok_or("Denoise was cancelled")?,
     };
 
     output
@@ -513,7 +516,7 @@ pub fn ensure_generated(
         true,
         session,
         move |session, base, progress| {
-            let input = shake_reduction::steadied(base, &path, steady)?;
+            let input = capture_sharpening::ai_input(base, &path, steady)?;
             run_denoiser(&input, session.as_ref(), progress)
         },
     );
@@ -533,6 +536,19 @@ pub fn is_generating(path: &str) -> bool {
     })
 }
 
+pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
+    let steady = shake_reduction::is_enabled(adjustments);
+    let method = DenoiseMethod::from_adjustments(adjustments);
+    is_enabled(adjustments)
+        .then(|| key(&source_string(path), method, steady))
+        .into_iter()
+        .collect()
+}
+
+pub fn cancel(path: &str, keys: Option<&[String]>) {
+    CACHE.cancel(path, keys);
+}
+
 pub fn generate_for_base(
     app_handle: &tauri::AppHandle,
     path: &str,
@@ -550,7 +566,7 @@ pub fn generate_for_base(
         key(&source_string(path), method, steady),
         load_session(app_handle.clone(), method),
         |session, base, progress| {
-            let input = shake_reduction::steadied(base, path, steady)?;
+            let input = capture_sharpening::ai_input(base, path, steady)?;
             run_denoiser(&input, session.as_ref(), progress)
         },
     )

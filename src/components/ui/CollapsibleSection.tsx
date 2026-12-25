@@ -53,13 +53,13 @@ export default function CollapsibleSection({
   return (
     <div className="bg-surface rounded-lg overflow-hidden shrink-0" onContextMenu={onContextMenu}>
       <div
-        className="w-full px-4 pt-3 pb-2.5 flex items-center justify-between text-left hover:bg-card-active transition-colors duration-200"
+        className="w-full px-4 py-2 flex items-center justify-between text-left hover:bg-card-active transition-colors duration-200"
         onClick={onToggle}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <Text variant={TextVariants.title} weight={TextWeights.normal} className="truncate -m-5 p-5">
+          <Text variant={TextVariants.title} weight={TextWeights.medium} className="truncate -m-5 p-5">
             {title}
           </Text>
           {canToggleVisibility && (

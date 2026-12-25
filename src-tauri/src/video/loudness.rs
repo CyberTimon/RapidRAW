@@ -127,10 +127,9 @@ fn stream(
     Ok(())
 }
 
-pub fn normalization_gain(
+pub fn integrated(
     mix: &MixGraph,
     duration: f64,
-    target: f64,
     mut progress: impl FnMut(f64) -> Result<(), String>,
 ) -> Result<Option<f64>, String> {
     let mut meter = Meter::new();
@@ -138,7 +137,16 @@ pub fn normalization_gain(
         meter.add(bytes);
         progress(done)
     })?;
-    let Some(measured) = meter.integrated() else {
+    Ok(meter.integrated())
+}
+
+pub fn normalization_gain(
+    mix: &MixGraph,
+    duration: f64,
+    target: f64,
+    progress: impl FnMut(f64) -> Result<(), String>,
+) -> Result<Option<f64>, String> {
+    let Some(measured) = integrated(mix, duration, progress)? else {
         return Ok(None);
     };
     let gain = (target - measured).min(MAX_GAIN_DB);

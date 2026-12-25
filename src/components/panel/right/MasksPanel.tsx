@@ -47,6 +47,7 @@ import SegmentedControl from '../../ui/SegmentedControl';
 import Input from '../../ui/Input';
 import Button from '../../ui/Button';
 import AdjustmentSection from '../../adjustments/AdjustmentSection';
+import { HeaderToggleButton } from '../../adjustments/Color';
 import ConnectedWaveform from '../editor/ConnectedWaveform';
 import Resizer from '../../ui/Resizer';
 import PanelHeader from '../../ui/PanelHeader';
@@ -81,19 +82,26 @@ import {
 } from '../../../utils/adjustments';
 import { useContextMenu } from '../../../context/ContextMenuContext';
 import { OPTION_SEPARATOR, Orientation, Panel } from '../../../types/ui';
-import { createSubMask, initialDrawParameters } from '../../../utils/maskUtils';
+import {
+  BRUSH_MODES,
+  changeBrushMode,
+  createSubMask,
+  initialDrawParameters,
+  matchBrushFrame,
+  MAX_BRUSH_SIZE,
+} from '../../../utils/maskUtils';
 import { usePresets } from '../../../hooks/usePresets';
 import Text from '../../ui/Text';
 import { TEXT_COLOR_KEYS, TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useEditorStore } from '../../../store/useEditorStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { useMaskCutout, useMaskTypes } from '../../../store/videoIntegration';
+import { useBrushModes, useMaskCutout, useMaskTypes } from '../../../store/videoIntegration';
 import ToolTile, { ToolTileOverlay } from '../../ui/ToolTile';
 import { useProcessStore } from '../../../store/useProcessStore';
 import AiModelDownloadNotice from '../../ui/AiModelDownloadNotice';
 import { useAiMasking } from '../../../hooks/useAiMasking';
 import { useEditorActions } from '../../../hooks/useEditorActions';
-import { isPanelVisible, useUIStore } from '../../../store/useUIStore';
+import { isPanelVisible, releaseEscapeHandler, usableActivePanel, useUIStore } from '../../../store/useUIStore';
 import { useWaveformControls } from '../../../hooks/useWaveformControls';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import MaskTrackingControls, { MaskCutoutControls } from '../../video/MaskTracking';
@@ -114,7 +122,10 @@ const SUB_MASK_CONFIG: Record<Mask, any> = {
     parameters: [{ key: 'feather', min: 0, max: 100, step: 1, multiplier: 100, defaultValue: 50 }],
   },
   [Mask.Brush]: { showBrushTools: true },
-  [Mask.Flow]: { showBrushTools: true, showFlowControl: true },
+  [Mask.Flow]: {
+    showBrushTools: true,
+    parameters: [{ key: 'flow', min: 0, max: 100, step: 1, defaultValue: 10 }],
+  },
   [Mask.MatchBrush]: {
     showBrushTools: true,
     parameters: [{ key: 'tolerance', min: 1, max: 100, step: 1, defaultValue: 30 }],
@@ -200,7 +211,7 @@ const BrushTools = ({
       <Slider
         defaultValue={100}
         label={t('editor.masks.brush.size')}
-        max={200}
+        max={MAX_BRUSH_SIZE}
         min={1}
         onChange={(e: any) => onSettingsChange((s: any) => ({ ...s, size: Number(e.target.value) }))}
         step={1}
@@ -232,35 +243,32 @@ const BrushTools = ({
   );
 };
 
-const FlowBrushTool = ({
-  flow,
-  onFlowChange,
-  settings,
-  onSettingsChange,
-  onDragStateChange,
+const BrushMode = ({
+  subMask,
+  updateSubMask,
 }: {
-  flow: number;
-  onFlowChange: (flow: number) => void;
-  settings: any;
-  onSettingsChange: any;
-  onDragStateChange?: (isDragging: boolean) => void;
+  subMask: SubMask;
+  updateSubMask: (id: string, data: Partial<SubMask>) => void;
 }) => {
   const { t } = useTranslation();
+  const available = useBrushModes(BRUSH_MODES);
+  const modes = [
+    { id: Mask.Brush, label: t('editor.masks.brush.normal'), tooltip: t('editor.masks.brush.normalTooltip') },
+    { id: Mask.Flow, label: t('editor.masks.brush.flow'), tooltip: t('editor.masks.brush.flowTooltip') },
+    { id: Mask.MatchBrush, label: t('editor.masks.brush.smart'), tooltip: t('editor.masks.brush.smartTooltip') },
+  ].filter((mode) => available.includes(mode.id));
+
+  const switchMode = (type: Mask) => {
+    if (type === subMask.type) return;
+    updateSubMask(subMask.id, changeBrushMode(subMask, type, useEditorStore.getState().adjustments));
+  };
 
   return (
-    <div className="space-y-4 border-t border-surface">
-      <Slider
-        defaultValue={10}
-        label={t('editor.masks.brush.flow')}
-        max={100}
-        min={0}
-        onChange={(e: ChangeEvent<HTMLInputElement>) => onFlowChange(Number(e.target.value))}
-        step={1}
-        value={flow}
-        fillOrigin="min"
-        onDragStateChange={onDragStateChange}
-      />
-      <BrushTools settings={settings} onSettingsChange={onSettingsChange} onDragStateChange={onDragStateChange} />
+    <div>
+      <Text variant={TextVariants.label} className="mb-2 block select-none">
+        {t('editor.masks.brush.mode')}
+      </Text>
+      <SegmentedControl options={modes} value={subMask.type} onChange={switchMode} />
     </div>
   );
 };
@@ -302,9 +310,10 @@ export default function MasksPanel() {
     handleCancelAiTask,
   } = useAiMasking();
 
-  const { setCustomEscapeHandler, isAdjustmentsPanelVisible } = useUIStore(
+  const { setCustomEscapeHandler, isMasking, isAdjustmentsPanelVisible } = useUIStore(
     useShallow((state) => ({
       setCustomEscapeHandler: state.setCustomEscapeHandler,
+      isMasking: usableActivePanel(state) === Panel.Masks,
       isAdjustmentsPanelVisible: isPanelVisible(state, Panel.Adjustments),
     })),
   );
@@ -325,6 +334,7 @@ export default function MasksPanel() {
     brushSettings,
     copiedMask,
     selectedImage,
+    isMaskOverlayHidden,
     isWaveformVisible,
     waveformHeight,
     setEditor,
@@ -336,6 +346,7 @@ export default function MasksPanel() {
       brushSettings: state.brushSettings,
       copiedMask: state.copiedMask,
       selectedImage: state.selectedImage,
+      isMaskOverlayHidden: state.isMaskOverlayHidden,
       isWaveformVisible: state.isWaveformVisible,
       waveformHeight: state.waveformHeight,
       setEditor: state.setEditor,
@@ -345,6 +356,7 @@ export default function MasksPanel() {
   const { isResizingWaveform, onToggleWaveform, setActiveWaveformChannel, handleWaveformResize } =
     useWaveformControls();
   const analyticsShortcut = useShortcut(isAdjustmentsPanelVisible ? null : 'toggle_analytics');
+  const maskOverlayShortcut = useShortcut('toggle_mask_overlay');
 
   const setBrushSettings = useCallback(
     (updater: any) => {
@@ -368,6 +380,10 @@ export default function MasksPanel() {
   );
   const onDragStateChange = useCallback(
     (isDragging: boolean) => setEditor({ isSliderDragging: isDragging }),
+    [setEditor],
+  );
+  const onShapeDragStateChange = useCallback(
+    (isDragging: boolean) => setEditor({ isSliderDragging: isDragging, isMaskShapeDragging: isDragging }),
     [setEditor],
   );
   const onSelectContainer = useCallback((id: string | null) => setEditor({ activeMaskContainerId: id }), [setEditor]);
@@ -447,10 +463,17 @@ export default function MasksPanel() {
       } else if (activeMaskId) onSelectMask(null);
       else if (activeMaskContainerId) onSelectContainer(null);
     };
-    if (activeMaskContainerId || renamingId) setCustomEscapeHandler(handler);
-    else setCustomEscapeHandler(null);
-    return () => setCustomEscapeHandler(null);
-  }, [activeMaskContainerId, activeMaskId, renamingId, onSelectContainer, onSelectMask, setCustomEscapeHandler]);
+    if ((isMasking && activeMaskContainerId) || renamingId) setCustomEscapeHandler(handler);
+    return () => releaseEscapeHandler(handler);
+  }, [
+    isMasking,
+    activeMaskContainerId,
+    activeMaskId,
+    renamingId,
+    onSelectContainer,
+    onSelectMask,
+    setCustomEscapeHandler,
+  ]);
 
   const handleDeselect = () => {
     onSelectContainer(null);
@@ -503,12 +526,7 @@ export default function MasksPanel() {
       };
     }
 
-    if (type === Mask.MatchBrush && subMask.parameters) {
-      subMask.parameters.rotation = adjustments?.rotation || 0;
-      subMask.parameters.flipHorizontal = adjustments?.flipHorizontal || false;
-      subMask.parameters.flipVertical = adjustments?.flipVertical || false;
-      subMask.parameters.orientationSteps = steps;
-    }
+    if (type === Mask.MatchBrush) Object.assign(subMask.parameters, matchBrushFrame(adjustments));
 
     if (type === Mask.AiDepth) {
       if (!subMask.parameters) subMask.parameters = {};
@@ -534,7 +552,7 @@ export default function MasksPanel() {
     onSelectContainer(newContainer.id);
     onSelectMask(subMask.id);
     setExpandedContainers((prev) => new Set(prev).add(newContainer.id));
-    if (type === Mask.Brush || type === Mask.Flow || type === Mask.MatchBrush) selectBrushToolForNewMask();
+    if (BRUSH_MODES.includes(type)) selectBrushToolForNewMask();
     if (type === Mask.AiForeground) handleGenerateAiForegroundMask(subMask.id);
     else if (type === Mask.AiSky) handleGenerateAiSkyMask(subMask.id);
     else if (type === Mask.AiFace) handleGenerateAiFaceMask(subMask.id, subMask.parameters?.parts ?? []);
@@ -566,7 +584,7 @@ export default function MasksPanel() {
     onSelectContainer(containerId);
     onSelectMask(subMask.id);
     setExpandedContainers((prev) => new Set(prev).add(containerId));
-    if (type === Mask.Brush || type === Mask.Flow || type === Mask.MatchBrush) selectBrushToolForNewMask();
+    if (BRUSH_MODES.includes(type)) selectBrushToolForNewMask();
     if (type === Mask.AiForeground) handleGenerateAiForegroundMask(subMask.id);
     else if (type === Mask.AiSky) handleGenerateAiSkyMask(subMask.id);
     else if (type === Mask.AiFace) handleGenerateAiFaceMask(subMask.id, subMask.parameters?.parts ?? []);
@@ -1118,9 +1136,25 @@ export default function MasksPanel() {
                   </motion.div>
                 ) : (
                   <MasksListRoot onClick={handleDeselect}>
-                    <Text variant={TextVariants.heading} className="mb-2">
-                      {t('editor.masks.masksTitle')}
-                    </Text>
+                    <div className="group flex items-center justify-between mb-2">
+                      <Text variant={TextVariants.heading}>{t('editor.masks.masksTitle')}</Text>
+                      <div
+                        className={clsx(
+                          'transition-opacity',
+                          !isMaskOverlayHidden && 'opacity-0 group-hover:opacity-100',
+                        )}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <HeaderToggleButton
+                          isActive={isMaskOverlayHidden}
+                          onClick={() => setEditor({ isMaskOverlayHidden: !isMaskOverlayHidden })}
+                          tooltip={t('settings.keybinds.actions.toggle_mask_overlay')}
+                          shortcut={maskOverlayShortcut}
+                        >
+                          {isMaskOverlayHidden ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </HeaderToggleButton>
+                      </div>
+                    </div>
 
                     <AnimatePresence
                       initial={false}
@@ -1227,6 +1261,7 @@ export default function MasksPanel() {
                         copiedSectionAdjustments={copiedSectionAdjustments}
                         setCopiedSectionAdjustments={setCopiedSectionAdjustments}
                         onDragStateChange={onDragStateChange}
+                        onShapeDragStateChange={onShapeDragStateChange}
                         isSettingsSectionOpen={isSettingsSectionOpen}
                         setSettingsSectionOpen={setSettingsSectionOpen}
                         presets={presets}
@@ -1929,6 +1964,7 @@ function SettingsPanel({
   copiedSectionAdjustments,
   setCopiedSectionAdjustments,
   onDragStateChange,
+  onShapeDragStateChange,
   isSettingsSectionOpen,
   setSettingsSectionOpen,
   presets,
@@ -2331,7 +2367,7 @@ function SettingsPanel({
                     maxFade: activeSubMask.parameters?.maxFade ?? 15,
                   }}
                   onChange={handleSubMaskParametersChange}
-                  onDragStateChange={onDragStateChange}
+                  onDragStateChange={onShapeDragStateChange}
                 />
               )}
 
@@ -2346,8 +2382,12 @@ function SettingsPanel({
                   defaultMinFade={15}
                   defaultMaxFade={15}
                   onChange={handleDepthRangeChange}
-                  onDragStateChange={onDragStateChange}
+                  onDragStateChange={onShapeDragStateChange}
                 />
+              )}
+
+              {BRUSH_MODES.includes(activeSubMask.type) && (
+                <BrushMode subMask={activeSubMask} updateSubMask={updateSubMask} />
               )}
 
               {subMaskConfig.parameters?.map((param: any) => (
@@ -2369,27 +2409,17 @@ function SettingsPanel({
                     handleSubMaskParametersChange({ [param.key]: parseFloat(e.target.value) / (param.multiplier || 1) })
                   }
                   {...(param.key !== 'grow' && { fillOrigin: 'min' })}
-                  onDragStateChange={onDragStateChange}
+                  onDragStateChange={onShapeDragStateChange}
                 />
               ))}
 
-              {subMaskConfig.showBrushTools &&
-                brushSettings &&
-                (activeSubMask.type === Mask.Flow ? (
-                  <FlowBrushTool
-                    flow={activeSubMask.parameters?.flow ?? 10}
-                    onFlowChange={(flow: number) => handleSubMaskParametersChange({ flow })}
-                    settings={brushSettings}
-                    onSettingsChange={setBrushSettings}
-                    onDragStateChange={onDragStateChange}
-                  />
-                ) : (
-                  <BrushTools
-                    settings={brushSettings}
-                    onSettingsChange={setBrushSettings}
-                    onDragStateChange={onDragStateChange}
-                  />
-                ))}
+              {subMaskConfig.showBrushTools && brushSettings && (
+                <BrushTools
+                  settings={brushSettings}
+                  onSettingsChange={setBrushSettings}
+                  onDragStateChange={onDragStateChange}
+                />
+              )}
             </>
           )}
         </div>

@@ -125,6 +125,7 @@ pub struct WgpuDisplay {
     pub pipeline: wgpu::RenderPipeline,
     hdr_pipeline: Option<wgpu::RenderPipeline>,
     sdr_format: wgpu::TextureFormat,
+    supports_display_p3: bool,
     hdr: Option<HdrDisplay>,
     color: MonitorColor,
     space: OutputColorSpace,
@@ -186,6 +187,7 @@ impl WgpuDisplay {
                 format,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             let view = texture.create_view(&Default::default());
             self.original_texture = Some((texture, view));
@@ -294,6 +296,7 @@ impl WgpuDisplay {
                 format,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             let view = texture.create_view(&Default::default());
             self.frame = Some(DisplayFrame {
@@ -419,10 +422,17 @@ impl WgpuDisplay {
         } else {
             self.sdr_format
         };
+        let color_space =
+            if cfg!(target_os = "linux") && tag == SurfaceTag::Space(OutputColorSpace::DisplayP3) {
+                wgpu::SurfaceColorSpace::DisplayP3
+            } else {
+                wgpu::SurfaceColorSpace::Auto
+            };
         let retag = tag != self.tag;
         self.tag = tag;
-        if format != self.config.format {
+        if format != self.config.format || color_space != self.config.color_space {
             self.config.format = format;
+            self.config.color_space = color_space;
             self.configure_surface(device);
         } else if retag {
             monitor::tag_surface(&self.surface, tag);
@@ -675,7 +685,7 @@ impl WgpuDisplay {
             }
         }
         queue.submit(Some(encoder.finish()));
-        output.present();
+        queue.present(output);
         true
     }
 }
@@ -708,7 +718,7 @@ pub fn build_wgpu_display(
                 .formats
                 .iter()
                 .copied()
-                .find(|f| !f.is_srgb() && usable(f))
+                .find(|f| !f.has_srgb_suffix() && usable(f))
         })
         .or_else(|| swapchain_caps.formats.iter().copied().find(usable))
         .ok_or("Surface is not supported by the GPU adapter")?;
@@ -752,8 +762,8 @@ pub fn build_wgpu_display(
         alpha_mode,
         view_formats: vec![],
         desired_maximum_frame_latency: 2,
+        color_space: wgpu::SurfaceColorSpace::Auto,
     };
-    surface.configure(device, &config);
     log::info!(
         "WGPU display surface: {:?}, {:?}",
         swapchain_format,
@@ -764,7 +774,11 @@ pub fn build_wgpu_display(
     let pipeline = create_pipeline(swapchain_format);
     let hdr_pipeline = (adapter.get_info().backend != wgpu::Backend::Gl
         && swapchain_caps.formats.contains(&HDR_FORMAT)
-        && usable(&HDR_FORMAT))
+        && usable(&HDR_FORMAT)
+        && (cfg!(not(target_os = "linux"))
+            || swapchain_caps
+                .color_spaces(HDR_FORMAT)
+                .contains(wgpu::SurfaceColorSpaces::EXTENDED_SRGB_LINEAR)))
     .then(|| create_pipeline(HDR_FORMAT));
 
     let transform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -789,6 +803,9 @@ pub fn build_wgpu_display(
         pipeline,
         hdr_pipeline,
         sdr_format: swapchain_format,
+        supports_display_p3: swapchain_caps
+            .color_spaces(swapchain_format)
+            .contains(wgpu::SurfaceColorSpaces::DISPLAY_P3),
         hdr: None,
         color: MonitorColor::Unmanaged,
         space: OutputColorSpace::Srgb,
@@ -819,6 +836,7 @@ pub fn build_wgpu_display(
         #[cfg(target_os = "linux")]
         wayland: platform,
     };
+    display.configure_surface(device);
     display.apply_backgrounds();
     Ok(display)
 }
@@ -1003,6 +1021,7 @@ fn lut_texture_view(
         format: wgpu::TextureFormat::Rgba16Float,
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     if let Some(lut) = lut {
         queue.write_texture(
@@ -1080,6 +1099,9 @@ pub fn redraw_display(window: &tauri::Window, size: tauri::PhysicalSize<u32>) {
 }
 
 fn update_display_size(window: &tauri::Window, size: tauri::PhysicalSize<u32>, wait: bool) {
+    if size.width == 0 || size.height == 0 {
+        return;
+    }
     let Some(ctx) = current_gpu_context(&window.state::<AppState>()) else {
         return;
     };
@@ -1210,11 +1232,11 @@ pub fn refresh_displays(
         let Some(window) = app_handle.get_webview_window(label) else {
             continue;
         };
-        let Some(supports_hdr) = display
+        let Some((supports_hdr, supports_display_p3)) = display
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .as_ref()
-            .map(WgpuDisplay::supports_hdr)
+            .map(|display| (display.supports_hdr(), display.supports_display_p3))
         else {
             continue;
         };
@@ -1242,6 +1264,7 @@ pub fn refresh_displays(
                     WideGamut::Linear { .. } if !supports_hdr || !settings.wide_gamut_preview => {
                         WideGamut::Unavailable
                     }
+                    WideGamut::Tagged if !supports_display_p3 => WideGamut::Unavailable,
                     available => available,
                 })
             }

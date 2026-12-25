@@ -1,9 +1,14 @@
 use crate::adjustments::capture_sharpening::Capture;
 use crate::decode::as_shot::AsShot;
+use crate::decode::camera_match::{self, CameraMatch};
 use crate::decode::demosaic::{Mosaic, black_levels, mosaic_domain};
 use crate::decode::develop::{self, Camera, Finish};
 use crate::decode::hot_pixels::repair_hot_pixels;
+use crate::decode::image_loader::{
+    UNCALIBRATED, adobe_rgb_to_srgb, embedded_raw_preview, is_exif_adobe_rgb,
+};
 use crate::decode::white_balance::WhiteBalance;
+use crate::metadata::exif_processing::read_exif;
 use crate::render::color_space::{GamutCompression, fit_gamut, gamut_limits, srgb_to_working};
 use crate::render::geometry::apply_orientation;
 use crate::render::image_processing::smoothstep;
@@ -11,8 +16,10 @@ use anyhow::{Result, anyhow};
 use glam::Vec3;
 use image::{DynamicImage, ImageBuffer, Rgb};
 use rawler::{
-    decoders::{Decoder, Orientation, RawDecodeParams},
-    dng::opcodes::OpcodeStage,
+    decoders::{
+        Decoder, Orientation, RawDecodeParams, RawMetadata, WellKnownIFD, rw2::PanasonicTag,
+    },
+    dng::opcodes::{Opcode, OpcodeStage},
     imgop::{
         Dim2, Point, Rect, matrix::FlatMatrix, raw::apply_linearization_table, xyz::Illuminant,
     },
@@ -28,16 +35,21 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 
-fn metadata_orientation(decoder: &dyn Decoder, source: &RawSource) -> Result<Orientation> {
-    let metadata = decoder.raw_metadata(source, &RawDecodeParams::default())?;
-    Ok(metadata
+fn exif_orientation(metadata: &RawMetadata) -> Orientation {
+    metadata
         .exif
         .orientation
         .and_then(Orientation::from_u16)
-        .unwrap_or(Orientation::Normal))
+        .unwrap_or(Orientation::Normal)
+}
+
+fn metadata_orientation(decoder: &dyn Decoder, source: &RawSource) -> Result<Orientation> {
+    let metadata = decoder.raw_metadata(source, &RawDecodeParams::default())?;
+    Ok(exif_orientation(&metadata))
 }
 
 const HIGHLIGHT_HEADROOM: f32 = 1000.0;
+const MATCH_PREVIEW_SIZE: u32 = 480;
 
 thread_local! {
     static READING_PREFIX: Cell<bool> = const { Cell::new(false) };
@@ -78,18 +90,49 @@ pub fn read_from_prefix<T>(
     read(file_bytes, true)
 }
 
-pub fn extract_embedded_preview(file_bytes: &[u8]) -> Option<DynamicImage> {
+fn panasonic_preview_exif(decoder: &dyn Decoder, source: &RawSource) -> Option<exif::Exif> {
+    let root = decoder
+        .ifd(source, &RawDecodeParams::default(), WellKnownIFD::Root)
+        .ok()??;
+    read_exif(
+        root.get_entry(PanasonicTag::JpegData)?
+            .value
+            .get_data()
+            .ok()?,
+    )
+}
+
+pub fn extract_embedded_preview(file_bytes: &[u8], min_size: u32) -> Option<DynamicImage> {
     read_from_prefix(file_bytes, |bytes, whole_file| {
         let source = RawSource::new_from_slice(bytes);
         let decoder = rawler::get_decoder(&source).ok()?;
-        let orientation = match metadata_orientation(decoder.as_ref(), &source) {
-            Ok(orientation) => orientation,
-            Err(_) if whole_file => Orientation::Normal,
-            Err(_) => return None,
+        let params = RawDecodeParams::default();
+        let metadata = decoder.raw_metadata(&source, &params).ok();
+        if metadata.is_none() && !whole_file {
+            return None;
+        }
+        let preview = decoder.preview_image(&source, &params).ok().flatten();
+        let preview = match preview {
+            Some(preview) if preview.width().max(preview.height()) >= min_size => preview,
+            small => decoder
+                .full_image(&source, &params)
+                .ok()
+                .flatten()
+                .or(small)?,
         };
-        let preview = decoder
-            .full_image(&source, &RawDecodeParams::default())
-            .ok()??;
+        let is_adobe_rgb = metadata
+            .as_ref()
+            .is_some_and(|metadata| metadata.exif.color_space == Some(UNCALIBRATED))
+            || panasonic_preview_exif(decoder.as_ref(), &source)
+                .is_some_and(|exif| is_exif_adobe_rgb(&exif));
+        let preview = if is_adobe_rgb {
+            adobe_rgb_to_srgb(preview)
+        } else {
+            preview
+        };
+        let orientation = metadata
+            .as_ref()
+            .map_or(Orientation::Normal, exif_orientation);
         Some(apply_orientation(preview, orientation))
     })
 }
@@ -208,14 +251,21 @@ impl CameraToWorking {
     }
 }
 
+pub struct Developed {
+    pub image: DynamicImage,
+    pub capture: Capture,
+    pub camera_match: Option<CameraMatch>,
+}
+
 pub fn develop_raw_image(
     file_bytes: &[u8],
     fast_demosaic: bool,
     _highlight_compression: f32,
     denoise: f32,
     remove_hot_pixels: bool,
+    match_camera: bool,
     cancel_token: Option<(Arc<AtomicUsize>, usize)>,
-) -> Result<(DynamicImage, Capture)> {
+) -> Result<Developed> {
     let check_cancel = || -> Result<()> {
         if let Some((tracker, generation)) = &cancel_token
             && tracker.load(Ordering::SeqCst) != *generation
@@ -263,6 +313,17 @@ pub fn develop_raw_image(
         denoise,
         floor,
     };
+    let fit_camera = |size: Dim2, camera: &(dyn Fn(usize, usize) -> [f32; 3] + Sync)| {
+        let to_working = camera_to_working.as_ref().filter(|_| match_camera)?;
+        catch_unwind(AssertUnwindSafe(|| {
+            let preview = embedded_raw_preview(file_bytes, "", MATCH_PREVIEW_SIZE)?;
+            let scene =
+                camera_match::scene_proxy((size.w, size.h), camera, |p| to_working.pixel(&p));
+            camera_match::fit(&scene, &preview)
+        }))
+        .ok()
+        .flatten()
+    };
 
     if cfa_balance.is_some() {
         check_cancel()?;
@@ -274,40 +335,63 @@ pub fn develop_raw_image(
         check_cancel()?;
         let camera = camera_to_working.camera(wb, clamp_limit);
         let finish = finish(Some(camera), mosaic.floor());
-        let (radius, image) = if fast_demosaic {
+        let binned = || {
             let (data, dim) = mosaic.bin();
-            check_cancel()?;
             let crop = default_crop(
                 raw_image.crop_area,
                 raw_image.active_area,
                 raw_image.dim(),
                 dim,
             );
-            let image = develop::finish_rgb(
-                &crop_rows(&data, dim.w, crop),
-                crop.d.w as u32,
-                crop.d.h as u32,
-                &finish,
-            );
+            (data, dim.w, crop)
+        };
+        let fit_binned = |data: &[[f32; 3]], stride: usize, crop: Rect| {
+            fit_camera(crop.d, &|x, y| {
+                let p = data[(crop.p.y + y) * stride + crop.p.x + x];
+                std::array::from_fn(|c| p[c] / wb[c])
+            })
+        };
+        let mut camera_match = None;
+        let (radius, image) = if fast_demosaic {
+            let (data, stride, crop) = binned();
+            check_cancel()?;
+            let image = rayon::in_place_scope(|scope| {
+                scope.spawn(|_| camera_match = fit_binned(&data, stride, crop));
+                develop::finish_rgb(
+                    &crop_rows(&data, stride, crop),
+                    crop.d.w as u32,
+                    crop.d.h as u32,
+                    &finish,
+                )
+            });
             (None, image)
         } else {
-            let (radius, image) = rayon::join(
-                || mosaic.blur_radius(),
-                || {
-                    mosaic.develop(
-                        mosaic_crop(&raw_image, mosaic.domain()),
-                        &finish,
-                        check_cancel,
-                    )
-                },
-            );
+            let mut radius = None;
+            let image = rayon::in_place_scope(|scope| {
+                scope.spawn(|_| radius = mosaic.blur_radius());
+                if match_camera {
+                    scope.spawn(|_| {
+                        let (data, stride, crop) = binned();
+                        camera_match = fit_binned(&data, stride, crop);
+                    });
+                }
+                mosaic.develop(
+                    mosaic_crop(&raw_image, mosaic.domain()),
+                    &finish,
+                    check_cancel,
+                )
+            });
             (radius, image?)
         };
         let capture = Capture {
             radius,
             camera: Some(camera.matrix),
         };
-        return Ok((DynamicImage::ImageRgb32F(image), capture));
+        return Ok(Developed {
+            image: DynamicImage::ImageRgb32F(image),
+            capture,
+            camera_match,
+        });
     }
 
     check_cancel()?;
@@ -323,6 +407,14 @@ pub fn develop_raw_image(
     };
     let (width, channels) = (raw_image.width, raw_image.cpp);
     let crop = linear_crop(&raw_image);
+    let camera_match = (channels == 3)
+        .then(|| {
+            fit_camera(crop.d, &|x, y| {
+                let at = ((crop.p.y + y) * width + crop.p.x + x) * channels;
+                std::array::from_fn(|c| data[at + c])
+            })
+        })
+        .flatten();
 
     if let (Some(wb), Some(camera_to_working), 3) = (cfa_balance, &camera_to_working, channels) {
         let camera = camera_to_working.camera(wb, clamp_limit);
@@ -340,7 +432,11 @@ pub fn develop_raw_image(
             crop.d.h as u32,
             &finish(Some(camera), [0.0; 3]),
         );
-        return Ok((DynamicImage::ImageRgb32F(image), capture));
+        return Ok(Developed {
+            image: DynamicImage::ImageRgb32F(image),
+            capture,
+            camera_match,
+        });
     }
 
     let data = match (channels, &camera_to_working) {
@@ -372,13 +468,14 @@ pub fn develop_raw_image(
     check_cancel()?;
 
     let image = rgb_pixels_to_rgb(data, crop.d.w as u32, crop.d.h as u32)?;
-    Ok((
-        develop::enhance(
+    Ok(Developed {
+        image: develop::enhance(
             apply_orientation(DynamicImage::ImageRgb32F(image), orientation),
             denoise,
         ),
-        Capture::default(),
-    ))
+        capture: Capture::default(),
+        camera_match,
+    })
 }
 
 fn apply_opcodes(raw_image: &mut RawImage, stage: OpcodeStage) {
@@ -466,24 +563,69 @@ fn mosaic_crop(raw_image: &RawImage, domain: Rect) -> Rect {
     )
 }
 
-pub fn developed_dimensions(file_bytes: &[u8]) -> Option<(u32, u32)> {
+fn developed_crop(raw_image: &RawImage) -> Option<Rect> {
+    Some(match raw_image.photometric {
+        RawPhotometricInterpretation::Cfa(_) => mosaic_crop(raw_image, mosaic_domain(raw_image)?),
+        _ => linear_crop(raw_image),
+    })
+}
+
+pub struct EmbeddedLens {
+    pub opcodes: Vec<Opcode>,
+    pub stage: Dim2,
+    pub crop: Rect,
+    pub orientation: Orientation,
+    pub camera: [[f32; 3]; 3],
+}
+
+pub fn embedded_lens(file_bytes: &[u8]) -> Option<EmbeddedLens> {
+    let source = RawSource::new_from_slice(file_bytes);
+    let decoder = rawler::get_decoder(&source).ok()?;
+    let mut raw_image = decoder
+        .raw_image(&source, &RawDecodeParams::default(), true)
+        .ok()?;
+    let opcodes = raw_image
+        .take_opcode_list(OpcodeStage::List3)?
+        .opcodes()
+        .to_vec();
+    let stage = raw_image
+        .active_area
+        .unwrap_or(Rect::new(Point::zero(), raw_image.dim()));
+    let crop = developed_crop(&raw_image)?;
+    Some(EmbeddedLens {
+        opcodes,
+        stage: stage.d,
+        crop: Rect::new(
+            Point::new(
+                crop.p.x.saturating_sub(stage.p.x),
+                crop.p.y.saturating_sub(stage.p.y),
+            ),
+            crop.d,
+        ),
+        orientation: metadata_orientation(decoder.as_ref(), &source).ok()?,
+        camera: CameraToWorking::new(&raw_image)?
+            .matrix
+            .map(|row| [row[0], row[1], row[2]]),
+    })
+}
+
+pub fn developed_frame(file_bytes: &[u8]) -> Option<((u32, u32), Orientation)> {
     let source = RawSource::new_from_slice(file_bytes);
     let decoder = rawler::get_decoder(&source).ok()?;
     let raw_image = decoder
         .raw_image(&source, &RawDecodeParams::default(), true)
         .ok()?;
-    let crop = match raw_image.photometric {
-        RawPhotometricInterpretation::Cfa(_) => mosaic_crop(&raw_image, mosaic_domain(&raw_image)?),
-        _ => linear_crop(&raw_image),
-    };
+    let crop = developed_crop(&raw_image)?;
     let (width, height) = (crop.d.w as u32, crop.d.h as u32);
-    Some(
-        if develop::swaps_axes(metadata_orientation(decoder.as_ref(), &source).ok()?) {
+    let orientation = metadata_orientation(decoder.as_ref(), &source).ok()?;
+    Some((
+        if develop::swaps_axes(orientation) {
             (height, width)
         } else {
             (width, height)
         },
-    )
+        orientation,
+    ))
 }
 
 fn default_crop(
@@ -535,6 +677,15 @@ fn cfa_white_balance(raw_image: &RawImage) -> Option<[f32; 3]> {
     }
 }
 
+pub fn read_camera_match(file_bytes: &[u8]) -> Option<CameraMatch> {
+    catch_unwind(AssertUnwindSafe(|| {
+        develop_raw_image(file_bytes, true, 0.0, 0.0, true, true, None)
+    }))
+    .ok()?
+    .ok()?
+    .camera_match
+}
+
 pub fn read_as_shot(file_bytes: &[u8]) -> Option<AsShot> {
     let source = RawSource::new_from_slice(file_bytes);
     let decoder = rawler::get_decoder(&source).ok()?;
@@ -560,6 +711,7 @@ pub fn read_as_shot(file_bytes: &[u8]) -> Option<AsShot> {
             is_monochrome,
         ),
         source_peak: 1.0,
+        camera_match: None,
     })
 }
 

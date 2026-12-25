@@ -68,7 +68,7 @@ fn encoded_preview(
         export_settings.render_options(output_format, settings, is_raw),
         render_output_precision(output_format, export_settings),
     )?;
-    let mut bytes = encode_image_to_bytes(&preview, output_format, export_settings, None)?;
+    let mut bytes = encode_image_to_bytes(&preview, output_format, export_settings, None, None)?;
     if let Some(options) = export_settings.gain_map_render_options(output_format, settings, is_raw)
     {
         bytes = gain_map::attach(

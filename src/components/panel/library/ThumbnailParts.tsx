@@ -137,7 +137,7 @@ export function ThumbnailBadges({
             {aiPaused ? (
               <Pause size={12} className="text-white" />
             ) : (
-              <Loader2 size={12} className="text-white animate-spin" />
+              <Loader2 size={12} className={clsx('text-white', aiPending && 'animate-spin')} />
             )}
           </div>
         </div>

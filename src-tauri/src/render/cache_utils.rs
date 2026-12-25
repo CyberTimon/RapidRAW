@@ -1,6 +1,6 @@
 use crate::app::settings::AppSettings;
 use crate::app::state::{AppState, PreviewTarget};
-use crate::render::adjustment_utils::is_effect_enabled;
+use crate::render::adjustment_utils::{CAMERA_MATCH_KEY, is_effect_enabled};
 use crate::render::geometry::{get_geometry_params_from_json, is_geometry_identity};
 use half::f16;
 use half::slice::HalfFloatSliceExt;
@@ -194,6 +194,7 @@ pub fn calculate_effects_hash(adjustments: &serde_json::Value) -> u64 {
 pub fn calculate_thumbnail_source_hash(path: &str, adjustments: &serde_json::Value) -> u64 {
     let mut hasher = DefaultHasher::new();
     calculate_base_hash(adjustments).hash(&mut hasher);
+    (adjustments[CAMERA_MATCH_KEY] == true).hash(&mut hasher);
     (!is_geometry_identity(&get_geometry_params_from_json(path, adjustments))).hash(&mut hasher);
     adjustments["video"]["thumbnail"]
         .as_f64()
@@ -317,7 +318,11 @@ pub fn calculate_full_job_hash(path: &str, adjustments: &serde_json::Value) -> u
 const HALF_CONVERSION_CHUNK: usize = 64 * 1024;
 
 static DECODED_CACHE_BUDGET_BYTES: LazyLock<usize> = LazyLock::new(|| {
-    let mut sys = sysinfo::System::new();
+    let mut sys = match sysinfo::System::new() {
+        Ok(sys) => sys,
+        Err(_) => sysinfo::System::new_with_specifics(sysinfo::RefreshKind::nothing())
+            .expect("sysinfo must support this platform"),
+    };
     sys.refresh_memory();
     let total = sys.total_memory() as usize;
     if total > 0 {

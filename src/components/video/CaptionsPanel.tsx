@@ -16,7 +16,7 @@ import { OPTION_SEPARATOR } from '../../types/ui';
 import { Invokes } from '../../types/invokes';
 import { Caption, CaptionLength, CaptionStyle } from '../../types/video';
 import { useContextMenu } from '../../context/ContextMenuContext';
-import { getVideo, setPlayhead, useProjectFps, useVideoStore } from '../../store/useVideoStore';
+import { SelectionPick, getVideo, setPlayhead, useProjectFps, useVideoStore } from '../../store/useVideoStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import {
   selectAiModelDownloadProgress,
@@ -24,7 +24,6 @@ import {
   useProcessStore,
 } from '../../store/useProcessStore';
 import {
-  CaptionPick,
   cancelTranscription,
   captionOptionsOf,
   clearCaptionEditRequest,
@@ -160,7 +159,7 @@ const useCaptionFollow = (scroller: RefObject<HTMLDivElement | null>, list: RefO
   }, [scroller, list]);
 };
 
-const pickOf = (event: ReactMouseEvent): CaptionPick | null =>
+const pickOf = (event: ReactMouseEvent): SelectionPick | null =>
   event.shiftKey ? 'range' : event.ctrlKey || event.metaKey ? 'toggle' : null;
 
 const CaptionRow = memo(function CaptionRow({

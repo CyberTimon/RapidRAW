@@ -5,6 +5,7 @@ import { ColorResult, HsvaColor, hsvaToHex } from '@uiw/color-convert';
 import { Sun } from 'lucide-react';
 import { HueSatLum } from '../../utils/adjustments';
 import { motion, AnimatePresence } from 'framer-motion';
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import Text from './Text';
 import { useCtrlClickMenuGuard } from '../../hooks/useCtrlClickMenuGuard';
@@ -177,9 +178,9 @@ const ColorWheel = ({
   } as React.CSSProperties;
 
   return (
-    <div className="relative flex flex-col items-center gap-2" ref={containerRef}>
+    <div className="relative flex flex-col items-center gap-1" ref={containerRef}>
       <div
-        className="relative cursor-pointer h-5 w-full overflow-hidden"
+        className="relative cursor-pointer h-5 w-full mb-1 overflow-hidden"
         onClick={handleReset}
         onDoubleClick={handleReset}
         onMouseEnter={() => setIsLabelHovered(true)}
@@ -223,10 +224,10 @@ const ColorWheel = ({
         </Text>
       </div>
 
-      <div ref={sizerRef} className="relative w-full aspect-square">
+      <div ref={sizerRef} className="relative w-full aspect-square rounded-full">
         {wheelSize > 0 && (
           <div
-            className="absolute inset-0 cursor-pointer"
+            className="absolute inset-0 rounded-full cursor-pointer"
             onDoubleClick={handleReset}
             {...ctrlClickMenuGuard}
             onMouseDownCapture={handleDragStart}
@@ -253,6 +254,7 @@ const ColorWheel = ({
                   />
                 </div>
               )}
+              style={{ borderRadius: '50%' }}
               width={wheelSize}
             />
           </div>
@@ -270,7 +272,7 @@ const ColorWheel = ({
             }}
             exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
             transition={{ duration: 0.2 }}
-            className="w-full flex flex-col gap-2"
+            className="w-full flex flex-col gap-1"
           >
             <div className="w-full">
               <Slider
@@ -306,7 +308,7 @@ const ColorWheel = ({
         )}
       </AnimatePresence>
 
-      <div className="w-full" style={lumWrapperStyle}>
+      <div className={clsx('w-full transition-[margin] duration-200', !isExpanded && '-mt-3')} style={lumWrapperStyle}>
         <Slider
           defaultValue={defaultValue.luminance}
           label={isExpanded ? t('ui.colorWheel.luminance') : <Sun size={16} className="text-text-secondary" />}
