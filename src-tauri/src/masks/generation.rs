@@ -608,54 +608,6 @@ impl GeneratedMasks {
     }
 }
 
-fn hash_mask_definition(def: &MaskDefinition, hasher: &mut impl Hasher) {
-    (
-        &def.id,
-        &def.name,
-        def.visible,
-        def.invert,
-        def.opacity.to_bits(),
-    )
-        .hash(hasher);
-    def.sub_masks.len().hash(hasher);
-    for sub in &def.sub_masks {
-        (
-            &sub.id,
-            &sub.mask_type,
-            sub.visible,
-            sub.invert,
-            sub.opacity.to_bits(),
-            sub.mode,
-        )
-            .hash(hasher);
-        if let Some(params) = sub.parameters.as_object() {
-            true.hash(hasher);
-            params.len().hash(hasher);
-            for (key, value) in params {
-                key.hash(hasher);
-                let bitmap = if key == "maskDataBase64" {
-                    value.as_str()
-                } else {
-                    None
-                };
-                bitmap.is_some().hash(hasher);
-                if let Some(data) = bitmap {
-                    blake3::hash(data.as_bytes()).hash(hasher);
-                } else {
-                    serde_json::to_string(value)
-                        .unwrap_or_default()
-                        .hash(hasher);
-                }
-            }
-        } else {
-            false.hash(hasher);
-            serde_json::to_string(&sub.parameters)
-                .unwrap_or_default()
-                .hash(hasher);
-        }
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 pub fn get_cached_or_generate_masks(
     state: &tauri::State<AppState>,
@@ -675,7 +627,27 @@ pub fn get_cached_or_generate_masks(
 
     for (index, def) in definitions.iter().enumerate() {
         let mut hasher = DefaultHasher::new();
-        hash_mask_definition(def, &mut hasher);
+        (
+            &def.id,
+            &def.name,
+            def.visible,
+            def.invert,
+            def.opacity.to_bits(),
+            def.sub_masks.len(),
+        )
+            .hash(&mut hasher);
+        for sub in &def.sub_masks {
+            (
+                &sub.id,
+                &sub.mask_type,
+                sub.visible,
+                sub.invert,
+                sub.opacity.to_bits(),
+                sub.mode,
+                &sub.parameters,
+            )
+                .hash(&mut hasher);
+        }
         path.hash(&mut hasher);
         if def.requires_warped_image() {
             crate::render::cache_utils::calculate_geometry_hash(adjustments).hash(&mut hasher);
