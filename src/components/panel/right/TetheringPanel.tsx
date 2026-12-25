@@ -406,12 +406,18 @@ export default function TetheringPanel({ onLibraryRefresh, onImageSelect }: Teth
 
       if (autoApplyPreset) {
         try {
-          await invoke(Invokes.ApplyAdjustmentsToPaths, {
-            paths: [filePath],
-            adjustments: autoApplyPreset.adjustments,
-            historyKind: 'preset',
-            historyLabel: autoApplyPreset.name,
-          });
+          const result = await invoke<{ failed?: Array<{ path: string; error: string }> } | undefined>(
+            Invokes.ApplyAdjustmentsToPaths,
+            {
+              paths: [filePath],
+              adjustments: autoApplyPreset.adjustments,
+              historyKind: 'preset',
+              historyLabel: autoApplyPreset.name,
+            },
+          );
+          if (result?.failed?.length) {
+            toast.error(t('tethering.toasts.presetApplyFailed'));
+          }
         } catch {
           toast.error(t('tethering.toasts.presetApplyFailed'));
         }

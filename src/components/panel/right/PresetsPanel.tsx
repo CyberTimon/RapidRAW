@@ -887,12 +887,18 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
       if (!path) return;
 
       debouncedSave.flush();
-      invoke(Invokes.ApplyAdjustmentsToPaths, {
+      invoke<{ failed?: Array<{ path: string; error: string }> } | undefined>(Invokes.ApplyAdjustmentsToPaths, {
         paths: [path],
         adjustments: applied,
         ...(takeHistoryRecord(applied) ?? { historyKind: 'preset', historyLabel: presetName }),
       })
-        .then(() => invoke<any>(Invokes.LoadMetadata, { path }))
+        .then((result) => {
+          if (result?.failed?.length) {
+            console.error('Failed to resolve preset AI masks:', result.failed);
+            return null;
+          }
+          return invoke<any>(Invokes.LoadMetadata, { path });
+        })
         .then((meta) => {
           if (!meta?.adjustments?.masks || useEditorStore.getState().selectedImage?.path !== path) return;
           setEditor((state) => ({
