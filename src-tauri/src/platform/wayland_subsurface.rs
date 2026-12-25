@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Weak};
 use std::time::Duration;
 
+use crate::platform::monitor::is_wide_gamut;
 use gtk::glib::ControlFlow;
 use gtk::prelude::*;
 use tauri::Manager;
@@ -37,22 +38,30 @@ pub fn compositor_manages_color() -> bool {
     COMPOSITOR_MANAGES_COLOR.load(Ordering::Acquire)
 }
 
-pub fn hdr_headroom(label: &str) -> Option<f32> {
+pub fn display_volume(label: &str) -> DisplayVolume {
     PREFERRED
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .get(label)?
-        .headroom()
+        .get(label)
+        .map(|preferred| preferred.volume())
+        .unwrap_or_default()
+}
+
+#[derive(Clone, Copy, Default, PartialEq)]
+pub struct DisplayVolume {
+    pub headroom: Option<f32>,
+    pub wide_gamut: bool,
 }
 
 #[derive(Default)]
-struct Luminances {
+struct PendingVolume {
     reference: Option<u32>,
     max: Option<u32>,
     target_max: Option<u32>,
+    wide_gamut: bool,
 }
 
-impl Luminances {
+impl PendingVolume {
     fn headroom(&self) -> Option<f32> {
         let reference = self.reference.filter(|&nits| nits > 0)?;
         let peak = self.target_max.or(self.max)?;
@@ -62,20 +71,20 @@ impl Luminances {
 
 #[derive(Default)]
 struct PreferredDescription {
-    pending: Mutex<Luminances>,
-    headroom: Mutex<Option<f32>>,
+    pending: Mutex<PendingVolume>,
+    volume: Mutex<DisplayVolume>,
     changed: AtomicBool,
 }
 
 impl PreferredDescription {
-    fn headroom(&self) -> Option<f32> {
-        *self.headroom.lock().unwrap_or_else(|e| e.into_inner())
+    fn volume(&self) -> DisplayVolume {
+        *self.volume.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn set_headroom(&self, headroom: Option<f32>) {
-        let mut current = self.headroom.lock().unwrap_or_else(|e| e.into_inner());
-        if *current != headroom {
-            *current = headroom;
+    fn set_volume(&self, volume: DisplayVolume) {
+        let mut current = self.volume.lock().unwrap_or_else(|e| e.into_inner());
+        if *current != volume {
+            *current = volume;
             self.changed.store(true, Ordering::Release);
         }
     }
@@ -145,7 +154,7 @@ impl Dispatch<WpImageDescriptionV1, Preferred> for State {
                 description.destroy();
             }
             wp_image_description_v1::Event::Failed { .. } => {
-                preferred.set_headroom(None);
+                preferred.set_volume(DisplayVolume::default());
                 description.destroy();
             }
             _ => {}
@@ -175,9 +184,15 @@ impl Dispatch<WpImageDescriptionInfoV1, Preferred> for State {
             wp_image_description_info_v1::Event::TargetLuminance { max_lum, .. } => {
                 pending.target_max = Some(max_lum);
             }
+            wp_image_description_info_v1::Event::TargetPrimaries { r_x, g_y, .. } => {
+                pending.wide_gamut = is_wide_gamut(r_x as f32 / 1e6, g_y as f32 / 1e6);
+            }
             wp_image_description_info_v1::Event::Done => {
-                let luminances = std::mem::take(&mut *pending);
-                preferred.set_headroom(luminances.headroom());
+                let volume = std::mem::take(&mut *pending);
+                preferred.set_volume(DisplayVolume {
+                    headroom: volume.headroom(),
+                    wide_gamut: volume.wide_gamut,
+                });
             }
             _ => {}
         }

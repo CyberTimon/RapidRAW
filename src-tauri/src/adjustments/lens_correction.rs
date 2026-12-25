@@ -246,10 +246,16 @@ fn pick_name(names: &[MultiName], fallback: &str) -> String {
         .unwrap_or_else(|| fallback.to_string())
 }
 
+fn compact_name(name: &str) -> impl Iterator<Item = char> {
+    name.chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| c.to_ascii_lowercase())
+}
+
 fn any_name_matches(names: &[MultiName], needle: &str) -> bool {
     names
         .iter()
-        .any(|n| n.value.trim().eq_ignore_ascii_case(needle))
+        .any(|n| compact_name(&n.value).eq(compact_name(needle)))
 }
 
 fn clean_exif_text(value: &str) -> &str {
@@ -725,7 +731,8 @@ impl LensDatabase {
     }
 
     fn detect_lens(&self, shot: &Shot, camera_crop: Option<f32>) -> Option<&Lens> {
-        (!shot.lens_model.is_empty())
+        shot.lens_model
+            .contains(|c: char| c.is_ascii_digit())
             .then(|| self.lens_by_fuzzy_model(&shot.make, &shot.lens_model, camera_crop))
             .flatten()
             .or_else(|| self.lens_on_camera_mount(&shot.make, &shot.model))

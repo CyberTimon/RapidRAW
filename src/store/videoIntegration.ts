@@ -152,7 +152,7 @@ export const useVideoFacts = (path: string | null) =>
 
 export const photoEditorImage = () => (videoKind() === 'project' ? null : useEditorStore.getState().selectedImage);
 
-export type MetadataFile = Pick<SelectedImage, 'path' | 'exif' | 'width' | 'height' | 'thumbnailUrl'>;
+export type MetadataFile = Pick<SelectedImage, 'path' | 'exif' | 'metadata' | 'width' | 'height' | 'thumbnailUrl'>;
 
 export const useMetadataFile = (): { file: MetadataFile | null; editable: boolean } => {
   const image = useEditorStore((state) => state.selectedImage);

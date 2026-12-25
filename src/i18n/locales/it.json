@@ -46,7 +46,6 @@
       },
       "hue": "Tonalità",
       "kelvinModeTooltip": "Mostra la temperatura in Kelvin",
-      "localHue": "Tonalità locale",
       "luminance": "Luminanza",
       "mixerColors": {
         "aquas": "Acquamarina",
@@ -221,7 +220,7 @@
         "zoom": "Zoom",
         "shutter": "Otturatore"
       },
-      "relight": "Riilluminazione",
+      "relight": "Reilluminazione",
       "relightAddLight": "Aggiungi luce",
       "relightAmbient": "Ambiente",
       "relightAngle": "Angolo",
@@ -371,7 +370,7 @@
       "removeRoot": "Rimuovi dalla Libreria",
       "renameFolder": "Rinomina Cartella",
       "showExplorer": "Mostra in Esplora File",
-      "unpin": "Sblocca Cartella"
+      "unpin": "Rimuovi dalle Fissate"
     },
     "library": {
       "addCopiedToAlbum_one": "Aggiungi l'immagine copiata all'album",
@@ -564,7 +563,7 @@
         "hideFromPanel": "Nascondi dal Pannello",
         "resetAdjustments": "Ripristina Regolazioni",
         "showInPanel": "Mostra nel Pannello",
-        "toggleAnalytics": "Attiva/Disattiva Visualizzazione Analitiche"
+        "toggleAnalytics": "Attiva/Disattiva Visualizzazione Analisi"
       }
     },
     "ai": {
@@ -957,7 +956,7 @@
         "textPromptPlaceholder": "es. persona, auto, acqua"
       },
       "toggleAnalyticsInAdjustments": "Mostra/Nascondi analisi nel pannello Regolazioni",
-      "toggleAnalyticsTooltip": "Attiva/Disattiva Visualizzazione Analitiche",
+      "toggleAnalyticsTooltip": "Attiva/Disattiva Visualizzazione Analisi",
       "tooltips": {
         "addToCurrent": "Aggiungi {{name}} alla Maschera Attuale o Crea Nuova (Tasto Destro)",
         "createNew": "Crea Nuova Maschera {{name}}"
@@ -1011,12 +1010,12 @@
       "defaultForAllCameras": "Predefinito per tutte le fotocamere",
       "defaultForCamera": "Predefinito per {{camera}}",
       "dialog": {
-        "allPresetFiles": "Tutti i File Predefiniti",
+        "allPresetFiles": "Tutti i File di Predefiniti",
         "exportAllTitle": "Esporta Tutti i Predefiniti",
         "exportTitle": "Esporta {{type}}",
         "importPresetsTitle": "Importa Predefiniti",
         "legacyPreset": "Predefinito Obsoleto",
-        "presetFile": "File Predefinito",
+        "presetFile": "File di Predefiniti",
         "rapidRawPreset": "Predefinito RapidRAW"
       },
       "menu": {
@@ -1100,7 +1099,7 @@
         "compare": "Prima / dopo o modalità (clic destro)",
         "focalLength": "Lunghezza Focale",
         "fullscreen": "Attiva/disattiva schermo intero",
-        "hdr": "Mostra l'HDR su questo schermo, le esportazioni non cambiano senza l'output HDR",
+        "hdr": "Mostra l'HDR su questo schermo, le esportazioni non cambiano senza l'uscita HDR",
         "iso": "ISO",
         "redo": "Ripeti o cronologia (clic destro)",
         "shutterSpeed": "Tempo di Esposizione",
@@ -1161,7 +1160,7 @@
       "saveEditedImageTitle": "Salva Immagine Modificata",
       "selectFolderTitle": "Seleziona Cartella per Esportare {{count}} Immagine(i)",
       "selectFolderTitle_one": "Seleziona Cartella per Esportare {{count}} Immagine",
-      "selectFolderTitle_many": "Seleziona Cartella per Esportare {{count}} Immagine(i)",
+      "selectFolderTitle_many": "Seleziona Cartella per Esportare {{count}} Immagini",
       "selectFolderTitle_other": "Seleziona Cartella per Esportare {{count}} Immagini"
     },
     "file": {
@@ -1717,7 +1716,7 @@
       }
     },
     "smartAlbum": {
-      "save": "Salva come album smart",
+      "save": "Salva come album smart…",
       "newTitle": "Nuovo album smart",
       "editTitle": "Modifica album smart",
       "namePlaceholder": "Nome dell’album smart",
@@ -1744,7 +1743,7 @@
       },
       "fields": {
         "rating": "Valutazione",
-        "flag": "Contrassegno",
+        "flag": "Flag",
         "label": "Etichetta colore",
         "kw": "Parola chiave",
         "taken": "Data di scatto",
@@ -1789,7 +1788,7 @@
       },
       "values": {
         "pick": "Scelta",
-        "reject": "Scartata",
+        "reject": "Rifiutata",
         "none": "Nessuno",
         "raw": "RAW",
         "jpeg": "JPEG",
@@ -1852,7 +1851,7 @@
         "virtualCopies": "Copie virtuali",
         "rated": "Valutate",
         "picks": "Scelte",
-        "rejects": "Scartate",
+        "rejects": "Rifiutate",
         "labeled": "Etichette colore",
         "withText": "Titoli o didascalie",
         "withKeywords": "Con parole chiave",
@@ -1929,7 +1928,7 @@
         "mergeInto": "Unisci a",
         "mergeHere": "Unisci Qui",
         "moveTo": "Sposta In",
-        "topLevel": "Livello Superiore",
+        "topLevel": "Livello Principale",
         "exportRules": "Regole di Esportazione",
         "includeOnExport": "Includi nell'Esportazione",
         "exportParents": "Esporta Parole Chiave Superiori",
@@ -2021,7 +2020,7 @@
       "photos_other": "{{count}} foto",
       "keep": "Mantieni",
       "reject": "Rifiuta",
-      "keepTooltip": "Contrassegna questa foto come scelta e le altre del gruppo come scartate",
+      "keepTooltip": "Contrassegna questa foto come scelta e le altre del gruppo come rifiutate",
       "actions": {
         "keep": "Mantieni {{name}}",
         "reject": "Rifiuta {{name}}"
@@ -2190,7 +2189,7 @@
       "failedNote_many": "{{count}} foto non sono state analizzate e sono state saltate.",
       "failedNote_one": "{{count}} foto non è stata analizzata ed è stata saltata.",
       "failedNote_other": "{{count}} foto non sono state analizzate e sono state saltate.",
-      "filterBlurry": "Filtra Immagini Sfocate",
+      "filterBlurry": "Segnala foto sfocate",
       "filterBlurryDesc": "Trova le foto in cui nulla è a fuoco.",
       "groupSimilar": "Raggruppa Immagini Simili",
       "groupSimilarDesc": "Raggruppa raffiche e scatti ripetuti dello stesso momento e sceglie il migliore.",
@@ -2296,7 +2295,7 @@
       "close": "Chiudi",
       "excludedImages": "{{count}} immagini non sono state abbinate e sono state escluse",
       "excludedImages_one": "{{count}} immagine non è stata abbinata ed è stata esclusa",
-      "excludedImages_many": "{{count}} di immagini non sono state abbinate e sono state escluse",
+      "excludedImages_many": "{{count}} immagini non sono state abbinate e sono state escluse",
       "excludedImages_other": "{{count}} immagini non sono state abbinate e sono state escluse",
       "initializing": "Inizializzazione...",
       "openInEditor": "Apri nell'Editor",
@@ -2307,7 +2306,7 @@
       "speedNotice": "L'operazione potrebbe richiedere alcuni minuti a seconda del numero e delle dimensioni delle immagini.",
       "start": "Avvia",
       "unalignedImages_one": "Non è stato possibile allineare {{count}} immagine",
-      "unalignedImages_many": "Non è stato possibile allineare {{count}} di immagini",
+      "unalignedImages_many": "Non è stato possibile allineare {{count}} immagini",
       "unalignedImages_other": "Non è stato possibile allineare {{count}} immagini"
     },
     "panorama": {
@@ -2468,7 +2467,7 @@
       "limit": "Limite",
       "modals": {
         "aiDenoiseMessage": "Vuoi davvero svuotare la cache della riduzione rumore IA?\n\nLe immagini con la riduzione rumore IA attiva dovranno essere elaborate di nuovo, operazione che può richiedere diversi minuti per immagine.",
-        "aiMapsMessage": "Vuoi davvero svuotare le mappe di profondità e normali?\n\nLe immagini che usano sfocatura obiettivo, nebbia o reilluminazione rigenereranno le mappe alla prossima apertura.",
+        "aiMapsMessage": "Vuoi davvero cancellare le mappe di profondità e normali?\n\nLe immagini che usano sfocatura obiettivo, nebbia o reilluminazione rigenereranno le mappe alla prossima apertura.",
         "aiMessage": "Rimuovere le parole chiave IA da tutte le foto nelle cartelle della libreria?\n\nLe parole chiave aggiunte da te restano. L'operazione non può essere annullata.",
         "aiUpscaleMessage": "Vuoi davvero svuotare la cache di RapidRes?\n\nLe immagini con RapidRes attivo dovranno essere ingrandite di nuovo.",
         "aiShakeReductionMessage": "Vuoi davvero svuotare la cache della riduzione del mosso?\n\nLe immagini con la riduzione del mosso attiva dovranno essere elaborate di nuovo.",
@@ -2483,15 +2482,15 @@
         "confirmResetLayout": "Ripristina layout",
         "confirmResetLayoutTitle": "Ripristina layout spazio di lavoro",
         "confirmTitle": "Conferma Eliminazione",
-        "immichMessage": "Vuoi davvero svuotare gli originali Immich scaricati?\n\nLe tue modifiche vengono mantenute. Gli originali vengono scaricati di nuovo quando li apri.",
+        "immichMessage": "Vuoi davvero cancellare gli originali Immich scaricati?\n\nLe tue modifiche vengono mantenute. Gli originali vengono scaricati di nuovo quando li apri.",
         "metadataMessage": "Vuoi davvero svuotare la cache dei metadati?\n\nI metadati verranno riletti dai tuoi file durante la navigazione.",
         "modelsMessage": "Vuoi davvero rimuovere i modelli IA scaricati?\n\nVerranno scaricati di nuovo al prossimo utilizzo di una funzione IA.",
         "resetLayoutMessage": "Sei sicuro di voler ripristinare il layout dello spazio di lavoro? Tutti i pannelli ancorati, le larghezze e le posizioni dei selettori verranno ripristinati ai valori predefiniti.",
         "sidecarMessage": "Sei sicuro di voler eliminare tutti i file sidecar?\n\nQuesto rimuoverà permanentemente tutte le tue modifiche per tutte le immagini all’interno di tutte le cartelle della libreria e le relative sottocartelle.",
-        "videoProxiesMessage": "Vuoi davvero svuotare i proxy video?\n\nVerranno ricreati quando si usano i proxy.",
-        "videoReversedMessage": "Vuoi davvero svuotare le clip invertite?\n\nLe clip invertite verranno preparate di nuovo al prossimo utilizzo.",
-        "videoAnalysisMessage": "Vuoi davvero svuotare l'analisi video?\n\nStabilizzazione, maschere IA che seguono ogni fotogramma, battiti e strisce di miniature dovranno essere analizzati di nuovo.",
-        "videoTimelapsesMessage": "Vuoi davvero svuotare i timelapse?\n\nI timelapse verranno renderizzati di nuovo dalle loro foto al prossimo utilizzo."
+        "videoProxiesMessage": "Vuoi davvero cancellare i proxy video?\n\nVerranno ricreati quando si usano i proxy.",
+        "videoReversedMessage": "Vuoi davvero cancellare dalla cache le clip invertite?\n\nLe clip invertite verranno preparate di nuovo al prossimo utilizzo.",
+        "videoAnalysisMessage": "Vuoi davvero cancellare l'analisi video?\n\nStabilizzazione, maschere IA che seguono ogni fotogramma, battiti e strisce di miniature dovranno essere analizzati di nuovo.",
+        "videoTimelapsesMessage": "Vuoi davvero cancellare dalla cache i timelapse?\n\nI timelapse verranno renderizzati di nuovo dalle loro foto al prossimo utilizzo."
       },
       "noFolders": "Nessuna cartella selezionata",
       "refresh": "Aggiorna",
@@ -2605,7 +2604,7 @@
         "copy_files": "Copia file selezionati",
         "copy_image_path": "Copia il percorso delle immagini selezionate",
         "cull_remove": "Rimuovi dal confronto di selezione",
-        "cycle_zoom": "Ruota zoom",
+        "cycle_zoom": "Alterna zoom",
         "delete_rejected": "Elimina file rifiutati",
         "delete_selected": "Elimina file selezionati",
         "focus_search": "Attiva il campo di ricerca",
@@ -2628,7 +2627,7 @@
         "show_original": "Mostra originale",
         "toggle_adjustments": "Attiva/Disattiva pannello Regolazioni",
         "toggle_ai": "Attiva/Disattiva pannello AI",
-        "toggle_analytics": "Attiva/Disattiva visualizzazione Analitiche",
+        "toggle_analytics": "Attiva/Disattiva visualizzazione Analisi",
         "toggle_black_white": "Attiva/Disattiva Bianco e Nero",
         "toggle_bottom_panel": "Mostra/Nascondi striscia immagini",
         "toggle_crop": "Attiva/Disattiva Ritaglio / Raddrizza",
@@ -2638,6 +2637,7 @@
         "toggle_fullscreen": "Attiva/Disattiva schermo intero",
         "toggle_left_panel": "Mostra/Nascondi pannello sinistro",
         "toggle_library_exif": "Attiva/Disattiva overlay EXIF",
+        "toggle_mask_overlay": "Attiva/Disattiva overlay maschera",
         "toggle_masks": "Attiva/Disattiva pannello Maschere",
         "toggle_metadata": "Attiva/Disattiva pannello Metadati",
         "toggle_pick": "Attiva/disattiva flag Scelta",
@@ -3039,7 +3039,7 @@
         "youLabel": "Te",
         "deepfilternet": "Per il modello di miglioramento del parlato che separa le voci dal rumore di fondo nell'audio dei video (MIT/Apache-2.0).",
         "demucs": "Per il modello Hybrid Transformer Demucs che separa la musica in batteria, basso, voce e altri strumenti (MIT).",
-        "depthAnything3": "Per il modello di profondità monoculare alla base delle normali di superficie dell'effetto Relight e della Camera 3D di Ken Burns (Apache-2.0)."
+        "depthAnything3": "Per il modello di profondità monoculare alla base delle normali di superficie dell'effetto Reilluminazione e della Camera 3D Ken Burns (Apache-2.0)."
       },
       "title": "Ringraziamenti Speciali"
     },
@@ -3058,7 +3058,7 @@
       "description": "Condivisione di valutazioni, etichette e parole chiave con altre app tramite file XMP, e anche degli album con Lightroom Classic.",
       "lightroom": {
         "title": "Lightroom Classic",
-        "description": "Invia valutazioni, contrassegni, etichette colore, parole chiave e album ai cataloghi Lightroom Classic importati.",
+        "description": "Invia valutazioni, flag, etichette colore, parole chiave e album ai cataloghi Lightroom Classic importati.",
         "install": "Installa il plug-in di Lightroom…",
         "chooseFolder": "Scegli la cartella Modules di Lightroom",
         "installed": "Plug-in installato in {{path}}. Verrà caricato al prossimo avvio di Lightroom.",
@@ -3220,12 +3220,12 @@
     },
     "waveform": {
       "tooltips": {
-        "hideClipping": "Nascondi Avvisi di Ritaglio",
+        "hideClipping": "Nascondi Avvisi di Clipping",
         "histogram": "Istogramma",
         "luma": "Luma",
         "parade": "Parata",
         "rgb": "Sovrapposizione RGB",
-        "showClipping": "Mostra Avvisi di Ritaglio",
+        "showClipping": "Mostra Avvisi di Clipping",
         "vectorscope": "Vettorscopio"
       }
     },
@@ -3667,7 +3667,7 @@
         "surfaces": "Superfici",
         "tracking": "Tracciamento",
         "aiMasks": "Maschere IA",
-        "reframe": "Riformattazione automatica",
+        "reframe": "Reinquadratura automatica",
         "export": "Esportazione video",
         "loudness": "Loudness",
         "captions": "Trascrizione",
@@ -3735,18 +3735,18 @@
       "title": "Tracciamento",
       "spot": "Zona",
       "spotArea": "Traccia l'area ritoccata",
-      "source": "Origine",
+      "source": "Sorgente",
       "trackSpot": "Traccia zona",
-      "trackSource": "Traccia origine",
+      "trackSource": "Traccia sorgente",
       "spotDone": "Zona · {{duration}}",
-      "sourceDone": "Origine · {{duration}}",
+      "sourceDone": "Sorgente · {{duration}}",
       "modes": {
         "follow": "Segui",
-        "followTip": "L'origine si sposta con la zona tracciata",
+        "followTip": "La sorgente si sposta con la zona tracciata",
         "fixed": "Fissa",
-        "fixedTip": "L'origine resta nello stesso punto dell'inquadratura",
+        "fixedTip": "La sorgente resta nello stesso punto dell'inquadratura",
         "track": "Tracciata",
-        "trackTip": "L'origine ha un proprio tracciamento"
+        "trackTip": "La sorgente ha un proprio tracciamento"
       }
     },
     "mediaPool": {
@@ -3948,7 +3948,7 @@
       "probeFailed_many": "Impossibile leggere {{count}} file.",
       "probeFailed_other": "Impossibile leggere {{count}} file.",
       "aiMasksFailed": "Impossibile aggiornare le maschere IA.",
-      "reframeFailed": "Impossibile riformattare la clip.",
+      "reframeFailed": "Impossibile reinquadrare la clip.",
       "frameFailed": "Impossibile mostrare questo fotogramma."
     },
     "gpuRenderer": {
@@ -4191,10 +4191,10 @@
       "missingPhoto": "{{file}} è mancante."
     },
     "reframe": {
-      "action": "Riformattazione automatica",
-      "clips": "Riformatta automaticamente le clip",
-      "progress": "Riformattazione… {{percent}}%",
-      "done": "Riformattata"
+      "action": "Reinquadratura automatica",
+      "clips": "Reinquadra automaticamente le clip",
+      "progress": "Reinquadratura… {{percent}}%",
+      "done": "Reinquadrata"
     },
     "history": {
       "add_one": "Aggiungi {{type}}",

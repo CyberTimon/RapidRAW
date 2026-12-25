@@ -1,3 +1,4 @@
+import { Camera } from 'lucide-react';
 import SegmentedControl from '../ui/SegmentedControl';
 import Slider from '../ui/Slider';
 import Switch from '../ui/Switch';
@@ -5,6 +6,7 @@ import { Adjustments, BasicAdjustment } from '../../utils/adjustments';
 import { useState, useMemo, memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { areSectionPropsEqual } from '../../utils/adjustments';
+import { HeaderToggleButton } from './Color';
 
 interface BasicAdjustmentsProps {
   adjustments: Adjustments;
@@ -58,7 +60,7 @@ const ToneMapperSwitch = ({
 
   return (
     <div className="group mb-3">
-      <div className="flex justify-between items-center mb-2">
+      <div className="flex h-5 justify-between items-center mb-2">
         <div
           className="grid cursor-pointer"
           onClick={handleReset}
@@ -134,19 +136,24 @@ function BasicAdjustments({
   };
 
   const hideTonemapper = isForMask || appSettings?.tonemapperOverrideEnabled;
-  const cameraMatchSwitch = hasCameraMatch && !isForMask && (
-    <Switch
-      className={hideTonemapper ? 'mb-3' : 'gap-2'}
-      label={t('adjustments.basic.cameraMatch')}
-      tooltip={t('adjustments.basic.cameraMatchDesc')}
-      checked={!!adjustments.cameraMatch}
-      onChange={(cameraMatch: boolean) => setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, cameraMatch }))}
-    />
-  );
+  const showCameraMatch = hasCameraMatch && !isForMask;
+  const isCameraMatched = !!adjustments.cameraMatch;
+
+  const handleCameraMatchChange = (cameraMatch: boolean) => {
+    setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, cameraMatch }));
+  };
 
   return (
     <div>
-      {hideTonemapper && cameraMatchSwitch}
+      {hideTonemapper && showCameraMatch && (
+        <Switch
+          className="mb-3"
+          label={t('adjustments.basic.cameraMatch')}
+          tooltip={t('adjustments.basic.cameraMatchDesc')}
+          checked={isCameraMatched}
+          onChange={handleCameraMatchChange}
+        />
+      )}
       {hideTonemapper ? (
         <Slider
           resetKey="exposure"
@@ -167,7 +174,15 @@ function BasicAdjustments({
           onExposureChange={(value) => handleAdjustmentChange(BasicAdjustment.Exposure, value)}
           onDragStateChange={onDragStateChange}
         >
-          {cameraMatchSwitch}
+          {showCameraMatch && (
+            <HeaderToggleButton
+              isActive={isCameraMatched}
+              onClick={() => handleCameraMatchChange(!isCameraMatched)}
+              tooltip={`${t('adjustments.basic.cameraMatch')} · ${t('adjustments.basic.cameraMatchDesc')}`}
+            >
+              <Camera size={16} />
+            </HeaderToggleButton>
+          )}
         </ToneMapperSwitch>
       )}
       <Slider

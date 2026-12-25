@@ -46,7 +46,6 @@
       },
       "hue": "色相",
       "kelvinModeTooltip": "以开尔文显示色温",
-      "localHue": "局部色调",
       "luminance": "亮度",
       "mixerColors": {
         "aquas": "青色",
@@ -378,7 +377,7 @@
       "refreshView": "刷新视图"
     },
     "merge": {
-      "focusStack": "焦距合成",
+      "focusStack": "景深合成",
       "title": "合并",
       "burstDenoise": "连拍降噪",
       "longExposure": "长曝光"
@@ -392,7 +391,7 @@
       "collage_one": "边框编辑器",
       "collage_other": "创建拼贴画",
       "confirmDelete": "确认删除",
-      "confirmDeleteVc": "确认删除 + 虚拟副本",
+      "confirmDeleteVc": "确认删除（含虚拟副本）",
       "copyImage_one": "复制图像",
       "copyImage_other": "复制 {{count}} 张图像",
       "cullImage_one": "自动筛选",
@@ -403,8 +402,8 @@
       "deleteSelected": "仅删除选中项",
       "denoise_one": "降噪",
       "denoise_other": "降噪",
-      "duplicateImage": "复制图像",
-      "duplicateProject": "复制项目",
+      "duplicateImage": "创建图像副本",
+      "duplicateProject": "创建项目副本",
       "enable": "启用",
       "exportImage_one": "导出图像",
       "exportImage_other": "导出 {{count}} 张图像",
@@ -444,7 +443,7 @@
       "failedCopy": "复制文件失败：{{err}}",
       "failedCreateVirtualCopy": "创建虚拟副本失败：{{err}}",
       "failedDeleteFolder": "删除文件夹失败：{{err}}",
-      "failedDuplicate": "复制文件失败：{{err}}"
+      "failedDuplicate": "创建文件副本失败：{{err}}"
     },
     "videos": {
       "copy_one": "复制视频",
@@ -532,10 +531,10 @@
         "copyEdit": "复制编辑",
         "deleteComponent": "删除组件",
         "deleteEdit": "删除编辑",
-        "duplicateAndInvertComponent": "复制并反转组件",
-        "duplicateAndInvertEdit": "复制并反转编辑",
-        "duplicateComponent": "复制组件",
-        "duplicateEdit": "复制编辑",
+        "duplicateAndInvertComponent": "创建组件副本并反转",
+        "duplicateAndInvertEdit": "创建编辑副本并反转",
+        "duplicateComponent": "创建组件副本",
+        "duplicateEdit": "创建编辑副本",
         "hideEdit": "隐藏编辑",
         "intersectEditWith": "与编辑相交",
         "pasteComponent": "粘贴组件",
@@ -813,10 +812,10 @@
         "copyMask": "复制蒙版",
         "deleteComponent": "删除组件",
         "deleteMask": "删除蒙版",
-        "duplicateAndInvertComponent": "复制并反转组件",
-        "duplicateAndInvertMask": "复制并反转蒙版",
-        "duplicateComponent": "复制组件",
-        "duplicateMask": "复制蒙版",
+        "duplicateAndInvertComponent": "创建组件副本并反转",
+        "duplicateAndInvertMask": "创建蒙版副本并反转",
+        "duplicateComponent": "创建组件副本",
+        "duplicateMask": "创建蒙版副本",
         "hideComponent": "隐藏组件",
         "hideMask": "隐藏蒙版",
         "intersectMaskWith": "与蒙版相交",
@@ -1180,9 +1179,9 @@
       "estimatingSize": "正在估算大小...",
       "exporting": "导出中…",
       "exportingProgress": "导出中…（{{current}}/{{total}}）",
-      "exportMultiple": "导出 {{count}} {{label}}",
-      "exportMultiple_one": "导出 {{count}} {{label}}",
-      "exportMultiple_other": "导出 {{count}} {{label}}",
+      "exportMultiple": "导出 {{count}} 个 {{label}}",
+      "exportMultiple_one": "导出 {{count}} 个 {{label}}",
+      "exportMultiple_other": "导出 {{count}} 个 {{label}}",
       "exportSingle": "导出 {{label}}",
       "failed": "导出失败",
       "noImageSelected": "未选择要导出的图像。",
@@ -1241,7 +1240,7 @@
     },
     "settings": {
       "apiKey": "API 密钥",
-      "apiKeyDesc": "在 Immich 的“帐户设置 → API 密钥”中创建，并授予以下权限：album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create、user.read。",
+      "apiKeyDesc": "在 Immich 的“账户设置 → API 密钥”中创建，并授予以下权限：album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create、user.read。",
       "connected": "已以 {{user}} 身份连接 (Immich {{version}})",
       "keyInFile": "由于没有可用的凭据存储，已保存在仅你可读取的文件中。",
       "keyInStore": "已保存在系统凭据存储中。",
@@ -1509,7 +1508,7 @@
         "move": "移动文件",
         "immichDownload": "Immich 下载",
         "keywordSuggestions": "关键字建议",
-        "keywordRewrite": "关键词更新"
+        "keywordRewrite": "关键字更新"
       },
       "openInLibrary": "在图库中打开",
       "recent": "最近",
@@ -1648,7 +1647,7 @@
       }
     },
     "smartAlbum": {
-      "save": "存储为智能相册",
+      "save": "存储为智能相册…",
       "newTitle": "新建智能相册",
       "editTitle": "编辑智能相册",
       "namePlaceholder": "智能相册名称",
@@ -1815,7 +1814,7 @@
     "navigator": {
       "sections": {
         "library": "图库",
-        "keywords": "关键词",
+        "keywords": "关键字",
         "browseBy": "浏览方式"
       },
       "views": {
@@ -1845,9 +1844,9 @@
         "showPhotos": "显示照片",
         "addToFilter": "添加到筛选",
         "assignToSelection_other": "分配给所选的 {{count}} 张照片",
-        "newKeyword": "新建关键词",
-        "newKeywordHere": "在此新建关键词…",
-        "renameKeyword": "重命名关键词…",
+        "newKeyword": "新建关键字",
+        "newKeywordHere": "在此新建关键字…",
+        "renameKeyword": "重命名关键字…",
         "editSynonyms": "编辑同义词…",
         "mergeInto": "合并到",
         "mergeHere": "合并到此处",
@@ -1855,19 +1854,19 @@
         "topLevel": "顶层",
         "exportRules": "导出规则",
         "includeOnExport": "导出时包含",
-        "exportParents": "导出父级关键词",
+        "exportParents": "导出父级关键字",
         "exportSynonyms": "导出同义词",
         "private": "私密",
-        "deleteKeyword": "删除关键词",
+        "deleteKeyword": "删除关键字",
         "deleteItems_other": "删除 {{count}} 项",
         "undoAction": "撤销：{{action}}",
         "redoAction": "重做：{{action}}"
       },
       "modals": {
-        "newKeyword": "新建关键词",
-        "renameKeyword": "重命名关键词",
+        "newKeyword": "新建关键字",
+        "renameKeyword": "重命名关键字",
         "editSynonyms": "{{name}} 的同义词",
-        "keywordPlaceholder": "关键词名称",
+        "keywordPlaceholder": "关键字名称",
         "synonymPlaceholder": "同义词"
       },
       "undo": {
@@ -1954,7 +1953,7 @@
       "color": "颜色",
       "depth": "深度",
       "face": "面部",
-      "flow": "流线",
+      "flow": "流量",
       "foreground": "前景",
       "heal": "修复",
       "linear": "线性",
@@ -2082,7 +2081,7 @@
       "downloadingModel": "正在下载人脸 AI 模型…",
       "failedNote_one": "{{count}} 张照片无法分析，已跳过。",
       "failedNote_other": "{{count}} 张照片无法分析，已跳过。",
-      "filterBlurry": "过滤模糊图像",
+      "filterBlurry": "标记模糊照片",
       "filterBlurryDesc": "查找没有任何清晰对焦区域的照片。",
       "groupSimilar": "分组相似图像",
       "groupSimilarDesc": "将连拍和同一时刻的重复拍摄归为一组，并挑选最佳的一张。",
@@ -2113,13 +2112,13 @@
       "description": "将多张不同对焦距离的图像合并为一张完美清晰的图像。",
       "descriptionWithCount_one": "将 {{count}} 张不同对焦距离的图像合并为一张完美清晰的图像。",
       "descriptionWithCount_other": "将 {{count}} 张不同对焦距离的图像合并为一张完美清晰的图像。",
-      "failed": "焦距合成失败",
+      "failed": "景深合成失败",
       "method": "方法",
       "methodDetail": "细节",
       "methodSmooth": "平滑",
-      "processing": "正在合成焦距",
-      "savedSuccess": "焦距合成已成功保存！",
-      "title": "焦距合成",
+      "processing": "正在进行景深合成",
+      "savedSuccess": "景深合成已成功保存！",
+      "title": "景深合成",
       "methodDetailHint": "保留毛发和刷毛等最细微的结构",
       "methodSmoothHint": "过渡更柔和，噪点更少"
     },
@@ -2320,7 +2319,7 @@
         },
         "keys": {
           "copy": "复制",
-          "hold": "单击 / 按住",
+          "hold": "轻按 / 按住",
           "nextAdjustment": "下一个滑块",
           "nextImage": "下一张",
           "paste": "粘贴",
@@ -2518,6 +2517,7 @@
         "toggle_fullscreen": "切换全屏",
         "toggle_left_panel": "切换左侧面板",
         "toggle_library_exif": "切换 EXIF 叠加",
+        "toggle_mask_overlay": "切换蒙版叠加",
         "toggle_masks": "切换蒙版面板",
         "toggle_metadata": "切换元数据面板",
         "toggle_pick": "切换留用标记",
@@ -2827,7 +2827,7 @@
         "highlightPreservation": "高光保护补偿",
         "highlightPreservationDesc": "恢复由富士 DR200/DR400 或尼康动态 D-Lighting 等模式降低的曝光。",
         "highlightRecovery": "RAW 高光恢复",
-        "highlightRecoveryDesc": "控制从 RAW 文件的裁剪高光中恢复细节的程度。较高的值可恢复更多细节，但可能引入紫色伪影。",
+        "highlightRecoveryDesc": "控制从 RAW 文件的溢出高光中恢复细节的程度。较高的值可恢复更多细节，但可能引入紫色伪影。",
         "hotPixels": "热像素去除",
         "hotPixelsDesc": "修复 RAW 文件中传感器的热像素、卡滞像素和坏点。仅替换孤立的像素，因此星星会被保留。",
         "title": "图像预处理",
@@ -2896,21 +2896,21 @@
     "thanks": {
       "description": "衷心感谢以下项目，它们在 RapidRAW 的开发过程中非常重要：",
       "list": {
-        "birefnet": "为提供高分辨率分割模型，用于 AI 前景检测功能。",
-        "darktable": "为部分参考实现提供了指导。",
-        "depth": "为强大的单目深度估计模型提供支持，实现了 AI 深度蒙版功能。",
-        "efficientsam3": "为提供从 SAM 3 蒸馏而来的高效提示式分割模型，用于 AI 天空和文本蒙版。",
+        "birefnet": "感谢提供高分辨率分割模型，用于 AI 前景检测功能。",
+        "darktable": "感谢其参考实现为本项目的部分工作提供了指引。",
+        "depth": "感谢其强大的单目深度估计模型，实现了 AI 深度蒙版功能。",
+        "efficientsam3": "感谢提供从 SAM 3 蒸馏而来的高效提示式分割模型，用于 AI 天空和文本蒙版。",
         "ffmpeg": "感谢提供解码、播放和导出视频与音频的库（LGPL）。",
         "fftformer": "为防抖修复提供 AI 去模糊模型（基于 RealBlur 数据集训练，MIT）。",
-        "lama": "为强大且简单的图像修复模型提供支持，实现了内容感知填充和对象移除。",
-        "lensfun": "为无价的开源库和全面的数据库提供支持，实现了自动镜头校正。",
+        "lama": "感谢其强大且简单的图像修复模型，实现了内容感知填充和物体移除。",
+        "lensfun": "感谢其宝贵的开源库和全面的数据库，实现了自动镜头校正。",
         "libgphoto2": "感谢提供全面的相机通信库，为 RapidRAW 的联机拍摄与远程控制子系统提供支持。",
         "mediapipe": "感谢其快速的面部关键点和分割模型，为 AI 面部蒙版提供支持。",
         "negpy": "为负片转换逻辑提供了灵感。",
-        "nind": "为 AI 模型提供支持，驱动了 RapidRAW 中的 AI 降噪功能。",
+        "nind": "感谢其提供的 AI 模型，驱动了 RapidRAW 中的 AI 降噪功能。",
         "parakeet": "感谢提供用于自动生成视频字幕的语音识别模型（CC BY 4.0，ONNX 导出由 istupakov 完成）。",
-        "rawler": "为优秀的 Rust 库提供支持，构成了本项目 RAW 文件处理的基础。",
-        "sam2": "为提供基础模型，用于 AI 主体检测功能。",
+        "rawler": "感谢其优秀的 Rust 库，构成了本项目 RAW 文件处理的基础。",
+        "sam2": "感谢提供基础模型，用于 AI 主体检测功能。",
         "span": "RapidRAW 的 AI 2 倍放大功能 RapidRes 的基础 AI 模型，由 RapidRAW 针对自身的 RAW 处理流程进行微调（作者 Philip Hofmann，CC BY 4.0）。",
         "spektrafilm": "感谢 Andrea Volpato 提供基于光谱的胶片模拟 LUT，为 RapidRAW 的内置胶片模拟提供支持。采用 CC BY-SA 4.0 许可。",
         "you": "感谢您使用和支持 RapidRAW。您的关注使本项目持续发展。",
@@ -2949,8 +2949,8 @@
         "neverApplied": "尚未发送任何更改",
         "syncNow": "立即同步",
         "stopSyncing": "停止同步",
-        "lastRead": "已从 Lightroom 读取 {{date}}",
-        "closeLightroom": "Lightroom 正在打开此目录。关闭 Lightroom 后会读取更改。",
+        "lastRead": "于 {{date}} 从 Lightroom 读取",
+        "closeLightroom": "此目录已在 Lightroom 中打开。关闭 Lightroom 后会读取其中的更改。",
         "stopSyncingMessage": "RapidRAW 将停止读取 {{name}} 中的更改，也不再向其发送更改。已导入的照片、关键字和相册会保留。"
       },
       "importDescription": "从 Lightroom Classic、Capture One、darktable 或 digiKam 导入评分、标签、关键字和相册。"
@@ -3032,8 +3032,8 @@
       "zoomLabelReset": "重置缩放"
     },
     "collapsibleSection": {
-      "disableSection": "禁用部分",
-      "enableSection": "启用部分"
+      "disableSection": "禁用此部分",
+      "enableSection": "启用此部分"
     },
     "colorWheel": {
       "hue": "色相",
@@ -3091,12 +3091,12 @@
     },
     "waveform": {
       "tooltips": {
-        "hideClipping": "隐藏裁剪警告",
+        "hideClipping": "隐藏溢出警告",
         "histogram": "直方图",
         "luma": "亮度",
         "parade": "分量",
         "rgb": "RGB 叠加",
-        "showClipping": "显示裁剪警告",
+        "showClipping": "显示溢出警告",
         "vectorscope": "矢量示波器"
       }
     },
@@ -3487,7 +3487,7 @@
       "frameInterpolation": "帧插值",
       "cameraLogDetected": "{{name}}（已检测）",
       "mixed": "混合",
-      "detachMuted": "取消剪辑静音后才能分离音频。",
+      "detachMuted": "取消片段静音后才能分离音频。",
       "cornerPin": "边角定位",
       "views": {
         "video": "视频",
@@ -4044,7 +4044,7 @@
     },
     "reframe": {
       "action": "自动重新构图",
-      "clips": "自动重新构图片段",
+      "clips": "自动为片段重新构图",
       "progress": "正在重新构图… {{percent}}%",
       "done": "已重新构图"
     },

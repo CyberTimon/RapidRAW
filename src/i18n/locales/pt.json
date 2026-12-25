@@ -3,8 +3,8 @@
     "basic": {
       "blacks": "Pretos",
       "brightness": "Brilho",
-      "cameraMatch": "Igualar câmara",
-      "cameraMatchDesc": "Usa o brilho e as cores do JPEG da própria câmara",
+      "cameraMatch": "Igualar câmera",
+      "cameraMatchDesc": "Usa o brilho e as cores do JPEG da própria câmera",
       "contrast": "Contraste",
       "exposure": "Exposição",
       "highlights": "Realces",
@@ -46,7 +46,6 @@
       },
       "hue": "Matiz",
       "kelvinModeTooltip": "Mostrar temperatura em Kelvin",
-      "localHue": "Matiz local",
       "luminance": "Luminância",
       "mixerColors": {
         "aquas": "Água-marinha",
@@ -196,9 +195,9 @@
       "glow": "Brilho",
       "grain": "Granulação",
       "halation": "Halo",
-      "lensBlur": "Desfocagem de lente",
+      "lensBlur": "Desfoque de lente",
       "lensDiffusion": "Difusão",
-      "lightFlares": "Efeitos de Luz",
+      "lightFlares": "Reflexos de Luz",
       "lut": "LUT",
       "midpoint": "Ponto Médio",
       "motionBlur": "Desfoque de movimento",
@@ -210,7 +209,7 @@
       "motionBlurLayers": {
         "auto": "Automático",
         "panning": "Panning",
-        "subject": "Sujeito em movimento",
+        "subject": "Assunto em movimento",
         "uniform": "Uniforme"
       },
       "motionBlurType": "Tipo",
@@ -617,17 +616,17 @@
         "monthlyUsage": "Uso Mensal",
         "notDetected": "Não Detectado",
         "notLoggedIn": "Não Conectado",
-        "proRequiredDesc": "Assinatura Pro necessária. Atualize em Configurações.",
+        "proRequiredDesc": "Assinatura Pro necessária. Faça upgrade em Configurações.",
         "ready": "Pronto",
-        "upgradeRequired": "Atualização Necessária"
+        "upgradeRequired": "Upgrade Necessário"
       },
       "createNewTitle": "Criar Nova Edição Generativa",
       "createNewTooltip": "Criar Nova Edição de {{name}}",
-      "denoising": "A executar redução de ruído IA...",
+      "denoising": "Executando redução de ruído IA...",
       "dropzoneText": "Solte aqui para criar uma nova edição",
       "editSettingsTitle": "Configurações de Edição",
       "editsTitle": "Edições",
-      "generatingDepthMap": "A calcular mapa de profundidade IA...",
+      "generatingDepthMap": "Calculando mapa de profundidade IA...",
       "generatingNormalMap": "Calculando mapa de normais IA...",
       "generativeEditTitle": "Edição Generativa",
       "inpaintingTitle": "Preenchimento",
@@ -675,7 +674,7 @@
         "retouch_many": "Retoque {{count}}",
         "retouch_other": "Retoque {{count}}"
       },
-      "reducingShake": "A executar a redução de tremido...",
+      "reducingShake": "Executando redução de tremido...",
       "resetInpaintingTooltip": "Redefinir Preenchimento",
       "settings": {
         "aiModelDownloading": "Baixando Modelo de IA: ",
@@ -695,7 +694,7 @@
         "useBasicInpaint": "Usar preenchimento básico"
       },
       "touchUpTitle": "Retoques",
-      "upscaling": "A executar RapidRes..."
+      "upscaling": "Executando RapidRes..."
     },
     "compare": {
       "horizontal": "Dividir cima / baixo",
@@ -894,7 +893,7 @@
         "normal": "Normal",
         "normalTooltip": "Pinta a máscara com intensidade total",
         "size": "Tamanho do Pincel",
-        "smart": "Smart",
+        "smart": "Inteligente",
         "smartTooltip": "Seleciona apenas áreas semelhantes às que você pinta"
       },
       "comingSoon": "Em Breve",
@@ -1008,7 +1007,7 @@
     },
     "presets": {
       "amount": "Intensidade",
-      "defaultForAllCameras": "Padrão para todas as câmaras",
+      "defaultForAllCameras": "Padrão para todas as câmeras",
       "defaultForCamera": "Padrão para {{camera}}",
       "dialog": {
         "allPresetFiles": "Todos os Arquivos de Predefinições",
@@ -1030,10 +1029,10 @@
         "newPreset": "Nova Predefinição",
         "overwrite": "Substituir",
         "renameFolder": "Renomear Pasta",
-        "setDefaultAllCameras": "Definir como padrão para todas as câmaras",
+        "setDefaultAllCameras": "Definir como padrão para todas as câmeras",
         "setDefaultForCamera": "Definir como padrão para {{camera}}",
         "sortAll": "Classificar Todos em Ordem Alfabética",
-        "unsetDefaultAllCameras": "Deixar de usar como padrão para todas as câmaras",
+        "unsetDefaultAllCameras": "Deixar de usar como padrão para todas as câmeras",
         "unsetDefaultForCamera": "Deixar de usar como padrão para {{camera}}"
       },
       "status": {
@@ -1100,7 +1099,7 @@
         "compare": "Antes / depois ou modos (clique direito)",
         "focalLength": "Distância Focal",
         "fullscreen": "Alternar tela cheia",
-        "hdr": "Mostra HDR neste ecrã, as exportações não mudam a menos que a saída HDR esteja ativa",
+        "hdr": "Mostra HDR nesta tela, as exportações não mudam a menos que a saída HDR esteja ativa",
         "iso": "ISO",
         "redo": "Refazer ou histórico (clique direito)",
         "shutterSpeed": "Velocidade do Obturador",
@@ -1169,10 +1168,10 @@
       "dpi": "DPI",
       "hdr": "Saída HDR",
       "hdrHeadroom": "Margem HDR",
-      "hdrHeadroomHint": "Até onde as altas luzes podem brilhar na exportação. 2 EV serve para a maioria dos ecrãs.",
-      "hdrJpegHint": "Adiciona um mapa de ganho para ecrãs HDR. Os outros mostram a foto normal.",
-      "hdrJxlHint": "Ficheiro HDR verdadeiro (PQ, Rec. 2020). Requer um visualizador HDR.",
-      "hdrNoPreview": "Este ecrã não consegue mostrar HDR.",
+      "hdrHeadroomHint": "Até onde as altas luzes podem brilhar na exportação. 2 EV serve para a maioria das telas.",
+      "hdrJpegHint": "Adiciona um mapa de ganho para telas HDR. As outras mostram a foto normal.",
+      "hdrJxlHint": "Arquivo HDR verdadeiro (PQ, Rec. 2020). Requer um visualizador HDR.",
+      "hdrNoPreview": "Esta tela não consegue mostrar HDR.",
       "hdrPreviewOff": "Ative o HDR na barra de ferramentas para pré-visualizar.",
       "quality": "Qualidade",
       "qualityLossless": "Qualidade (Sem Perdas)",
@@ -1264,8 +1263,8 @@
     "close": {
       "cancel": "Cancelar",
       "closeAnyway": "Fechar mesmo assim",
-      "message": "Edições a aguardar envio para o Immich: {{number}}. Ficam neste computador e são enviadas da próxima vez que o RapidRAW estiver a correr e o Immich acessível.",
-      "title": "Edições ainda não no Immich"
+      "message": "Edições aguardando envio para o Immich: {{number}}. Elas ficam neste computador e são enviadas da próxima vez que o RapidRAW estiver em execução e o Immich acessível.",
+      "title": "Edições ainda não enviadas ao Immich"
     },
     "export": {
       "album": "Álbum",
@@ -1277,49 +1276,49 @@
       "noAlbum": "Sem álbum",
       "sourceAlbum": "Álbum a partir do qual a imagem foi aberta",
       "withOriginal": "Enviar também o original",
-      "withOriginalDesc": "Para imagens de uma pasta local: o original é enviado com as respetivas edições e a exportação é empilhada por cima. As imagens do Immich são sempre empilhadas sobre o seu original."
+      "withOriginalDesc": "Para imagens de uma pasta local: o original é enviado com suas edições e a exportação é empilhada por cima. As imagens do Immich são sempre empilhadas sobre o original."
     },
     "section": {
       "albums": "Álbuns",
       "empty": "Não há álbuns no servidor.",
       "error": "O Immich não está acessível.",
-      "loading": "A carregar álbuns…",
+      "loading": "Carregando álbuns…",
       "refresh": "Atualizar álbuns",
-      "timeline": "Cronologia",
+      "timeline": "Linha do tempo",
       "title": "Immich",
       "unassigned": "Sem álbum",
-      "unassignedHint": "Arraste imagens para aqui para as enviar sem as adicionar a um álbum."
+      "unassignedHint": "Arraste imagens para cá para enviá-las sem adicioná-las a um álbum."
     },
     "settings": {
       "apiKey": "Chave de API",
-      "apiKeyDesc": "Crie uma no Immich em Definições da conta → Chaves de API com estas permissões: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create e user.read.",
-      "connected": "Ligado como {{user}} (Immich {{version}})",
+      "apiKeyDesc": "Crie uma no Immich em Configurações da conta → Chaves de API com estas permissões: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create e user.read.",
+      "connected": "Conectado como {{user}} (Immich {{version}})",
       "keyInFile": "Salva em um arquivo que só você pode ler, pois não há um armazenamento de credenciais disponível.",
-      "keyInStore": "Guardada no armazenamento de credenciais do sistema.",
-      "save": "Guardar",
-      "saved": "Guardado.",
+      "keyInStore": "Salva no armazenamento de credenciais do sistema.",
+      "save": "Salvar",
+      "saved": "Salvo.",
       "serverUrl": "Endereço do servidor",
-      "serverUrlDesc": "O endereço com que abre o Immich no navegador.",
-      "test": "Testar ligação",
+      "serverUrlDesc": "O endereço com que você abre o Immich no navegador.",
+      "test": "Testar conexão",
       "title": "Immich",
-      "working": "A processar…",
+      "working": "Processando…",
       "tooltip": "Navegue e edite as fotos do seu servidor Immich. Os originais são baixados quando você os abre. As edições são salvas no Immich, para ficarem iguais em todos os computadores.",
       "keyInFileTooltip": "No KDE, ative a interface Secret Service nas configurações da Carteira do KDE e salve novamente."
     },
     "sync": {
       "offline": "Offline",
-      "pending": "Edições a aguardar envio para o Immich: {{number}}"
+      "pending": "Edições aguardando envio para o Immich: {{number}}"
     },
     "toasts": {
-      "backOnline": "O Immich está novamente acessível e todas as edições estão guardadas lá.",
-      "downloadFailed": "Não foi possível transferir do Immich: {{error}}",
-      "editsConflict": "{{fileName}} também foi editada noutro computador. As suas edições mantêm-se e a outra versão é guardada como cópia virtual.",
+      "backOnline": "O Immich está acessível novamente e todas as edições estão salvas lá.",
+      "downloadFailed": "Não foi possível baixar do Immich: {{error}}",
+      "editsConflict": "{{fileName}} também foi editada em outro computador. Suas edições são mantidas e a outra versão é salva como cópia virtual.",
       "editsStayLocal": "{{fileName}} pertence a outra pessoa, por isso o Immich não aceita edições. As suas edições ficam neste computador.",
-      "offline": "O Immich não está acessível. As suas edições ficam guardadas aqui e serão enviadas assim que voltar a estar disponível.",
+      "offline": "O Immich não está acessível. Suas edições ficam salvas aqui e serão enviadas assim que ele voltar a ficar disponível.",
       "transferFailed": "Não adicionadas ao Immich: {{number}} ({{error}})",
       "transferred": "Adicionadas ao Immich: {{number}}",
-      "transferring": "A adicionar ao Immich… {{current}}/{{total}}",
-      "trashFailed": "Não foi possível mover para o lixo do Immich: {{error}}",
+      "transferring": "Adicionando ao Immich… {{current}}/{{total}}",
+      "trashFailed": "Não foi possível mover para a lixeira do Immich: {{error}}",
       "uploaded": "Enviadas para o Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} já está no Immich com outras edições. Essas são mantidas e as suas edições ficam como cópia virtual."
     }
@@ -1335,7 +1334,7 @@
         "faceMask": "Gerando máscara de rosto",
         "foregroundMask": "Gerando máscara de primeiro plano",
         "normalMap": "Analisando as superfícies",
-        "shakeReduction": "A reduzir o tremido",
+        "shakeReduction": "Reduzindo o tremido",
         "skyMask": "Gerando máscara do céu",
         "subjectMask": "Gerando máscara do assunto",
         "textMask": "Gerando máscara de texto",
@@ -1617,7 +1616,7 @@
       "aperture": "Abertura",
       "dateModified": "Data de Modificação",
       "dateTaken": "Data de Captura",
-      "editedStatus": "Status Editado",
+      "editedStatus": "Status de Edição",
       "fileName": "Nome do Arquivo",
       "focalLength": "Distância Focal",
       "iso": "ISO",
@@ -1717,7 +1716,7 @@
       }
     },
     "smartAlbum": {
-      "save": "Salvar como álbum inteligente",
+      "save": "Salvar como álbum inteligente…",
       "newTitle": "Novo álbum inteligente",
       "editTitle": "Editar álbum inteligente",
       "namePlaceholder": "Nome do álbum inteligente",
@@ -1743,9 +1742,9 @@
         "none": "Nenhuma regra"
       },
       "fields": {
-        "rating": "Classificação",
-        "flag": "Marcação",
-        "label": "Etiqueta de cor",
+        "rating": "Avaliação",
+        "flag": "Marca",
+        "label": "Rótulo de cor",
         "kw": "Palavra-chave",
         "taken": "Data de captura",
         "edited": "Editada",
@@ -1850,10 +1849,10 @@
         "images": "Fotos",
         "notFound": "Fotos não encontradas no disco",
         "virtualCopies": "Cópias virtuais",
-        "rated": "Classificadas",
+        "rated": "Avaliadas",
         "picks": "Escolhidas",
         "rejects": "Rejeitadas",
-        "labeled": "Etiquetas de cor",
+        "labeled": "Rótulos de cor",
         "withText": "Títulos ou legendas",
         "withKeywords": "Com palavras-chave",
         "withGps": "Com GPS",
@@ -2050,7 +2049,7 @@
       "rejectSuggested_one": "Rejeitar {{count}} foto sugerida",
       "rejectSuggested_many": "Rejeitar {{count}} fotos sugeridas",
       "rejectSuggested_other": "Rejeitar {{count}} fotos sugeridas",
-      "allReviewed": "Não há mais nada para rever nesta vista"
+      "allReviewed": "Não há mais nada para revisar nesta visualização"
     }
   },
   "masks": {
@@ -2074,7 +2073,7 @@
       "radial": "Radial",
       "retouch": "Retoque",
       "sky": "Céu",
-      "subject": "Motivo",
+      "subject": "Assunto",
       "text": "Texto",
       "rectangle": "Retângulo",
       "pen": "Caneta"
@@ -2177,7 +2176,7 @@
     },
     "culling": {
       "blurLevels": {
-        "high": "Também sinaliza fotos ligeiramente suaves",
+        "high": "Também sinaliza fotos com leve falta de nitidez",
         "low": "Apenas fotos claramente desfocadas",
         "medium": "Fotos desfocadas e fora de foco"
       },
@@ -2190,7 +2189,7 @@
       "failedNote_many": "{{count}} fotos não puderam ser analisadas e foram ignoradas.",
       "failedNote_one": "{{count}} foto não pôde ser analisada e foi ignorada.",
       "failedNote_other": "{{count}} fotos não puderam ser analisadas e foram ignoradas.",
-      "filterBlurry": "Filtrar Imagens Desfocadas",
+      "filterBlurry": "Sinalizar fotos desfocadas",
       "filterBlurryDesc": "Encontra fotos em que nada está em foco.",
       "groupSimilar": "Agrupar Imagens Semelhantes",
       "groupSimilarDesc": "Agrupa sequências e fotos repetidas do mesmo momento e escolhe a melhor.",
@@ -2233,11 +2232,11 @@
       "methodSmoothHint": "Transições mais suaves e menos ruído"
     },
     "hdr": {
-      "description": "Combine suas exposições agrupadas em uma única imagem de Alta Faixa Dinâmica (HDR).",
-      "descriptionWithCount": "Combine {{count}} exposições agrupadas em uma única imagem de Alta Faixa Dinâmica.",
-      "descriptionWithCount_one": "Combine {{count}} exposição agrupada em uma única imagem de Alta Faixa Dinâmica.",
-      "descriptionWithCount_many": "Combine {{count}} exposições agrupadas em uma única imagem de Alta Faixa Dinâmica.",
-      "descriptionWithCount_other": "Combine {{count}} exposições agrupadas em uma única imagem de Alta Faixa Dinâmica.",
+      "description": "Combine suas exposições em bracketing em uma única imagem de Alta Faixa Dinâmica (HDR).",
+      "descriptionWithCount": "Combine {{count}} exposições em bracketing em uma única imagem de Alta Faixa Dinâmica.",
+      "descriptionWithCount_one": "Combine {{count}} exposição em bracketing em uma única imagem de Alta Faixa Dinâmica.",
+      "descriptionWithCount_many": "Combine {{count}} exposições em bracketing em uma única imagem de Alta Faixa Dinâmica.",
+      "descriptionWithCount_other": "Combine {{count}} exposições em bracketing em uma única imagem de Alta Faixa Dinâmica.",
       "failed": "A Mesclagem HDR Falhou",
       "processing": "Mesclando HDR",
       "savedSuccess": "HDR Salvo com Sucesso!",
@@ -2246,7 +2245,7 @@
     "importSettings": {
       "cancel": "Cancelar",
       "dateFormat": "Formato de Data",
-      "dateFormatPlaceholder": "ex.: AAAA/MM-DD",
+      "dateFormatPlaceholder": "ex.: YYYY/MM-DD",
       "deleteAfterImport": "Excluir originais após importação bem-sucedida",
       "deleteWarning": "Os arquivos serão movidos para a lixeira do sistema.",
       "fileNaming": "Nomeação de Arquivos",
@@ -2275,7 +2274,7 @@
       "lensProfileNotFound": "Perfil de lente não encontrado",
       "manageLensesPlaceholder": "Gerencie suas lentes em Configurações",
       "manualSelection": "Seleção Manual",
-      "maskWarning": "A correção de lente atualiza a geometria base. Máscaras existentes podem mudar, e máscaras de IA devem ser regeneradas.",
+      "maskWarning": "A correção de lente atualiza a geometria base. Máscaras existentes podem se deslocar, e máscaras de IA devem ser regeneradas.",
       "modeAuto": "Auto",
       "modeManual": "Manual",
       "notFound": "Não Encontrado",
@@ -2319,7 +2318,7 @@
       "descriptionWithCount_many": "Combine {{count}} imagens sobrepostas em um panorama contínuo.",
       "descriptionWithCount_other": "Combine {{count}} imagens sobrepostas em um panorama contínuo.",
       "exposureCompensation": "Compensação de exposição",
-      "exposureCompensationHint": "Equaliza a exposição, o balanço de brancos e a vinheta entre as imagens.",
+      "exposureCompensationHint": "Equaliza a exposição, o balanço de branco e a vinheta entre as imagens.",
       "failed": "O Panorama Falhou",
       "processing": "Montando Panorama",
       "projection": "Projeção",
@@ -2369,7 +2368,7 @@
       "guided": "Perspectiva guiada",
       "horizontal": "Horizontal",
       "manual": "Transformação manual",
-      "maskWarning": "A transformação atualiza a geometria base. Máscaras existentes podem mudar, e máscaras de IA devem ser regeneradas.",
+      "maskWarning": "A transformação atualiza a geometria base. Máscaras existentes podem se deslocar, e máscaras de IA devem ser regeneradas.",
       "offset": "Deslocamento",
       "original": "Original",
       "perspective": "Perspectiva",
@@ -2467,11 +2466,11 @@
       "libraryAndWorkspace": "Biblioteca e espaço de trabalho",
       "limit": "Limite",
       "modals": {
-        "aiDenoiseMessage": "Tem a certeza de que pretende limpar a cache da redução de ruído IA?\n\nAs imagens com a redução de ruído IA ativada terão de ser processadas novamente, o que pode demorar vários minutos por imagem.",
+        "aiDenoiseMessage": "Tem certeza de que deseja limpar o cache da redução de ruído IA?\n\nAs imagens com a redução de ruído IA ativada precisarão ser processadas novamente, o que pode demorar vários minutos por imagem.",
         "aiMapsMessage": "Tem certeza de que deseja limpar os mapas de profundidade e normais?\n\nImagens que usam desfoque de lente, névoa ou reiluminação vão regenerar seus mapas na próxima vez que forem abertas.",
         "aiMessage": "Remover as palavras-chave de IA de todas as fotos nas pastas da biblioteca?\n\nAs palavras-chave que você adicionou são mantidas. Isso não pode ser desfeito.",
-        "aiUpscaleMessage": "Tem a certeza de que pretende limpar a cache do RapidRes?\n\nAs imagens com o RapidRes ativado terão de ser ampliadas novamente.",
-        "aiShakeReductionMessage": "Tem a certeza de que pretende limpar a cache da redução de tremido?\n\nAs imagens com a redução de tremido ativada terão de ser processadas novamente.",
+        "aiUpscaleMessage": "Tem certeza de que deseja limpar o cache do RapidRes?\n\nAs imagens com o RapidRes ativado precisarão ser ampliadas novamente.",
+        "aiShakeReductionMessage": "Tem certeza de que deseja limpar o cache da redução de tremido?\n\nAs imagens com a redução de tremido ativada precisarão ser processadas novamente.",
         "allMessage": "Remover todas as palavras-chave de todas as fotos nas pastas da biblioteca, inclusive as que você adicionou?\n\nIsso não pode ser desfeito.",
         "cacheMessage": "Tem certeza de que deseja limpar o cache de miniaturas?\n\nTodas as miniaturas precisarão ser regeneradas, o que pode ser lento para pastas grandes.",
         "confirmAiTitle": "Remover palavras-chave de IA?",
@@ -2501,12 +2500,12 @@
       "resetLayoutTitle": "Redefinir layout do espaço de trabalho",
       "show": "Mostrar",
       "statuses": {
-        "aiDenoiseSuccess": "Cache da redução de ruído IA limpa com sucesso.",
+        "aiDenoiseSuccess": "Cache da redução de ruído IA limpo com sucesso.",
         "aiSuccess": "{{count}} fotos atualizadas. Palavras-chave de IA removidas.",
         "aiSuccess_one": "{{count}} foto atualizada. Palavras-chave de IA removidas.",
         "aiSuccess_many": "{{count}} fotos atualizadas. Palavras-chave de IA removidas.",
         "aiSuccess_other": "{{count}} fotos atualizadas. Palavras-chave de IA removidas.",
-        "aiUpscaleSuccess": "Cache do RapidRes limpa com sucesso.",
+        "aiUpscaleSuccess": "Cache do RapidRes limpo com sucesso.",
         "allSuccess": "{{count}} fotos atualizadas. Todas as palavras-chave removidas.",
         "allSuccess_one": "{{count}} foto atualizada. Todas as palavras-chave removidas.",
         "allSuccess_many": "{{count}} fotos atualizadas. Todas as palavras-chave removidas.",
@@ -2518,7 +2517,7 @@
         "sidecarSuccess_one": "{{count}} arquivo sidecar excluído com sucesso.",
         "sidecarSuccess_many": "{{count}} arquivos sidecar excluídos com sucesso.",
         "sidecarSuccess_other": "{{count}} arquivos sidecar excluídos com sucesso.",
-        "aiShakeReductionSuccess": "Cache da redução de tremido limpa com sucesso."
+        "aiShakeReductionSuccess": "Cache da redução de tremido limpo com sucesso."
       },
       "storage": {
         "aiDenoise": "Redução de ruído IA",
@@ -2559,7 +2558,7 @@
       "checkForUpdates": "Verificar Atualizações",
       "checkForUpdatesDesc": "Consulta a versão mais recente no GitHub ao abrir a tela inicial.",
       "createXmp": "Criar Arquivos XMP Ausentes",
-      "createXmpDesc": "Grava um arquivo XMP para fotos que não têm, para que outros apps vejam suas classificações, rótulos de cor e palavras-chave.",
+      "createXmpDesc": "Grava um arquivo XMP para fotos que não têm, para que outros apps vejam suas avaliações, rótulos de cor e palavras-chave.",
       "displayEditIcon": "Exibir Ícone de Edição",
       "displayEditIconDesc": "Marca as fotos editadas com um ícone na biblioteca.",
       "focusMode": "Modo de Foco",
@@ -2584,10 +2583,10 @@
       "uiScale": "Escala da interface",
       "uiScaleCompact": "Compacta",
       "uiScaleDefault": "Padrão",
-      "uiScaleDesc": "Independente da escala de exibição do sistema. Compacta cabe mais em telas pequenas.",
+      "uiScaleDesc": "Independente da escala de exibição do sistema. A opção Compacta mostra mais conteúdo em telas pequenas.",
       "uiScaleLarge": "Grande",
       "xmpSync": "Sincronização de Metadados XMP",
-      "xmpSyncDesc": "Sincroniza classificações, rótulos de cor e palavras-chave com arquivos sidecar XMP."
+      "xmpSyncDesc": "Sincroniza avaliações, rótulos de cor e palavras-chave com arquivos sidecar XMP."
     },
     "keybinds": {
       "actions": {
@@ -2638,11 +2637,12 @@
         "toggle_fullscreen": "Alternar tela cheia",
         "toggle_left_panel": "Alternar painel esquerdo",
         "toggle_library_exif": "Alternar sobreposição EXIF",
+        "toggle_mask_overlay": "Alternar sobreposição da máscara",
         "toggle_masks": "Alternar painel de Máscaras",
         "toggle_metadata": "Alternar painel de Metadados",
         "toggle_pick": "Alternar marca de Escolhida",
         "toggle_presets": "Alternar painel de Predefinições",
-        "toggle_reject": "Alternar marca de Rejeitado",
+        "toggle_reject": "Alternar marca de Rejeitada",
         "toggle_right_panel": "Alternar painel direito",
         "toggle_viewer_window": "Alternar segunda janela",
         "undo": "Desfazer ajuste",
@@ -2823,9 +2823,9 @@
       "alwaysDecodeRawDesc": "Decodifica arquivos RAW para as miniaturas em vez de usar o JPEG incorporado. Ative se as miniaturas forem diferentes da foto aberta.",
       "backend": "Backend de Processamento",
       "backendDesc": "A API gráfica usada no processamento. Mantenha Auto, a menos que outra corrija travamentos.",
-      "backendFallback": "{{failed}} falhou ao iniciar nesta GPU, por isso {{using}} é usado por agora.",
+      "backendFallback": "{{failed}} falhou ao iniciar nesta GPU, por isso {{using}} é usado por enquanto.",
       "backendFallbackRetry": "Tentar {{failed}} novamente",
-      "backendFallbackRetryPending": "{{failed}} será tentado novamente no próximo arranque.",
+      "backendFallbackRetryPending": "{{failed}} será tentado novamente na próxima inicialização.",
       "backends": {
         "auto": "Auto",
         "dx12": "DirectX 12",
@@ -2847,20 +2847,20 @@
         "profileDesc": "Converte a visualização para o perfil de cor do seu monitor. As exportações não são afetadas.",
         "statusInvalid": "Não foi possível carregar este perfil.",
         "statusNone": "Nenhum perfil de monitor encontrado. A pré-visualização é mostrada como sRGB.",
-        "statusProfile": "A usar {{name}}.",
-        "statusSystem": "As cores são geridas pelo sistema operativo.",
-        "statusUnavailable": "A gestão de cores requer a Renderização Direta WGPU.",
+        "statusProfile": "Usando {{name}}.",
+        "statusSystem": "As cores são gerenciadas pelo sistema operacional.",
+        "statusUnavailable": "O gerenciamento de cores requer a Renderização Direta WGPU.",
         "wideGamut": "Pré-visualização de gama ampla ({{space}})."
       },
       "defaultAdjustments": {
-        "addCamera": "Adicionar câmara…",
+        "addCamera": "Adicionar câmera…",
         "applyToNonRaw": "Aplicar também a arquivos não RAW",
         "applyToNonRawDesc": "Inclui JPEG, TIFF e PNG. Os JPEGs da câmera geralmente já vêm processados, então os padrões podem exagerar.",
         "autoLensCorrectionDesc": "Corrige distorção, aberração cromática e vinheta com o perfil de lente nos metadados de cada foto.",
-        "cameraDefaults": "Padrões por câmara",
+        "cameraDefaults": "Padrões por câmera",
         "cameraDefaultsDesc": "As fotos destas câmeras recebem sua própria predefinição; as outras câmeras usam a predefinição padrão.",
-        "cameraMatch": "Igualar o aspeto da câmara",
-        "cameraMatchDesc": "Os arquivos RAW não editados partem do brilho e das cores do JPEG que a câmara incorporou neles.",
+        "cameraMatch": "Igualar o visual da câmera",
+        "cameraMatchDesc": "Os arquivos RAW não editados partem do brilho e das cores do JPEG que a câmera incorporou neles.",
         "cameraPresetMissing": "A predefinição selecionada foi excluída, então esta câmera usa a predefinição padrão.",
         "description": "Com padrões definidos, as miniaturas RAW são renderizadas em vez de usar as visualizações incorporadas, por isso carregam mais devagar no início.",
         "lensCorrection": "Correção automática de lente",
@@ -2868,9 +2868,9 @@
         "noPreset": "Nenhuma (neutra)",
         "preset": "Predefinição padrão",
         "presetMissing": "A predefinição selecionada foi excluída, então as fotos não editadas usam valores neutros.",
-        "removeCamera": "Remover câmara",
-        "sameAsAllCameras": "Igual a todas as câmaras",
-        "sliderReset": "Redefinição de controlos deslizantes",
+        "removeCamera": "Remover câmera",
+        "sameAsAllCameras": "Igual a todas as câmeras",
+        "sliderReset": "Redefinição de controles deslizantes",
         "sliderResetDefaults": "Ajustes padrão",
         "sliderResetDesc": "O valor para o qual um controle deslizante volta com clique duplo ou na edição rápida. Os controles de máscara sempre voltam ao neutro.",
         "sliderResetNeutral": "Valor neutro",
@@ -2878,7 +2878,7 @@
         "presetTooltip": "Aplicada às fotos não editadas e usada por “Redefinir ajustes”. Máscaras, cortes e transformações são ignorados, pois só servem para a foto em que foram criados."
       },
       "display": {
-        "title": "Ecrã"
+        "title": "Tela"
       },
       "dynamicDesc": "Corresponde à densidade de pixels da sua tela para detalhes 1:1 ao aplicar zoom.",
       "editIn": {
@@ -2905,7 +2905,7 @@
         "gainMapsAuto": "Automático",
         "gainMapsDesc": "Mostra os realces HDR de fotos com mapa de ganho, como as de celulares recentes, até onde sua tela permite. As exportações seguem as configurações de exportação.",
         "gainMapsNever": "Sempre em SDR",
-        "statusActive": "Este ecrã está no modo HDR. Ative o HDR na barra de ferramentas do editor para pré-visualizar.",
+        "statusActive": "Esta tela está em modo HDR. Ative o HDR na barra de ferramentas do editor para pré-visualizar.",
         "statusInactive": "Esta tela não está em modo HDR. Ative o HDR nas configurações de tela do sistema.",
         "statusUnsupported": "O HDR requer a Renderização Direta WGPU e, no Linux, uma sessão Wayland com suporte a HDR."
       },
@@ -2968,14 +2968,14 @@
       },
       "rawDecoding": "Decodificação RAW",
       "rawDecodingDesc": "Auto usa a GPU e recorre à CPU quando a GPU não consegue processar um arquivo. A CPU é mais lenta, mas funciona em qualquer lugar.",
-      "rawDecodingFallback": "A GPU falhou com ficheiros RAW grandes, por isso os ficheiros de {{megapixels}} MP ou mais são revelados na CPU por agora.",
+      "rawDecodingFallback": "A GPU falhou com arquivos RAW grandes, por isso os arquivos de {{megapixels}} MP ou mais são revelados na CPU por enquanto.",
       "rawDecodingFallbackRetry": "Tentar a GPU novamente",
       "rawDecodingOptions": {
         "auto": "Auto",
         "cpu": "CPU",
         "gpu": "GPU"
       },
-      "rawDecodingUnavailable": "Esta GPU não consegue executar a decodificação RAW, por isso os ficheiros RAW são decodificados na CPU.",
+      "rawDecodingUnavailable": "Esta GPU não consegue executar a decodificação RAW, por isso os arquivos RAW são decodificados na CPU.",
       "renderScale": "Escala de Resolução de Renderização",
       "renderScaleDesc": "Em relação à sua tela. Valores mais baixos são mais rápidos em telas de alta resolução, mas menos nítidos.",
       "restartRequired": "Reinicie o RapidRAW para aplicar estas alterações.",
@@ -3032,14 +3032,14 @@
         "nind": "Por fornecer modelos de IA que alimentam os recursos de redução de ruído por IA no RapidRAW.",
         "parakeet": "Pelo modelo de reconhecimento de fala que cria legendas automáticas para vídeos (CC BY 4.0, exportação ONNX por istupakov).",
         "rawler": "Pelo excelente crate Rust que fornece a base para o processamento de arquivos RAW neste projeto.",
-        "sam2": "Por fornecer o modelo base usado para os recursos de detecção de motivos por IA.",
+        "sam2": "Por fornecer o modelo base usado para os recursos de detecção de assuntos por IA.",
         "span": "Pelo modelo de IA base do RapidRes, a ampliação 2x com IA do RapidRAW, ajustado pelo RapidRAW ao seu próprio processamento RAW (de Philip Hofmann, CC BY 4.0).",
         "spektrafilm": "Pelas LUTs de emulação de filme com base espectral, de Andrea Volpato, que alimentam as emulações integradas do RapidRAW. Licenciadas sob CC BY-SA 4.0.",
         "you": "Por usar e apoiar o RapidRAW. Seu interesse mantém este projeto vivo e em evolução.",
         "youLabel": "Você",
         "deepfilternet": "Pelo modelo de melhoria de fala que separa as vozes do ruído de fundo no áudio dos vídeos (MIT/Apache-2.0).",
         "demucs": "Pelo modelo Hybrid Transformer Demucs que separa a música em bateria, baixo, vocais e outros instrumentos (MIT).",
-        "depthAnything3": "Pelo modelo de profundidade monocular por trás das normais de superfície do efeito Relight e da Câmera 3D de Ken Burns (Apache-2.0)."
+        "depthAnything3": "Pelo modelo de profundidade monocular por trás das normais de superfície do efeito Reiluminar e da Câmera 3D de Ken Burns (Apache-2.0)."
       },
       "title": "Agradecimentos Especiais"
     },
@@ -3055,10 +3055,10 @@
     },
     "library": {
       "title": "Biblioteca",
-      "description": "Compartilhamento de classificações, rótulos e palavras-chave com outros aplicativos por arquivos XMP, e também de álbuns com o Lightroom Classic.",
+      "description": "Compartilhamento de avaliações, rótulos e palavras-chave com outros aplicativos por arquivos XMP, e também de álbuns com o Lightroom Classic.",
       "lightroom": {
         "title": "Lightroom Classic",
-        "description": "Envia classificações, marcações, etiquetas de cor, palavras-chave e álbuns de volta aos catálogos do Lightroom Classic importados.",
+        "description": "Envia avaliações, marcas, rótulos de cor, palavras-chave e álbuns de volta aos catálogos do Lightroom Classic importados.",
         "install": "Instalar plug-in do Lightroom…",
         "chooseFolder": "Escolher a pasta Modules do Lightroom",
         "installed": "Plug-in instalado em {{path}}. Será carregado na próxima vez que o Lightroom for iniciado.",
@@ -3081,7 +3081,7 @@
         "closeLightroom": "O Lightroom está com este catálogo aberto. As alterações são lidas quando o Lightroom for fechado.",
         "stopSyncingMessage": "O RapidRAW deixará de ler alterações de {{name}} e de enviar alterações para ele. Fotos, palavras-chave e álbuns já importados permanecem."
       },
-      "importDescription": "Traz classificações, rótulos, palavras-chave e álbuns do Lightroom Classic, Capture One, darktable ou digiKam."
+      "importDescription": "Traz avaliações, rótulos, palavras-chave e álbuns do Lightroom Classic, Capture One, darktable ou digiKam."
     }
   },
   "tethering": {
@@ -3201,14 +3201,14 @@
     "lut": {
       "clearLut": "Limpar LUT",
       "customLuts": "LUTs personalizadas",
-      "empty": "Sem LUTs ainda — importe alguns",
+      "empty": "Sem LUTs ainda — importe algumas",
       "filmEmulations": "Emulações de filme",
       "filterLabel": "Arquivos LUT",
       "import": "Importar perfis",
       "importFailed": "Falha ao importar LUTs",
       "intensity": "Intensidade",
       "label": "LUT",
-      "cameraLut": "Converte imagens log. Escolha em «Log da câmera».",
+      "cameraLut": "Converte imagens log. Escolha em “Log da câmera”.",
       "removeLut": "Remover LUT",
       "select": "Selecionar",
       "selectLutFile": "Selecione um arquivo LUT",
@@ -3223,7 +3223,7 @@
         "hideClipping": "Ocultar Avisos de Clipping",
         "histogram": "Histograma",
         "luma": "Luma",
-        "parade": "Desfile",
+        "parade": "Parade",
         "rgb": "Sobreposição RGB",
         "showClipping": "Mostrar Avisos de Clipping",
         "vectorscope": "Vetorscópio"
@@ -3294,7 +3294,7 @@
       "replaceMessage_other": "As {{count}} legendas existentes serão substituídas.",
       "replace": "Substituir",
       "append": "Adicionar",
-      "splitAtPlayhead": "Dividir no cursor de reprodução",
+      "splitAtPlayhead": "Dividir no indicador de reprodução",
       "mergeSelected": "Mesclar seleção",
       "deleteSelected": "Excluir seleção",
       "selectAll": "Selecionar todas as legendas",
@@ -3610,9 +3610,9 @@
       "reverseFailed": "Não foi possível inverter este clipe",
       "sameShape": "O clipe já tem o formato da tela, então Ajustar e Preencher ficam iguais.",
       "noSelection": "Nenhum clipe selecionado",
-      "trackMatte": "Fosco de faixa",
+      "trackMatte": "Máscara de faixa",
       "mattes": {
-        "none": "Nenhum",
+        "none": "Nenhuma",
         "alpha": "Alfa",
         "luma": "Luma"
       },

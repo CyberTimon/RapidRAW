@@ -1643,6 +1643,11 @@ fn camera_matched() -> bool {
     return has_feature(F_CAMERA_MATCH) && adjustments.global.camera_match.enabled == 1u;
 }
 
+fn camera_is_grey() -> bool {
+    let m = adjustments.global.camera_match.matrix;
+    return camera_matched() && all(m[0] == m[0].xxx) && all(m[1] == m[1].xxx) && all(m[2] == m[2].xxx);
+}
+
 fn camera_knot(index: i32) -> f32 {
     let knot = u32(clamp(index, 0, CAMERA_LAST_KNOT));
     return adjustments.global.camera_match.curve[knot / 4u][knot % 4u];
@@ -1660,7 +1665,10 @@ fn camera_tone(scene: f32) -> f32 {
 }
 
 fn camera_transform(scene: vec3<f32>) -> vec3<f32> {
-    let c = adjustments.global.camera_match.matrix * scene;
+    var c = scene;
+    if (!camera_is_grey()) {
+        c = adjustments.global.camera_match.matrix * scene;
+    }
     if (has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u) {
         return agx_full_transform(c);
     }
@@ -2075,6 +2083,10 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         }
         composite_rgb_linear = apply_hue_shift(composite_rgb_linear, t_hue);
         composite_rgb_linear = apply_creative_color(composite_rgb_linear, t_saturation, t_vibrance);
+    }
+
+    if (camera_is_grey()) {
+        composite_rgb_linear = adjustments.global.camera_match.matrix * composite_rgb_linear;
     }
 
     composite_rgb_linear = apply_color_grading(

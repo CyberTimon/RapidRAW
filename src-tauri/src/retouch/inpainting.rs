@@ -467,8 +467,9 @@ async fn remove_object(
     let token = cancel.cloned();
     let mut removal = tauri::async_runtime::spawn_blocking({
         let options = Arc::clone(&options);
+        let app_handle = app_handle.clone();
         move || {
-            let mut models = models::RemovalModels::open(&dir)?;
+            let mut models = models::RemovalModels::open(&app_handle, &dir)?;
             let requested = || token.as_ref().is_some_and(|t| t.is_cancelled());
             let stop = Stop {
                 options: &options,

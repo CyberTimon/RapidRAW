@@ -46,7 +46,6 @@
       },
       "hue": "色相",
       "kelvinModeTooltip": "色温度をケルビンで表示",
-      "localHue": "ローカル色相",
       "luminance": "輝度",
       "mixerColors": {
         "aquas": "アクア",
@@ -188,7 +187,7 @@
       "bokehShape": "ボケの形状",
       "creative": "クリエイティブ",
       "feather": "ぼかし",
-      "fog": "霧",
+      "fog": "フォグ",
       "fogDensity": "濃度",
       "fogHeight": "地表霧",
       "fogStart": "開始距離",
@@ -392,7 +391,7 @@
       "collage_one": "フレームエディター",
       "collage_other": "コラージュを作成",
       "confirmDelete": "削除を確認",
-      "confirmDeleteVc": "削除 + 仮想コピーを確認",
+      "confirmDeleteVc": "仮想コピーも含めて削除を確認",
       "copyImage_one": "画像をコピー",
       "copyImage_other": "{{count}} 枚の画像をコピー",
       "cullImage_one": "自動選別",
@@ -569,7 +568,7 @@
         "builtinLabel": "内蔵AI:",
         "cloudLabel": "クラウドAI:",
         "connectorConnectedDesc": "ローカルの生成バックエンドに接続されました。",
-        "connectorDisconnectedDesc": "簡易スポット修正のみ利用可能です。ローカルバックエンドを起動してください。",
+        "connectorDisconnectedDesc": "簡易インペインティングのみ利用可能です。ローカルバックエンドを起動してください。",
         "connectorLabel": "AI Connector:",
         "loginRequiredDesc": "クラウドAIを使用するには設定からログインしてください。",
         "monthlyUsage": "月間使用量",
@@ -864,7 +863,7 @@
         "feather": "ぼかし",
         "globalFeather": "全体のぼかし",
         "grow": "拡張",
-        "tolerance": "Tolerance",
+        "tolerance": "許容値",
         "roundness": "丸み",
         "points": "パス",
         "flow": "流量"
@@ -907,7 +906,7 @@
         "selectPresetTooltip": "適用するプリセットを選択",
         "textPromptPlaceholder": "例: 人物、車、水"
       },
-      "toggleAnalyticsInAdjustments": "調整パネルでアナリティクスを切り替える",
+      "toggleAnalyticsInAdjustments": "補正パネルでアナリティクスを切り替える",
       "toggleAnalyticsTooltip": "アナリティクス表示の切り替え",
       "tooltips": {
         "addToCurrent": "{{name}}を現在のマスクに追加、または新規作成 (右クリック)",
@@ -1069,7 +1068,7 @@
       "exportMasks": "マスクを個別ファイルとして書き出す",
       "exportOriginal": "オリジナルも書き出す",
       "originalCrop": "切り抜きを適用",
-      "originalKeepExposure": "露光量を維持",
+      "originalKeepExposure": "露出を維持",
       "preserveFolders": "フォルダ構造を維持",
       "preserveTimestamps": "EXIFの撮影日時からファイルタイムスタンプを設定",
       "title": "書き出し設定"
@@ -1181,16 +1180,16 @@
       "exporting": "書き出し中…",
       "exportingProgress": "書き出し中… ({{current}}/{{total}})",
       "exportMultiple": "{{count}} 件の {{label}} を書き出し",
-      "exportMultiple_one": "{{count}} 件 of {{label}} を書き出し",
+      "exportMultiple_one": "{{count}} 件の {{label}} を書き出し",
       "exportMultiple_other": "{{count}} 件の {{label}} を書き出し",
       "exportSingle": "{{label}} を書き出し",
       "failed": "書き出しに失敗しました",
       "noImageSelected": "書き出す画像が選択されていません。",
       "noImagesSelected": "画像が選択されていません。",
       "success": "書き出しが成功しました！",
-      "successWithSkipped": "{{exported}}件エクスポート、{{skipped}}件スキップ"
+      "successWithSkipped": "{{exported}}件書き出し、{{skipped}}件スキップ"
     },
-    "title": "エクスポート",
+    "title": "書き出し",
     "watermark": {
       "addWatermark": "ウォーターマークを追加",
       "opacity": "不透明度",
@@ -1226,7 +1225,7 @@
       "noAlbum": "アルバムなし",
       "sourceAlbum": "画像を開いたアルバム",
       "withOriginal": "オリジナルもアップロード",
-      "withOriginalDesc": "ローカルフォルダーの画像の場合: オリジナルが編集内容とともにアップロードされ、エクスポートがその上にスタックされます。Immich の画像は常にオリジナルの上にスタックされます。"
+      "withOriginalDesc": "ローカルフォルダーの画像の場合: オリジナルが編集内容とともにアップロードされ、書き出しがその上にスタックされます。Immich の画像は常にオリジナルの上にスタックされます。"
     },
     "section": {
       "albums": "アルバム",
@@ -1280,9 +1279,9 @@
       "kinds": {
         "denoise": "AIノイズ除去中",
         "depthMap": "深度を解析中",
-        "depthMask": "深度マスクを生成中",
+        "depthMask": "奥行きマスクを生成中",
         "faceMask": "顔マスクを生成中",
-        "foregroundMask": "前景マスクを生成中",
+        "foregroundMask": "手前マスクを生成中",
         "normalMap": "表面を解析中",
         "shakeReduction": "手ぶれを軽減中",
         "skyMask": "空マスクを生成中",
@@ -1344,7 +1343,7 @@
       "syncZoomAndPan": "ズームとパンを同期",
       "toggleFit": "1:1 / 全体表示の切り替え",
       "undoRemove": "外した操作を元に戻す",
-      "vc": "VC"
+      "vc": "仮想"
     },
     "filterExit": {
       "hiddenMultiple_one": "{{count}} 枚の画像がフィルターに一致しなくなりました",
@@ -1590,7 +1589,7 @@
       "processing": "画像を処理中..."
     },
     "thumbnailFit": {
-      "fillSquare": "正方形にフィット",
+      "fillSquare": "正方形いっぱいに表示",
       "justified": "メイソンリー",
       "originalRatio": "オリジナル比率"
     },
@@ -1648,7 +1647,7 @@
       }
     },
     "smartAlbum": {
-      "save": "スマートアルバムとして保存",
+      "save": "スマートアルバムとして保存…",
       "newTitle": "新規スマートアルバム",
       "editTitle": "スマートアルバムを編集",
       "namePlaceholder": "スマートアルバム名",
@@ -1672,7 +1671,7 @@
         "none": "どれにも一致しない"
       },
       "fields": {
-        "rating": "レーティング",
+        "rating": "評価",
         "flag": "フラグ",
         "label": "カラーラベル",
         "kw": "キーワード",
@@ -1714,7 +1713,7 @@
         "isEmpty": "なし",
         "isNotEmpty": "あり",
         "never": "一度もない",
-        "ever": "いつでも"
+        "ever": "一度でもあり"
       },
       "values": {
         "pick": "採用",
@@ -1779,7 +1778,7 @@
         "images": "写真",
         "notFound": "ディスク上に見つからない写真",
         "virtualCopies": "仮想コピー",
-        "rated": "レーティングあり",
+        "rated": "評価あり",
         "picks": "採用",
         "rejects": "除外",
         "labeled": "カラーラベル",
@@ -2082,7 +2081,7 @@
       "downloadingModel": "顔AIモデルをダウンロード中…",
       "failedNote_one": "{{count}} 枚の写真を解析できず、スキップしました。",
       "failedNote_other": "{{count}} 枚の写真を解析できず、スキップしました。",
-      "filterBlurry": "ぼやけた画像をフィルタリング",
+      "filterBlurry": "ぼやけた写真をマーク",
       "filterBlurryDesc": "どこにもピントが合っていない写真を見つけます。",
       "groupSimilar": "類似画像をグループ化",
       "groupSimilarDesc": "連写や同じ瞬間の撮り直しをまとめ、最良の1枚を選びます。",
@@ -2249,7 +2248,7 @@
       "aspect": "アスペクト比",
       "cancel": "キャンセル",
       "compareTooltip": "長押しで比較",
-      "distortion": "歪み歪正",
+      "distortion": "歪み",
       "geometry": "ジオメトリ",
       "guided": "ガイド付きパースペクティブ",
       "horizontal": "水平方向",
@@ -2264,7 +2263,7 @@
       "scale": "倍率",
       "title": "変形",
       "toggleGridTooltip": "グリッドを切り替え",
-      "toggleHelperLinesTooltip": "ヘルプラインを切り替え",
+      "toggleHelperLinesTooltip": "補助線を切り替え",
       "vertical": "垂直方向",
       "xAxis": "X軸",
       "yAxis": "Y軸",
@@ -2302,7 +2301,7 @@
       "keyboardTitle": "キーボードショートカット",
       "modes": {
         "mouse": "マウス",
-        "trackpad": "Touchpad"
+        "trackpad": "タッチパッド"
       },
       "notAssigned": "未割り当て",
       "optimization": "入力デバイスの最適化",
@@ -2351,7 +2350,7 @@
       "limit": "上限",
       "modals": {
         "aiDenoiseMessage": "AIノイズ除去キャッシュを消去してもよろしいですか？\n\nAIノイズ除去が有効な画像は再度処理する必要があり、1枚あたり数分かかる場合があります。",
-        "aiMapsMessage": "深度・法線マップをクリアしてもよろしいですか？\n\nレンズブラー、フォグ、リライトを使用している画像は、次に開いたときにマップを再生成します。",
+        "aiMapsMessage": "深度・法線マップをクリアしてもよろしいですか？\n\nレンズぼかし、フォグ、リライトを使用している画像は、次に開いたときにマップを再生成します。",
         "aiMessage": "ライブラリフォルダー内のすべての写真から AI キーワードを削除しますか？\n\n自分で追加したキーワードは残ります。この操作は取り消せません。",
         "aiUpscaleMessage": "RapidResキャッシュを消去してもよろしいですか？\n\nRapidResが有効な画像は再度拡大処理する必要があります。",
         "aiShakeReductionMessage": "手ぶれ軽減キャッシュを消去してもよろしいですか？\n\n手ぶれ軽減が有効な画像は再度処理する必要があります。",
@@ -2404,7 +2403,7 @@
         "aiDenoise": "AI ノイズ除去",
         "aiDenoiseDesc": "キャッシュされたノイズ除去結果。",
         "aiMaps": "深度・法線マップ",
-        "aiMapsDesc": "レンズブラー、フォグ、リライトで使用されます。",
+        "aiMapsDesc": "レンズぼかし、フォグ、リライトで使用されます。",
         "aiUpscale": "RapidRes",
         "aiUpscaleDesc": "キャッシュされたRapidResの2倍拡大結果。",
         "aiShakeReduction": "手ぶれ軽減",
@@ -2518,6 +2517,7 @@
         "toggle_fullscreen": "全画面表示の切り替え",
         "toggle_left_panel": "左パネルの表示/非表示",
         "toggle_library_exif": "EXIF重ね合わせ表示の表示/非表示",
+        "toggle_mask_overlay": "マスクの重ね合わせ表示の表示/非表示",
         "toggle_masks": "マスクパネルの表示/非表示",
         "toggle_metadata": "メタデータパネルの表示/非表示",
         "toggle_pick": "採用フラグを切り替え",
@@ -2604,7 +2604,7 @@
         "toggle_history": "履歴パネルの表示切り替え"
       },
       "tips": {
-        "cycle_zoom": "全体表示、2倍拡大、100% を順に切り替えます。",
+        "cycle_zoom": "全体表示、全体表示の2倍、100% を順に切り替えます。",
         "show_original": "編集前と編集後の写真を表示します。"
       },
       "sections": {
@@ -2683,7 +2683,7 @@
           "title": "セルフホスト (RapidRAW AI Connector)"
         },
         "cpu": {
-          "description": "マスク、タグ付け、シンプルな生成置換をこのコンピューター上で実行します。",
+          "description": "マスク、タグ付け、シンプルな生成塗りつぶしをこのコンピューター上で実行します。",
           "gpuAcceleration": "GPUアクセラレーション",
           "gpuAccelerationDesc": "ノイズ除去、マスク、深度マップ、タグ付けをグラフィックカードで実行します。AI 機能がクラッシュしたり結果がおかしい場合はオフにしてください。",
           "objectRemoval": "AI オブジェクト除去",
@@ -2820,9 +2820,9 @@
         "captureSharpeningDesc": "RAWファイルで、レンズ、センサー、デモザイクによって失われた細部を復元します。",
         "colorNr": "カラーノイズ低減 (基本)",
         "colorNrDesc": "RAW パイプラインの初期段階でカラーノイズを除去します。",
-        "defaultNonRawTonemapper": "標準トーンマッパー (RAW以外)",
+        "defaultNonRawTonemapper": "デフォルトのトーンマッパー (RAW以外)",
         "defaultNonRawTonemapperDesc": "RAW 以外のすべての画像に使うトーンマッパーです。",
-        "defaultRawTonemapper": "標準トーンマッパー (RAW)",
+        "defaultRawTonemapper": "デフォルトのトーンマッパー (RAW)",
         "defaultRawTonemapperDesc": "すべての RAW ファイルに使うトーンマッパーです。",
         "highlightPreservation": "ハイライト保護の補正",
         "highlightPreservationDesc": "富士フイルム DR200/DR400 やニコン アクティブD-ライティングなどのモードで抑えられた露出を戻します。",
@@ -3230,7 +3230,7 @@
       "exportVideos": "動画を書き出し",
       "exported_one": "{{count}} 本の動画を書き出しました",
       "exported_other": "{{count}} 本の動画を書き出しました",
-      "h264Limit": "H.264 は最大 {{size}} px のため、このエクスポートは縮小されます。フルサイズには HEVC を選択してください。",
+      "h264Limit": "H.264 は最大 {{size}} px のため、この書き出しは縮小されます。フルサイズには HEVC を選択してください。",
       "hardwareEncoding": "GPU エンコード",
       "mixedNote_one": "{{count}} 本の動画は個別に書き出されます。",
       "mixedNote_other": "{{count}} 本の動画は個別に書き出されます。",
@@ -3772,7 +3772,7 @@
       "reverse": "逆再生",
       "split": "分割",
       "removeTransition": "トランジションを削除",
-      "slipHint": "ドラッグでクリップ内のメディアをスリップ、{{alt}}+ドラッグでクリップを移動",
+      "slipHint": "ドラッグまたはクリップを{{alt}}+ドラッグで、クリップ内のメディアをスリップ",
       "deleteGap": "ギャップを削除",
       "closeAllGaps": "すべてのギャップを詰める",
       "dragIn": "ドラッグしてイン点を移動",
@@ -3994,7 +3994,7 @@
     },
     "audio": {
       "equalizer": "イコライザー",
-      "enhance": "強調",
+      "enhance": "強化",
       "off": "オフ",
       "compressorInfo": "しきい値 {{threshold}} · レシオ {{ratio}}:1",
       "loudnessFailed": "ラウドネスを測定できませんでした。",
