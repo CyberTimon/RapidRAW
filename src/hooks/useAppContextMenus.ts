@@ -677,7 +677,16 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
               icon: Check,
               isDestructive: true,
               onClick: async () => {
-                resetEditor({ ...(await getOpenImageDefaults()), aiPatches: [] });
+                const before = useEditorStore.getState();
+                try {
+                  const resetData = { ...(await getOpenImageDefaults()), aiPatches: [] };
+                  const current = useEditorStore.getState();
+                  if (current.selectedImage?.path !== selectedImage.path || current.adjustments !== before.adjustments)
+                    return;
+                  resetEditor(resetData);
+                } catch (error) {
+                  toast.error(`Failed to reset adjustments: ${error}`);
+                }
               },
             },
             ...(openImageHasCustomDefaults()

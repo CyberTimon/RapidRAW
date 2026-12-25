@@ -184,7 +184,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
       }
       if (routeLibraryOpen(path, openInEditor)) return;
       const generation = ++imageSelectGeneration;
-      const { selectedImage, isSliderDragging, resetHistory, stashHistory, setEditor } = useEditorStore.getState();
+      const { selectedImage, resetHistory, stashHistory, setEditor } = useEditorStore.getState();
       const { setLibrary } = useLibraryStore.getState();
       const { setUI } = useUIStore.getState();
       const wasEditorVisible = useUIStore.getState().activeView === 'editor';
@@ -291,7 +291,11 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
           .then((metadata: any) => {
             if (selectedImagePathRef.current !== path) return;
             const freshAdjustments = adjustmentsFromMetadata(metadata.adjustments);
-            if (!isSliderDragging && !isSameValue(cached.adjustments, freshAdjustments)) {
+            if (
+              !useEditorStore.getState().isSliderDragging &&
+              useEditorStore.getState().adjustments === cached.adjustments &&
+              !isSameValue(cached.adjustments, freshAdjustments)
+            ) {
               setEditor({ adjustments: freshAdjustments });
               resetHistory(freshAdjustments, path, true);
               prevAdjustmentsRef.current = { path, adjustments: freshAdjustments };
