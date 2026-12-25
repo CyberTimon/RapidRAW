@@ -19,7 +19,9 @@ use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::AppState;
 use crate::library::sidecars::parse_virtual_path;
 use base64::{Engine as _, engine::general_purpose};
-use output::{MergeOutput, MergePreview, save_output, write_output};
+use output::{
+    MergeOutput, MergePreview, PreparedOutput, prepare_output, publish_output, write_output,
+};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -27,6 +29,19 @@ use source::{SourceLoader, source_paths};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter};
+
+const PENDING_OUTPUT_LIMIT: usize = 1 << 30;
+
+struct PendingSave {
+    settings: Value,
+    output: PreparedOutput,
+}
+
+#[derive(Default)]
+pub struct MergeSlot {
+    session: Option<Box<dyn MergeSession>>,
+    pending: Option<PendingSave>,
+}
 
 pub trait MergeSession: Send {
     fn preview(&mut self, settings: &Value) -> Result<MergePreview, String>;
@@ -105,7 +120,8 @@ pub async fn start_merge(
         return Err("Please select at least two images.".to_string());
     }
     let generation = state.merge_generation.fetch_add(1, Ordering::SeqCst) + 1;
-    *state.merge_session.lock().unwrap() = None;
+    let previous = std::mem::take(&mut *state.merge_session.lock().unwrap());
+    drop(previous);
     let slot = state.merge_session.clone();
     let current_generation = state.merge_generation.clone();
     let memory_budget = state.memory_budget.clone();
@@ -137,7 +153,10 @@ pub async fn start_merge(
         if cancelled() {
             return Err(CANCELLED.to_string());
         }
-        *guard = Some(session);
+        *guard = MergeSlot {
+            session: Some(session),
+            pending: None,
+        };
         Ok(preview)
     })
     .await
@@ -153,12 +172,55 @@ pub async fn update_merge_preview(
     tokio::task::spawn_blocking(move || {
         let mut guard = slot.lock().unwrap();
         let session = guard
+            .session
             .as_mut()
             .ok_or("The merge is no longer available. Please run it again.")?;
         session.preview(&settings)
     })
     .await
     .map_err(|e| format!("Merge preview task failed: {}", e))?
+}
+
+fn save_merge_step(
+    session: &mut Option<Box<dyn MergeSession>>,
+    pending: &mut Option<PendingSave>,
+    settings: &Value,
+    context: &MergeContext,
+) -> Result<String, String> {
+    if pending
+        .as_ref()
+        .is_some_and(|saved| saved.settings != *settings)
+    {
+        *pending = None;
+    }
+    if pending.is_none() {
+        let session = session
+            .as_mut()
+            .ok_or("The merge is no longer available to save.")?;
+        let output = session.render(settings, context)?;
+        if (context.cancelled)() {
+            return Err(CANCELLED.into());
+        }
+        context.report("Saving...");
+        *pending = Some(PendingSave {
+            settings: settings.clone(),
+            output: prepare_output(output)?,
+        });
+    }
+
+    let prepared = &pending.as_ref().expect("pending merge output").output;
+    match publish_output(prepared) {
+        Ok(path) => {
+            *pending = None;
+            Ok(path)
+        }
+        Err(error) => {
+            if prepared.size_bytes() > PENDING_OUTPUT_LIMIT {
+                *pending = None;
+            }
+            Err(error)
+        }
+    }
 }
 
 #[tauri::command]
@@ -171,9 +233,19 @@ pub async fn save_merge(
     let current_generation = state.merge_generation.clone();
     let generation = current_generation.load(Ordering::SeqCst);
     let memory_budget = state.memory_budget.clone();
-    let mut session = slot.lock().unwrap().take().ok_or_else(|| {
-        "No merged image found in memory to save. It might have already been saved.".to_string()
-    })?;
+    let MergeSlot {
+        mut session,
+        mut pending,
+    } = {
+        let mut guard = slot.lock().unwrap();
+        if guard.session.is_none() && guard.pending.is_none() {
+            return Err(
+                "No merged image found in memory to save. It might have already been saved."
+                    .to_string(),
+            );
+        }
+        std::mem::take(&mut *guard)
+    };
 
     tokio::task::spawn_blocking(move || {
         let app_settings = load_settings(app_handle.clone()).unwrap_or_default();
@@ -188,21 +260,13 @@ pub async fn save_merge(
             cancelled: &cancelled,
         };
         let start = std::time::Instant::now();
-        match session.render(&settings, &context) {
-            Ok(output) => {
-                drop(session);
-                context.report("Saving...");
-                let path = save_output(output);
-                log::info!("Full resolution merge saved in {:.2?}", start.elapsed());
-                path
-            }
-            Err(e) => {
-                if !cancelled() {
-                    *slot.lock().unwrap() = Some(session);
-                }
-                Err(e)
-            }
+        let result = save_merge_step(&mut session, &mut pending, &settings, &context);
+        if result.is_ok() {
+            log::info!("Full resolution merge saved in {:.2?}", start.elapsed());
+        } else if !cancelled() {
+            *slot.lock().unwrap() = MergeSlot { session, pending };
         }
+        result
     })
     .await
     .map_err(|e| format!("Merge save task failed: {}", e))?
@@ -211,8 +275,8 @@ pub async fn save_merge(
 #[tauri::command]
 pub async fn discard_merge(state: tauri::State<'_, AppState>) -> Result<(), String> {
     state.merge_generation.fetch_add(1, Ordering::SeqCst);
-    let session = state.merge_session.lock().unwrap().take();
-    drop(session);
+    let slot = std::mem::take(&mut *state.merge_session.lock().unwrap());
+    drop(slot);
     Ok(())
 }
 
