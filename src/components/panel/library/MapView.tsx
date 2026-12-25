@@ -28,6 +28,8 @@ const isDarkBackground = () => {
   return r * 0.299 + g * 0.587 + b * 0.114 < 128;
 };
 
+const FIT_OPTIONS: L.FitBoundsOptions = { padding: [60, 60], maxZoom: 14 };
+
 const markerIcon = (thumbnail: string | undefined, selected: boolean) =>
   L.divIcon({
     className: '',
@@ -51,12 +53,20 @@ export default function MapView({
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
-  const fitted = useRef(false);
+  const fitBounds = useRef<L.LatLngBounds | null>(null);
+  const touched = useRef(false);
   const [placing, setPlacing] = useState(false);
   const [dark, setDark] = useState(isDarkBackground);
   const locations = useMapStore((s) => s.locations);
   const loading = useMapStore((s) => s.loading);
   const thumbnails = useProcessStore((s) => s.thumbnails);
+
+  const fitToPhotos = () => {
+    const instance = map.current;
+    if (!instance || touched.current || !fitBounds.current) return;
+    const size = instance.getSize();
+    if (size.x > 0 && size.y > 0) instance.fitBounds(fitBounds.current, FIT_OPTIONS);
+  };
 
   const paths = useMemo(() => imageList.map((image) => image.path), [imageList]);
   const located = useMemo(
@@ -80,7 +90,13 @@ export default function MapView({
     L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(instance);
     layer.current = L.layerGroup().addTo(instance);
     map.current = instance;
-    const observer = new ResizeObserver(() => instance.invalidateSize());
+    const touch = () => (touched.current = true);
+    container.current.addEventListener('pointerdown', touch);
+    container.current.addEventListener('wheel', touch, { passive: true });
+    const observer = new ResizeObserver(() => {
+      instance.invalidateSize();
+      fitToPhotos();
+    });
     observer.observe(container.current);
     return () => {
       observer.disconnect();
@@ -107,10 +123,9 @@ export default function MapView({
       marker.on('dblclick', () => onImageDoubleClick(path));
       marker.addTo(group);
     });
-    if (!fitted.current && located.length > 0 && map.current) {
-      fitted.current = true;
-      const bounds = L.latLngBounds(located.map(([, l]) => [l.lat, l.lon]));
-      map.current.fitBounds(bounds, { padding: [60, 60], maxZoom: 14 });
+    if (located.length > 0) {
+      fitBounds.current = L.latLngBounds(located.map(([, l]) => [l.lat, l.lon]));
+      fitToPhotos();
     }
   }, [located, thumbnails, selected, onImageClick, onImageDoubleClick]);
 
