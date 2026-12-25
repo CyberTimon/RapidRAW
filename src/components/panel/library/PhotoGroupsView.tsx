@@ -216,7 +216,7 @@ export default function PhotoGroupsView({ kind, isFiltered, ...gridProps }: Phot
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="px-3 pt-3 shrink-0 flex items-center justify-between gap-3 min-h-7">
+      <div className="px-2 pt-3 shrink-0 flex items-center justify-between gap-3 min-h-7">
         <Text variant={TextVariants.small} color={TextColors.secondary}>
           {t('library.duplicates.groups', { count: sections.length })} ·{' '}
           {t('library.duplicates.photos', { count: photoCount })}

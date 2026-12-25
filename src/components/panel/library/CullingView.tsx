@@ -1013,7 +1013,7 @@ const Row = ({
   }, [imagePath, isCloudPlaceholder, queueThumbnailRequest]);
 
   return (
-    <div style={style} className="p-2 box-border">
+    <div style={style} className="px-2 py-1 box-border">
       <div className="w-full h-full">
         <Thumbnail
           path={image.path}
@@ -1092,7 +1092,7 @@ export default function CullingView(props: any) {
 
       const index = imageList.findIndex((img: ImageFile) => img.path === activePath);
       if (index !== -1) {
-        const rowHeight = sidebarWidth - 16;
+        const rowHeight = sidebarWidth - 24;
         const targetTop = index * rowHeight;
         const clientHeight = element.clientHeight;
         const scrollTop = element.scrollTop;
@@ -1463,7 +1463,7 @@ export default function CullingView(props: any) {
           <List
             listRef={setListHandle}
             rowCount={imageList.length}
-            rowHeight={sidebarWidth - 16}
+            rowHeight={sidebarWidth - 24}
             rowComponent={Row}
             rowProps={rowProps}
             className="custom-scrollbar"

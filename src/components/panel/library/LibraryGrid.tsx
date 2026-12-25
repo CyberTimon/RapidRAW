@@ -346,8 +346,8 @@ export default function LibraryGrid(props: any) {
     if (gridSize.width === 0 || imageList.length === 0) return null;
 
     const isListView = libraryDisplayMode === LibraryDisplayMode.List;
-    const OUTER_PADDING = isListView ? 0 : 12;
-    const ITEM_GAP = isListView ? 0 : 12;
+    const OUTER_PADDING = isListView ? 0 : 8;
+    const ITEM_GAP = isListView ? 0 : 8;
     const minThumbWidth = thumbnailSizeOptions.find((o: any) => o.id === thumbnailSize)?.size || 240;
 
     const availableWidth = gridSize.width - OUTER_PADDING * 2;
