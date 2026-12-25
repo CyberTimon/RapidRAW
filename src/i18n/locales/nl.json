@@ -1963,6 +1963,9 @@
       "best": "Beste",
       "score": "Score: {{score}}",
       "sharpness": "Scherpte: {{sharpness}}",
+      "rateSuggested_one": "Beoordelen op score ({{count}})",
+      "rateSuggested_other": "Beoordelen op score ({{count}})",
+      "rateSuggestedTooltip": "Geeft foto's zonder beoordeling 1 tot 5 sterren op basis van hun selectiescore. Foto's die je al hebt beoordeeld blijven ongewijzigd.",
       "rejectSuggested_one": "{{count}} voorgestelde foto afwijzen",
       "rejectSuggested_other": "{{count}} voorgestelde foto's afwijzen",
       "allReviewed": "Niets meer te beoordelen in deze weergave"

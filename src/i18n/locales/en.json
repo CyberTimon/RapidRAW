@@ -1963,6 +1963,9 @@
       "best": "Best",
       "score": "Score {{score}}",
       "sharpness": "Sharpness {{sharpness}}",
+      "rateSuggested_one": "Rate from scores ({{count}})",
+      "rateSuggested_other": "Rate from scores ({{count}})",
+      "rateSuggestedTooltip": "Gives unrated photos 1 to 5 stars from their culling score. Photos you already rated are not changed.",
       "rejectSuggested_one": "Reject {{count}} suggested photo",
       "rejectSuggested_other": "Reject {{count}} suggested photos",
       "allReviewed": "Nothing left to review in this view"

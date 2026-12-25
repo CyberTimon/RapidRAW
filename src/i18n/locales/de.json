@@ -1963,6 +1963,9 @@
       "best": "Beste",
       "score": "Punktzahl: {{score}}",
       "sharpness": "Schärfe: {{sharpness}}",
+      "rateSuggested_one": "Nach Bewertung einstufen ({{count}})",
+      "rateSuggested_other": "Nach Bewertung einstufen ({{count}})",
+      "rateSuggestedTooltip": "Gibt Fotos ohne Bewertung 1 bis 5 Sterne nach ihrer Culling-Punktzahl. Fotos, die du schon bewertet hast, bleiben unverändert.",
       "rejectSuggested_one": "{{count}} vorgeschlagenes Foto ablehnen",
       "rejectSuggested_other": "{{count}} vorgeschlagene Fotos ablehnen",
       "allReviewed": "In dieser Ansicht gibt es nichts mehr zu prüfen"

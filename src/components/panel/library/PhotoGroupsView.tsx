@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys, TFunction } from 'i18next';
-import { Ban, Check, CopyCheck, Search } from 'lucide-react';
+import { Ban, Check, CopyCheck, Search, Star } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../../ui/Button';
 import Text from '../../ui/Text';
@@ -10,7 +10,14 @@ import { PhotoGroup, PhotoGroupReason, ReviewKind } from '../../../types/organiz
 import { ImageFile, ImageFlag, LibrarySection } from '../../../types/library';
 import { LibraryDisplayMode, THUMBNAIL_SIZE_STEPS } from '../../../types/settings';
 import { useLibraryStore } from '../../../store/useLibraryStore';
-import { pendingRejects, rejectSuggested, shownGroups, useReviewStore } from '../../../store/useReviewStore';
+import {
+  pendingRatings,
+  pendingRejects,
+  rateSuggested,
+  rejectSuggested,
+  shownGroups,
+  useReviewStore,
+} from '../../../store/useReviewStore';
 import { useUIStore } from '../../../store/useUIStore';
 import { libraryName } from '../../../store/videoIntegration';
 import { findImage } from '../../../utils/imageFlags';
@@ -151,6 +158,8 @@ export default function PhotoGroupsView({ kind, isFiltered, ...gridProps }: Phot
   const { t } = useTranslation();
   const groups = useReviewStore((state) => state.groups[kind]);
   const suggestedRejects = useReviewStore((state) => state.suggestedRejects);
+  const suggestedRatings = useReviewStore((state) => state.suggestedRatings);
+  const imageRatings = useLibraryStore((state) => state.imageRatings);
   const isLibraryShown = useUIStore((state) => state.activeView === 'library');
   const sections = useMemo<ReviewSection[]>(
     () =>
@@ -190,6 +199,10 @@ export default function PhotoGroupsView({ kind, isFiltered, ...gridProps }: Phot
     () => (kind === 'culling' ? pendingRejects(suggestedRejects, imageList).length : 0),
     [kind, suggestedRejects, imageList],
   );
+  const unrated = useMemo(
+    () => (kind === 'culling' ? pendingRatings(suggestedRatings, imageList, imageRatings).length : 0),
+    [kind, suggestedRatings, imageList, imageRatings],
+  );
   const photoCount = sections.reduce((sum, section) => sum + section.images.length, 0);
   const renderItemActions = useCallback(
     (image: ImageFile, section: ReviewSection, width: number) => (
@@ -221,15 +234,27 @@ export default function PhotoGroupsView({ kind, isFiltered, ...gridProps }: Phot
           {t('library.duplicates.groups', { count: sections.length })} ·{' '}
           {t('library.duplicates.photos', { count: photoCount })}
         </Text>
-        {pending > 0 && (
-          <Button
-            className="h-7 py-0! px-3! gap-1.5! text-xs! font-medium!"
-            onClick={() => void rejectSuggested(imageList)}
-          >
-            <Ban size={13} />
-            {t('library.review.rejectSuggested', { count: pending })}
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {unrated > 0 && (
+            <Button
+              className="h-7 py-0! px-3! gap-1.5! text-xs! font-medium!"
+              onClick={() => void rateSuggested(imageList)}
+              data-tooltip={t('library.review.rateSuggestedTooltip')}
+            >
+              <Star size={13} />
+              {t('library.review.rateSuggested', { count: unrated })}
+            </Button>
+          )}
+          {pending > 0 && (
+            <Button
+              className="h-7 py-0! px-3! gap-1.5! text-xs! font-medium!"
+              onClick={() => void rejectSuggested(imageList)}
+            >
+              <Ban size={13} />
+              {t('library.review.rejectSuggested', { count: pending })}
+            </Button>
+          )}
+        </div>
       </div>
       <LibraryGrid
         {...gridProps}

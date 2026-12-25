@@ -17,7 +17,7 @@ use chrono::{DateTime, Utc};
 use image::{DynamicImage, GrayImage};
 use image_hasher::{HashAlg, Hasher, HasherConfig, ImageHash};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tauri::{AppHandle, Emitter};
@@ -35,6 +35,7 @@ const EYES_CLOSED_PENALTY: f64 = 0.5;
 const WEIGHT_FOCUS: f64 = 0.40;
 const WEIGHT_SUBJECT: f64 = 0.35;
 const WEIGHT_EXPOSURE: f64 = 0.25;
+const STAR_THRESHOLDS: [f64; 4] = [0.4, 0.55, 0.7, 0.85];
 
 #[derive(Deserialize, Debug, Clone, Copy)]
 #[serde(rename_all = "camelCase")]
@@ -90,6 +91,7 @@ pub struct CullingSuggestions {
     pub similar_groups: Vec<Vec<ImageAnalysisResult>>,
     pub blurry_images: Vec<ImageAnalysisResult>,
     pub closed_eyes: Vec<ImageAnalysisResult>,
+    pub ratings: HashMap<String, u8>,
     pub failed_paths: Vec<String>,
 }
 
@@ -267,6 +269,13 @@ fn analyze_image(
     })
 }
 
+fn star_rating(quality_score: f64) -> u8 {
+    1 + STAR_THRESHOLDS
+        .iter()
+        .filter(|&&threshold| quality_score >= threshold)
+        .count() as u8
+}
+
 fn same_moment(a: &Analysis, b: &Analysis, distance: u32) -> bool {
     let close_in_time = match (a.captured, b.captured) {
         (Some(a), Some(b)) => (b - a).num_seconds().abs() <= BURST_GAP_SECONDS,
@@ -354,6 +363,16 @@ fn cull(
             Err(path) => suggestions.failed_paths.push(path),
         }
     }
+
+    suggestions.ratings = analyses
+        .iter()
+        .map(|analysis| {
+            (
+                analysis.result.path.clone(),
+                star_rating(analysis.result.quality_score),
+            )
+        })
+        .collect();
 
     let is_protected = |result: &ImageAnalysisResult| protected.contains(&result.path);
     let mut duplicate = vec![false; analyses.len()];
@@ -450,4 +469,20 @@ pub async fn cull_images(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::star_rating;
+
+    #[test]
+    fn star_rating_spans_one_to_five() {
+        assert_eq!(star_rating(-0.5), 1);
+        assert_eq!(star_rating(0.39), 1);
+        assert_eq!(star_rating(0.4), 2);
+        assert_eq!(star_rating(0.6), 3);
+        assert_eq!(star_rating(0.7), 4);
+        assert_eq!(star_rating(0.85), 5);
+        assert_eq!(star_rating(1.0), 5);
+    }
 }

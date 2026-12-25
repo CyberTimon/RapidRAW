@@ -1963,6 +1963,9 @@
       "best": "Bästa",
       "score": "Poäng: {{score}}",
       "sharpness": "Skärpa: {{sharpness}}",
+      "rateSuggested_one": "Betygsätt efter poäng ({{count}})",
+      "rateSuggested_other": "Betygsätt efter poäng ({{count}})",
+      "rateSuggestedTooltip": "Ger obetygsatta foton 1 till 5 stjärnor utifrån sorteringspoängen. Foton du redan har betygsatt ändras inte.",
       "rejectSuggested_one": "Välj bort {{count}} föreslagen bild",
       "rejectSuggested_other": "Välj bort {{count}} föreslagna bilder",
       "allReviewed": "Inget kvar att granska i den här vyn"

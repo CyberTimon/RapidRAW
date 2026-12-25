@@ -10,7 +10,7 @@ import { CullingSuggestions, ImageAnalysisResult, ImageFile, ImageFlag } from '.
 import { DuplicateGroup, PhotoGroup, PhotoGroupReason, ReviewKind } from '../types/organize';
 import { LibraryScope } from '../types/organize';
 import { findImage } from '../utils/imageFlags';
-import { reportLibraryError, setPhotoFlags } from '../utils/libraryOps';
+import { reportLibraryError, setPhotoFlags, setPhotoRatings } from '../utils/libraryOps';
 import { pathsViewId, useNavigatorStore } from './useNavigatorStore';
 import { useLibraryStore } from './useLibraryStore';
 import { useUIStore } from './useUIStore';
@@ -27,12 +27,14 @@ export const REVIEW_TITLES: Record<ReviewKind, ParseKeys> = {
 interface ReviewState {
   groups: Record<ReviewKind, Array<PhotoGroup> | null>;
   suggestedRejects: Array<string>;
+  suggestedRatings: Record<string, number>;
   isSearching: boolean;
 }
 
 export const useReviewStore = create<ReviewState>(() => ({
   groups: { duplicates: null, culling: null },
   suggestedRejects: [],
+  suggestedRatings: {},
   isSearching: false,
 }));
 
@@ -82,7 +84,10 @@ export const showReview = (kind: ReviewKind) => {
   useNavigatorStore.getState().actions?.openPaths(reviewViewId(kind), i18n.t(REVIEW_TITLES[kind]), groupPaths(groups));
 };
 
-export const clearReview = (kind: ReviewKind) => setGroups(kind, null, kind === 'culling' ? [] : undefined);
+export const clearReview = (kind: ReviewKind) => {
+  setGroups(kind, null, kind === 'culling' ? [] : undefined);
+  if (kind === 'culling') useReviewStore.setState({ suggestedRatings: {} });
+};
 
 const currentView = () => {
   const { currentFolderPath, activeAlbumId } = useLibraryStore.getState();
@@ -151,6 +156,7 @@ export const showCullingResults = (result: CullingSuggestions, protectedPaths: S
     }),
   );
   setGroups('culling', groups, [...suggested]);
+  useReviewStore.setState({ suggestedRatings: result.ratings });
   showReview('culling');
 };
 
@@ -159,6 +165,28 @@ export const pendingRejects = (suggestedRejects: Array<string>, imageList: Array
     const image = findImage(imageList, path);
     return !!image && image.flag !== ImageFlag.Reject && image.flag !== ImageFlag.Pick;
   });
+
+export const pendingRatings = (
+  suggestedRatings: Record<string, number>,
+  imageList: Array<ImageFile>,
+  imageRatings: Record<string, number>,
+) =>
+  Object.entries(suggestedRatings)
+    .filter(([path]) => {
+      const image = findImage(imageList, path);
+      return !!image && !imageRatings[path] && image.flag !== ImageFlag.Reject;
+    })
+    .map(([path, rating]) => ({ path, rating }));
+
+export const rateSuggested = (shown: Array<ImageFile>) => {
+  const changes = pendingRatings(
+    useReviewStore.getState().suggestedRatings,
+    shown,
+    useLibraryStore.getState().imageRatings,
+  );
+  if (changes.length === 0) return;
+  return setPhotoRatings(changes, i18n.t('library.review.rateSuggested', { count: changes.length }));
+};
 
 export const rejectSuggested = (shown: Array<ImageFile>) => {
   const targets = pendingRejects(useReviewStore.getState().suggestedRejects, shown);

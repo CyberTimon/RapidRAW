@@ -1963,6 +1963,9 @@
       "best": "En iyi",
       "score": "Skor {{score}}",
       "sharpness": "Keskinlik {{sharpness}}",
+      "rateSuggested_one": "Puana göre derecelendir ({{count}})",
+      "rateSuggested_other": "Puana göre derecelendir ({{count}})",
+      "rateSuggestedTooltip": "Derecelendirilmemiş fotoğraflara ayıklama puanlarına göre 1 ile 5 arasında yıldız verir. Önceden derecelendirdiğin fotoğraflar değişmez.",
       "rejectSuggested_one": "Önerilen {{count}} fotoğrafı reddet",
       "rejectSuggested_other": "Önerilen {{count}} fotoğrafı reddet",
       "allReviewed": "Bu görünümde incelenecek bir şey kalmadı"

@@ -1941,6 +1941,8 @@
       "best": "最佳",
       "score": "评分：{{score}}",
       "sharpness": "锐度：{{sharpness}}",
+      "rateSuggested_other": "按评分打星 ({{count}})",
+      "rateSuggestedTooltip": "根据筛选评分为未评级的照片打 1 到 5 星。已评级的照片不会改变。",
       "rejectSuggested_other": "拒绝 {{count}} 张建议的照片",
       "allReviewed": "此视图中已没有需要检查的照片"
     }
