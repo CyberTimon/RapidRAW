@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { List } from 'react-window';
+import { List, RowComponentProps } from 'react-window';
 import { Image as ImageIcon, MapPinOff, PanelRightClose, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
@@ -144,7 +144,19 @@ const UnlocatedPhotoCard: React.FC<UnlocatedPhotoCardProps> = React.memo(
   },
 );
 
-function UnlocatedDockRow(props: any) {
+interface UnlocatedDockRowData {
+  unlocatedPhotos: ImageFile[];
+  selectedDockPaths: Set<string>;
+  exifByPath?: Record<string, Record<string, string>>;
+  dockWidth: number;
+  handlePhotoSelect: (path: string, e: React.MouseEvent) => void;
+  onImageDoubleClick?: (path: string) => void;
+  onContextMenu?: (e: React.MouseEvent, path: string) => void;
+  handlePhotoMouseDown: (photo: ImageFile, e: React.MouseEvent) => void;
+  queueThumbnailRequest: (path: string) => void;
+}
+
+function UnlocatedDockRow(props: RowComponentProps<UnlocatedDockRowData>) {
   const {
     index,
     style,
@@ -164,7 +176,7 @@ function UnlocatedDockRow(props: any) {
 
   const isSelected = selectedDockPaths.has(photo.path);
   const filename = photo.path.split(/[\\/]/).pop() || '';
-  const exif = exifByPath?.[photo.path] || photo.exif;
+  const exif = exifByPath?.[photo.path] || photo.exif || undefined;
   const timestamp = getImageTimestamp(photo, exif);
   const cardHeight = Math.max(120, dockWidth - 16);
 

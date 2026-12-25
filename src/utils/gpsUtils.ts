@@ -5,7 +5,7 @@ export interface GeoLocation {
   lon: number;
 }
 
-export function parseGpsCoordinate(coordStr: string): number | null {
+function parseGpsCoordinate(coordStr: string): number | null {
   if (!coordStr) return null;
   const trimmed = coordStr.trim();
 
@@ -39,10 +39,7 @@ export function parseGpsCoordinate(coordStr: string): number | null {
   return null;
 }
 
-export function getImageGps(
-  image?: ImageFile | null,
-  overrideExif?: Record<string, string>,
-): GeoLocation | null {
+export function getImageGps(image?: ImageFile | null, overrideExif?: Record<string, string>): GeoLocation | null {
   const exif = overrideExif !== undefined ? overrideExif : image?.exif;
   if (!exif) return null;
 
@@ -76,10 +73,7 @@ export function getImageGps(
   return { lat, lon };
 }
 
-export function getImageTimestamp(
-  image?: ImageFile | null,
-  overrideExif?: Record<string, string>,
-): string | null {
+export function getImageTimestamp(image?: ImageFile | null, overrideExif?: Record<string, string>): string | null {
   const exif = overrideExif !== undefined ? overrideExif : image?.exif;
   if (exif) {
     const dt = exif.DateTimeOriginal || exif.CreateDate || exif.ModifyDate || exif.DateTime;

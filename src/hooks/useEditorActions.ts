@@ -365,7 +365,10 @@ export function useEditorActions() {
       const resetTarget = (path: string) =>
         toNeutral ? Promise.resolve(structuredClone(INITIAL_ADJUSTMENTS)) : getDefaultAdjustmentsFor(path);
 
-      invoke<Record<string, [number, number] | null>>(Invokes.ResetAdjustmentsForPaths, { paths: pathsToReset, toNeutral })
+      invoke<Record<string, [number, number] | null>>(Invokes.ResetAdjustmentsForPaths, {
+        paths: pathsToReset,
+        toNeutral,
+      })
         .then(async (revertedGpsMap) => {
           const { libraryActivePath, setLibrary } = useLibraryStore.getState();
           const { resetHistory } = useEditorStore.getState();
@@ -391,8 +394,7 @@ export function useEditorActions() {
                 const norm = normalizePath(img.path);
                 if (!targetsSet.has(norm)) return img;
 
-                const coords =
-                  revertedGpsMap[img.path] !== undefined ? revertedGpsMap[img.path] : revertedGpsMap[norm];
+                const coords = revertedGpsMap[img.path] !== undefined ? revertedGpsMap[img.path] : revertedGpsMap[norm];
                 const currentExif = { ...(state.exifByPath[img.path] || img.exif || {}) };
                 delete currentExif.IsGpsModified;
 

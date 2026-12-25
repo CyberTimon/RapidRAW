@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import L from '../../../utils/leaflet-setup';
 import { ImageFile } from '../../../types/library';
+import { SelectedImage } from '../../../types/editor';
 import { Invokes } from '../../../types/invokes';
 import { useProcessStore } from '../../../store/useProcessStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
@@ -464,7 +465,7 @@ export default function MapView(props: MapViewProps) {
           });
           const photoObj = imageByPath.get(pathsToGeotag[0]);
           if (photoObj) {
-            useEditorStore.getState().setEditor({ selectedImage: photoObj as any });
+            useEditorStore.getState().setEditor({ selectedImage: photoObj as unknown as SelectedImage });
           }
         }
       } catch (err) {
@@ -506,7 +507,7 @@ export default function MapView(props: MapViewProps) {
       });
       const photoObj = imageByPath.get(draggedPaths[0]);
       if (photoObj) {
-        useEditorStore.getState().setEditor({ selectedImage: photoObj as any });
+        useEditorStore.getState().setEditor({ selectedImage: photoObj as unknown as SelectedImage });
       }
     },
     [applyGpsToPhotos, imageByPath],
@@ -520,11 +521,11 @@ export default function MapView(props: MapViewProps) {
 
       const photoObj = imageByPath.get(path);
       if (photoObj) {
-        useEditorStore.getState().setEditor({ selectedImage: photoObj as any });
+        useEditorStore.getState().setEditor({ selectedImage: photoObj as unknown as SelectedImage });
       }
 
       if (e && onImageClick) {
-        onImageClick(path, e as any);
+        onImageClick(path, e as unknown as React.MouseEvent);
       } else {
         useLibraryStore.getState().setLibrary({
           multiSelectedPaths: [path],
@@ -584,7 +585,7 @@ export default function MapView(props: MapViewProps) {
       });
       const photo = allPaths[0] ? imageByPath.get(allPaths[0]) : undefined;
       if (photo) {
-        useEditorStore.getState().setEditor({ selectedImage: photo as any });
+        useEditorStore.getState().setEditor({ selectedImage: photo as unknown as SelectedImage });
       }
     }
   }, [unlocatedPhotos, selectedDockPaths, imageByPath]);
@@ -663,7 +664,7 @@ export default function MapView(props: MapViewProps) {
           });
           const photo = imageByPath.get(path);
           if (photo) {
-            useEditorStore.getState().setEditor({ selectedImage: photo as any });
+            useEditorStore.getState().setEditor({ selectedImage: photo as unknown as SelectedImage });
           }
           return;
         }
@@ -695,7 +696,7 @@ export default function MapView(props: MapViewProps) {
             selectionAnchorPath: path,
           });
           const photo = newActive ? imageByPath.get(newActive) : null;
-          useEditorStore.getState().setEditor({ selectedImage: (photo as any) || null });
+          useEditorStore.getState().setEditor({ selectedImage: (photo as unknown as SelectedImage) || null });
           return base;
         });
       } else {
@@ -708,7 +709,7 @@ export default function MapView(props: MapViewProps) {
         });
         const photo = imageByPath.get(path);
         if (photo) {
-          useEditorStore.getState().setEditor({ selectedImage: photo as any });
+          useEditorStore.getState().setEditor({ selectedImage: photo as unknown as SelectedImage });
         }
       }
     },
@@ -777,7 +778,7 @@ export default function MapView(props: MapViewProps) {
             libraryActivePath: photo.path,
             selectionAnchorPath: photo.path,
           });
-          useEditorStore.getState().setEditor({ selectedImage: photo as any });
+          useEditorStore.getState().setEditor({ selectedImage: photo as unknown as SelectedImage });
 
           avatarEl = createPhotoDragAvatar(
             photo.path,
@@ -844,7 +845,7 @@ export default function MapView(props: MapViewProps) {
             });
             const photoObj = imageByPath.get(pathsToDrag[0]);
             if (photoObj) {
-              useEditorStore.getState().setEditor({ selectedImage: photoObj as any });
+              useEditorStore.getState().setEditor({ selectedImage: photoObj as unknown as SelectedImage });
             }
           }
         }
@@ -877,7 +878,7 @@ export default function MapView(props: MapViewProps) {
             });
             const photo = imageByPath.get(paths[0]);
             if (photo) {
-              useEditorStore.getState().setEditor({ selectedImage: photo as any });
+              useEditorStore.getState().setEditor({ selectedImage: photo as unknown as SelectedImage });
             }
           }
         } catch (err) {
@@ -1127,9 +1128,7 @@ export default function MapView(props: MapViewProps) {
         >
           <div className="px-2.5 py-1 text-[11px] text-text-secondary border-b border-border-color/20 mb-1 flex items-center gap-1 font-medium">
             <MapPin className="w-3.5 h-3.5 text-accent" />
-            <span>
-              {mapContextMenu.lat.toFixed(5)}°, {mapContextMenu.lon.toFixed(5)}°
-            </span>
+            <span>{`${mapContextMenu.lat.toFixed(5)}°, ${mapContextMenu.lon.toFixed(5)}°`}</span>
           </div>
           {(() => {
             const areTargetsGeotagged = mapContextMenu.targetPaths.some((p) => {

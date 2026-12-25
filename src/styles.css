@@ -989,7 +989,9 @@
   color: var(--color-text-primary, #f3f4f6) !important;
   border: 1px solid var(--color-border-color, #374151) !important;
   border-radius: 10px !important;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.6) !important;
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.6),
+    0 8px 10px -6px rgba(0, 0, 0, 0.6) !important;
   padding: 4px !important;
 }
 

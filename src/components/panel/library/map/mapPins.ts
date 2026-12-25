@@ -3,15 +3,32 @@ import 'leaflet.markercluster';
 import { ImageFile } from '../../../../types/library';
 import { useProcessStore } from '../../../../store/useProcessStore';
 
-// Patch Leaflet.markercluster DistanceGrid to avoid crashes on undefined points
-// and fall back to full grid scan if point coordinates shifted before removal.
-if ((L as any).DistanceGrid && (L as any).DistanceGrid.prototype) {
-  const dgProto = (L as any).DistanceGrid.prototype;
+interface DistanceGridPoint {
+  x?: number;
+  y?: number;
+}
+
+interface DistanceGridPrototype {
+  __rapidraw_patched?: boolean;
+  _grid: Record<string, Record<string, unknown[] | undefined> | undefined>;
+  _sqDist(p: DistanceGridPoint | null | undefined, p2: DistanceGridPoint | null | undefined): number;
+  removeObject(obj: unknown, point: DistanceGridPoint | null | undefined): boolean;
+}
+
+interface LeafletWithDistanceGrid {
+  DistanceGrid?: {
+    prototype: DistanceGridPrototype;
+  };
+}
+
+const distanceGrid = (L as unknown as LeafletWithDistanceGrid).DistanceGrid;
+if (distanceGrid && distanceGrid.prototype) {
+  const dgProto = distanceGrid.prototype;
   if (!dgProto.__rapidraw_patched) {
     dgProto.__rapidraw_patched = true;
 
     const origSqDist = dgProto._sqDist;
-    dgProto._sqDist = function (p: any, p2: any) {
+    dgProto._sqDist = function (p: DistanceGridPoint | null | undefined, p2: DistanceGridPoint | null | undefined) {
       if (!p || !p2 || typeof p.x !== 'number' || typeof p2.x !== 'number') {
         return Infinity;
       }
@@ -19,7 +36,7 @@ if ((L as any).DistanceGrid && (L as any).DistanceGrid.prototype) {
     };
 
     const origRemoveObject = dgProto.removeObject;
-    dgProto.removeObject = function (obj: any, point: any) {
+    dgProto.removeObject = function (obj: unknown, point: DistanceGridPoint | null | undefined) {
       const found = origRemoveObject.call(this, obj, point);
       if (!found) {
         const grid = this._grid;

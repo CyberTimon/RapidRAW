@@ -6,6 +6,7 @@ import 'leaflet.markercluster';
 import { useProcessStore } from '../../../../store/useProcessStore';
 import { useLibraryStore } from '../../../../store/useLibraryStore';
 import { useEditorStore } from '../../../../store/useEditorStore';
+import { SelectedImage } from '../../../../types/editor';
 import {
   MapPhotoItem,
   getBestThumbnail,
@@ -17,6 +18,17 @@ import {
   createCompactClusterPin,
   createPhotoDragAvatar,
 } from './mapPins';
+
+type PhotoMarker = L.Marker & { photoPath?: string; _icon?: HTMLElement };
+type PhotoMarkerCluster = L.MarkerCluster & {
+  _activePhotoIndex?: number;
+  _leaflet_id?: number;
+  _icon?: HTMLElement;
+};
+type ClusterClickEvent = L.LeafletEvent & {
+  layer?: PhotoMarkerCluster;
+  originalEvent?: MouseEvent;
+};
 
 export interface PhotoClusterLayerProps {
   photos: MapPhotoItem[];
@@ -98,30 +110,34 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
     const elevateMarker = useCallback((targetMarker: L.Marker | null) => {
       if (prevElevatedMarkerRef.current && prevElevatedMarkerRef.current !== targetMarker) {
         try {
-          if (typeof (prevElevatedMarkerRef.current as any).setZIndexOffset === 'function') {
-            prevElevatedMarkerRef.current.setZIndexOffset(0);
+          const prevMarker = prevElevatedMarkerRef.current as PhotoMarker;
+          if (typeof prevMarker.setZIndexOffset === 'function') {
+            prevMarker.setZIndexOffset(0);
           }
-          const prevEl = prevElevatedMarkerRef.current.getElement
-            ? prevElevatedMarkerRef.current.getElement()
-            : (prevElevatedMarkerRef.current as any)._icon;
+          const prevEl = prevMarker.getElement ? prevMarker.getElement() : prevMarker._icon;
           if (prevEl) {
             prevEl.style.zIndex = '';
             prevEl.classList.remove('elevated-map-marker');
           }
-        } catch {}
+        } catch (err) {
+          console.debug(err);
+        }
       }
       prevElevatedMarkerRef.current = targetMarker;
       if (targetMarker) {
         try {
-          if (typeof (targetMarker as any).setZIndexOffset === 'function') {
-            targetMarker.setZIndexOffset(100000);
+          const nextMarker = targetMarker as PhotoMarker;
+          if (typeof nextMarker.setZIndexOffset === 'function') {
+            nextMarker.setZIndexOffset(100000);
           }
-          const el = targetMarker.getElement ? targetMarker.getElement() : (targetMarker as any)._icon;
+          const el = nextMarker.getElement ? nextMarker.getElement() : nextMarker._icon;
           if (el) {
             el.style.zIndex = '100000';
             el.classList.add('elevated-map-marker');
           }
-        } catch {}
+        } catch (err) {
+          console.debug(err);
+        }
       }
     }, []);
 
@@ -226,8 +242,10 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
           const clusterMarker = clusterId !== null ? clustersMapRef.current.get(clusterId) : null;
           if (clusterMarker) {
             const childMarkers = clusterMarker.getAllChildMarkers();
-            const childPhotos = childMarkers.map((m: any) => m.photoPath as string).filter(Boolean);
-            let activeIdx = (clusterMarker as any)._activePhotoIndex ?? 0;
+            const childPhotos = childMarkers
+              .map((m) => (m as PhotoMarker).photoPath)
+              .filter((p): p is string => Boolean(p));
+            let activeIdx = (clusterMarker as PhotoMarkerCluster)._activePhotoIndex ?? 0;
             if (activeIdx < 0 || activeIdx >= childPhotos.length) activeIdx = 0;
             return childPhotos[activeIdx] || childPhotos[0] || null;
           }
@@ -250,7 +268,9 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
         const childMarkers = clusterMarker.getAllChildMarkers();
         if (!childMarkers || childMarkers.length <= 1) return;
 
-        const childPhotos: string[] = childMarkers.map((m: any) => m.photoPath as string).filter(Boolean);
+        const childPhotos: string[] = childMarkers
+          .map((m) => (m as PhotoMarker).photoPath)
+          .filter((p): p is string => Boolean(p));
         if (childPhotos.length <= 1) return;
 
         e.preventDefault();
@@ -258,7 +278,7 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
 
         elevateMarker(clusterMarker);
 
-        let currentIdx = (clusterMarker as any)._activePhotoIndex ?? -1;
+        let currentIdx = (clusterMarker as PhotoMarkerCluster)._activePhotoIndex ?? -1;
         if (currentIdx === -1 && selectedPathRef.current) {
           currentIdx = childPhotos.indexOf(selectedPathRef.current);
         }
@@ -268,7 +288,7 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
 
         const direction = e.deltaY < 0 ? 1 : -1;
         const nextIdx = (currentIdx + direction + childPhotos.length) % childPhotos.length;
-        (clusterMarker as any)._activePhotoIndex = nextIdx;
+        (clusterMarker as PhotoMarkerCluster)._activePhotoIndex = nextIdx;
         const nextPath = childPhotos[nextIdx];
 
         if (onRequestThumbnailsRef.current) {
@@ -293,7 +313,7 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
         });
         const photoObj = photosByPathRef.current.get(nextPath)?.image;
         if (photoObj) {
-          useEditorStore.getState().setEditor({ selectedImage: photoObj as any });
+          useEditorStore.getState().setEditor({ selectedImage: photoObj as unknown as SelectedImage });
         }
         onSelectPhotoRef.current(nextPath, new MouseEvent('click'));
         setTimeout(() => {
@@ -323,13 +343,15 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
           const clusterMarker = clusterId !== null ? clustersMapRef.current.get(clusterId) : null;
           if (clusterMarker) {
             const childMarkers = clusterMarker.getAllChildMarkers();
-            const childPhotos: string[] = childMarkers.map((m: any) => m.photoPath as string).filter(Boolean);
+            const childPhotos: string[] = childMarkers
+              .map((m) => (m as PhotoMarker).photoPath)
+              .filter((p): p is string => Boolean(p));
 
             if (childPhotos.length > 1) {
               const stackNum = Number(stackCard.getAttribute('data-stack-card') || '1');
-              const currentIdx = (clusterMarker as any)._activePhotoIndex ?? 0;
+              const currentIdx = (clusterMarker as PhotoMarkerCluster)._activePhotoIndex ?? 0;
               const nextIdx = (currentIdx + stackNum) % childPhotos.length;
-              (clusterMarker as any)._activePhotoIndex = nextIdx;
+              (clusterMarker as PhotoMarkerCluster)._activePhotoIndex = nextIdx;
               const nextPath = childPhotos[nextIdx];
 
               if (onRequestThumbnailsRef.current) {
@@ -353,7 +375,7 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
               });
               const photoObj = photosByPathRef.current.get(nextPath)?.image;
               if (photoObj) {
-                useEditorStore.getState().setEditor({ selectedImage: photoObj as any });
+                useEditorStore.getState().setEditor({ selectedImage: photoObj as unknown as SelectedImage });
               }
               onSelectPhotoRef.current(nextPath, new MouseEvent('click'));
             }
@@ -378,7 +400,8 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
         const currentMulti = multiSelectedPathsRef.current;
         const pathsToMove = isPhotoSelected && currentMulti.length > 1 ? currentMulti : [photoToDrag];
 
-        const cardEl = (pinEl.querySelector('[data-front-card="true"]') || pinEl.firstElementChild) as HTMLElement | null;
+        const cardEl = (pinEl.querySelector('[data-front-card="true"]') ||
+          pinEl.firstElementChild) as HTMLElement | null;
         const cardRect = cardEl ? cardEl.getBoundingClientRect() : pinEl.getBoundingClientRect();
         const grabOffsetX = e.clientX - cardRect.left;
         const grabOffsetY = e.clientY - cardRect.top;
@@ -492,7 +515,7 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
             });
             const photoObj = photosByPathRef.current.get(photoToDrag)?.image;
             if (photoObj) {
-              useEditorStore.getState().setEditor({ selectedImage: photoObj as any });
+              useEditorStore.getState().setEditor({ selectedImage: photoObj as unknown as SelectedImage });
             }
 
             if (onMovePhotoRef.current) {
@@ -540,10 +563,10 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
       container.addEventListener('dblclick', handlePinDblClick, { capture: true });
       container.addEventListener('contextmenu', handlePinContextMenu, { capture: true });
       return () => {
-        container.removeEventListener('wheel', handleWheel, { capture: true } as any);
-        container.removeEventListener('mousedown', handlePinMouseDown, { capture: true } as any);
-        container.removeEventListener('dblclick', handlePinDblClick, { capture: true } as any);
-        container.removeEventListener('contextmenu', handlePinContextMenu, { capture: true } as any);
+        container.removeEventListener('wheel', handleWheel, { capture: true });
+        container.removeEventListener('mousedown', handlePinMouseDown, { capture: true });
+        container.removeEventListener('dblclick', handlePinDblClick, { capture: true });
+        container.removeEventListener('contextmenu', handlePinContextMenu, { capture: true });
       };
     }, [map, elevateMarker, unlocatedDockRef]);
 
@@ -584,14 +607,17 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
         animateAddingMarkers: false,
         disableClusteringAtZoom: 18,
         iconCreateFunction: (c: L.MarkerCluster) => {
+          const clusterItem = c as PhotoMarkerCluster;
           const count = c.getChildCount();
-          const clusterId = (c as any)._leaflet_id;
+          const clusterId = clusterItem._leaflet_id ?? 0;
           clustersMapRef.current.set(clusterId, c);
 
           const childMarkers = c.getAllChildMarkers();
-          const childPaths = childMarkers.map((m: any) => m.photoPath as string).filter(Boolean);
+          const childPaths = childMarkers
+            .map((m) => (m as PhotoMarker).photoPath)
+            .filter((p): p is string => Boolean(p));
 
-          let activeIdx = (c as any)._activePhotoIndex;
+          let activeIdx = clusterItem._activePhotoIndex;
           if (activeIdx === undefined || activeIdx >= childPaths.length || activeIdx < 0) {
             let foundIdx = -1;
             if (selectedPathRef.current) {
@@ -601,7 +627,7 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
               foundIdx = childPaths.findIndex((p) => selectedPathsSetRef.current.has(p));
             }
             activeIdx = foundIdx !== -1 ? foundIdx : 0;
-            (c as any)._activePhotoIndex = activeIdx;
+            clusterItem._activePhotoIndex = activeIdx;
           }
 
           const activePath = childPaths[activeIdx] || childPaths[0];
@@ -637,25 +663,28 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
           ignoreNextClusterClickRef.current = false;
           return;
         }
-        const clusterMarker = (e as any).layer as L.MarkerCluster;
+        const clickEvent = e as ClusterClickEvent;
+        const clusterMarker = clickEvent.layer;
         if (!clusterMarker) return;
 
         elevateMarker(clusterMarker);
 
-        const childMarkers = clusterMarker.getAllChildMarkers();
-        const childPaths = childMarkers.map((m: any) => m.photoPath as string).filter(Boolean);
+        const childMarkers = clusterMarker.getAllChildMarkers() as L.Marker[];
+        const childPaths = childMarkers
+          .map((m: L.Marker) => (m as PhotoMarker).photoPath)
+          .filter((p: string | undefined): p is string => Boolean(p));
         if (childPaths.length === 0) return;
 
-        let activeIdx = (clusterMarker as any)._activePhotoIndex ?? 0;
+        let activeIdx = (clusterMarker as PhotoMarkerCluster)._activePhotoIndex ?? 0;
         if (activeIdx < 0 || activeIdx >= childPaths.length) activeIdx = 0;
         const activePath = childPaths[activeIdx] || childPaths[0];
 
         const photoObj = photosByPathRef.current.get(activePath)?.image;
         if (photoObj) {
-          useEditorStore.getState().setEditor({ selectedImage: photoObj as any });
+          useEditorStore.getState().setEditor({ selectedImage: photoObj as unknown as SelectedImage });
         }
 
-        onSelectPhotoRef.current(activePath, (e as any).originalEvent || new MouseEvent('click'));
+        onSelectPhotoRef.current(activePath, clickEvent.originalEvent || new MouseEvent('click'));
       };
 
       clusterGroup.on('clusterclick', handleClusterClick);
@@ -685,7 +714,7 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
         const hasThumb = (p: string) => Boolean(getBestThumbnail(p));
         const missing: string[] = [];
         const missingSet = new Set<string>();
-        const seenClusters = new Set<any>();
+        const seenClusters = new Set<L.Layer>();
 
         for (const photo of photosRef.current) {
           if (missing.length >= 30) break;
@@ -709,12 +738,12 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
 
             const childMarkers = (visibleParent as L.MarkerCluster).getAllChildMarkers();
             const hasAnyCachedThumb = childMarkers.some((m) => {
-              const p = (m as any).photoPath;
+              const p = (m as PhotoMarker).photoPath;
               return p && hasThumb(p);
             });
 
             if (!hasAnyCachedThumb && childMarkers.length > 0) {
-              const repPath = (childMarkers[0] as any)?.photoPath;
+              const repPath = (childMarkers[0] as PhotoMarker | undefined)?.photoPath;
               if (repPath && !hasThumb(repPath) && !missingSet.has(repPath)) {
                 missingSet.add(repPath);
                 missing.push(repPath);
@@ -726,7 +755,9 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
         if (missing.length > 0) {
           onRequestThumbnails(missing);
         }
-      } catch {}
+      } catch (err) {
+        console.debug(err);
+      }
     }, [showThumbnailCards, onRequestThumbnails, map, cluster]);
 
     // Sync markers with photos (O(N) using photosByPath)
@@ -772,12 +803,12 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
             draggable: false,
             autoPan: false,
           });
-          (marker as any).photoPath = photo.path;
+          (marker as PhotoMarker).photoPath = photo.path;
 
           existingMarkers.set(photo.path, marker);
           markersToAdd.push(marker);
         } else {
-          (marker as any).photoPath = photo.path;
+          (marker as PhotoMarker).photoPath = photo.path;
           const curLatLng = marker.getLatLng();
           if (Math.abs(curLatLng.lat - photo.lat) > 1e-6 || Math.abs(curLatLng.lng - photo.lon) > 1e-6) {
             markersToReposition.push(marker);
@@ -788,7 +819,8 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
       if (markersToReposition.length > 0) {
         cluster.removeLayers(markersToReposition);
         for (const m of markersToReposition) {
-          const p = photosByPath.get((m as any).photoPath);
+          const photoPath = (m as PhotoMarker).photoPath;
+          const p = photoPath ? photosByPath.get(photoPath) : undefined;
           if (p) {
             m.setLatLng([p.lat, p.lon]);
           }
@@ -869,14 +901,15 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
             if (cluster && toRefresh.length > 0) {
               try {
                 cluster.refreshClusters(toRefresh);
-              } catch {}
+              } catch (err) {
+                console.debug(err);
+              }
             }
           });
         }
       }
     }, [thumbnails, mediumThumbnails, showThumbnailCards, photosByPath, cluster]);
 
-    // Pin style toggle (thumbnail cards <-> compact pins)
     useEffect(() => {
       markersMapRef.current.forEach((marker, path) => {
         const photo = photosByPathRef.current.get(path);
@@ -900,7 +933,6 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
       }
     }, [showThumbnailCards, cluster]);
 
-    // Selection update: only update icons & refresh clusters for actually changed markers
     useEffect(() => {
       const currentSet = new Set(multiSelectedPaths || []);
       const prevSet = prevSelectedPathsRef.current;
@@ -948,7 +980,9 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
       if (cluster && changedMarkers.length > 0) {
         try {
           cluster.refreshClusters(changedMarkers);
-        } catch {}
+        } catch (err) {
+          console.debug(err);
+        }
       }
 
       if (!selectedPath) {
@@ -976,12 +1010,14 @@ export const PhotoClusterLayer: React.FC<PhotoClusterLayerProps> = React.memo(
         elevateMarker(targetToElevate);
 
         if (visibleParent && visibleParent !== marker) {
-          const clusterObj = visibleParent as L.MarkerCluster;
+          const clusterObj = visibleParent as PhotoMarkerCluster;
           const childMarkers = clusterObj.getAllChildMarkers();
-          const childPaths = childMarkers.map((m: any) => m.photoPath as string).filter(Boolean);
+          const childPaths = childMarkers
+            .map((m) => (m as PhotoMarker).photoPath)
+            .filter((p): p is string => Boolean(p));
           const idx = childPaths.indexOf(photo.path);
           if (idx !== -1) {
-            (clusterObj as any)._activePhotoIndex = idx;
+            clusterObj._activePhotoIndex = idx;
             const el = clusterObj.getElement();
             if (el) {
               const imgEl = el.querySelector('img');
