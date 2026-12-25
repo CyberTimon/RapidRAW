@@ -964,6 +964,10 @@ pub fn run() {
                         .collect(),
                 ),
                 tauri::RunEvent::ExitRequested { api, code, .. } => {
+                    if code == Some(tauri::RESTART_EXIT_CODE) {
+                        set_process_exit_code(tauri::RESTART_EXIT_CODE);
+                        return;
+                    }
                     api.prevent_exit();
                     video::export::cancel_for_exit(app_handle);
                     video::project_files::finish_writes();
@@ -987,6 +991,9 @@ pub fn run() {
                     metadata::exif_cache::flush_all_dirty_caches();
                     let code = process_exit_code();
                     render::gpu::fallback::abandon_attempt();
+                    if code == tauri::RESTART_EXIT_CODE {
+                        return;
+                    }
 
                     #[cfg(target_os = "macos")]
                     unsafe { libc::_exit(code); }
