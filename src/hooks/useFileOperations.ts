@@ -73,7 +73,7 @@ export function useFileOperations(
       // Determine the active path based on the current view
       const activePath = selectedImage && activeView === 'editor' ? selectedImage.path : libraryActivePath;
 
-      const selectAfterDelete = (deletedPaths: Array<string>) => {
+      const selectAfterDelete = (deletedPaths: Array<string>, keptPaths: Array<string> = []) => {
         if (deletedPaths.length === 0) return;
         let nextImagePath: string | null = null;
         // Deleting an image also deletes its virtual copies.
@@ -123,7 +123,9 @@ export function useFileOperations(
             }
           }
         } else {
-          if (nextImagePath) {
+          if (keptPaths.length > 0) {
+            setLibrary({ multiSelectedPaths: keptPaths, libraryActivePath: keptPaths[0] });
+          } else if (nextImagePath) {
             setLibrary({ multiSelectedPaths: [nextImagePath], libraryActivePath: nextImagePath });
           } else {
             setLibrary({ multiSelectedPaths: [], libraryActivePath: null });
@@ -141,11 +143,18 @@ export function useFileOperations(
       try {
         const command = options.includeAssociated ? 'delete_files_with_associated' : 'delete_files_from_disk';
         let notTrashed: string[] = [];
-        await followProjectDelete(pathsToDelete, async () => {
-          notTrashed = await invoke<string[]>(command, { paths: pathsToDelete, permanently: false });
-        });
+        await followProjectDelete(
+          pathsToDelete,
+          async () => {
+            notTrashed = await invoke<string[]>(command, { paths: pathsToDelete, permanently: false });
+          },
+          () => pathsToDelete.filter((path) => !notTrashed.includes(path)),
+        );
         await refreshImageList();
-        selectAfterDelete(pathsToDelete.filter((path) => !notTrashed.includes(path)));
+        selectAfterDelete(
+          pathsToDelete.filter((path) => !notTrashed.includes(path)),
+          notTrashed,
+        );
 
         if (notTrashed.length > 0) {
           confirmPermanentDelete(t('library.delete.trashFailedMessage', { count: notTrashed.length }), async () => {
