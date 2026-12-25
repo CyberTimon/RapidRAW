@@ -11,15 +11,13 @@ use ort::session::RunOptions;
 use ort::value::TensorRef;
 use rayon::prelude::*;
 
-use crate::ai::guided_filter::{box_mean, edt_2d};
+use crate::ai::guided_filter::box_mean;
 use crate::ai::lama::dilate_mask;
 use crate::ai::models::{CANCELLED, INVALID_OUTPUT, ModelSession, RemovalModels};
 use crate::merge::raster::{Raster, fit_size, gaussian_blur, map_pixels, resize_area};
 use crate::render::color_space::{SRGB, srgb_decode, srgb_encode};
 use crate::render::image_processing::smoothstep;
-use crate::retouch::inpainting::{
-    FILL_THRESHOLD, calculate_mask_bounds, context_window, gaussian_noise, mix64,
-};
+use crate::retouch::inpainting::{calculate_mask_bounds, context_window, gaussian_noise, mix64};
 use crate::retouch::membrane::harmonic_fill;
 
 const SIZE: usize = 768;
@@ -28,9 +26,6 @@ const LATENT: usize = SIZE / 8;
 const LATENT_SCALE: f32 = 0.13025;
 const TIMESTEP: usize = 400;
 const ALPHA_THRESHOLD: f32 = 0.35;
-const KEPT_CORRELATION: f32 = 0.6;
-const THIN_HALF_WIDTH: f32 = 34.0;
-const THIN_LENGTH: f32 = 30.0;
 const MAX_LEVEL_SHIFT: f32 = 0.08;
 const SURFACE_DEVIATION: f32 = 0.007;
 const SURFACE_REACH: usize = 120;
@@ -61,7 +56,6 @@ pub struct RemovalWindow {
     full: Raster,
     low: Raster,
     hole: Vec<bool>,
-    object: Vec<bool>,
 }
 
 struct Shifts {
@@ -186,22 +180,6 @@ fn components(mask: &[bool]) -> (Vec<usize>, usize) {
         .collect();
     let count = labels.iter().copied().max().unwrap_or(0);
     (labels, count)
-}
-
-fn keeps_object(fill: &Raster, photo: &Raster, object: &[bool]) -> bool {
-    let structure = |image: &Raster| -> Vec<f32> {
-        let luma = channel_mean(image);
-        let (fine, coarse) = (gaussian_blur(&luma, 1.0), gaussian_blur(&luma, 9.0));
-        let values: Vec<f32> = (0..object.len())
-            .filter(|i| object[*i])
-            .map(|i| fine.data[i] - coarse.data[i])
-            .collect();
-        let mean = values.iter().sum::<f32>() / values.len().max(1) as f32;
-        values.into_iter().map(|v| v - mean).collect()
-    };
-    let (a, b) = (structure(fill), structure(photo));
-    let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
-    dot(&a, &b) / (dot(&a, &a) * dot(&b, &b) + 1e-9).sqrt() > KEPT_CORRELATION
 }
 
 fn grown_area(alpha: &Raster, hole: &[bool]) -> Vec<bool> {
@@ -555,11 +533,7 @@ fn infer(session: &mut ModelSession, input: &Array4<f32>, stop: &Stop) -> Result
 }
 
 impl RemovalWindow {
-    pub fn new(
-        image: &DynamicImage,
-        mask: &GrayImage,
-        fill_mask: &GrayImage,
-    ) -> Result<Self, String> {
+    pub fn new(image: &DynamicImage, fill_mask: &GrayImage) -> Result<Self, String> {
         let (min_x, max_x, min_y, max_y) = calculate_mask_bounds(fill_mask)?;
         let frame = image.dimensions();
         let side = (2 * (max_x - min_x).max(max_y - min_y) + 2).max(SIZE) as u32;
@@ -570,9 +544,7 @@ impl RemovalWindow {
         let scale = (w as f32 / inside.0 as f32, h as f32 / inside.1 as f32);
 
         let source = image.crop_imm(x0, y0, width, height).to_rgb32f();
-        let cropped =
-            |mask: &GrayImage| image::imageops::crop_imm(mask, x0, y0, width, height).to_image();
-        let fill_crop = cropped(fill_mask);
+        let fill_crop = image::imageops::crop_imm(fill_mask, x0, y0, width, height).to_image();
         let linear = |v: f32| srgb_decode(v.clamp(0.0, 1.0));
         let luma = SRGB.luma().as_vec3();
         let (sum, count) = source
@@ -600,17 +572,9 @@ impl RemovalWindow {
                 out.copy_from_slice(small.pixel(reflected(x, inside.0), reflected(y, inside.1)));
             })
         };
-        let covered = |mask: &GrayImage, threshold: u8, share: f32| -> Vec<bool> {
-            let set: Vec<bool> = mask.iter().map(|v| *v >= threshold).collect();
-            let coverage = lowered(&raster_of(&set, (w, h)));
-            coverage.data.iter().map(|v| *v > share).collect()
-        };
-        let hole = covered(&fill_crop, 1, 0.01);
-        let core = eroded(&covered(&cropped(mask), FILL_THRESHOLD, 0.5), 1);
-        let object = match core.iter().filter(|set| **set).count() > 50 {
-            true => core,
-            false => hole.clone(),
-        };
+        let filled: Vec<bool> = fill_crop.iter().map(|v| *v > 0).collect();
+        let coverage = lowered(&raster_of(&filled, (w, h)));
+        let hole = coverage.data.iter().map(|v| *v > 0.01).collect();
         Ok(Self {
             frame,
             origin: (x0, y0),
@@ -620,22 +584,7 @@ impl RemovalWindow {
             low: lowered(&full),
             full,
             hole,
-            object,
         })
-    }
-
-    pub fn is_thin(&self) -> bool {
-        let half_width = edt_2d(&self.hole, SIZE, SIZE)
-            .into_iter()
-            .fold(1.0, f32::max);
-        let area = self
-            .hole
-            .chunks(SIZE)
-            .take(self.inside.1)
-            .flat_map(|row| &row[..self.inside.0])
-            .filter(|set| **set)
-            .count() as f32;
-        half_width < THIN_HALF_WIDTH && area / (half_width * half_width) > THIN_LENGTH
     }
 
     pub fn remove(
@@ -643,16 +592,13 @@ impl RemovalWindow {
         models: &mut RemovalModels,
         variation: u32,
         stop: &Stop,
-    ) -> Result<Option<Removal>> {
+    ) -> Result<Removal> {
         let (generated, alpha) = self.generate(models, variation, stop)?;
-        if keeps_object(&generated, &self.low, &self.object) {
-            return Ok(None);
-        }
         let area = grown_area(&alpha, &self.hole);
         let fill = leveled(&generated, &self.low, &area);
         let fill = smooth_surfaces(fill, &self.low, &area);
         let shifts = self.shifts(&fill, &area, variation as u64);
-        Ok(Some(self.textured(&fill, &area, &shifts)))
+        Ok(self.textured(&fill, &area, &shifts))
     }
 
     fn generate(

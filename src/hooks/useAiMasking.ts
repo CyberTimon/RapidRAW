@@ -5,7 +5,7 @@ import { useEditorStore } from '../store/useEditorStore';
 import { useProcessStore } from '../store/useProcessStore';
 import { useEditorActions } from './useEditorActions';
 import { useCloudStore } from '../store/useCloudStore';
-import { Adjustments, AiPatch, MaskContainer, Coord, isStampPatch } from '../utils/adjustments';
+import { Adjustments, AiPatch, InpaintMode, MaskContainer, Coord, isStampPatch } from '../utils/adjustments';
 import { SubMask } from '../types/masks';
 import { geometryAnchor } from '../utils/maskUtils';
 import { Invokes } from '../types/invokes';
@@ -114,7 +114,7 @@ export function useAiMasking() {
   );
 
   const handleGenerativeReplace = useCallback(
-    async (patchId: string, prompt: string, useFastInpaint: boolean) => {
+    async (patchId: string, prompt: string, mode: InpaintMode) => {
       const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
       if (!selectedImage?.path) return;
 
@@ -135,7 +135,7 @@ export function useAiMasking() {
           currentAdjustments: adjustments,
           patchDefinition: patchDefinition,
           path: selectedImage.path,
-          useFastInpaint: useFastInpaint,
+          mode,
           token: token || null,
           taskId: patchId,
         });
@@ -151,13 +151,13 @@ export function useAiMasking() {
                   ...p,
                   patchData: newPatchData,
                   isLoading: false,
-                  name: useFastInpaint ? 'Inpaint' : prompt && prompt.trim() ? prompt.trim() : p.name,
+                  name: mode !== 'generative' ? 'Inpaint' : prompt && prompt.trim() ? prompt.trim() : p.name,
                 }
               : p,
           ),
         }));
         setEditor({ activeAiPatchContainerId: null, activeAiSubMaskId: null });
-        if (!useFastInpaint) {
+        if (mode === 'generative') {
           useCloudStore.getState().fetchUsage();
         }
       } catch (err: any) {
@@ -167,103 +167,6 @@ export function useAiMasking() {
         setAdjustments((prev: Adjustments) => ({
           ...prev,
           aiPatches: prev.aiPatches.map((p: AiPatch) => (p.id === patchId ? { ...p, isLoading: false } : p)),
-        }));
-      } finally {
-        unregisterAiTask(patchId);
-      }
-    },
-    [setAdjustments, getToken, registerAiTask, unregisterAiTask, setEditor],
-  );
-
-  const handleQuickErase = useCallback(
-    async (subMaskId: string | null, startPoint: Coord, endPoint: Coord) => {
-      const { selectedImage, adjustments, patchesSentToBackend } = useEditorStore.getState();
-      if (!selectedImage?.path) return;
-      const token = await getToken();
-
-      const patchId = adjustments.aiPatches?.find((p: AiPatch) =>
-        p.subMasks.some((sm: SubMask) => sm.id === subMaskId),
-      )?.id;
-      if (!patchId) return;
-
-      registerAiTask(patchId, 'inpaint');
-      setAdjustments((prev: Partial<Adjustments>) => ({
-        ...prev,
-        aiPatches: prev.aiPatches?.map((p: AiPatch) => (p.id === patchId ? { ...p, isLoading: true } : p)),
-      }));
-
-      try {
-        const newMaskParams: any = await invoke(Invokes.GenerateAiSubjectMask, {
-          jsAdjustments: unretouched(adjustments),
-          endPoint: [endPoint.x, endPoint.y],
-          flipHorizontal: adjustments.flipHorizontal,
-          flipVertical: adjustments.flipVertical,
-          orientationSteps: adjustments.orientationSteps,
-          path: selectedImage.path,
-          rotation: adjustments.rotation,
-          startPoint: [startPoint.x, startPoint.y],
-          skipRefinement: true,
-          taskId: patchId,
-        });
-
-        const subMaskToUpdate = adjustments.aiPatches
-          ?.find((p: AiPatch) => p.id === patchId)
-          ?.subMasks.find((sm: SubMask) => sm.id === subMaskId);
-        const finalSubMaskParams: any = {
-          ...subMaskToUpdate?.parameters,
-          ...newMaskParams,
-          anchor: geometryAnchor(adjustments),
-        };
-        const updatedAdjustmentsForBackend = {
-          ...adjustments,
-          aiPatches: adjustments.aiPatches.map((p: AiPatch) =>
-            p.id === patchId
-              ? {
-                  ...p,
-                  subMasks: p.subMasks.map((sm: SubMask) =>
-                    sm.id === subMaskId ? { ...sm, parameters: finalSubMaskParams } : sm,
-                  ),
-                }
-              : p,
-          ),
-        };
-
-        const patchDefinitionForBackend = updatedAdjustmentsForBackend.aiPatches.find((p: AiPatch) => p.id === patchId);
-        const newPatchDataJson: any = await invoke(Invokes.InvokeGenerativeReplaseWithMaskDef, {
-          currentAdjustments: updatedAdjustmentsForBackend,
-          patchDefinition: { ...patchDefinitionForBackend, prompt: '' },
-          path: selectedImage.path,
-          useFastInpaint: true,
-          token: token || null,
-          taskId: patchId,
-        });
-
-        const newPatchData = JSON.parse(newPatchDataJson);
-        patchesSentToBackend.delete(patchId);
-
-        setAdjustments((prev: Partial<Adjustments>) => ({
-          ...prev,
-          aiPatches: prev.aiPatches?.map((p: AiPatch) =>
-            p.id === patchId
-              ? {
-                  ...p,
-                  patchData: newPatchData,
-                  isLoading: false,
-                  subMasks: p.subMasks.map((sm: SubMask) =>
-                    sm.id === subMaskId ? { ...sm, parameters: finalSubMaskParams } : sm,
-                  ),
-                }
-              : p,
-          ),
-        }));
-        setEditor({ activeAiPatchContainerId: null, activeAiSubMaskId: null });
-      } catch (err: any) {
-        if (!String(err).includes('cancelled')) {
-          toast.error(`Quick Erase Failed: ${err.message || String(err)}`);
-        }
-        setAdjustments((prev: Partial<Adjustments>) => ({
-          ...prev,
-          aiPatches: prev.aiPatches?.map((p: AiPatch) => (p.id === patchId ? { ...p, isLoading: false } : p)),
         }));
       } finally {
         unregisterAiTask(patchId);
@@ -563,7 +466,6 @@ export function useAiMasking() {
     updateSubMask,
     handleGenerativeReplace,
     handleStampSource,
-    handleQuickErase,
     handleDeleteMaskContainer,
     handleDeleteAiPatch,
     handleToggleAiPatchVisibility,

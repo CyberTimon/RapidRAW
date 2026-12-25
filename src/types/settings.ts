@@ -1,4 +1,4 @@
-import type { CopyPasteSettings } from '../utils/adjustments';
+import type { CopyPasteSettings, InpaintMode } from '../utils/adjustments';
 import type { WhiteBalanceMode } from '../utils/whiteBalance';
 import type { ExportPreset } from './export';
 import type { KeywordSet } from './organize';
@@ -108,7 +108,7 @@ export interface AppSettings {
   videoCacheLimitGb?: number;
   aiConnectorAddress?: string;
   aiGpuAcceleration?: boolean;
-  aiObjectRemoval?: boolean;
+  aiInpaintMode?: InpaintMode;
   aiProvider?: string;
   decorations?: any;
   editorPreviewResolution?: number;

@@ -231,7 +231,7 @@
   },
   "src/hooks/useAiMasking.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 9
+      "count": 5
     }
   },
   "src/hooks/useAndroidBackHandler.ts": {

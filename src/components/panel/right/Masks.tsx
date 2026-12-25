@@ -123,12 +123,6 @@ export const AI_TOUCH_UP_TYPES: Array<MaskType> = [
 export const AI_GENERATIVE_CREATION_TYPES: Array<MaskType> = [
   {
     disabled: false,
-    icon: Eraser,
-    name: 'Quick Erase',
-    type: Mask.QuickEraser,
-  },
-  {
-    disabled: false,
     icon: SquareMousePointer,
     name: 'Subject',
     type: Mask.AiSubject,

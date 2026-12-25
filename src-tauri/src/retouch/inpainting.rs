@@ -6,6 +6,7 @@ use std::sync::Arc;
 use base64::{Engine as _, engine::general_purpose};
 use image::{DynamicImage, GenericImageView, GrayImage, Rgb, RgbImage, RgbaImage};
 use ort::session::RunOptions;
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ai::{connector, lama, models};
@@ -437,16 +438,12 @@ pub async fn find_clone_source(
 
 async fn remove_object(
     source_image: &DynamicImage,
-    mask: &GrayImage,
     fill_mask: &GrayImage,
     repeated: bool,
     app_handle: &tauri::AppHandle,
     cancel: Option<&Arc<AiTaskToken>>,
-) -> Result<Option<Removal>, String> {
-    let window = RemovalWindow::new(source_image, mask, fill_mask)?;
-    if window.is_thin() {
-        return Ok(None);
-    }
+) -> Result<Removal, String> {
+    let window = RemovalWindow::new(source_image, fill_mask)?;
     let cancelled = || cancel.is_some_and(|t| t.is_cancelled());
     static RUNNING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _running = match cancel {
@@ -495,13 +492,21 @@ async fn remove_object(
         .map_err(|e| e.to_string())
 }
 
+#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum InpaintMode {
+    Fast,
+    Object,
+    Generative,
+}
+
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn invoke_generative_replace_with_mask_def(
     path: String,
     patch_definition: AiPatchDefinition,
     current_adjustments: Value,
-    use_fast_inpaint: bool,
+    mode: InpaintMode,
     token: Option<String>,
     task_id: Option<String>,
     app_handle: tauri::AppHandle,
@@ -574,24 +579,19 @@ pub async fn invoke_generative_replace_with_mask_def(
         return Err("Task cancelled".to_string());
     }
 
-    let removal = use_fast_inpaint || patch_definition.prompt.trim().is_empty();
-    let object = if use_fast_inpaint && settings.ai_object_removal && settings.ai_gpu_acceleration {
-        remove_object(
+    let removal = mode != InpaintMode::Generative || patch_definition.prompt.trim().is_empty();
+    let (final_patch, patch_x, patch_y) = if mode == InpaintMode::Object {
+        let object = remove_object(
             &source_image,
-            &mask_bitmap,
             &fill_mask,
             patch_definition.patch_data.is_some(),
             &app_handle,
             cancel_flag,
         )
-        .await?
-    } else {
-        None
-    };
-    let (final_patch, patch_x, patch_y) = if let Some(object) = object {
+        .await?;
         blend_mask = object.blend_mask;
         (object.patch, object.offset.0, object.offset.1)
-    } else if use_fast_inpaint {
+    } else if mode == InpaintMode::Fast {
         models::with_lama(&app_handle, &state.ai_init_lock, |lama| {
             if cancel_flag.as_ref().is_some_and(|t| t.is_cancelled()) {
                 return Err("Task cancelled".to_string());

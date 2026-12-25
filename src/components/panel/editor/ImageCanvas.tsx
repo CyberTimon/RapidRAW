@@ -135,7 +135,6 @@ interface ImageCanvasProps {
   onGenerateAiMask(id: string | null, start: Coord, end: Coord): void;
   onLiveMaskPreview?: (previewMaskDef: any) => void;
   onStampSource?(subMaskId: string): Promise<void> | void;
-  onQuickErase(subMaskId: string | null, startPoint: Coord, endpoint: Coord): void;
   onSelectAiSubMask(id: string | null): void;
   onSelectMask(id: string | null): void;
   onSelectAiPatchContainer?: (id: string | null) => void;
@@ -1503,7 +1502,6 @@ const ImageCanvas = memo(
     onGenerateAiMask,
     onLiveMaskPreview,
     onStampSource,
-    onQuickErase,
     onSelectAiSubMask,
     onSelectMask,
     onSelectAiPatchContainer,
@@ -3420,11 +3418,7 @@ const ImageCanvas = memo(
           });
         }
 
-        if (activeSubMask?.type === Mask.QuickEraser && onQuickErase) {
-          onQuickErase(activeId, startPoint, endPoint);
-        } else if (activeSubMask?.type === Mask.AiSubject && onGenerateAiMask) {
-          onGenerateAiMask(activeId, startPoint, endPoint);
-        }
+        onGenerateAiMask(activeId, startPoint, endPoint);
         return;
       }
 
@@ -3519,7 +3513,6 @@ const ImageCanvas = memo(
       strokeTransformParams,
       isMasking,
       onGenerateAiMask,
-      onQuickErase,
       updateSubMask,
       effectiveImageDimensions,
       localInitialDrawParams,

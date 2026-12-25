@@ -450,6 +450,8 @@ export interface Adjustments {
   whites: number;
 }
 
+export type InpaintMode = 'fast' | 'object' | 'generative';
+
 export interface AiPatch {
   id: string;
   isLoading: boolean;

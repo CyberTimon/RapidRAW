@@ -29,7 +29,6 @@ import {
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { arch } from '@tauri-apps/plugin-os';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { motion, AnimatePresence, LayoutGroup, Variants } from 'framer-motion';
 import clsx from 'clsx';
@@ -684,8 +683,6 @@ export default function SettingsPanel({
 
   const osPlatform = useOsPlatform();
   const [isWgpuSupported, setIsWgpuSupported] = useState(true);
-  const offersObjectRemoval =
-    ['windows', 'linux'].includes(osPlatform) || (osPlatform === 'macos' && arch() === 'aarch64');
   useEffect(() => {
     invoke<boolean>(Invokes.IsWgpuRendererSupported)
       .then(setIsWgpuSupported)
@@ -1426,23 +1423,6 @@ export default function SettingsPanel({
                                     id="ai-gpu-acceleration-toggle"
                                     onChange={(checked) =>
                                       onSettingsChange({ ...appSettings, aiGpuAcceleration: checked })
-                                    }
-                                  />
-                                </SettingItem>
-                              </div>
-                            )}
-                            {offersObjectRemoval && (appSettings?.aiGpuAcceleration ?? true) && (
-                              <div className="mt-8">
-                                <SettingItem
-                                  inline
-                                  label={t('settings.processing.ai.cpu.objectRemoval')}
-                                  description={t('settings.processing.ai.cpu.objectRemovalDesc')}
-                                >
-                                  <Switch
-                                    checked={appSettings?.aiObjectRemoval ?? false}
-                                    id="ai-object-removal-toggle"
-                                    onChange={(checked) =>
-                                      onSettingsChange({ ...appSettings, aiObjectRemoval: checked })
                                     }
                                   />
                                 </SettingItem>
