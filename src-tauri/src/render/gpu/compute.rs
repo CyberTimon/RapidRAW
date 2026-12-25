@@ -15,7 +15,7 @@ use wgpu::util::DeviceExt;
 
 use crate::adjustments::lut_processing::Lut;
 use crate::render::color_space::with_shader_prelude;
-use crate::render::gpu::context::GpuContext;
+use crate::render::gpu::context::{GpuContext, pipeline_warmup_enabled};
 
 pub const KEEP_ZW: u32 = 1;
 pub const RGB_MODE: u32 = 2;
@@ -432,6 +432,9 @@ impl ComputePipelines {
                 Group::Video | Group::VideoCompose | Group::Flow | Group::RangeMask
             )
         }) {
+            if !pipeline_warmup_enabled() {
+                break;
+            }
             self.compiled(device, group);
         }
     }
