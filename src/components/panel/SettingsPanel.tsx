@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { arch } from '@tauri-apps/plugin-os';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { motion, AnimatePresence, LayoutGroup, Variants } from 'framer-motion';
 import clsx from 'clsx';
@@ -683,6 +684,8 @@ export default function SettingsPanel({
 
   const osPlatform = useOsPlatform();
   const [isWgpuSupported, setIsWgpuSupported] = useState(true);
+  const offersObjectRemoval =
+    ['windows', 'linux'].includes(osPlatform) || (osPlatform === 'macos' && arch() === 'aarch64');
   useEffect(() => {
     invoke<boolean>(Invokes.IsWgpuRendererSupported)
       .then(setIsWgpuSupported)
@@ -1428,7 +1431,7 @@ export default function SettingsPanel({
                                 </SettingItem>
                               </div>
                             )}
-                            {['windows', 'linux'].includes(osPlatform) && (appSettings?.aiGpuAcceleration ?? true) && (
+                            {offersObjectRemoval && (appSettings?.aiGpuAcceleration ?? true) && (
                               <div className="mt-8">
                                 <SettingItem
                                   inline

@@ -200,6 +200,9 @@ const HASH_CHUNK: usize = 1 << 20;
 const COREML_CACHE_DIR: &str = "coreml-cache";
 
 #[cfg(target_os = "macos")]
+const COREML_CACHE_VERSION: u32 = 2;
+
+#[cfg(target_os = "macos")]
 const COREML_READY: &str = "ready";
 
 #[cfg(target_os = "macos")]
@@ -631,6 +634,12 @@ enum SessionKind {
     Persistent,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum GpuProvider {
+    Default,
+    WebGpu,
+}
+
 struct CpuFallback {
     model_path: PathBuf,
     kind: SessionKind,
@@ -672,7 +681,7 @@ impl ModelSession {
             self.session = create_session(
                 &fallback.model_path,
                 fallback.kind,
-                false,
+                None,
                 fallback.patch,
                 &fallback.fixed_dims,
             )?;
@@ -756,7 +765,11 @@ fn high_performance_dml_device_id() -> Option<i32> {
 }
 
 #[cfg(target_os = "windows")]
-fn add_gpu_provider(builder: SessionBuilder, _model_path: &Path) -> ort::Result<SessionBuilder> {
+fn add_gpu_provider(
+    builder: SessionBuilder,
+    _provider: GpuProvider,
+    _model_path: &Path,
+) -> ort::Result<SessionBuilder> {
     let directml = ort::ep::DirectML::default()
         .with_device_id(high_performance_dml_device_id().unwrap_or(0))
         .build()
@@ -765,8 +778,16 @@ fn add_gpu_provider(builder: SessionBuilder, _model_path: &Path) -> ort::Result<
 }
 
 #[cfg(target_os = "macos")]
-fn add_gpu_provider(builder: SessionBuilder, model_path: &Path) -> ort::Result<SessionBuilder> {
+fn add_gpu_provider(
+    builder: SessionBuilder,
+    provider: GpuProvider,
+    model_path: &Path,
+) -> ort::Result<SessionBuilder> {
     use ort::ep::coreml::{ComputeUnits, ModelFormat};
+
+    if provider == GpuProvider::WebGpu {
+        return add_webgpu_provider(builder);
+    }
 
     let coreml = ort::ep::CoreML::default()
         .with_model_format(ModelFormat::MLProgram)
@@ -783,13 +804,13 @@ fn coreml_cache_dir(model_path: &Path) -> Option<PathBuf> {
     let (size, modified) = file_stamp(model_path)?;
     let stem = format!("{}-", model_path.file_stem()?.to_string_lossy());
     let root = model_path.parent()?.join(COREML_CACHE_DIR);
-    let dir = root.join(format!("{}{}-{}", stem, size, modified));
+    let dir = root.join(format!(
+        "{}{}-{}-{}",
+        stem, size, modified, COREML_CACHE_VERSION
+    ));
     let versioned = |name: &str| {
         name.strip_prefix(&stem)
-            .and_then(|rest| rest.split_once('-'))
-            .is_some_and(|(size, modified)| {
-                size.parse::<u64>().is_ok() && modified.parse::<u128>().is_ok()
-            })
+            .is_some_and(|rest| rest.split('-').all(|part| part.parse::<u128>().is_ok()))
     };
     for entry in fs::read_dir(&root).into_iter().flatten().flatten() {
         if versioned(&entry.file_name().to_string_lossy()) && entry.path() != dir {
@@ -815,7 +836,13 @@ fn compile_in_background(model_path: PathBuf) {
         return;
     }
     std::thread::spawn(move || {
-        if let Err(e) = create_session(&model_path, SessionKind::OneShot, true, None, &[]) {
+        if let Err(e) = create_session(
+            &model_path,
+            SessionKind::OneShot,
+            Some(GpuProvider::Default),
+            None,
+            &[],
+        ) {
             log::warn!(
                 "GPU acceleration unavailable for {}: {}",
                 model_path.display(),
@@ -829,7 +856,7 @@ fn cpu_session(model_path: &Path) -> Result<Session> {
     Ok(create_session(
         model_path,
         SessionKind::OneShot,
-        false,
+        None,
         None,
         &[],
     )?)
@@ -843,53 +870,59 @@ pub fn prepared_session(model_path: &Path, use_gpu: bool) -> Result<ModelSession
     build_session(model_path, SessionKind::OneShot, compiled, None)
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 const WEBGPU_EP: &str = "WebGpuExecutionProvider";
 
-#[cfg(target_os = "linux")]
-const WEBGPU_PLUGIN_LIBRARY: &str = "libonnxruntime_providers_webgpu.so";
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+const WEBGPU_PLUGIN_NAME: &str = "WebGpuPlugin";
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+const WEBGPU_PLUGIN_LIBRARY: &str = if cfg!(target_os = "macos") {
+    "libonnxruntime_providers_webgpu.dylib"
+} else {
+    "libonnxruntime_providers_webgpu.so"
+};
+
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn webgpu_devices(environment: &Environment) -> impl Iterator<Item = ort::device::Device<'_>> {
     environment
         .devices()
         .filter(|device| device.ep().is_ok_and(|ep| ep == WEBGPU_EP))
 }
 
-#[cfg(target_os = "linux")]
-fn register_webgpu_plugin(environment: &Environment) -> bool {
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn register_webgpu_plugin(environment: &Environment) -> Option<usize> {
+    let built_in = webgpu_devices(environment).count();
     let path = std::env::var_os("ORT_DYLIB_PATH")
         .map(|runtime| Path::new(&runtime).with_file_name(WEBGPU_PLUGIN_LIBRARY))
         .unwrap_or_else(|| PathBuf::from(WEBGPU_PLUGIN_LIBRARY));
     let reason = if !path.exists() {
         format!("{} is missing", path.display())
-    } else if let Err(e) = environment.register_ep_library(WEBGPU_EP, &path) {
+    } else if let Err(e) = environment.register_ep_library(WEBGPU_PLUGIN_NAME, &path) {
         e.to_string()
-    } else if webgpu_devices(environment).next().is_none() {
+    } else if webgpu_devices(environment).nth(built_in).is_none() {
         "no WebGPU adapter was found".to_string()
     } else {
         log::info!("AI models use WebGPU through {}", path.display());
-        return true;
+        return Some(built_in);
     };
     log::warn!(
         "WebGPU acceleration for AI models is unavailable: {}",
         reason
     );
-    false
+    None
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn webgpu_device() -> Option<ort::device::Device<'static>> {
-    static REGISTERED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    static PLUGIN_DEVICE: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
     let environment = environment().ok()?;
-    if !*REGISTERED.get_or_init(|| register_webgpu_plugin(environment)) {
-        return None;
-    }
-    webgpu_devices(environment).next()
+    let index = (*PLUGIN_DEVICE.get_or_init(|| register_webgpu_plugin(environment)))?;
+    webgpu_devices(environment).nth(index)
 }
 
-#[cfg(target_os = "linux")]
-fn add_gpu_provider(builder: SessionBuilder, _model_path: &Path) -> ort::Result<SessionBuilder> {
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn add_webgpu_provider(builder: SessionBuilder) -> ort::Result<SessionBuilder> {
     let device = webgpu_device().ok_or_else(|| ort::Error::new("No WebGPU adapter"))?;
     let options = [(
         format!("{}.powerPreference", WEBGPU_EP),
@@ -898,8 +931,21 @@ fn add_gpu_provider(builder: SessionBuilder, _model_path: &Path) -> ort::Result<
     Ok(builder.with_devices([device], Some(&options[..]))?)
 }
 
+#[cfg(target_os = "linux")]
+fn add_gpu_provider(
+    builder: SessionBuilder,
+    _provider: GpuProvider,
+    _model_path: &Path,
+) -> ort::Result<SessionBuilder> {
+    add_webgpu_provider(builder)
+}
+
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-fn add_gpu_provider(builder: SessionBuilder, _model_path: &Path) -> ort::Result<SessionBuilder> {
+fn add_gpu_provider(
+    builder: SessionBuilder,
+    _provider: GpuProvider,
+    _model_path: &Path,
+) -> ort::Result<SessionBuilder> {
     Ok(builder)
 }
 
@@ -933,6 +979,14 @@ fn webgpu_half_precision(app_handle: &tauri::AppHandle) -> bool {
         )
 }
 
+fn inpainting_gpu() -> Option<GpuProvider> {
+    if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        Some(GpuProvider::WebGpu)
+    } else {
+        half_precision_gpu().then_some(GpuProvider::Default)
+    }
+}
+
 type ModelPatch = fn() -> ort::Result<Model>;
 
 fn i64_initializer(values: &[i64]) -> ort::Result<Tensor<i64>> {
@@ -944,24 +998,26 @@ fn i64_initializer(values: &[i64]) -> ort::Result<Tensor<i64>> {
 fn create_session(
     model_path: &Path,
     kind: SessionKind,
-    use_gpu: bool,
+    gpu: Option<GpuProvider>,
     patch: Option<ModelPatch>,
     fixed_dims: &[(&str, i64)],
 ) -> ort::Result<Session> {
     #[cfg(target_os = "macos")]
-    let _compiling = use_gpu.then(|| COREML_COMPILE.lock().unwrap_or_else(|e| e.into_inner()));
+    let coreml = gpu == Some(GpuProvider::Default);
+    #[cfg(target_os = "macos")]
+    let _compiling = coreml.then(|| COREML_COMPILE.lock().unwrap_or_else(|e| e.into_inner()));
     let mut builder = session_builder()?;
-    if use_gpu || kind == SessionKind::OneShot {
+    if gpu.is_some() || kind == SessionKind::OneShot {
         builder = builder.with_memory_pattern(false)?;
     }
-    if use_gpu && kind == SessionKind::OneShot {
+    if gpu.is_some() && kind == SessionKind::OneShot {
         builder = builder.with_config_entry("ep.dml.disable_memory_arena", "1")?;
     }
     for &(name, size) in fixed_dims {
         builder = builder.with_dimension_override(name, size)?;
     }
-    if use_gpu {
-        builder = add_gpu_provider(builder, model_path)?;
+    if let Some(provider) = gpu {
+        builder = add_gpu_provider(builder, provider, model_path)?;
     }
     let cpu = CPU::default()
         .with_arena_allocator(kind == SessionKind::Persistent)
@@ -977,7 +1033,7 @@ fn create_session(
         None => builder.commit_from_file(model_path),
     }?;
     #[cfg(target_os = "macos")]
-    if use_gpu && let Some(dir) = coreml_cache_dir(model_path) {
+    if coreml && let Some(dir) = coreml_cache_dir(model_path) {
         let _ = fs::write(dir.join(COREML_READY), []);
     }
     Ok(session)
@@ -989,18 +1045,19 @@ fn build_session(
     use_gpu: bool,
     patch: Option<ModelPatch>,
 ) -> Result<ModelSession> {
-    build_session_with_dims(model_path, kind, use_gpu, patch, &[])
+    let gpu = use_gpu.then_some(GpuProvider::Default);
+    build_session_with_dims(model_path, kind, gpu, patch, &[])
 }
 
 fn build_session_with_dims(
     model_path: &Path,
     kind: SessionKind,
-    use_gpu: bool,
+    gpu: Option<GpuProvider>,
     patch: Option<ModelPatch>,
     fixed_dims: &[(&'static str, i64)],
 ) -> Result<ModelSession> {
-    if use_gpu && !gpu_failed(model_path) && gpu_provider_available() {
-        match create_session(model_path, kind, true, patch, fixed_dims) {
+    if gpu.is_some() && !gpu_failed(model_path) && gpu_provider_available() {
+        match create_session(model_path, kind, gpu, patch, fixed_dims) {
             Ok(session) => {
                 return Ok(ModelSession {
                     session,
@@ -1021,7 +1078,7 @@ fn build_session_with_dims(
         }
     }
     Ok(ModelSession {
-        session: create_session(model_path, kind, false, patch, fixed_dims)?,
+        session: create_session(model_path, kind, None, patch, fixed_dims)?,
         cpu_fallback: None,
         generation: SESSION_GENERATION.load(Ordering::Relaxed),
     })
@@ -1436,10 +1493,13 @@ impl RemovalModels {
     }
 
     pub fn open(app_handle: &tauri::AppHandle, dir: &Path) -> Result<Self> {
-        let gpu = half_precision_gpu() || webgpu_half_precision(app_handle);
+        let gpu = inpainting_gpu()
+            .or_else(|| webgpu_half_precision(app_handle).then_some(GpuProvider::Default));
         let session = |model: ParkedModel, filename: &str| match take_parked_session(model) {
             Some(session) => Ok(session),
-            None => build_session(&dir.join(filename), SessionKind::OneShot, gpu, None),
+            None => {
+                build_session_with_dims(&dir.join(filename), SessionKind::OneShot, gpu, None, &[])
+            }
         };
         Ok(Self {
             encoder: session(ParkedModel::RemovalEncoder, "osor_sdxl_encoder_fp16.onnx")?,
@@ -1584,7 +1644,7 @@ pub async fn get_or_init_upscale_model(
     let session = build_session_with_dims(
         &models_dir.join(UPSCALE_FILENAME),
         SessionKind::Persistent,
-        gpu_acceleration_enabled(app_handle),
+        gpu_acceleration_enabled(app_handle).then_some(GpuProvider::Default),
         None,
         &UPSCALE_SPATIAL_DIMS.map(|dim| (dim, tile)),
     )?;
@@ -1686,8 +1746,8 @@ async fn lama_session(
         return Ok(session);
     }
     let models_dir = get_models_dir(app_handle)?;
-    let gpu = gpu_acceleration_enabled(app_handle) && half_precision_gpu();
-    let (asset, kind) = if gpu {
+    let gpu = inpainting_gpu().filter(|_| gpu_acceleration_enabled(app_handle));
+    let (asset, kind) = if gpu.is_some() {
         (&LAMA_FP32_ASSET, SessionKind::Persistent)
     } else {
         (&LAMA_ASSET, SessionKind::OneShot)
@@ -1696,7 +1756,7 @@ async fn lama_session(
         let _guard = ai_init_lock.lock().await;
         download_and_verify_model(app_handle, &models_dir, asset).await?;
     }
-    build_session(&models_dir.join(asset.filename), kind, gpu, None)
+    build_session_with_dims(&models_dir.join(asset.filename), kind, gpu, None, &[])
 }
 
 async fn normal_model_stream(

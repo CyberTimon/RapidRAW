@@ -804,7 +804,7 @@ I've designed RapidRAW's AI architecture with absolute flexibility, privacy, and
 
 ### 1. Built-in AI Tools (Local & Free)
 
-These features are integrated directly into RapidRAW and run entirely on your local machine, accelerated by your GPU on Windows (DirectML) and macOS (CoreML) with an automatic CPU fallback. They are fast, completely private, free, and require zero setup:
+These features are integrated directly into RapidRAW and run entirely on your local machine, accelerated by your GPU on Windows (DirectML), macOS (CoreML and WebGPU) and Linux (WebGPU) with an automatic CPU fallback. They are fast, completely private, free, and require zero setup:
 
 - **AI Masking:** Instantly detect and mask subjects, skies, foregrounds, and depth (powered by SAM, EfficientSAM3, BiRefNet, and Depth Anything V2).
 - **AI Text & Face Masks:** Select anything by typing what you want, like "car" or "water", or pick individual face and body parts like skin, hair, eyes, or teeth (powered by EfficientSAM3 and MediaPipe).
@@ -1107,7 +1107,7 @@ RapidRAW is built to be lightweight and cross-platform. The minimum (tested) req
 **Operating System:**
 
 - **Windows:** Windows 10 or newer
-- **macOS:** macOS 13 (Ventura) or newer
+- **macOS:** macOS 14 (Sonoma) or newer on Apple Silicon, macOS 13 (Ventura) or newer on Intel
 - **Linux:** Ubuntu 22.04+ or a compatible modern distribution
 
 **Hardware Recommendations:**
