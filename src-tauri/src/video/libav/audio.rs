@@ -4,8 +4,8 @@ use std::ptr;
 
 use super::sys::types::*;
 use super::{
-    AGAIN, Codec, Command, END, Frame, Graph, Input, Libav, NO_PTS, Packet, q2d, rational, require,
-    text,
+    AGAIN, Codec, Command, Damage, END, Frame, Graph, Input, Libav, NO_PTS, Packet, q2d, rational,
+    require, text,
 };
 
 const SEEK_LEAD: f64 = 0.25;
@@ -28,6 +28,7 @@ struct Source {
     frame: Frame,
     next_pts: i64,
     input_done: bool,
+    damage: Damage,
     decoder_flushed: bool,
     closed: bool,
 }
@@ -125,6 +126,7 @@ fn open_source(libav: &'static Libav, input: &AudioInput) -> Result<(Source, Str
             frame: Frame::new(libav)?,
             next_pts: NO_PTS,
             input_done: false,
+            damage: Damage::default(),
             decoder_flushed: false,
             closed: false,
         },
@@ -141,6 +143,7 @@ impl Source {
                     .avcodec_receive_frame(self.decoder.0, self.frame.0)
             };
             if received >= 0 {
+                self.damage.clear();
                 let samples = rational(1, self.sample_rate);
                 unsafe {
                     let timestamp = match (*self.frame.0).best_effort_timestamp {
@@ -174,8 +177,12 @@ impl Source {
                     continue;
                 }
                 let read = unsafe { libav.format.av_read_frame(self.input.0, self.packet.0) };
-                if read < 0 {
+                if read == END {
                     self.input_done = true;
+                    continue;
+                }
+                if read < 0 {
+                    self.damage.tolerate(libav, read)?;
                     continue;
                 }
                 if unsafe { (*self.packet.0).stream_index } == self.stream_index {
@@ -186,6 +193,10 @@ impl Source {
                     };
                 }
                 self.packet.unref();
+                continue;
+            }
+            if received != AGAIN && received != END {
+                self.damage.tolerate(libav, received)?;
                 continue;
             }
             unsafe {

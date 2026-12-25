@@ -6,7 +6,8 @@ use std::sync::Mutex;
 use super::probe::{Orientation, rotation};
 use super::sys::types::*;
 use super::{
-    AGAIN, BufferRef, Codec, END, Frame, Graph, Input, Libav, NO_PTS, Packet, cstring, q2d, require,
+    AGAIN, BufferRef, Codec, Damage, END, Frame, Graph, Input, Libav, NO_PTS, Packet, cstring, q2d,
+    require,
 };
 
 #[derive(Clone, Copy)]
@@ -223,6 +224,7 @@ pub struct VideoPipe {
     source: Option<f64>,
     pending: bool,
     input_done: bool,
+    damage: Damage,
     decoder_flushed: bool,
     timing_flushed: bool,
     conversion_flushed: bool,
@@ -559,6 +561,7 @@ impl VideoPipe {
             source: None,
             pending: false,
             input_done: false,
+            damage: Damage::default(),
             decoder_flushed: false,
             timing_flushed: false,
             conversion_flushed: false,
@@ -886,11 +889,14 @@ impl VideoPipe {
                     .avcodec_receive_frame(self.decoder.0, self.decoded.0)
             };
             if received >= 0 {
+                self.damage.clear();
                 self.push_decoded()?;
             } else if received == AGAIN {
                 self.feed_decoder()?;
             } else if received != END && self.hardware() {
                 self.decode_in_software(received)?;
+            } else if received != END {
+                self.damage.tolerate(libav, received)?;
             } else if let Some(seek) = self.seek.take()
                 && self.retreat(seek, seek.at)
             {
@@ -926,9 +932,12 @@ impl VideoPipe {
             return Ok(());
         }
         let read = unsafe { libav.format.av_read_frame(self.input.0, self.packet.0) };
-        if read < 0 {
+        if read == END {
             self.input_done = true;
             return Ok(());
+        }
+        if read < 0 {
+            return self.damage.tolerate(libav, read);
         }
         let sent = if unsafe { (*self.packet.0).stream_index } == self.stream_index
             && !self.discard_unwanted()
