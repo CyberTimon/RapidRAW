@@ -1697,7 +1697,8 @@
         "fps": "Tốc độ khung hình",
         "city": "Thành phố",
         "country": "Quốc gia",
-        "dup": "Có ảnh trùng"
+        "dup": "Có ảnh trùng",
+        "vc": "Bản sao ảo"
       },
       "ops": {
         "is": "là",
@@ -1737,7 +1738,8 @@
       },
       "quick": {
         "unedited": "Chưa chỉnh",
-        "noKeywords": "Không có từ khóa"
+        "noKeywords": "Không có từ khóa",
+        "virtualCopies": "Bản sao ảo"
       }
     },
     "importCatalog": {

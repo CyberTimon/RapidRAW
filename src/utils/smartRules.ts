@@ -76,6 +76,7 @@ export const RULE_FIELDS: Array<RuleFieldDef> = [
   { id: 'city', ops: ['is', 'isNot', 'isEmpty', 'isNotEmpty'], kind: 'text' },
   { id: 'country', ops: ['is', 'isNot', 'isEmpty', 'isNotEmpty'], kind: 'text' },
   { id: 'dup', ops: ['is'], kind: 'choice', choices: ['no', 'yes'] },
+  { id: 'vc', ops: ['is'], kind: 'choice', choices: ['no', 'yes'] },
 ];
 
 const FIELD_ALIASES: Record<string, string> = {

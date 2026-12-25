@@ -1697,7 +1697,8 @@
         "fps": "帧率",
         "city": "城市",
         "country": "国家/地区",
-        "dup": "有重复项"
+        "dup": "有重复项",
+        "vc": "虚拟副本"
       },
       "ops": {
         "is": "是",
@@ -1737,7 +1738,8 @@
       },
       "quick": {
         "unedited": "未编辑",
-        "noKeywords": "无关键字"
+        "noKeywords": "无关键字",
+        "virtualCopies": "虚拟副本"
       }
     },
     "importCatalog": {

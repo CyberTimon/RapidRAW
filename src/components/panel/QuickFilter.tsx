@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BookmarkPlus, Check, FlagOff, PencilOff, Star, Tags } from 'lucide-react';
+import { BookmarkPlus, Check, CopyPlus, FlagOff, PencilOff, Star, Tags } from 'lucide-react';
 import clsx from 'clsx';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
@@ -105,6 +105,7 @@ export function QuickFilterControls({ className, canSave = false }: { className:
   const quickToggles = [
     { pill: 'edited:no', replaces: ['edited:yes'], icon: PencilOff, label: t('library.smartAlbum.quick.unedited') },
     { pill: 'kw:none', replaces: [], icon: Tags, label: t('library.smartAlbum.quick.noKeywords') },
+    { pill: 'vc:yes', replaces: [], icon: CopyPlus, label: t('library.smartAlbum.quick.virtualCopies') },
   ];
 
   const iconClass = (active: boolean, filled = false) =>

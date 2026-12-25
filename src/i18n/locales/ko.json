@@ -1697,7 +1697,8 @@
         "fps": "프레임 속도",
         "city": "도시",
         "country": "국가",
-        "dup": "중복 있음"
+        "dup": "중복 있음",
+        "vc": "가상 복사본"
       },
       "ops": {
         "is": "같음",
@@ -1737,7 +1738,8 @@
       },
       "quick": {
         "unedited": "편집 안 됨",
-        "noKeywords": "키워드 없음"
+        "noKeywords": "키워드 없음",
+        "virtualCopies": "가상 복사본"
       }
     },
     "importCatalog": {

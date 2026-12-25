@@ -1702,7 +1702,8 @@
         "fps": "Kare hızı",
         "city": "Şehir",
         "country": "Ülke",
-        "dup": "Yinelenenleri var"
+        "dup": "Yinelenenleri var",
+        "vc": "Sanal Kopya"
       },
       "ops": {
         "is": "eşittir",
@@ -1742,7 +1743,8 @@
       },
       "quick": {
         "unedited": "Düzenlenmemiş",
-        "noKeywords": "Anahtar kelime yok"
+        "noKeywords": "Anahtar kelime yok",
+        "virtualCopies": "Sanal Kopya"
       }
     },
     "importCatalog": {

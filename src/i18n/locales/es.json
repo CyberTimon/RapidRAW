@@ -1767,7 +1767,8 @@
         "fps": "Fotogramas por segundo",
         "city": "Ciudad",
         "country": "País",
-        "dup": "Tiene duplicados"
+        "dup": "Tiene duplicados",
+        "vc": "Copia virtual"
       },
       "ops": {
         "is": "es",
@@ -1807,7 +1808,8 @@
       },
       "quick": {
         "unedited": "Sin editar",
-        "noKeywords": "Sin palabras clave"
+        "noKeywords": "Sin palabras clave",
+        "virtualCopies": "Copia virtual"
       }
     },
     "importCatalog": {

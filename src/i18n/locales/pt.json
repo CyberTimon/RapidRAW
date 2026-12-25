@@ -1767,7 +1767,8 @@
         "fps": "Taxa de quadros",
         "city": "Cidade",
         "country": "País",
-        "dup": "Tem duplicatas"
+        "dup": "Tem duplicatas",
+        "vc": "Cópia Virtual"
       },
       "ops": {
         "is": "é",
@@ -1807,7 +1808,8 @@
       },
       "quick": {
         "unedited": "Não editadas",
-        "noKeywords": "Sem palavras-chave"
+        "noKeywords": "Sem palavras-chave",
+        "virtualCopies": "Cópia Virtual"
       }
     },
     "importCatalog": {
