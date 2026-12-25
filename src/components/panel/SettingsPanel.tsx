@@ -1428,7 +1428,7 @@ export default function SettingsPanel({
                                 </SettingItem>
                               </div>
                             )}
-                            {osPlatform === 'windows' && (appSettings?.aiGpuAcceleration ?? true) && (
+                            {['windows', 'linux'].includes(osPlatform) && (appSettings?.aiGpuAcceleration ?? true) && (
                               <div className="mt-8">
                                 <SettingItem
                                   inline

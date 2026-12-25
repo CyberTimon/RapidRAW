@@ -1435,15 +1435,11 @@ impl RemovalModels {
         .await
     }
 
-    pub fn open(dir: &Path) -> Result<Self> {
+    pub fn open(app_handle: &tauri::AppHandle, dir: &Path) -> Result<Self> {
+        let gpu = half_precision_gpu() || webgpu_half_precision(app_handle);
         let session = |model: ParkedModel, filename: &str| match take_parked_session(model) {
             Some(session) => Ok(session),
-            None => build_session(
-                &dir.join(filename),
-                SessionKind::OneShot,
-                half_precision_gpu(),
-                None,
-            ),
+            None => build_session(&dir.join(filename), SessionKind::OneShot, gpu, None),
         };
         Ok(Self {
             encoder: session(ParkedModel::RemovalEncoder, "osor_sdxl_encoder_fp16.onnx")?,
