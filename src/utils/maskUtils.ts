@@ -35,6 +35,7 @@ const ANCHOR_KEYS = [
   'lensCorrectionMode',
   'lensMaker',
   'lensModel',
+  'lensNoZoomOut',
   'guidedPerspective',
 ];
 

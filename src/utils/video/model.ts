@@ -30,7 +30,7 @@ import {
   VideoTrack,
   VisualItem,
 } from '../../types/video';
-import type { Adjustments } from '../adjustments';
+import { keepLensScale, type Adjustments } from '../adjustments';
 import { animated, valueAt } from './animation';
 import { equalizerOf, type Sound } from './sound';
 import { DEFAULT_FPS, frameTicks, fromFrame, rateFromNumber, secondsToTicks, snapTicks, toFrame } from './time';
@@ -517,12 +517,16 @@ export const normalizeProject = (raw: unknown): VideoProject | null => {
   const value = raw as Partial<VideoProject>;
   if (!Array.isArray(value.videoTracks) || !value.settings) return null;
   const settings = { ...settingsFor(undefined), ...value.settings };
+  const looks = value.looks ?? {};
   return {
     ...(value as VideoProject),
     schema: PROJECT_SCHEMA,
     version: PROJECT_VERSION,
     media: value.media ?? [],
-    looks: value.looks ?? {},
+    looks:
+      (value.version ?? 0) < 3
+        ? Object.fromEntries(Object.entries(looks).map(([id, look]) => [id, keepLensScale(look)]))
+        : looks,
     markers: value.markers ?? [],
     captions: value.captions ?? null,
     settings,

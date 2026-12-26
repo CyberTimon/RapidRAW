@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
 
+use crate::adjustments::lens_correction::{LENS_NO_ZOOM_OUT_KEY, corrects_distortion};
 use crate::ai::jobs::SUBJECT_BOX_KEYS;
 use crate::app::state::{AppState, LoadedImage};
 use crate::render::geometry::{
@@ -50,6 +51,14 @@ const SAMPLED: [&str; 3] = ["color", "luminance", "match-brush"];
 const STEP: f64 = 2.0;
 
 pub fn snapshot(source: &Value) -> Value {
+    frozen(source, false)
+}
+
+fn authored(anchor: &Value) -> Value {
+    frozen(anchor, true)
+}
+
+fn frozen(source: &Value, no_zoom_out: bool) -> Value {
     let mut out = Map::new();
     for (key, default) in NUMBERS {
         out.insert(key.into(), json!(source[key].as_f64().unwrap_or(default)));
@@ -80,7 +89,12 @@ pub fn snapshot(source: &Value) -> Value {
             |guided| json!({ "enabled": true, "lines": guided["lines"].clone() }),
         ),
     );
-    Value::Object(out)
+    let mut out = Value::Object(out);
+    if corrects_distortion(&out) {
+        let fixed = source[LENS_NO_ZOOM_OUT_KEY].as_bool();
+        out[LENS_NO_ZOOM_OUT_KEY] = json!(fixed.unwrap_or(no_zoom_out));
+    }
+    out
 }
 
 fn warp_part(snapshot: &Value) -> Value {
@@ -101,7 +115,7 @@ fn authoring(kind: &str, params: &Map<String, Value>, own: &Value) -> Value {
     let mut from = params
         .get(ANCHOR)
         .filter(|anchor| anchor.is_object())
-        .map_or_else(|| own.clone(), snapshot);
+        .map_or_else(|| own.clone(), authored);
     if uses_frame_keys(kind) && FRAME_KEYS.iter().any(|key| params.contains_key(*key)) {
         let frame: Map<String, Value> = FRAME_KEYS
             .iter()
@@ -457,7 +471,7 @@ impl<'a> Resolver<'a> {
         light
             .get(ANCHOR)
             .filter(|anchor| anchor.is_object())
-            .map_or_else(|| self.own.clone(), snapshot)
+            .map_or_else(|| self.own.clone(), authored)
     }
 
     fn light_stale(&self, light: &Value) -> bool {

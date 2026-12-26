@@ -289,6 +289,7 @@ export default function CropPanel() {
       lensTcaEnabled: defaults.lensTcaEnabled,
       lensVignetteEnabled: defaults.lensVignetteEnabled,
       lensCorrectionMode: defaults.lensCorrectionMode,
+      lensNoZoomOut: defaults.lensNoZoomOut,
     }));
     setResetCount((count) => count + 1);
   };
@@ -460,6 +461,7 @@ export default function CropPanel() {
         lensTcaEnabled: defaults.lensTcaEnabled,
         lensVignetteEnabled: defaults.lensVignetteEnabled,
         lensCorrectionMode: defaults.lensCorrectionMode,
+        lensNoZoomOut: defaults.lensNoZoomOut,
       }));
     };
 

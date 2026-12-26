@@ -1037,6 +1037,21 @@ pub fn has_lens_selection(adjustments: &Value) -> bool {
     lens_selection(adjustments).is_some()
 }
 
+pub const LENS_NO_ZOOM_OUT_KEY: &str = "lensNoZoomOut";
+
+pub fn corrects_distortion(adjustments: &Value) -> bool {
+    has_lens_selection(adjustments)
+        && adjustments["lensDistortionEnabled"]
+            .as_bool()
+            .unwrap_or(true)
+}
+
+pub fn keep_lens_scale(adjustments: &mut Value) {
+    if corrects_distortion(adjustments) {
+        adjustments[LENS_NO_ZOOM_OUT_KEY] = Value::Bool(true);
+    }
+}
+
 pub fn same_lens_selection(a: &Value, b: &Value) -> bool {
     lens_selection(a) == lens_selection(b)
 }

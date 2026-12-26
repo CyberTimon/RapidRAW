@@ -107,7 +107,7 @@ fn tf_warp(@builtin(global_invocation_id) id: vec3<u32>) {
         let flags = params.warp_flags;
         let c = params.center;
         var p = h.xy * (1.0 / h.z);
-        if (params.auto_crop_scale > 1.0) {
+        if (params.auto_crop_scale != 1.0) {
             p = c + (p - c) / params.auto_crop_scale;
         }
         if ((flags & WARP_DISTORTION) != 0u) {

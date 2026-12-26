@@ -5,7 +5,7 @@ import type { ResolvedFollow } from '../utils/video/maskTracking';
 import type { SortDirection } from './library';
 
 export const PROJECT_SCHEMA = 'rapidraw.video';
-export const PROJECT_VERSION = 2;
+export const PROJECT_VERSION = 3;
 export const PROJECT_EXTENSION = 'rrproj';
 export const TICKS_PER_SECOND = 705_600_000;
 

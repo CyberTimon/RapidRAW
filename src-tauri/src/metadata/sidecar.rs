@@ -1,4 +1,6 @@
-use crate::adjustments::lens_correction::{has_lens_selection, same_lens_selection};
+use crate::adjustments::lens_correction::{
+    has_lens_selection, keep_lens_scale, same_lens_selection,
+};
 use crate::decode::as_shot::AsShot;
 use crate::decode::formats::is_video_file;
 use crate::library::{file_ops, sidecars};
@@ -235,6 +237,8 @@ struct StoredMetadata {
     extra: serde_json::Map<String, Value>,
 }
 
+pub const SIDECAR_VERSION: u32 = 2;
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(from = "StoredMetadata", into = "StoredMetadata")]
 pub struct ImageMetadata {
@@ -248,7 +252,10 @@ pub struct ImageMetadata {
 }
 
 impl From<StoredMetadata> for ImageMetadata {
-    fn from(stored: StoredMetadata) -> Self {
+    fn from(mut stored: StoredMetadata) -> Self {
+        if stored.version < 2 {
+            keep_lens_scale(&mut stored.adjustments);
+        }
         let mut meta = Meta {
             rating: stored.rating,
             flag: stored.flag,
@@ -263,7 +270,7 @@ impl From<StoredMetadata> for ImageMetadata {
         };
         meta_from_tags(&mut meta, stored.tags.unwrap_or_default());
         ImageMetadata {
-            version: stored.version.max(1),
+            version: stored.version.max(SIDECAR_VERSION),
             meta,
             adjustments: stored.adjustments,
             exif: stored.exif,
@@ -302,7 +309,7 @@ impl From<ImageMetadata> for StoredMetadata {
 impl Default for ImageMetadata {
     fn default() -> Self {
         ImageMetadata {
-            version: 1,
+            version: SIDECAR_VERSION,
             meta: Meta::default(),
             adjustments: Value::Null,
             exif: None,

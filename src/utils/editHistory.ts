@@ -26,6 +26,7 @@ const KEY_NAMES: Record<string, string> = {
   lensDistortionEnabled: 'Enable Lens Distortion',
   lensTcaEnabled: 'Enable Lens TCA',
   lensVignetteEnabled: 'Enable Lens Vignette',
+  lensNoZoomOut: 'Lens Scale',
   transformDistortion: 'Transform Distortion',
   transformVertical: 'Transform Vertical',
   transformHorizontal: 'Transform Horizontal',

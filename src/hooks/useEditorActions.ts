@@ -114,6 +114,7 @@ const FRAME_KEYS = [
     'lensModel',
     'lensDistortionAmount',
     'lensDistortionEnabled',
+    'lensNoZoomOut',
   ]),
 ] as Array<keyof Adjustments>;
 
