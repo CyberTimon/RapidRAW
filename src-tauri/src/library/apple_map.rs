@@ -141,7 +141,8 @@ mod native {
     use objc2_core_graphics::CGImage;
     use objc2_foundation::{NSDictionary, NSError, NSSize};
     use objc2_map_kit::{
-        MKMapPoint, MKMapRect, MKMapSize, MKMapSnapshot, MKMapSnapshotOptions, MKMapSnapshotter,
+        MKCoordinateForMapPoint, MKMapPoint, MKMapRect, MKMapSize, MKMapSnapshot,
+        MKMapSnapshotOptions, MKMapSnapshotter,
     };
 
     pub fn render(tile: Tile, done: impl FnOnce(Option<Vec<u8>>) + 'static) {
@@ -178,7 +179,7 @@ mod native {
                 let message = unsafe { (*error).localizedDescription() };
                 log::warn!("Apple map tile failed: {}", message);
             }
-            let bytes = unsafe { snapshot.as_ref() }.and_then(|s| crop_png(s, tile, context));
+            let bytes = unsafe { snapshot.as_ref() }.and_then(|s| crop_png(s, tile));
             done(bytes);
         });
         unsafe { snapshotter.startWithCompletionHandler(RcBlock::as_ptr(&handler)) };
@@ -254,20 +255,28 @@ mod native {
         unsafe { search.startWithCompletionHandler(RcBlock::as_ptr(&handler)) };
     }
 
-    fn crop_png(snapshot: &MKMapSnapshot, tile: Tile, context: Context) -> Option<Vec<u8>> {
+    fn crop_png(snapshot: &MKMapSnapshot, tile: Tile) -> Option<Vec<u8>> {
         let image = unsafe { snapshot.image() };
         let full: Retained<CGImage> = unsafe {
             image.CGImageForProposedRect_context_hints(std::ptr::null_mut(), None, None)
         }?;
-        let width = CGImage::width(Some(&full)) as f64;
-        let height = CGImage::height(Some(&full)) as f64;
-        let span = f64::from(context.span);
+        let scale = CGImage::width(Some(&full)) as f64 / image.size().width;
+        let size = WORLD_POINTS / f64::from(1u32 << tile.z);
+        let corner = |x: u32, y: u32| {
+            let coordinate = unsafe {
+                MKCoordinateForMapPoint(MKMapPoint {
+                    x: f64::from(x) * size,
+                    y: f64::from(y) * size,
+                })
+            };
+            let point = unsafe { snapshot.pointForCoordinate(coordinate) };
+            CGPoint::new(point.x * scale, point.y * scale)
+        };
+        let top_left = corner(tile.x, tile.y);
+        let bottom_right = corner(tile.x + 1, tile.y + 1);
         let rect = CGRect::new(
-            CGPoint::new(
-                width * f64::from(tile.x - context.x) / span,
-                height * f64::from(tile.y - context.y) / span,
-            ),
-            CGSize::new(width / span, height / span),
+            top_left,
+            CGSize::new(bottom_right.x - top_left.x, bottom_right.y - top_left.y),
         );
         let center = CGImage::with_image_in_rect(Some(&full), rect)?;
         let rep = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &center);
