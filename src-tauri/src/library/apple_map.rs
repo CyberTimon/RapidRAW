@@ -62,7 +62,7 @@ fn cache_path<R: Runtime>(app: &AppHandle<R>, tile: Tile) -> Option<PathBuf> {
         .ok()?
         .join("maps")
         .join("apple")
-        .join("v2");
+        .join("v3");
     let theme = if tile.dark { "dark" } else { "light" };
     Some(
         dir.join(theme)
