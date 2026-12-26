@@ -87,13 +87,13 @@ export default function LocationModal({ isOpen, onClose, paths }: LocationModalP
         onClick={(event) => event.stopPropagation()}
       >
         <div className="text-lg font-semibold text-text-primary">
-          {t('modals.location.title', { count: paths.length })}
+          {t('modals.location.title', { count: paths.length, n: paths.length })}
         </div>
         <PlaceSearch onPick={goTo} autoFocus />
         <div
           ref={container}
           className={clsx(
-            'h-96 rounded-lg overflow-hidden bg-bg-secondary cursor-crosshair',
+            'h-96 isolate rounded-lg overflow-hidden bg-bg-secondary cursor-crosshair',
             isDarkBackground() && 'rapidraw-map-dark',
           )}
         />

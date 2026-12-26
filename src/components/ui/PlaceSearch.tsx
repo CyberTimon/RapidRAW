@@ -77,7 +77,7 @@ export default function PlaceSearch({ onPick, className, autoFocus }: PlaceSearc
   };
 
   return (
-    <div className={clsx('relative', className)}>
+    <div className={clsx('relative z-[1000]', className)}>
       <div className="flex items-center gap-2 bg-bg-primary/90 backdrop-blur-sm rounded-lg shadow-lg px-3 h-9">
         {searching ? (
           <Loader2 className="w-4 h-4 shrink-0 animate-spin text-text-secondary" />
