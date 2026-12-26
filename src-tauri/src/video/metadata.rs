@@ -1,9 +1,11 @@
 use std::collections::HashMap;
+use std::path::Path;
 
 use chrono::{DateTime, Local, NaiveDateTime};
 use serde_json::Value;
 
 use crate::video::ffmpeg::{PixelLayout, number};
+use crate::video::libav;
 
 const MAKE_KEYS: &[&str] = &[
     "com.apple.quicktime.make",
@@ -14,6 +16,7 @@ const MODEL_KEYS: &[&str] = &["com.apple.quicktime.model", "model", "com.android
 const SOFTWARE_KEYS: &[&str] = &["com.apple.quicktime.software", "software"];
 const DATE_KEYS: &[&str] = &["com.apple.quicktime.creationdate", "creation_time", "date"];
 const LOCATION_KEYS: &[&str] = &["com.apple.quicktime.location.iso6709", "location"];
+const LIVE_PHOTO_KEYS: &[&str] = &["com.apple.quicktime.content.identifier"];
 const EXIF_DATE: &str = "%Y:%m:%d %H:%M:%S";
 
 pub struct Stream<'a> {
@@ -48,6 +51,38 @@ fn tag<'a>(sources: &[&'a Value], keys: &[&str]) -> Option<&'a str> {
                 })
         })
     })
+}
+
+pub fn live_photo_identifier(path: &Path) -> Option<String> {
+    let probed = libav::probe::probe(libav::get()?, path).ok()?;
+    tag(&[&probed["format"]], LIVE_PHOTO_KEYS).map(str::to_string)
+}
+
+pub fn without_location(path: &Path) -> Result<Vec<u8>, String> {
+    let probed = libav::probe::probe(libav::require()?, path)?;
+    let original = std::fs::read(path).map_err(|e| e.to_string())?;
+    let mut bytes = original.clone();
+    for key in LOCATION_KEYS {
+        let Some(location) = tag(&[&probed["format"]], &[key]) else {
+            continue;
+        };
+        let found: Vec<usize> = original
+            .windows(location.len())
+            .enumerate()
+            .filter(|(_, window)| *window == location.as_bytes())
+            .map(|(at, _)| at)
+            .collect();
+        if found.is_empty() {
+            return Err(format!(
+                "Cannot remove the location from '{}'",
+                path.display()
+            ));
+        }
+        for at in found {
+            bytes[at..at + location.len()].fill(b' ');
+        }
+    }
+    Ok(bytes)
 }
 
 fn exif_date(value: &str) -> Option<String> {

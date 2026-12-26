@@ -6,6 +6,7 @@ use anyhow::Result;
 #[cfg(not(target_os = "linux"))]
 use anyhow::anyhow;
 use image::Rgb32FImage;
+use std::path::Path;
 use zenavif::{ColorPrimaries, GainMapMetadata};
 
 const HEIF_BRANDS: [&[u8; 4]; 8] = [
@@ -295,41 +296,66 @@ fn read_container(bytes: &[u8]) -> Option<Container> {
     Some(container)
 }
 
-fn apple_maker_note_value(note: &[u8], tag: u16) -> Option<f32> {
-    let ifd = note.strip_prefix(b"Apple iOS\0")?.get(4..)?;
-    let u16_at = |at: usize| {
-        note.get(at..at + 2)
-            .map(|v| u16::from_be_bytes([v[0], v[1]]))
-    };
-    let u32_at = |at: usize| {
-        note.get(at..at + 4)
-            .map(|v| u32::from_be_bytes([v[0], v[1], v[2], v[3]]))
-    };
-    let start = note.len() - ifd.len();
-    let count = usize::from(u16_at(start)?);
-    let entry = (0..count)
-        .map(|i| start + 2 + i * 12)
-        .find(|entry| u16_at(*entry) == Some(tag))?;
-    let value = entry + 8;
-    match u16_at(entry + 2)? {
-        5 | 10 => {
-            let offset = u32_at(value)? as usize;
-            let (numerator, denominator) = (u32_at(offset)?, u32_at(offset + 4)?);
-            Some(numerator as i32 as f32 / (denominator as i32 as f32).max(1.0))
-        }
-        11 => Some(f32::from_bits(u32_at(value)?)),
-        4 | 9 => Some(u32_at(value)? as i32 as f32),
-        3 => Some(f32::from(u16_at(value)?)),
+fn be_u16(bytes: &[u8], at: usize) -> Option<u16> {
+    bytes
+        .get(at..at + 2)
+        .map(|v| u16::from_be_bytes([v[0], v[1]]))
+}
+
+fn be_u32(bytes: &[u8], at: usize) -> Option<u32> {
+    bytes
+        .get(at..at + 4)
+        .map(|v| u32::from_be_bytes([v[0], v[1], v[2], v[3]]))
+}
+
+fn apple_maker_note(exif: &exif::Exif) -> Option<&[u8]> {
+    match &exif
+        .get_field(exif::Tag::MakerNote, exif::In::PRIMARY)?
+        .value
+    {
+        exif::Value::Undefined(note, _) => Some(note),
         _ => None,
     }
 }
 
+fn apple_maker_note_entry(note: &[u8], tag: u16) -> Option<usize> {
+    let ifd = note.strip_prefix(b"Apple iOS\0")?.get(4..)?;
+    let start = note.len() - ifd.len();
+    let count = usize::from(be_u16(note, start)?);
+    (0..count)
+        .map(|i| start + 2 + i * 12)
+        .find(|entry| be_u16(note, *entry) == Some(tag))
+}
+
+fn apple_maker_note_value(note: &[u8], tag: u16) -> Option<f32> {
+    let entry = apple_maker_note_entry(note, tag)?;
+    let value = entry + 8;
+    match be_u16(note, entry + 2)? {
+        5 | 10 => {
+            let offset = be_u32(note, value)? as usize;
+            let (numerator, denominator) = (be_u32(note, offset)?, be_u32(note, offset + 4)?);
+            Some(numerator as i32 as f32 / (denominator as i32 as f32).max(1.0))
+        }
+        11 => Some(f32::from_bits(be_u32(note, value)?)),
+        4 | 9 => Some(be_u32(note, value)? as i32 as f32),
+        3 => Some(f32::from(be_u16(note, value)?)),
+        _ => None,
+    }
+}
+
+pub fn live_photo_identifier(path: &Path) -> Option<String> {
+    let exif = crate::metadata::exif_processing::read_exif_from_path(path)?;
+    let note = apple_maker_note(&exif)?;
+    let entry = apple_maker_note_entry(note, 0x11)?;
+    let length = be_u32(note, entry + 4)? as usize;
+    let offset = be_u32(note, entry + 8)? as usize;
+    let text = std::str::from_utf8(note.get(offset..)?.get(..length)?).ok()?;
+    Some(text.trim_end_matches('\0').to_string())
+}
+
 fn apple_headroom(bytes: &[u8]) -> Option<f32> {
     let exif = crate::metadata::exif_processing::read_exif(bytes)?;
-    let field = exif.get_field(exif::Tag::MakerNote, exif::In::PRIMARY)?;
-    let exif::Value::Undefined(note, _) = &field.value else {
-        return None;
-    };
+    let note = apple_maker_note(&exif)?;
     let headroom = apple_maker_note_value(note, 0x21)?;
     let gain = apple_maker_note_value(note, 0x30)?;
     let stops = match (headroom < 1.0, gain <= 0.01) {
