@@ -319,7 +319,7 @@ export default function AspectRatioPicker({
       : t('editor.crop.tooltips.switchToPortrait');
 
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4">
       <Text variant={titleVariant} className="mb-2 flex items-center justify-between">
         {title}
         <div className="flex items-center gap-2">
@@ -334,7 +334,7 @@ export default function AspectRatioPicker({
           </button>
         </div>
       </Text>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 @3xs:grid-cols-3 gap-2">
         {ALL_PRESETS.map((preset: AspectPreset, index: number) => {
           const savedIndex = index - PRESETS.length;
           return (
