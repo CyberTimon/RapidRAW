@@ -1380,8 +1380,7 @@
         "all": "所有影像",
         "editedOnly": "僅已編輯",
         "uneditedOnly": "僅未編輯"
-      },
-      "videosOnly": "僅影片"
+      }
     },
     "folders": {
       "addFolder": "新增資料夾",

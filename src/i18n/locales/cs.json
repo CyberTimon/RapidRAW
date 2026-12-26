@@ -1484,8 +1484,7 @@
         "all": "Všechny snímky",
         "editedOnly": "Pouze upravené",
         "uneditedOnly": "Pouze neupravené"
-      },
-      "videosOnly": "Pouze videa"
+      }
     },
     "folders": {
       "addFolder": "Přidat složku",

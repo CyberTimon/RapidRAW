@@ -1484,8 +1484,7 @@
         "all": "Wszystkie obrazy",
         "editedOnly": "Tylko edytowane",
         "uneditedOnly": "Tylko nieedytowane"
-      },
-      "videosOnly": "Tylko filmy"
+      }
     },
     "folders": {
       "addFolder": "Dodaj folder",

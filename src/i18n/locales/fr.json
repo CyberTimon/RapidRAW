@@ -1432,8 +1432,7 @@
         "all": "Toutes les images",
         "editedOnly": "Uniquement les images modifiées",
         "uneditedOnly": "Uniquement les images non modifiées"
-      },
-      "videosOnly": "Vidéos uniquement"
+      }
     },
     "folders": {
       "addFolder": "Ajouter un dossier",

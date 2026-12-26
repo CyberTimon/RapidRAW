@@ -1432,8 +1432,7 @@
         "all": "Todas as Imagens",
         "editedOnly": "Apenas Editadas",
         "uneditedOnly": "Apenas Não Editadas"
-      },
-      "videosOnly": "Somente vídeos"
+      }
     },
     "folders": {
       "addFolder": "Adicionar pasta",

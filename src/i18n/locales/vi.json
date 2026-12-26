@@ -1380,8 +1380,7 @@
         "all": "Mọi ảnh",
         "editedOnly": "Chỉ ảnh đã chỉnh",
         "uneditedOnly": "Chỉ ảnh chưa chỉnh"
-      },
-      "videosOnly": "Chỉ video"
+      }
     },
     "folders": {
       "addFolder": "Thêm thư mục",
