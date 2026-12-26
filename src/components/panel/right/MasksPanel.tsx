@@ -264,7 +264,7 @@ const BrushMode = ({
   };
 
   return (
-    <div>
+    <div className="mb-2">
       <Text variant={TextVariants.label} className="mb-2 block select-none">
         {t('editor.masks.brush.mode')}
       </Text>
