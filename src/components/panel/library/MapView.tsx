@@ -9,7 +9,7 @@ import { useProcessStore } from '../../../store/useProcessStore';
 import { loadPhotoLocations, PhotoLocation, useMapStore } from '../../../store/useMapStore';
 import { setPhotoLocations } from '../../../utils/libraryOps';
 import PlaceSearch, { Place } from '../../ui/PlaceSearch';
-import { createBaseMap, isDarkBackground, searchPinStyle } from '../../../utils/baseMap';
+import { createBaseMap, invertsDarkTiles, isDarkBackground, searchPinStyle } from '../../../utils/baseMap';
 
 interface MapViewProps {
   imageList: Array<ImageFile>;
@@ -185,7 +185,7 @@ export default function MapView({
         ref={container}
         className={clsx(
           'absolute inset-0 z-0 bg-bg-secondary',
-          dark && 'rapidraw-map-dark',
+          dark && invertsDarkTiles && 'rapidraw-map-dark',
           placing && 'cursor-crosshair',
         )}
       />

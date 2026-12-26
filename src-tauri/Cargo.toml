@@ -123,6 +123,21 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = [
     "std",
     "NSApplication",
     "NSHapticFeedback",
+    "NSAppearance",
+    "NSImage",
+    "NSImageRep",
+    "NSBitmapImageRep",
+    "NSGraphicsContext",
+    "objc2-core-graphics",
+] }
+objc2-map-kit = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "block2",
+    "objc2-app-kit",
+    "MKGeometry",
+    "MKMapSnapshot",
+    "MKMapSnapshotOptions",
+    "MKMapSnapshotter",
 ] }
 objc2-foundation = { version = "0.3.2", features = [
     "block2",
@@ -137,7 +152,7 @@ objc2-foundation = { version = "0.3.2", features = [
     "NSNull",
 ] }
 objc2-core-foundation = { version = "0.3.2", features = ["CFCGTypes"] }
-objc2-core-graphics = { version = "0.3.2", features = ["CGColorSpace"] }
+objc2-core-graphics = { version = "0.3.2", features = ["CGColorSpace", "CGImage"] }
 objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
     "std",
     "CALayer",

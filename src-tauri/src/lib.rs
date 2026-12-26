@@ -140,6 +140,13 @@ pub fn run() {
 
     #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(unused_mut))]
     let mut builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.register_asynchronous_uri_scheme_protocol(
+            library::apple_map::SCHEME,
+            library::apple_map::handle,
+        );
+    }
 
     #[cfg(target_os = "linux")]
     {

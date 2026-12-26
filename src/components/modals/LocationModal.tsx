@@ -8,7 +8,7 @@ import PlaceSearch, { Place } from '../ui/PlaceSearch';
 import { useModalGate } from '../../store/useUIStore';
 import { loadPhotoLocations, useMapStore } from '../../store/useMapStore';
 import { setPhotoLocations } from '../../utils/libraryOps';
-import { createBaseMap, isDarkBackground, searchPinStyle } from '../../utils/baseMap';
+import { createBaseMap, invertsDarkTiles, isDarkBackground, searchPinStyle } from '../../utils/baseMap';
 
 const PLACE_ZOOM = 13;
 
@@ -94,7 +94,7 @@ export default function LocationModal({ isOpen, onClose, paths }: LocationModalP
           ref={container}
           className={clsx(
             'h-96 isolate rounded-lg overflow-hidden bg-bg-secondary cursor-crosshair',
-            isDarkBackground() && 'rapidraw-map-dark',
+            invertsDarkTiles && isDarkBackground() && 'rapidraw-map-dark',
           )}
         />
         <div className="text-sm text-text-secondary">{t('modals.location.hint')}</div>
