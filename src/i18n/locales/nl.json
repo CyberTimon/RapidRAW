@@ -430,7 +430,8 @@
       "virtualCopy": "Virtuele kopie",
       "addToNamedProject": "Toevoegen aan {{name}}",
       "renameFile_one": "Hernoemen",
-      "renameFile_other": "{{count}} bestanden hernoemen"
+      "renameFile_other": "{{count}} bestanden hernoemen",
+      "setLocation": "Locatie instellen…"
     },
     "toasts": {
       "couldNotShowExplorer": "Kon bestand niet weergeven in Verkenner: {{err}}",
@@ -2325,6 +2326,12 @@
       "savedSuccess": "Lange belichting succesvol opgeslagen!",
       "smoothMotion": "Vloeiende beweging",
       "smoothMotionHint": "Vult de tijd tussen frames op, zodat bewegende dingen doorlopende sporen achterlaten."
+    },
+    "location": {
+      "title_one": "Locatie instellen voor {{n}} foto",
+      "title_other": "Locatie instellen voor {{n}} foto's",
+      "hint": "Zoek een plaats of klik op de kaart om een speld te plaatsen.",
+      "apply": "Locatie instellen ({{n}})"
     }
   },
   "settings": {

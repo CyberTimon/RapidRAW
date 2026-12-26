@@ -470,7 +470,8 @@
       "renameFile_one": "Zmień nazwę",
       "renameFile_few": "Zmień nazwy {{count}} plików",
       "renameFile_many": "Zmień nazwy {{count}} plików",
-      "renameFile_other": "Zmień nazwy {{count}} plików"
+      "renameFile_other": "Zmień nazwy {{count}} plików",
+      "setLocation": "Ustaw lokalizację…"
     },
     "toasts": {
       "couldNotShowExplorer": "Nie można pokazać pliku w eksploratorze: {{err}}",
@@ -2513,6 +2514,14 @@
       "savedSuccess": "Długa ekspozycja zapisana pomyślnie!",
       "smoothMotion": "Płynny ruch",
       "smoothMotionHint": "Wypełnia czas między klatkami, aby poruszające się obiekty zostawiały ciągłe smugi."
+    },
+    "location": {
+      "title_few": "Ustaw lokalizację dla {{n}} zdjęć",
+      "title_many": "Ustaw lokalizację dla {{n}} zdjęć",
+      "title_one": "Ustaw lokalizację dla {{n}} zdjęcia",
+      "title_other": "Ustaw lokalizację dla {{n}} zdjęć",
+      "hint": "Wyszukaj miejsce lub kliknij mapę, aby wstawić pinezkę.",
+      "apply": "Ustaw lokalizację ({{n}})"
     }
   },
   "settings": {

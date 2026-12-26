@@ -450,7 +450,8 @@
       "addToNamedProject": "Afegir a {{name}}",
       "renameFile_one": "Reanomenar",
       "renameFile_many": "Reanomenar {{count}} fitxers",
-      "renameFile_other": "Reanomenar {{count}} fitxers"
+      "renameFile_other": "Reanomenar {{count}} fitxers",
+      "setLocation": "Defineix la ubicació…"
     },
     "toasts": {
       "couldNotShowExplorer": "No s'ha pogut mostrar el fitxer a l'explorador: {{err}}",
@@ -2419,6 +2420,13 @@
       "savedSuccess": "Llarga exposició desada correctament!",
       "smoothMotion": "Moviment suau",
       "smoothMotionHint": "Omple el temps entre fotogrames perquè els objectes en moviment deixin esteles contínues."
+    },
+    "location": {
+      "title_many": "Defineix la ubicació de {{n}} fotos",
+      "title_one": "Defineix la ubicació de {{n}} foto",
+      "title_other": "Defineix la ubicació de {{n}} fotos",
+      "hint": "Cerca un lloc o fes clic al mapa per posar una agulla.",
+      "apply": "Defineix la ubicació ({{n}})"
     }
   },
   "settings": {

@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import { invoke } from '@tauri-apps/api/core';
-import { Loader2, MapPin, MapPinOff, Search, X } from 'lucide-react';
+import { Loader2, MapPin, MapPinOff, X } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../../ui/Button';
 import { ImageFile } from '../../../types/library';
 import { useProcessStore } from '../../../store/useProcessStore';
 import { loadPhotoLocations, PhotoLocation, useMapStore } from '../../../store/useMapStore';
 import { setPhotoLocations } from '../../../utils/libraryOps';
-import { Invokes } from '../../../types/invokes';
+import PlaceSearch, { Place } from '../../ui/PlaceSearch';
+import { createBaseMap, isDarkBackground, searchPinStyle } from '../../../utils/baseMap';
 
 interface MapViewProps {
   imageList: Array<ImageFile>;
@@ -21,32 +20,7 @@ interface MapViewProps {
   theme: string;
 }
 
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-
-const isDarkBackground = () => {
-  const value = getComputedStyle(document.documentElement).getPropertyValue('--app-bg-primary');
-  const [r, g, b] = value.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
-  return r * 0.299 + g * 0.587 + b * 0.114 < 128;
-};
-
-const COORDINATES = /^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/;
 const SEARCH_ZOOM = 13;
-
-interface Place {
-  name: string;
-  lat: number;
-  lon: number;
-}
-
-const parseCoordinates = (text: string): Place | null => {
-  const match = text.match(COORDINATES);
-  if (!match) return null;
-  const lat = Number(match[1]);
-  const lon = Number(match[2]);
-  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-  return { name: `${lat}, ${lon}`, lat, lon };
-};
 
 const FIT_OPTIONS: L.FitBoundsOptions = { padding: [60, 60], maxZoom: 14 };
 
@@ -78,9 +52,6 @@ export default function MapView({
   const searchPin = useRef<L.CircleMarker | null>(null);
   const [ready, setReady] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[] | null>(null);
-  const [searching, setSearching] = useState(false);
   const [dark, setDark] = useState(isDarkBackground);
   const locations = useMapStore((s) => s.locations);
   const loading = useMapStore((s) => s.loading);
@@ -113,11 +84,7 @@ export default function MapView({
     if (!element) return;
     let instance: L.Map | null = null;
     const create = () => {
-      const created = L.map(element, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2);
-      L.control.zoom({ position: 'bottomright' }).addTo(created);
-      L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION })
-        .on('tileerror', (event) => console.warn('Map tile failed to load:', event.coords, String(event.error)))
-        .addTo(created);
+      const created = createBaseMap(element);
       layer.current = L.layerGroup().addTo(created);
       map.current = created;
       return created;
@@ -199,38 +166,13 @@ export default function MapView({
   }
 
   const goTo = (place: Place) => {
-    setResults(null);
-    setQuery(place.name);
     const instance = map.current;
     if (!instance) return;
     touched.current = true;
     searchPin.current?.remove();
-    searchPin.current = L.circleMarker([place.lat, place.lon], {
-      radius: 7,
-      weight: 3,
-      color: '#ffffff',
-      fillColor: '#3b82f6',
-      fillOpacity: 1,
-      interactive: false,
-    }).addTo(instance);
+    searchPin.current = L.circleMarker([place.lat, place.lon], searchPinStyle).addTo(instance);
     instance.flyTo([place.lat, place.lon], Math.max(instance.getZoom(), SEARCH_ZOOM));
     if (placing) placeSelected(place.lat, place.lon);
-  };
-
-  const search = async () => {
-    const text = query.trim();
-    if (!text) return;
-    const coordinates = parseCoordinates(text);
-    if (coordinates) return goTo(coordinates);
-    setSearching(true);
-    try {
-      setResults(await invoke<Place[]>(Invokes.SearchPlaces, { query: text }));
-    } catch (err) {
-      console.error('Place search failed:', err);
-      setResults([]);
-    } finally {
-      setSearching(false);
-    }
   };
 
   return (
@@ -248,49 +190,7 @@ export default function MapView({
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
           {t('library.map.located', { n: located.length, total: paths.length })}
         </div>
-        <div className="pointer-events-auto relative w-72">
-          <form
-            className="flex items-center gap-2 bg-bg-primary/90 backdrop-blur-sm rounded-lg shadow-lg px-3 h-9"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void search();
-            }}
-          >
-            {searching ? (
-              <Loader2 className="w-4 h-4 shrink-0 animate-spin text-text-secondary" />
-            ) : (
-              <Search className="w-4 h-4 shrink-0 text-text-secondary" />
-            )}
-            <input
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setResults(null);
-              }}
-              onKeyDown={(event) => event.key === 'Escape' && setResults(null)}
-              placeholder={t('library.map.searchPlaceholder')}
-              className="flex-1 min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-secondary outline-none"
-            />
-          </form>
-          {results && (
-            <div className="absolute top-10 left-0 right-0 bg-bg-primary rounded-lg shadow-lg overflow-hidden text-sm">
-              {results.length === 0 ? (
-                <div className="px-3 py-2 text-text-secondary">{t('library.map.noPlaces')}</div>
-              ) : (
-                results.map((place) => (
-                  <button
-                    key={`${place.lat},${place.lon}`}
-                    className="block w-full text-left px-3 py-2 text-text-primary hover:bg-surface truncate"
-                    onClick={() => goTo(place)}
-                    title={place.name}
-                  >
-                    {place.name}
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
+        <PlaceSearch onPick={goTo} className="pointer-events-auto w-80" />
         <div className="flex-1" />
         {placing ? (
           <div className="pointer-events-auto flex items-center gap-2 bg-accent text-button-text rounded-lg shadow-lg pl-3 pr-1 h-9 text-sm font-medium">

@@ -430,7 +430,8 @@
       "virtualCopy": "虚拟副本",
       "addToNamedProject": "添加到 {{name}}",
       "renameFile_one": "重命名",
-      "renameFile_other": "重命名 {{count}} 个文件"
+      "renameFile_other": "重命名 {{count}} 个文件",
+      "setLocation": "设置位置…"
     },
     "toasts": {
       "couldNotShowExplorer": "无法在文件资源管理器中显示文件：{{err}}",
@@ -2302,6 +2303,11 @@
       "savedSuccess": "长曝光已成功保存！",
       "smoothMotion": "平滑运动",
       "smoothMotionHint": "填补帧与帧之间的时间，让移动的物体留下连续的轨迹。"
+    },
+    "location": {
+      "title_other": "为 {{n}} 张照片设置位置",
+      "hint": "搜索地点或点击地图放置图钉。",
+      "apply": "设置位置 ({{n}})"
     }
   },
   "settings": {

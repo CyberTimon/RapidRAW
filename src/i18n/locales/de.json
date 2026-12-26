@@ -430,7 +430,8 @@
       "virtualCopy": "Virtuelle Kopie",
       "addToNamedProject": "Zu {{name}} hinzufügen",
       "renameFile_one": "Umbenennen",
-      "renameFile_other": "{{count}} Dateien umbenennen"
+      "renameFile_other": "{{count}} Dateien umbenennen",
+      "setLocation": "Standort festlegen…"
     },
     "toasts": {
       "couldNotShowExplorer": "Datei konnte nicht im Explorer angezeigt werden: {{err}}",
@@ -2325,6 +2326,12 @@
       "savedSuccess": "Langzeitbelichtung erfolgreich gespeichert!",
       "smoothMotion": "Fließende Bewegung",
       "smoothMotionHint": "Füllt die Zeit zwischen den Bildern, damit bewegte Objekte durchgehende Spuren ziehen."
+    },
+    "location": {
+      "title_one": "Standort für {{n}} Foto festlegen",
+      "title_other": "Standort für {{n}} Fotos festlegen",
+      "hint": "Suche einen Ort oder klicke auf die Karte, um eine Markierung zu setzen.",
+      "apply": "Standort festlegen ({{n}})"
     }
   },
   "settings": {

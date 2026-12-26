@@ -430,7 +430,8 @@
       "virtualCopy": "Virtuell kopia",
       "addToNamedProject": "Lägg till i {{name}}",
       "renameFile_one": "Byt namn",
-      "renameFile_other": "Byt namn på {{count}} filer"
+      "renameFile_other": "Byt namn på {{count}} filer",
+      "setLocation": "Ange plats…"
     },
     "toasts": {
       "couldNotShowExplorer": "Kunde inte visa filen i filhanteraren: {{err}}",
@@ -2325,6 +2326,12 @@
       "savedSuccess": "Långtidsexponeringen har sparats!",
       "smoothMotion": "Mjuk rörelse",
       "smoothMotionHint": "Fyller ut tiden mellan bildrutorna så att rörliga föremål lämnar sammanhängande spår."
+    },
+    "location": {
+      "title_one": "Ange plats för {{n}} foto",
+      "title_other": "Ange plats för {{n}} foton",
+      "hint": "Sök en plats eller klicka på kartan för att sätta en nål.",
+      "apply": "Ange plats ({{n}})"
     }
   },
   "settings": {

@@ -470,7 +470,8 @@
       "renameFile_one": "Pervadinti {{count}} failą",
       "renameFile_few": "Pervadinti {{count}} failus",
       "renameFile_many": "Pervadinti {{count}} failų",
-      "renameFile_other": "Pervadinti {{count}} failų"
+      "renameFile_other": "Pervadinti {{count}} failų",
+      "setLocation": "Nustatyti vietą…"
     },
     "toasts": {
       "couldNotShowExplorer": "Nepavyko parodyti failo naršyklėje: {{err}}",
@@ -2513,6 +2514,14 @@
       "savedSuccess": "Ilgas išlaikymas sėkmingai išsaugotas!",
       "smoothMotion": "Sklandus judesys",
       "smoothMotionHint": "Užpildo laiką tarp kadrų, kad judantys objektai paliktų ištisinius pėdsakus."
+    },
+    "location": {
+      "title_few": "Nustatyti vietą {{n}} nuotraukoms",
+      "title_many": "Nustatyti vietą {{n}} nuotraukoms",
+      "title_one": "Nustatyti vietą {{n}} nuotraukai",
+      "title_other": "Nustatyti vietą {{n}} nuotraukoms",
+      "hint": "Ieškokite vietos arba spustelėkite žemėlapį, kad padėtumėte žymeklį.",
+      "apply": "Nustatyti vietą ({{n}})"
     }
   },
   "settings": {

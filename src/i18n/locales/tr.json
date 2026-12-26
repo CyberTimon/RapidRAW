@@ -430,7 +430,8 @@
       "virtualCopy": "Sanal Kopya",
       "addToNamedProject": "{{name}} Öğesine Ekle",
       "renameFile_one": "Yeniden Adlandır",
-      "renameFile_other": "{{count}} Dosyayı Yeniden Adlandır"
+      "renameFile_other": "{{count}} Dosyayı Yeniden Adlandır",
+      "setLocation": "Konum ayarla…"
     },
     "toasts": {
       "couldNotShowExplorer": "Dosya gezginde gösterilemedi: {{err}}",
@@ -2325,6 +2326,12 @@
       "savedSuccess": "Uzun Pozlama Başarıyla Kaydedildi!",
       "smoothMotion": "Pürüzsüz Hareket",
       "smoothMotionHint": "Kareler arasındaki zamanı doldurarak hareketli nesnelerin kesintisiz izler bırakmasını sağlar."
+    },
+    "location": {
+      "title_one": "{{n}} fotoğrafın konumunu ayarla",
+      "title_other": "{{n}} fotoğrafın konumunu ayarla",
+      "hint": "Bir yer arayın veya iğne bırakmak için haritaya tıklayın.",
+      "apply": "Konumu ayarla ({{n}})"
     }
   },
   "settings": {

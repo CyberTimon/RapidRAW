@@ -510,7 +510,8 @@
       "renameFile_two": "إعادة تسمية ملفين",
       "renameFile_few": "إعادة تسمية {{count}} ملفات",
       "renameFile_many": "إعادة تسمية {{count}} ملفًا",
-      "renameFile_other": "إعادة تسمية {{count}} ملف"
+      "renameFile_other": "إعادة تسمية {{count}} ملف",
+      "setLocation": "تعيين الموقع…"
     },
     "toasts": {
       "couldNotShowExplorer": "تعذّر إظهار الملف في مستكشف الملفات: {{err}}",
@@ -2701,6 +2702,16 @@
       "savedSuccess": "تم حفظ التعريض الطويل بنجاح!",
       "smoothMotion": "الحركة السلسة",
       "smoothMotionHint": "يملأ الفترات الزمنية بين الإطارات حتى تترك الأجسام المتحركة مسارات متصلة."
+    },
+    "location": {
+      "title_few": "تعيين الموقع لـ {{n}} صور",
+      "title_many": "تعيين الموقع لـ {{n}} صور",
+      "title_one": "تعيين الموقع لـ {{n}} صورة",
+      "title_other": "تعيين الموقع لـ {{n}} صور",
+      "title_two": "تعيين الموقع لـ {{n}} صور",
+      "title_zero": "تعيين الموقع لـ {{n}} صور",
+      "hint": "ابحث عن مكان أو انقر على الخريطة لوضع دبوس.",
+      "apply": "تعيين الموقع ({{n}})"
     }
   },
   "settings": {

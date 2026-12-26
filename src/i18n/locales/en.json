@@ -430,7 +430,8 @@
       "virtualCopy": "Virtual Copy",
       "addToNamedProject": "Add to {{name}}",
       "renameFile_one": "Rename",
-      "renameFile_other": "Rename {{count}} Files"
+      "renameFile_other": "Rename {{count}} Files",
+      "setLocation": "Set location…"
     },
     "toasts": {
       "couldNotShowExplorer": "Could not show file in explorer: {{err}}",
@@ -2325,6 +2326,12 @@
       "savedSuccess": "Long Exposure Saved Successfully!",
       "smoothMotion": "Smooth Motion",
       "smoothMotionHint": "Fills the time between frames so moving things leave continuous trails."
+    },
+    "location": {
+      "title_one": "Set location for {{n}} photo",
+      "title_other": "Set location for {{n}} photos",
+      "hint": "Search a place or click the map to drop a pin.",
+      "apply": "Set location ({{n}})"
     }
   },
   "settings": {

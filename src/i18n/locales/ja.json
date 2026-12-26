@@ -430,7 +430,8 @@
       "virtualCopy": "仮想コピー",
       "addToNamedProject": "{{name}} に追加",
       "renameFile_one": "名前を変更",
-      "renameFile_other": "{{count}} 件のファイル名を変更"
+      "renameFile_other": "{{count}} 件のファイル名を変更",
+      "setLocation": "位置情報を設定…"
     },
     "toasts": {
       "couldNotShowExplorer": "エクスプローラーでファイルを表示できませんでした: {{err}}",
@@ -2302,6 +2303,11 @@
       "savedSuccess": "長時間露光を正常に保存しました！",
       "smoothMotion": "なめらかな動き",
       "smoothMotionHint": "フレーム間の時間を補完し、動くものが途切れない軌跡を残します。"
+    },
+    "location": {
+      "title_other": "{{n}} 枚の写真の位置を設定",
+      "hint": "場所を検索するか、地図をクリックしてピンを置きます。",
+      "apply": "位置を設定 ({{n}})"
     }
   },
   "settings": {

@@ -450,7 +450,8 @@
       "addToNamedProject": "Aggiungi a {{name}}",
       "renameFile_one": "Rinomina",
       "renameFile_many": "Rinomina {{count}} file",
-      "renameFile_other": "Rinomina {{count}} file"
+      "renameFile_other": "Rinomina {{count}} file",
+      "setLocation": "Imposta posizione…"
     },
     "toasts": {
       "couldNotShowExplorer": "Impossibile mostrare il file in esplora risorse: {{err}}",
@@ -2419,6 +2420,13 @@
       "savedSuccess": "Lunga esposizione salvata con successo!",
       "smoothMotion": "Movimento fluido",
       "smoothMotionHint": "Riempie il tempo tra gli scatti, così gli oggetti in movimento lasciano scie continue."
+    },
+    "location": {
+      "title_many": "Imposta la posizione di {{n}} foto",
+      "title_one": "Imposta la posizione di {{n}} foto",
+      "title_other": "Imposta la posizione di {{n}} foto",
+      "hint": "Cerca un luogo o fai clic sulla mappa per inserire un segnaposto.",
+      "apply": "Imposta posizione ({{n}})"
     }
   },
   "settings": {

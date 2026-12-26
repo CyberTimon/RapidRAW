@@ -450,7 +450,8 @@
       "addToNamedProject": "Adicionar a {{name}}",
       "renameFile_one": "Renomear",
       "renameFile_many": "Renomear {{count}} arquivos",
-      "renameFile_other": "Renomear {{count}} arquivos"
+      "renameFile_other": "Renomear {{count}} arquivos",
+      "setLocation": "Definir localização…"
     },
     "toasts": {
       "couldNotShowExplorer": "Não foi possível mostrar o arquivo no explorador: {{err}}",
@@ -2419,6 +2420,13 @@
       "savedSuccess": "Longa exposição salva com sucesso!",
       "smoothMotion": "Movimento suave",
       "smoothMotionHint": "Preenche o tempo entre os quadros para que objetos em movimento deixem rastros contínuos."
+    },
+    "location": {
+      "title_many": "Definir localização de {{n}} fotos",
+      "title_one": "Definir localização de {{n}} foto",
+      "title_other": "Definir localização de {{n}} fotos",
+      "hint": "Pesquise um local ou clique no mapa para colocar um marcador.",
+      "apply": "Definir localização ({{n}})"
     }
   },
   "settings": {

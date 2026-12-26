@@ -19,6 +19,7 @@ import {
   FolderInput,
   FolderMinus,
   FolderPlus,
+  MapPin,
   Images,
   LayoutTemplate,
   LayersArrowDown,
@@ -1289,6 +1290,11 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
                     : [{ label: t('contextMenus.thumbnail.noAlbums'), disabled: true }],
               },
             ]),
+        {
+          label: t('contextMenus.thumbnail.setLocation'),
+          icon: MapPin,
+          onClick: () => setUI({ locationModalPaths: finalSelection }),
+        },
         ...(activeAlbumId &&
         (isImmichAlbumId(activeAlbumId) ? immichAlbumOf(activeAlbumId) : isEditableAlbum(activeAlbumId))
           ? [

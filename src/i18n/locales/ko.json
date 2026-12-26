@@ -430,7 +430,8 @@
       "virtualCopy": "가상 복사본",
       "addToNamedProject": "{{name}}에 추가",
       "renameFile_one": "이름 변경",
-      "renameFile_other": "파일 {{count}}개 이름 변경"
+      "renameFile_other": "파일 {{count}}개 이름 변경",
+      "setLocation": "위치 설정…"
     },
     "toasts": {
       "couldNotShowExplorer": "탐색기에서 파일을 표시할 수 없습니다: {{err}}",
@@ -2302,6 +2303,11 @@
       "savedSuccess": "장노출이 성공적으로 저장되었습니다!",
       "smoothMotion": "부드러운 움직임",
       "smoothMotionHint": "프레임 사이의 시간을 채워 움직이는 물체가 끊김 없는 궤적을 남기도록 합니다."
+    },
+    "location": {
+      "title_other": "사진 {{n}}장의 위치 설정",
+      "hint": "장소를 검색하거나 지도를 클릭해 핀을 놓으세요.",
+      "apply": "위치 설정 ({{n}})"
     }
   },
   "settings": {

@@ -430,7 +430,8 @@
       "virtualCopy": "虛擬副本",
       "addToNamedProject": "新增至 {{name}}",
       "renameFile_one": "重新命名",
-      "renameFile_other": "重新命名 {{count}} 個檔案"
+      "renameFile_other": "重新命名 {{count}} 個檔案",
+      "setLocation": "設定位置…"
     },
     "toasts": {
       "couldNotShowExplorer": "無法在檔案總管中顯示檔案：{{err}}",
@@ -2302,6 +2303,11 @@
       "savedSuccess": "長曝光已成功儲存！",
       "smoothMotion": "平滑運動",
       "smoothMotionHint": "填補影格之間的時間，讓移動的物體留下連續的軌跡。"
+    },
+    "location": {
+      "title_other": "為 {{n}} 張照片設定位置",
+      "hint": "搜尋地點或點擊地圖放置圖釘。",
+      "apply": "設定位置 ({{n}})"
     }
   },
   "settings": {

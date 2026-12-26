@@ -430,7 +430,8 @@
       "virtualCopy": "Bản sao ảo",
       "addToNamedProject": "Thêm vào {{name}}",
       "renameFile_one": "Đổi tên",
-      "renameFile_other": "Đổi tên {{count}} tệp"
+      "renameFile_other": "Đổi tên {{count}} tệp",
+      "setLocation": "Đặt vị trí…"
     },
     "toasts": {
       "couldNotShowExplorer": "Không hiện được tệp trong File Explorer: {{err}}",
@@ -2302,6 +2303,11 @@
       "savedSuccess": "Đã lưu ảnh phơi sáng dài!",
       "smoothMotion": "Chuyển động mượt",
       "smoothMotionHint": "Lấp khoảng thời gian giữa các ảnh để vật chuyển động để lại vệt liền mạch."
+    },
+    "location": {
+      "title_other": "Đặt vị trí cho {{n}} ảnh",
+      "hint": "Tìm địa điểm hoặc nhấp vào bản đồ để thả ghim.",
+      "apply": "Đặt vị trí ({{n}})"
     }
   },
   "settings": {

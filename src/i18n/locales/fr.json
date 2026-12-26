@@ -450,7 +450,8 @@
       "addToNamedProject": "Ajouter à {{name}}",
       "renameFile_one": "Renommer",
       "renameFile_many": "Renommer {{count}} fichiers",
-      "renameFile_other": "Renommer {{count}} fichiers"
+      "renameFile_other": "Renommer {{count}} fichiers",
+      "setLocation": "Définir la position…"
     },
     "toasts": {
       "couldNotShowExplorer": "Impossible d'afficher le fichier dans l'explorateur : {{err}}",
@@ -2419,6 +2420,13 @@
       "savedSuccess": "Pose longue enregistrée avec succès !",
       "smoothMotion": "Mouvement fluide",
       "smoothMotionHint": "Comble le temps entre les images pour que les éléments en mouvement laissent des traînées continues."
+    },
+    "location": {
+      "title_many": "Définir la position de {{n}} photos",
+      "title_one": "Définir la position de {{n}} photo",
+      "title_other": "Définir la position de {{n}} photos",
+      "hint": "Recherchez un lieu ou cliquez sur la carte pour placer un repère.",
+      "apply": "Définir la position ({{n}})"
     }
   },
   "settings": {
