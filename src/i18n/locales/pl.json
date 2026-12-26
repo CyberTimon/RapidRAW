@@ -1201,6 +1201,7 @@
     },
     "destination": {
       "customFolder": "Folder niestandardowy",
+      "openFolderAfterExport": "Otwórz folder po eksporcie",
       "originalFolder": "Folder oryginalnego obrazu",
       "subfolder": "Podfolder",
       "subfolderPlaceholder": "np. final, WebP"

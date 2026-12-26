@@ -1201,6 +1201,7 @@
     },
     "destination": {
       "customFolder": "Pasirinktas aplankas",
+      "openFolderAfterExport": "Baigus eksportuoti atidaryti aplanką",
       "originalFolder": "Originalios nuotraukos aplankas",
       "subfolder": "Poaplankis",
       "subfolderPlaceholder": "pvz., galutiniai, WebP"

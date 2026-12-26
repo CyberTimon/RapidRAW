@@ -1153,6 +1153,7 @@
     },
     "destination": {
       "customFolder": "Pasta personalizada",
+      "openFolderAfterExport": "Abrir pasta após a exportação",
       "originalFolder": "Pasta da imagem original",
       "subfolder": "Subpasta",
       "subfolderPlaceholder": "ex. final, WebP"

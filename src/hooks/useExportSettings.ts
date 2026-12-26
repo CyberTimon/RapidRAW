@@ -75,6 +75,7 @@ export function useExportSettings() {
   const watermark = useWatermarkStore((state) => state.watermark);
   const [destinationType, setDestinationType] = useState<string>('customFolder');
   const [subfolder, setSubfolder] = useState<string>('');
+  const [openFolderAfterExport, setOpenFolderAfterExport] = useState(false);
   const [onConflict, setOnConflict] = useState<ConflictAction>(ConflictAction.CreateUnique);
 
   const handleApplyPreset = useCallback((preset: SessionSettings) => {
@@ -110,6 +111,7 @@ export function useExportSettings() {
     useWatermarkStore.getState().setWatermark(watermarkFromPreset(preset));
     setDestinationType(preset.destinationType || 'customFolder');
     setSubfolder(preset.subfolder || '');
+    setOpenFolderAfterExport(preset.openFolderAfterExport ?? false);
     setOnConflict(preset.onConflict ?? ConflictAction.CreateUnique);
   }, []);
 
@@ -147,6 +149,7 @@ export function useExportSettings() {
       ...watermarkPresetFields(watermark),
       destinationType,
       subfolder,
+      openFolderAfterExport,
       onConflict,
     }),
     [
@@ -182,6 +185,7 @@ export function useExportSettings() {
       watermark,
       destinationType,
       subfolder,
+      openFolderAfterExport,
       onConflict,
     ],
   );
@@ -265,6 +269,8 @@ export function useExportSettings() {
     setDestinationType,
     subfolder,
     setSubfolder,
+    openFolderAfterExport,
+    setOpenFolderAfterExport,
     onConflict,
     setOnConflict,
     handleApplyPreset,

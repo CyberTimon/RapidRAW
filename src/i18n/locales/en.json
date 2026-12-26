@@ -1105,6 +1105,7 @@
     },
     "destination": {
       "customFolder": "Custom folder",
+      "openFolderAfterExport": "Open folder after export",
       "originalFolder": "Original image folder",
       "subfolder": "Subfolder",
       "subfolderPlaceholder": "e.g. final, WebP"
