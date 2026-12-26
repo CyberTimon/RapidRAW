@@ -1465,6 +1465,7 @@
         "all": "Visos nuotraukos",
         "excludeRejected": "Slėpti atmestas"
       },
+      "hideVideos": "Slėpti vaizdo įrašus",
       "or": "arba",
       "rating": {
         "all": "Rodyti visas",

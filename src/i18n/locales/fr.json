@@ -1413,6 +1413,7 @@
         "all": "Toutes les images",
         "excludeRejected": "Masquer les rejetées"
       },
+      "hideVideos": "Masquer les vidéos",
       "or": "ou",
       "rating": {
         "all": "Tout afficher",

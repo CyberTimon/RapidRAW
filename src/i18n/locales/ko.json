@@ -1361,6 +1361,7 @@
         "all": "모든 이미지",
         "excludeRejected": "거부됨 숨기기"
       },
+      "hideVideos": "동영상 숨기기",
       "or": "또는",
       "rating": {
         "all": "모두 표시",

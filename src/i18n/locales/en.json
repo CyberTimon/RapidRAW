@@ -1361,6 +1361,7 @@
         "all": "All Images",
         "excludeRejected": "Hide Rejected"
       },
+      "hideVideos": "Hide Videos",
       "or": "or",
       "rating": {
         "all": "Show All",

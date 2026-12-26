@@ -1361,6 +1361,7 @@
         "all": "所有图像",
         "excludeRejected": "隐藏已拒绝"
       },
+      "hideVideos": "隐藏视频",
       "or": "或",
       "rating": {
         "all": "显示全部",

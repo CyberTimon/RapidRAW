@@ -1413,6 +1413,7 @@
         "all": "Totes les imatges",
         "excludeRejected": "Amaga les rebutjades"
       },
+      "hideVideos": "Amaga els vídeos",
       "or": "o",
       "rating": {
         "all": "Mostrar-les totes",

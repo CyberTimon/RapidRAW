@@ -1361,6 +1361,7 @@
         "all": "Alle Bilder",
         "excludeRejected": "Abgelehnte ausblenden"
       },
+      "hideVideos": "Videos ausblenden",
       "or": "oder",
       "rating": {
         "all": "Alle anzeigen",
