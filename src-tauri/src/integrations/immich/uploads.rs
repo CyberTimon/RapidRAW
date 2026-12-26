@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::client::ImmichClient;
 use super::registry::RemoteImage;
 use super::{Session, registry, session, sync};
+use crate::decode::formats::is_video_file;
 use crate::metadata::sidecar::{Meta, get_primary_sidecar_path};
 use crate::metadata::xmp;
 use crate::video::metadata;
@@ -197,6 +198,7 @@ pub struct VideoUpload {
     session: Arc<Session>,
     target: ExportTarget,
     source: PathBuf,
+    sidecar: PathBuf,
     created_at: Option<DateTime<FixedOffset>>,
 }
 
@@ -210,7 +212,7 @@ impl VideoUpload {
             return Ok(None);
         };
         let session = session(app_handle)?;
-        let (source, _) = crate::library::sidecars::parse_virtual_path(source_path);
+        let (source, sidecar) = crate::library::sidecars::parse_virtual_path(source_path);
         let captured_at = metadata::captured_at(&source);
         let created_at = registry::get(&source)
             .and_then(|entry| {
@@ -231,6 +233,7 @@ impl VideoUpload {
             session,
             target,
             source,
+            sidecar,
             created_at,
         }))
     }
@@ -271,8 +274,9 @@ impl VideoUpload {
         let created = self
             .created_at
             .map_or_else(|| modified.clone(), |date| date.to_rfc3339());
+        let xmp = xmp::packet(&upload_meta(&self.source, &self.sidecar));
         let new_id = tokio::select! {
-            uploaded = client.upload(output, &created, &modified, None, progress) => uploaded?.id,
+            uploaded = client.upload(output, &created, &modified, xmp, progress) => uploaded?.id,
             () = cancelled(cancel) => return Err("Upload cancelled".to_string()),
         };
         if let Some(album) = self.target.album(entry.as_ref())
@@ -414,7 +418,11 @@ fn upload_meta(source: &Path, sidecar: &Path) -> Meta {
     if !source.is_file() {
         return Meta::default();
     }
-    xmp::exported(xmp::load_shown(source, sidecar, false).meta)
+    let mut meta = xmp::load_shown(source, sidecar, false).meta;
+    if meta.gps.is_none() && is_video_file(source) {
+        meta.gps = metadata::location(source);
+    }
+    xmp::exported(meta)
 }
 
 async fn fill_missing(client: &ImmichClient, asset_id: &str, meta: &Meta) -> Result<(), String> {

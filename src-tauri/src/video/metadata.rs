@@ -4,6 +4,7 @@ use std::path::Path;
 use chrono::{DateTime, FixedOffset, Local, NaiveDateTime};
 use serde_json::Value;
 
+use crate::metadata::sidecar::Gps;
 use crate::video::ffmpeg::{PixelLayout, number};
 use crate::video::libav;
 
@@ -77,12 +78,21 @@ fn exif_date(value: &str) -> Option<String> {
     parse_date(value).map(|date| date.format(EXIF_DATE).to_string())
 }
 
-pub fn captured_at(path: &Path) -> Option<DateTime<FixedOffset>> {
+fn read_tag<T>(path: &Path, keys: &[&str], parse: impl Fn(&str) -> Option<T>) -> Option<T> {
     let probed = libav::probe::probe(libav::get()?, path).ok()?;
     let sources: Vec<&Value> = std::iter::once(&probed["format"])
         .chain(probed["streams"].as_array().into_iter().flatten())
         .collect();
-    tag(&sources, DATE_KEYS).and_then(parse_date)
+    tag(&sources, keys).and_then(parse)
+}
+
+pub fn captured_at(path: &Path) -> Option<DateTime<FixedOffset>> {
+    read_tag(path, DATE_KEYS, parse_date)
+}
+
+pub fn location(path: &Path) -> Option<Gps> {
+    let (lat, lon, alt) = read_tag(path, LOCATION_KEYS, iso6709)?;
+    Some(Gps { lat, lon, alt })
 }
 
 fn iso6709(value: &str) -> Option<(f64, f64, Option<f64>)> {
