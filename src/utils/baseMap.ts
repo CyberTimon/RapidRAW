@@ -6,6 +6,7 @@ const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const APPLE_TILE_URL = 'applemap://localhost/{z}/{x}/{y}';
 const APPLE_ATTRIBUTION = '<a href="https://www.apple.com/legal/internet-services/maps/">Apple Maps</a>';
+const APPLE_MIN_ZOOM = 1;
 const APPLE_MAX_ZOOM = 20;
 
 export const isDarkBackground = () => {
@@ -25,10 +26,15 @@ const usesAppleMaps = (() => {
 export const invertsDarkTiles = !usesAppleMaps;
 
 export const createBaseMap = (element: HTMLElement) => {
-  const map = L.map(element, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2);
+  const map = L.map(element, {
+    zoomControl: false,
+    worldCopyJump: true,
+    minZoom: usesAppleMaps ? APPLE_MIN_ZOOM : 0,
+  }).setView([20, 0], 2);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   const tiles = usesAppleMaps
     ? L.tileLayer(`${APPLE_TILE_URL}${isDarkBackground() ? '-dark' : ''}`, {
+        minZoom: APPLE_MIN_ZOOM,
         maxZoom: APPLE_MAX_ZOOM,
         attribution: APPLE_ATTRIBUTION,
       })

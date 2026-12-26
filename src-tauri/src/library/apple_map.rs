@@ -5,6 +5,7 @@ use tauri::{AppHandle, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
 pub const SCHEME: &str = "applemap";
 
+const MIN_ZOOM: u32 = 1;
 const MAX_ZOOM: u32 = 20;
 const TILE_POINTS: f64 = 256.0;
 const WORLD_POINTS: f64 = 268_435_456.0;
@@ -17,24 +18,8 @@ struct Tile {
     dark: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Context {
-    x: u32,
-    y: u32,
-    span: u32,
-}
-
-impl Context {
-    fn around(tile: Tile) -> Self {
-        let n = 1u32 << tile.z;
-        let span = n.min(3);
-        let start = |i: u32| i.saturating_sub(1).min(n - span);
-        Context {
-            x: start(tile.x),
-            y: start(tile.y),
-            span,
-        }
-    }
+fn context_span(tile: Tile) -> f64 {
+    f64::from(((1u32 << tile.z) / 2).min(3))
 }
 
 fn parse_tile(path: &str) -> Option<Tile> {
@@ -52,7 +37,12 @@ fn parse_tile(path: &str) -> Option<Tile> {
     };
     let y = y.parse().ok()?;
     let n = 1u64 << z;
-    (z <= MAX_ZOOM && u64::from(x) < n && u64::from(y) < n).then_some(Tile { z, x, y, dark })
+    ((MIN_ZOOM..=MAX_ZOOM).contains(&z) && u64::from(x) < n && u64::from(y) < n).then_some(Tile {
+        z,
+        x,
+        y,
+        dark,
+    })
 }
 
 fn cache_path<R: Runtime>(app: &AppHandle<R>, tile: Tile) -> Option<PathBuf> {
@@ -62,7 +52,7 @@ fn cache_path<R: Runtime>(app: &AppHandle<R>, tile: Tile) -> Option<PathBuf> {
         .ok()?
         .join("maps")
         .join("apple")
-        .join("v3");
+        .join("v4");
     let theme = if tile.dark { "dark" } else { "light" };
     Some(
         dir.join(theme)
@@ -130,7 +120,7 @@ pub fn search(
 }
 
 mod native {
-    use super::{Context, TILE_POINTS, Tile, WORLD_POINTS};
+    use super::{TILE_POINTS, Tile, WORLD_POINTS, context_span};
     use block2::RcBlock;
     use objc2::AllocAnyThread;
     use objc2::rc::Retained;
@@ -147,14 +137,13 @@ mod native {
 
     pub fn render(tile: Tile, done: impl FnOnce(Option<Vec<u8>>) + 'static) {
         let size = WORLD_POINTS / f64::from(1u32 << tile.z);
-        let context = Context::around(tile);
-        let span = f64::from(context.span);
+        let span = context_span(tile);
         let options = unsafe { MKMapSnapshotOptions::new() };
         unsafe {
             options.setMapRect(MKMapRect {
                 origin: MKMapPoint {
-                    x: f64::from(context.x) * size,
-                    y: f64::from(context.y) * size,
+                    x: (f64::from(tile.x) + 0.5 - span / 2.0) * size,
+                    y: (f64::from(tile.y) + 0.5 - span / 2.0) * size,
                 },
                 size: MKMapSize {
                     width: size * span,
@@ -260,23 +249,28 @@ mod native {
         let full: Retained<CGImage> = unsafe {
             image.CGImageForProposedRect_context_hints(std::ptr::null_mut(), None, None)
         }?;
-        let scale = CGImage::width(Some(&full)) as f64 / image.size().width;
+        let points = image.size();
+        let scale = CGImage::width(Some(&full)) as f64 / points.width;
         let size = WORLD_POINTS / f64::from(1u32 << tile.z);
-        let corner = |x: u32, y: u32| {
-            let coordinate = unsafe {
-                MKCoordinateForMapPoint(MKMapPoint {
-                    x: f64::from(x) * size,
-                    y: f64::from(y) * size,
-                })
-            };
-            let point = unsafe { snapshot.pointForCoordinate(coordinate) };
-            CGPoint::new(point.x * scale, point.y * scale)
+        let center = MKMapPoint {
+            x: (f64::from(tile.x) + 0.5) * size,
+            y: (f64::from(tile.y) + 0.5) * size,
         };
-        let top_left = corner(tile.x, tile.y);
-        let bottom_right = corner(tile.x + 1, tile.y + 1);
+        let locate = |map_point: MKMapPoint| unsafe {
+            snapshot.pointForCoordinate(MKCoordinateForMapPoint(map_point))
+        };
+        let middle = locate(center);
+        let side = locate(MKMapPoint {
+            x: center.x + size / 4.0,
+            y: center.y,
+        });
+        let tile_points = (side.x - middle.x) * 4.0;
         let rect = CGRect::new(
-            top_left,
-            CGSize::new(bottom_right.x - top_left.x, bottom_right.y - top_left.y),
+            CGPoint::new(
+                (middle.x - tile_points / 2.0) * scale,
+                (points.height - middle.y - tile_points / 2.0) * scale,
+            ),
+            CGSize::new(tile_points * scale, tile_points * scale),
         );
         let center = CGImage::with_image_in_rect(Some(&full), rect)?;
         let rep = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &center);
@@ -314,24 +308,24 @@ mod tests {
     }
 
     #[test]
-    fn context_stays_inside_the_world() {
-        let tile = |z, x, y| Tile {
+    fn context_never_spans_more_than_half_the_world() {
+        let tile = |z| Tile {
             z,
-            x,
-            y,
+            x: 0,
+            y: 0,
             dark: false,
         };
-        let context = |x, y, span| Context { x, y, span };
-        assert_eq!(Context::around(tile(0, 0, 0)), context(0, 0, 1));
-        assert_eq!(Context::around(tile(1, 1, 0)), context(0, 0, 2));
-        assert_eq!(Context::around(tile(3, 0, 7)), context(0, 5, 3));
-        assert_eq!(Context::around(tile(3, 4, 2)), context(3, 1, 3));
+        assert_eq!(context_span(tile(1)), 1.0);
+        assert_eq!(context_span(tile(2)), 2.0);
+        assert_eq!(context_span(tile(3)), 3.0);
+        assert_eq!(context_span(tile(12)), 3.0);
     }
 
     #[test]
     fn rejects_tiles_outside_the_world() {
         assert_eq!(parse_tile("/2/4/0"), None);
         assert_eq!(parse_tile("/21/0/0"), None);
+        assert_eq!(parse_tile("/0/0/0"), None);
         assert_eq!(parse_tile("/2/1"), None);
         assert_eq!(parse_tile("/2/1/1/1"), None);
     }
