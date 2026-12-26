@@ -1157,13 +1157,13 @@ export default function AIPanel() {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="z-10 shrink-0"
+                    className="@container z-10 shrink-0"
                     onClick={handleDeselect}
                   >
                     <Text variant={TextVariants.heading} className="mb-2">
                       {t('editor.ai.manualCleanupTitle')}
                     </Text>
-                    <div className="grid grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
+                    <div className="grid grid-cols-2 @3xs:grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
                       {AI_DIRECT_PATCH_TYPES.map((maskType: MaskType) => (
                         <DraggableGridItem
                           key={maskType.type}
@@ -1179,7 +1179,10 @@ export default function AIPanel() {
                         <Text variant={TextVariants.heading} className="mb-2">
                           {t('editor.ai.touchUpTitle')}
                         </Text>
-                        <div className="grid grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
+                        <div
+                          className="grid grid-cols-2 @3xs:grid-cols-3 gap-2 mb-6"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           {touchUpTypes.map((maskType: MaskType) => (
                             <DraggableGridItem
                               key={maskType.type}
@@ -1197,7 +1200,7 @@ export default function AIPanel() {
                         <Text variant={TextVariants.heading} className="mb-2">
                           {t('editor.ai.generativeEditTitle')}
                         </Text>
-                        <div className="grid grid-cols-3 gap-2" onClick={(e) => e.stopPropagation()}>
+                        <div className="grid grid-cols-2 @3xs:grid-cols-3 gap-2" onClick={(e) => e.stopPropagation()}>
                           {generativeTypes.map((maskType: MaskType) => (
                             <DraggableGridItem
                               key={maskType.type}
