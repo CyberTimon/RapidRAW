@@ -22,6 +22,7 @@ const ImmichInvokes = {
   SyncStatus: 'immich_sync_status',
   Flush: 'immich_flush',
   PrepareExport: 'immich_prepare_export',
+  LivePhotoVideos: 'immich_live_photo_videos',
   RemoveFromAlbum: 'immich_remove_from_album',
   MediaRefs: 'immich_media_refs',
   LinkMedia: 'immich_link_media',
@@ -155,3 +156,6 @@ export const flushImmichEdits = () => invoke<ImmichSyncStatus>(ImmichInvokes.Flu
 
 export const prepareImmichExport = (album: string, withOriginal: boolean) =>
   invoke<string>(ImmichInvokes.PrepareExport, { album, withOriginal });
+
+export const findLivePhotoVideos = (paths: Array<string>) =>
+  invoke<Array<string>>(ImmichInvokes.LivePhotoVideos, { paths });

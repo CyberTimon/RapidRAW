@@ -57,7 +57,7 @@ import {
   videoOutputOf,
 } from '../../../store/videoExport';
 import ImmichExportOptions, { useImmichExportAvailable, useImmichExportChoice } from '../../immich/ImmichExportOptions';
-import { prepareImmichExport } from '../../../utils/immichApi';
+import { findLivePhotoVideos, prepareImmichExport } from '../../../utils/immichApi';
 import { formatBytes } from '../../../utils/formatBytes';
 import { watermarkExportSettings } from '../../../utils/watermark';
 
@@ -312,14 +312,39 @@ export default function ExportPanel({
   const isVideoExporting = useVideoExportStore((state) => isVideoExportBusy(state.status));
   const [videoChoice, setVideoChoice] = useState<Array<string> | null>(null);
   const videoPaths = useMemo(() => selectionPaths.filter(isVideoPath), [selectionPaths]);
+  const onlyVideos = videoPaths.length === selectionPaths.length;
+  const mayUploadLivePhotos = destination === 'immich' && videoPaths.length > 0 && !onlyVideos;
+  const [livePhotos, setLivePhotos] = useState<{ selection: Array<string>; videos: Array<string> } | null>(null);
+
+  useEffect(() => {
+    if (!mayUploadLivePhotos || !isVisible) return;
+    let isStale = false;
+    const timer = setTimeout(async () => {
+      const videos = await findLivePhotoVideos(selectionPaths).catch((error) => {
+        console.error('Failed to find live photo videos:', error);
+        return [];
+      });
+      if (!isStale) setLivePhotos({ selection: selectionPaths, videos });
+    }, 300);
+    return () => {
+      isStale = true;
+      clearTimeout(timer);
+    };
+  }, [mayUploadLivePhotos, isVisible, selectionPaths]);
+
+  const separateVideos = useMemo(() => {
+    if (!mayUploadLivePhotos) return videoPaths;
+    if (livePhotos?.selection !== selectionPaths) return [];
+    const paired = new Set(livePhotos.videos);
+    return videoPaths.filter((path) => !paired.has(path));
+  }, [mayUploadLivePhotos, videoPaths, livePhotos, selectionPaths]);
 
   const videoTarget = useMemo<VideoExportTarget | null>(() => {
     if (isVideoProject) return { kind: 'project' };
-    const onlyVideos = videoPaths.length === selectionPaths.length;
-    return videoPaths.length > 0 && (onlyVideos || videoChoice === selectionPaths)
-      ? { kind: 'videos', paths: videoPaths }
+    return separateVideos.length > 0 && (onlyVideos || videoChoice === selectionPaths)
+      ? { kind: 'videos', paths: separateVideos }
       : null;
-  }, [isVideoProject, videoPaths, selectionPaths, videoChoice]);
+  }, [isVideoProject, separateVideos, onlyVideos, selectionPaths, videoChoice]);
 
   const pathsToExport = useMemo(
     () => (videoTarget ? [] : selectionPaths.filter((path) => !videoPaths.includes(path))),
@@ -683,7 +708,7 @@ export default function ExportPanel({
           }}
           notice={
             videoTarget.kind === 'videos' &&
-            videoPaths.length < selectionPaths.length && (
+            !onlyVideos && (
               <button
                 className="flex items-center gap-1 text-sm text-text-secondary hover:text-text-primary transition-colors disabled:opacity-50"
                 disabled={isVideoExporting}
@@ -717,11 +742,11 @@ export default function ExportPanel({
       <div className="grow overflow-y-auto p-3 space-y-8">
         {numImages > 0 ? (
           <>
-            {videoPaths.length > 0 && (
+            {separateVideos.length > 0 && (
               <div className="flex items-center gap-3 p-3 rounded-md bg-surface">
                 <Film size={16} className="shrink-0 text-text-secondary" />
                 <Text variant={TextVariants.small} className="flex-1 min-w-0">
-                  {t('video.export.mixedNote', { count: videoPaths.length })}
+                  {t('video.export.mixedNote', { count: separateVideos.length })}
                 </Text>
                 <button
                   className="shrink-0 px-2 py-1 rounded-md text-xs font-medium bg-bg-secondary text-text-primary hover:bg-card-active transition-colors"
