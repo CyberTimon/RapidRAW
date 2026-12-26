@@ -171,7 +171,7 @@ export default function MapView({
     touched.current = true;
     searchPin.current?.remove();
     searchPin.current = L.circleMarker([place.lat, place.lon], searchPinStyle).addTo(instance);
-    instance.flyTo([place.lat, place.lon], Math.max(instance.getZoom(), SEARCH_ZOOM));
+    instance.setView([place.lat, place.lon], Math.max(instance.getZoom(), SEARCH_ZOOM));
     if (placing) placeSelected(place.lat, place.lon);
   };
 

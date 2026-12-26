@@ -64,7 +64,7 @@ export default function LocationModal({ isOpen, onClose, paths }: LocationModalP
 
   const goTo = (place: Place) => {
     setPin({ lat: place.lat, lon: place.lon });
-    map.current?.flyTo([place.lat, place.lon], Math.max(map.current.getZoom(), PLACE_ZOOM));
+    map.current?.setView([place.lat, place.lon], Math.max(map.current.getZoom(), PLACE_ZOOM));
   };
 
   const apply = () => {
