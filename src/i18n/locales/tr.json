@@ -2710,6 +2710,8 @@
           "description": "Maskeleri, etiketlemeyi ve basit üretken değiştirmeyi bu bilgisayarda çalıştırır.",
           "gpuAcceleration": "GPU Hızlandırma",
           "gpuAccelerationDesc": "Gürültü gidermeyi, maskeleri, derinlik haritalarını ve etiketlemeyi grafik kartında çalıştırır. Yapay zekâ özellikleri çöküyor veya yanlış görünüyorsa kapatın.",
+          "halfPrecision": "Yarım Hassasiyet",
+          "halfPrecisionDesc": "Yapay zekâ gürültü gidermeyi grafik kartında 16 bit hassasiyetle çalıştırır. Daha hızlıdır, ancak sonuç çok az farklı olabilir.",
           "title": "Yerleşik Yapay Zekâ"
         },
         "description": "Yapay zekâ özelliklerinin nerede çalışacağını seçin.",
