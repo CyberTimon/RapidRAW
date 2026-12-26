@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
 import { MapPinOff } from 'lucide-react';
@@ -8,7 +8,7 @@ import PlaceSearch, { Place } from '../ui/PlaceSearch';
 import { useModalGate } from '../../store/useUIStore';
 import { loadPhotoLocations, useMapStore } from '../../store/useMapStore';
 import { setPhotoLocations } from '../../utils/libraryOps';
-import { createBaseMap, invertsDarkTiles, isDarkBackground, searchPinStyle } from '../../utils/baseMap';
+import { createBaseMap, invertsDarkTiles, isDarkBackground, searchPinStyle, visibleArea } from '../../utils/baseMap';
 
 const PLACE_ZOOM = 13;
 
@@ -22,6 +22,7 @@ export default function LocationModal({ isOpen, onClose, paths }: LocationModalP
   const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
+  const searchArea = useCallback(() => visibleArea(map.current), []);
   const pinMarker = useRef<L.CircleMarker | null>(null);
   const [pin, setPin] = useState<{ lat: number; lon: number } | null>(null);
   const locations = useMapStore((s) => s.locations);
@@ -89,7 +90,7 @@ export default function LocationModal({ isOpen, onClose, paths }: LocationModalP
         <div className="text-lg font-semibold text-text-primary">
           {t('modals.location.title', { count: paths.length, n: paths.length })}
         </div>
-        <PlaceSearch onPick={goTo} autoFocus />
+        <PlaceSearch onPick={goTo} area={searchArea} autoFocus />
         <div
           ref={container}
           className={clsx(

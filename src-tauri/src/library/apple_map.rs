@@ -95,6 +95,14 @@ pub fn handle<R: Runtime>(
     }
 }
 
+pub fn search(
+    query: String,
+    near: Option<crate::library::geotag::SearchArea>,
+    done: impl FnOnce(Vec<crate::library::geotag::Place>) + 'static,
+) {
+    native::search(&query, near, done)
+}
+
 mod native {
     use super::{TILE_POINTS, Tile, WORLD_POINTS};
     use block2::RcBlock;
@@ -146,6 +154,76 @@ mod native {
             done(bytes);
         });
         unsafe { snapshotter.startWithCompletionHandler(RcBlock::as_ptr(&handler)) };
+    }
+
+    pub fn search(
+        query: &str,
+        near: Option<crate::library::geotag::SearchArea>,
+        done: impl FnOnce(Vec<crate::library::geotag::Place>) + 'static,
+    ) {
+        use crate::library::geotag::Place;
+        use objc2_core_location::CLLocationCoordinate2D;
+        use objc2_foundation::NSString;
+        use objc2_map_kit::{
+            MKAnnotation, MKCoordinateRegion, MKCoordinateSpan, MKLocalSearch,
+            MKLocalSearchRequest, MKLocalSearchResponse,
+        };
+
+        let request = unsafe { MKLocalSearchRequest::new() };
+        unsafe {
+            request.setNaturalLanguageQuery(Some(&NSString::from_str(query)));
+            if let Some(area) = near {
+                request.setRegion(MKCoordinateRegion {
+                    center: CLLocationCoordinate2D {
+                        latitude: area.lat,
+                        longitude: area.lon,
+                    },
+                    span: MKCoordinateSpan {
+                        latitudeDelta: area.lat_span,
+                        longitudeDelta: area.lon_span,
+                    },
+                });
+            }
+        }
+        let search = unsafe { MKLocalSearch::initWithRequest(MKLocalSearch::alloc(), &request) };
+        let done = std::cell::Cell::new(Some(done));
+        let running = std::cell::Cell::new(Some(search.clone()));
+        let handler = RcBlock::new(
+            move |response: *mut MKLocalSearchResponse, _error: *mut NSError| {
+                running.take();
+                let Some(done) = done.take() else { return };
+                let places = unsafe { response.as_ref() }
+                    .map(|response| {
+                        unsafe { response.mapItems() }
+                            .iter()
+                            .map(|item| {
+                                #[allow(deprecated)]
+                                let placemark = unsafe { item.placemark() };
+                                let coordinate = unsafe { placemark.coordinate() };
+                                let name = unsafe { item.name() }
+                                    .map(|n| n.to_string())
+                                    .unwrap_or_default();
+                                let address = unsafe { placemark.title() }
+                                    .map(|t| t.to_string())
+                                    .unwrap_or_default();
+                                let name = if address.is_empty() || address.starts_with(&name) {
+                                    if address.is_empty() { name } else { address }
+                                } else {
+                                    format!("{name}, {address}")
+                                };
+                                Place {
+                                    name,
+                                    lat: coordinate.latitude,
+                                    lon: coordinate.longitude,
+                                }
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                done(places);
+            },
+        );
+        unsafe { search.startWithCompletionHandler(RcBlock::as_ptr(&handler)) };
     }
 
     fn center_png(snapshot: &MKMapSnapshot) -> Option<Vec<u8>> {

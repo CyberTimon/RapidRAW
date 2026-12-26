@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
 import { Loader2, MapPin, MapPinOff, X } from 'lucide-react';
@@ -9,7 +9,7 @@ import { useProcessStore } from '../../../store/useProcessStore';
 import { loadPhotoLocations, PhotoLocation, useMapStore } from '../../../store/useMapStore';
 import { setPhotoLocations } from '../../../utils/libraryOps';
 import PlaceSearch, { Place } from '../../ui/PlaceSearch';
-import { createBaseMap, invertsDarkTiles, isDarkBackground, searchPinStyle } from '../../../utils/baseMap';
+import { createBaseMap, invertsDarkTiles, isDarkBackground, searchPinStyle, visibleArea } from '../../../utils/baseMap';
 
 interface MapViewProps {
   imageList: Array<ImageFile>;
@@ -47,6 +47,7 @@ export default function MapView({
   const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
+  const searchArea = useCallback(() => visibleArea(map.current), []);
   const layer = useRef<L.LayerGroup | null>(null);
   const fitBounds = useRef<L.LatLngBounds | null>(null);
   const touched = useRef(false);
@@ -194,7 +195,7 @@ export default function MapView({
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
           {t('library.map.located', { n: located.length, total: paths.length })}
         </div>
-        <PlaceSearch onPick={goTo} className="pointer-events-auto w-80" />
+        <PlaceSearch onPick={goTo} area={searchArea} className="pointer-events-auto w-80" />
         <div className="flex-1" />
         {placing ? (
           <div className="pointer-events-auto flex items-center gap-2 bg-accent text-button-text rounded-lg shadow-lg pl-3 pr-1 h-9 text-sm font-medium">

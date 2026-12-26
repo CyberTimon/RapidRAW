@@ -24,13 +24,21 @@ const parseCoordinates = (text: string): Place | null => {
   return { name: `${lat}, ${lon}`, lat, lon };
 };
 
+interface SearchArea {
+  lat: number;
+  lon: number;
+  latSpan: number;
+  lonSpan: number;
+}
+
 interface PlaceSearchProps {
   onPick(place: Place): void;
+  area?(): SearchArea | null;
   className?: string;
   autoFocus?: boolean;
 }
 
-export default function PlaceSearch({ onPick, className, autoFocus }: PlaceSearchProps) {
+export default function PlaceSearch({ onPick, area, className, autoFocus }: PlaceSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[] | null>(null);
@@ -53,7 +61,7 @@ export default function PlaceSearch({ onPick, className, autoFocus }: PlaceSearc
     let cancelled = false;
     const timer = setTimeout(() => {
       setSearching(true);
-      invoke<Place[]>(Invokes.SearchPlaces, { query: text })
+      invoke<Place[]>(Invokes.SearchPlaces, { query: text, near: area?.() ?? null })
         .then((places) => !cancelled && setResults(places))
         .catch((err) => {
           console.error('Place search failed:', err);
@@ -65,7 +73,7 @@ export default function PlaceSearch({ onPick, className, autoFocus }: PlaceSearc
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, area]);
 
   useEffect(() => setActive(0), [results]);
 

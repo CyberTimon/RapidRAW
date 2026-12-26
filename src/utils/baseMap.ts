@@ -39,6 +39,18 @@ export const createBaseMap = (element: HTMLElement) => {
   return map;
 };
 
+export const visibleArea = (map: L.Map | null) => {
+  if (!map) return null;
+  const bounds = map.getBounds();
+  const center = bounds.getCenter().wrap();
+  return {
+    lat: center.lat,
+    lon: center.lng,
+    latSpan: Math.min(bounds.getNorth() - bounds.getSouth(), 180),
+    lonSpan: Math.min(bounds.getEast() - bounds.getWest(), 360),
+  };
+};
+
 export const searchPinStyle: L.CircleMarkerOptions = {
   radius: 7,
   weight: 3,

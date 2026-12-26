@@ -138,7 +138,15 @@ objc2-map-kit = { version = "0.3.2", default-features = false, features = [
     "MKMapSnapshot",
     "MKMapSnapshotOptions",
     "MKMapSnapshotter",
+    "objc2-core-location",
+    "MKAnnotation",
+    "MKLocalSearch",
+    "MKLocalSearchRequest",
+    "MKLocalSearchResponse",
+    "MKMapItem",
+    "MKPlacemark",
 ] }
+objc2-core-location = { version = "0.3.2", default-features = false, features = ["std", "CLLocation", "CLPlacemark"] }
 objc2-foundation = { version = "0.3.2", features = [
     "block2",
     "NSNotification",

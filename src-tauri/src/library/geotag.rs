@@ -90,9 +90,18 @@ const SEARCH_LIMIT: &str = "6";
 
 #[derive(Serialize)]
 pub struct Place {
-    name: String,
-    lat: f64,
-    lon: f64,
+    pub name: String,
+    pub lat: f64,
+    pub lon: f64,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchArea {
+    pub lat: f64,
+    pub lon: f64,
+    pub lat_span: f64,
+    pub lon_span: f64,
 }
 
 #[derive(Deserialize)]
@@ -103,11 +112,36 @@ struct NominatimPlace {
 }
 
 #[tauri::command]
-pub async fn search_places(query: String) -> Result<Vec<Place>, String> {
-    let query = query.trim();
+pub async fn search_places(
+    app: tauri::AppHandle,
+    query: String,
+    near: Option<SearchArea>,
+) -> Result<Vec<Place>, String> {
+    let query = query.trim().to_string();
     if query.is_empty() {
         return Ok(Vec::new());
     }
+    #[cfg(target_os = "macos")]
+    {
+        let (send, receive) = tokio::sync::oneshot::channel();
+        let search_query = query.clone();
+        app.run_on_main_thread(move || {
+            crate::library::apple_map::search(search_query, near, move |places| {
+                let _ = send.send(places);
+            })
+        })
+        .map_err(|e| e.to_string())?;
+        let places = receive.await.unwrap_or_default();
+        if !places.is_empty() {
+            return Ok(places);
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = &app;
+    nominatim_search(&query, near).await
+}
+
+async fn nominatim_search(query: &str, near: Option<SearchArea>) -> Result<Vec<Place>, String> {
     let client = reqwest::Client::builder()
         .user_agent(concat!(
             "RapidRAW/",
@@ -116,11 +150,24 @@ pub async fn search_places(query: String) -> Result<Vec<Place>, String> {
         ))
         .build()
         .map_err(|e| e.to_string())?;
-    let url = reqwest::Url::parse_with_params(
-        NOMINATIM_URL,
-        &[("q", query), ("format", "jsonv2"), ("limit", SEARCH_LIMIT)],
-    )
-    .map_err(|e| e.to_string())?;
+    let mut params = vec![
+        ("q", query.to_string()),
+        ("format", "jsonv2".to_string()),
+        ("limit", SEARCH_LIMIT.to_string()),
+    ];
+    if let Some(area) = near {
+        params.push((
+            "viewbox",
+            format!(
+                "{},{},{},{}",
+                area.lon - area.lon_span / 2.0,
+                area.lat + area.lat_span / 2.0,
+                area.lon + area.lon_span / 2.0,
+                area.lat - area.lat_span / 2.0
+            ),
+        ));
+    }
+    let url = reqwest::Url::parse_with_params(NOMINATIM_URL, &params).map_err(|e| e.to_string())?;
     let places: Vec<NominatimPlace> = client
         .get(url)
         .send()
