@@ -5,6 +5,7 @@ use std::sync::mpsc::{SyncSender, sync_channel};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
@@ -240,7 +241,7 @@ type Writer = std::thread::JoinHandle<Result<(), String>>;
 
 struct Output<'a> {
     partial: &'a Path,
-    creation_time: Option<&'a str>,
+    creation_time: Option<DateTime<FixedOffset>>,
     container: Container,
     canvas: (u32, u32),
     frame_rate: (i32, i32),
@@ -304,7 +305,7 @@ fn export(
     request: &ExportRequest,
     output: &Path,
     partial: &Path,
-    creation_time: Option<&str>,
+    creation_time: Option<DateTime<FixedOffset>>,
     cancel: &Arc<AtomicBool>,
     progress: &Channel<ExportProgress>,
 ) -> Result<(), String> {
@@ -513,10 +514,7 @@ pub async fn video_export(
             request.source.as_deref().unwrap_or_default(),
             &output,
         )?;
-        let creation_time = upload
-            .as_ref()
-            .and_then(VideoUpload::created_at)
-            .and_then(container_time);
+        let creation_time = upload.as_ref().and_then(VideoUpload::created_at);
         let partial = partial_path(&output);
         sweep_partials(&output);
         let rendered = crash_safe(CRASHED, || {
@@ -525,7 +523,7 @@ pub async fn video_export(
                 &request,
                 &output,
                 &partial,
-                creation_time.as_deref(),
+                creation_time,
                 &cancel,
                 &on_progress,
             )
@@ -554,16 +552,6 @@ pub async fn video_export(
         .lock()
         .unwrap_or_else(PoisonError::into_inner) = None;
     result.map_err(ExportFailure::from)?
-}
-
-fn container_time(created_at: &str) -> Option<String> {
-    chrono::DateTime::parse_from_rfc3339(created_at)
-        .ok()
-        .map(|time| {
-            time.with_timezone(&chrono::Utc)
-                .format("%Y-%m-%dT%H:%M:%S%.6fZ")
-                .to_string()
-        })
 }
 
 fn keep(app_handle: &AppHandle, saved: &Path, folder: Option<&str>) -> PathBuf {
