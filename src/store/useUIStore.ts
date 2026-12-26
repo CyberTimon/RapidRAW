@@ -530,6 +530,7 @@ export interface UIState {
   confirmModalState: ConfirmModalState;
   mergeModalState: MergeModalState;
   cullingModalState: CullingModalState;
+  locationModalPaths: Array<string> | null;
   collageModalState: CollageModalState;
   openModals: number;
 
@@ -623,6 +624,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   confirmModalState: { isOpen: false },
   mergeModalState: CLOSED_MERGE_MODAL_STATE,
   cullingModalState: { isOpen: false, pathsToCull: [] },
+  locationModalPaths: null,
   collageModalState: { isOpen: false, sourceImages: [] },
   openModals: 0,
 

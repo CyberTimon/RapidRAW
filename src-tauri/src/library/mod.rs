@@ -1,7 +1,10 @@
 pub mod albums;
+#[cfg(target_os = "macos")]
+pub mod apple_map;
 pub mod culling;
 pub mod file_ops;
 pub mod folders;
+pub mod geotag;
 pub mod history;
 pub mod listing;
 pub mod preset_converter;

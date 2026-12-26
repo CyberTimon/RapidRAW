@@ -450,7 +450,8 @@
       "addToNamedProject": "Aggiungi a {{name}}",
       "renameFile_one": "Rinomina",
       "renameFile_many": "Rinomina {{count}} file",
-      "renameFile_other": "Rinomina {{count}} file"
+      "renameFile_other": "Rinomina {{count}} file",
+      "setLocation": "Imposta posizione…"
     },
     "toasts": {
       "couldNotShowExplorer": "Impossibile mostrare il file in esplora risorse: {{err}}",
@@ -1667,7 +1668,20 @@
     "viewMode": {
       "culling": "Vista selezione",
       "grid": "Vista griglia",
-      "list": "Vista elenco"
+      "list": "Vista elenco",
+      "map": "Vista mappa"
+    },
+    "map": {
+      "located": "{{n}} di {{total}} sulla mappa",
+      "placeSelected": "Posiziona sulla mappa ({{n}})",
+      "placingHint": "Fai clic sulla mappa o cerca un luogo per impostare la posizione ({{n}})",
+      "removeLocation": "Rimuovi posizione ({{n}})",
+      "removeLocationTooltip": "Rimuove le posizioni che hai impostato. Quelle registrate dalla fotocamera restano.",
+      "placedPhotos": "Posizione impostata ({{n}})",
+      "removedLocation": "Posizione rimossa ({{n}})",
+      "emptyHint": "Ancora nessuna foto con posizione. Seleziona delle foto e usa Posiziona sulla mappa.",
+      "searchPlaceholder": "Cerca un luogo o lat, lng",
+      "noPlaces": "Nessun luogo trovato"
     },
     "keywording": {
       "title": "Parole chiave",
@@ -2406,6 +2420,13 @@
       "savedSuccess": "Lunga esposizione salvata con successo!",
       "smoothMotion": "Movimento fluido",
       "smoothMotionHint": "Riempie il tempo tra gli scatti, così gli oggetti in movimento lasciano scie continue."
+    },
+    "location": {
+      "title_many": "Imposta la posizione di {{n}} foto",
+      "title_one": "Imposta la posizione di {{n}} foto",
+      "title_other": "Imposta la posizione di {{n}} foto",
+      "hint": "Cerca un luogo o fai clic sulla mappa per inserire un segnaposto.",
+      "apply": "Imposta posizione ({{n}})"
     }
   },
   "settings": {

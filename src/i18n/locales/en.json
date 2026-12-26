@@ -430,7 +430,8 @@
       "virtualCopy": "Virtual Copy",
       "addToNamedProject": "Add to {{name}}",
       "renameFile_one": "Rename",
-      "renameFile_other": "Rename {{count}} Files"
+      "renameFile_other": "Rename {{count}} Files",
+      "setLocation": "Set location…"
     },
     "toasts": {
       "couldNotShowExplorer": "Could not show file in explorer: {{err}}",
@@ -1607,7 +1608,20 @@
     "viewMode": {
       "culling": "Culling View",
       "grid": "Grid View",
-      "list": "List View"
+      "list": "List View",
+      "map": "Map View"
+    },
+    "map": {
+      "located": "{{n}} of {{total}} on the map",
+      "placeSelected": "Place on map ({{n}})",
+      "placingHint": "Click the map or search a place to set the location ({{n}})",
+      "removeLocation": "Remove location ({{n}})",
+      "removeLocationTooltip": "Remove the locations you set. Locations recorded by the camera stay.",
+      "placedPhotos": "Location set ({{n}})",
+      "removedLocation": "Location removed ({{n}})",
+      "emptyHint": "No photos with a location yet. Select photos, then use Place on map.",
+      "searchPlaceholder": "Search a place or lat, lng",
+      "noPlaces": "No places found"
     },
     "keywording": {
       "title": "Keywords",
@@ -2313,6 +2327,12 @@
       "savedSuccess": "Long Exposure Saved Successfully!",
       "smoothMotion": "Smooth Motion",
       "smoothMotionHint": "Fills the time between frames so moving things leave continuous trails."
+    },
+    "location": {
+      "title_one": "Set location for {{n}} photo",
+      "title_other": "Set location for {{n}} photos",
+      "hint": "Search a place or click the map to drop a pin.",
+      "apply": "Set location ({{n}})"
     }
   },
   "settings": {

@@ -430,7 +430,8 @@
       "virtualCopy": "Virtuele kopie",
       "addToNamedProject": "Toevoegen aan {{name}}",
       "renameFile_one": "Hernoemen",
-      "renameFile_other": "{{count}} bestanden hernoemen"
+      "renameFile_other": "{{count}} bestanden hernoemen",
+      "setLocation": "Locatie instellen…"
     },
     "toasts": {
       "couldNotShowExplorer": "Kon bestand niet weergeven in Verkenner: {{err}}",
@@ -1607,7 +1608,20 @@
     "viewMode": {
       "culling": "Selectieweergave",
       "grid": "Rasterweergave",
-      "list": "Lijstweergave"
+      "list": "Lijstweergave",
+      "map": "Kaartweergave"
+    },
+    "map": {
+      "located": "{{n}} van {{total}} op de kaart",
+      "placeSelected": "Op kaart plaatsen ({{n}})",
+      "placingHint": "Klik op de kaart of zoek een plaats om de locatie in te stellen ({{n}})",
+      "removeLocation": "Locatie verwijderen ({{n}})",
+      "removeLocationTooltip": "Verwijdert de locaties die je hebt ingesteld. Locaties van de camera blijven staan.",
+      "placedPhotos": "Locatie ingesteld ({{n}})",
+      "removedLocation": "Locatie verwijderd ({{n}})",
+      "emptyHint": "Nog geen foto's met een locatie. Selecteer foto's en gebruik Op kaart plaatsen.",
+      "searchPlaceholder": "Zoek een plaats of lat, lng",
+      "noPlaces": "Geen plaatsen gevonden"
     },
     "keywording": {
       "title": "Trefwoorden",
@@ -2313,6 +2327,12 @@
       "savedSuccess": "Lange belichting succesvol opgeslagen!",
       "smoothMotion": "Vloeiende beweging",
       "smoothMotionHint": "Vult de tijd tussen frames op, zodat bewegende dingen doorlopende sporen achterlaten."
+    },
+    "location": {
+      "title_one": "Locatie instellen voor {{n}} foto",
+      "title_other": "Locatie instellen voor {{n}} foto's",
+      "hint": "Zoek een plaats of klik op de kaart om een speld te plaatsen.",
+      "apply": "Locatie instellen ({{n}})"
     }
   },
   "settings": {

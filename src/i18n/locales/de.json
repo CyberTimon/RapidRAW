@@ -430,7 +430,8 @@
       "virtualCopy": "Virtuelle Kopie",
       "addToNamedProject": "Zu {{name}} hinzufügen",
       "renameFile_one": "Umbenennen",
-      "renameFile_other": "{{count}} Dateien umbenennen"
+      "renameFile_other": "{{count}} Dateien umbenennen",
+      "setLocation": "Standort festlegen…"
     },
     "toasts": {
       "couldNotShowExplorer": "Datei konnte nicht im Explorer angezeigt werden: {{err}}",
@@ -1607,7 +1608,20 @@
     "viewMode": {
       "culling": "Aussortieransicht",
       "grid": "Rasteransicht",
-      "list": "Listenansicht"
+      "list": "Listenansicht",
+      "map": "Kartenansicht"
+    },
+    "map": {
+      "located": "{{n}} von {{total}} auf der Karte",
+      "placeSelected": "Auf Karte platzieren ({{n}})",
+      "placingHint": "Klicke auf die Karte oder suche einen Ort, um den Standort festzulegen ({{n}})",
+      "removeLocation": "Ort entfernen ({{n}})",
+      "removeLocationTooltip": "Entfernt die von dir gesetzten Orte. Von der Kamera erfasste Orte bleiben erhalten.",
+      "placedPhotos": "Ort festgelegt ({{n}})",
+      "removedLocation": "Ort entfernt ({{n}})",
+      "emptyHint": "Noch keine Fotos mit Ort. Wähle Fotos aus und nutze „Auf Karte platzieren“.",
+      "searchPlaceholder": "Ort oder Breite, Länge suchen",
+      "noPlaces": "Keine Orte gefunden"
     },
     "keywording": {
       "title": "Stichwörter",
@@ -2313,6 +2327,12 @@
       "savedSuccess": "Langzeitbelichtung erfolgreich gespeichert!",
       "smoothMotion": "Fließende Bewegung",
       "smoothMotionHint": "Füllt die Zeit zwischen den Bildern, damit bewegte Objekte durchgehende Spuren ziehen."
+    },
+    "location": {
+      "title_one": "Standort für {{n}} Foto festlegen",
+      "title_other": "Standort für {{n}} Fotos festlegen",
+      "hint": "Suche einen Ort oder klicke auf die Karte, um eine Markierung zu setzen.",
+      "apply": "Standort festlegen ({{n}})"
     }
   },
   "settings": {

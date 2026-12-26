@@ -430,7 +430,8 @@
       "virtualCopy": "가상 복사본",
       "addToNamedProject": "{{name}}에 추가",
       "renameFile_one": "이름 변경",
-      "renameFile_other": "파일 {{count}}개 이름 변경"
+      "renameFile_other": "파일 {{count}}개 이름 변경",
+      "setLocation": "위치 설정…"
     },
     "toasts": {
       "couldNotShowExplorer": "탐색기에서 파일을 표시할 수 없습니다: {{err}}",
@@ -1607,7 +1608,20 @@
     "viewMode": {
       "culling": "선별 보기",
       "grid": "그리드 보기",
-      "list": "목록 보기"
+      "list": "목록 보기",
+      "map": "지도 보기"
+    },
+    "map": {
+      "located": "{{total}}장 중 {{n}}장이 지도에 표시됨",
+      "placeSelected": "지도에 배치 ({{n}})",
+      "placingHint": "지도를 클릭하거나 장소를 검색해 위치를 설정하세요 ({{n}})",
+      "removeLocation": "위치 제거 ({{n}})",
+      "removeLocationTooltip": "직접 설정한 위치를 제거합니다. 카메라가 기록한 위치는 유지됩니다.",
+      "placedPhotos": "위치 설정됨 ({{n}})",
+      "removedLocation": "위치 제거됨 ({{n}})",
+      "emptyHint": "아직 위치가 있는 사진이 없습니다. 사진을 선택한 뒤 지도에 배치를 사용하세요.",
+      "searchPlaceholder": "장소 또는 위도, 경도 검색",
+      "noPlaces": "장소를 찾을 수 없습니다"
     },
     "keywording": {
       "title": "키워드",
@@ -2290,6 +2304,11 @@
       "savedSuccess": "장노출이 성공적으로 저장되었습니다!",
       "smoothMotion": "부드러운 움직임",
       "smoothMotionHint": "프레임 사이의 시간을 채워 움직이는 물체가 끊김 없는 궤적을 남기도록 합니다."
+    },
+    "location": {
+      "title_other": "사진 {{n}}장의 위치 설정",
+      "hint": "장소를 검색하거나 지도를 클릭해 핀을 놓으세요.",
+      "apply": "위치 설정 ({{n}})"
     }
   },
   "settings": {

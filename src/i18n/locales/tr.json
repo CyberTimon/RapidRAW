@@ -430,7 +430,8 @@
       "virtualCopy": "Sanal Kopya",
       "addToNamedProject": "{{name}} Öğesine Ekle",
       "renameFile_one": "Yeniden Adlandır",
-      "renameFile_other": "{{count}} Dosyayı Yeniden Adlandır"
+      "renameFile_other": "{{count}} Dosyayı Yeniden Adlandır",
+      "setLocation": "Konum ayarla…"
     },
     "toasts": {
       "couldNotShowExplorer": "Dosya gezginde gösterilemedi: {{err}}",
@@ -1607,7 +1608,20 @@
     "viewMode": {
       "culling": "Eleme Görünümü",
       "grid": "Izgara Görünümü",
-      "list": "Liste Görünümü"
+      "list": "Liste Görünümü",
+      "map": "Harita görünümü"
+    },
+    "map": {
+      "located": "{{total}} fotoğraftan {{n}} tanesi haritada",
+      "placeSelected": "Haritaya yerleştir ({{n}})",
+      "placingHint": "Konumu ayarlamak için haritaya tıklayın veya bir yer arayın ({{n}})",
+      "removeLocation": "Konumu kaldır ({{n}})",
+      "removeLocationTooltip": "Ayarladığınız konumları kaldırır. Kameranın kaydettiği konumlar kalır.",
+      "placedPhotos": "Konum ayarlandı ({{n}})",
+      "removedLocation": "Konum kaldırıldı ({{n}})",
+      "emptyHint": "Henüz konumlu fotoğraf yok. Fotoğrafları seçip Haritaya yerleştir'i kullanın.",
+      "searchPlaceholder": "Yer veya enlem, boylam ara",
+      "noPlaces": "Yer bulunamadı"
     },
     "keywording": {
       "title": "Anahtar Kelimeler",
@@ -2313,6 +2327,12 @@
       "savedSuccess": "Uzun Pozlama Başarıyla Kaydedildi!",
       "smoothMotion": "Pürüzsüz Hareket",
       "smoothMotionHint": "Kareler arasındaki zamanı doldurarak hareketli nesnelerin kesintisiz izler bırakmasını sağlar."
+    },
+    "location": {
+      "title_one": "{{n}} fotoğrafın konumunu ayarla",
+      "title_other": "{{n}} fotoğrafın konumunu ayarla",
+      "hint": "Bir yer arayın veya iğne bırakmak için haritaya tıklayın.",
+      "apply": "Konumu ayarla ({{n}})"
     }
   },
   "settings": {

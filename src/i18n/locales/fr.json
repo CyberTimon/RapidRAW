@@ -450,7 +450,8 @@
       "addToNamedProject": "Ajouter à {{name}}",
       "renameFile_one": "Renommer",
       "renameFile_many": "Renommer {{count}} fichiers",
-      "renameFile_other": "Renommer {{count}} fichiers"
+      "renameFile_other": "Renommer {{count}} fichiers",
+      "setLocation": "Définir la position…"
     },
     "toasts": {
       "couldNotShowExplorer": "Impossible d'afficher le fichier dans l'explorateur : {{err}}",
@@ -1667,7 +1668,20 @@
     "viewMode": {
       "culling": "Vue de tri",
       "grid": "Vue grille",
-      "list": "Vue liste"
+      "list": "Vue liste",
+      "map": "Vue carte"
+    },
+    "map": {
+      "located": "{{n}} sur {{total}} sur la carte",
+      "placeSelected": "Placer sur la carte ({{n}})",
+      "placingHint": "Cliquez sur la carte ou recherchez un lieu pour définir la position ({{n}})",
+      "removeLocation": "Retirer le lieu ({{n}})",
+      "removeLocationTooltip": "Retire les lieux que vous avez définis. Ceux enregistrés par l'appareil sont conservés.",
+      "placedPhotos": "Lieu défini ({{n}})",
+      "removedLocation": "Lieu retiré ({{n}})",
+      "emptyHint": "Aucune photo localisée pour l'instant. Sélectionnez des photos, puis utilisez Placer sur la carte.",
+      "searchPlaceholder": "Rechercher un lieu ou lat, lng",
+      "noPlaces": "Aucun lieu trouvé"
     },
     "keywording": {
       "title": "Mots-clés",
@@ -2406,6 +2420,13 @@
       "savedSuccess": "Pose longue enregistrée avec succès !",
       "smoothMotion": "Mouvement fluide",
       "smoothMotionHint": "Comble le temps entre les images pour que les éléments en mouvement laissent des traînées continues."
+    },
+    "location": {
+      "title_many": "Définir la position de {{n}} photos",
+      "title_one": "Définir la position de {{n}} photo",
+      "title_other": "Définir la position de {{n}} photos",
+      "hint": "Recherchez un lieu ou cliquez sur la carte pour placer un repère.",
+      "apply": "Définir la position ({{n}})"
     }
   },
   "settings": {

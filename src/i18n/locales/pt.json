@@ -450,7 +450,8 @@
       "addToNamedProject": "Adicionar a {{name}}",
       "renameFile_one": "Renomear",
       "renameFile_many": "Renomear {{count}} arquivos",
-      "renameFile_other": "Renomear {{count}} arquivos"
+      "renameFile_other": "Renomear {{count}} arquivos",
+      "setLocation": "Definir localização…"
     },
     "toasts": {
       "couldNotShowExplorer": "Não foi possível mostrar o arquivo no explorador: {{err}}",
@@ -1667,7 +1668,20 @@
     "viewMode": {
       "culling": "Visualização de seleção",
       "grid": "Visualização em grade",
-      "list": "Visualização em lista"
+      "list": "Visualização em lista",
+      "map": "Vista de mapa"
+    },
+    "map": {
+      "located": "{{n}} de {{total}} no mapa",
+      "placeSelected": "Colocar no mapa ({{n}})",
+      "placingHint": "Clique no mapa ou pesquise um local para definir a localização ({{n}})",
+      "removeLocation": "Remover localização ({{n}})",
+      "removeLocationTooltip": "Remove as localizações que você definiu. As registradas pela câmera permanecem.",
+      "placedPhotos": "Localização definida ({{n}})",
+      "removedLocation": "Localização removida ({{n}})",
+      "emptyHint": "Ainda não há fotos com localização. Selecione fotos e use Colocar no mapa.",
+      "searchPlaceholder": "Pesquisar um local ou lat, lng",
+      "noPlaces": "Nenhum local encontrado"
     },
     "keywording": {
       "title": "Palavras-chave",
@@ -2406,6 +2420,13 @@
       "savedSuccess": "Longa exposição salva com sucesso!",
       "smoothMotion": "Movimento suave",
       "smoothMotionHint": "Preenche o tempo entre os quadros para que objetos em movimento deixem rastros contínuos."
+    },
+    "location": {
+      "title_many": "Definir localização de {{n}} fotos",
+      "title_one": "Definir localização de {{n}} foto",
+      "title_other": "Definir localização de {{n}} fotos",
+      "hint": "Pesquise um local ou clique no mapa para colocar um marcador.",
+      "apply": "Definir localização ({{n}})"
     }
   },
   "settings": {

@@ -140,6 +140,13 @@ pub fn run() {
 
     #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(unused_mut))]
     let mut builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.register_asynchronous_uri_scheme_protocol(
+            library::apple_map::SCHEME,
+            library::apple_map::handle,
+        );
+    }
 
     #[cfg(target_os = "linux")]
     {
@@ -791,6 +798,8 @@ pub fn run() {
             library::sidecars::set_color_label_for_paths,
             library::sidecars::set_rating_for_paths,
             library::sidecars::set_flag_for_paths,
+            library::geotag::photo_locations,
+            library::geotag::search_places,
             library::file_ops::import_files,
             library::sidecars::create_virtual_copy,
             library::albums::get_albums,

@@ -470,7 +470,8 @@
       "renameFile_one": "Přejmenovat",
       "renameFile_few": "Přejmenovat {{count}} soubory",
       "renameFile_many": "Přejmenovat {{count}} souboru",
-      "renameFile_other": "Přejmenovat {{count}} souborů"
+      "renameFile_other": "Přejmenovat {{count}} souborů",
+      "setLocation": "Nastavit polohu…"
     },
     "toasts": {
       "couldNotShowExplorer": "Nelze zobrazit soubor v průzkumníku: {{err}}",
@@ -1727,7 +1728,20 @@
     "viewMode": {
       "culling": "Zobrazení třídění",
       "grid": "Zobrazení mřížky",
-      "list": "Zobrazení seznamu"
+      "list": "Zobrazení seznamu",
+      "map": "Zobrazení mapy"
+    },
+    "map": {
+      "located": "{{n}} z {{total}} na mapě",
+      "placeSelected": "Umístit na mapu ({{n}})",
+      "placingHint": "Klikněte do mapy nebo vyhledejte místo a nastavte polohu ({{n}})",
+      "removeLocation": "Odebrat polohu ({{n}})",
+      "removeLocationTooltip": "Odebere polohy, které jste nastavili. Polohy z fotoaparátu zůstanou.",
+      "placedPhotos": "Poloha nastavena ({{n}})",
+      "removedLocation": "Poloha odebrána ({{n}})",
+      "emptyHint": "Zatím žádné fotky s polohou. Vyberte fotky a použijte Umístit na mapu.",
+      "searchPlaceholder": "Hledat místo nebo šířku, délku",
+      "noPlaces": "Žádná místa nenalezena"
     },
     "keywording": {
       "title": "Klíčová slova",
@@ -2499,6 +2513,14 @@
       "savedSuccess": "Dlouhá expozice byla úspěšně uložena!",
       "smoothMotion": "Plynulý pohyb",
       "smoothMotionHint": "Vyplní čas mezi snímky, aby pohybující se objekty zanechávaly souvislé stopy."
+    },
+    "location": {
+      "title_few": "Nastavit polohu pro {{n}} fotek",
+      "title_many": "Nastavit polohu pro {{n}} fotek",
+      "title_one": "Nastavit polohu pro {{n}} fotku",
+      "title_other": "Nastavit polohu pro {{n}} fotek",
+      "hint": "Vyhledejte místo nebo klikněte do mapy a umístěte špendlík.",
+      "apply": "Nastavit polohu ({{n}})"
     }
   },
   "settings": {

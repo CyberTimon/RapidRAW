@@ -450,7 +450,8 @@
       "addToNamedProject": "Afegir a {{name}}",
       "renameFile_one": "Reanomenar",
       "renameFile_many": "Reanomenar {{count}} fitxers",
-      "renameFile_other": "Reanomenar {{count}} fitxers"
+      "renameFile_other": "Reanomenar {{count}} fitxers",
+      "setLocation": "Defineix la ubicació…"
     },
     "toasts": {
       "couldNotShowExplorer": "No s'ha pogut mostrar el fitxer a l'explorador: {{err}}",
@@ -1667,7 +1668,20 @@
     "viewMode": {
       "culling": "Vista de cribratge",
       "grid": "Vista de graella",
-      "list": "Vista de llista"
+      "list": "Vista de llista",
+      "map": "Vista de mapa"
+    },
+    "map": {
+      "located": "{{n}} de {{total}} al mapa",
+      "placeSelected": "Situa al mapa ({{n}})",
+      "placingHint": "Fes clic al mapa o cerca un lloc per definir la ubicació ({{n}})",
+      "removeLocation": "Elimina la ubicació ({{n}})",
+      "removeLocationTooltip": "Elimina les ubicacions que has definit. Les registrades per la càmera es mantenen.",
+      "placedPhotos": "Ubicació definida ({{n}})",
+      "removedLocation": "Ubicació eliminada ({{n}})",
+      "emptyHint": "Encara no hi ha fotos amb ubicació. Selecciona fotos i fes servir Situa al mapa.",
+      "searchPlaceholder": "Cerca un lloc o lat, lng",
+      "noPlaces": "No s'ha trobat cap lloc"
     },
     "keywording": {
       "title": "Paraules clau",
@@ -2406,6 +2420,13 @@
       "savedSuccess": "Llarga exposició desada correctament!",
       "smoothMotion": "Moviment suau",
       "smoothMotionHint": "Omple el temps entre fotogrames perquè els objectes en moviment deixin esteles contínues."
+    },
+    "location": {
+      "title_many": "Defineix la ubicació de {{n}} fotos",
+      "title_one": "Defineix la ubicació de {{n}} foto",
+      "title_other": "Defineix la ubicació de {{n}} fotos",
+      "hint": "Cerca un lloc o fes clic al mapa per posar una agulla.",
+      "apply": "Defineix la ubicació ({{n}})"
     }
   },
   "settings": {

@@ -227,6 +227,8 @@ export enum Invokes {
   KeywordDismissSuggestion = 'keyword_dismiss_suggestion',
   LibraryComplete = 'library_complete',
   SetMetaForPaths = 'set_meta_for_paths',
+  PhotoLocations = 'photo_locations',
+  SearchPlaces = 'search_places',
   ImportCatalogPreview = 'import_catalog_preview',
   ImportCatalogApply = 'import_catalog_apply',
   HistoryList = 'history_list',

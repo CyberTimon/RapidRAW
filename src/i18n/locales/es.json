@@ -450,7 +450,8 @@
       "addToNamedProject": "Añadir a {{name}}",
       "renameFile_one": "Renombrar",
       "renameFile_many": "Renombrar {{count}} archivos",
-      "renameFile_other": "Renombrar {{count}} archivos"
+      "renameFile_other": "Renombrar {{count}} archivos",
+      "setLocation": "Establecer ubicación…"
     },
     "toasts": {
       "couldNotShowExplorer": "No se pudo mostrar el archivo en el explorador: {{err}}",
@@ -1667,7 +1668,20 @@
     "viewMode": {
       "culling": "Vista de cribado",
       "grid": "Vista de cuadrícula",
-      "list": "Vista de lista"
+      "list": "Vista de lista",
+      "map": "Vista de mapa"
+    },
+    "map": {
+      "located": "{{n}} de {{total}} en el mapa",
+      "placeSelected": "Situar en el mapa ({{n}})",
+      "placingHint": "Haz clic en el mapa o busca un lugar para fijar la ubicación ({{n}})",
+      "removeLocation": "Quitar ubicación ({{n}})",
+      "removeLocationTooltip": "Quita las ubicaciones que has fijado. Las registradas por la cámara se mantienen.",
+      "placedPhotos": "Ubicación fijada ({{n}})",
+      "removedLocation": "Ubicación quitada ({{n}})",
+      "emptyHint": "Aún no hay fotos con ubicación. Selecciona fotos y usa Situar en el mapa.",
+      "searchPlaceholder": "Busca un lugar o lat, lng",
+      "noPlaces": "No se encontraron lugares"
     },
     "keywording": {
       "title": "Palabras clave",
@@ -2406,6 +2420,13 @@
       "savedSuccess": "¡Larga exposición guardada con éxito!",
       "smoothMotion": "Movimiento suave",
       "smoothMotionHint": "Rellena el tiempo entre fotogramas para que los objetos en movimiento dejen estelas continuas."
+    },
+    "location": {
+      "title_many": "Establecer ubicación de {{n}} fotos",
+      "title_one": "Establecer ubicación de {{n}} foto",
+      "title_other": "Establecer ubicación de {{n}} fotos",
+      "hint": "Busca un lugar o haz clic en el mapa para colocar un marcador.",
+      "apply": "Establecer ubicación ({{n}})"
     }
   },
   "settings": {

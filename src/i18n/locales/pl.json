@@ -470,7 +470,8 @@
       "renameFile_one": "Zmień nazwę",
       "renameFile_few": "Zmień nazwy {{count}} plików",
       "renameFile_many": "Zmień nazwy {{count}} plików",
-      "renameFile_other": "Zmień nazwy {{count}} plików"
+      "renameFile_other": "Zmień nazwy {{count}} plików",
+      "setLocation": "Ustaw lokalizację…"
     },
     "toasts": {
       "couldNotShowExplorer": "Nie można pokazać pliku w eksploratorze: {{err}}",
@@ -1727,7 +1728,20 @@
     "viewMode": {
       "culling": "Widok selekcji",
       "grid": "Widok siatki",
-      "list": "Widok listy"
+      "list": "Widok listy",
+      "map": "Widok mapy"
+    },
+    "map": {
+      "located": "{{n}} z {{total}} na mapie",
+      "placeSelected": "Umieść na mapie ({{n}})",
+      "placingHint": "Kliknij mapę lub wyszukaj miejsce, aby ustawić lokalizację ({{n}})",
+      "removeLocation": "Usuń lokalizację ({{n}})",
+      "removeLocationTooltip": "Usuwa ustawione przez Ciebie lokalizacje. Lokalizacje zapisane przez aparat pozostają.",
+      "placedPhotos": "Ustawiono lokalizację ({{n}})",
+      "removedLocation": "Usunięto lokalizację ({{n}})",
+      "emptyHint": "Brak zdjęć z lokalizacją. Zaznacz zdjęcia i użyj Umieść na mapie.",
+      "searchPlaceholder": "Szukaj miejsca lub szer., dł.",
+      "noPlaces": "Nie znaleziono miejsc"
     },
     "keywording": {
       "title": "Słowa kluczowe",
@@ -2499,6 +2513,14 @@
       "savedSuccess": "Długa ekspozycja zapisana pomyślnie!",
       "smoothMotion": "Płynny ruch",
       "smoothMotionHint": "Wypełnia czas między klatkami, aby poruszające się obiekty zostawiały ciągłe smugi."
+    },
+    "location": {
+      "title_few": "Ustaw lokalizację dla {{n}} zdjęć",
+      "title_many": "Ustaw lokalizację dla {{n}} zdjęć",
+      "title_one": "Ustaw lokalizację dla {{n}} zdjęcia",
+      "title_other": "Ustaw lokalizację dla {{n}} zdjęć",
+      "hint": "Wyszukaj miejsce lub kliknij mapę, aby wstawić pinezkę.",
+      "apply": "Ustaw lokalizację ({{n}})"
     }
   },
   "settings": {
