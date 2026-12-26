@@ -1943,6 +1943,8 @@
       "best": "最佳",
       "score": "評分：{{score}}",
       "sharpness": "銳度：{{sharpness}}",
+      "rateSuggested_other": "依分數評星 ({{count}})",
+      "rateSuggestedTooltip": "依篩選分數為未評等的照片評 1 到 5 顆星。已評等的照片不會變更。",
       "rejectSuggested_other": "拒絕 {{count}} 張建議的照片",
       "allReviewed": "此檢視中已沒有需要檢查的照片"
     }

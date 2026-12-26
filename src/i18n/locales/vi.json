@@ -1943,6 +1943,8 @@
       "best": "Tốt nhất",
       "score": "Điểm {{score}}",
       "sharpness": "Độ nét {{sharpness}}",
+      "rateSuggested_other": "Xếp hạng theo điểm ({{count}})",
+      "rateSuggestedTooltip": "Gán từ 1 đến 5 sao cho ảnh chưa xếp hạng dựa trên điểm chọn lọc. Ảnh bạn đã xếp hạng sẽ không thay đổi.",
       "rejectSuggested_other": "Loại {{count}} ảnh được gợi ý",
       "allReviewed": "Không còn gì để xem lại trong chế độ xem này"
     }

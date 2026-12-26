@@ -1943,6 +1943,8 @@
       "best": "ベスト",
       "score": "スコア: {{score}}",
       "sharpness": "シャープネス: {{sharpness}}",
+      "rateSuggested_other": "スコアで評価 ({{count}})",
+      "rateSuggestedTooltip": "未評価の写真に選別スコアから星 1〜5 を付けます。評価済みの写真は変更されません。",
       "rejectSuggested_other": "候補の {{count}} 枚を除外",
       "allReviewed": "このビューで確認するものはもうありません"
     }

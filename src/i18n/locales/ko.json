@@ -1943,6 +1943,8 @@
       "best": "베스트",
       "score": "점수: {{score}}",
       "sharpness": "선명도: {{sharpness}}",
+      "rateSuggested_other": "점수로 별점 매기기 ({{count}})",
+      "rateSuggestedTooltip": "별점이 없는 사진에 선별 점수에 따라 별 1~5개를 매깁니다. 이미 별점을 매긴 사진은 바뀌지 않습니다.",
       "rejectSuggested_other": "제안된 사진 {{count}}장 거부",
       "allReviewed": "이 보기에서 더 검토할 항목이 없습니다"
     }
