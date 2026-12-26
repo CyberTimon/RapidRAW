@@ -114,7 +114,9 @@ const CLIP_MODEL_SHA256: &str = "57879bb1c23cdeb350d23569dd251ed4b740a96d747c529
 
 const DENOISE_URL: &str = "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/nind_denoise_utnet_684.onnx?download=true";
 
-const DENOISE_FILENAME: &str = "nind_denoise_utnet_684.onnx";
+pub(super) const DENOISE_FILENAME: &str = "nind_denoise_utnet_684.onnx";
+/// Kept in f32 in half precision: the GPU tile patch reads it.
+pub(super) const DENOISE_HALF_PRECISION_EXCEPT: &[&str] = &["conv2d_9"];
 
 const DENOISE_SHA256: &str = "ee3586279d514df557ff3f7dec6df37fafc51ba5d3a3435b2cc9ac2d9017e7fe";
 
@@ -629,15 +631,17 @@ impl AiModels {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum SessionKind {
+pub(super) enum SessionKind {
     OneShot,
     Persistent,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum GpuProvider {
+pub(super) enum GpuProvider {
     Default,
     WebGpu,
+    #[cfg(target_os = "linux")]
+    Migraphx,
 }
 
 struct CpuFallback {
@@ -684,6 +688,7 @@ impl ModelSession {
                 None,
                 fallback.patch,
                 &fallback.fixed_dims,
+                None,
             )?;
             self.cpu_fallback = None;
         }
@@ -693,7 +698,7 @@ impl ModelSession {
 
 static ENVIRONMENT: OnceCell<Environment> = OnceCell::new();
 
-fn environment() -> ort::Result<&'static Environment> {
+pub(super) fn environment() -> ort::Result<&'static Environment> {
     ENVIRONMENT.get_or_try_init(|| {
         let environment = ort::init().with_name("AI").with_telemetry(false).build()?;
         crate::register_exit_handler();
@@ -842,6 +847,7 @@ fn compile_in_background(model_path: PathBuf) {
             Some(GpuProvider::Default),
             None,
             &[],
+            None,
         ) {
             log::warn!(
                 "GPU acceleration unavailable for {}: {}",
@@ -859,6 +865,7 @@ fn cpu_session(model_path: &Path) -> Result<Session> {
         None,
         None,
         &[],
+        None,
     )?)
 }
 
@@ -934,9 +941,12 @@ fn add_webgpu_provider(builder: SessionBuilder) -> ort::Result<SessionBuilder> {
 #[cfg(target_os = "linux")]
 fn add_gpu_provider(
     builder: SessionBuilder,
-    _provider: GpuProvider,
+    provider: GpuProvider,
     _model_path: &Path,
 ) -> ort::Result<SessionBuilder> {
+    if provider == GpuProvider::Migraphx {
+        return crate::ai::migraphx::add_provider(builder);
+    }
     add_webgpu_provider(builder)
 }
 
@@ -987,7 +997,7 @@ fn inpainting_gpu() -> Option<GpuProvider> {
     }
 }
 
-type ModelPatch = fn() -> ort::Result<Model>;
+pub(super) type ModelPatch = fn() -> ort::Result<Model>;
 
 fn i64_initializer(values: &[i64]) -> ort::Result<Tensor<i64>> {
     let mut tensor = Tensor::<i64>::new(&Allocator::default(), [values.len()])?;
@@ -995,17 +1005,20 @@ fn i64_initializer(values: &[i64]) -> ort::Result<Tensor<i64>> {
     Ok(tensor)
 }
 
-fn create_session(
+pub(super) fn create_session(
     model_path: &Path,
     kind: SessionKind,
     gpu: Option<GpuProvider>,
     patch: Option<ModelPatch>,
     fixed_dims: &[(&str, i64)],
+    half_precision_except: Option<&[&str]>,
 ) -> ort::Result<Session> {
     #[cfg(target_os = "macos")]
     let coreml = gpu == Some(GpuProvider::Default);
     #[cfg(target_os = "macos")]
     let _compiling = coreml.then(|| COREML_COMPILE.lock().unwrap_or_else(|e| e.into_inner()));
+    let model =
+        crate::ai::onnx_rewrite::optimized_model(model_path, gpu.is_some(), half_precision_except);
     let mut builder = session_builder()?;
     if gpu.is_some() || kind == SessionKind::OneShot {
         builder = builder.with_memory_pattern(false)?;
@@ -1025,12 +1038,18 @@ fn create_session(
     let mut builder = builder.with_execution_providers([cpu])?;
     let session = match patch {
         Some(patch) => {
-            let model = patch()?;
-            let mut session = builder.edit_from_file(model_path)?;
-            session.apply_model(&model)?;
+            let patch = patch()?;
+            let mut session = match &model {
+                Some(model) => builder.edit_from_memory(model)?,
+                None => builder.edit_from_file(model_path)?,
+            };
+            session.apply_model(&patch)?;
             session.into_session()
         }
-        None => builder.commit_from_file(model_path),
+        None => match &model {
+            Some(model) => builder.commit_from_memory(model),
+            None => builder.commit_from_file(model_path),
+        },
     }?;
     #[cfg(target_os = "macos")]
     if coreml && let Some(dir) = coreml_cache_dir(model_path) {
@@ -1046,7 +1065,7 @@ fn build_session(
     patch: Option<ModelPatch>,
 ) -> Result<ModelSession> {
     let gpu = use_gpu.then_some(GpuProvider::Default);
-    build_session_with_dims(model_path, kind, gpu, patch, &[])
+    build_session_with_dims(model_path, kind, gpu, patch, &[], None)
 }
 
 fn build_session_with_dims(
@@ -1055,9 +1074,17 @@ fn build_session_with_dims(
     gpu: Option<GpuProvider>,
     patch: Option<ModelPatch>,
     fixed_dims: &[(&'static str, i64)],
+    half_precision_except: Option<&[&str]>,
 ) -> Result<ModelSession> {
     if gpu.is_some() && !gpu_failed(model_path) && gpu_provider_available() {
-        match create_session(model_path, kind, gpu, patch, fixed_dims) {
+        match create_session(
+            model_path,
+            kind,
+            gpu,
+            patch,
+            fixed_dims,
+            half_precision_except,
+        ) {
             Ok(session) => {
                 return Ok(ModelSession {
                     session,
@@ -1078,10 +1105,15 @@ fn build_session_with_dims(
         }
     }
     Ok(ModelSession {
-        session: create_session(model_path, kind, None, patch, fixed_dims)?,
+        session: create_session(model_path, kind, None, patch, fixed_dims, None)?,
         cpu_fallback: None,
         generation: SESSION_GENERATION.load(Ordering::Relaxed),
     })
+}
+
+pub(super) fn gpu_half_precision_enabled(app_handle: &tauri::AppHandle) -> bool {
+    crate::app::settings::load_settings(app_handle.clone())
+        .is_ok_and(|settings| settings.ai_half_precision.unwrap_or(false))
 }
 
 pub fn gpu_acceleration_enabled(app_handle: &tauri::AppHandle) -> bool {
@@ -1104,7 +1136,7 @@ pub struct ClipModels {
     pub tokenizer: Tokenizer,
 }
 
-fn get_models_dir(app_handle: &tauri::AppHandle) -> Result<PathBuf> {
+pub(super) fn get_models_dir(app_handle: &tauri::AppHandle) -> Result<PathBuf> {
     let models_dir = app_handle.path().app_data_dir()?.join("models");
     if !models_dir.exists() {
         fs::create_dir_all(&models_dir)?;
@@ -1497,9 +1529,14 @@ impl RemovalModels {
             .or_else(|| webgpu_half_precision(app_handle).then_some(GpuProvider::Default));
         let session = |model: ParkedModel, filename: &str| match take_parked_session(model) {
             Some(session) => Ok(session),
-            None => {
-                build_session_with_dims(&dir.join(filename), SessionKind::OneShot, gpu, None, &[])
-            }
+            None => build_session_with_dims(
+                &dir.join(filename),
+                SessionKind::OneShot,
+                gpu,
+                None,
+                &[],
+                None,
+            ),
         };
         Ok(Self {
             encoder: session(ParkedModel::RemovalEncoder, "osor_sdxl_encoder_fp16.onnx")?,
@@ -1603,17 +1640,56 @@ pub async fn get_or_init_denoise_model(
     download_and_verify_model(app_handle, &models_dir, &DENOISE_ASSET).await?;
 
     let model_path = models_dir.join(DENOISE_FILENAME);
-    let session = build_session(
-        &model_path,
-        SessionKind::Persistent,
-        gpu_acceleration_enabled(app_handle),
-        Some(denoise_crop_as_slice),
-    )?;
+    let generation = SESSION_GENERATION.load(Ordering::Relaxed);
+    let use_gpu = gpu_acceleration_enabled(app_handle);
+    let half_precision_except =
+        gpu_half_precision_enabled(app_handle).then_some(DENOISE_HALF_PRECISION_EXCEPT);
+    #[cfg(target_os = "linux")]
+    let (migraphx, _guard) = if use_gpu
+        && !gpu_failed(&model_path)
+        && crate::ai::migraphx::enabled(app_handle)
+    {
+        // Compiling the model for MIGraphX can take a minute: other AI models don't wait for it.
+        drop(_guard);
+        let session =
+            crate::ai::migraphx::denoise_session(app_handle, &model_path, half_precision_except)
+                .await;
+        (session, ai_init_lock.lock().await)
+    } else {
+        (None, _guard)
+    };
+    #[cfg(not(target_os = "linux"))]
+    let migraphx = None;
+    let session = match migraphx {
+        Some(session) => ModelSession {
+            session,
+            cpu_fallback: Some(CpuFallback {
+                model_path: model_path.clone(),
+                kind: SessionKind::Persistent,
+                patch: Some(denoise_crop_as_slice),
+                fixed_dims: Vec::new(),
+            }),
+            generation,
+        },
+        None => build_session_with_dims(
+            &model_path,
+            SessionKind::Persistent,
+            use_gpu.then_some(GpuProvider::Default),
+            Some(denoise_crop_as_slice),
+            &[],
+            half_precision_except,
+        )?,
+    };
     let denoise_model = Arc::new(Mutex::new(session));
 
-    cache_ai_state(ai_state_mutex, CachedModel::Denoise, |state| {
-        state.denoise_model = Some(denoise_model.clone())
-    });
+    // AI settings changed while the model loaded: the next denoise loads it with them.
+    if SESSION_GENERATION.load(Ordering::Relaxed) == generation {
+        cache_ai_state(ai_state_mutex, CachedModel::Denoise, |state| {
+            state.denoise_model = Some(denoise_model.clone())
+        });
+    } else {
+        log::info!("AI settings changed while the denoise model loaded, not keeping it");
+    }
 
     Ok(denoise_model)
 }
@@ -1647,6 +1723,7 @@ pub async fn get_or_init_upscale_model(
         gpu_acceleration_enabled(app_handle).then_some(GpuProvider::Default),
         None,
         &UPSCALE_SPATIAL_DIMS.map(|dim| (dim, tile)),
+        None,
     )?;
     let upscale_model = Arc::new(Mutex::new(session));
 
@@ -1756,7 +1833,7 @@ async fn lama_session(
         let _guard = ai_init_lock.lock().await;
         download_and_verify_model(app_handle, &models_dir, asset).await?;
     }
-    build_session_with_dims(&models_dir.join(asset.filename), kind, gpu, None, &[])
+    build_session_with_dims(&models_dir.join(asset.filename), kind, gpu, None, &[], None)
 }
 
 async fn normal_model_stream(
@@ -1967,7 +2044,7 @@ fn cache_ai_state(
 
 pub const DENOISE_OUTPUT: &str = "denoised";
 
-fn denoise_crop_as_slice() -> ort::Result<Model> {
+pub(super) fn denoise_crop_as_slice() -> ort::Result<Model> {
     let output_type = ValueType::Tensor {
         ty: TensorElementType::Float32,
         shape: Shape::new([1, 3, -1, -1]),

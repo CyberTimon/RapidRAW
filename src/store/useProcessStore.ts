@@ -49,6 +49,7 @@ export enum JobKind {
   KeywordRewrite = 'keywordRewrite',
   KeywordSuggestions = 'keywordSuggestions',
   LibraryScan = 'libraryScan',
+  MigraphxCompile = 'migraphxCompile',
   ModelDownload = 'modelDownload',
   Move = 'move',
 }
@@ -83,7 +84,7 @@ export interface Job {
 }
 
 export type JobUpdate = Partial<
-  Pick<Job, 'status' | 'progress' | 'detail' | 'stage' | 'error' | 'skipped' | 'libraryJobId'>
+  Pick<Job, 'status' | 'progress' | 'detail' | 'stage' | 'error' | 'skipped' | 'libraryJobId' | 'startedAt'>
 >;
 
 export const isJobActive = (status: JobStatus) => status === JobStatus.Running || status === JobStatus.Cancelling;
@@ -112,6 +113,9 @@ export const selectAiModelDownloadProgress = (state: ProcessState) => {
   const progress = findActiveJob(state.jobs, JobKind.ModelDownload)?.progress;
   return progress?.current !== undefined && progress.total > 0 ? progress.current / progress.total : 0;
 };
+
+export const selectMigraphxCompileStart = (state: ProcessState) =>
+  findActiveJob(state.jobs, JobKind.MigraphxCompile)?.startedAt ?? null;
 
 export const selectAiModelDownloadStatus = (state: ProcessState) => {
   const job = findActiveJob(state.jobs, JobKind.ModelDownload);
