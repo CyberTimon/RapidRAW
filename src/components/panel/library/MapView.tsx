@@ -22,6 +22,7 @@ interface MapViewProps {
 
 const SEARCH_ZOOM = 13;
 
+const THUMBNAIL_RETRY_MS = 1500;
 const FIT_OPTIONS: L.FitBoundsOptions = { padding: [60, 60], maxZoom: 14 };
 
 const markerIcon = (thumbnail: string | undefined, selected: boolean) =>
@@ -114,8 +115,11 @@ export default function MapView({
 
   useEffect(() => {
     const missing = located.map(([path]) => path).filter((path) => !thumbnails[path]);
-    if (missing.length > 0) onRequestThumbnails?.(missing);
-  }, [located, onRequestThumbnails]);
+    if (missing.length === 0 || !onRequestThumbnails) return;
+    onRequestThumbnails(missing);
+    const retry = setTimeout(() => onRequestThumbnails(missing), THUMBNAIL_RETRY_MS);
+    return () => clearTimeout(retry);
+  }, [located, thumbnails, onRequestThumbnails]);
 
   useEffect(() => {
     const group = layer.current;
