@@ -1672,12 +1672,14 @@
     "map": {
       "located": "{{n}} di {{total}} sulla mappa",
       "placeSelected": "Posiziona sulla mappa ({{n}})",
-      "placingHint": "Fai clic sulla mappa per impostare la posizione ({{n}})",
+      "placingHint": "Fai clic sulla mappa o cerca un luogo per impostare la posizione ({{n}})",
       "removeLocation": "Rimuovi posizione ({{n}})",
       "removeLocationTooltip": "Rimuove le posizioni che hai impostato. Quelle registrate dalla fotocamera restano.",
       "placedPhotos": "Posizione impostata ({{n}})",
       "removedLocation": "Posizione rimossa ({{n}})",
-      "emptyHint": "Ancora nessuna foto con posizione. Seleziona delle foto e usa Posiziona sulla mappa."
+      "emptyHint": "Ancora nessuna foto con posizione. Seleziona delle foto e usa Posiziona sulla mappa.",
+      "searchPlaceholder": "Cerca un luogo o lat, lng",
+      "noPlaces": "Nessun luogo trovato"
     },
     "keywording": {
       "title": "Parole chiave",

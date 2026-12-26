@@ -1611,12 +1611,14 @@
     "map": {
       "located": "{{total}} 张中有 {{n}} 张在地图上",
       "placeSelected": "放到地图上 ({{n}})",
-      "placingHint": "点击地图设置位置 ({{n}})",
+      "placingHint": "点击地图或搜索地点来设置位置 ({{n}})",
       "removeLocation": "移除位置 ({{n}})",
       "removeLocationTooltip": "移除你设置的位置。相机记录的位置会保留。",
       "placedPhotos": "已设置位置 ({{n}})",
       "removedLocation": "已移除位置 ({{n}})",
-      "emptyHint": "还没有带位置的照片。请选择照片，然后使用“放到地图上”。"
+      "emptyHint": "还没有带位置的照片。请选择照片，然后使用“放到地图上”。",
+      "searchPlaceholder": "搜索地点或纬度, 经度",
+      "noPlaces": "未找到地点"
     },
     "keywording": {
       "title": "关键字",

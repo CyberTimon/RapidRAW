@@ -1733,12 +1733,14 @@
     "map": {
       "located": "{{n}} z {{total}} na mapě",
       "placeSelected": "Umístit na mapu ({{n}})",
-      "placingHint": "Klikněte do mapy a nastavte polohu ({{n}})",
+      "placingHint": "Klikněte do mapy nebo vyhledejte místo a nastavte polohu ({{n}})",
       "removeLocation": "Odebrat polohu ({{n}})",
       "removeLocationTooltip": "Odebere polohy, které jste nastavili. Polohy z fotoaparátu zůstanou.",
       "placedPhotos": "Poloha nastavena ({{n}})",
       "removedLocation": "Poloha odebrána ({{n}})",
-      "emptyHint": "Zatím žádné fotky s polohou. Vyberte fotky a použijte Umístit na mapu."
+      "emptyHint": "Zatím žádné fotky s polohou. Vyberte fotky a použijte Umístit na mapu.",
+      "searchPlaceholder": "Hledat místo nebo šířku, délku",
+      "noPlaces": "Žádná místa nenalezena"
     },
     "keywording": {
       "title": "Klíčová slova",

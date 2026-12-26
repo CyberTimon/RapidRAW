@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use rayon::prelude::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::library::sidecars::parse_virtual_path;
 use crate::metadata::exif_processing::{read_exif_data_from_bytes, read_rrexif_sidecar};
@@ -83,6 +83,63 @@ pub async fn photo_locations(paths: Vec<String>) -> Result<HashMap<String, Photo
     })
     .await
     .map_err(|e| format!("Task failed: {}", e))
+}
+
+const NOMINATIM_URL: &str = "https://nominatim.openstreetmap.org/search";
+const SEARCH_LIMIT: &str = "6";
+
+#[derive(Serialize)]
+pub struct Place {
+    name: String,
+    lat: f64,
+    lon: f64,
+}
+
+#[derive(Deserialize)]
+struct NominatimPlace {
+    display_name: String,
+    lat: String,
+    lon: String,
+}
+
+#[tauri::command]
+pub async fn search_places(query: String) -> Result<Vec<Place>, String> {
+    let query = query.trim();
+    if query.is_empty() {
+        return Ok(Vec::new());
+    }
+    let client = reqwest::Client::builder()
+        .user_agent(concat!(
+            "RapidRAW/",
+            env!("CARGO_PKG_VERSION"),
+            " (+https://github.com/CyberTimon/RapidRAW)"
+        ))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let url = reqwest::Url::parse_with_params(
+        NOMINATIM_URL,
+        &[("q", query), ("format", "jsonv2"), ("limit", SEARCH_LIMIT)],
+    )
+    .map_err(|e| e.to_string())?;
+    let places: Vec<NominatimPlace> = client
+        .get(url)
+        .send()
+        .await
+        .and_then(|response| response.error_for_status())
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(places
+        .into_iter()
+        .filter_map(|place| {
+            Some(Place {
+                name: place.display_name,
+                lat: place.lat.parse().ok()?,
+                lon: place.lon.parse().ok()?,
+            })
+        })
+        .collect())
 }
 
 #[cfg(test)]

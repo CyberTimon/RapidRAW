@@ -1611,12 +1611,14 @@
     "map": {
       "located": "{{n}} van {{total}} op de kaart",
       "placeSelected": "Op kaart plaatsen ({{n}})",
-      "placingHint": "Klik op de kaart om de locatie in te stellen ({{n}})",
+      "placingHint": "Klik op de kaart of zoek een plaats om de locatie in te stellen ({{n}})",
       "removeLocation": "Locatie verwijderen ({{n}})",
       "removeLocationTooltip": "Verwijdert de locaties die je hebt ingesteld. Locaties van de camera blijven staan.",
       "placedPhotos": "Locatie ingesteld ({{n}})",
       "removedLocation": "Locatie verwijderd ({{n}})",
-      "emptyHint": "Nog geen foto's met een locatie. Selecteer foto's en gebruik Op kaart plaatsen."
+      "emptyHint": "Nog geen foto's met een locatie. Selecteer foto's en gebruik Op kaart plaatsen.",
+      "searchPlaceholder": "Zoek een plaats of lat, lng",
+      "noPlaces": "Geen plaatsen gevonden"
     },
     "keywording": {
       "title": "Trefwoorden",

@@ -1611,12 +1611,14 @@
     "map": {
       "located": "{{n}} av {{total}} på kartan",
       "placeSelected": "Placera på kartan ({{n}})",
-      "placingHint": "Klicka på kartan för att ange platsen ({{n}})",
+      "placingHint": "Klicka på kartan eller sök en plats för att ange platsen ({{n}})",
       "removeLocation": "Ta bort plats ({{n}})",
       "removeLocationTooltip": "Tar bort platser du har angett. Platser från kameran finns kvar.",
       "placedPhotos": "Plats angiven ({{n}})",
       "removedLocation": "Plats borttagen ({{n}})",
-      "emptyHint": "Inga foton med plats än. Markera foton och använd Placera på kartan."
+      "emptyHint": "Inga foton med plats än. Markera foton och använd Placera på kartan.",
+      "searchPlaceholder": "Sök en plats eller lat, lng",
+      "noPlaces": "Inga platser hittades"
     },
     "keywording": {
       "title": "Nyckelord",

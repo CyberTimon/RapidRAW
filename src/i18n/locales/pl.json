@@ -1733,12 +1733,14 @@
     "map": {
       "located": "{{n}} z {{total}} na mapie",
       "placeSelected": "Umieść na mapie ({{n}})",
-      "placingHint": "Kliknij mapę, aby ustawić lokalizację ({{n}})",
+      "placingHint": "Kliknij mapę lub wyszukaj miejsce, aby ustawić lokalizację ({{n}})",
       "removeLocation": "Usuń lokalizację ({{n}})",
       "removeLocationTooltip": "Usuwa ustawione przez Ciebie lokalizacje. Lokalizacje zapisane przez aparat pozostają.",
       "placedPhotos": "Ustawiono lokalizację ({{n}})",
       "removedLocation": "Usunięto lokalizację ({{n}})",
-      "emptyHint": "Brak zdjęć z lokalizacją. Zaznacz zdjęcia i użyj Umieść na mapie."
+      "emptyHint": "Brak zdjęć z lokalizacją. Zaznacz zdjęcia i użyj Umieść na mapie.",
+      "searchPlaceholder": "Szukaj miejsca lub szer., dł.",
+      "noPlaces": "Nie znaleziono miejsc"
     },
     "keywording": {
       "title": "Słowa kluczowe",

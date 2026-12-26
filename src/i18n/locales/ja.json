@@ -1611,12 +1611,14 @@
     "map": {
       "located": "{{total}} 枚中 {{n}} 枚が地図上",
       "placeSelected": "地図に配置 ({{n}})",
-      "placingHint": "地図をクリックして位置を設定 ({{n}})",
+      "placingHint": "地図をクリックするか場所を検索して位置を設定 ({{n}})",
       "removeLocation": "位置情報を削除 ({{n}})",
       "removeLocationTooltip": "設定した位置情報を削除します。カメラが記録した位置情報は残ります。",
       "placedPhotos": "位置情報を設定しました ({{n}})",
       "removedLocation": "位置情報を削除しました ({{n}})",
-      "emptyHint": "位置情報のある写真はまだありません。写真を選択して「地図に配置」を使ってください。"
+      "emptyHint": "位置情報のある写真はまだありません。写真を選択して「地図に配置」を使ってください。",
+      "searchPlaceholder": "場所または緯度, 経度を検索",
+      "noPlaces": "場所が見つかりません"
     },
     "keywording": {
       "title": "キーワード",

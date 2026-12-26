@@ -1611,12 +1611,14 @@
     "map": {
       "located": "{{n}} trên {{total}} ảnh có trên bản đồ",
       "placeSelected": "Đặt lên bản đồ ({{n}})",
-      "placingHint": "Nhấp vào bản đồ để đặt vị trí ({{n}})",
+      "placingHint": "Nhấp vào bản đồ hoặc tìm địa điểm để đặt vị trí ({{n}})",
       "removeLocation": "Xóa vị trí ({{n}})",
       "removeLocationTooltip": "Xóa các vị trí bạn đã đặt. Vị trí do máy ảnh ghi lại vẫn được giữ.",
       "placedPhotos": "Đã đặt vị trí ({{n}})",
       "removedLocation": "Đã xóa vị trí ({{n}})",
-      "emptyHint": "Chưa có ảnh nào có vị trí. Hãy chọn ảnh rồi dùng Đặt lên bản đồ."
+      "emptyHint": "Chưa có ảnh nào có vị trí. Hãy chọn ảnh rồi dùng Đặt lên bản đồ.",
+      "searchPlaceholder": "Tìm địa điểm hoặc vĩ độ, kinh độ",
+      "noPlaces": "Không tìm thấy địa điểm"
     },
     "keywording": {
       "title": "Từ khóa",

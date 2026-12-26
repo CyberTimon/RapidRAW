@@ -1611,12 +1611,14 @@
     "map": {
       "located": "{{total}}장 중 {{n}}장이 지도에 표시됨",
       "placeSelected": "지도에 배치 ({{n}})",
-      "placingHint": "지도를 클릭해 위치를 설정하세요 ({{n}})",
+      "placingHint": "지도를 클릭하거나 장소를 검색해 위치를 설정하세요 ({{n}})",
       "removeLocation": "위치 제거 ({{n}})",
       "removeLocationTooltip": "직접 설정한 위치를 제거합니다. 카메라가 기록한 위치는 유지됩니다.",
       "placedPhotos": "위치 설정됨 ({{n}})",
       "removedLocation": "위치 제거됨 ({{n}})",
-      "emptyHint": "아직 위치가 있는 사진이 없습니다. 사진을 선택한 뒤 지도에 배치를 사용하세요."
+      "emptyHint": "아직 위치가 있는 사진이 없습니다. 사진을 선택한 뒤 지도에 배치를 사용하세요.",
+      "searchPlaceholder": "장소 또는 위도, 경도 검색",
+      "noPlaces": "장소를 찾을 수 없습니다"
     },
     "keywording": {
       "title": "키워드",

@@ -1611,12 +1611,14 @@
     "map": {
       "located": "{{n}} of {{total}} on the map",
       "placeSelected": "Place on map ({{n}})",
-      "placingHint": "Click the map to set the location ({{n}})",
+      "placingHint": "Click the map or search a place to set the location ({{n}})",
       "removeLocation": "Remove location ({{n}})",
       "removeLocationTooltip": "Remove the locations you set. Locations recorded by the camera stay.",
       "placedPhotos": "Location set ({{n}})",
       "removedLocation": "Location removed ({{n}})",
-      "emptyHint": "No photos with a location yet. Select photos, then use Place on map."
+      "emptyHint": "No photos with a location yet. Select photos, then use Place on map.",
+      "searchPlaceholder": "Search a place or lat, lng",
+      "noPlaces": "No places found"
     },
     "keywording": {
       "title": "Keywords",

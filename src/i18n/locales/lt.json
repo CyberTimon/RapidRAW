@@ -1733,12 +1733,14 @@
     "map": {
       "located": "{{n}} iš {{total}} žemėlapyje",
       "placeSelected": "Pažymėti žemėlapyje ({{n}})",
-      "placingHint": "Spustelėkite žemėlapį, kad nustatytumėte vietą ({{n}})",
+      "placingHint": "Spustelėkite žemėlapį arba ieškokite vietos, kad nustatytumėte vietą ({{n}})",
       "removeLocation": "Pašalinti vietą ({{n}})",
       "removeLocationTooltip": "Pašalina jūsų nustatytas vietas. Fotoaparato įrašytos vietos lieka.",
       "placedPhotos": "Vieta nustatyta ({{n}})",
       "removedLocation": "Vieta pašalinta ({{n}})",
-      "emptyHint": "Dar nėra nuotraukų su vieta. Pasirinkite nuotraukas ir naudokite Pažymėti žemėlapyje."
+      "emptyHint": "Dar nėra nuotraukų su vieta. Pasirinkite nuotraukas ir naudokite Pažymėti žemėlapyje.",
+      "searchPlaceholder": "Ieškoti vietos arba platumos, ilgumos",
+      "noPlaces": "Vietų nerasta"
     },
     "keywording": {
       "title": "Raktažodžiai",

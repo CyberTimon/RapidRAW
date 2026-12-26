@@ -792,6 +792,7 @@ pub fn run() {
             library::sidecars::set_rating_for_paths,
             library::sidecars::set_flag_for_paths,
             library::geotag::photo_locations,
+            library::geotag::search_places,
             library::file_ops::import_files,
             library::sidecars::create_virtual_copy,
             library::albums::get_albums,

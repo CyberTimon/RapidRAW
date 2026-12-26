@@ -1672,12 +1672,14 @@
     "map": {
       "located": "{{n}} sur {{total}} sur la carte",
       "placeSelected": "Placer sur la carte ({{n}})",
-      "placingHint": "Cliquez sur la carte pour définir le lieu ({{n}})",
+      "placingHint": "Cliquez sur la carte ou recherchez un lieu pour définir la position ({{n}})",
       "removeLocation": "Retirer le lieu ({{n}})",
       "removeLocationTooltip": "Retire les lieux que vous avez définis. Ceux enregistrés par l'appareil sont conservés.",
       "placedPhotos": "Lieu défini ({{n}})",
       "removedLocation": "Lieu retiré ({{n}})",
-      "emptyHint": "Aucune photo localisée pour l'instant. Sélectionnez des photos, puis utilisez Placer sur la carte."
+      "emptyHint": "Aucune photo localisée pour l'instant. Sélectionnez des photos, puis utilisez Placer sur la carte.",
+      "searchPlaceholder": "Rechercher un lieu ou lat, lng",
+      "noPlaces": "Aucun lieu trouvé"
     },
     "keywording": {
       "title": "Mots-clés",

@@ -1611,12 +1611,14 @@
     "map": {
       "located": "{{total}} fotoğraftan {{n}} tanesi haritada",
       "placeSelected": "Haritaya yerleştir ({{n}})",
-      "placingHint": "Konumu ayarlamak için haritaya tıklayın ({{n}})",
+      "placingHint": "Konumu ayarlamak için haritaya tıklayın veya bir yer arayın ({{n}})",
       "removeLocation": "Konumu kaldır ({{n}})",
       "removeLocationTooltip": "Ayarladığınız konumları kaldırır. Kameranın kaydettiği konumlar kalır.",
       "placedPhotos": "Konum ayarlandı ({{n}})",
       "removedLocation": "Konum kaldırıldı ({{n}})",
-      "emptyHint": "Henüz konumlu fotoğraf yok. Fotoğrafları seçip Haritaya yerleştir'i kullanın."
+      "emptyHint": "Henüz konumlu fotoğraf yok. Fotoğrafları seçip Haritaya yerleştir'i kullanın.",
+      "searchPlaceholder": "Yer veya enlem, boylam ara",
+      "noPlaces": "Yer bulunamadı"
     },
     "keywording": {
       "title": "Anahtar Kelimeler",

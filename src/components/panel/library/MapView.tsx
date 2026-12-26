@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Loader2, MapPin, MapPinOff, X } from 'lucide-react';
+import { invoke } from '@tauri-apps/api/core';
+import { Loader2, MapPin, MapPinOff, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../../ui/Button';
 import { ImageFile } from '../../../types/library';
 import { useProcessStore } from '../../../store/useProcessStore';
 import { loadPhotoLocations, PhotoLocation, useMapStore } from '../../../store/useMapStore';
 import { setPhotoLocations } from '../../../utils/libraryOps';
+import { Invokes } from '../../../types/invokes';
 
 interface MapViewProps {
   imageList: Array<ImageFile>;
@@ -26,6 +28,24 @@ const isDarkBackground = () => {
   const value = getComputedStyle(document.documentElement).getPropertyValue('--app-bg-primary');
   const [r, g, b] = value.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
   return r * 0.299 + g * 0.587 + b * 0.114 < 128;
+};
+
+const COORDINATES = /^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/;
+const SEARCH_ZOOM = 13;
+
+interface Place {
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+const parseCoordinates = (text: string): Place | null => {
+  const match = text.match(COORDINATES);
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lon = Number(match[2]);
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  return { name: `${lat}, ${lon}`, lat, lon };
 };
 
 const FIT_OPTIONS: L.FitBoundsOptions = { padding: [60, 60], maxZoom: 14 };
@@ -55,7 +75,12 @@ export default function MapView({
   const layer = useRef<L.LayerGroup | null>(null);
   const fitBounds = useRef<L.LatLngBounds | null>(null);
   const touched = useRef(false);
+  const searchPin = useRef<L.CircleMarker | null>(null);
+  const [ready, setReady] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Place[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [dark, setDark] = useState(isDarkBackground);
   const locations = useMapStore((s) => s.locations);
   const loading = useMapStore((s) => s.loading);
@@ -84,24 +109,39 @@ export default function MapView({
   useEffect(() => setDark(isDarkBackground()), [theme]);
 
   useEffect(() => {
-    if (!container.current) return;
-    const instance = L.map(container.current, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2);
-    L.control.zoom({ position: 'bottomright' }).addTo(instance);
-    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(instance);
-    layer.current = L.layerGroup().addTo(instance);
-    map.current = instance;
+    const element = container.current;
+    if (!element) return;
+    let instance: L.Map | null = null;
+    const create = () => {
+      const created = L.map(element, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2);
+      L.control.zoom({ position: 'bottomright' }).addTo(created);
+      L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION })
+        .on('tileerror', (event) => console.warn('Map tile failed to load:', event.coords, String(event.error)))
+        .addTo(created);
+      layer.current = L.layerGroup().addTo(created);
+      map.current = created;
+      return created;
+    };
     const touch = () => (touched.current = true);
-    container.current.addEventListener('pointerdown', touch);
-    container.current.addEventListener('wheel', touch, { passive: true });
+    element.addEventListener('pointerdown', touch);
+    element.addEventListener('wheel', touch, { passive: true });
     const observer = new ResizeObserver(() => {
-      instance.invalidateSize();
+      if (element.clientWidth === 0 || element.clientHeight === 0) return;
+      if (instance) instance.invalidateSize();
+      else {
+        instance = create();
+        setReady(true);
+      }
       fitToPhotos();
     });
-    observer.observe(container.current);
+    observer.observe(element);
     return () => {
       observer.disconnect();
-      instance.remove();
+      element.removeEventListener('pointerdown', touch);
+      element.removeEventListener('wheel', touch);
+      instance?.remove();
       map.current = null;
+      layer.current = null;
     };
   }, []);
 
@@ -127,25 +167,20 @@ export default function MapView({
       fitBounds.current = L.latLngBounds(located.map(([, l]) => [l.lat, l.lon]));
       fitToPhotos();
     }
-  }, [located, thumbnails, selected, onImageClick, onImageDoubleClick]);
+  }, [ready, located, thumbnails, selected, onImageClick, onImageDoubleClick]);
 
   useEffect(() => {
     const instance = map.current;
     if (!instance || !placing) return;
     const place = (event: L.LeafletMouseEvent) => {
-      setPlacing(false);
       const { lat, lng } = event.latlng.wrap();
-      void setPhotoLocations(
-        selectedPaths,
-        { lat, lon: lng },
-        t('library.map.placedPhotos', { n: selectedPaths.length }),
-      );
+      placeSelected(lat, lng);
     };
     instance.on('click', place);
     return () => {
       instance.off('click', place);
     };
-  }, [placing, selectedPaths, t]);
+  }, [ready, placing, selectedPaths, t]);
 
   useEffect(() => {
     if (selectedPaths.length === 0) setPlacing(false);
@@ -157,6 +192,46 @@ export default function MapView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [placing]);
+
+  function placeSelected(lat: number, lon: number) {
+    setPlacing(false);
+    void setPhotoLocations(selectedPaths, { lat, lon }, t('library.map.placedPhotos', { n: selectedPaths.length }));
+  }
+
+  const goTo = (place: Place) => {
+    setResults(null);
+    setQuery(place.name);
+    const instance = map.current;
+    if (!instance) return;
+    touched.current = true;
+    searchPin.current?.remove();
+    searchPin.current = L.circleMarker([place.lat, place.lon], {
+      radius: 7,
+      weight: 3,
+      color: '#ffffff',
+      fillColor: '#3b82f6',
+      fillOpacity: 1,
+      interactive: false,
+    }).addTo(instance);
+    instance.flyTo([place.lat, place.lon], Math.max(instance.getZoom(), SEARCH_ZOOM));
+    if (placing) placeSelected(place.lat, place.lon);
+  };
+
+  const search = async () => {
+    const text = query.trim();
+    if (!text) return;
+    const coordinates = parseCoordinates(text);
+    if (coordinates) return goTo(coordinates);
+    setSearching(true);
+    try {
+      setResults(await invoke<Place[]>(Invokes.SearchPlaces, { query: text }));
+    } catch (err) {
+      console.error('Place search failed:', err);
+      setResults([]);
+    } finally {
+      setSearching(false);
+    }
+  };
 
   return (
     <div className="relative flex-1 min-h-0 m-2 rounded-lg overflow-hidden border border-border-color/20">
@@ -172,6 +247,49 @@ export default function MapView({
         <div className="pointer-events-auto flex items-center gap-2 bg-bg-primary/90 backdrop-blur-sm rounded-lg shadow-lg px-3 h-9 text-sm text-text-secondary">
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
           {t('library.map.located', { n: located.length, total: paths.length })}
+        </div>
+        <div className="pointer-events-auto relative w-72">
+          <form
+            className="flex items-center gap-2 bg-bg-primary/90 backdrop-blur-sm rounded-lg shadow-lg px-3 h-9"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void search();
+            }}
+          >
+            {searching ? (
+              <Loader2 className="w-4 h-4 shrink-0 animate-spin text-text-secondary" />
+            ) : (
+              <Search className="w-4 h-4 shrink-0 text-text-secondary" />
+            )}
+            <input
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setResults(null);
+              }}
+              onKeyDown={(event) => event.key === 'Escape' && setResults(null)}
+              placeholder={t('library.map.searchPlaceholder')}
+              className="flex-1 min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-secondary outline-none"
+            />
+          </form>
+          {results && (
+            <div className="absolute top-10 left-0 right-0 bg-bg-primary rounded-lg shadow-lg overflow-hidden text-sm">
+              {results.length === 0 ? (
+                <div className="px-3 py-2 text-text-secondary">{t('library.map.noPlaces')}</div>
+              ) : (
+                results.map((place) => (
+                  <button
+                    key={`${place.lat},${place.lon}`}
+                    className="block w-full text-left px-3 py-2 text-text-primary hover:bg-surface truncate"
+                    onClick={() => goTo(place)}
+                    title={place.name}
+                  >
+                    {place.name}
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </div>
         <div className="flex-1" />
         {placing ? (

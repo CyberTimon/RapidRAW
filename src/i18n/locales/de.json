@@ -1611,12 +1611,14 @@
     "map": {
       "located": "{{n}} von {{total}} auf der Karte",
       "placeSelected": "Auf Karte platzieren ({{n}})",
-      "placingHint": "Klicke auf die Karte, um den Ort festzulegen ({{n}})",
+      "placingHint": "Klicke auf die Karte oder suche einen Ort, um den Standort festzulegen ({{n}})",
       "removeLocation": "Ort entfernen ({{n}})",
       "removeLocationTooltip": "Entfernt die von dir gesetzten Orte. Von der Kamera erfasste Orte bleiben erhalten.",
       "placedPhotos": "Ort festgelegt ({{n}})",
       "removedLocation": "Ort entfernt ({{n}})",
-      "emptyHint": "Noch keine Fotos mit Ort. Wähle Fotos aus und nutze „Auf Karte platzieren“."
+      "emptyHint": "Noch keine Fotos mit Ort. Wähle Fotos aus und nutze „Auf Karte platzieren“.",
+      "searchPlaceholder": "Ort oder Breite, Länge suchen",
+      "noPlaces": "Keine Orte gefunden"
     },
     "keywording": {
       "title": "Stichwörter",
