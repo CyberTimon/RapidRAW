@@ -3399,6 +3399,7 @@
       "videoFile": "Vídeo",
       "preset": {
         "custom": "Personalizado",
+        "original": "Arquivo original (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3408,6 +3409,7 @@
       },
       "presetHint": "Feito para {{aspect}}, até {{fps}} fps.",
       "archiveHint": "Qualquer proporção e taxa de quadros, áudio sem compressão.",
+      "originalHint": "O arquivo é enviado sem alterações. As edições não são aplicadas.",
       "aspectMismatch": "A tela do projeto não está em {{aspect}}.",
       "useAspect": "Usar {{aspect}}",
       "loudness": {

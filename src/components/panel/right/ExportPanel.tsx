@@ -53,6 +53,7 @@ import {
   VideoExportTarget,
   changeVideoOutput,
   isVideoExportBusy,
+  uploadsOriginals,
   useVideoExportStore,
   videoOutputOf,
 } from '../../../store/videoExport';
@@ -288,6 +289,7 @@ export default function ExportPanel({
   const usableDestination = (type: string) => (type === 'immich' && !canExportToImmich ? 'customFolder' : type);
   const destination = usableDestination(destinationType);
   const videoOutput = useVideoExportStore(useShallow(videoOutputOf));
+  const videoPreset = useVideoExportStore((state) => state.preset);
   const videoLastExportPath = useVideoExportStore((state) => state.lastExportPath);
   const immichExport = useImmichExportChoice();
   const activePanels = useUIStore((state) => state.activePanels);
@@ -457,6 +459,7 @@ export default function ExportPanel({
     output: OutputFields,
     disabled: boolean,
     source: 'photos' | VideoExportTarget['kind'],
+    isOriginal = false,
   ) => (
     <>
       {(source !== 'project' || canExportToImmich) && (
@@ -499,7 +502,7 @@ export default function ExportPanel({
         </PanelSection>
       )}
 
-      {source !== 'project' && (
+      {source !== 'project' && !isOriginal && (
         <PanelSection title={t('export.sections.fileNaming')}>
           <input
             className="w-full bg-surface border border-surface rounded-md p-2 text-sm text-text-primary focus:ring-accent focus:border-accent"
@@ -705,6 +708,7 @@ export default function ExportPanel({
             },
             isVideoExporting,
             videoTarget.kind,
+            uploadsOriginals(videoPreset, videoTarget.kind, videoDestination),
           )}
         </VideoExportSection>
       </div>

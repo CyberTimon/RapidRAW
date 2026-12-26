@@ -3505,6 +3505,7 @@
       "videoFile": "Видео",
       "preset": {
         "custom": "Свой",
+        "original": "Исходный файл (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3514,6 +3515,7 @@
       },
       "presetHint": "Для {{aspect}}, до {{fps}} к/с.",
       "archiveHint": "Любое соотношение сторон и частота кадров, несжатое аудио.",
+      "originalHint": "Файл загружается без изменений. Правки к нему не применяются.",
       "aspectMismatch": "Холст не в формате {{aspect}}.",
       "useAspect": "Использовать {{aspect}}",
       "loudness": {

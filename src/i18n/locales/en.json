@@ -3293,6 +3293,7 @@
       "videoFile": "Video",
       "preset": {
         "custom": "Custom",
+        "original": "Original File (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3302,6 +3303,7 @@
       },
       "presetHint": "Made for {{aspect}}, up to {{fps}} fps.",
       "archiveHint": "Any aspect and frame rate, uncompressed audio.",
+      "originalHint": "The file is uploaded unchanged. Edits are not rendered into it.",
       "aspectMismatch": "Your canvas is not {{aspect}}.",
       "useAspect": "Use {{aspect}}",
       "loudness": {

@@ -3266,6 +3266,7 @@
       "videoFile": "Video",
       "preset": {
         "custom": "Tuỳ chỉnh",
+        "original": "Tệp gốc (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3275,6 +3276,7 @@
       },
       "presetHint": "Dành cho tỷ lệ {{aspect}}, tối đa {{fps}} khung hình/giây.",
       "archiveHint": "Mọi tỷ lệ và tốc độ khung hình, âm thanh không nén.",
+      "originalHint": "Tệp được tải lên nguyên vẹn. Các chỉnh sửa không được áp dụng.",
       "aspectMismatch": "Khung dựng của bạn không phải {{aspect}}.",
       "useAspect": "Dùng {{aspect}}",
       "loudness": {

@@ -3399,6 +3399,7 @@
       "videoFile": "Vídeo",
       "preset": {
         "custom": "Personalitzat",
+        "original": "Fitxer original (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3408,6 +3409,7 @@
       },
       "presetHint": "Pensat per a {{aspect}}, fins a {{fps}} fps.",
       "archiveHint": "Qualsevol relació d'aspecte i freqüència de fotogrames, àudio sense comprimir.",
+      "originalHint": "El fitxer es puja sense canvis. Les edicions no s'hi apliquen.",
       "aspectMismatch": "El teu llenç no és {{aspect}}.",
       "useAspect": "Utilitzar {{aspect}}",
       "loudness": {

@@ -481,7 +481,7 @@ export type DynamicRange = 'sdr' | 'hlg' | 'pq';
 export type VideoResolution = 'original' | '2160' | '1440' | '1080' | '720' | 'custom';
 export type LoudnessTarget = 'off' | 'streaming' | 'podcast' | 'broadcast';
 export type VideoExportPreset =
-  'custom' | 'youtube' | 'youtubeShorts' | 'instagramReels' | 'instagramPost' | 'tiktok' | 'archive';
+  'custom' | 'original' | 'youtube' | 'youtubeShorts' | 'instagramReels' | 'instagramPost' | 'tiktok' | 'archive';
 
 export interface VideoExportSettings {
   preset: VideoExportPreset;

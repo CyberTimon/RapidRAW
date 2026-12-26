@@ -3266,6 +3266,7 @@
       "videoFile": "동영상",
       "preset": {
         "custom": "사용자 지정",
+        "original": "원본 파일 (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube 쇼츠",
         "instagramReels": "Instagram 릴스",
@@ -3275,6 +3276,7 @@
       },
       "presetHint": "{{aspect}}용, 최대 {{fps}} fps.",
       "archiveHint": "모든 화면비와 프레임 레이트, 비압축 오디오.",
+      "originalHint": "파일을 변경하지 않고 업로드합니다. 편집 내용은 적용되지 않습니다.",
       "aspectMismatch": "캔버스가 {{aspect}} 비율이 아닙니다.",
       "useAspect": "{{aspect}} 사용",
       "loudness": {

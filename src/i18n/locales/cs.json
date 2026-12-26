@@ -3505,6 +3505,7 @@
       "videoFile": "Video",
       "preset": {
         "custom": "Vlastní",
+        "original": "Původní soubor (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3514,6 +3515,7 @@
       },
       "presetHint": "Pro {{aspect}}, až {{fps}} fps.",
       "archiveHint": "Libovolný poměr stran a snímková frekvence, nekomprimovaný zvuk.",
+      "originalHint": "Soubor se nahraje beze změny. Úpravy se do něj nepoužijí.",
       "aspectMismatch": "Vaše plátno nemá poměr {{aspect}}.",
       "useAspect": "Použít {{aspect}}",
       "loudness": {

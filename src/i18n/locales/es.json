@@ -3399,6 +3399,7 @@
       "videoFile": "Vídeo",
       "preset": {
         "custom": "Personalizado",
+        "original": "Archivo original (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3408,6 +3409,7 @@
       },
       "presetHint": "Pensado para {{aspect}}, hasta {{fps}} fps.",
       "archiveHint": "Cualquier relación de aspecto y velocidad de fotogramas, audio sin comprimir.",
+      "originalHint": "El archivo se sube sin cambios. Las ediciones no se aplican.",
       "aspectMismatch": "Tu lienzo no es {{aspect}}.",
       "useAspect": "Usar {{aspect}}",
       "loudness": {

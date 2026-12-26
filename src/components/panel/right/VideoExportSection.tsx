@@ -18,6 +18,7 @@ import { TextColors, TextVariants } from '../../../types/typography';
 import { Invokes } from '../../../types/invokes';
 import { editProject, ensureMedia, fileStem, isPlaceholderPath, useVideoStore } from '../../../store/useVideoStore';
 import { withCanvasSize } from '../../../store/videoReframe';
+import { useImmichExportAvailable } from '../../immich/ImmichExportOptions';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { croppedImageSize, useEditorStore } from '../../../store/useEditorStore';
 import {
@@ -65,6 +66,7 @@ import {
   setVideoExportInterpolation,
   supportsBitrate,
   supportsHdr,
+  uploadsOriginals,
   useVideoExportStore,
   videoBitsPerSecond,
   videoOutputOf,
@@ -246,6 +248,8 @@ export default function VideoExportSection({ target, output, notice, children }:
   };
   const codecAvailable = (id: string) => !encoders || encoders.some((encoder) => encoder.codec === id);
   const presetSpec = presetOf(preset);
+  const canUploadOriginals = useImmichExportAvailable() && target.kind === 'videos';
+  const uploadsOriginal = uploadsOriginals(preset, target.kind, output.destination);
   const aspect = presetSpec?.aspect ? presetSpec.aspect.join(':') : '';
   const presetRatio = presetSpec?.aspect ? presetSpec.aspect[0] / presetSpec.aspect[1] : null;
   const canvasRatio =
@@ -291,7 +295,7 @@ export default function VideoExportSection({ target, output, notice, children }:
   const bitrateSupported = supportsBitrate(codec);
   const usesBitrate = bitrateSupported && rateControl === 'bitrate';
   const estimatedBytes =
-    canvas && source && outputFps > 0
+    !uploadsOriginal && canvas && source && outputFps > 0
       ? ((videoBitsPerSecond(settings, canvas.width * canvas.height * outputFps) +
           (source.hasAudio ? audioBitsPerSecond(settings) : 0)) *
           source.seconds) /
@@ -302,8 +306,9 @@ export default function VideoExportSection({ target, output, notice, children }:
   const count = target.kind === 'videos' ? target.paths.length : 1;
   const canExport =
     (target.kind === 'videos' ? count > 0 : (project ? sequenceDuration(project) : 0) > 0) &&
-    (resolution !== 'custom' || (widthField.parsed !== null && heightField.parsed !== null)) &&
-    (!usesBitrate || bitrateField.parsed !== null);
+    (uploadsOriginal ||
+      ((resolution !== 'custom' || (widthField.parsed !== null && heightField.parsed !== null)) &&
+        (!usesBitrate || bitrateField.parsed !== null)));
   const itemProgress = frames > 0 && stage !== 'waiting' ? Math.min(1, frame / frames) : 0;
   const overallProgress = total > 0 ? (current + itemProgress) / total : 0;
   const percent = Math.round(itemProgress * 100);
@@ -340,10 +345,12 @@ export default function VideoExportSection({ target, output, notice, children }:
     target.kind === 'project'
       ? `${project?.name ?? ''}.${container}`
       : count === 1
-        ? `${fileStem(target.paths[0])}.${container}`
+        ? uploadsOriginal
+          ? fileName(target.paths[0])
+          : `${fileStem(target.paths[0])}.${container}`
         : t('video.export.videoCount', { count });
   const summaryDetails =
-    canvas && source
+    !uploadsOriginal && canvas && source
       ? [
           `${canvas.width} × ${canvas.height}`,
           outputFps > 0 ? t('video.export.fps', { fps: roundFps(outputFps) }) : null,
@@ -386,16 +393,26 @@ export default function VideoExportSection({ target, output, notice, children }:
             onPresetsChange={saveVideoExportPresets}
             builtIns={[
               { value: 'custom', label: t('video.export.preset.custom') },
+              ...(canUploadOriginals
+                ? [
+                    {
+                      value: 'original' as const,
+                      label: t('video.export.preset.original'),
+                      disabled: output.destination !== 'immich',
+                    },
+                  ]
+                : []),
               ...VIDEO_EXPORT_PRESETS.map((entry) => ({
                 value: entry.id,
                 label: t(`video.export.preset.${entry.id}`),
                 disabled: !codecAvailable(entry.settings.codec),
               })),
             ]}
-            builtIn={preset}
+            builtIn={preset === 'original' && !uploadsOriginal ? 'custom' : preset}
             onApplyBuiltIn={applyVideoExportPreset}
             disabled={busy}
           />
+          {uploadsOriginal && <Text variant={TextVariants.small}>{t('video.export.originalHint')}</Text>}
           {presetSpec && (
             <Text variant={TextVariants.small}>
               {presetSpec.aspect && presetSpec.maxFps
@@ -419,245 +436,252 @@ export default function VideoExportSection({ target, output, notice, children }:
           )}
         </PanelSection>
 
-        <PanelSection title={t('video.export.sections.format')}>
-          <SegmentedControl
-            options={VIDEO_CODECS.map((option) => {
-              const unavailable = !codecAvailable(option.id);
-              const noHdr = isHdr && !supportsHdr(option.id, encoders);
-              return {
-                ...option,
-                disabled: unavailable || noHdr,
-                tooltip: unavailable
-                  ? t('video.export.codecUnavailable')
-                  : noHdr
-                    ? t('video.export.codecNoHdr')
-                    : undefined,
-              };
-            })}
-            value={codec}
-            disabled={busy}
-            onChange={(value) => changeVideoExport({ codec: value })}
-          />
-          <div>
-            <FieldLabel>{t('video.export.container')}</FieldLabel>
-            <Dropdown
-              className="w-full"
-              options={VIDEO_CONTAINERS[codec].map((id) => ({ value: id, label: t(`video.export.containers.${id}`) }))}
-              value={container}
-              disabled={busy}
-              onChange={(value) => changeVideoExport({ container: value })}
-            />
-          </div>
-          {encoders?.some((encoder) => encoder.codec === codec && encoder.hardware) && (
-            <Text variant={TextVariants.small}>{t('video.export.hardwareEncoding')}</Text>
-          )}
-        </PanelSection>
-
-        <PanelSection title={t('video.export.sections.quality')}>
-          {bitrateSupported && (
-            <SegmentedControl<RateControl>
-              options={[
-                {
-                  id: 'quality',
-                  label: t('video.export.rateControl.quality'),
-                  tooltip: t('video.export.rateControlHint.quality'),
-                },
-                {
-                  id: 'bitrate',
-                  label: t('video.export.rateControl.bitrate'),
-                  tooltip: t('video.export.rateControlHint.bitrate'),
-                },
-              ]}
-              value={rateControl}
-              disabled={busy}
-              onChange={changeRateControl}
-            />
-          )}
-          {usesBitrate ? (
-            <div className="flex items-center gap-2">
-              <Text variant={TextVariants.label} className="flex-1">
-                {t('video.export.bitrate')}
-              </Text>
-              <ValidatedNumberInput
-                ariaLabel={t('video.export.bitrate')}
+        {!uploadsOriginal && (
+          <>
+            <PanelSection title={t('video.export.sections.format')}>
+              <SegmentedControl
+                options={VIDEO_CODECS.map((option) => {
+                  const unavailable = !codecAvailable(option.id);
+                  const noHdr = isHdr && !supportsHdr(option.id, encoders);
+                  return {
+                    ...option,
+                    disabled: unavailable || noHdr,
+                    tooltip: unavailable
+                      ? t('video.export.codecUnavailable')
+                      : noHdr
+                        ? t('video.export.codecNoHdr')
+                        : undefined,
+                  };
+                })}
+                value={codec}
                 disabled={busy}
-                field={bitrateField}
-                max={MAX_BITRATE_MBPS}
+                onChange={(value) => changeVideoExport({ codec: value })}
               />
-              <Text variant={TextVariants.label}>{t('video.export.mbps')}</Text>
-            </div>
-          ) : (
-            <SegmentedControl
-              options={VIDEO_QUALITIES.map((id) => ({
-                id,
-                label: t(codec === 'proRes' ? `video.export.proResQuality.${id}` : `video.export.quality.${id}`),
-              }))}
-              value={quality}
-              disabled={busy}
-              onChange={(value) => changeVideoExport({ quality: value })}
-            />
-          )}
-        </PanelSection>
-
-        <PanelSection title={t('video.export.sections.resolution')}>
-          <Dropdown<VideoResolution>
-            className="w-full"
-            options={VIDEO_RESOLUTIONS.map((id) => ({
-              value: id,
-              label:
-                id === 'original'
-                  ? source && count === 1
-                    ? t('video.export.originalSize', { width: even(source.width), height: even(source.height) })
-                    : t('video.export.original')
-                  : id === 'custom'
-                    ? t('video.export.preset.custom')
-                    : `${id}p`,
-            }))}
-            value={resolution}
-            disabled={busy}
-            onChange={changeResolution}
-          />
-          {resolution === 'custom' && (
-            <div className="flex items-center gap-2">
-              <Text variant={TextVariants.label} className="flex-1">
-                {t('video.export.size')}
-              </Text>
-              <ValidatedNumberInput
-                ariaLabel={t('video.export.width')}
-                disabled={busy}
-                field={widthField}
-                max={MAX_EXPORT_SIZE}
-              />
-              <IconToggle
-                icon={lockAspect ? Link2 : Link2Off}
-                label={t('video.export.lockAspect')}
-                isActive={lockAspect}
-                onClick={toggleLock}
-              />
-              <ValidatedNumberInput
-                ariaLabel={t('video.export.height')}
-                disabled={busy}
-                field={heightField}
-                max={MAX_EXPORT_SIZE}
-              />
-            </div>
-          )}
-          {source && exceedsCodecSize(source.width, source.height, settings) && (
-            <Text variant={TextVariants.small}>{t('video.export.h264Limit', { size: MAX_H264_SIZE })}</Text>
-          )}
-        </PanelSection>
-
-        <PanelSection title={t('video.export.sections.frameRate')}>
-          <Dropdown
-            className="w-full"
-            options={[
-              {
-                value: ORIGINAL_FRAME_RATE,
-                label:
-                  sourceFps > 0
-                    ? t('video.export.originalRate', { fps: roundFps(sourceFps) })
-                    : t('video.export.original'),
-              },
-              ...FRAME_RATES.map((entry) => ({
-                value: entry.label,
-                label: t('video.export.fps', { fps: entry.label }),
-              })),
-            ]}
-            value={frameRate}
-            disabled={busy}
-            onChange={(value) => changeVideoExport({ frameRate: value })}
-          />
-          {interpolates && (
-            <div>
-              <FieldLabel>{t('video.inspector.frameInterpolation')}</FieldLabel>
-              <SegmentedControl<Interpolation>
-                options={interpolationOptions(t)}
-                value={interpolation}
-                disabled={busy}
-                onChange={changeInterpolation}
-              />
-            </div>
-          )}
-        </PanelSection>
-
-        {project?.range && target.kind === 'project' && (
-          <PanelSection title={t('video.export.sections.span')}>
-            <SegmentedControl
-              options={[
-                { id: 'all' as const, label: t('video.export.span.all') },
-                {
-                  id: 'range' as const,
-                  label: t('video.export.span.range', {
-                    from: formatTimecode(project.range.start, project.settings.fps),
-                    to: formatTimecode(project.range.end, project.settings.fps),
-                  }),
-                },
-              ]}
-              value={span}
-              disabled={busy}
-              onChange={(value) => useVideoExportStore.setState({ span: value })}
-            />
-          </PanelSection>
-        )}
-
-        {hasHdrSource && (
-          <PanelSection title={t('video.export.sections.dynamicRange')}>
-            <SegmentedControl
-              options={DYNAMIC_RANGES.map((id) => ({
-                id,
-                label: t(`video.export.dynamicRange.${id}`),
-                tooltip: t(`video.export.dynamicRangeHint.${id}`),
-                disabled: id !== 'sdr' && hdrCodecs.length === 0,
-              }))}
-              value={settings.dynamicRange}
-              disabled={busy}
-              onChange={changeDynamicRange}
-            />
-          </PanelSection>
-        )}
-
-        <PanelSection title={t('video.export.sections.audio')}>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <FieldLabel>{t('video.export.audioCodec')}</FieldLabel>
-              <Dropdown
-                className="w-full"
-                options={AUDIO_CODECS[container].map((id) => ({
-                  value: id,
-                  label: t(`video.export.audioCodecs.${id}`),
-                }))}
-                value={audioCodec}
-                disabled={busy}
-                onChange={(value) => changeVideoExport({ audioCodec: value })}
-              />
-            </div>
-            {audioCodec !== 'pcm' && (
               <div>
-                <FieldLabel>{t('video.export.bitrate')}</FieldLabel>
+                <FieldLabel>{t('video.export.container')}</FieldLabel>
                 <Dropdown
                   className="w-full"
-                  options={AUDIO_BITRATES.map((value) => ({ value, label: t('video.export.kbps', { value }) }))}
-                  value={settings.audioBitrate}
+                  options={VIDEO_CONTAINERS[codec].map((id) => ({
+                    value: id,
+                    label: t(`video.export.containers.${id}`),
+                  }))}
+                  value={container}
                   disabled={busy}
-                  onChange={(value) => changeVideoExport({ audioBitrate: value })}
+                  onChange={(value) => changeVideoExport({ container: value })}
                 />
               </div>
-            )}
-          </div>
-        </PanelSection>
+              {encoders?.some((encoder) => encoder.codec === codec && encoder.hardware) && (
+                <Text variant={TextVariants.small}>{t('video.export.hardwareEncoding')}</Text>
+              )}
+            </PanelSection>
 
-        <PanelSection title={t('video.export.sections.loudness')}>
-          <SegmentedControl
-            options={LOUDNESS_TARGETS.map((entry) => ({
-              id: entry.id,
-              label: entry.lufs === null ? t('video.export.loudness.off') : formatLufs(entry.lufs),
-              tooltip: t(`video.export.loudnessHint.${entry.id}`),
-            }))}
-            value={settings.loudness}
-            disabled={busy}
-            onChange={(value) => changeVideoExport({ loudness: value })}
-          />
-        </PanelSection>
+            <PanelSection title={t('video.export.sections.quality')}>
+              {bitrateSupported && (
+                <SegmentedControl<RateControl>
+                  options={[
+                    {
+                      id: 'quality',
+                      label: t('video.export.rateControl.quality'),
+                      tooltip: t('video.export.rateControlHint.quality'),
+                    },
+                    {
+                      id: 'bitrate',
+                      label: t('video.export.rateControl.bitrate'),
+                      tooltip: t('video.export.rateControlHint.bitrate'),
+                    },
+                  ]}
+                  value={rateControl}
+                  disabled={busy}
+                  onChange={changeRateControl}
+                />
+              )}
+              {usesBitrate ? (
+                <div className="flex items-center gap-2">
+                  <Text variant={TextVariants.label} className="flex-1">
+                    {t('video.export.bitrate')}
+                  </Text>
+                  <ValidatedNumberInput
+                    ariaLabel={t('video.export.bitrate')}
+                    disabled={busy}
+                    field={bitrateField}
+                    max={MAX_BITRATE_MBPS}
+                  />
+                  <Text variant={TextVariants.label}>{t('video.export.mbps')}</Text>
+                </div>
+              ) : (
+                <SegmentedControl
+                  options={VIDEO_QUALITIES.map((id) => ({
+                    id,
+                    label: t(codec === 'proRes' ? `video.export.proResQuality.${id}` : `video.export.quality.${id}`),
+                  }))}
+                  value={quality}
+                  disabled={busy}
+                  onChange={(value) => changeVideoExport({ quality: value })}
+                />
+              )}
+            </PanelSection>
+
+            <PanelSection title={t('video.export.sections.resolution')}>
+              <Dropdown<VideoResolution>
+                className="w-full"
+                options={VIDEO_RESOLUTIONS.map((id) => ({
+                  value: id,
+                  label:
+                    id === 'original'
+                      ? source && count === 1
+                        ? t('video.export.originalSize', { width: even(source.width), height: even(source.height) })
+                        : t('video.export.original')
+                      : id === 'custom'
+                        ? t('video.export.preset.custom')
+                        : `${id}p`,
+                }))}
+                value={resolution}
+                disabled={busy}
+                onChange={changeResolution}
+              />
+              {resolution === 'custom' && (
+                <div className="flex items-center gap-2">
+                  <Text variant={TextVariants.label} className="flex-1">
+                    {t('video.export.size')}
+                  </Text>
+                  <ValidatedNumberInput
+                    ariaLabel={t('video.export.width')}
+                    disabled={busy}
+                    field={widthField}
+                    max={MAX_EXPORT_SIZE}
+                  />
+                  <IconToggle
+                    icon={lockAspect ? Link2 : Link2Off}
+                    label={t('video.export.lockAspect')}
+                    isActive={lockAspect}
+                    onClick={toggleLock}
+                  />
+                  <ValidatedNumberInput
+                    ariaLabel={t('video.export.height')}
+                    disabled={busy}
+                    field={heightField}
+                    max={MAX_EXPORT_SIZE}
+                  />
+                </div>
+              )}
+              {source && exceedsCodecSize(source.width, source.height, settings) && (
+                <Text variant={TextVariants.small}>{t('video.export.h264Limit', { size: MAX_H264_SIZE })}</Text>
+              )}
+            </PanelSection>
+
+            <PanelSection title={t('video.export.sections.frameRate')}>
+              <Dropdown
+                className="w-full"
+                options={[
+                  {
+                    value: ORIGINAL_FRAME_RATE,
+                    label:
+                      sourceFps > 0
+                        ? t('video.export.originalRate', { fps: roundFps(sourceFps) })
+                        : t('video.export.original'),
+                  },
+                  ...FRAME_RATES.map((entry) => ({
+                    value: entry.label,
+                    label: t('video.export.fps', { fps: entry.label }),
+                  })),
+                ]}
+                value={frameRate}
+                disabled={busy}
+                onChange={(value) => changeVideoExport({ frameRate: value })}
+              />
+              {interpolates && (
+                <div>
+                  <FieldLabel>{t('video.inspector.frameInterpolation')}</FieldLabel>
+                  <SegmentedControl<Interpolation>
+                    options={interpolationOptions(t)}
+                    value={interpolation}
+                    disabled={busy}
+                    onChange={changeInterpolation}
+                  />
+                </div>
+              )}
+            </PanelSection>
+
+            {project?.range && target.kind === 'project' && (
+              <PanelSection title={t('video.export.sections.span')}>
+                <SegmentedControl
+                  options={[
+                    { id: 'all' as const, label: t('video.export.span.all') },
+                    {
+                      id: 'range' as const,
+                      label: t('video.export.span.range', {
+                        from: formatTimecode(project.range.start, project.settings.fps),
+                        to: formatTimecode(project.range.end, project.settings.fps),
+                      }),
+                    },
+                  ]}
+                  value={span}
+                  disabled={busy}
+                  onChange={(value) => useVideoExportStore.setState({ span: value })}
+                />
+              </PanelSection>
+            )}
+
+            {hasHdrSource && (
+              <PanelSection title={t('video.export.sections.dynamicRange')}>
+                <SegmentedControl
+                  options={DYNAMIC_RANGES.map((id) => ({
+                    id,
+                    label: t(`video.export.dynamicRange.${id}`),
+                    tooltip: t(`video.export.dynamicRangeHint.${id}`),
+                    disabled: id !== 'sdr' && hdrCodecs.length === 0,
+                  }))}
+                  value={settings.dynamicRange}
+                  disabled={busy}
+                  onChange={changeDynamicRange}
+                />
+              </PanelSection>
+            )}
+
+            <PanelSection title={t('video.export.sections.audio')}>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <FieldLabel>{t('video.export.audioCodec')}</FieldLabel>
+                  <Dropdown
+                    className="w-full"
+                    options={AUDIO_CODECS[container].map((id) => ({
+                      value: id,
+                      label: t(`video.export.audioCodecs.${id}`),
+                    }))}
+                    value={audioCodec}
+                    disabled={busy}
+                    onChange={(value) => changeVideoExport({ audioCodec: value })}
+                  />
+                </div>
+                {audioCodec !== 'pcm' && (
+                  <div>
+                    <FieldLabel>{t('video.export.bitrate')}</FieldLabel>
+                    <Dropdown
+                      className="w-full"
+                      options={AUDIO_BITRATES.map((value) => ({ value, label: t('video.export.kbps', { value }) }))}
+                      value={settings.audioBitrate}
+                      disabled={busy}
+                      onChange={(value) => changeVideoExport({ audioBitrate: value })}
+                    />
+                  </div>
+                )}
+              </div>
+            </PanelSection>
+
+            <PanelSection title={t('video.export.sections.loudness')}>
+              <SegmentedControl
+                options={LOUDNESS_TARGETS.map((entry) => ({
+                  id: entry.id,
+                  label: entry.lufs === null ? t('video.export.loudness.off') : formatLufs(entry.lufs),
+                  tooltip: t(`video.export.loudnessHint.${entry.id}`),
+                }))}
+                value={settings.loudness}
+                disabled={busy}
+                onChange={(value) => changeVideoExport({ loudness: value })}
+              />
+            </PanelSection>
+          </>
+        )}
 
         {children}
       </div>

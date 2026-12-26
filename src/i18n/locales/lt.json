@@ -3505,6 +3505,7 @@
       "videoFile": "Vaizdo įrašas",
       "preset": {
         "custom": "Pasirinktinis",
+        "original": "Originalus failas (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3514,6 +3515,7 @@
       },
       "presetHint": "Skirta {{aspect}}, iki {{fps}} fps.",
       "archiveHint": "Bet kokios proporcijos ir kadrų dažnis, nesuglaudintas garsas.",
+      "originalHint": "Failas įkeliamas nepakeistas. Pakeitimai jam netaikomi.",
       "aspectMismatch": "Jūsų drobė nėra {{aspect}}.",
       "useAspect": "Naudoti {{aspect}}",
       "loudness": {

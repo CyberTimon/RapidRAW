@@ -3399,6 +3399,7 @@
       "videoFile": "Video",
       "preset": {
         "custom": "Personalizzato",
+        "original": "File originale (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3408,6 +3409,7 @@
       },
       "presetHint": "Pensato per {{aspect}}, fino a {{fps}} fps.",
       "archiveHint": "Qualsiasi proporzione e frequenza fotogrammi, audio non compresso.",
+      "originalHint": "Il file viene caricato invariato. Le modifiche non vengono applicate.",
       "aspectMismatch": "La tela non è {{aspect}}.",
       "useAspect": "Usa {{aspect}}",
       "loudness": {

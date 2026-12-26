@@ -3266,6 +3266,7 @@
       "videoFile": "動画",
       "preset": {
         "custom": "カスタム",
+        "original": "元のファイル (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube ショート",
         "instagramReels": "Instagram リール",
@@ -3275,6 +3276,7 @@
       },
       "presetHint": "{{aspect}} 向け、最大 {{fps}} fps。",
       "archiveHint": "任意のアスペクト比とフレームレート、非圧縮オーディオ。",
+      "originalHint": "ファイルは変更せずにアップロードされます。編集内容は適用されません。",
       "aspectMismatch": "キャンバスが {{aspect}} ではありません。",
       "useAspect": "{{aspect}} を使用",
       "loudness": {

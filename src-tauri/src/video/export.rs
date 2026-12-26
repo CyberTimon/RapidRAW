@@ -12,7 +12,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::decode::formats::is_video_file;
 use crate::decode::hdr_source::HLG_PEAK_NITS;
-use crate::integrations::immich::VideoUpload;
+use crate::integrations::immich::{VideoUpload, export_original_video};
 use crate::library::sidecars::parse_virtual_path;
 use crate::render::color_space::OutputColorSpace;
 use crate::render::gpu::compute;
@@ -490,11 +490,9 @@ fn export(
     written
 }
 
-#[tauri::command]
-pub async fn video_export(
-    request: ExportRequest,
-    on_progress: Channel<ExportProgress>,
+async fn exclusive(
     app_handle: AppHandle,
+    run: impl FnOnce(&AppHandle, &Arc<AtomicBool>) -> Result<String, ExportFailure> + Send + 'static,
 ) -> Result<String, ExportFailure> {
     let cancel = Arc::new(AtomicBool::new(false));
     {
@@ -506,11 +504,26 @@ pub async fn video_export(
         *running = Some(Arc::clone(&cancel));
     }
     let handle = app_handle.clone();
-    let result = blocking(move || -> Result<String, ExportFailure> {
+    let result = blocking(move || run(&handle, &cancel)).await;
+    *app_handle
+        .state::<VideoState>()
+        .export
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = None;
+    result.map_err(ExportFailure::from)?
+}
+
+#[tauri::command]
+pub async fn video_export(
+    request: ExportRequest,
+    on_progress: Channel<ExportProgress>,
+    app_handle: AppHandle,
+) -> Result<String, ExportFailure> {
+    exclusive(app_handle, move |handle, cancel| {
         let busy = crate::video::busy();
         let output = std::path::absolute(&request.output_path).map_err(|e| e.to_string())?;
         let upload = VideoUpload::prepare(
-            &handle,
+            handle,
             request.source.as_deref().unwrap_or_default(),
             &output,
         )?;
@@ -519,12 +532,12 @@ pub async fn video_export(
         sweep_partials(&output);
         let rendered = crash_safe(CRASHED, || {
             export(
-                &handle,
+                handle,
                 &request,
                 &output,
                 &partial,
                 creation_time,
-                &cancel,
+                cancel,
                 &on_progress,
             )
         });
@@ -535,9 +548,9 @@ pub async fn video_export(
         let saved = publish(&partial, &output)?;
         drop(busy);
         if let Some(upload) = upload
-            && let Err(message) = upload.run(&handle, &saved, &cancel, upload_progress(on_progress))
+            && let Err(message) = upload.run(handle, &saved, cancel, upload_progress(on_progress))
         {
-            let kept = keep(&handle, &saved, request.keep_folder.as_deref());
+            let kept = keep(handle, &saved, request.keep_folder.as_deref());
             return Err(ExportFailure {
                 message,
                 kept: Some(kept.to_string_lossy().into_owned()),
@@ -545,13 +558,27 @@ pub async fn video_export(
         }
         Ok(saved.to_string_lossy().into_owned())
     })
-    .await;
-    *app_handle
-        .state::<VideoState>()
-        .export
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner) = None;
-    result.map_err(ExportFailure::from)?
+    .await
+}
+
+#[tauri::command]
+pub async fn video_upload_original(
+    source: String,
+    output_path: String,
+    on_progress: Channel<ExportProgress>,
+    app_handle: AppHandle,
+) -> Result<String, ExportFailure> {
+    exclusive(app_handle, move |handle, cancel| {
+        export_original_video(
+            handle,
+            &source,
+            Path::new(&output_path),
+            cancel,
+            upload_progress(on_progress),
+        )?;
+        Ok(source)
+    })
+    .await
 }
 
 fn keep(app_handle: &AppHandle, saved: &Path, folder: Option<&str>) -> PathBuf {

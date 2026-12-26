@@ -140,6 +140,7 @@ export enum Invokes {
   VideoEncoders = 'video_encoders',
   VideoExistingFiles = 'video_existing_files',
   VideoExport = 'video_export',
+  VideoUploadOriginal = 'video_upload_original',
   VideoExportFrame = 'video_export_frame',
   VideoFfmpegVersion = 'video_ffmpeg_version',
   VideoFilmstrip = 'video_filmstrip',
