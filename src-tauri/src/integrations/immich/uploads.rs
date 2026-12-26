@@ -1,5 +1,7 @@
+use rayon::prelude::*;
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -11,6 +13,7 @@ use super::registry::RemoteImage;
 use super::{Session, registry, session, sync};
 use crate::decode::{formats::is_video_file, heic};
 use crate::export::settings::ExportSettings;
+use crate::library::file_ops::is_cloud_placeholder;
 use crate::video::metadata;
 
 const CANCEL_POLL: Duration = Duration::from_millis(100);
@@ -237,20 +240,66 @@ async fn live_photo_video(
 }
 
 fn local_live_photo_video(source: &Path) -> Option<PathBuf> {
-    let identifier = heic::live_photo_identifier(source)?;
-    let stem = source.file_stem()?.to_str()?;
-    std::fs::read_dir(source.parent()?)
-        .ok()?
+    live_photo_video_among(source, &videos_in(source.parent()?))
+}
+
+fn videos_in(folder: &Path) -> Vec<PathBuf> {
+    let mut videos: Vec<PathBuf> = std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
         .flatten()
         .map(|entry| entry.path())
-        .find(|path| {
-            is_video_file(path)
-                && path
-                    .file_stem()
-                    .and_then(|name| name.to_str())
-                    .is_some_and(|name| name.starts_with(stem))
-                && metadata::live_photo_identifier(path).as_ref() == Some(&identifier)
+        .filter(|path| is_video_file(path))
+        .collect();
+    videos.sort();
+    videos
+}
+
+fn live_photo_video_among(source: &Path, videos: &[PathBuf]) -> Option<PathBuf> {
+    let stem = source.file_stem()?.to_str()?;
+    let first = videos.partition_point(|video| video.file_name() < Some(OsStr::new(stem)));
+    let mut same_name: Vec<&PathBuf> = videos[first..]
+        .iter()
+        .take_while(|video| file_name_of(video).starts_with(stem))
+        .collect();
+    if same_name.is_empty() {
+        return None;
+    }
+    same_name.sort_by_key(|video| video.as_os_str().len());
+    let identifier = heic::live_photo_identifier(source)?;
+    same_name
+        .into_iter()
+        .find(|video| metadata::live_photo_identifier(video).as_ref() == Some(&identifier))
+        .cloned()
+}
+
+pub fn live_photo_videos(paths: &[String]) -> Vec<String> {
+    let (videos, photos): (Vec<_>, Vec<_>) = paths.iter().partition(|path| is_video_file(path));
+    let stills: HashSet<PathBuf> = photos
+        .into_iter()
+        .map(|photo| crate::library::sidecars::parse_virtual_path(photo).0)
+        .collect();
+    let folders: HashMap<&Path, Vec<PathBuf>> = stills
+        .iter()
+        .filter_map(|still| still.parent())
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .map(|folder| {
+            let mut videos = videos_in(folder);
+            videos.retain(|video| !is_cloud_placeholder(video));
+            (folder, videos)
         })
+        .collect();
+    let paired: HashSet<PathBuf> = stills
+        .par_iter()
+        .filter(|still| !is_cloud_placeholder(still))
+        .filter_map(|still| live_photo_video_among(still, folders.get(still.parent()?)?))
+        .collect();
+    videos
+        .into_iter()
+        .filter(|video| paired.contains(Path::new(video)))
+        .cloned()
+        .collect()
 }
 
 pub struct VideoUpload {

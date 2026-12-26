@@ -870,6 +870,7 @@ pub fn run() {
             integrations::immich::commands::immich_sync_status,
             integrations::immich::commands::immich_flush,
             integrations::immich::commands::immich_prepare_export,
+            integrations::immich::commands::immich_live_photo_videos,
             integrations::immich::commands::immich_remove_from_album,
             integrations::immich::commands::immich_timeline,
             integrations::immich::commands::immich_media_refs,
