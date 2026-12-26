@@ -772,6 +772,7 @@ pub(crate) async fn export_images_impl(
                         obj.insert("masks".to_string(), serde_json::json!([]));
                     }
 
+                    crate::decode::gpu_fallback::release_decoder(None);
                     let final_image = process_image_for_export(
                         &source_path_str,
                         base_image.as_deref().unwrap(),
