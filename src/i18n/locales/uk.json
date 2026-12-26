@@ -1342,7 +1342,7 @@
     },
     "settings": {
       "apiKey": "Ключ API",
-      "apiKeyDesc": "Створіть його в Immich у розділі «Налаштування облікового запису → Ключі API» з такими дозволами: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create і user.read.",
+      "apiKeyDesc": "Створіть його в Immich у розділі «Налаштування облікового запису → Ключі API» з такими дозволами: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset і user.read.",
       "connected": "Під'єднано як {{user}} (Immich {{version}})",
       "keyInFile": "Збережено у файлі, який можете читати лише ви, оскільки сховище облікових даних недоступне.",
       "keyInStore": "Збережено в системному сховищі облікових даних.",
@@ -1371,6 +1371,7 @@
       "transferring": "Додавання до Immich… {{current}}/{{total}}",
       "trashFailed": "Не вдалося перемістити до кошика Immich: {{error}}",
       "uploaded": "Вивантажено в Immich: {{number}}",
+      "metadataFailed": "Не вдалося додати теги й місце до оригіналів, які вже є в Immich. Перевірте дозволи ключа API. {{error}}",
       "uploadKeptCopy": "{{fileName}} уже є в Immich з іншими редагуваннями. Вони залишаються, а ваші редагування збережено як віртуальну копію."
     }
   },

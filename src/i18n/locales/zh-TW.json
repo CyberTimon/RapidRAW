@@ -1242,7 +1242,7 @@
     },
     "settings": {
       "apiKey": "API 金鑰",
-      "apiKeyDesc": "請在 Immich 的「帳戶設定 → API 金鑰」中建立，並授予以下權限：album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create、user.read。",
+      "apiKeyDesc": "請在 Immich 的「帳戶設定 → API 金鑰」中建立，並授予以下權限：album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset、user.read。",
       "connected": "已以 {{user}} 身分連線 (Immich {{version}})",
       "keyInFile": "由於沒有可用的認證資訊儲存區，已儲存在只有你能讀取的檔案中。",
       "keyInStore": "已儲存在系統的認證資訊儲存區。",
@@ -1271,6 +1271,7 @@
       "transferring": "正在新增到 Immich… {{current}}/{{total}}",
       "trashFailed": "無法移至 Immich 垃圾桶：{{error}}",
       "uploaded": "已上傳到 Immich：{{number}}",
+      "metadataFailed": "無法為 Immich 中已有的原始檔加入標籤和位置。請檢查 API 金鑰的權限。{{error}}",
       "uploadKeptCopy": "{{fileName}} 已在 Immich 中，且有其他編輯。那些編輯會保留，你的編輯將作為虛擬副本保存。"
     }
   },

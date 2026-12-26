@@ -1292,7 +1292,7 @@
     },
     "settings": {
       "apiKey": "Clau d'API",
-      "apiKeyDesc": "Crea'n una a Immich a Configuració del compte → Claus d'API amb aquests permisos: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create i user.read.",
+      "apiKeyDesc": "Crea'n una a Immich a Configuració del compte → Claus d'API amb aquests permisos: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset i user.read.",
       "connected": "Connectat com a {{user}} (Immich {{version}})",
       "keyInFile": "Desada en un fitxer que només tu pots llegir, ja que no hi ha cap magatzem de credencials disponible.",
       "keyInStore": "Desada al magatzem de credencials del sistema.",
@@ -1321,6 +1321,7 @@
       "transferring": "S'està afegint a Immich… {{current}}/{{total}}",
       "trashFailed": "No s'ha pogut moure a la paperera d'Immich: {{error}}",
       "uploaded": "Pujades a Immich: {{number}}",
+      "metadataFailed": "No s'han pogut afegir les etiquetes i la ubicació als originals que ja són a Immich. Comprova els permisos de la clau API. {{error}}",
       "uploadKeptCopy": "{{fileName}} ja és a Immich amb altres edicions. Aquestes es mantenen i les teves es desen com a còpia virtual."
     }
   },

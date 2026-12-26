@@ -1342,7 +1342,7 @@
     },
     "settings": {
       "apiKey": "API klíč",
-      "apiKeyDesc": "Vytvořte jej v Immichi v Nastavení účtu → API klíče s těmito oprávněními: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create a user.read.",
+      "apiKeyDesc": "Vytvořte jej v Immichi v Nastavení účtu → API klíče s těmito oprávněními: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset a user.read.",
       "connected": "Připojeno jako {{user}} (Immich {{version}})",
       "keyInFile": "Uloženo v souboru, který můžete číst jen vy, protože není k dispozici úložiště přihlašovacích údajů.",
       "keyInStore": "Uloženo v systémovém úložišti přihlašovacích údajů.",
@@ -1371,6 +1371,7 @@
       "transferring": "Přidávání do Immiche… {{current}}/{{total}}",
       "trashFailed": "Přesun do koše Immiche se nezdařil: {{error}}",
       "uploaded": "Nahráno do Immiche: {{number}}",
+      "metadataFailed": "K originálům, které už jsou v Immich, se nepodařilo přidat štítky a polohu. Zkontrolujte oprávnění API klíče. {{error}}",
       "uploadKeptCopy": "{{fileName}} už je v Immichi s jinými úpravami. Ty zůstanou a vaše úpravy se uloží jako virtuální kopie."
     }
   },

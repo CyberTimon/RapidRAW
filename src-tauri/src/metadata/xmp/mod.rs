@@ -2,6 +2,7 @@ mod fields;
 mod rdf;
 mod writer;
 
+use crate::catalog::export_keywords::{self, KeywordTarget};
 use crate::catalog::index::rows::Stamp;
 use crate::catalog::index::{self, XmpState};
 use crate::decode::formats::{
@@ -578,6 +579,24 @@ fn write_now(source: &Path, sidecar: &Path, keywords: bool) -> bool {
         done &= write_xmp(path, true, &metadata, keywords);
     }
     done
+}
+
+pub fn exported(mut meta: Meta) -> Meta {
+    meta.keywords = export_keywords::rules()
+        .map(|rules| {
+            let (_, exported) =
+                export_keywords::export_keywords(&meta.keywords, &rules, KeywordTarget::Export);
+            exported
+                .iter()
+                .map(|path| path.split('|').map(str::to_string).collect())
+                .collect()
+        })
+        .unwrap_or_default();
+    meta
+}
+
+pub fn packet(meta: &Meta) -> Option<String> {
+    fields::patch(&rdf::parse(NEW_XMP)?, meta, &Fields::default(), false)
 }
 
 fn write_xmp(path: &Path, existing: bool, metadata: &ImageMetadata, keywords: bool) -> bool {

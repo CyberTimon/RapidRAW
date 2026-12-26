@@ -1342,7 +1342,7 @@
     },
     "settings": {
       "apiKey": "Klucz API",
-      "apiKeyDesc": "Utwórz go w Immich w Ustawieniach konta → Klucze API z tymi uprawnieniami: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create i user.read.",
+      "apiKeyDesc": "Utwórz go w Immich w Ustawieniach konta → Klucze API z tymi uprawnieniami: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset i user.read.",
       "connected": "Połączono jako {{user}} (Immich {{version}})",
       "keyInFile": "Zapisano w pliku, który możesz odczytać tylko Ty, ponieważ brak magazynu poświadczeń.",
       "keyInStore": "Zapisano w systemowym magazynie poświadczeń.",
@@ -1371,6 +1371,7 @@
       "transferring": "Dodawanie do Immich… {{current}}/{{total}}",
       "trashFailed": "Nie udało się przenieść do kosza Immich: {{error}}",
       "uploaded": "Przesłano do Immich: {{number}}",
+      "metadataFailed": "Nie udało się dodać tagów i lokalizacji do oryginałów, które są już w Immich. Sprawdź uprawnienia klucza API. {{error}}",
       "uploadKeptCopy": "{{fileName}} jest już w Immich z innymi edycjami. Pozostają one bez zmian, a Twoje edycje są zachowane jako kopia wirtualna."
     }
   },

@@ -1242,7 +1242,7 @@
     },
     "settings": {
       "apiKey": "API Anahtarı",
-      "apiKeyDesc": "Immich'te Hesap Ayarları → API Anahtarları bölümünden şu izinlerle bir anahtar oluşturun: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create ve user.read.",
+      "apiKeyDesc": "Immich'te Hesap Ayarları → API Anahtarları bölümünden şu izinlerle bir anahtar oluşturun: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset ve user.read.",
       "connected": "{{user}} olarak bağlandı (Immich {{version}})",
       "keyInFile": "Kimlik bilgisi deposu bulunmadığından yalnızca sizin okuyabileceğiniz bir dosyada saklanır.",
       "keyInStore": "Sistemin kimlik bilgisi deposunda saklanır.",
@@ -1271,6 +1271,7 @@
       "transferring": "Immich'e ekleniyor… {{current}}/{{total}}",
       "trashFailed": "Immich çöp kutusuna taşınamadı: {{error}}",
       "uploaded": "Immich'e yüklendi: {{number}}",
+      "metadataFailed": "Zaten Immich'te bulunan orijinallere etiketler ve konum eklenemedi. API anahtarının izinlerini kontrol edin. {{error}}",
       "uploadKeptCopy": "{{fileName}} zaten Immich'te başka düzenlemelerle bulunuyor. Onlar kalır, sizin düzenlemeleriniz sanal kopya olarak saklanır."
     }
   },

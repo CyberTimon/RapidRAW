@@ -1242,7 +1242,7 @@
     },
     "settings": {
       "apiKey": "API-Schlüssel",
-      "apiKeyDesc": "In Immich unter Kontoeinstellungen → API-Schlüssel anlegen, mit diesen Berechtigungen: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create und user.read.",
+      "apiKeyDesc": "In Immich unter Kontoeinstellungen → API-Schlüssel anlegen, mit diesen Berechtigungen: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset und user.read.",
       "connected": "Verbunden als {{user}} (Immich {{version}})",
       "keyInFile": "In einer Datei gespeichert, die nur du lesen kannst, da kein Schlüsselbund verfügbar ist.",
       "keyInStore": "Im Schlüsselbund des Systems gespeichert.",
@@ -1271,6 +1271,7 @@
       "transferring": "Wird zu Immich hinzugefügt… {{current}}/{{total}}",
       "trashFailed": "Verschieben in den Immich-Papierkorb fehlgeschlagen: {{error}}",
       "uploaded": "Zu Immich hochgeladen: {{number}}",
+      "metadataFailed": "Stichwörter und Standort konnten bei Originalen, die bereits in Immich sind, nicht ergänzt werden. Prüfe die Berechtigungen des API-Schlüssels. {{error}}",
       "uploadKeptCopy": "{{fileName}} ist schon mit anderer Bearbeitung in Immich. Diese bleibt, deine Bearbeitung liegt als virtuelle Kopie daneben."
     }
   },

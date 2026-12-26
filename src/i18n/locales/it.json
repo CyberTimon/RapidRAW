@@ -1292,7 +1292,7 @@
     },
     "settings": {
       "apiKey": "Chiave API",
-      "apiKeyDesc": "Creane una in Immich in Impostazioni account → Chiavi API con questi permessi: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create e user.read.",
+      "apiKeyDesc": "Creane una in Immich in Impostazioni account → Chiavi API con questi permessi: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset e user.read.",
       "connected": "Connesso come {{user}} (Immich {{version}})",
       "keyInFile": "Salvata in un file leggibile solo da te, perché non è disponibile alcun archivio di credenziali.",
       "keyInStore": "Salvata nell'archivio delle credenziali di sistema.",
@@ -1321,6 +1321,7 @@
       "transferring": "Aggiunta a Immich… {{current}}/{{total}}",
       "trashFailed": "Impossibile spostare nel cestino di Immich: {{error}}",
       "uploaded": "Caricate su Immich: {{number}}",
+      "metadataFailed": "Impossibile aggiungere tag e posizione agli originali già presenti in Immich. Controlla i permessi della chiave API. {{error}}",
       "uploadKeptCopy": "{{fileName}} è già in Immich con altre modifiche. Quelle restano e le tue vengono conservate come copia virtuale."
     }
   },

@@ -1242,7 +1242,7 @@
     },
     "settings": {
       "apiKey": "API-sleutel",
-      "apiKeyDesc": "Maak er een aan in Immich onder Accountinstellingen → API-sleutels met deze rechten: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create en user.read.",
+      "apiKeyDesc": "Maak er een aan in Immich onder Accountinstellingen → API-sleutels met deze rechten: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset en user.read.",
       "connected": "Verbonden als {{user}} (Immich {{version}})",
       "keyInFile": "Opgeslagen in een bestand dat alleen jij kunt lezen, omdat er geen sleutelopslag beschikbaar is.",
       "keyInStore": "Opgeslagen in de sleutelopslag van het systeem.",
@@ -1271,6 +1271,7 @@
       "transferring": "Toevoegen aan Immich… {{current}}/{{total}}",
       "trashFailed": "Verplaatsen naar de prullenbak van Immich mislukt: {{error}}",
       "uploaded": "Geüpload naar Immich: {{number}}",
+      "metadataFailed": "Kan tags en locatie niet toevoegen aan originelen die al in Immich staan. Controleer de rechten van de API-sleutel. {{error}}",
       "uploadKeptCopy": "{{fileName}} staat al in Immich met andere bewerkingen. Die blijven, en jouw bewerkingen worden als virtuele kopie bewaard."
     }
   },
