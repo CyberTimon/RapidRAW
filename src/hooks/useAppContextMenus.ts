@@ -901,12 +901,20 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
       const shakeReductionLabel = t('contextMenus.thumbnail.shakeReduction', { count: selectionCount });
       const mergeLabel = t('contextMenus.editor.mergeHdr');
 
-      const handleCreateVirtualCopy = async (sourcePath: string) => {
+      const handleCreateVirtualCopies = async (sourcePaths: string[]) => {
+        const copyPaths: string[] = [];
         try {
-          await createVirtualCopy(sourcePath);
-          await props.refreshImageList();
+          for (const sourcePath of sourcePaths) {
+            copyPaths.push(await createVirtualCopy(sourcePath));
+          }
         } catch (err) {
           toast.error(t('contextMenus.toasts.failedCreateVirtualCopy', { err }));
+        } finally {
+          await props.refreshImageList();
+          if (copyPaths.length > 0) {
+            const lastCopy = copyPaths[copyPaths.length - 1];
+            setLibrary({ multiSelectedPaths: copyPaths, libraryActivePath: lastCopy, selectionAnchorPath: lastCopy });
+          }
         }
       };
 
@@ -1227,8 +1235,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
             {
               label: t('contextMenus.thumbnail.virtualCopy'),
               icon: CopyPlus,
-              disabled: !isSingleSelection,
-              onClick: () => handleCreateVirtualCopy(finalSelection[0]),
+              onClick: () => handleCreateVirtualCopies(finalSelection),
             },
             {
               label: t('contextMenus.thumbnail.physicalCopy'),
