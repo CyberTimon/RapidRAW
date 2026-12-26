@@ -54,6 +54,8 @@ pub struct Asset {
     pub original_path: Option<String>,
     #[serde(default)]
     pub checksum: Option<String>,
+    #[serde(default)]
+    pub live_photo_video_id: Option<String>,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
@@ -495,6 +497,16 @@ impl ImmichClient {
                 Err("Immich stopped answering during the upload".to_string())
             }
         }
+    }
+
+    pub async fn link_live_photo(&self, asset_id: &str, video_id: &str) -> Result<(), String> {
+        self.send(
+            self.request(Method::PUT, &format!("/assets/{asset_id}"))
+                .json(&json!({ "livePhotoVideoId": video_id })),
+            "linking the live photo video",
+        )
+        .await
+        .map(|_| ())
     }
 
     pub async fn add_to_album(&self, album_id: &str, asset_ids: &[String]) -> Result<(), String> {
