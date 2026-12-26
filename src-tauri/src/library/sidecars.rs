@@ -14,17 +14,21 @@ use crate::library::thumbnails::{
     resolve_thumbnail_cache_dir,
 };
 use crate::metadata::history::{Kind, Record};
-use crate::metadata::sidecar::{ImageFlag, ImageMetadata, update_sidecar_recorded};
+use crate::metadata::sidecar::{
+    Gps, ImageFlag, ImageMetadata, is_image_edited, update_sidecar_recorded,
+};
 use crate::render::adjustment_utils::{CAMERA_MATCH_KEY, base_look, default_adjustments};
 use crate::render::gpu::context::get_or_init_gpu_context;
-use crate::render::options::resolve_render_options;
+use crate::render::options::{resolve_render_options, resolve_tonemapper_override};
 use anyhow::Result;
 use image::DynamicImage;
 use rayon::prelude::*;
+use regex::regex;
 use serde_json::Value;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::{fs, thread};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use uuid::Uuid;
 use walkdir::WalkDir;
 
@@ -262,29 +266,128 @@ pub async fn apply_adjustments_to_paths(
     .map_err(|e| e.to_string())
 }
 
+fn revert_gps_in_metadata_and_cache(
+    source_path: &Path,
+    metadata: &mut ImageMetadata,
+) -> Option<(f64, f64)> {
+    let mut exif_map = metadata.exif.clone().unwrap_or_default();
+
+    let orig_from_sidecar = if let (Some(orig_lat_str), Some(orig_lon_str)) = (
+        exif_map.get("OriginalGPSLatitude"),
+        exif_map.get("OriginalGPSLongitude"),
+    ) {
+        let lat_ref = exif_map
+            .get("OriginalGPSLatitudeRef")
+            .cloned()
+            .unwrap_or_else(|| "N".to_string());
+        let lon_ref = exif_map
+            .get("OriginalGPSLongitudeRef")
+            .cloned()
+            .unwrap_or_else(|| "E".to_string());
+        if let (Some((ld, lm, ls)), Some((od, om, os))) = (
+            parse_gps_components(orig_lat_str),
+            parse_gps_components(orig_lon_str),
+        ) {
+            let mut lat_val = ld as f64 + lm / 60.0 + ls / 3600.0;
+            if lat_ref.to_uppercase() == "S" {
+                lat_val = -lat_val;
+            }
+            let mut lon_val = od as f64 + om / 60.0 + os / 3600.0;
+            if lon_ref.to_uppercase() == "W" {
+                lon_val = -lon_val;
+            }
+            Some((
+                lat_val,
+                lon_val,
+                orig_lat_str.clone(),
+                lat_ref,
+                orig_lon_str.clone(),
+                lon_ref,
+            ))
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    let native_opt = orig_from_sidecar.or_else(|| extract_native_gps(source_path));
+
+    if let Some((lat_val, lon_val, lat_str, lat_ref, lon_str, lon_ref)) = native_opt {
+        exif_map.insert("GPSLatitude".to_string(), lat_str.clone());
+        exif_map.insert("GPSLatitudeRef".to_string(), lat_ref.clone());
+        exif_map.insert("GPSLongitude".to_string(), lon_str.clone());
+        exif_map.insert("GPSLongitudeRef".to_string(), lon_ref.clone());
+        exif_map.insert("OriginalGPSLatitude".to_string(), lat_str);
+        exif_map.insert("OriginalGPSLatitudeRef".to_string(), lat_ref);
+        exif_map.insert("OriginalGPSLongitude".to_string(), lon_str);
+        exif_map.insert("OriginalGPSLongitudeRef".to_string(), lon_ref);
+        exif_map.insert("HasNativeGPS".to_string(), "true".to_string());
+        exif_map.remove("IsGpsModified");
+
+        crate::metadata::exif_cache::save_exif_to_rrcache(source_path, exif_map.clone());
+        metadata.exif = Some(exif_map);
+        metadata.meta.gps = Some(Gps {
+            lat: lat_val,
+            lon: lon_val,
+            alt: metadata.meta.gps.as_ref().and_then(|g| g.alt),
+        });
+        Some((lat_val, lon_val))
+    } else {
+        exif_map.remove("GPSLatitude");
+        exif_map.remove("GPSLatitudeRef");
+        exif_map.remove("GPSLongitude");
+        exif_map.remove("GPSLongitudeRef");
+        exif_map.remove("OriginalGPSLatitude");
+        exif_map.remove("OriginalGPSLatitudeRef");
+        exif_map.remove("OriginalGPSLongitude");
+        exif_map.remove("OriginalGPSLongitudeRef");
+        exif_map.remove("IsGpsModified");
+        exif_map.insert("HasNativeGPS".to_string(), "false".to_string());
+        crate::metadata::exif_cache::save_exif_to_rrcache(source_path, exif_map.clone());
+        metadata.exif = Some(exif_map);
+        metadata.meta.gps = None;
+        None
+    }
+}
+
 #[tauri::command]
 pub async fn reset_adjustments_for_paths(
     paths: Vec<String>,
     to_neutral: Option<bool>,
     app_handle: AppHandle,
-) -> Result<(), String> {
+) -> Result<HashMap<String, Option<(f64, f64)>>, String> {
     let reset_to = if to_neutral.unwrap_or(false) {
         crate::render::adjustment_utils::neutral_adjustments()
     } else {
         Value::Null
     };
-    tauri::async_runtime::spawn_blocking(move || {
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let gps_results = std::sync::Mutex::new(HashMap::new());
+        let gps_results_ref = &gps_results;
         update_sidecars_and_thumbnails(
             paths,
             app_handle,
             Record::new(Kind::Reset),
-            move |_, _, metadata| {
+            move |path, source_path, metadata| {
+                crate::metadata::sidecar::fill_missing_exif(metadata, source_path);
                 metadata.adjustments = reset_to.clone();
+                let gps_coords = revert_gps_in_metadata_and_cache(source_path, metadata);
+                gps_results_ref
+                    .lock()
+                    .unwrap()
+                    .insert(path.to_string(), gps_coords);
             },
         );
+
+        gps_results.into_inner().unwrap()
     })
-    .await
-    .map_err(|e| e.to_string())
+    .await;
+
+    match result {
+        Ok(map) => Ok(map),
+        Err(e) => Err(format!("Task failed: {}", e)),
+    }
 }
 
 fn update_sidecars_and_thumbnails(
@@ -638,6 +741,323 @@ pub fn set_flag_for_paths(paths: Vec<String>, flag: Option<ImageFlag>) -> Result
     update_metadata_for_paths(&paths, |metadata| {
         metadata.meta.flag = flag;
     })
+}
+
+pub fn parse_gps_components(coord: &str) -> Option<(u32, f64, f64)> {
+    let trimmed = coord.trim();
+
+    let re_dms = regex!(
+        r#"(\d+)\s*(?:deg|°)\s*(\d+(?:\.\d+)?)\s*(?:min|'|’|′)(?:\s*(\d+(?:\.\d+)?)\s*(?:sec|"|”|″)?)?"#
+    );
+    if let Some(caps) = re_dms.captures(trimmed) {
+        let deg: u32 = caps.get(1)?.as_str().parse().ok()?;
+        let min_raw: f64 = caps.get(2)?.as_str().parse().ok()?;
+        if let Some(sec_match) = caps.get(3) {
+            let sec: f64 = sec_match.as_str().parse().unwrap_or(0.0);
+            return Some((deg, min_raw, sec));
+        } else {
+            let min = min_raw.floor();
+            let sec = (min_raw - min) * 60.0;
+            return Some((deg, min, sec));
+        }
+    }
+
+    let comma_parts: Vec<&str> = trimmed.split(',').map(|s| s.trim()).collect();
+    let parse_frac = |s: &str| -> Option<f64> {
+        if let Some((n, d)) = s.split_once('/') {
+            let num: f64 = n.trim().parse().ok()?;
+            let den: f64 = d.trim().parse().ok()?;
+            if den != 0.0 { Some(num / den) } else { None }
+        } else {
+            s.parse().ok()
+        }
+    };
+    if comma_parts.len() == 3 {
+        if let (Some(d), Some(m), Some(s)) = (
+            parse_frac(comma_parts[0]),
+            parse_frac(comma_parts[1]),
+            parse_frac(comma_parts[2]),
+        ) {
+            return Some((d as u32, m, s));
+        }
+    } else if comma_parts.len() == 2
+        && let (Some(d), Some(m)) = (parse_frac(comma_parts[0]), parse_frac(comma_parts[1]))
+    {
+        let min = m.floor();
+        let sec = (m - min) * 60.0;
+        return Some((d as u32, min, sec));
+    }
+
+    if let Ok(dec) = trimmed.parse::<f64>() {
+        let abs_val = dec.abs();
+        let deg = abs_val.floor() as u32;
+        let min_full = (abs_val - deg as f64) * 60.0;
+        let min = min_full.floor();
+        let sec = (min_full - min) * 60.0;
+        return Some((deg, min, sec));
+    }
+
+    None
+}
+
+fn to_dms_string(val: f64) -> String {
+    let abs_val = val.abs();
+    let deg = abs_val.floor() as u32;
+    let min_full = (abs_val - deg as f64) * 60.0;
+    let min = min_full.floor() as u32;
+    let sec = (min_full - min as f64) * 60.0;
+    format!("{} deg {} min {:.4} sec", deg, min, sec)
+}
+
+pub fn extract_native_gps(
+    source_path: &Path,
+) -> Option<(f64, f64, String, String, String, String)> {
+    let source_path_str = source_path.to_string_lossy();
+    let map = if let Ok(mmap) = read_file_mapped(source_path) {
+        crate::metadata::exif_processing::read_exif_data_from_bytes(&source_path_str, &mmap)
+    } else if let Ok(bytes) = std::fs::read(source_path) {
+        crate::metadata::exif_processing::read_exif_data_from_bytes(&source_path_str, &bytes)
+    } else {
+        return None;
+    };
+
+    let lat_str = map.get("GPSLatitude")?;
+    let lon_str = map.get("GPSLongitude")?;
+    let lat_ref = map
+        .get("GPSLatitudeRef")
+        .cloned()
+        .unwrap_or_else(|| "N".to_string());
+    let lon_ref = map
+        .get("GPSLongitudeRef")
+        .cloned()
+        .unwrap_or_else(|| "E".to_string());
+
+    let (d, m, s) = parse_gps_components(lat_str)?;
+    let mut lat_val = d as f64 + m / 60.0 + s / 3600.0;
+    if lat_ref.to_uppercase() == "S" {
+        lat_val = -lat_val;
+    }
+
+    let (d, m, s) = parse_gps_components(lon_str)?;
+    let mut lon_val = d as f64 + m / 60.0 + s / 3600.0;
+    if lon_ref.to_uppercase() == "W" {
+        lon_val = -lon_val;
+    }
+
+    Some((
+        lat_val,
+        lon_val,
+        lat_str.clone(),
+        lat_ref,
+        lon_str.clone(),
+        lon_ref,
+    ))
+}
+
+fn emit_gps_metadata_loaded(
+    app_handle: &AppHandle,
+    path: &str,
+    source_path: &Path,
+    metadata: &ImageMetadata,
+    is_edited: bool,
+) {
+    let needs_ai = crate::ai::jobs::needs_generation(&metadata.adjustments, source_path);
+    let _ = app_handle.emit(
+        "image-metadata-loaded",
+        serde_json::json!({
+            "path": path,
+            "rating": metadata.meta.rating,
+            "flag": metadata.meta.flag,
+            "is_edited": is_edited,
+            "label": metadata.meta.label,
+            "keywords": metadata.meta.keywords,
+            "from_ai": metadata.meta.from_ai,
+            "needs_ai": needs_ai,
+        }),
+    );
+}
+
+#[tauri::command]
+pub async fn set_gps_for_paths(
+    paths: Vec<String>,
+    latitude: Option<f64>,
+    longitude: Option<f64>,
+    app_handle: AppHandle,
+) -> Result<(), String> {
+    ensure_online(&paths)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = load_settings(app_handle.clone()).unwrap_or_default();
+
+        paths.par_iter().for_each(|path| {
+            let (source_path, sidecar_path) = parse_virtual_path(path);
+            let Ok(metadata) =
+                crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, |metadata| {
+                    crate::metadata::sidecar::fill_missing_exif(metadata, &source_path);
+
+                    let mut exif_map = metadata.exif.clone().unwrap_or_default();
+
+                    let has_orig = exif_map.contains_key("OriginalGPSLatitude");
+                    let has_native = if has_orig {
+                        true
+                    } else if let Some(v) = exif_map.get("HasNativeGPS") {
+                        v == "true"
+                    } else if let Some((_, _, lat_s, lat_r, lon_s, lon_r)) =
+                        extract_native_gps(&source_path)
+                    {
+                        exif_map.insert("OriginalGPSLatitude".to_string(), lat_s);
+                        exif_map.insert("OriginalGPSLatitudeRef".to_string(), lat_r);
+                        exif_map.insert("OriginalGPSLongitude".to_string(), lon_s);
+                        exif_map.insert("OriginalGPSLongitudeRef".to_string(), lon_r);
+                        exif_map.insert("HasNativeGPS".to_string(), "true".to_string());
+                        true
+                    } else {
+                        exif_map.insert("HasNativeGPS".to_string(), "false".to_string());
+                        false
+                    };
+
+                    if has_native
+                        && !exif_map.contains_key("OriginalGPSLatitude")
+                        && exif_map
+                            .get("IsGpsModified")
+                            .map(|s| s != "true")
+                            .unwrap_or(true)
+                        && let (Some(cur_lat), Some(cur_lon)) = (
+                            exif_map.get("GPSLatitude").cloned(),
+                            exif_map.get("GPSLongitude").cloned(),
+                        )
+                    {
+                        let cur_lat_ref = exif_map
+                            .get("GPSLatitudeRef")
+                            .cloned()
+                            .unwrap_or_else(|| "N".to_string());
+                        let cur_lon_ref = exif_map
+                            .get("GPSLongitudeRef")
+                            .cloned()
+                            .unwrap_or_else(|| "E".to_string());
+                        exif_map.insert("OriginalGPSLatitude".to_string(), cur_lat);
+                        exif_map.insert("OriginalGPSLatitudeRef".to_string(), cur_lat_ref);
+                        exif_map.insert("OriginalGPSLongitude".to_string(), cur_lon);
+                        exif_map.insert("OriginalGPSLongitudeRef".to_string(), cur_lon_ref);
+                    }
+
+                    if let (Some(lat), Some(lon)) = (latitude, longitude) {
+                        if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) {
+                            let lat_str = to_dms_string(lat);
+                            let lat_ref = if lat >= 0.0 { "N" } else { "S" }.to_string();
+                            let lon_str = to_dms_string(lon);
+                            let lon_ref = if lon >= 0.0 { "E" } else { "W" }.to_string();
+
+                            exif_map.insert("GPSLatitude".to_string(), lat_str);
+                            exif_map.insert("GPSLatitudeRef".to_string(), lat_ref);
+                            exif_map.insert("GPSLongitude".to_string(), lon_str);
+                            exif_map.insert("GPSLongitudeRef".to_string(), lon_ref);
+                            exif_map.insert("IsGpsModified".to_string(), "true".to_string());
+                            if has_native {
+                                exif_map.insert("HasNativeGPS".to_string(), "true".to_string());
+                            } else {
+                                exif_map.insert("HasNativeGPS".to_string(), "false".to_string());
+                            }
+
+                            crate::metadata::exif_cache::save_exif_to_rrcache(
+                                &source_path,
+                                exif_map.clone(),
+                            );
+                            metadata.exif = Some(exif_map);
+                            metadata.meta.gps = Some(Gps {
+                                lat,
+                                lon,
+                                alt: metadata.meta.gps.as_ref().and_then(|g| g.alt),
+                            });
+                        }
+                    } else {
+                        exif_map.remove("GPSLatitude");
+                        exif_map.remove("GPSLatitudeRef");
+                        exif_map.remove("GPSLongitude");
+                        exif_map.remove("GPSLongitudeRef");
+                        if has_native {
+                            exif_map.insert("IsGpsModified".to_string(), "true".to_string());
+                        } else {
+                            exif_map.remove("IsGpsModified");
+                            exif_map.remove("HasNativeGPS");
+                        }
+                        crate::metadata::exif_cache::save_exif_to_rrcache(
+                            &source_path,
+                            exif_map.clone(),
+                        );
+                        metadata.exif = Some(exif_map);
+                        metadata.meta.gps = None;
+                    }
+                })
+            else {
+                return;
+            };
+
+            let is_raw = crate::decode::formats::is_raw_file(&source_path);
+            let tm_override = resolve_tonemapper_override(&settings, is_raw);
+            let is_adj_edited =
+                is_image_edited(&metadata.adjustments, &source_path, is_raw, tm_override);
+            let is_gps_edited = metadata
+                .exif
+                .as_ref()
+                .map(|emap| {
+                    emap.get("IsGpsModified")
+                        .map(|v| v == "true")
+                        .unwrap_or(false)
+                })
+                .unwrap_or(false);
+            let is_edited = is_adj_edited || is_gps_edited;
+
+            emit_gps_metadata_loaded(&app_handle, path, &source_path, &metadata, is_edited);
+        });
+    })
+    .await
+    .map_err(|e| format!("Task failed: {}", e))
+}
+
+#[tauri::command]
+pub async fn revert_gps_for_paths(
+    paths: Vec<String>,
+    app_handle: AppHandle,
+) -> Result<HashMap<String, Option<(f64, f64)>>, String> {
+    ensure_online(&paths)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = load_settings(app_handle.clone()).unwrap_or_default();
+
+        let results: Vec<(String, Option<(f64, f64)>)> = paths
+            .par_iter()
+            .map(|path| {
+                let (source_path, sidecar_path) = parse_virtual_path(path);
+                let mut ret = None;
+                if let Ok(metadata) = crate::metadata::sidecar::update_sidecar(
+                    &sidecar_path,
+                    &source_path,
+                    |metadata| {
+                        crate::metadata::sidecar::fill_missing_exif(metadata, &source_path);
+                        ret = revert_gps_in_metadata_and_cache(&source_path, metadata);
+                    },
+                ) {
+                    let is_raw = crate::decode::formats::is_raw_file(&source_path);
+                    let tm_override = resolve_tonemapper_override(&settings, is_raw);
+                    let is_adj_edited =
+                        is_image_edited(&metadata.adjustments, &source_path, is_raw, tm_override);
+
+                    emit_gps_metadata_loaded(
+                        &app_handle,
+                        path,
+                        &source_path,
+                        &metadata,
+                        is_adj_edited,
+                    );
+                }
+
+                (path.clone(), ret)
+            })
+            .collect();
+
+        results.into_iter().collect()
+    })
+    .await
+    .map_err(|e| format!("Task failed: {}", e))
 }
 
 #[tauri::command]

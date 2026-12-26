@@ -726,9 +726,14 @@ fn read_thumbnail_sidecar(
         Some(meta) => {
             let is_raw = crate::decode::formats::is_raw_file(path_str);
             let tm = resolve_tonemapper_override(settings, is_raw);
+            let is_gps_edited = meta
+                .exif
+                .as_ref()
+                .and_then(|e| e.get("IsGpsModified"))
+                .is_some_and(|v| v == "true");
             (
                 meta.meta.rating,
-                is_image_edited(&meta.adjustments, &source_path, is_raw, tm),
+                is_image_edited(&meta.adjustments, &source_path, is_raw, tm) || is_gps_edited,
             )
         }
         None => (0, false),
