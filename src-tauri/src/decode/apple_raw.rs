@@ -88,6 +88,7 @@ mod imp {
         unsafe {
             filter.setBoostAmount(0.0);
             filter.setBaselineExposure(0.0);
+            filter.setShadowBias(0.0);
             filter.setExtendedDynamicRangeAmount(1.0);
 
             if filter.isLocalToneMapSupported() {
