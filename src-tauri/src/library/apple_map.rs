@@ -17,6 +17,26 @@ struct Tile {
     dark: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Context {
+    x: u32,
+    y: u32,
+    span: u32,
+}
+
+impl Context {
+    fn around(tile: Tile) -> Self {
+        let n = 1u32 << tile.z;
+        let span = n.min(3);
+        let start = |i: u32| i.saturating_sub(1).min(n - span);
+        Context {
+            x: start(tile.x),
+            y: start(tile.y),
+            span,
+        }
+    }
+}
+
 fn parse_tile(path: &str) -> Option<Tile> {
     let mut parts = path.trim_matches('/').split('/');
     let z = parts.next()?.parse().ok()?;
@@ -36,7 +56,13 @@ fn parse_tile(path: &str) -> Option<Tile> {
 }
 
 fn cache_path<R: Runtime>(app: &AppHandle<R>, tile: Tile) -> Option<PathBuf> {
-    let dir = app.path().app_cache_dir().ok()?.join("maps").join("apple");
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .ok()?
+        .join("maps")
+        .join("apple")
+        .join("v2");
     let theme = if tile.dark { "dark" } else { "light" };
     Some(
         dir.join(theme)
@@ -104,7 +130,7 @@ pub fn search(
 }
 
 mod native {
-    use super::{TILE_POINTS, Tile, WORLD_POINTS};
+    use super::{Context, TILE_POINTS, Tile, WORLD_POINTS};
     use block2::RcBlock;
     use objc2::AllocAnyThread;
     use objc2::rc::Retained;
@@ -120,19 +146,21 @@ mod native {
 
     pub fn render(tile: Tile, done: impl FnOnce(Option<Vec<u8>>) + 'static) {
         let size = WORLD_POINTS / f64::from(1u32 << tile.z);
+        let context = Context::around(tile);
+        let span = f64::from(context.span);
         let options = unsafe { MKMapSnapshotOptions::new() };
         unsafe {
             options.setMapRect(MKMapRect {
                 origin: MKMapPoint {
-                    x: f64::from(tile.x) * size - size,
-                    y: f64::from(tile.y) * size - size,
+                    x: f64::from(context.x) * size,
+                    y: f64::from(context.y) * size,
                 },
                 size: MKMapSize {
-                    width: size * 3.0,
-                    height: size * 3.0,
+                    width: size * span,
+                    height: size * span,
                 },
             });
-            options.setSize(NSSize::new(TILE_POINTS * 3.0, TILE_POINTS * 3.0));
+            options.setSize(NSSize::new(TILE_POINTS * span, TILE_POINTS * span));
             if tile.dark {
                 options.setAppearance(
                     NSAppearance::appearanceNamed(NSAppearanceNameDarkAqua).as_deref(),
@@ -150,7 +178,7 @@ mod native {
                 let message = unsafe { (*error).localizedDescription() };
                 log::warn!("Apple map tile failed: {}", message);
             }
-            let bytes = unsafe { snapshot.as_ref() }.and_then(center_png);
+            let bytes = unsafe { snapshot.as_ref() }.and_then(|s| crop_png(s, tile, context));
             done(bytes);
         });
         unsafe { snapshotter.startWithCompletionHandler(RcBlock::as_ptr(&handler)) };
@@ -226,16 +254,20 @@ mod native {
         unsafe { search.startWithCompletionHandler(RcBlock::as_ptr(&handler)) };
     }
 
-    fn center_png(snapshot: &MKMapSnapshot) -> Option<Vec<u8>> {
+    fn crop_png(snapshot: &MKMapSnapshot, tile: Tile, context: Context) -> Option<Vec<u8>> {
         let image = unsafe { snapshot.image() };
         let full: Retained<CGImage> = unsafe {
             image.CGImageForProposedRect_context_hints(std::ptr::null_mut(), None, None)
         }?;
         let width = CGImage::width(Some(&full)) as f64;
         let height = CGImage::height(Some(&full)) as f64;
+        let span = f64::from(context.span);
         let rect = CGRect::new(
-            CGPoint::new(width / 3.0, height / 3.0),
-            CGSize::new(width / 3.0, height / 3.0),
+            CGPoint::new(
+                width * f64::from(tile.x - context.x) / span,
+                height * f64::from(tile.y - context.y) / span,
+            ),
+            CGSize::new(width / span, height / span),
         );
         let center = CGImage::with_image_in_rect(Some(&full), rect)?;
         let rep = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &center);
@@ -270,6 +302,21 @@ mod tests {
                 dark: true
             })
         );
+    }
+
+    #[test]
+    fn context_stays_inside_the_world() {
+        let tile = |z, x, y| Tile {
+            z,
+            x,
+            y,
+            dark: false,
+        };
+        let context = |x, y, span| Context { x, y, span };
+        assert_eq!(Context::around(tile(0, 0, 0)), context(0, 0, 1));
+        assert_eq!(Context::around(tile(1, 1, 0)), context(0, 0, 2));
+        assert_eq!(Context::around(tile(3, 0, 7)), context(0, 5, 3));
+        assert_eq!(Context::around(tile(3, 4, 2)), context(3, 1, 3));
     }
 
     #[test]

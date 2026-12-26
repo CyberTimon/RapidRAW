@@ -86,7 +86,7 @@ pub async fn photo_locations(paths: Vec<String>) -> Result<HashMap<String, Photo
 }
 
 const NOMINATIM_URL: &str = "https://nominatim.openstreetmap.org/search";
-const SEARCH_LIMIT: &str = "6";
+const SEARCH_LIMIT: usize = 6;
 
 #[derive(Serialize)]
 pub struct Place {
@@ -131,7 +131,8 @@ pub async fn search_places(
             })
         })
         .map_err(|e| e.to_string())?;
-        let places = receive.await.unwrap_or_default();
+        let mut places = receive.await.unwrap_or_default();
+        places.truncate(SEARCH_LIMIT);
         if !places.is_empty() {
             return Ok(places);
         }
