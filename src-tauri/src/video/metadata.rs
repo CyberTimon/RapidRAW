@@ -1,9 +1,11 @@
 use std::collections::HashMap;
+use std::path::Path;
 
-use chrono::{DateTime, Local, NaiveDateTime};
+use chrono::{DateTime, FixedOffset, Local, NaiveDateTime};
 use serde_json::Value;
 
 use crate::video::ffmpeg::{PixelLayout, number};
+use crate::video::libav;
 
 const MAKE_KEYS: &[&str] = &[
     "com.apple.quicktime.make",
@@ -50,21 +52,37 @@ fn tag<'a>(sources: &[&'a Value], keys: &[&str]) -> Option<&'a str> {
     })
 }
 
-fn exif_date(value: &str) -> Option<String> {
-    let local = DateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S%z")
-        .map(|date| date.naive_local())
+fn parse_date(value: &str) -> Option<DateTime<FixedOffset>> {
+    DateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S%z")
         .or_else(|_| {
             DateTime::parse_from_rfc3339(value).map(|date| {
                 if value.ends_with('Z') {
-                    date.with_timezone(&Local).naive_local()
+                    date.with_timezone(&Local).fixed_offset()
                 } else {
-                    date.naive_local()
+                    date
                 }
             })
         })
-        .or_else(|_| NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S"))
-        .ok()?;
-    Some(local.format(EXIF_DATE).to_string())
+        .ok()
+        .or_else(|| {
+            NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S")
+                .ok()?
+                .and_local_timezone(Local)
+                .earliest()
+                .map(|date| date.fixed_offset())
+        })
+}
+
+fn exif_date(value: &str) -> Option<String> {
+    parse_date(value).map(|date| date.format(EXIF_DATE).to_string())
+}
+
+pub fn captured_at(path: &Path) -> Option<DateTime<FixedOffset>> {
+    let probed = libav::probe::probe(libav::get()?, path).ok()?;
+    let sources: Vec<&Value> = std::iter::once(&probed["format"])
+        .chain(probed["streams"].as_array().into_iter().flatten())
+        .collect();
+    tag(&sources, DATE_KEYS).and_then(parse_date)
 }
 
 fn iso6709(value: &str) -> Option<(f64, f64, Option<f64>)> {
