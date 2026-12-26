@@ -439,6 +439,28 @@ fn reconcile(source_path: &Path, sidecar_path: &Path, explicit: bool) -> Reconci
     outcome
 }
 
+pub fn adopt_changes(source_path: &Path, sidecar_path: &Path) {
+    reconcile(source_path, sidecar_path, true);
+    let Some(recorded) = recorded_meta(source_path, sidecar_path).filter(|_| sidecar_path.exists())
+    else {
+        return;
+    };
+    let current = load_sidecar(sidecar_path).meta;
+    let mut seeded = current.clone();
+    Fields::seed(&mut seeded, &recorded);
+    if seeded != current
+        && let Err(e) = update_sidecar(sidecar_path, source_path, |metadata| {
+            seed(metadata, &recorded)
+        })
+    {
+        log::warn!(
+            "Failed to apply XMP changes to {}: {}",
+            sidecar_path.display(),
+            e
+        );
+    }
+}
+
 fn in_step(source: &Path, sidecar: &Path, state: &XmpState) -> Reconciled {
     let base = Fields::from_json(&state.base);
     let (current, exists) = read_current(source, sidecar);

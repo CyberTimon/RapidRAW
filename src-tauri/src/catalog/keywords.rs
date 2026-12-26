@@ -568,6 +568,7 @@ fn rewrite_photo(path: &str, moves: &Moves) {
     if !source.exists() {
         return;
     }
+    crate::metadata::xmp::adopt_changes(&source, &sidecar);
     let updated = crate::metadata::sidecar::update_sidecar(&sidecar, &source, |metadata| {
         rewrite_lists(
             &mut metadata.meta.keywords,
