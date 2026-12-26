@@ -1361,6 +1361,7 @@
         "all": "すべての画像",
         "excludeRejected": "除外を非表示"
       },
+      "hideVideos": "動画を非表示",
       "or": "または",
       "rating": {
         "all": "すべて表示",
@@ -1379,7 +1380,8 @@
         "all": "すべての画像",
         "editedOnly": "編集済みのみ",
         "uneditedOnly": "未編集のみ"
-      }
+      },
+      "videosOnly": "動画のみ"
     },
     "folders": {
       "addFolder": "フォルダーを追加",

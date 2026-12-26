@@ -1361,6 +1361,7 @@
         "all": "Tüm Görüntüler",
         "excludeRejected": "Reddedilenleri Gizle"
       },
+      "hideVideos": "Videoları Gizle",
       "or": "veya",
       "rating": {
         "all": "Tümünü Göster",
@@ -1379,7 +1380,8 @@
         "all": "Tüm Görüntüler",
         "editedOnly": "Yalnızca Düzenlenenler",
         "uneditedOnly": "Yalnızca Düzenlenmeyenler"
-      }
+      },
+      "videosOnly": "Yalnızca Videolar"
     },
     "folders": {
       "addFolder": "Klasör Ekle",

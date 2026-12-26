@@ -1413,6 +1413,7 @@
         "all": "Tutte le Immagini",
         "excludeRejected": "Nascondi Rifiutate"
       },
+      "hideVideos": "Nascondi video",
       "or": "oppure",
       "rating": {
         "all": "Mostra Tutto",
@@ -1431,7 +1432,8 @@
         "all": "Tutte le Immagini",
         "editedOnly": "Solo Modificate",
         "uneditedOnly": "Solo Non Modificate"
-      }
+      },
+      "videosOnly": "Solo video"
     },
     "folders": {
       "addFolder": "Aggiungi cartella",

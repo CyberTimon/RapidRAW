@@ -1361,6 +1361,7 @@
         "all": "所有影像",
         "excludeRejected": "隱藏已拒絕"
       },
+      "hideVideos": "隱藏影片",
       "or": "或",
       "rating": {
         "all": "顯示全部",
@@ -1379,7 +1380,8 @@
         "all": "所有影像",
         "editedOnly": "僅已編輯",
         "uneditedOnly": "僅未編輯"
-      }
+      },
+      "videosOnly": "僅影片"
     },
     "folders": {
       "addFolder": "新增資料夾",

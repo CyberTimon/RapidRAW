@@ -1465,6 +1465,7 @@
         "all": "Visos nuotraukos",
         "excludeRejected": "Slėpti atmestas"
       },
+      "hideVideos": "Slėpti vaizdo įrašus",
       "or": "arba",
       "rating": {
         "all": "Rodyti visas",
@@ -1483,7 +1484,8 @@
         "all": "Visos nuotraukos",
         "editedOnly": "Tik redaguotos",
         "uneditedOnly": "Tik neredaguotos"
-      }
+      },
+      "videosOnly": "Tik vaizdo įrašai"
     },
     "folders": {
       "addFolder": "Pridėti aplanką",

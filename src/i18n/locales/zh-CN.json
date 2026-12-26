@@ -1361,6 +1361,7 @@
         "all": "所有图像",
         "excludeRejected": "隐藏已拒绝"
       },
+      "hideVideos": "隐藏视频",
       "or": "或",
       "rating": {
         "all": "显示全部",
@@ -1379,7 +1380,8 @@
         "all": "所有图像",
         "editedOnly": "仅已编辑",
         "uneditedOnly": "仅未编辑"
-      }
+      },
+      "videosOnly": "仅视频"
     },
     "folders": {
       "addFolder": "添加文件夹",

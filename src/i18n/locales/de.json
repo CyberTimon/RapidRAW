@@ -1361,6 +1361,7 @@
         "all": "Alle Bilder",
         "excludeRejected": "Abgelehnte ausblenden"
       },
+      "hideVideos": "Videos ausblenden",
       "or": "oder",
       "rating": {
         "all": "Alle anzeigen",
@@ -1379,7 +1380,8 @@
         "all": "Alle Bilder",
         "editedOnly": "Nur bearbeitete",
         "uneditedOnly": "Nur unbearbeitete"
-      }
+      },
+      "videosOnly": "Nur Videos"
     },
     "folders": {
       "addFolder": "Ordner hinzufügen",

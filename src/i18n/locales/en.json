@@ -1361,6 +1361,7 @@
         "all": "All Images",
         "excludeRejected": "Hide Rejected"
       },
+      "hideVideos": "Hide Videos",
       "or": "or",
       "rating": {
         "all": "Show All",
@@ -1379,7 +1380,8 @@
         "all": "All Images",
         "editedOnly": "Edited Only",
         "uneditedOnly": "Unedited Only"
-      }
+      },
+      "videosOnly": "Videos Only"
     },
     "folders": {
       "addFolder": "Add Folder",

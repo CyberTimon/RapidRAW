@@ -1361,6 +1361,7 @@
         "all": "Alla bilder",
         "excludeRejected": "Dölj bortvalda"
       },
+      "hideVideos": "Dölj videor",
       "or": "eller",
       "rating": {
         "all": "Visa alla",
@@ -1379,7 +1380,8 @@
         "all": "Alla bilder",
         "editedOnly": "Endast redigerade",
         "uneditedOnly": "Endast oredigerade"
-      }
+      },
+      "videosOnly": "Endast videor"
     },
     "folders": {
       "addFolder": "Lägg till mapp",

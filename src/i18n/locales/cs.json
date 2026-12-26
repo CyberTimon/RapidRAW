@@ -1465,6 +1465,7 @@
         "all": "Všechny snímky",
         "excludeRejected": "Skrýt odmítnuté"
       },
+      "hideVideos": "Skrýt videa",
       "or": "nebo",
       "rating": {
         "all": "Zobrazit vše",
@@ -1483,7 +1484,8 @@
         "all": "Všechny snímky",
         "editedOnly": "Pouze upravené",
         "uneditedOnly": "Pouze neupravené"
-      }
+      },
+      "videosOnly": "Pouze videa"
     },
     "folders": {
       "addFolder": "Přidat složku",

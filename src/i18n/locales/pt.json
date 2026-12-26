@@ -1413,6 +1413,7 @@
         "all": "Todas as Imagens",
         "excludeRejected": "Ocultar Rejeitadas"
       },
+      "hideVideos": "Ocultar vídeos",
       "or": "ou",
       "rating": {
         "all": "Mostrar Tudo",
@@ -1431,7 +1432,8 @@
         "all": "Todas as Imagens",
         "editedOnly": "Apenas Editadas",
         "uneditedOnly": "Apenas Não Editadas"
-      }
+      },
+      "videosOnly": "Somente vídeos"
     },
     "folders": {
       "addFolder": "Adicionar pasta",

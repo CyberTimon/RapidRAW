@@ -1361,6 +1361,7 @@
         "all": "Alle afbeeldingen",
         "excludeRejected": "Afgewezen verbergen"
       },
+      "hideVideos": "Video's verbergen",
       "or": "of",
       "rating": {
         "all": "Alles weergeven",
@@ -1379,7 +1380,8 @@
         "all": "Alle afbeeldingen",
         "editedOnly": "Alleen bewerkte",
         "uneditedOnly": "Alleen onbewerkte"
-      }
+      },
+      "videosOnly": "Alleen video's"
     },
     "folders": {
       "addFolder": "Map toevoegen",

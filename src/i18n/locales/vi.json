@@ -1361,6 +1361,7 @@
         "all": "Mọi ảnh",
         "excludeRejected": "Ẩn ảnh đã loại"
       },
+      "hideVideos": "Ẩn video",
       "or": "hoặc",
       "rating": {
         "all": "Hiện tất cả",
@@ -1379,7 +1380,8 @@
         "all": "Mọi ảnh",
         "editedOnly": "Chỉ ảnh đã chỉnh",
         "uneditedOnly": "Chỉ ảnh chưa chỉnh"
-      }
+      },
+      "videosOnly": "Chỉ video"
     },
     "folders": {
       "addFolder": "Thêm thư mục",
