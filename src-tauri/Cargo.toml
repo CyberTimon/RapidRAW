@@ -92,6 +92,7 @@ keyring-core = "1"
 tauri-plugin-single-instance = "2.5.5"
 reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "rustls", "stream"] }
 tauri-plugin-clerk = "0.1.1"
+tauri-plugin-updater = "2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["directml"] }

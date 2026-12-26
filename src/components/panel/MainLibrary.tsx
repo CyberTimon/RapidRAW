@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getVersion } from '@tauri-apps/api/app';
-import { open } from '@tauri-apps/plugin-shell';
 import {
   CheckCheck,
   Folder,
@@ -48,6 +47,7 @@ import {
 } from '../../store/useNavigatorStore';
 import { reviewKindOf } from '../../store/useReviewStore';
 import { useProcessStore } from '../../store/useProcessStore';
+import { useAppUpdate } from '../../hooks/useAppUpdate';
 import { useUIStore } from '../../store/useUIStore';
 import { useShortcut } from '../../hooks/useShortcuts';
 import { isSearchPending } from '../../hooks/useSortedLibrary';
@@ -188,26 +188,11 @@ function ThumbnailProgressCount() {
   );
 }
 
-const compareVersions = (v1: string, v2: string) => {
-  const parts1 = v1.split('.').map(Number);
-  const parts2 = v2.split('.').map(Number);
-  const len = Math.max(parts1.length, parts2.length);
-  for (let i = 0; i < len; i++) {
-    const p1 = parts1[i] || 0;
-    const p2 = parts2[i] || 0;
-    if (p1 < p2) return -1;
-    if (p1 > p2) return 1;
-  }
-  return 0;
-};
-
 export default function MainLibrary(props: MainLibraryProps) {
   const { t } = useTranslation();
   const settingsShortcut = useShortcut('open_settings');
   const setUI = useUIStore((state) => state.setUI);
   const [appVersion, setAppVersion] = useState('');
-  const [isUpdateAvailable, setIsUpdateAvailable] = useState(false);
-  const [latestVersion, setLatestVersion] = useState('');
   const [isBusyDelayed, setIsBusyDelayed] = useState(false);
   const [isBusyLoaderMounted, setIsBusyLoaderMounted] = useState(false);
   const [isProgressHovered, setIsProgressHovered] = useState(false);
@@ -308,36 +293,8 @@ export default function MainLibrary(props: MainLibraryProps) {
   const settingsLoaded = !!props.appSettings;
   const checkForUpdates = props.appSettings?.checkForUpdates ?? true;
 
-  useEffect(() => {
-    if (!appVersion || !settingsLoaded || !checkForUpdates) return;
-
-    let cancelled = false;
-    const checkVersion = async () => {
-      try {
-        const response = await fetch('https://api.github.com/repos/CyberTimon/RapidRAW/releases/latest');
-        if (!response.ok) {
-          console.error('Failed to fetch latest release info from GitHub.');
-          return;
-        }
-        const data = await response.json();
-        const latestTag = data.tag_name;
-        if (!latestTag || cancelled) return;
-
-        const latestVersionStr = latestTag.startsWith('v') ? latestTag.substring(1) : latestTag;
-        setLatestVersion(latestVersionStr);
-        setIsUpdateAvailable(compareVersions(appVersion, latestVersionStr) < 0);
-      } catch (error) {
-        console.error('Error checking for updates:', error);
-      }
-    };
-
-    checkVersion();
-    return () => {
-      cancelled = true;
-      setLatestVersion('');
-      setIsUpdateAvailable(false);
-    };
-  }, [appVersion, settingsLoaded, checkForUpdates]);
+  const update = useAppUpdate(appVersion, settingsLoaded && checkForUpdates);
+  const { isUpdateAvailable, latestVersion } = update;
 
   if (!props.rootPaths || props.rootPaths.length === 0) {
     if (!props.appSettings) {
@@ -473,26 +430,42 @@ export default function MainLibrary(props: MainLibraryProps) {
                                 ? 'cursor-pointer border border-yellow-500 px-2 hover:bg-yellow-500/20'
                                 : ''
                             }`}
-                            onClick={() => {
-                              if (isUpdateAvailable) {
-                                open('https://www.getrapidraw.com/download');
-                              }
-                            }}
+                            onClick={update.startUpdate}
                             data-tooltip={
-                              isUpdateAvailable
-                                ? t('library.splash.downloadVersion', { version: latestVersion })
-                                : latestVersion
-                                  ? t('library.splash.latestVersion')
-                                  : undefined
+                              update.phase === 'failed'
+                                ? t('library.splash.updateFailed', { error: update.error ?? '' })
+                                : isUpdateAvailable
+                                  ? update.inApp
+                                    ? t('library.splash.installVersion', { version: latestVersion })
+                                    : t('library.splash.downloadVersion', { version: latestVersion })
+                                  : latestVersion
+                                    ? t('library.splash.latestVersion')
+                                    : undefined
                             }
                           >
-                            <span className={isUpdateAvailable ? 'group-hover:hidden' : ''}>
-                              {t('library.splash.version', { version: appVersion })}
-                            </span>
-                            {isUpdateAvailable && (
-                              <span className="hidden group-hover:inline text-yellow-400">
-                                {t('library.splash.newVersionAvailable')}
+                            {update.phase === 'installing' ? (
+                              <span className="text-yellow-400">
+                                {update.progress === 1
+                                  ? t('library.splash.restarting')
+                                  : update.progress === null
+                                    ? t('library.splash.installing')
+                                    : t('library.splash.installingProgress', {
+                                        percent: Math.round(update.progress * 100),
+                                      })}
                               </span>
+                            ) : (
+                              <>
+                                <span className={isUpdateAvailable ? 'group-hover:hidden' : ''}>
+                                  {t('library.splash.version', { version: appVersion })}
+                                </span>
+                                {isUpdateAvailable && (
+                                  <span className="hidden group-hover:inline text-yellow-400">
+                                    {update.phase === 'failed'
+                                      ? t('library.splash.updateRetry')
+                                      : t('library.splash.newVersionAvailable')}
+                                  </span>
+                                )}
+                              </>
                             )}
                           </span>
                         </p>

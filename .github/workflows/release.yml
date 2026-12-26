@@ -14,16 +14,20 @@ jobs:
             args: '--bundles nsis'
             target: ''
             asset-prefix: '01'
+            updater: true
           - platform: 'windows-11-arm'
             args: '--bundles nsis'
             target: 'aarch64-pc-windows-msvc'
             asset-prefix: '01'
+            updater: true
           - platform: 'macos-15'
             target: aarch64-apple-darwin
             asset-prefix: '02'
+            updater: true
           - platform: 'macos-15-intel'
             target: x86_64-apple-darwin
             asset-prefix: '02'
+            updater: true
           - platform: 'macos-15'
             target: aarch64-apple-darwin
             args: '--features tethering'
@@ -31,9 +35,11 @@ jobs:
           - platform: 'ubuntu-22.04'
             target: ''
             asset-prefix: '03'
+            updater: true
           - platform: 'ubuntu-22.04-arm'
             target: ''
             asset-prefix: '03'
+            updater: true
           - platform: 'ubuntu-24.04'
             target: ''
             asset-prefix: '03'
@@ -62,6 +68,7 @@ jobs:
       asset-name-pattern: '[name]_v[version]_[platform]_[arch][ext]'
       asset-prefix: ${{ matrix.asset-prefix }}
       mobile: ${{ matrix.mobile }}
+      updater: ${{ matrix.updater || false }}
     secrets: inherit
     permissions:
       contents: write

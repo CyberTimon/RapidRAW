@@ -22,6 +22,7 @@ macro_rules! cli_eprintln {
 mod adjustments;
 mod ai;
 mod app;
+mod app_update;
 mod catalog;
 mod decode;
 mod effects;
@@ -190,6 +191,9 @@ pub fn run() {
                     .with_tauri_store()
                     .build(),
             );
+        if let Some(updater) = app_update::plugin() {
+            builder = builder.plugin(updater);
+        }
     }
 
     builder
@@ -654,6 +658,9 @@ pub fn run() {
         .manage(video::VideoState::default())
         .manage(crate::video::jobs::JobManager::default())
         .invoke_handler(tauri::generate_handler![
+            app_update::app_update_supported,
+            app_update::check_app_update,
+            app_update::install_app_update,
             render::gpu::fallback::get_gpu_fallbacks,
             render::gpu::fallback::reset_gpu_fallback,
             render::commands::apply_adjustments,
@@ -957,6 +964,10 @@ pub fn run() {
                         .collect(),
                 ),
                 tauri::RunEvent::ExitRequested { api, code, .. } => {
+                    if code == Some(tauri::RESTART_EXIT_CODE) {
+                        set_process_exit_code(tauri::RESTART_EXIT_CODE);
+                        return;
+                    }
                     api.prevent_exit();
                     video::export::cancel_for_exit(app_handle);
                     video::project_files::finish_writes();
@@ -980,6 +991,9 @@ pub fn run() {
                     metadata::exif_cache::flush_all_dirty_caches();
                     let code = process_exit_code();
                     render::gpu::fallback::abandon_attempt();
+                    if code == tauri::RESTART_EXIT_CODE {
+                        return;
+                    }
 
                     #[cfg(target_os = "macos")]
                     unsafe { libc::_exit(code); }
