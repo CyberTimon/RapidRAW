@@ -21,8 +21,10 @@ interface NavHistoryItem {
 
 export interface LibraryGridLayout {
   rows: Array<{ type: string; images?: ImageFile[]; justifiedWidths?: number[] }>;
+  rowTops: number[];
   itemWidth: number;
   gap: number;
+  viewportHeight: number;
 }
 
 export interface SearchCriteria {

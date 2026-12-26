@@ -68,6 +68,16 @@ interface KeyboardShortcutsProps {
   handleZoomChange(zoomValue: number, fitToWindow?: boolean): void;
 }
 
+const getRowItemCenters = (layout: LibraryGridLayout, row: LibraryGridLayout['rows'][number]) => {
+  let x = 0;
+  return (row.images ?? []).map((image, i) => {
+    const width = row.justifiedWidths ? row.justifiedWidths[i] : layout.itemWidth;
+    const center = x + width / 2;
+    x += width + layout.gap;
+    return { path: image.path, center };
+  });
+};
+
 export const useKeyboardShortcuts = ({
   sortedImageList,
   handleBackToLibrary,
@@ -805,6 +815,64 @@ export const useKeyboardShortcuts = ({
         },
       },
       {
+        match: (e: KeyboardEvent, s: ShortcutState) =>
+          s.ui.activeView === 'library' &&
+          ['Home', 'End', 'PageUp', 'PageDown'].includes(e.code) &&
+          !e.defaultPrevented &&
+          !e.isComposing &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          !e.shiftKey &&
+          !s.ui.isCreateAlbumModalOpen &&
+          !s.ui.isCreateAlbumGroupModalOpen &&
+          !s.ui.isRenameAlbumModalOpen &&
+          !(
+            e.target instanceof Element &&
+            e.target.closest(
+              'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"]',
+            )
+          ) &&
+          !document.querySelector('[role="dialog"], [role="listbox"], [role="menu"], [data-dropdown-menu]'),
+        execute: (e: KeyboardEvent, s: ShortcutState) => {
+          const layout = s.library.libraryGridLayout;
+          if (!layout) return;
+          const rows = layout.rows.flatMap((row, index) =>
+            row.type === 'images' && row.images?.length
+              ? [{ ...row, images: row.images, top: layout.rowTops[index] }]
+              : [],
+          );
+          if (rows.length === 0) return;
+          e.preventDefault();
+          const backwards = e.code === 'Home' || e.code === 'PageUp';
+          let path =
+            e.code === 'End' || e.code === 'PageUp' ? rows.at(-1)!.images.at(-1)!.path : rows[0].images[0].path;
+          if (e.code === 'PageUp' || e.code === 'PageDown') {
+            const rowIndex = rows.findIndex((row) =>
+              row.images.some((image) => image.path === s.library.libraryActivePath),
+            );
+            if (rowIndex !== -1) {
+              const row = rows[rowIndex];
+              const direction = backwards ? -1 : 1;
+              const targetTop = row.top + direction * layout.viewportHeight;
+              let targetIndex = Math.max(0, Math.min(rows.length - 1, rowIndex + direction));
+              for (let i = targetIndex + direction; i >= 0 && i < rows.length; i += direction) {
+                if (Math.abs(rows[i].top - targetTop) >= Math.abs(rows[targetIndex].top - targetTop)) break;
+                targetIndex = i;
+              }
+              const center = getRowItemCenters(layout, row).find(
+                (item) => item.path === s.library.libraryActivePath,
+              )!.center;
+              path = getRowItemCenters(layout, rows[targetIndex]).reduce((best, item) =>
+                Math.abs(item.center - center) < Math.abs(best.center - center) ? item : best,
+              ).path;
+            }
+          }
+          s.library.setLibrary({ libraryActivePath: path, multiSelectedPaths: [path], selectionAnchorPath: path });
+          handleImageSelect(path, false);
+        },
+      },
+      {
         match: (e: KeyboardEvent, s: any) =>
           s.ui.activeView === 'library' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code),
         execute: (e: KeyboardEvent, s: any) => {
@@ -819,23 +887,16 @@ export const useKeyboardShortcuts = ({
           const isNext = e.code === 'ArrowRight' || e.code === 'ArrowDown';
           const layout: LibraryGridLayout | null = s.library.libraryGridLayout;
           const gridRows = layout ? layout.rows.filter((row) => row.type === 'images') : [];
-          const centers = (row: LibraryGridLayout['rows'][number]) => {
-            let x = 0;
-            return (row.images ?? []).map((image, i) => {
-              const width = row.justifiedWidths ? row.justifiedWidths[i] : layout!.itemWidth;
-              const center = x + width / 2;
-              x += width + layout!.gap;
-              return { path: image.path, center };
-            });
-          };
           const rowIndex = isVertical
             ? gridRows.findIndex((row) => row.images?.some((image) => image.path === activePath))
             : -1;
           if (rowIndex !== -1) {
             const targetRow = gridRows[rowIndex + (isNext ? 1 : -1)];
             if (!targetRow) return;
-            const center = centers(gridRows[rowIndex]).find((item) => item.path === activePath)!.center;
-            const closest = centers(targetRow).reduce((best, item) =>
+            const center = getRowItemCenters(layout!, gridRows[rowIndex]).find(
+              (item) => item.path === activePath,
+            )!.center;
+            const closest = getRowItemCenters(layout!, targetRow).reduce((best, item) =>
               Math.abs(item.center - center) < Math.abs(best.center - center) ? item : best,
             );
             selectPath(closest.path);
