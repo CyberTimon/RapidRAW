@@ -1432,7 +1432,8 @@
         "all": "Totes les imatges",
         "editedOnly": "Només editades",
         "uneditedOnly": "Només no editades"
-      }
+      },
+      "videosOnly": "Només vídeos"
     },
     "folders": {
       "addFolder": "Afegeix una carpeta",

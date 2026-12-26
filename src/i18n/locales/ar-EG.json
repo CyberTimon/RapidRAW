@@ -1588,7 +1588,8 @@
         "nonRawOnly": "غير RAW فقط",
         "rawOnly": "RAW فقط"
       },
-      "shown": "{{shown}} من {{total}}"
+      "shown": "{{shown}} من {{total}}",
+      "videosOnly": "الفيديوهات فقط"
     },
     "folders": {
       "addFolder": "إضافة مجلد",

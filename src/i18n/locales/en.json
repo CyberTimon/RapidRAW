@@ -1380,7 +1380,8 @@
         "all": "All Images",
         "editedOnly": "Edited Only",
         "uneditedOnly": "Unedited Only"
-      }
+      },
+      "videosOnly": "Videos Only"
     },
     "folders": {
       "addFolder": "Add Folder",

@@ -1432,7 +1432,8 @@
         "all": "Todas las imágenes",
         "editedOnly": "Solo editadas",
         "uneditedOnly": "Solo sin editar"
-      }
+      },
+      "videosOnly": "Solo vídeos"
     },
     "folders": {
       "addFolder": "Añadir carpeta",

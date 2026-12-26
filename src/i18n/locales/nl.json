@@ -1380,7 +1380,8 @@
         "all": "Alle afbeeldingen",
         "editedOnly": "Alleen bewerkte",
         "uneditedOnly": "Alleen onbewerkte"
-      }
+      },
+      "videosOnly": "Alleen video's"
     },
     "folders": {
       "addFolder": "Map toevoegen",

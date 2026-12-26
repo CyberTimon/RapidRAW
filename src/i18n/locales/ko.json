@@ -1380,7 +1380,8 @@
         "all": "모든 이미지",
         "editedOnly": "편집된 항목만",
         "uneditedOnly": "편집되지 않은 항목만"
-      }
+      },
+      "videosOnly": "동영상만"
     },
     "folders": {
       "addFolder": "폴더 추가",

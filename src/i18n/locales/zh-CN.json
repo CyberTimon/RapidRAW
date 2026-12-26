@@ -1380,7 +1380,8 @@
         "all": "所有图像",
         "editedOnly": "仅已编辑",
         "uneditedOnly": "仅未编辑"
-      }
+      },
+      "videosOnly": "仅视频"
     },
     "folders": {
       "addFolder": "添加文件夹",

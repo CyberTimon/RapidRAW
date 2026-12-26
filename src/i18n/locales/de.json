@@ -1380,7 +1380,8 @@
         "all": "Alle Bilder",
         "editedOnly": "Nur bearbeitete",
         "uneditedOnly": "Nur unbearbeitete"
-      }
+      },
+      "videosOnly": "Nur Videos"
     },
     "folders": {
       "addFolder": "Ordner hinzufügen",

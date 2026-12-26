@@ -1484,7 +1484,8 @@
         "all": "Visos nuotraukos",
         "editedOnly": "Tik redaguotos",
         "uneditedOnly": "Tik neredaguotos"
-      }
+      },
+      "videosOnly": "Tik vaizdo įrašai"
     },
     "folders": {
       "addFolder": "Pridėti aplanką",

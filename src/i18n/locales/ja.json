@@ -1380,7 +1380,8 @@
         "all": "すべての画像",
         "editedOnly": "編集済みのみ",
         "uneditedOnly": "未編集のみ"
-      }
+      },
+      "videosOnly": "動画のみ"
     },
     "folders": {
       "addFolder": "フォルダーを追加",

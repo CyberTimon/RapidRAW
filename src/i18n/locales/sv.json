@@ -1380,7 +1380,8 @@
         "all": "Alla bilder",
         "editedOnly": "Endast redigerade",
         "uneditedOnly": "Endast oredigerade"
-      }
+      },
+      "videosOnly": "Endast videor"
     },
     "folders": {
       "addFolder": "Lägg till mapp",
