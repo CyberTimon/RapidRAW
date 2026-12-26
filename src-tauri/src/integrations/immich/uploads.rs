@@ -1,3 +1,4 @@
+use chrono::{DateTime, FixedOffset, Local};
 use serde_json::json;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -9,6 +10,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::client::ImmichClient;
 use super::registry::RemoteImage;
 use super::{Session, registry, session, sync};
+use crate::video::metadata;
 
 const CANCEL_POLL: Duration = Duration::from_millis(100);
 
@@ -193,7 +195,7 @@ pub struct VideoUpload {
     session: Arc<Session>,
     target: ExportTarget,
     source: PathBuf,
-    created_at: Option<String>,
+    created_at: Option<DateTime<FixedOffset>>,
 }
 
 impl VideoUpload {
@@ -207,11 +209,22 @@ impl VideoUpload {
         };
         let session = session(app_handle)?;
         let (source, _) = crate::library::sidecars::parse_virtual_path(source_path);
-        let created_at = registry::get(&source).and_then(|entry| {
-            tauri::async_runtime::block_on(session.client.asset(&entry.asset_id))
-                .ok()?
-                .file_created_at
-        });
+        let captured_at = metadata::captured_at(&source);
+        let created_at = registry::get(&source)
+            .and_then(|entry| {
+                let asset =
+                    tauri::async_runtime::block_on(session.client.asset(&entry.asset_id)).ok()?;
+                let listed = DateTime::parse_from_rfc3339(&asset.file_created_at?).ok()?;
+                Some(captured_at.map_or_else(
+                    || listed.with_timezone(&Local).fixed_offset(),
+                    |date| listed.with_timezone(date.offset()),
+                ))
+            })
+            .or(captured_at)
+            .or_else(|| {
+                let modified = std::fs::metadata(&source).ok()?.modified().ok()?;
+                Some(DateTime::<Local>::from(modified).fixed_offset())
+            });
         Ok(Some(Self {
             session,
             target,
@@ -220,8 +233,8 @@ impl VideoUpload {
         }))
     }
 
-    pub fn created_at(&self) -> Option<&str> {
-        self.created_at.as_deref()
+    pub fn created_at(&self) -> Option<DateTime<FixedOffset>> {
+        self.created_at
     }
 
     pub fn run(
@@ -253,9 +266,11 @@ impl VideoUpload {
             send_edits(app_handle, client, entry, &self.source).await;
         }
         let modified = file_time(output);
-        let created = self.created_at.as_deref().unwrap_or(&modified);
+        let created = self
+            .created_at
+            .map_or_else(|| modified.clone(), |date| date.to_rfc3339());
         let new_id = tokio::select! {
-            uploaded = client.upload(output, created, &modified, progress) => uploaded?.id,
+            uploaded = client.upload(output, &created, &modified, progress) => uploaded?.id,
             () = cancelled(cancel) => return Err("Upload cancelled".to_string()),
         };
         if let Some(album) = self.target.album(entry.as_ref())
