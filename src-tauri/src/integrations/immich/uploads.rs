@@ -1,5 +1,7 @@
+use rayon::prelude::*;
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -9,6 +11,10 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::client::ImmichClient;
 use super::registry::RemoteImage;
 use super::{Session, registry, session, sync};
+use crate::decode::{formats::is_video_file, heic};
+use crate::export::settings::ExportSettings;
+use crate::library::file_ops::is_cloud_placeholder;
+use crate::video::metadata;
 
 const CANCEL_POLL: Duration = Duration::from_millis(100);
 
@@ -109,6 +115,7 @@ pub fn on_exported(
     app_handle: &AppHandle,
     source_path: &str,
     output_path: &Path,
+    export_settings: &ExportSettings,
 ) -> Result<(), String> {
     let Some(target) = export_target(output_path) else {
         return Ok(());
@@ -123,6 +130,7 @@ pub fn on_exported(
         &source,
         &target,
         output_path,
+        export_settings.strip_gps || !export_settings.keep_metadata,
     ));
     let _ = std::fs::remove_file(output_path);
     announce(app_handle, &file_name, result.is_ok());
@@ -135,6 +143,7 @@ async fn upload_export(
     source: &Path,
     target: &ExportTarget,
     output: &Path,
+    strip_gps: bool,
 ) -> Result<(), String> {
     let client = &session.client;
     let entry = registry::get(source);
@@ -161,8 +170,8 @@ async fn upload_export(
             .add_to_album(&album, std::slice::from_ref(&new_id))
             .await?;
     }
-    if let Some(original) = original {
-        let mut ids = vec![new_id.clone(), original];
+    if let Some(original) = &original {
+        let mut ids = vec![new_id.clone(), original.clone()];
         let stacked = client
             .stacks()
             .await?
@@ -186,7 +195,111 @@ async fn upload_export(
     if entry.is_some() {
         registry::set_listed_asset(source, &new_id);
     }
+    if let Some(video) =
+        live_photo_video(client, source, output, original.as_deref(), strip_gps).await?
+    {
+        client.link_live_photo(&new_id, &video).await?;
+    }
     Ok(())
+}
+
+async fn live_photo_video(
+    client: &ImmichClient,
+    source: &Path,
+    output: &Path,
+    original: Option<&str>,
+    strip_gps: bool,
+) -> Result<Option<String>, String> {
+    if let Some(original) = original {
+        let asset = client.asset(original).await?;
+        if let Some(video) = asset.live_photo_video_id {
+            return Ok((asset.owner_id == client.me().await?.id).then_some(video));
+        }
+    }
+    let Some(video) = local_live_photo_video(source) else {
+        return Ok(None);
+    };
+    let modified = file_time(&video);
+    let uploaded = if original.is_none() && strip_gps {
+        let stripped = output.with_extension("mov");
+        std::fs::write(&stripped, metadata::without_location(&video)?)
+            .map_err(|e| format!("Cannot write '{}': {e}", stripped.display()))?;
+        let uploaded = client
+            .upload(&stripped, &modified, &modified, |_, _| {})
+            .await;
+        let _ = std::fs::remove_file(&stripped);
+        uploaded
+    } else {
+        client.upload(&video, &modified, &modified, |_, _| {}).await
+    };
+    let video_id = uploaded?.id;
+    if let Some(original) = original {
+        client.link_live_photo(original, &video_id).await?;
+    }
+    Ok(Some(video_id))
+}
+
+fn local_live_photo_video(source: &Path) -> Option<PathBuf> {
+    live_photo_video_among(source, &videos_in(source.parent()?))
+}
+
+fn videos_in(folder: &Path) -> Vec<PathBuf> {
+    let mut videos: Vec<PathBuf> = std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| is_video_file(path))
+        .collect();
+    videos.sort();
+    videos
+}
+
+fn live_photo_video_among(source: &Path, videos: &[PathBuf]) -> Option<PathBuf> {
+    let stem = source.file_stem()?.to_str()?;
+    let first = videos.partition_point(|video| video.file_name() < Some(OsStr::new(stem)));
+    let mut same_name: Vec<&PathBuf> = videos[first..]
+        .iter()
+        .take_while(|video| file_name_of(video).starts_with(stem))
+        .collect();
+    if same_name.is_empty() {
+        return None;
+    }
+    same_name.sort_by_key(|video| video.as_os_str().len());
+    let identifier = heic::live_photo_identifier(source)?;
+    same_name
+        .into_iter()
+        .find(|video| metadata::live_photo_identifier(video).as_ref() == Some(&identifier))
+        .cloned()
+}
+
+pub fn live_photo_videos(paths: &[String]) -> Vec<String> {
+    let (videos, photos): (Vec<_>, Vec<_>) = paths.iter().partition(|path| is_video_file(path));
+    let stills: HashSet<PathBuf> = photos
+        .into_iter()
+        .map(|photo| crate::library::sidecars::parse_virtual_path(photo).0)
+        .collect();
+    let folders: HashMap<&Path, Vec<PathBuf>> = stills
+        .iter()
+        .filter_map(|still| still.parent())
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .map(|folder| {
+            let mut videos = videos_in(folder);
+            videos.retain(|video| !is_cloud_placeholder(video));
+            (folder, videos)
+        })
+        .collect();
+    let paired: HashSet<PathBuf> = stills
+        .par_iter()
+        .filter(|still| !is_cloud_placeholder(still))
+        .filter_map(|still| live_photo_video_among(still, folders.get(still.parent()?)?))
+        .collect();
+    videos
+        .into_iter()
+        .filter(|video| paired.contains(Path::new(video)))
+        .cloned()
+        .collect()
 }
 
 pub struct VideoUpload {

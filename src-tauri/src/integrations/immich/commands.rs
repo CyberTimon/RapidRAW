@@ -98,6 +98,13 @@ pub fn immich_prepare_export(
 }
 
 #[tauri::command]
+pub async fn immich_live_photo_videos(paths: Vec<String>) -> Result<Vec<String>, String> {
+    tokio::task::spawn_blocking(move || super::uploads::live_photo_videos(&paths))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub async fn immich_remove_from_album(
     album_id: String,
     paths: Vec<String>,

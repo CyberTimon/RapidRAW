@@ -859,6 +859,7 @@ pub(crate) async fn export_images_impl(
                         &app_handle_clone,
                         &source_path_str,
                         &output_path,
+                        &export_settings,
                     )
                 })();
 
