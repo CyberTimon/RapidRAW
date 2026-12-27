@@ -1,46 +1,31 @@
 import { Animated, CameraPath, ClipItem, Ticks, TimelineItem, VideoProject } from '../../types/video';
 import { animated, isAnimated } from './animation';
-import { minItemDuration, trimItem, updateItem } from './edit';
+import {
+  KEN_BURNS_PAN,
+  KEN_BURNS_ZOOM,
+  KenBurns,
+  KenBurnsMove,
+  endpoints,
+  kenBurnsOf,
+  minItemDuration,
+  trimItem,
+  updateItem,
+} from './edit';
 import { itemEnd, locateItem, mainTrack } from './model';
 
-export type KenBurns = 'zoomIn' | 'zoomOut' | 'panLeft' | 'panRight';
-export type KenBurnsMove = KenBurns | 'none';
 export type KenBurnsChoice = KenBurnsMove | 'random';
 
 export const KEN_BURNS: Array<KenBurns> = ['zoomIn', 'zoomOut', 'panLeft', 'panRight'];
 export const BEAT_STEPS = [1, 2, 4];
 
-const ZOOM = 1.15;
-const PAN = (ZOOM - 1) / 2;
-
 const MOVES: Record<KenBurns, { scale: [number, number]; x: [number, number] }> = {
-  zoomIn: { scale: [1, ZOOM], x: [0, 0] },
-  zoomOut: { scale: [ZOOM, 1], x: [0, 0] },
-  panLeft: { scale: [ZOOM, ZOOM], x: [PAN, -PAN] },
-  panRight: { scale: [ZOOM, ZOOM], x: [-PAN, PAN] },
+  zoomIn: { scale: [1, KEN_BURNS_ZOOM], x: [0, 0] },
+  zoomOut: { scale: [KEN_BURNS_ZOOM, 1], x: [0, 0] },
+  panLeft: { scale: [KEN_BURNS_ZOOM, KEN_BURNS_ZOOM], x: [KEN_BURNS_PAN, -KEN_BURNS_PAN] },
+  panRight: { scale: [KEN_BURNS_ZOOM, KEN_BURNS_ZOOM], x: [-KEN_BURNS_PAN, KEN_BURNS_PAN] },
 };
 
 const restValue = (value: Animated, neutral: number) => (isAnimated(value) ? neutral : value.value);
-
-const endpoints = (value: Animated): [number, number] | null =>
-  value.keys?.length === 2 ? [value.keys[0].value, value.keys[1].value] : null;
-
-const near = (value: number, target: number) => Math.abs(value - target) <= 1e-6 * Math.max(1, Math.abs(target));
-
-export const kenBurnsOf = (item: ClipItem): KenBurnsMove => {
-  const scale = endpoints(item.transform.scale);
-  const x = endpoints(item.transform.x);
-  if (scale && !isAnimated(item.transform.x)) {
-    if (near(scale[1], scale[0] * ZOOM)) return 'zoomIn';
-    if (near(scale[0], scale[1] * ZOOM)) return 'zoomOut';
-  }
-  if (x && !isAnimated(item.transform.scale)) {
-    const shift = (2 * PAN * item.transform.scale.value) / ZOOM;
-    if (near(x[1] - x[0], -shift)) return 'panLeft';
-    if (near(x[1] - x[0], shift)) return 'panRight';
-  }
-  return 'none';
-};
 
 const withoutKenBurns = (item: ClipItem): ClipItem => {
   const move = kenBurnsOf(item);
@@ -52,7 +37,7 @@ const withoutKenBurns = (item: ClipItem): ClipItem => {
     ...item,
     transform: {
       ...item.transform,
-      scale: animated(zoom ? Math.min(...zoom) : scale.value / ZOOM),
+      scale: animated(zoom ? Math.min(...zoom) : scale.value / KEN_BURNS_ZOOM),
       x: animated(pan ? (pan[0] + pan[1]) / 2 : x.value),
     },
   };

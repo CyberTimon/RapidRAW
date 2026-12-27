@@ -642,6 +642,41 @@ export const advanceStart = (item: TimelineItem, delta: Ticks, fps: FrameRate): 
     (track) => shiftTrack(track, -ticksToSeconds(delta)),
   );
 
+export type KenBurns = 'zoomIn' | 'zoomOut' | 'panLeft' | 'panRight';
+export type KenBurnsMove = KenBurns | 'none';
+
+export const KEN_BURNS_ZOOM = 1.15;
+export const KEN_BURNS_PAN = (KEN_BURNS_ZOOM - 1) / 2;
+
+export const endpoints = (value: Animated): [number, number] | null =>
+  value.keys?.length === 2 ? [value.keys[0].value, value.keys[1].value] : null;
+
+const near = (value: number, target: number) => Math.abs(value - target) <= 1e-6 * Math.max(1, Math.abs(target));
+
+export const kenBurnsOf = (item: ClipItem): KenBurnsMove => {
+  const scale = endpoints(item.transform.scale);
+  const x = endpoints(item.transform.x);
+  if (scale && !isAnimated(item.transform.x)) {
+    if (near(scale[1], scale[0] * KEN_BURNS_ZOOM)) return 'zoomIn';
+    if (near(scale[0], scale[1] * KEN_BURNS_ZOOM)) return 'zoomOut';
+  }
+  if (x && !isAnimated(item.transform.scale)) {
+    const shift = (2 * KEN_BURNS_PAN * item.transform.scale.value) / KEN_BURNS_ZOOM;
+    if (near(x[1] - x[0], -shift)) return 'panLeft';
+    if (near(x[1] - x[0], shift)) return 'panRight';
+  }
+  return 'none';
+};
+
+export const refitKenBurns = <T extends TimelineItem>(before: TimelineItem, after: T): T => {
+  if (before.type !== 'clip' || after.type !== 'clip' || kenBurnsOf(before) === 'none') return after;
+  const { scale, x } = before.transform;
+  const { keys } = isAnimated(scale) ? scale : x;
+  if (keys?.[0].time !== 0 || keys[1].time !== before.duration) return after;
+  const ratio = after.duration / before.duration;
+  return { ...after, transform: { ...after.transform, scale: scaleKeys(scale, ratio), x: scaleKeys(x, ratio) } };
+};
+
 export const cameraSpan = (item: TimelineItem): [number, number] =>
   (item.type === 'clip' && item.camera?.span) || [0, 1];
 
@@ -725,11 +760,11 @@ const trimOne = (
     const duration = Math.max(min, Math.min(edgeTime, limits.latest, room.latest) - item.start);
     const next = gapped ? location.track.items[location.index + 1] : undefined;
     const spaced = next ? withMainGap(project, next.id, gapOf(next) + item.duration - duration) : project;
-    return updateItem<TimelineItem>(spaced, id, { duration });
+    return updateItem<TimelineItem>(spaced, id, (current) => refitKenBurns(current, { ...current, duration }));
   }
   const start = Math.min(itemEnd(item) - min, Math.max(edgeTime, limits.earliest, room.earliest));
   return updateItem(project, id, (current: TimelineItem) => {
-    const trimmed = advanceStart(current, start - current.start, project.settings.fps);
+    const trimmed = refitKenBurns(current, advanceStart(current, start - current.start, project.settings.fps));
     return gapped ? withGap(trimmed, gapOf(current) + start - current.start) : trimmed;
   });
 };
@@ -1546,7 +1581,7 @@ export const setItemDuration = (project: VideoProject, id: string, duration: Tic
   const room = roomAfter(project, id);
   return updateItem<TimelineItem>(project, id, (item) => {
     const next = Math.min(Math.max(minItemDuration(fps), snapTicks(duration, fps)), Math.max(room, item.duration));
-    return next === item.duration ? item : clampFades({ ...item, duration: next }, fps);
+    return next === item.duration ? item : refitKenBurns(item, clampFades({ ...item, duration: next }, fps));
   });
 };
 
@@ -1942,7 +1977,7 @@ const snapItem = (item: TimelineItem, fps: FrameRate, ripple: boolean): Timeline
           },
         }
       : snapped;
-  return clampFades(withTransition, fps);
+  return refitKenBurns(item, clampFades(withTransition, fps));
 };
 
 export const withFrameRate = (project: VideoProject, fps: FrameRate): VideoProject =>

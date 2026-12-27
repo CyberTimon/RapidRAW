@@ -25,7 +25,9 @@ const changesOf = (before: TimelineItem, after: TimelineItem) =>
     [...new Set([...Object.keys(before), ...Object.keys(after)])]
       .filter(
         (key) =>
-          key !== LOOK_FIELD && !isSameValue(before[key as keyof TimelineItem], after[key as keyof TimelineItem]),
+          key !== LOOK_FIELD &&
+          !(key === 'transform' && before.duration !== after.duration) &&
+          !isSameValue(before[key as keyof TimelineItem], after[key as keyof TimelineItem]),
       )
       .map((key) => FIELD_CHANGES[key] ?? 'edit'),
   );

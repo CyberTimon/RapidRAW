@@ -47,18 +47,10 @@ import {
   randomCameraSelection,
   stillsIn,
 } from '../../../store/videoMontage';
-import { cameraSpan } from '../../../utils/video/edit';
+import { KenBurnsMove, cameraSpan } from '../../../utils/video/edit';
 import { Arrangement, arrangementOf, canArrange } from '../../../utils/video/layouts';
 import { mediaOf } from '../../../utils/video/model';
-import {
-  BEAT_STEPS,
-  CAMERA_MOVES,
-  CameraMove,
-  KenBurnsMove,
-  cameraMoveOf,
-  cameraPath,
-  keepSpan,
-} from '../../../utils/video/montage';
+import { BEAT_STEPS, CAMERA_MOVES, CameraMove, cameraMoveOf, cameraPath, keepSpan } from '../../../utils/video/montage';
 import { frameTicks } from '../../../utils/video/time';
 import { JobProgress } from '../TrackControls';
 import CameraPathPad from './CameraPathPad';

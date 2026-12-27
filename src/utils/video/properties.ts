@@ -22,6 +22,7 @@ import { animated, scaleKeys } from './animation';
 import {
   applyTransition,
   groupLeaders,
+  refitKenBurns,
   setClipReverse,
   setCrossfade,
   setItemFade,
@@ -95,6 +96,7 @@ const OWN_TRANSFORM = ['x', 'y', 'scale', 'rotation', 'opacity', 'radius', 'flip
 
 interface Placement {
   transform: Pick<Transform, (typeof OWN_TRANSFORM)[number]>;
+  duration: Ticks;
   blend: BlendMode;
   trackMatte: TrackMatte | null;
   fit?: FitMode;
@@ -111,30 +113,32 @@ export const TRANSFORM_PROPERTY: ItemProperty<Placement> = {
     'transform' in item
       ? {
           transform: ownTransform(item.transform),
+          duration: item.duration,
           blend: item.blend,
           trackMatte: item.trackMatte ?? null,
           ...(item.type === 'clip' ? { fit: item.fit } : { motionBlur: item.motionBlur ?? null }),
         }
       : null,
-  defaults: () => ({
+  defaults: (item) => ({
     transform: ownTransform(identityTransform()),
+    duration: item.duration,
     blend: 'normal',
     trackMatte: null,
     fit: 'fit',
     motionBlur: null,
   }),
   write: (project, id, value) =>
-    updateItem<TimelineItem>(project, id, (item) =>
-      'transform' in item
-        ? ({
-            ...item,
-            transform: { ...item.transform, ...value.transform },
-            blend: value.blend,
-            trackMatte: value.trackMatte,
-            ...(item.type === 'clip' ? { fit: value.fit ?? item.fit } : { motionBlur: value.motionBlur ?? null }),
-          } as TimelineItem)
-        : item,
-    ),
+    updateItem<TimelineItem>(project, id, (item) => {
+      if (!('transform' in item)) return item;
+      const placed = {
+        ...item,
+        transform: { ...item.transform, ...value.transform },
+        blend: value.blend,
+        trackMatte: value.trackMatte,
+        ...(item.type === 'clip' ? { fit: value.fit ?? item.fit } : { motionBlur: value.motionBlur ?? null }),
+      } as TimelineItem;
+      return refitKenBurns({ ...placed, duration: value.duration }, placed);
+    }),
 };
 
 interface Timing {
