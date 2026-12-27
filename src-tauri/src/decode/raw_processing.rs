@@ -104,6 +104,16 @@ fn panasonic_preview_exif(decoder: &dyn Decoder, source: &RawSource) -> Option<e
     )
 }
 
+pub fn read_panasonic_preview_exif(file_bytes: &[u8]) -> Option<exif::Exif> {
+    if !file_bytes.starts_with(b"IIU\0") {
+        return None;
+    }
+    read_from_prefix(file_bytes, |bytes, _| {
+        let source = RawSource::new_from_slice(bytes);
+        panasonic_preview_exif(rawler::get_decoder(&source).ok()?.as_ref(), &source)
+    })
+}
+
 pub fn extract_embedded_preview(file_bytes: &[u8], min_size: u32) -> Option<DynamicImage> {
     read_from_prefix(file_bytes, |bytes, whole_file| {
         let source = RawSource::new_from_slice(bytes);
