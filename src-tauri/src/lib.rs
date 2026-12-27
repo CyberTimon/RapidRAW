@@ -141,16 +141,6 @@ pub fn run() {
     #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(unused_mut))]
     let mut builder = tauri::Builder::default();
 
-    #[cfg(target_os = "linux")]
-    {
-        if !is_headless {
-            builder = builder.setup(|app| {
-                platform::wayland_nvidia_quirk::setup(app.handle());
-                Ok(())
-            });
-        }
-    }
-
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         if !is_headless {
@@ -224,6 +214,11 @@ pub fn run() {
             _ => {}
         })
         .setup(move |app| {
+            #[cfg(target_os = "linux")]
+            if !is_headless {
+                platform::wayland_nvidia_quirk::setup(app.handle());
+            }
+
             platform::monitor::watch_screen_changes(app.handle());
 
             #[cfg(feature = "tethering")]
