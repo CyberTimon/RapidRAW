@@ -534,6 +534,7 @@ export default function MasksPanel() {
       subMask.parameters.maxDepth = 80;
       subMask.parameters.minFade = 15;
       subMask.parameters.maxFade = 15;
+      subMask.parameters.uniformRange = true;
       subMask.parameters.feather = 10;
     }
     return subMask;

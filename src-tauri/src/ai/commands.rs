@@ -429,15 +429,13 @@ pub fn generate_depth_mask(
     ai_source: Option<String>,
 ) -> Result<AiDepthMaskParameters, String> {
     let depth = cached_depth_estimate(ai_state, models, cache_key, warped_image)?;
-    let raw_depth_fullres = image::imageops::resize(
-        &depth.depth_image,
-        depth.original_size.0,
-        depth.original_size.1,
-        image::imageops::FilterType::Triangle,
-    );
+    let (map_size, original_size) = (depth.depth_image.dimensions(), depth.original_size);
+    let mask_scale =
+        map_size.0.max(map_size.1) as f32 / original_size.0.max(original_size.1) as f32;
 
     Ok(AiDepthMaskParameters {
-        mask_data_base64: Some(encode_to_base64_png(&raw_depth_fullres)?),
+        mask_data_base64: Some(png_data_url(&encode_png(&depth.depth_image)?)),
+        mask_scale: Some(mask_scale),
         rotation: Some(transform.rotation),
         flip_horizontal: Some(transform.flip_horizontal),
         flip_vertical: Some(transform.flip_vertical),

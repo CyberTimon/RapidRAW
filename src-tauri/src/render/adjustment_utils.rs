@@ -34,6 +34,7 @@ pub fn hydrate_sub_masks(
             continue;
         }
 
+        let scale_id = format!("maskScale:{id}");
         if let Some(params) = sub_mask
             .get_mut("parameters")
             .and_then(|p| p.as_object_mut())
@@ -44,9 +45,17 @@ pub fn hydrate_sub_masks(
                     let val = params.get(key).unwrap();
                     if !val.is_null() {
                         cache.insert(id.clone(), val.clone());
+                        match params.get("maskScale") {
+                            Some(scale) => cache.insert(scale_id.clone(), scale.clone()),
+                            None => cache.remove(&scale_id),
+                        };
                     } else {
                         if let Some(cached_data) = cache.get(&id) {
                             params.insert(key.to_string(), cached_data.clone());
+                            match cache.get(&scale_id) {
+                                Some(scale) => params.insert("maskScale".into(), scale.clone()),
+                                None => params.remove("maskScale"),
+                            };
                         }
                     }
                 }
