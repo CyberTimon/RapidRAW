@@ -38,6 +38,32 @@
   <url type="homepage">https://github.com/CyberTimon/RapidRAW</url>
 
   <releases>
+    <release version="v1.7.5" date="2026-12-27">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.5</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>Match Camera: RAW photos you haven't edited yet start with the brightness and colors of the JPEG your camera saved. It works with Basic and AgX and can be turned off.</li>
+                <li>AI Object Removal: Remove people, cars and other larger objects together with their shadow. It runs locally, so your photos never leave your computer.</li>
+                <li>One Brush: Brush, Flow and Match Brush are one brush with the modes Normal, Flow and Smart, and you can hide the red overlay while you paint.</li>
+                <li>More Compact Interface: Sliders, panels, menus and the photo grid take up less space, so you see more tools at once.</li>
+                <li>3D Ken Burns &amp; Faster Video Editing: Move a 3D camera through your photos, paste only the settings you want onto many clips, and delete clips without moving the rest of the timeline.</li>
+                <li>HEIC on Linux: HEIC, HEIF and Sony HIF photos open on Linux too.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Cameras &amp; Lenses: Added the Fujifilm X-T6, and lens correction cuts off less at the edges.</li>
+                <li>Less Graphics Memory: The Foreground mask needs 1.9 GB instead of 9 GB, and Shake Reduction about half on many Linux systems.</li>
+                <li>Library: Duplicates and culling results open in the normal grid, and a quick filter hides all videos.</li>
+                <li>Presets &amp; Lightroom Import: The Amount slider fades LUTs and white balance correctly, and imported Lightroom edits keep their white balance.</li>
+                <li>Linux: Fixed a crash at startup with NVIDIA on Wayland, and wide gamut monitors can show the preview in Display P3.</li>
+                <li>Fixes: Ghosting in handheld focus stacks, corrupt JPEGs from large TIFFs, bands in depth masks, cleared XMP ratings coming back, and the video preview freezing after a cut.</li>
+                <li>New Language: Added Arabic.</li>
+                <li>Stability &amp; Bug Fixes: General bug fixes and performance improvements.</li>
+            </ul>
+            <p>Match Camera is on by default, so RAW photos you haven't edited yet will look different after updating. Photos you already edited keep their look.</p>
+        </description>
+    </release>
     <release version="v1.7.4" date="2026-12-17">
         <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.4</url>
         <description translate="no">
