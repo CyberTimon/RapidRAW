@@ -964,6 +964,12 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
       if (intensity > 0 && presetAdjustments.whiteBalance && startWhiteBalance) {
         mixed.whiteBalance = mixWhiteBalance(startWhiteBalance, presetAdjustments.whiteBalance, intensity / 100);
       }
+      if (presetAdjustments.lutPath) {
+        mixed.lutIntensity =
+          intensity === 0
+            ? defaults.lutIntensity
+            : Math.min(100, ((presetAdjustments.lutIntensity ?? 100) * intensity) / 100);
+      }
       let resolveMasks = false;
 
       if (presetMasks !== undefined) {
