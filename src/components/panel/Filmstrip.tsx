@@ -154,7 +154,7 @@ const FilmstripThumbnail = memo(
     }, []);
 
     const ringClass = isActive
-      ? 'ring-2 ring-accent shadow-md'
+      ? 'ring-3 ring-accent shadow-md'
       : isSelected
         ? 'ring-2 ring-gray-400'
         : 'hover:ring-2 hover:ring-hover-color';
@@ -321,6 +321,10 @@ const FilmstripThumbnail = memo(
               </Text>
             </div>
           </>
+        )}
+
+        {isActive && (
+          <div className="absolute inset-0 rounded-md pointer-events-none z-30 ring-2 ring-inset ring-bg-primary" />
         )}
       </div>
     );
