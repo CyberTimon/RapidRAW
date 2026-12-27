@@ -109,10 +109,16 @@ pub struct CameraPath {
     pub depth: f32,
     #[serde(default)]
     pub ease: Ease,
+    #[serde(default = "whole")]
+    pub span: [f64; 2],
 }
 
 fn half() -> f32 {
     0.5
+}
+
+fn whole() -> [f64; 2] {
+    [0.0, 1.0]
 }
 
 impl CameraPath {
@@ -130,7 +136,8 @@ impl CameraPath {
     }
 
     pub fn pose(&self, progress: f64) -> Pose {
-        let t = progress.clamp(0.0, 1.0) as f32;
+        let [from, to] = self.span;
+        let t = (from + (to - from) * progress).clamp(0.0, 1.0) as f32;
         self.at(match self.ease {
             Ease::Smooth => t * t * (3.0 - 2.0 * t),
             _ => t,

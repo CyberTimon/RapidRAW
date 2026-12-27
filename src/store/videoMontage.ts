@@ -35,7 +35,7 @@ export const stillsIn = (project: VideoProject, ids: Array<string>, media: Recor
     .sort((a, b) => a.start - b.start);
 
 export const kenBurnsMoveOf = (stills: Array<ClipItem>): KenBurnsMove | null => {
-  const moves = new Set(stills.map(kenBurnsOf));
+  const moves = new Set(stills.map((item) => (item.camera ? null : kenBurnsOf(item))));
   return moves.size === 1 ? [...moves][0] : null;
 };
 

@@ -118,7 +118,7 @@ interface EditorState {
   aiShakeReductionProgress: Record<string, number>;
   isAIConnectorConnected: boolean;
   wgpuPhase: WgpuPhase;
-  patchesSentToBackend: Set<string>;
+  patchesSentToBackend: Map<string, unknown>;
   shownBoxes: Record<string, { from: string; box: SubjectBox }>;
 
   // Clipboard
@@ -462,7 +462,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   isMaskOverlayHidden: false,
   isMaskShapeDragging: false,
   wgpuPhase: 'hidden',
-  patchesSentToBackend: new Set<string>(),
+  patchesSentToBackend: new Map<string, unknown>(),
   shownBoxes: {},
 
   setEditor: (updater) => set((state) => (typeof updater === 'function' ? updater(state) : updater)),

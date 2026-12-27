@@ -233,6 +233,7 @@ export interface CameraPath {
   focus: number;
   depth: number;
   ease: Ease;
+  span?: [number, number];
 }
 
 export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessing {

@@ -70,7 +70,7 @@ const glide = ([from, to]: [number, number], duration: Ticks): Animated =>
       };
 
 const withKenBurns = (item: ClipItem, variant: KenBurnsMove): ClipItem => {
-  const base = withoutKenBurns(item);
+  const base = withoutKenBurns(withCamera(item, null));
   if (variant === 'none') return base;
   const scale = restValue(base.transform.scale, 1);
   const x = restValue(base.transform.x, 0);
@@ -132,6 +132,7 @@ const DEFAULT_CAMERA: CameraPath = { ...CAMERA_SHAPES.pushIn, focus: 0.6, depth:
 export const cameraPath = (move: CameraMove, base: CameraPath | null | undefined): CameraPath => ({
   ...(base ?? DEFAULT_CAMERA),
   circle: false,
+  span: undefined,
   ...CAMERA_SHAPES[move],
 });
 
@@ -165,8 +166,11 @@ export const cameraEase = (path: CameraPath, t: number) => (path.ease === 'ease'
 
 const withCamera = (item: ClipItem, camera: CameraPath | null): ClipItem => {
   const base = camera ? withoutKenBurns(item) : item;
-  return base.camera === camera ? base : { ...base, camera };
+  return (base.camera ?? null) === camera ? base : { ...base, camera };
 };
+
+export const keepSpan = (camera: CameraPath | null, existing: CameraPath | null): CameraPath | null =>
+  camera && { ...camera, span: existing?.span };
 
 export const applyCamera = (
   project: VideoProject,

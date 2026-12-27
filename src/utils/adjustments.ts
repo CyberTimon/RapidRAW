@@ -461,7 +461,6 @@ export type InpaintMode = 'fast' | 'object' | 'generative';
 
 export interface AiPatch {
   id: string;
-  isLoading: boolean;
   invert: boolean;
   name: string;
   patchData: any | null;

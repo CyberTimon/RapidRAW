@@ -91,7 +91,6 @@ interface DragData {
 const PLACEHOLDER_PATCH: AiPatch = {
   id: 'placeholder',
   invert: false,
-  isLoading: false,
   name: '',
   prompt: '',
   subMasks: [],
@@ -196,7 +195,7 @@ const CloneHealControls = ({
 }) => {
   const { t } = useTranslation();
   const hasStrokes = (subMask.parameters?.lines?.length ?? 0) > 0;
-  const isGenerating = useDelayedLoading(!!container.isLoading);
+  const isGenerating = useDelayedLoading(useProcessStore((s) => s.isAiTaskRunning(container.id)));
   const opacity = subMask.opacity ?? 100;
 
   const patchNameKey = (type: Mask) => (type === Mask.Heal ? 'editor.ai.patches.heal' : 'editor.ai.patches.clone');
@@ -424,7 +423,7 @@ export default function AIPanel() {
   const isGenerativeAvailable =
     (aiProvider === 'cloud' && isSignedIn && isPro) || (aiProvider === 'ai-connector' && isAIConnectorConnected);
 
-  const hasAnyActiveAiTask = Object.keys(activeAiTasks).length > 0;
+  const hasAnyActiveAiTask = Object.values(activeAiTasks).some((task) => task.type !== 'stamp');
 
   const setBrushSettings = useCallback(
     (updater: any) =>
@@ -521,7 +520,7 @@ export default function AIPanel() {
       if (renamingId) {
         setRenamingId(null);
         setTempName('');
-      } else if (activePatchContainerId && activeAiTasks[activePatchContainerId]) {
+      } else if (activePatchContainerId && activeAiTasks[activePatchContainerId]?.type === 'inpaint') {
         handleCancelAiTask(activePatchContainerId);
       } else if (activeSubMaskId && !isActiveContainerStandalone) {
         onSelectSubMask(null);
@@ -625,7 +624,6 @@ export default function AIPanel() {
     const newContainer: AiPatch = {
       id: uuidv4(),
       invert: false,
-      isLoading: false,
       name: name,
       patchData: null,
       prompt: '',
@@ -789,7 +787,6 @@ export default function AIPanel() {
 
     clonedContainer.id = uuidv4();
     clonedContainer.invert = options.invert ? !clonedContainer.invert : clonedContainer.invert;
-    clonedContainer.isLoading = false;
     clonedContainer.name = options.rename === false ? clonedContainer.name : `${container.name} Copy`;
     clonedContainer.patchData = null;
     clonedContainer.subMasks = clonedContainer.subMasks.map((subMask: SubMask) => ({
@@ -1050,7 +1047,6 @@ export default function AIPanel() {
           const newContainer: AiPatch = {
             id: uuidv4(),
             invert: false,
-            isLoading: false,
             name: t('editor.ai.patches.aiEdit', { count: newPatches.length + 1 }),
             patchData: null,
             prompt: '',
@@ -1466,7 +1462,7 @@ function ContainerRow({
   const firstSubMask = container.subMasks[0];
   const isRowSelected = isStandalone ? container.id === activePatchContainerId : isSelected;
 
-  const isContainerGenerating = useDelayedLoading(Boolean(activeAiTasks[container.id]) || Boolean(container.isLoading));
+  const isContainerGenerating = useDelayedLoading(Boolean(activeAiTasks[container.id]));
 
   const setCombinedRef = (node: HTMLElement | null) => {
     setDroppableRef(node);
@@ -2018,7 +2014,7 @@ function SettingsPanel({
   const inpaintMode = selectedMode && availableModes.includes(selectedMode) ? selectedMode : defaultMode;
 
   const isCloud = aiProvider === 'cloud';
-  const isContainerRunning = Boolean(activeAiTasks[displayContainer.id]) || Boolean(displayContainer.isLoading);
+  const isContainerRunning = Boolean(activeAiTasks[displayContainer.id]);
 
   useEffect(() => {
     if (container) setPrompt(container.prompt || '');

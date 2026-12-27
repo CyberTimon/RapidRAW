@@ -642,6 +642,18 @@ export const advanceStart = (item: TimelineItem, delta: Ticks, fps: FrameRate): 
     (track) => shiftTrack(track, -ticksToSeconds(delta)),
   );
 
+export const cameraSpan = (item: TimelineItem): [number, number] =>
+  (item.type === 'clip' && item.camera?.span) || [0, 1];
+
+const withCameraSpan = <T extends TimelineItem>(item: T, span?: [number, number]): T =>
+  item.type === 'clip' && item.camera ? { ...item, camera: { ...item.camera, span } } : item;
+
+export const cutCamera = <T extends TimelineItem>(item: T, from: Ticks, to: Ticks): T => {
+  const [start, end] = cameraSpan(item);
+  const at = (time: Ticks) => start + ((end - start) * time) / item.duration;
+  return withCameraSpan(item, [at(from), at(to)]);
+};
+
 export const splitOne = (project: VideoProject, id: string, time: Ticks, link?: string): VideoProject => {
   const location = locateItem(project, id);
   if (!location) return project;
@@ -649,11 +661,16 @@ export const splitOne = (project: VideoProject, id: string, time: Ticks, link?: 
   const offset = time - item.start;
   const min = minItemDuration(project.settings.fps);
   if (offset < min || item.duration - offset < min) return project;
-  const head = { ...item, duration: offset, fadeOut: 0, ...('animOut' in item ? { animOut: null } : {}) };
+  const head = {
+    ...cutCamera(item, 0, offset),
+    duration: offset,
+    fadeOut: 0,
+    ...('animOut' in item ? { animOut: null } : {}),
+  };
   const tail = advanceStart(
     withGap(
       {
-        ...item,
+        ...cutCamera(item, offset, item.duration),
         id: uuidv4(),
         ...(link ? { link } : {}),
         fadeIn: 0,
@@ -1283,7 +1300,7 @@ const settingsOf = (project: VideoProject, item: TimelineItem) =>
   JSON.stringify([
     ...Object.entries(
       mapAnimated(
-        item,
+        withCameraSpan(item),
         () => ({ value: 0 }),
         () => null,
       ),
@@ -1328,6 +1345,8 @@ const joinTarget = (project: VideoProject, id: string): TimelineItem | null => {
     const expected = sourceTimeOf(item, itemEnd(item), fps);
     if (Math.abs(next.sourceIn - expected) > frame * clipSpeed(item)) return null;
   }
+  const isCut = [item, next].some((part) => cameraSpan(part).some((edge, index) => edge !== index));
+  if (isCut && Math.abs(cameraSpan(next)[0] - cameraSpan(item)[1]) > 1e-6) return null;
   return settingsOf(project, item) === settingsOf(project, next) ? next : null;
 };
 
@@ -1343,7 +1362,7 @@ const joinWithNext = (project: VideoProject, id: string): VideoProject => {
     (head, tail) => joinTracks(head, tail, ticksToSeconds(boundary), project.settings.width, project.settings.height),
   );
   return updateItem<TimelineItem>(removeItemsKeepTracks(project, [next.id]), id, {
-    ...joined,
+    ...withCameraSpan(joined, [cameraSpan(item)[0], cameraSpan(next)[1]]),
     duration: itemEnd(next) - item.start,
     fadeOut: next.fadeOut,
     ...('animOut' in item || 'animOut' in next

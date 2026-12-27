@@ -229,6 +229,10 @@ fn decode_base_image(
         match crate::decode::apple_raw::develop_raw9(bytes, path_for_ext_check) {
             Ok(image) => {
                 record_embedded_preview(false);
+                if match_camera && !as_shot::has_camera_match(path_for_ext_check) {
+                    let camera_match = crate::decode::raw_processing::read_camera_match(bytes);
+                    as_shot::record_camera_match(path_for_ext_check, bytes, camera_match);
+                }
                 return Ok((image, None));
             }
             Err(e) => log::warn!(
