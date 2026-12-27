@@ -22,15 +22,19 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::{fs, thread};
 use tauri::{AppHandle, Emitter, Manager};
-
 pub fn rating_and_edited(path_str: &str, settings: &AppSettings) -> (u8, bool) {
     let (source_path, sidecar_path) = parse_virtual_path(path_str);
     let metadata = load_shown(&source_path, &sidecar_path, false);
     let is_raw = crate::decode::formats::is_raw_file(&source_path);
     let tm_override = resolve_tonemapper_override(settings, is_raw);
+    let is_gps_edited = metadata
+        .exif
+        .as_ref()
+        .and_then(|e| e.get("IsGpsModified"))
+        .is_some_and(|v| v == "true");
     (
         metadata.meta.rating,
-        is_image_edited(&metadata.adjustments, &source_path, is_raw, tm_override),
+        is_image_edited(&metadata.adjustments, &source_path, is_raw, tm_override) || is_gps_edited,
     )
 }
 
