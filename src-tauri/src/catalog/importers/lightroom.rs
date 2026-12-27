@@ -5,6 +5,7 @@ use super::{
     SourceKeyword, SourceRoot, column_or_null, last_component, native_path, normalize_capture_time,
     open_copies, query_rows, sibling_with_suffix, table_columns, value_f64, value_i64, value_text,
 };
+use crate::decode::white_balance::WhiteBalance;
 use chrono::{Local, NaiveDateTime};
 use flate2::read::ZlibDecoder;
 use regex::regex;
@@ -244,6 +245,23 @@ fn crs_number(xmp: &str, name: &str) -> Option<f64> {
         .parse()
         .ok()
         .filter(|v: &f64| v.is_finite())
+}
+
+pub(crate) fn develop_white_balance(xmp: &str) -> serde_json::Map<String, serde_json::Value> {
+    let white_balance = crs_number(xmp, "Temperature")
+        .filter(|_| !xmp.contains("crs:WhiteBalance=\"As Shot\""))
+        .map(|temperature| {
+            WhiteBalance {
+                temperature,
+                tint: crs_number(xmp, "Tint").unwrap_or(0.0),
+            }
+            .clamped()
+        });
+    let mut fields = serde_json::Map::new();
+    fields.insert("temperature".into(), serde_json::json!(0));
+    fields.insert("tint".into(), serde_json::json!(0));
+    fields.insert("whiteBalance".into(), serde_json::json!(white_balance));
+    fields
 }
 
 pub(crate) fn develop_geometry(

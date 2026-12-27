@@ -48,6 +48,14 @@ export const resolveWhiteBalance = (asShot: WhiteBalance, adjustments: WhiteBala
   };
 };
 
+export const mixWhiteBalance = (from: WhiteBalance, to: WhiteBalance, fraction: number): WhiteBalance => {
+  const fromMired = toMired(from.temperature);
+  return {
+    temperature: toMired(fromMired + (toMired(to.temperature) - fromMired) * fraction),
+    tint: from.tint + (to.tint - from.tint) * fraction,
+  };
+};
+
 const toRelativeUnits = (value: number) => clamp(Math.round(value), -RELATIVE_RANGE, RELATIVE_RANGE);
 
 export const toRelativeWhiteBalance = (asShot: WhiteBalance, whiteBalance: WhiteBalance): WhiteBalance => ({
