@@ -37,6 +37,7 @@ import { Invokes } from '../types/invokes';
 import { Option, Panel } from '../types/ui';
 import { HistoryRecord, SelectedImage } from '../types/editor';
 import { globalImageCache } from '../utils/ImageLRUCache';
+import { isSameValue } from '../utils/editHistory';
 import { withAnchors } from '../utils/maskUtils';
 import { getDevicePixelRatio } from '../utils/displayScale';
 import {
@@ -234,7 +235,7 @@ export function useEditorActions() {
       setEditor((state) => {
         const prev = state.adjustments;
         const newAdjustments = withAnchors(typeof value === 'function' ? value(prev) : { ...prev, ...value });
-        if (newAdjustments === prev) return state;
+        if (isSameValue(newAdjustments, prev)) return state;
         if (record) markHistoryRecord(newAdjustments, record);
         debouncedSetHistory(newAdjustments, label);
         return {
