@@ -1,5 +1,6 @@
 use serde::Serialize;
 use std::path::Path;
+use std::time::Duration;
 use tauri::AppHandle;
 
 use super::client::{Album, ImmichClient, TimelineMonth};
@@ -120,14 +121,17 @@ pub async fn immich_remove_from_album(
 
 #[tauri::command]
 pub async fn immich_flush(app_handle: AppHandle) -> sync::SyncStatus {
-    if let Some(session) = super::current_session() {
-        let _ = tokio::time::timeout(
-            std::time::Duration::from_secs(8),
-            sync::send_unsent(&app_handle, &session),
-        )
-        .await;
+    match super::current_session() {
+        Some(session) => sync::flush(&app_handle, &session, Duration::from_secs(8)).await,
+        None => sync::status(),
     }
-    sync::status()
+}
+
+#[tauri::command]
+pub async fn immich_sync_now(retry_failed: bool, app_handle: AppHandle) -> Result<(), String> {
+    let session = session(&app_handle)?;
+    sync::sync_now(&app_handle, &session, retry_failed).await;
+    Ok(())
 }
 
 #[tauri::command]

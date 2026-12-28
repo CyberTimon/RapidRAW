@@ -1,19 +1,25 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
+use tokio::sync::Notify;
+use tokio::time::Instant;
 
-use super::client::{ImmichClient, MetadataEntry, is_asset_id};
-use super::{Session, current_session};
+use super::client::{Failure, ImmichClient, MetadataEntry, is_asset_id};
+use super::{Session, current_session, registry};
 use crate::decode::formats::{is_supported_image_file, is_video_file};
 
 const EDITS_KEY: &str = "rapidraw";
 const STATE_FILE: &str = ".immich-sync.json";
-const INTERVAL: Duration = Duration::from_secs(5);
+const SEND_DELAY: Duration = Duration::from_secs(1);
+const RETRY_DELAY: Duration = Duration::from_secs(5);
+const MAX_RETRY_DELAY: Duration = Duration::from_secs(300);
+const MAX_PROBE_DELAY: Duration = Duration::from_secs(60);
 
 #[derive(Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
@@ -24,40 +30,127 @@ struct SyncState {
     shared_by_others: bool,
 }
 
-#[derive(Serialize, Clone, Copy, PartialEq, Default)]
+#[derive(Serialize, Clone, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncStatus {
     pub offline: bool,
     pub pending: usize,
+    pub failed: Vec<FailedPhoto>,
+}
+
+#[derive(Serialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FailedPhoto {
+    path: PathBuf,
+    file_name: String,
+    reason: String,
+}
+
+struct Queued {
+    asset_id: String,
+    due: Option<Instant>,
+    attempts: u32,
+    changes: u64,
+    error: Option<String>,
+}
+
+impl Queued {
+    fn new(asset_id: String, due: Instant) -> Self {
+        Self {
+            asset_id,
+            due: Some(due),
+            attempts: 0,
+            changes: 0,
+            error: None,
+        }
+    }
+
+    fn retry_at(&mut self, due: Instant) {
+        self.due = Some(due);
+        self.attempts = 0;
+        self.error = None;
+    }
 }
 
 static STATUS: LazyLock<Mutex<SyncStatus>> = LazyLock::new(Default::default);
+static QUEUE: LazyLock<Mutex<HashMap<PathBuf, Queued>>> = LazyLock::new(Default::default);
+static SENDING: LazyLock<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> =
+    LazyLock::new(Default::default);
+static WAKE: Notify = Notify::const_new();
+static SCAN: AtomicBool = AtomicBool::new(false);
+static APP: OnceLock<AppHandle> = OnceLock::new();
 
 pub fn status() -> SyncStatus {
-    *STATUS.lock().unwrap()
+    STATUS.lock().unwrap().clone()
 }
 
 pub fn mark_offline(app_handle: &AppHandle) {
-    let pending = status().pending;
-    report(
-        app_handle,
-        SyncStatus {
-            offline: true,
-            pending,
-        },
-    );
+    report(app_handle, true);
+    WAKE.notify_one();
 }
 
-fn report(app_handle: &AppHandle, status: SyncStatus) {
+fn report(app_handle: &AppHandle, offline: bool) {
+    let status = {
+        let queue = QUEUE.lock().unwrap();
+        let mut failed: Vec<FailedPhoto> = queue
+            .iter()
+            .filter_map(|(source, queued)| {
+                Some(FailedPhoto {
+                    path: source.clone(),
+                    file_name: source.file_name()?.to_string_lossy().into_owned(),
+                    reason: queued.error.clone()?,
+                })
+            })
+            .collect();
+        failed.sort_by(|a, b| a.file_name.cmp(&b.file_name));
+        let pending = queue
+            .values()
+            .filter(|queued| offline || queued.attempts > 0 || queued.error.is_some())
+            .count();
+        SyncStatus {
+            offline,
+            pending,
+            failed,
+        }
+    };
     let changed = {
         let mut current = STATUS.lock().unwrap();
         let changed = *current != status;
-        *current = status;
+        current.clone_from(&status);
         changed
     };
     if changed {
         let _ = app_handle.emit("immich-sync", status);
     }
+}
+
+pub fn queue(source: &Path) {
+    let Some(entry) = registry::get(source) else {
+        return;
+    };
+    let due = Instant::now() + SEND_DELAY;
+    {
+        let mut queue = QUEUE.lock().unwrap();
+        let queued = queue
+            .entry(source.to_path_buf())
+            .or_insert_with(|| Queued::new(entry.asset_id, due));
+        queued.retry_at(due);
+        queued.changes += 1;
+    }
+    WAKE.notify_one();
+}
+
+pub fn reset() {
+    QUEUE.lock().unwrap().clear();
+    SCAN.store(true, Ordering::SeqCst);
+    if let Some(app_handle) = APP.get() {
+        report(app_handle, false);
+    }
+    WAKE.notify_one();
+}
+
+fn backoff(attempts: u32, max: Duration) -> Duration {
+    (RETRY_DELAY * 2u32.saturating_pow(attempts)).min(max)
 }
 
 fn sidecar_of(source: &Path) -> PathBuf {
@@ -211,12 +304,17 @@ pub async fn pull(
     asset_id: &str,
     source: &Path,
 ) -> Result<(), String> {
-    let Some(remote) = client.metadata(asset_id, EDITS_KEY).await? else {
+    let applied = {
+        let lock = asset_lock(asset_id);
+        let _sending = lock.lock().await;
+        let Some(remote) = client.metadata(asset_id, EDITS_KEY).await? else {
+            return Ok(());
+        };
+        apply_remote(app_handle, source, &remote)?.then_some(remote)
+    };
+    let Some(remote) = applied else {
         return Ok(());
     };
-    if !apply_remote(app_handle, source, &remote)? {
-        return Ok(());
-    }
     let app = app_handle.clone();
     let path = source.to_string_lossy().into_owned();
     tauri::async_runtime::spawn_blocking(move || {
@@ -301,7 +399,9 @@ pub async fn adopt_upload(
         }
         (Some(_), _) => {
             fs::copy(local_sidecar, sidecar_of(target)).map_err(|e| e.to_string())?;
-            push(app_handle, client, asset_id, target).await.map(|_| ())
+            queue(target);
+            push(app_handle, client, asset_id, target).await?;
+            Ok(())
         }
         (None, _) => pull(app_handle, client, asset_id, target).await,
     }
@@ -312,7 +412,9 @@ pub async fn push(
     client: &ImmichClient,
     asset_id: &str,
     source: &Path,
-) -> Result<bool, String> {
+) -> Result<bool, Failure> {
+    let lock = asset_lock(asset_id);
+    let _sending = lock.lock().await;
     let state = load_state(source);
     if state.shared_by_others {
         return Ok(false);
@@ -354,6 +456,15 @@ pub async fn push(
     Ok(true)
 }
 
+fn asset_lock(asset_id: &str) -> Arc<tokio::sync::Mutex<()>> {
+    SENDING
+        .lock()
+        .unwrap()
+        .entry(asset_id.to_string())
+        .or_default()
+        .clone()
+}
+
 fn unsent_edits(cache_dir: &Path) -> Vec<(String, PathBuf)> {
     let Ok(folders) = fs::read_dir(cache_dir) else {
         return Vec::new();
@@ -365,11 +476,7 @@ fn unsent_edits(cache_dir: &Path) -> Vec<(String, PathBuf)> {
             if !is_asset_id(&asset_id) {
                 return None;
             }
-            let source = fs::read_dir(folder.path())
-                .ok()?
-                .flatten()
-                .map(|file| file.path())
-                .find(|path| is_supported_image_file(path) || is_video_file(path))?;
+            let source = cached_source(&folder.path())?;
             let state = load_state(&source);
             let changed = modified_ms(&sidecar_of(&source)) != state.local_modified_ms;
             (changed && !state.shared_by_others).then_some((asset_id, source))
@@ -377,40 +484,147 @@ fn unsent_edits(cache_dir: &Path) -> Vec<(String, PathBuf)> {
         .collect()
 }
 
-pub async fn send_unsent(app_handle: &AppHandle, session: &Session) {
+fn cached_source(folder: &Path) -> Option<PathBuf> {
+    let files: Vec<PathBuf> = fs::read_dir(folder)
+        .ok()?
+        .flatten()
+        .map(|file| file.path())
+        .collect();
+    let original = files
+        .iter()
+        .find(|path| is_supported_image_file(path) || is_video_file(path));
+    original.cloned().or_else(|| {
+        files.iter().find_map(|path| {
+            let name = path.file_name()?.to_str()?;
+            match crate::library::sidecars::parse_sidecar_name(name)? {
+                (source, None) => Some(folder.join(source)),
+                _ => None,
+            }
+        })
+    })
+}
+
+async fn scan(session: &Session) {
     let cache_dir = session.cache_dir.clone();
     let unsent = tauri::async_runtime::spawn_blocking(move || unsent_edits(&cache_dir))
         .await
         .unwrap_or_default();
-    let mut pending = unsent.len();
-    let mut offline =
-        unsent.is_empty() && status().offline && session.client.version_numbers().await.is_err();
+    let now = Instant::now();
+    let mut queue = QUEUE.lock().unwrap();
     for (asset_id, source) in unsent {
-        match push(app_handle, &session.client, &asset_id, &source).await {
-            Ok(_) => pending -= 1,
-            Err(e) => {
-                log::warn!("Could not send edits of {}: {e}", source.display());
-                if session.client.version_numbers().await.is_err() {
-                    offline = true;
-                    break;
-                }
+        queue
+            .entry(source)
+            .or_insert_with(|| Queued::new(asset_id, now));
+    }
+}
+
+async fn send(app_handle: &AppHandle, session: &Session, wanted: impl Fn(Instant) -> bool) {
+    let batch: Vec<(PathBuf, String, u64)> = QUEUE
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|(_, queued)| queued.due.is_some_and(&wanted))
+        .map(|(source, queued)| (source.clone(), queued.asset_id.clone(), queued.changes))
+        .collect();
+    let mut offline = status().offline;
+    if batch.is_empty() && offline {
+        offline = session.client.version_numbers().await.is_err();
+    }
+    for (source, asset_id, changes) in batch {
+        let result = push(app_handle, &session.client, &asset_id, &source).await;
+        if let Err(failure) = &result {
+            log::warn!("Could not send edits of {}: {failure}", source.display());
+            if !failure.is_permanent() && session.client.version_numbers().await.is_err() {
+                offline = true;
+                break;
+            }
+        }
+        offline = false;
+        let mut queue = QUEUE.lock().unwrap();
+        let Some(queued) = queue.get_mut(&source) else {
+            continue;
+        };
+        if queued.changes != changes {
+            continue;
+        }
+        match result {
+            Ok(_) => {
+                queue.remove(&source);
+            }
+            Err(failure) if failure.is_permanent() => {
+                queued.due = None;
+                queued.error = Some(failure.into());
+            }
+            Err(_) => {
+                queued.due = Some(Instant::now() + backoff(queued.attempts, MAX_RETRY_DELAY));
+                queued.attempts += 1;
             }
         }
     }
-    report(app_handle, SyncStatus { offline, pending });
+    report(app_handle, offline);
+}
+
+pub async fn sync_now(app_handle: &AppHandle, session: &Session, retry_failed: bool) {
+    if retry_failed {
+        let now = Instant::now();
+        for queued in QUEUE.lock().unwrap().values_mut() {
+            queued.retry_at(now);
+        }
+    }
+    scan(session).await;
+    send(app_handle, session, |_| true).await;
+}
+
+pub async fn flush(app_handle: &AppHandle, session: &Session, limit: Duration) -> SyncStatus {
+    let _ = tokio::time::timeout(limit, sync_now(app_handle, session, false)).await;
+    SyncStatus {
+        pending: QUEUE.lock().unwrap().len(),
+        ..status()
+    }
 }
 
 pub fn start(app_handle: &AppHandle) {
-    static STARTED: AtomicBool = AtomicBool::new(false);
-    if STARTED.swap(true, Ordering::SeqCst) {
+    if APP.set(app_handle.clone()).is_err() {
         return;
     }
     let app_handle = app_handle.clone();
     tauri::async_runtime::spawn(async move {
+        let mut probe: Option<(Instant, u32)> = None;
         loop {
-            tokio::time::sleep(INTERVAL).await;
-            if let Some(session) = current_session() {
-                send_unsent(&app_handle, &session).await;
+            let offline = status().offline;
+            probe = offline.then(|| probe.unwrap_or((Instant::now() + RETRY_DELAY, 0)));
+            let wake_at = current_session().and_then(|_| match probe {
+                Some((at, _)) => Some(at),
+                None => QUEUE.lock().unwrap().values().filter_map(|q| q.due).min(),
+            });
+            match wake_at {
+                Some(at) if !SCAN.load(Ordering::SeqCst) => {
+                    tokio::select! {
+                        () = tokio::time::sleep_until(at) => {}
+                        () = WAKE.notified() => {}
+                    }
+                }
+                _ => WAKE.notified().await,
+            }
+            let Some(session) = current_session() else {
+                continue;
+            };
+            let scanning = SCAN.swap(false, Ordering::SeqCst);
+            if scanning {
+                scan(&session).await;
+            }
+            match probe {
+                Some((at, attempts)) if at <= Instant::now() => {
+                    scan(&session).await;
+                    send(&app_handle, &session, |_| true).await;
+                    let next = Instant::now() + backoff(attempts + 1, MAX_PROBE_DELAY);
+                    probe = Some((next, attempts + 1));
+                }
+                Some(_) => report(&app_handle, status().offline),
+                None => {
+                    let now = Instant::now();
+                    send(&app_handle, &session, |due| due <= now).await;
+                }
             }
         }
     });

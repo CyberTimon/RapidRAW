@@ -30,6 +30,46 @@ fn range_start(response: &Response) -> Option<u64> {
         .ok()
 }
 
+pub struct Failure {
+    status: Option<StatusCode>,
+    message: String,
+}
+
+impl Failure {
+    pub fn is_unreachable(&self) -> bool {
+        self.status.is_none()
+    }
+
+    pub fn is_permanent(&self) -> bool {
+        self.status.is_some_and(|status| {
+            status.is_client_error()
+                && status != StatusCode::REQUEST_TIMEOUT
+                && status != StatusCode::TOO_MANY_REQUESTS
+        })
+    }
+}
+
+impl From<String> for Failure {
+    fn from(message: String) -> Self {
+        Self {
+            status: None,
+            message,
+        }
+    }
+}
+
+impl From<Failure> for String {
+    fn from(failure: Failure) -> Self {
+        failure.message
+    }
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
 #[derive(Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Asset {
@@ -192,7 +232,7 @@ impl ImmichClient {
             .header("Accept", "application/json")
     }
 
-    async fn send(&self, builder: RequestBuilder, what: &str) -> Result<Response, String> {
+    async fn send(&self, builder: RequestBuilder, what: &str) -> Result<Response, Failure> {
         let response = builder
             .send()
             .await
@@ -200,17 +240,20 @@ impl ImmichClient {
         Self::accepted(response, what).await
     }
 
-    async fn accepted(response: Response, what: &str) -> Result<Response, String> {
+    async fn accepted(response: Response, what: &str) -> Result<Response, Failure> {
         let status = response.status();
         if status.is_success() {
             return Ok(response);
         }
         let detail = response.text().await.unwrap_or_default();
         let detail: String = detail.chars().take(300).collect();
-        Err(format!(
-            "Immich rejected {what} (HTTP {}): {detail}",
-            status.as_u16()
-        ))
+        Err(Failure {
+            status: Some(status),
+            message: format!(
+                "Immich rejected {what} (HTTP {}): {detail}",
+                status.as_u16()
+            ),
+        })
     }
 
     async fn json<T: DeserializeOwned>(
@@ -218,11 +261,20 @@ impl ImmichClient {
         builder: RequestBuilder,
         what: &str,
     ) -> Result<T, String> {
-        self.send(builder, what)
-            .await?
-            .json::<T>()
-            .await
-            .map_err(|e| format!("Unexpected answer from Immich ({what}): {e}"))
+        Ok(self.checked_json(builder, what).await?)
+    }
+
+    async fn checked_json<T: DeserializeOwned>(
+        &self,
+        builder: RequestBuilder,
+        what: &str,
+    ) -> Result<T, Failure> {
+        let response = self.send(builder, what).await?;
+        let status = response.status();
+        response.json::<T>().await.map_err(|e| Failure {
+            status: Some(status),
+            message: format!("Unexpected answer from Immich ({what}): {e}"),
+        })
     }
 
     pub async fn version_numbers(&self) -> Result<(u32, u32, u32), String> {
@@ -316,7 +368,7 @@ impl ImmichClient {
         &self,
         asset_id: &str,
         key: &str,
-    ) -> Result<Option<MetadataEntry>, String> {
+    ) -> Result<Option<MetadataEntry>, Failure> {
         let response = self
             .request(Method::GET, &format!("/assets/{asset_id}/metadata/{key}"))
             .timeout(Duration::from_secs(5))
@@ -329,7 +381,10 @@ impl ImmichClient {
                 .json::<MetadataEntry>()
                 .await
                 .map(Some)
-                .map_err(|e| format!("Unexpected answer from Immich (edits): {e}"));
+                .map_err(|e| Failure {
+                    status: Some(status),
+                    message: format!("Unexpected answer from Immich (edits): {e}"),
+                });
         }
         let detail = response.text().await.unwrap_or_default();
         if status == reqwest::StatusCode::NOT_FOUND
@@ -337,10 +392,10 @@ impl ImmichClient {
         {
             return Ok(None);
         }
-        Err(format!(
-            "Immich rejected reading edits (HTTP {})",
-            status.as_u16()
-        ))
+        Err(Failure {
+            status: Some(status),
+            message: format!("Immich rejected reading edits (HTTP {})", status.as_u16()),
+        })
     }
 
     pub async fn set_metadata(
@@ -348,9 +403,9 @@ impl ImmichClient {
         asset_id: &str,
         key: &str,
         value: &Value,
-    ) -> Result<String, String> {
+    ) -> Result<String, Failure> {
         let entries: Vec<MetadataEntry> = self
-            .json(
+            .checked_json(
                 self.request(Method::PUT, &format!("/assets/{asset_id}/metadata"))
                     .json(&json!({ "items": [{ "key": key, "value": value }] })),
                 "saving edits",
@@ -360,7 +415,7 @@ impl ImmichClient {
             .into_iter()
             .find(|e| e.key == key)
             .map(|e| e.updated_at)
-            .ok_or_else(|| "Immich did not confirm the saved edits".to_string())
+            .ok_or_else(|| "Immich did not confirm the saved edits".to_string().into())
     }
 
     fn original_request(&self, asset_id: &str, from: u64) -> RequestBuilder {
@@ -503,8 +558,8 @@ impl ImmichClient {
                 .json(&json!({ "ids": asset_ids })),
             "adding to album",
         )
-        .await
-        .map(|_| ())
+        .await?;
+        Ok(())
     }
 
     pub async fn remove_from_album(
@@ -517,8 +572,8 @@ impl ImmichClient {
                 .json(&json!({ "ids": asset_ids })),
             "removing from album",
         )
-        .await
-        .map(|_| ())
+        .await?;
+        Ok(())
     }
 
     pub async fn create_stack(&self, asset_ids: &[String]) -> Result<(), String> {
@@ -527,8 +582,8 @@ impl ImmichClient {
                 .json(&json!({ "assetIds": asset_ids })),
             "stacking",
         )
-        .await
-        .map(|_| ())
+        .await?;
+        Ok(())
     }
 
     pub async fn trash(&self, asset_ids: &[String]) -> Result<(), String> {
@@ -537,8 +592,8 @@ impl ImmichClient {
                 .json(&json!({ "ids": asset_ids, "force": false })),
             "moving to trash",
         )
-        .await
-        .map(|_| ())
+        .await?;
+        Ok(())
     }
 
     pub async fn thumbnail(&self, asset_id: &str, size: &str) -> Result<Vec<u8>, String> {

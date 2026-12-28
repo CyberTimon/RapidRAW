@@ -41,6 +41,7 @@ interface ConflictEvent {
 }
 
 const REFRESH_DELAY_MS = 1500;
+const FOCUS_SYNC_INTERVAL_MS = 30_000;
 
 const TRANSFER_TOAST = 'immich-transfer';
 
@@ -166,6 +167,19 @@ export function useImmichEvents(refreshLibrary: () => void) {
       unlisteners.forEach((unlisten) => unlisten.then((fn) => fn()));
     };
   }, [t]);
+
+  useEffect(() => {
+    if (!isConfigured) return;
+    let lastSync = Date.now();
+    const syncOnFocus = () => {
+      if (Date.now() - lastSync < FOCUS_SYNC_INTERVAL_MS) return;
+      lastSync = Date.now();
+      useImmichStore.getState().sync(false);
+    };
+    window.addEventListener('focus', syncOnFocus);
+    return () => window.removeEventListener('focus', syncOnFocus);
+  }, [isConfigured]);
+
   useEffect(() => {
     if (!isConfigured) return;
     return guardWindowClose(async () => {

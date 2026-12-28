@@ -21,6 +21,7 @@ const ImmichInvokes = {
   Timeline: 'immich_timeline',
   SyncStatus: 'immich_sync_status',
   Flush: 'immich_flush',
+  SyncNow: 'immich_sync_now',
   PrepareExport: 'immich_prepare_export',
   RemoveFromAlbum: 'immich_remove_from_album',
   MediaRefs: 'immich_media_refs',
@@ -58,6 +59,7 @@ export interface ImmichTimelineMonth {
 export interface ImmichSyncStatus {
   offline: boolean;
   pending: number;
+  failed: { path: string; fileName: string; reason: string }[];
 }
 
 export interface ImmichConnectionInfo {
@@ -152,6 +154,8 @@ export const cancelImmichDownload = (path: string) => invoke<void>(ImmichInvokes
 export const getImmichSyncStatus = () => invoke<ImmichSyncStatus>(ImmichInvokes.SyncStatus);
 
 export const flushImmichEdits = () => invoke<ImmichSyncStatus>(ImmichInvokes.Flush);
+
+export const syncImmichNow = (retryFailed: boolean) => invoke<void>(ImmichInvokes.SyncNow, { retryFailed });
 
 export const prepareImmichExport = (album: string, withOriginal: boolean) =>
   invoke<string>(ImmichInvokes.PrepareExport, { album, withOriginal });

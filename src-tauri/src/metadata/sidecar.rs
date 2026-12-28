@@ -680,6 +680,7 @@ pub fn notify_written(source_path: &Path, sidecar_path: &Path, metadata: &ImageM
         crate::catalog::index::note_sidecar_removed(source_path, sidecar_path);
     }
     crate::metadata::xmp::schedule_write(source_path, sidecar_path);
+    crate::integrations::immich::sidecar_written(source_path);
     crate::catalog::lrbridge::record_change(&[source_path.to_path_buf()]);
 }
 

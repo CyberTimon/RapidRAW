@@ -10,6 +10,7 @@ import {
   Inbox,
   Library,
   RefreshCw,
+  TriangleAlert,
   Users,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -54,14 +55,15 @@ export default function ImmichSection({
   showImageCounts,
 }: ImmichSectionProps) {
   const { t } = useTranslation();
-  const { isConfigured, albums, isLoading, error, syncStatus, loadAlbums } = useImmichStore(
+  const { isConfigured, albums, isLoading, isSyncing, error, syncStatus, sync } = useImmichStore(
     useShallow((state) => ({
       isConfigured: state.isConfigured,
       syncStatus: state.syncStatus,
       albums: state.albums,
       isLoading: state.isLoading,
       error: state.error,
-      loadAlbums: state.loadAlbums,
+      isSyncing: state.isSyncing,
+      sync: state.sync,
     })),
   );
   const appSettings = useSettingsStore((state) => state.appSettings);
@@ -74,6 +76,8 @@ export default function ImmichSection({
     const matching = query ? albums.filter((a) => a.albumName.toLowerCase().includes(query)) : albums;
     return sortAlbums(matching, sort || { key: 'name', order: SortDirection.Ascending });
   }, [albums, query, sort]);
+
+  const isBusy = isLoading || isSyncing;
 
   if (!isConfigured || (query && visibleAlbums.length === 0)) {
     return null;
@@ -93,6 +97,23 @@ export default function ImmichSection({
           {syncStatus.offline && syncStatus.pending > 0 ? ' · ' : null}
           {syncStatus.pending > 0 ? t('immich.sync.pending', { number: syncStatus.pending }) : null}
         </Text>
+      )}
+      {syncStatus.failed.length > 0 && (
+        <div className="max-h-24 overflow-y-auto px-3 pb-1">
+          {syncStatus.failed.map((photo) => (
+            <Text
+              key={photo.path}
+              variant={TextVariants.small}
+              className="flex items-center gap-2"
+              data-tooltip={photo.reason}
+            >
+              <TriangleAlert size={14} className="shrink-0" />
+              <span className="truncate">
+                {photo.fileName}: {photo.reason}
+              </span>
+            </Text>
+          ))}
+        </div>
       )}
       <AnimatePresence initial={false}>
         {isOpen && (
@@ -165,13 +186,13 @@ export default function ImmichSection({
                   as="div"
                   weight={TextWeights.medium}
                   className="flex items-center gap-2 p-2 mt-1 rounded-md transition-opacity opacity-70 hover:opacity-100 hover:bg-card-active cursor-pointer hover:text-text-primary"
-                  onClick={() => !isLoading && loadAlbums()}
+                  onClick={() => !isBusy && sync(true)}
                 >
                   <div className="relative w-4 h-4 ml-1 shrink-0 flex items-center justify-center">
-                    <RefreshCw size={14} className={clsx(isLoading && 'animate-spin')} />
+                    <RefreshCw size={14} className={clsx(isBusy && 'animate-spin')} />
                   </div>
                   <span className="select-none">
-                    {isLoading ? t('immich.section.loading') : t('immich.section.refresh')}
+                    {isBusy ? t('immich.section.syncing') : t('immich.section.syncNow')}
                   </span>
                 </Text>
               )}
