@@ -36,10 +36,6 @@ pub struct Failure {
 }
 
 impl Failure {
-    pub fn is_unreachable(&self) -> bool {
-        self.status.is_none()
-    }
-
     pub fn is_permanent(&self) -> bool {
         self.status.is_some_and(|status| {
             status.is_client_error()

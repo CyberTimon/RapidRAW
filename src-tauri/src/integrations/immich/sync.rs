@@ -125,17 +125,22 @@ fn report(app_handle: &AppHandle, offline: bool) {
 }
 
 pub fn queue(source: &Path) {
-    let Some(entry) = registry::get(source) else {
-        return;
-    };
     let due = Instant::now() + SEND_DELAY;
     {
         let mut queue = QUEUE.lock().unwrap();
-        let queued = queue
-            .entry(source.to_path_buf())
-            .or_insert_with(|| Queued::new(entry.asset_id, due));
-        queued.retry_at(due);
-        queued.changes += 1;
+        if let Some(entry) = registry::get(source) {
+            queue
+                .entry(source.to_path_buf())
+                .or_insert_with(|| Queued::new(entry.asset_id, due));
+        }
+        if let Some(queued) = queue.get_mut(source) {
+            queued.retry_at(due);
+            queued.changes += 1;
+        } else if current_session().is_some_and(|s| source.starts_with(&s.cache_dir)) {
+            SCAN.store(true, Ordering::SeqCst);
+        } else {
+            return;
+        }
     }
     WAKE.notify_one();
 }
@@ -432,6 +437,9 @@ pub async fn push(
             return Ok(false);
         }
         keep_as_virtual_copy(app_handle, source, &remote.value)?;
+        let mut state = load_state(source);
+        state.remote_updated_at = Some(remote.updated_at);
+        save_state(source, &state);
     }
 
     let updated_at = match client.set_metadata(asset_id, EDITS_KEY, &local).await {
@@ -526,10 +534,10 @@ async fn send(app_handle: &AppHandle, session: &Session, wanted: impl Fn(Instant
         .filter(|(_, queued)| queued.due.is_some_and(&wanted))
         .map(|(source, queued)| (source.clone(), queued.asset_id.clone(), queued.changes))
         .collect();
-    let mut offline = status().offline;
-    if batch.is_empty() && offline {
-        offline = session.client.version_numbers().await.is_err();
+    if status().offline && session.client.version_numbers().await.is_err() {
+        return report(app_handle, true);
     }
+    let mut offline = false;
     for (source, asset_id, changes) in batch {
         let result = push(app_handle, &session.client, &asset_id, &source).await;
         if let Err(failure) = &result {
@@ -539,7 +547,6 @@ async fn send(app_handle: &AppHandle, session: &Session, wanted: impl Fn(Instant
                 break;
             }
         }
-        offline = false;
         let mut queue = QUEUE.lock().unwrap();
         let Some(queued) = queue.get_mut(&source) else {
             continue;
@@ -573,10 +580,12 @@ pub async fn sync_now(app_handle: &AppHandle, session: &Session, retry_failed: b
     }
     scan(session).await;
     send(app_handle, session, |_| true).await;
+    WAKE.notify_one();
 }
 
 pub async fn flush(app_handle: &AppHandle, session: &Session, limit: Duration) -> SyncStatus {
     let _ = tokio::time::timeout(limit, sync_now(app_handle, session, false)).await;
+    WAKE.notify_one();
     SyncStatus {
         pending: QUEUE.lock().unwrap().len(),
         ..status()
@@ -615,10 +624,14 @@ pub fn start(app_handle: &AppHandle) {
             }
             match probe {
                 Some((at, attempts)) if at <= Instant::now() => {
-                    scan(&session).await;
                     send(&app_handle, &session, |_| true).await;
-                    let next = Instant::now() + backoff(attempts + 1, MAX_PROBE_DELAY);
-                    probe = Some((next, attempts + 1));
+                    if status().offline {
+                        let next = Instant::now() + backoff(attempts + 1, MAX_PROBE_DELAY);
+                        probe = Some((next, attempts + 1));
+                    } else {
+                        SCAN.store(true, Ordering::SeqCst);
+                        WAKE.notify_one();
+                    }
                 }
                 Some(_) => report(&app_handle, status().offline),
                 None => {

@@ -186,7 +186,7 @@ export default function ImmichSection({
                   as="div"
                   weight={TextWeights.medium}
                   className="flex items-center gap-2 p-2 mt-1 rounded-md transition-opacity opacity-70 hover:opacity-100 hover:bg-card-active cursor-pointer hover:text-text-primary"
-                  onClick={() => !isBusy && sync(true)}
+                  onClick={() => !isLoading && sync(true)}
                 >
                   <div className="relative w-4 h-4 ml-1 shrink-0 flex items-center justify-center">
                     <RefreshCw size={14} className={clsx(isBusy && 'animate-spin')} />

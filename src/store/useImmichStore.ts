@@ -39,7 +39,7 @@ export const useImmichStore = create<ImmichState>((set, get) => ({
   isSyncing: false,
   setSyncStatus: (syncStatus) => set({ syncStatus }),
   sync: async (retryFailed) => {
-    if (get().isSyncing) return;
+    if (get().isSyncing && !retryFailed) return;
     set({ isSyncing: true });
     try {
       await syncImmichNow(retryFailed);
