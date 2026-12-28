@@ -11,6 +11,7 @@ use crate::render::gpu::display::{build_wgpu_display, surface_for_window};
 use crate::render::gpu::pipelines::GpuPipelines;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
+use std::thread::{self, JoinHandle};
 use tauri::Manager;
 
 pub fn current_gpu_context(state: &AppState) -> Option<GpuContext> {
@@ -22,6 +23,38 @@ pub fn current_gpu_context(state: &AppState) -> Option<GpuContext> {
 }
 
 static GPU_DEVICE_LOST: AtomicBool = AtomicBool::new(false);
+
+static PIPELINE_WORKERS: Mutex<Option<Vec<JoinHandle<()>>>> = Mutex::new(Some(Vec::new()));
+
+pub(crate) fn pipeline_warmup_enabled() -> bool {
+    PIPELINE_WORKERS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_some()
+}
+
+pub(crate) fn spawn_pipeline_worker(work: impl FnOnce() + Send + 'static) {
+    let mut workers = PIPELINE_WORKERS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(workers) = workers.as_mut() {
+        workers.retain(|worker| !worker.is_finished());
+        workers.push(thread::spawn(move || {
+            if pipeline_warmup_enabled() {
+                work();
+            }
+        }));
+    }
+}
+
+pub fn finish_pipeline_compilation() {
+    let workers = PIPELINE_WORKERS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+        .unwrap_or_default();
+    for worker in workers {
+        let _ = worker.join();
+    }
+}
 
 static APP_HANDLE: OnceLock<tauri::AppHandle> = OnceLock::new();
 
@@ -330,8 +363,11 @@ pub fn get_or_init_gpu_context(
     };
     if !new_context.shares_one_gl_context() {
         let warm = new_context.clone();
-        std::thread::spawn(move || {
+        spawn_pipeline_worker(move || {
             crate::decode::gpu_fallback::prepare(&decode_gpu_for(&warm));
+            if !pipeline_warmup_enabled() {
+                return;
+            }
             warm.compute
                 .get_or_init(|| crate::render::gpu::compute::ComputePipelines::new(&warm.device))
                 .warm(&warm.device);

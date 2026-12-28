@@ -9,7 +9,7 @@ use wgpu::util::{DeviceExt, TextureDataOrder};
 use crate::adjustments::lut_processing::Lut;
 use crate::app::state::{AnalyticsConfig, AnalyticsJob, GpuImageEntry};
 use crate::render::analytics::{AnalyticsFrame, AnalyticsPixels};
-use crate::render::gpu::context::GpuContext;
+use crate::render::gpu::context::{GpuContext, spawn_pipeline_worker};
 use crate::render::gpu::pipelines::{
     ALL_SHADER_FEATURES, GpuPipelines, HighPrecisionPipeline, output_shader_source, shader_features,
 };
@@ -1493,7 +1493,7 @@ impl GpuProcessor {
         let shader = shader.clone();
         let layout = layout.clone();
         let specialized_pipelines = Arc::clone(&self.pipelines.specialized_pipelines);
-        std::thread::spawn(move || {
+        spawn_pipeline_worker(move || {
             let mut constants = vec![("FEATURES", features as f64)];
             if precision.is_high() {
                 constants.push(("HIGH_PRECISION_OUTPUT", 1.0));
