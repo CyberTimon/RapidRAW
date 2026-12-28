@@ -388,7 +388,8 @@
       "focusStack": "Fokusavimo sujungimas (Focus Stacking)",
       "title": "Sujungti",
       "burstDenoise": "Serijos triukšmo slopinimas",
-      "longExposure": "Ilgas išlaikymas"
+      "longExposure": "Ilgas išlaikymas",
+      "astro": "Žvaigždėto dangaus sujungimas"
     },
     "thumbnail": {
       "addToAlbum": "Pridėti į albumą",
@@ -2164,6 +2165,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Žvaigždėto dangaus sujungimas",
+      "description": "Sujungia nakties dangaus nuotraukas į vieną švarų vaizdą su ryškiomis žvaigždėmis arba žvaigždžių pėdsakais ir ryškiu priekiniu planu.",
+      "processing": "Sujungiamos žvaigždės",
+      "failed": "Žvaigždėto dangaus sujungimas nepavyko",
+      "savedSuccess": "Žvaigždėto dangaus vaizdas sėkmingai išsaugotas!",
+      "skyMask": "Dangaus kaukė",
+      "stars": "Žvaigždės",
+      "starsPoints": "Taškai",
+      "starsTrails": "Pėdsakai",
+      "lightPollution": "Mažinti šviesos taršą"
+    },
     "collage": {
       "aspectRatio": "Kraštinių santykis",
       "background": "Fonas",

@@ -528,7 +528,7 @@ function App() {
     sortedImageList,
   );
 
-  const { handleMergeSettingsChange, handleSaveCollage, handleSaveMerge, handleStartMerge } =
+  const { handleCancelMergeSave, handleMergeSettingsChange, handleSaveCollage, handleSaveMerge, handleStartMerge } =
     useProductivityActions(handleLibraryRefresh);
 
   const {
@@ -1305,6 +1305,7 @@ function App() {
         <ProjectThumbnails onRequestThumbnails={requestThumbnails} />
         <AppModals
           handleImageSelect={handleImageSelect}
+          handleCancelMergeSave={handleCancelMergeSave}
           handleMergeSettingsChange={handleMergeSettingsChange}
           handleSaveMerge={handleSaveMerge}
           handleStartMerge={handleStartMerge}

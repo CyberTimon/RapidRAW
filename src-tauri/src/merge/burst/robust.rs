@@ -1,5 +1,5 @@
 use crate::merge::noise::{NoiseModel, for_band_rows, lookup};
-use crate::merge::raster::{Raster, gaussian_blur, max_filter};
+use crate::merge::raster::{Raster, gaussian_blur, map_pixels, max_filter};
 use crate::render::image_processing::smoothstep;
 use rayon::prelude::*;
 
@@ -7,14 +7,19 @@ const ACCEPT: f32 = 2.5;
 const REJECT: f32 = 5.0;
 const SPREAD: usize = 2;
 const FEATHER: f32 = 2.0;
+const MAX_ENERGY: f32 = 100.0;
 const DETAIL_WINDOW: f32 = 1.5;
 const DETAIL_KEEP: f32 = 1.5;
 const DETAIL_DROP: f32 = 4.0;
 const PREFER_MARGIN: f32 = 0.25;
+const CLOSER_LOW: f32 = 0.02;
+const CLOSER_HIGH: f32 = 0.1;
+const CLOSER_WINDOW: f32 = 8.0;
 
 pub struct Contribution {
     pub image: Raster,
     pub weights: Vec<f32>,
+    mismatch: Raster,
 }
 
 impl Contribution {
@@ -24,15 +29,21 @@ impl Contribution {
             .par_chunks_mut(3)
             .zip(self.weights.par_iter_mut())
             .zip(other.image.data.par_chunks(3).zip(other.weights.par_iter()))
-            .for_each(|((pixel, weight), (candidate, &better))| {
-                let t = smoothstep(0.0, PREFER_MARGIN, better - *weight);
-                if t > 0.0 {
-                    for c in 0..3 {
-                        pixel[c] += t * (candidate[c] - pixel[c]);
+            .zip(self.mismatch.data.par_iter().zip(&other.mismatch.data))
+            .for_each(
+                |(((pixel, weight), (candidate, &better)), (&own, &theirs))| {
+                    let gained = smoothstep(0.0, PREFER_MARGIN, better - *weight);
+                    let lost = smoothstep(0.0, PREFER_MARGIN, *weight - better);
+                    let closer = smoothstep(CLOSER_LOW, CLOSER_HIGH, own / theirs.max(1e-3) - 1.0);
+                    let t = gained.max(closer * (1.0 - lost));
+                    if t > 0.0 {
+                        for c in 0..3 {
+                            pixel[c] += t * (candidate[c] - pixel[c]);
+                        }
+                        *weight += t * (better - *weight);
                     }
-                    *weight += t * (better - *weight);
-                }
-            });
+                },
+            );
         self
     }
 }
@@ -83,7 +94,12 @@ pub fn contribution(
         .zip(valid.par_iter())
         .map(|(&r, &v)| (1.0 - r.clamp(0.0, 1.0)) * v)
         .collect();
-    let energy = gaussian_blur(&Raster::from_data(width, height, 1, energy), DETAIL_WINDOW);
+    let energy = Raster::from_data(width, height, 1, energy);
+    let mismatch = gaussian_blur(
+        &map_pixels(&energy, 1, |e, o| o[0] = e[0].min(MAX_ENERGY)),
+        CLOSER_WINDOW,
+    );
+    let energy = gaussian_blur(&energy, DETAIL_WINDOW);
     low.par_chunks_mut(3)
         .zip(energy.data.par_iter())
         .enumerate()
@@ -99,6 +115,7 @@ pub fn contribution(
     Contribution {
         image: Raster::from_data(width, height, 3, low),
         weights,
+        mismatch,
     }
 }
 

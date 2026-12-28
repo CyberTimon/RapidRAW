@@ -384,7 +384,8 @@
       "focusStack": "Empilhamento de Foco",
       "title": "Mesclar",
       "burstDenoise": "Redução de ruído por rajada",
-      "longExposure": "Longa exposição"
+      "longExposure": "Longa exposição",
+      "astro": "Empilhamento Astro"
     },
     "thumbnail": {
       "addToAlbum": "Adicionar ao Álbum",
@@ -2081,6 +2082,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Empilhamento Astro",
+      "description": "Combina fotos do céu noturno em uma única imagem limpa com estrelas nítidas ou rastros de estrelas e um primeiro plano nítido.",
+      "processing": "Empilhando Estrelas",
+      "failed": "Falha no Empilhamento Astro",
+      "savedSuccess": "Empilhamento astro salvo com sucesso!",
+      "skyMask": "Máscara do Céu",
+      "stars": "Estrelas",
+      "starsPoints": "Pontos",
+      "starsTrails": "Rastros",
+      "lightPollution": "Reduzir Poluição Luminosa"
+    },
     "collage": {
       "aspectRatio": "Proporção de Tela",
       "background": "Fundo",

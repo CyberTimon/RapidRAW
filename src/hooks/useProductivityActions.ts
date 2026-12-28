@@ -49,18 +49,27 @@ export function useProductivityActions(refreshImageList: () => Promise<void>) {
     [updateMerge],
   );
 
-  const handleSaveMerge = useCallback(async (): Promise<string> => {
+  const handleSaveMerge = useCallback(async (): Promise<string | null> => {
     const { settings } = useUIStore.getState().mergeModalState;
     try {
       const savedPath: string = await invoke(Invokes.SaveMerge, { settings });
       await refreshImageList();
       return savedPath;
     } catch (err) {
-      console.error('Failed to save the merged image:', err);
-      updateMerge({ error: String(err) });
-      throw err;
+      if (!useUIStore.getState().mergeModalState.isCancellingSave) {
+        console.error('Failed to save the merged image:', err);
+        updateMerge({ error: String(err) });
+      }
+      return null;
+    } finally {
+      updateMerge({ isCancellingSave: false, progressMessage: null });
     }
   }, [refreshImageList, updateMerge]);
+
+  const handleCancelMergeSave = useCallback(() => {
+    updateMerge({ isCancellingSave: true });
+    invoke(Invokes.CancelMergeSave).catch((err) => console.error('Failed to cancel saving the merge:', err));
+  }, [updateMerge]);
 
   const handleSaveCollage = useCallback(
     async (base64Data: string, firstPath: string): Promise<string> => {
@@ -77,6 +86,7 @@ export function useProductivityActions(refreshImageList: () => Promise<void>) {
   );
 
   return {
+    handleCancelMergeSave,
     handleMergeSettingsChange,
     handleSaveCollage,
     handleSaveMerge,

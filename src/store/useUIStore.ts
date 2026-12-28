@@ -36,6 +36,7 @@ interface CollageModalState {
 
 export interface MergeModalState {
   error: string | null;
+  isCancellingSave: boolean;
   isOpen: boolean;
   isProcessing: boolean;
   isUpdatingPreview: boolean;
@@ -48,6 +49,7 @@ export interface MergeModalState {
 
 const CLOSED_MERGE_MODAL_STATE: MergeModalState = {
   error: null,
+  isCancellingSave: false,
   isOpen: false,
   isProcessing: false,
   isUpdatingPreview: false,

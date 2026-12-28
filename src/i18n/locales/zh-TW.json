@@ -380,7 +380,8 @@
       "focusStack": "焦距合成",
       "title": "合併",
       "burstDenoise": "連拍降噪",
-      "longExposure": "長曝光"
+      "longExposure": "長曝光",
+      "astro": "星空堆疊"
     },
     "thumbnail": {
       "addToAlbum": "新增到相簿",
@@ -1975,6 +1976,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "星空堆疊",
+      "description": "將多張夜空照片合成為一張純淨的影像，星點銳利或呈現星軌，前景清晰。",
+      "processing": "正在堆疊星空",
+      "failed": "星空堆疊失敗",
+      "savedSuccess": "星空堆疊已成功儲存！",
+      "skyMask": "天空遮罩",
+      "stars": "星星",
+      "starsPoints": "星點",
+      "starsTrails": "星軌",
+      "lightPollution": "減少光害"
+    },
     "collage": {
       "aspectRatio": "寬高比",
       "background": "背景",

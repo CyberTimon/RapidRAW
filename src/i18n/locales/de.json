@@ -380,7 +380,8 @@
       "focusStack": "Fokus-Stacking",
       "title": "Zusammenfügen",
       "burstDenoise": "Serien-Entrauschen",
-      "longExposure": "Langzeitbelichtung"
+      "longExposure": "Langzeitbelichtung",
+      "astro": "Astro-Stacking"
     },
     "thumbnail": {
       "addToAlbum": "Zu Album hinzufügen",
@@ -1998,6 +1999,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astro-Stacking",
+      "description": "Kombiniert Aufnahmen des Nachthimmels zu einem rauscharmen Bild mit scharfen Sternen oder Sternspuren und scharfem Vordergrund.",
+      "processing": "Sterne werden gestapelt",
+      "failed": "Astro-Stacking fehlgeschlagen",
+      "savedSuccess": "Astro-Stack erfolgreich gespeichert!",
+      "skyMask": "Himmelsmaske",
+      "stars": "Sterne",
+      "starsPoints": "Punkte",
+      "starsTrails": "Spuren",
+      "lightPollution": "Lichtverschmutzung reduzieren"
+    },
     "collage": {
       "aspectRatio": "Seitenverhältnis",
       "background": "Hintergrund",

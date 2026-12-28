@@ -384,7 +384,8 @@
       "focusStack": "Empilement de mise au point",
       "title": "Fusionner",
       "burstDenoise": "Débruitage de rafale",
-      "longExposure": "Pose longue"
+      "longExposure": "Pose longue",
+      "astro": "Empilement astro"
     },
     "thumbnail": {
       "addToAlbum": "Ajouter à l'album",
@@ -2081,6 +2082,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Empilement astro",
+      "description": "Combine des photos du ciel nocturne en une seule image propre, avec des étoiles nettes ou des filés d'étoiles et un premier plan net.",
+      "processing": "Empilement des étoiles",
+      "failed": "L'empilement astro a échoué",
+      "savedSuccess": "Empilement astro enregistré avec succès !",
+      "skyMask": "Masque du ciel",
+      "stars": "Étoiles",
+      "starsPoints": "Points",
+      "starsTrails": "Filés",
+      "lightPollution": "Réduire la pollution lumineuse"
+    },
     "collage": {
       "aspectRatio": "Rapport d'aspect",
       "background": "Arrière-plan",

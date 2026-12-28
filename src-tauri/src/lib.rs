@@ -663,6 +663,7 @@ pub fn run() {
             merge::start_merge,
             merge::update_merge_preview,
             merge::save_merge,
+            merge::cancel_merge_save,
             merge::discard_merge,
             adjustments::lut_processing::load_and_parse_lut,
             adjustments::lut_processing::list_luts,

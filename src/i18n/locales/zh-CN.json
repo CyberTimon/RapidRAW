@@ -380,7 +380,8 @@
       "focusStack": "景深合成",
       "title": "合并",
       "burstDenoise": "连拍降噪",
-      "longExposure": "长曝光"
+      "longExposure": "长曝光",
+      "astro": "星空堆栈"
     },
     "thumbnail": {
       "addToAlbum": "添加到相册",
@@ -1975,6 +1976,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "星空堆栈",
+      "description": "将多张夜空照片合成为一张纯净的图像，星点锐利或呈现星轨，前景清晰。",
+      "processing": "正在堆栈星空",
+      "failed": "星空堆栈失败",
+      "savedSuccess": "星空堆栈已成功保存！",
+      "skyMask": "天空蒙版",
+      "stars": "星星",
+      "starsPoints": "星点",
+      "starsTrails": "星轨",
+      "lightPollution": "减少光污染"
+    },
     "collage": {
       "aspectRatio": "宽高比",
       "background": "背景",

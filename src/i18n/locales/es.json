@@ -384,7 +384,8 @@
       "focusStack": "Apilamiento de enfoque",
       "title": "Combinar",
       "burstDenoise": "Reducción de ruido por ráfaga",
-      "longExposure": "Larga exposición"
+      "longExposure": "Larga exposición",
+      "astro": "Apilamiento astronómico"
     },
     "thumbnail": {
       "addToAlbum": "Agregar al álbum",
@@ -2081,6 +2082,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Apilamiento astronómico",
+      "description": "Combina fotos del cielo nocturno en una sola imagen limpia con estrellas nítidas o trazas de estrellas y un primer plano nítido.",
+      "processing": "Apilando estrellas",
+      "failed": "Error en el apilamiento astronómico",
+      "savedSuccess": "¡Apilamiento astronómico guardado con éxito!",
+      "skyMask": "Máscara de cielo",
+      "stars": "Estrellas",
+      "starsPoints": "Puntos",
+      "starsTrails": "Trazas",
+      "lightPollution": "Reducir contaminación lumínica"
+    },
     "collage": {
       "aspectRatio": "Relación de aspecto",
       "background": "Fondo",

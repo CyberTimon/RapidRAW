@@ -384,7 +384,8 @@
       "focusStack": "Apilament d'enfocament",
       "title": "Fusionar",
       "burstDenoise": "Reducció de soroll per ràfega",
-      "longExposure": "Llarga exposició"
+      "longExposure": "Llarga exposició",
+      "astro": "Apilament d'astrofotografia"
     },
     "thumbnail": {
       "addToAlbum": "Afegir a l'àlbum",
@@ -2081,6 +2082,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Apilament d'astrofotografia",
+      "description": "Combina fotos del cel nocturn en una sola imatge neta amb estrelles nítides o traces d'estrelles i un primer pla nítid.",
+      "processing": "Apilant estrelles",
+      "failed": "S'ha produït un error en l'apilament d'astrofotografia",
+      "savedSuccess": "L'apilament d'astrofotografia s'ha desat correctament!",
+      "skyMask": "Màscara de cel",
+      "stars": "Estrelles",
+      "starsPoints": "Punts",
+      "starsTrails": "Traces",
+      "lightPollution": "Redueix la contaminació lumínica"
+    },
     "collage": {
       "aspectRatio": "Relació d'aspecte",
       "background": "Fons",

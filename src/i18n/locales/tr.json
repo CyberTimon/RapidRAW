@@ -380,7 +380,8 @@
       "focusStack": "Odak Yığınlama",
       "title": "Birleştir",
       "burstDenoise": "Seri Çekim Gürültü Giderme",
-      "longExposure": "Uzun Pozlama"
+      "longExposure": "Uzun Pozlama",
+      "astro": "Astro Yığınlama"
     },
     "thumbnail": {
       "addToAlbum": "Albüme Ekle",
@@ -1998,6 +1999,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astro Yığınlama",
+      "description": "Gece gökyüzü fotoğraflarını keskin yıldızlar veya yıldız izleri ve keskin bir ön plan içeren tek bir temiz görüntüde birleştirir.",
+      "processing": "Yıldızlar Yığınlanıyor",
+      "failed": "Astro Yığınlama Başarısız Oldu",
+      "savedSuccess": "Astro Yığını Başarıyla Kaydedildi!",
+      "skyMask": "Gökyüzü Maskesi",
+      "stars": "Yıldızlar",
+      "starsPoints": "Noktalar",
+      "starsTrails": "İzler",
+      "lightPollution": "Işık Kirliliğini Azalt"
+    },
     "collage": {
       "aspectRatio": "En Boy Oranı",
       "background": "Arka Plan",

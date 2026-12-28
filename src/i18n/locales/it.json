@@ -384,7 +384,8 @@
       "focusStack": "Focus Stacking",
       "title": "Unisci",
       "burstDenoise": "Riduzione rumore da raffica",
-      "longExposure": "Lunga esposizione"
+      "longExposure": "Lunga esposizione",
+      "astro": "Astro Stacking"
     },
     "thumbnail": {
       "addToAlbum": "Aggiungi all'Album",
@@ -2081,6 +2082,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astro Stacking",
+      "description": "Combina foto del cielo notturno in un'unica immagine pulita con stelle nitide o scie stellari e un primo piano nitido.",
+      "processing": "Unione delle stelle in corso",
+      "failed": "Astro Stacking non riuscito",
+      "savedSuccess": "Astro Stack salvato con successo!",
+      "skyMask": "Maschera cielo",
+      "stars": "Stelle",
+      "starsPoints": "Punti",
+      "starsTrails": "Scie",
+      "lightPollution": "Riduci inquinamento luminoso"
+    },
     "collage": {
       "aspectRatio": "Proporzioni",
       "background": "Sfondo",

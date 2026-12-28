@@ -380,7 +380,8 @@
       "focusStack": "Fokusstackning",
       "title": "Sammanfoga",
       "burstDenoise": "Seriebrusreducering",
-      "longExposure": "Långtidsexponering"
+      "longExposure": "Långtidsexponering",
+      "astro": "Astrostackning"
     },
     "thumbnail": {
       "addToAlbum": "Lägg till i album",
@@ -1998,6 +1999,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astrostackning",
+      "description": "Kombinerar foton av natthimlen till en ren bild med skarpa stjärnor eller stjärnspår och skarp förgrund.",
+      "processing": "Stackar stjärnor",
+      "failed": "Astrostackningen misslyckades",
+      "savedSuccess": "Astrostackningen har sparats!",
+      "skyMask": "Himmelsmask",
+      "stars": "Stjärnor",
+      "starsPoints": "Punkter",
+      "starsTrails": "Spår",
+      "lightPollution": "Minska ljusföroreningar"
+    },
     "collage": {
       "aspectRatio": "Bildförhållande",
       "background": "Bakgrund",

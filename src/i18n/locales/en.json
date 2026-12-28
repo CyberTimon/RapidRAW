@@ -380,7 +380,8 @@
       "focusStack": "Focus Stacking",
       "title": "Merge",
       "burstDenoise": "Burst Denoise",
-      "longExposure": "Long Exposure"
+      "longExposure": "Long Exposure",
+      "astro": "Astro Stacking"
     },
     "thumbnail": {
       "addToAlbum": "Add to Album",
@@ -1998,6 +1999,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astro Stacking",
+      "description": "Stack photos of the night sky into one clean image with sharp stars or star trails and a sharp foreground.",
+      "processing": "Stacking Stars",
+      "failed": "Astro Stacking Failed",
+      "savedSuccess": "Astro Stack Saved Successfully!",
+      "skyMask": "Sky Mask",
+      "stars": "Stars",
+      "starsPoints": "Points",
+      "starsTrails": "Trails",
+      "lightPollution": "Reduce Light Pollution"
+    },
     "collage": {
       "aspectRatio": "Aspect Ratio",
       "background": "Background",

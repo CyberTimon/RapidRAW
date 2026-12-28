@@ -380,7 +380,8 @@
       "focusStack": "Ghép lấy nét",
       "title": "Ghép ảnh",
       "burstDenoise": "Khử nhiễu từ ảnh chụp liên tiếp",
-      "longExposure": "Phơi sáng dài"
+      "longExposure": "Phơi sáng dài",
+      "astro": "Ghép ảnh thiên văn"
     },
     "thumbnail": {
       "addToAlbum": "Thêm vào album",
@@ -1975,6 +1976,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Ghép ảnh thiên văn",
+      "description": "Ghép các ảnh bầu trời đêm thành một ảnh sạch với các ngôi sao sắc nét hoặc vệt sao và tiền cảnh sắc nét.",
+      "processing": "Đang ghép các ngôi sao",
+      "failed": "Ghép ảnh thiên văn không thành công",
+      "savedSuccess": "Đã lưu ảnh thiên văn!",
+      "skyMask": "Mặt nạ bầu trời",
+      "stars": "Sao",
+      "starsPoints": "Điểm",
+      "starsTrails": "Vệt",
+      "lightPollution": "Giảm ô nhiễm ánh sáng"
+    },
     "collage": {
       "aspectRatio": "Tỷ lệ khung",
       "background": "Nền",

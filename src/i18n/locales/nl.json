@@ -380,7 +380,8 @@
       "focusStack": "Focusstapeling",
       "title": "Samenvoegen",
       "burstDenoise": "Burst-ruisonderdrukking",
-      "longExposure": "Lange belichting"
+      "longExposure": "Lange belichting",
+      "astro": "Astrostapeling"
     },
     "thumbnail": {
       "addToAlbum": "Aan album toevoegen",
@@ -1998,6 +1999,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astrostapeling",
+      "description": "Combineert foto's van de nachthemel tot één schoon beeld met scherpe sterren of sterrensporen en een scherpe voorgrond.",
+      "processing": "Sterren stapelen",
+      "failed": "Astrostapeling mislukt",
+      "savedSuccess": "Astrostapeling succesvol opgeslagen!",
+      "skyMask": "Luchtmasker",
+      "stars": "Sterren",
+      "starsPoints": "Punten",
+      "starsTrails": "Sporen",
+      "lightPollution": "Lichtvervuiling verminderen"
+    },
     "collage": {
       "aspectRatio": "Beeldverhouding",
       "background": "Achtergrond",

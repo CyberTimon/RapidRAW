@@ -1,7 +1,11 @@
 use crate::render::color_space::{luminance, srgb_transfer};
+use crate::render::image_processing::smoothstep;
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::ops::Range;
+
+const RINGING_LOW: f32 = 0.06;
+const RINGING_HIGH: f32 = 0.2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Interpolation {
@@ -113,6 +117,48 @@ impl Raster {
         out.iter_mut()
             .take(self.channels)
             .for_each(|v| *v = v.max(0.0));
+    }
+
+    pub fn ring(&self, x: usize, y: usize, channel: usize) -> [f32; 16] {
+        let mut values = [0.0f32; 16];
+        for k in 0..5 {
+            values[k] = self.get(x + k - 2, y - 2, channel);
+            values[5 + k] = self.get(x + k - 2, y + 2, channel);
+        }
+        for k in 0..3 {
+            values[10 + k] = self.get(x - 2, y + k - 1, channel);
+            values[13 + k] = self.get(x + 2, y + k - 1, channel);
+        }
+        values.sort_unstable_by(f32::total_cmp);
+        values
+    }
+
+    pub fn lanczos_deringed(&self, x: f32, y: f32, out: &mut [f32]) {
+        let (x0f, y0f) = (x.floor(), y.floor());
+        let (wx, wy) = (lanczos_weights(x - x0f), lanczos_weights(y - y0f));
+        let (x0, y0) = (x0f as isize - 2, y0f as isize - 2);
+        let ch = self.channels;
+        let mut lobes = [[0.0f32; 4]; 2];
+        let mut totals = [0.0f32; 2];
+        for (j, wyj) in wy.iter().enumerate() {
+            let yc = (y0 + j as isize).clamp(0, self.height as isize - 1) as usize;
+            for (i, wxi) in wx.iter().enumerate() {
+                let xc = (x0 + i as isize).clamp(0, self.width as isize - 1) as usize;
+                let weight = wxi * wyj;
+                let side = (weight < 0.0) as usize;
+                totals[side] += weight.abs();
+                for (sum, value) in lobes[side].iter_mut().zip(self.pixel(xc, yc)) {
+                    *sum += weight.abs() * value;
+                }
+            }
+        }
+        let [positive, negative] = lobes;
+        for c in 0..ch {
+            let excess = negative[c] / positive[c].max(1e-9) - totals[1] / totals[0];
+            let ringing = smoothstep(RINGING_LOW, RINGING_HIGH, excess);
+            let sharp = positive[c] - negative[c];
+            out[c] = (sharp + ringing * (positive[c] / totals[0] - sharp)).max(0.0);
+        }
     }
 
     pub fn sample(&self, interpolation: Interpolation, x: f32, y: f32, out: &mut [f32]) {
@@ -795,11 +841,13 @@ impl Tiling {
     }
 }
 
-pub fn tone_gray(gray: &Raster, gain: f32) -> Raster {
+pub fn tone_gray(image: &Raster, gain: f32) -> Raster {
     let transfer = srgb_transfer();
-    map_pixels(gray, 1, |p, o| {
-        let x = p[0].max(0.0) * gain;
-        o[0] = transfer.encode(x / (1.0 + x));
+    map_pixels(image, image.channels, |p, o| {
+        for (o, v) in o.iter_mut().zip(p) {
+            let x = v.max(0.0) * gain;
+            *o = transfer.encode(x / (1.0 + x));
+        }
     })
 }
 
