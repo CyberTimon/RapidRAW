@@ -178,7 +178,7 @@ fn primary_vertical(v: [f64; 3], q_opt: Option<[f64; 2]>, height: f64) -> Option
         let theta = if q[1] < 0.0 {
             q[0].atan2(-q[1])
         } else {
-            q[0].atan2(q[1])
+            -q[0].atan2(q[1])
         };
 
         let r = rotation(-theta);
@@ -203,7 +203,7 @@ fn primary_vertical(v: [f64; 3], q_opt: Option<[f64; 2]>, height: f64) -> Option
             dy = -dy;
         }
         let theta = dx.atan2(dy);
-        Some(rotation(-theta))
+        Some(rotation(theta))
     }
 }
 
