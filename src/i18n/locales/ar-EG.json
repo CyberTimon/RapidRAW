@@ -1443,7 +1443,7 @@
     },
     "settings": {
       "apiKey": "مفتاح API",
-      "apiKeyDesc": "أنشئ مفتاحًا من Immich ضمن إعدادات الحساب ← مفاتيح API، مع هذه الأذونات: album.read، album.create، albumAsset.create، albumAsset.delete، asset.read، asset.view، asset.download، asset.upload، asset.update، asset.delete، stack.read، stack.create وuser.read.",
+      "apiKeyDesc": "أنشئ مفتاحًا من Immich ضمن إعدادات الحساب ← مفاتيح API، مع هذه الأذونات: album.read، album.create، albumAsset.create، albumAsset.delete، asset.read، asset.view، asset.download، asset.upload، asset.update، asset.delete، stack.read، stack.create، tag.create، tag.asset وuser.read.",
       "connected": "متصل بوصفك {{user}} (Immich {{version}})",
       "keyInFile": "محفوظ في ملف لا يمكن قراءته إلا منك، لعدم توفر مخزن لبيانات الاعتماد في النظام.",
       "keyInStore": "محفوظ في مخزن بيانات الاعتماد في النظام.",
@@ -1472,6 +1472,7 @@
       "transferring": "جارٍ الإضافة إلى Immich… {{current}}/{{total}}",
       "trashFailed": "تعذّر النقل إلى سلة Immich: {{error}}",
       "uploaded": "تم الرفع إلى Immich: {{number}}",
+      "metadataFailed": "تعذرت إضافة الوسوم والموقع إلى الأصول الموجودة بالفعل في Immich. تحقق من أذونات مفتاح API. {{error}}",
       "uploadKeptCopy": "{{fileName}} موجود في Immich مع تعديلات أخرى. تبقى تلك التعديلات، وتُحفظ تعديلاتك كنسخة افتراضية."
     }
   },

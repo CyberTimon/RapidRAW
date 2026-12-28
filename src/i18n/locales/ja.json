@@ -1243,7 +1243,7 @@
     },
     "settings": {
       "apiKey": "API キー",
-      "apiKeyDesc": "Immich の「アカウント設定 → API キー」で、次の権限を付けて作成してください: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, user.read",
+      "apiKeyDesc": "Immich の「アカウント設定 → API キー」で、次の権限を付けて作成してください: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset, user.read",
       "connected": "{{user}} として接続しました (Immich {{version}})",
       "keyInFile": "資格情報ストアが利用できないため、本人だけが読めるファイルに保存されています。",
       "keyInStore": "システムの資格情報ストアに保存されています。",
@@ -1272,6 +1272,7 @@
       "transferring": "Immich に追加中… {{current}}/{{total}}",
       "trashFailed": "Immich のゴミ箱に移動できませんでした: {{error}}",
       "uploaded": "Immich にアップロードしました: {{number}}",
+      "metadataFailed": "すでに Immich にあるオリジナルにタグと位置情報を追加できませんでした。API キーの権限を確認してください。{{error}}",
       "uploadKeptCopy": "{{fileName}} は別の編集内容で既に Immich にあります。そちらはそのまま残り、あなたの編集は仮想コピーとして保存されます。"
     }
   },

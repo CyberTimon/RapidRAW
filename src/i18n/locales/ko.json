@@ -1243,7 +1243,7 @@
     },
     "settings": {
       "apiKey": "API 키",
-      "apiKeyDesc": "Immich의 계정 설정 → API 키에서 다음 권한으로 만드세요: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, user.read",
+      "apiKeyDesc": "Immich의 계정 설정 → API 키에서 다음 권한으로 만드세요: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset, user.read",
       "connected": "{{user}}(으)로 연결됨 (Immich {{version}})",
       "keyInFile": "사용 가능한 자격 증명 저장소가 없어 본인만 읽을 수 있는 파일에 저장되었습니다.",
       "keyInStore": "시스템 자격 증명 저장소에 저장됨.",
@@ -1272,6 +1272,7 @@
       "transferring": "Immich에 추가하는 중… {{current}}/{{total}}",
       "trashFailed": "Immich 휴지통으로 이동하지 못했습니다: {{error}}",
       "uploaded": "Immich에 업로드됨: {{number}}",
+      "metadataFailed": "이미 Immich에 있는 원본에 태그와 위치를 추가할 수 없습니다. API 키 권한을 확인하세요. {{error}}",
       "uploadKeptCopy": "{{fileName}}은(는) 이미 다른 편집 내용으로 Immich에 있습니다. 해당 편집은 유지되고, 내 편집은 가상 복사본으로 보관됩니다."
     }
   },
