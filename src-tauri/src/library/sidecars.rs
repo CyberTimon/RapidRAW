@@ -16,15 +16,19 @@ use crate::library::thumbnails::{
 use crate::metadata::history::{Kind, Record};
 use crate::metadata::sidecar::{ImageFlag, ImageMetadata, update_sidecar_recorded};
 use crate::render::adjustment_utils::{CAMERA_MATCH_KEY, base_look, default_adjustments};
-use crate::render::gpu::context::get_or_init_gpu_context;
+use crate::render::gpu::context::{GpuContext, get_or_init_gpu_context};
 use crate::render::options::resolve_render_options;
 use anyhow::Result;
 use image::DynamicImage;
 use rayon::prelude::*;
 use serde_json::Value;
+use std::collections::VecDeque;
+use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
+use std::sync::{Condvar, LazyLock, Mutex, Once};
 use std::{fs, thread};
-use tauri::{AppHandle, Manager};
+use tauri::ipc::Invoke;
+use tauri::{AppHandle, Emitter, Manager};
 use uuid::Uuid;
 use walkdir::WalkDir;
 
@@ -71,6 +75,112 @@ pub fn parse_virtual_path(virtual_path: &str) -> (PathBuf, PathBuf) {
     (source_path, sidecar_path)
 }
 
+struct SaveJob {
+    path: String,
+    adjustments: Value,
+    record: Record,
+    gpu_context: Option<GpuContext>,
+    app_handle: AppHandle,
+}
+
+#[derive(Default)]
+struct SaveQueue {
+    jobs: VecDeque<SaveJob>,
+    saving: bool,
+}
+
+static SAVE_QUEUE: LazyLock<(Mutex<SaveQueue>, Condvar)> = LazyLock::new(Default::default);
+
+const RUNS_DURING_SAVE: &[&str] = &[
+    "save_metadata_and_update_thumbnail",
+    "apply_adjustments",
+    "generate_uncropped_preview",
+    "generate_mask_overlay",
+    "update_wgpu_transform",
+    "release_original_preview",
+    "warp_grid",
+    "sample_white_balance",
+    "frontend_log",
+    "note_user_activity",
+];
+
+pub fn wait_for_pending_saves() {
+    let (queue, changed) = &*SAVE_QUEUE;
+    let _idle = changed
+        .wait_while(queue.lock().unwrap(), |queue| {
+            queue.saving || !queue.jobs.is_empty()
+        })
+        .unwrap();
+}
+
+pub fn with_pending_saves<R: tauri::Runtime>(
+    handler: impl Fn(Invoke<R>) -> bool + Send + Sync + 'static,
+) -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        let command = invoke.message.command();
+        if !RUNS_DURING_SAVE.contains(&command) {
+            let started = std::time::Instant::now();
+            wait_for_pending_saves();
+            if started.elapsed().as_millis() > 0 {
+                log::info!(
+                    "'{}' waited {:?} for pending saves",
+                    command,
+                    started.elapsed()
+                );
+            }
+        }
+        handler(invoke)
+    }
+}
+
+fn queue_save(job: SaveJob) {
+    static WORKER: Once = Once::new();
+    WORKER.call_once(|| {
+        thread::spawn(run_save_worker);
+    });
+
+    let (queue, changed) = &*SAVE_QUEUE;
+    let mut queue = queue.lock().unwrap();
+    match queue.jobs.back_mut() {
+        Some(last)
+            if last.path == job.path
+                && last.record.kind == Kind::Edit
+                && job.record.kind == Kind::Edit =>
+        {
+            last.adjustments = job.adjustments;
+        }
+        _ => queue.jobs.push_back(job),
+    }
+    changed.notify_all();
+}
+
+fn run_save_worker() {
+    let (queue, changed) = &*SAVE_QUEUE;
+    loop {
+        let job = {
+            let mut queue = changed
+                .wait_while(queue.lock().unwrap(), |queue| queue.jobs.is_empty())
+                .unwrap();
+            queue.saving = true;
+            queue.jobs.pop_front()
+        };
+
+        if let Some(job) = job {
+            let path = job.path.clone();
+            let app_handle = job.app_handle.clone();
+            let result = panic::catch_unwind(AssertUnwindSafe(|| save_edits(job)))
+                .unwrap_or_else(|_| Err("the save crashed".to_string()));
+            if let Err(e) = result {
+                log::error!("Failed to save edits for '{}': {}", path, e);
+                let _ = app_handle.emit("sidecar-save-failed", e);
+            }
+        }
+
+        queue.lock().unwrap().saving = false;
+        changed.notify_all();
+    }
+}
+
 #[tauri::command]
 pub fn save_metadata_and_update_thumbnail(
     path: String,
@@ -79,11 +189,28 @@ pub fn save_metadata_and_update_thumbnail(
     history_label: Option<String>,
     app_handle: AppHandle,
     state: tauri::State<AppState>,
-) -> Result<(), String> {
-    let record = Record {
-        kind: history_kind.unwrap_or(Kind::Edit),
-        label: history_label,
-    };
+) {
+    queue_save(SaveJob {
+        path,
+        adjustments,
+        record: Record {
+            kind: history_kind.unwrap_or(Kind::Edit),
+            label: history_label,
+        },
+        gpu_context: get_or_init_gpu_context(&state, &app_handle).ok(),
+        app_handle,
+    });
+}
+
+fn save_edits(job: SaveJob) -> Result<(), String> {
+    let SaveJob {
+        path,
+        adjustments,
+        record,
+        gpu_context,
+        app_handle,
+    } = job;
+    let started = std::time::Instant::now();
     let (source_path, sidecar_path) = parse_virtual_path(&path);
     let source_id = crate::ai::jobs::source_id(&source_path);
     let mut stripped_ai_results = false;
@@ -111,6 +238,7 @@ pub fn save_metadata_and_update_thumbnail(
             metadata.adjustments = final_adjustments;
         })
         .map_err(|e| e.to_string())?;
+    log::info!("Saved edits for '{}' in {:?}", path, started.elapsed());
 
     crate::ai::jobs::cancel_dropped(&path, &dropped_ai_bases);
 
@@ -121,6 +249,7 @@ pub fn save_metadata_and_update_thumbnail(
         crate::ai::jobs::resolve(&app_handle, std::slice::from_ref(&path));
     }
 
+    let state = app_handle.state::<AppState>();
     let loaded_image_lock = state.original_image.lock().unwrap();
     let preloaded_image_option = if let Some(loaded_image) = loaded_image_lock.as_ref() {
         if loaded_image.path == path && !crate::decode::formats::is_video_file(&source_path) {
@@ -133,7 +262,6 @@ pub fn save_metadata_and_update_thumbnail(
     };
     drop(loaded_image_lock);
 
-    let gpu_context = get_or_init_gpu_context(&state, &app_handle).ok();
     let app_handle_clone = app_handle.clone();
     let path_clone = path.clone();
 

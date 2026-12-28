@@ -363,6 +363,10 @@ export function useTauriListeners({
         progressBuffer.current = { current: event.payload.current, total: event.payload.total };
         scheduleFlush();
       }),
+      listen<string>('sidecar-save-failed', ({ payload }) => {
+        console.error('Auto-save failed:', payload);
+        toast.error(`Failed to save changes: ${payload}`);
+      }),
       listen('thumbnail-generation-complete', () => {
         if (!isEffectActive) return;
         progressBuffer.current = null;
