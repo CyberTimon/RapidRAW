@@ -145,7 +145,9 @@ async fn upload_export(
             send_edits(app_handle, client, entry, source).await;
             Some(entry.asset_id.clone())
         }
-        None if target.with_original => Some(upload_original(app_handle, session, source).await?),
+        None if target.with_original => {
+            Some(upload_original(app_handle, session, source, |_, _| {}).await?)
+        }
         None => None,
     };
 
@@ -287,6 +289,40 @@ impl VideoUpload {
     }
 }
 
+pub fn export_original_video(
+    app_handle: &AppHandle,
+    source_path: &str,
+    output: &Path,
+    cancel: &AtomicBool,
+    progress: impl Fn(u64, u64) + Send + 'static,
+) -> Result<(), String> {
+    let target = export_target(output).ok_or("The export to Immich was not prepared")?;
+    let session = session(app_handle)?;
+    let (source, _) = crate::library::sidecars::parse_virtual_path(source_path);
+    let upload = async {
+        let entry = registry::get(&source);
+        let id = match &entry {
+            Some(entry) => {
+                send_edits(app_handle, &session.client, entry, &source).await;
+                entry.asset_id.clone()
+            }
+            None => upload_original(app_handle, &session, &source, progress).await?,
+        };
+        match target.album(entry.as_ref()) {
+            Some(album) => session.client.add_to_album(&album, &[id]).await,
+            None => Ok(()),
+        }
+    };
+    let result = tauri::async_runtime::block_on(async {
+        tokio::select! {
+            uploaded = upload => uploaded,
+            () = cancelled(cancel) => Err("Upload cancelled".to_string()),
+        }
+    });
+    announce(app_handle, &file_name_of(&source), result.is_ok());
+    result
+}
+
 const ALBUM_PREFIX: &str = "immich:";
 
 pub fn add_to_album(
@@ -356,18 +392,19 @@ async fn asset_for(
             source.display()
         ));
     }
-    upload_original(app_handle, session, &source).await
+    upload_original(app_handle, session, &source, |_, _| {}).await
 }
 
 async fn upload_original(
     app_handle: &AppHandle,
     session: &Session,
     source: &Path,
+    progress: impl Fn(u64, u64) + Send + 'static,
 ) -> Result<String, String> {
     let modified = file_time(source);
     let uploaded = session
         .client
-        .upload(source, &modified, &modified, |_, _| {})
+        .upload(source, &modified, &modified, progress)
         .await?;
     let id = uploaded.id;
 

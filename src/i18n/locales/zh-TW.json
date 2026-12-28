@@ -3279,6 +3279,7 @@
       "videoFile": "影片",
       "preset": {
         "custom": "自訂",
+        "original": "原始檔案（Immich）",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3288,6 +3289,7 @@
       },
       "presetHint": "適用於 {{aspect}}，最高 {{fps}} fps。",
       "archiveHint": "任意長寬比與影格速率，未壓縮音訊。",
+      "originalHint": "檔案會原樣上傳，不會套用編輯。",
       "aspectMismatch": "你的畫布不是 {{aspect}}。",
       "useAspect": "使用 {{aspect}}",
       "loudness": {

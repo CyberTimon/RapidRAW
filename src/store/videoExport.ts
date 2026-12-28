@@ -137,7 +137,7 @@ type PresetSettings = Omit<
 >;
 
 interface VideoExportPresetSpec {
-  id: Exclude<VideoExportPreset, 'custom'>;
+  id: Exclude<VideoExportPreset, 'custom' | 'original'>;
   aspect: [number, number] | null;
   maxFps: number | null;
   settings: PresetSettings;
@@ -299,7 +299,10 @@ export const changeVideoExport = (update: Partial<VideoExportSettings>) => {
   setExport(withValidFormat({ ...current, ...update, preset: 'custom' }, resetAudio));
 };
 
-export const changeVideoOutput = (update: Partial<VideoExportOutput>) => setExport(update);
+export const changeVideoOutput = (update: Partial<VideoExportOutput>) => {
+  const { preset, destinationType } = { ...useVideoExportStore.getState(), ...update };
+  setExport({ ...update, preset: preset === 'original' && destinationType !== 'immich' ? 'custom' : preset });
+};
 
 export const applyVideoExportSettings = (saved: Partial<SavedVideoExport>) => {
   const merged = { ...useVideoExportStore.getState(), ...saved };
@@ -312,6 +315,12 @@ export const applyVideoExportSettings = (saved: Partial<SavedVideoExport>) => {
 
 export const applyVideoExportPreset = (preset: VideoExportPreset) =>
   applyVideoExportSettings({ preset, ...presetOf(preset)?.settings });
+
+export const uploadsOriginals = (
+  preset: VideoExportPreset,
+  target: VideoExportTarget['kind'],
+  destination: VideoOutputOptions['destination'],
+) => preset === 'original' && target === 'videos' && destination === 'immich';
 
 export const saveVideoExportPresets = (videoExportPresets: Array<CustomVideoExportPreset>) => {
   const { appSettings, handleSettingsChange } = useSettingsStore.getState();
@@ -497,6 +506,7 @@ interface ExportJob {
   label: string;
   output: string;
   source?: string;
+  uploadsOriginal?: boolean;
   keepFolder: string | null;
   build: (settings: ExportSnapshot) => Promise<VideoProject>;
 }
@@ -532,19 +542,9 @@ const capFrameRate = (project: VideoProject, maxFps: number | null) => {
   return step > 1 ? withFrameRate(project, { num: fps.num, den: fps.den * step }) : project;
 };
 
-const renderVideo = async (
-  built: VideoProject,
-  job: ExportJob,
-  settings: ExportSnapshot,
-  onFrame: (fraction: number, stage: VideoExportStage) => void,
-) => {
-  const { codec, quality, dynamicRange, span, preset, loudness, frameRate } = settings;
-  const { encoders } = useVideoExportStore.getState();
-  const rate = exportFrameRate(frameRate);
-  const project = rate ? withFrameRate(built, rate) : capFrameRate(built, presetOf(preset)?.maxFps ?? null);
-  const { media } = getVideo();
-  const hdrSource = project.media.some((entry) => media[entry.path]?.hdr);
-  const dynamic = hdrSource && dynamicRange !== 'sdr' && supportsHdr(codec, encoders) ? dynamicRange : 'sdr';
+type OnFrame = (fraction: number, stage: VideoExportStage) => void;
+
+const progressChannel = (onFrame: OnFrame) => {
   const onProgress = new Channel<{ frame: number; total: number; stage: VideoExportStage }>();
   let lastUpdate = 0;
   onProgress.onmessage = ({ frame, total, stage }) => {
@@ -559,6 +559,24 @@ const renderVideo = async (
     setExport({ frame, frames: total, stage });
     onFrame(total > 0 && stage !== 'waiting' ? frame / total : 0, stage);
   };
+  return onProgress;
+};
+
+const uploadOriginal = (job: ExportJob, onFrame: OnFrame) =>
+  invoke<string>(Invokes.VideoUploadOriginal, {
+    source: job.source,
+    outputPath: job.output,
+    onProgress: progressChannel(onFrame),
+  });
+
+const renderVideo = async (built: VideoProject, job: ExportJob, settings: ExportSnapshot, onFrame: OnFrame) => {
+  const { codec, quality, dynamicRange, span, preset, loudness, frameRate } = settings;
+  const { encoders } = useVideoExportStore.getState();
+  const rate = exportFrameRate(frameRate);
+  const project = rate ? withFrameRate(built, rate) : capFrameRate(built, presetOf(preset)?.maxFps ?? null);
+  const { media } = getVideo();
+  const hdrSource = project.media.some((entry) => media[entry.path]?.hdr);
+  const dynamic = hdrSource && dynamicRange !== 'sdr' && supportsHdr(codec, encoders) ? dynamicRange : 'sdr';
   const titleKeys = await ensureTitleRasters(project, project.settings.height);
   return invoke<string>(Invokes.VideoExport, {
     request: {
@@ -580,7 +598,7 @@ const renderVideo = async (
           : null,
       loudness: LOUDNESS_TARGETS.find((target) => target.id === loudness)?.lufs ?? null,
     },
-    onProgress,
+    onProgress: progressChannel(onFrame),
   });
 };
 
@@ -606,9 +624,16 @@ const runQueue = async (jobs: Array<ExportJob>, uploads: boolean) => {
   const errors: Array<VideoExportError> = [];
   for (const [index, job] of jobs.entries()) {
     if (cancelRequested) break;
-    setExport({ current: index, frame: 0, frames: 0, stage: 'encoding', label: job.label });
-    task.update({ kind: STAGE_TASKS.encoding, progress: index / jobs.length });
+    const firstStage = job.uploadsOriginal ? 'uploading' : 'encoding';
+    setExport({ current: index, frame: 0, frames: 0, stage: firstStage, label: job.label });
+    task.update({ kind: STAGE_TASKS[firstStage], progress: index / jobs.length });
+    const onFrame: OnFrame = (fraction, stage) =>
+      task.update({ kind: STAGE_TASKS[stage], progress: (index + fraction) / jobs.length });
     try {
+      if (job.uploadsOriginal) {
+        outputs.push(await uploadOriginal(job, onFrame));
+        continue;
+      }
       const project = await job.build(settings);
       if (cancelRequested) break;
       await awaitAnalysis(
@@ -621,10 +646,7 @@ const runQueue = async (jobs: Array<ExportJob>, uploads: boolean) => {
       );
       if (cancelRequested) break;
       setExport({ stage: 'encoding', frame: 0, frames: 0 });
-      const output = await renderVideo(project, job, settings, (fraction, stage) =>
-        task.update({ kind: STAGE_TASKS[stage], progress: (index + fraction) / jobs.length }),
-      );
-      outputs.push(output);
+      outputs.push(await renderVideo(project, job, settings, onFrame));
     } catch (error) {
       const failure = failureOf(error);
       if (!cancelRequested || failure.kept) {
@@ -703,11 +725,13 @@ export const exportVideos = async (paths: Array<string>, options: VideoOutputOpt
   try {
     const resolved = await resolveVideoOutputs(paths, options);
     if (!resolved) return null;
+    const uploadsOriginal = uploadsOriginals(useVideoExportStore.getState().preset, 'videos', options.destination);
     void runQueue(
       paths.map((path, index) => ({
         label: fileName(path),
         output: resolved.outputs[index],
         source: path,
+        uploadsOriginal,
         keepFolder: options.lastExportPath,
         build: (settings) => buildVideoProject(path, settings),
       })),

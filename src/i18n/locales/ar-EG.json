@@ -3730,6 +3730,7 @@
       "videoFile": "فيديو",
       "preset": {
         "custom": "مخصص",
+        "original": "الملف الأصلي (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3739,6 +3740,7 @@
       },
       "presetHint": "مُعدّ لنسبة {{aspect}}، بحد أقصى {{fps}} fps.",
       "archiveHint": "أي نسبة عرض وأي معدل إطارات، مع صوت غير مضغوط.",
+      "originalHint": "يُرفع الملف كما هو دون تطبيق التعديلات عليه.",
       "aspectMismatch": "لوحتك ليست بنسبة {{aspect}}.",
       "useAspect": "استخدام {{aspect}}",
       "loudness": {

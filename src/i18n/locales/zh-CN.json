@@ -3279,6 +3279,7 @@
       "videoFile": "视频",
       "preset": {
         "custom": "自定义",
+        "original": "原始文件（Immich）",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3288,6 +3289,7 @@
       },
       "presetHint": "适用于 {{aspect}}，最高 {{fps}} fps。",
       "archiveHint": "任意宽高比和帧率，无压缩音频。",
+      "originalHint": "文件将原样上传，不会应用编辑。",
       "aspectMismatch": "你的画布不是 {{aspect}}。",
       "useAspect": "使用 {{aspect}}",
       "loudness": {

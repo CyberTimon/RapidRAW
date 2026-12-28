@@ -913,6 +913,7 @@ pub fn run() {
             video::engine::titles::video_upload_title,
             video::engine::titles::video_missing_titles,
             video::export::video_export,
+            video::export::video_upload_original,
             video::export::video_cancel_export,
             video::jobs::video_jobs,
             video::jobs::video_cancel_job,

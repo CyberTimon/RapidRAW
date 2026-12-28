@@ -3306,6 +3306,7 @@
       "videoFile": "Video",
       "preset": {
         "custom": "Özel",
+        "original": "Orijinal dosya (Immich)",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3315,6 +3316,7 @@
       },
       "presetHint": "{{aspect}} için hazırlandı, en fazla {{fps}} fps.",
       "archiveHint": "Herhangi bir en boy oranı ve kare hızı, sıkıştırılmamış ses.",
+      "originalHint": "Dosya değiştirilmeden yüklenir. Düzenlemeler uygulanmaz.",
       "aspectMismatch": "Tuvaliniz {{aspect}} değil.",
       "useAspect": "{{aspect}} Kullan",
       "loudness": {
