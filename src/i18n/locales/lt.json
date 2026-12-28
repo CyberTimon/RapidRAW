@@ -1343,7 +1343,7 @@
     },
     "settings": {
       "apiKey": "API raktas",
-      "apiKeyDesc": "Sukurkite jį Immich nustatymuose: Paskyros nustatymai → API raktai su šiomis teisėmis: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create ir user.read.",
+      "apiKeyDesc": "Sukurkite jį Immich nustatymuose: Paskyros nustatymai → API raktai su šiomis teisėmis: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset ir user.read.",
       "connected": "Prisijungta kaip {{user}} (Immich {{version}})",
       "keyInFile": "Išsaugota faile, kurį galite skaityti tik jūs, nes kredencialų saugykla nepasiekiama.",
       "keyInStore": "Išsaugota sistemos kredencialų saugykloje.",
@@ -1372,6 +1372,7 @@
       "transferring": "Pridedama prie Immich… {{current}}/{{total}}",
       "trashFailed": "Nepavyko perkelti į Immich šiukšlinę: {{error}}",
       "uploaded": "Įkelta į Immich: {{number}}",
+      "metadataFailed": "Nepavyko pridėti žymų ir vietos originalams, kurie jau yra „Immich“. Patikrinkite API rakto leidimus. {{error}}",
       "uploadKeptCopy": "{{fileName}} jau yra Immich su kitais pakeitimais. Jie išsaugoti, o jūsų pakeitimai pridėti kaip virtuali kopija."
     }
   },

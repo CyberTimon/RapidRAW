@@ -1343,7 +1343,7 @@
     },
     "settings": {
       "apiKey": "API-ключ",
-      "apiKeyDesc": "Создайте его в Immich в разделе «Настройки аккаунта → API-ключи» с такими разрешениями: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create и user.read.",
+      "apiKeyDesc": "Создайте его в Immich в разделе «Настройки аккаунта → API-ключи» с такими разрешениями: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset и user.read.",
       "connected": "Подключено как {{user}} (Immich {{version}})",
       "keyInFile": "Сохранён в файле, доступном для чтения только вам, так как хранилище учётных данных недоступно.",
       "keyInStore": "Сохранён в системном хранилище учётных данных.",
@@ -1372,6 +1372,7 @@
       "transferring": "Добавление в Immich… {{current}}/{{total}}",
       "trashFailed": "Не удалось переместить в корзину Immich: {{error}}",
       "uploaded": "Загружено в Immich: {{number}}",
+      "metadataFailed": "Не удалось добавить теги и местоположение к оригиналам, которые уже есть в Immich. Проверьте разрешения API-ключа. {{error}}",
       "uploadKeptCopy": "{{fileName}} уже есть в Immich с другой обработкой. Она сохраняется, а ваша обработка сохранена как виртуальная копия."
     }
   },

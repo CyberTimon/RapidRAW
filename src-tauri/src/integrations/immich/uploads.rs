@@ -10,6 +10,9 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::client::ImmichClient;
 use super::registry::RemoteImage;
 use super::{Session, registry, session, sync};
+use crate::decode::formats::is_video_file;
+use crate::metadata::sidecar::{Meta, get_primary_sidecar_path};
+use crate::metadata::xmp;
 use crate::video::metadata;
 
 const CANCEL_POLL: Duration = Duration::from_millis(100);
@@ -151,7 +154,7 @@ async fn upload_export(
 
     let modified = file_time(output);
     let new_id = client
-        .upload(output, &modified, &modified, |_, _| {})
+        .upload(output, &modified, &modified, None, |_, _| {})
         .await?
         .id;
     if original.as_deref() == Some(new_id.as_str()) {
@@ -195,6 +198,7 @@ pub struct VideoUpload {
     session: Arc<Session>,
     target: ExportTarget,
     source: PathBuf,
+    sidecar: PathBuf,
     created_at: Option<DateTime<FixedOffset>>,
 }
 
@@ -208,7 +212,7 @@ impl VideoUpload {
             return Ok(None);
         };
         let session = session(app_handle)?;
-        let (source, _) = crate::library::sidecars::parse_virtual_path(source_path);
+        let (source, sidecar) = crate::library::sidecars::parse_virtual_path(source_path);
         let captured_at = metadata::captured_at(&source);
         let created_at = registry::get(&source)
             .and_then(|entry| {
@@ -229,6 +233,7 @@ impl VideoUpload {
             session,
             target,
             source,
+            sidecar,
             created_at,
         }))
     }
@@ -269,8 +274,9 @@ impl VideoUpload {
         let created = self
             .created_at
             .map_or_else(|| modified.clone(), |date| date.to_rfc3339());
+        let xmp = xmp::packet(&upload_meta(&self.source, &self.sidecar));
         let new_id = tokio::select! {
-            uploaded = client.upload(output, &created, &modified, progress) => uploaded?.id,
+            uploaded = client.upload(output, &created, &modified, xmp, progress) => uploaded?.id,
             () = cancelled(cancel) => return Err("Upload cancelled".to_string()),
         };
         if let Some(album) = self.target.album(entry.as_ref())
@@ -365,11 +371,21 @@ async fn upload_original(
     source: &Path,
 ) -> Result<String, String> {
     let modified = file_time(source);
+    let sidecar = get_primary_sidecar_path(source);
+    let meta = upload_meta(source, &sidecar);
     let uploaded = session
         .client
-        .upload(source, &modified, &modified, |_, _| {})
+        .upload(source, &modified, &modified, xmp::packet(&meta), |_, _| {})
         .await?;
     let id = uploaded.id;
+    let duplicate = uploaded.status == "duplicate";
+    if duplicate && let Err(e) = fill_missing(&session.client, &id, &meta).await {
+        log::warn!(
+            "Could not add the tags and location of {} in Immich: {e}",
+            source.display()
+        );
+        let _ = app_handle.emit("immich-metadata-failed", json!({ "error": e }));
+    }
 
     let file_name = source.file_name().ok_or("Invalid file name")?;
     let target = session.cache_dir.join(&id).join(file_name);
@@ -391,11 +407,54 @@ async fn upload_original(
         &session.client,
         &id,
         &target,
-        &crate::metadata::sidecar::get_primary_sidecar_path(source),
-        uploaded.status == "duplicate",
+        &sidecar,
+        duplicate,
     )
     .await?;
     Ok(id)
+}
+
+fn upload_meta(source: &Path, sidecar: &Path) -> Meta {
+    if !source.is_file() {
+        return Meta::default();
+    }
+    let mut meta = xmp::load_shown(source, sidecar, false).meta;
+    if meta.gps.is_none() && is_video_file(source) {
+        meta.gps = metadata::location(source);
+    }
+    xmp::exported(meta)
+}
+
+async fn fill_missing(client: &ImmichClient, asset_id: &str, meta: &Meta) -> Result<(), String> {
+    let tags: Vec<String> = meta
+        .keywords
+        .iter()
+        .map(|path| {
+            let path: Vec<String> = path.iter().map(|name| name.replace('/', "|")).collect();
+            path.join("/")
+        })
+        .collect();
+    let listed = client.asset(asset_id).await?.exif_info.unwrap_or_default();
+    let mut missing = serde_json::Map::new();
+    if let Some(gps) = meta.gps.as_ref().filter(|_| listed.latitude.is_none()) {
+        missing.insert("latitude".to_string(), json!(gps.lat));
+        missing.insert("longitude".to_string(), json!(gps.lon));
+    }
+    if !meta.caption.is_empty() && listed.description.is_none_or(|text| text.is_empty()) {
+        missing.insert("description".to_string(), json!(meta.caption));
+    }
+    if meta.rating > 0 && listed.rating.is_none_or(|rating| rating == 0) {
+        missing.insert("rating".to_string(), json!(meta.rating));
+    }
+    let tagged = if tags.is_empty() {
+        Ok(())
+    } else {
+        client.add_tags(asset_id, &tags).await
+    };
+    if !missing.is_empty() {
+        client.update_asset(asset_id, &missing.into()).await?;
+    }
+    tagged
 }
 
 async fn cancelled(cancel: &AtomicBool) {

@@ -1243,7 +1243,7 @@
     },
     "settings": {
       "apiKey": "API-nyckel",
-      "apiKeyDesc": "Skapa en i Immich under Kontoinställningar → API-nycklar med följande behörigheter: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create och user.read.",
+      "apiKeyDesc": "Skapa en i Immich under Kontoinställningar → API-nycklar med följande behörigheter: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset och user.read.",
       "connected": "Ansluten som {{user}} (Immich {{version}})",
       "keyInFile": "Sparad i en fil som bara du kan läsa, eftersom ingen hanterare för inloggningsuppgifter är tillgänglig.",
       "keyInStore": "Sparad i systemets hanterare för inloggningsuppgifter.",
@@ -1272,6 +1272,7 @@
       "transferring": "Lägger till i Immich… {{current}}/{{total}}",
       "trashFailed": "Det gick inte att flytta till papperskorgen i Immich: {{error}}",
       "uploaded": "Uppladdade till Immich: {{number}}",
+      "metadataFailed": "Det gick inte att lägga till taggar och plats för original som redan finns i Immich. Kontrollera API-nyckelns behörigheter. {{error}}",
       "uploadKeptCopy": "{{fileName}} finns redan i Immich med andra redigeringar. De behålls och dina redigeringar sparas som en virtuell kopia."
     }
   },

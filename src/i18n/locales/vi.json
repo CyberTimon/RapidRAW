@@ -1243,7 +1243,7 @@
     },
     "settings": {
       "apiKey": "Khoá API",
-      "apiKeyDesc": "Tạo khoá trong Immich ở Account Settings → API Keys với các quyền: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create và user.read.",
+      "apiKeyDesc": "Tạo khoá trong Immich ở Account Settings → API Keys với các quyền: album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset và user.read.",
       "connected": "Đã kết nối với tên {{user}} (Immich {{version}})",
       "keyInFile": "Lưu trong một tệp chỉ bạn đọc được, vì máy không có kho lưu mật khẩu.",
       "keyInStore": "Lưu trong kho mật khẩu của hệ thống.",
@@ -1272,6 +1272,7 @@
       "transferring": "Đang thêm vào Immich… {{current}}/{{total}}",
       "trashFailed": "Không chuyển được vào thùng rác của Immich: {{error}}",
       "uploaded": "Đã tải lên Immich: {{number}}",
+      "metadataFailed": "Không thể thêm thẻ và vị trí cho ảnh gốc đã có trong Immich. Hãy kiểm tra quyền của khóa API. {{error}}",
       "uploadKeptCopy": "{{fileName}} đã có trên Immich với chỉnh sửa khác. Bản đó được giữ, chỉnh sửa của bạn được giữ thành bản sao ảo."
     }
   },

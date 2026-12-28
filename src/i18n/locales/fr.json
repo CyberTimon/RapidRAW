@@ -1293,7 +1293,7 @@
     },
     "settings": {
       "apiKey": "Clé d'API",
-      "apiKeyDesc": "Créez-en une dans Immich sous Paramètres du compte → Clés d'API avec ces autorisations : album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create et user.read.",
+      "apiKeyDesc": "Créez-en une dans Immich sous Paramètres du compte → Clés d'API avec ces autorisations : album.read, album.create, albumAsset.create, albumAsset.delete, asset.read, asset.view, asset.download, asset.upload, asset.update, asset.delete, stack.read, stack.create, tag.create, tag.asset et user.read.",
       "connected": "Connecté en tant que {{user}} (Immich {{version}})",
       "keyInFile": "Enregistrée dans un fichier lisible par vous seul, car aucun gestionnaire d'identifiants n'est disponible.",
       "keyInStore": "Enregistrée dans le gestionnaire d'identifiants du système.",
@@ -1322,6 +1322,7 @@
       "transferring": "Ajout à Immich… {{current}}/{{total}}",
       "trashFailed": "Impossible de déplacer vers la corbeille d'Immich : {{error}}",
       "uploaded": "Envoyées vers Immich : {{number}}",
+      "metadataFailed": "Impossible d'ajouter les mots-clés et le lieu aux originaux déjà présents dans Immich. Vérifiez les autorisations de la clé API. {{error}}",
       "uploadKeptCopy": "{{fileName}} est déjà dans Immich avec d'autres retouches. Elles sont conservées, et les vôtres sont gardées comme copie virtuelle."
     }
   },

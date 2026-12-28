@@ -54,6 +54,21 @@ pub struct Asset {
     pub original_path: Option<String>,
     #[serde(default)]
     pub checksum: Option<String>,
+    #[serde(default)]
+    pub exif_info: Option<ExifInfo>,
+}
+
+#[derive(Deserialize, Debug, Clone, Default)]
+#[serde(default)]
+pub struct ExifInfo {
+    pub latitude: Option<f64>,
+    pub description: Option<String>,
+    pub rating: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct Tag {
+    id: String,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
@@ -442,6 +457,7 @@ impl ImmichClient {
         path: &Path,
         created_at: &str,
         modified_at: &str,
+        sidecar: Option<String>,
         progress: impl Fn(u64, u64) + Send + 'static,
     ) -> Result<UploadResult, String> {
         let file_name = path
@@ -479,7 +495,14 @@ impl ImmichClient {
             .file_name(file_name.clone())
             .mime_str(mime_for(&file_name))
             .map_err(|e| e.to_string())?;
-        let form = Form::new()
+        let mut form = Form::new();
+        if let Some(sidecar) = sidecar {
+            form = form.part(
+                "sidecarData",
+                Part::text(sidecar).file_name(format!("{file_name}.xmp")),
+            );
+        }
+        let form = form
             .text("fileCreatedAt", created_at.to_string())
             .text("fileModifiedAt", modified_at.to_string())
             .text("filename", file_name)
@@ -495,6 +518,34 @@ impl ImmichClient {
                 Err("Immich stopped answering during the upload".to_string())
             }
         }
+    }
+
+    pub async fn update_asset(&self, asset_id: &str, changes: &Value) -> Result<(), String> {
+        self.send(
+            self.request(Method::PUT, &format!("/assets/{asset_id}"))
+                .json(changes),
+            "updating the asset",
+        )
+        .await
+        .map(|_| ())
+    }
+
+    pub async fn add_tags(&self, asset_id: &str, tags: &[String]) -> Result<(), String> {
+        let tags: Vec<Tag> = self
+            .json(
+                self.request(Method::PUT, "/tags")
+                    .json(&json!({ "tags": tags })),
+                "tags",
+            )
+            .await?;
+        let ids: Vec<String> = tags.into_iter().map(|tag| tag.id).collect();
+        self.send(
+            self.request(Method::PUT, "/tags/assets")
+                .json(&json!({ "tagIds": ids, "assetIds": [asset_id] })),
+            "tagging",
+        )
+        .await
+        .map(|_| ())
     }
 
     pub async fn add_to_album(&self, album_id: &str, asset_ids: &[String]) -> Result<(), String> {

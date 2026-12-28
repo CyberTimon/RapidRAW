@@ -155,6 +155,9 @@ export function useImmichEvents(refreshLibrary: () => void) {
       listen<ConflictEvent>('immich-edits-local', ({ payload }) => {
         toast.info(t('immich.toasts.editsStayLocal', { fileName: payload.fileName }));
       }),
+      listen<{ error: string }>('immich-metadata-failed', ({ payload }) => {
+        toast.error(t('immich.toasts.metadataFailed', { error: payload.error }), { toastId: 'immich-metadata-failed' });
+      }),
       listen<ConflictEvent>('immich-upload-kept-copy', ({ payload }) => {
         toast.info(t('immich.toasts.uploadKeptCopy', { fileName: payload.fileName }));
         refreshRef.current();
