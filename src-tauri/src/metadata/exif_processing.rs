@@ -4,6 +4,7 @@ use std::io::Cursor;
 use std::path::Path;
 
 use crate::decode::formats::is_raw_file;
+use crate::decode::raw_processing::read_panasonic_preview_exif;
 use crate::library::file_ops;
 use crate::metadata::exif_cache::{get_exif_from_rrcache, save_exif_to_rrcache};
 use crate::metadata::sidecar::{
@@ -337,7 +338,10 @@ pub fn read_exposure_settings(path: &str, file_bytes: &[u8]) -> ExposureSettings
 }
 
 pub fn read_focal_length_35mm(file_bytes: &[u8]) -> Option<f32> {
-    let exif = read_exif(file_bytes)?;
+    focal_length_35mm(&read_exif(file_bytes)?)
+}
+
+fn focal_length_35mm(exif: &Exif) -> Option<f32> {
     let field = exif.get_field(exif::Tag::FocalLengthIn35mmFilm, In::PRIMARY)?;
     let value = field.value.get_uint(0)? as f32;
     (value > 0.0).then_some(value)
@@ -626,6 +630,12 @@ pub fn extract_metadata(file_bytes: &[u8]) -> Option<HashMap<String, String>> {
     if let Some(r) = exif.focal_length {
         let val = fmt_rat(&r);
         insert_if_present("FocalLength", val.to_string());
+    }
+    if let Some(focal) = read_panasonic_preview_exif(file_bytes)
+        .as_ref()
+        .and_then(focal_length_35mm)
+    {
+        insert_if_present("FocalLengthIn35mmFilm", focal.to_string());
     }
 
     if let Some(r) = exif.exposure_bias {
