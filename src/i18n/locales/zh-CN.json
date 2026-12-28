@@ -3396,6 +3396,8 @@
         "flashOut": "闪出",
         "hero": "英雄时刻",
         "jumpCut": "跳接",
+        "sloMoEighth": "1/8× 慢动作",
+        "sloMoQuarter": "1/4× 慢动作",
         "glide": "滑行",
         "none": "无",
         "custom": "自定义"

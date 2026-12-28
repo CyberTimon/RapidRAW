@@ -16,7 +16,7 @@ import { formatDuration, frameTicks } from '../../../utils/video/time';
 import CurveEditor, { CurveScale, easeOptions } from './CurveEditor';
 import { AnimatedEdit, FieldRow } from './InspectorControls';
 
-type CurvePreset = 'glide' | 'hero' | 'bullet' | 'jumpCut' | 'flashIn' | 'flashOut';
+type CurvePreset = 'glide' | 'hero' | 'bullet' | 'jumpCut' | 'flashIn' | 'flashOut' | 'sloMoQuarter' | 'sloMoEighth';
 
 const CURVES: Record<CurvePreset, Array<[number, number]>> = {
   glide: [
@@ -60,9 +60,34 @@ const CURVES: Record<CurvePreset, Array<[number, number]>> = {
     [0.6, 1],
     [1, 4],
   ],
+  sloMoQuarter: [
+    [0, 1],
+    [0.052, 1],
+    [0.076, 0.25],
+    [0.924, 0.25],
+    [0.948, 1],
+    [1, 1],
+  ],
+  sloMoEighth: [
+    [0, 1],
+    [0.028, 1],
+    [0.041, 0.125],
+    [0.959, 0.125],
+    [0.972, 1],
+    [1, 1],
+  ],
 };
 
-const PRESETS: Array<CurvePreset> = ['glide', 'hero', 'bullet', 'jumpCut', 'flashIn', 'flashOut'];
+const PRESETS: Array<CurvePreset> = [
+  'glide',
+  'hero',
+  'bullet',
+  'jumpCut',
+  'flashIn',
+  'flashOut',
+  'sloMoQuarter',
+  'sloMoEighth',
+];
 
 const LOW = Math.log2(MIN_SPEED);
 const HIGH = Math.log2(MAX_SPEED);
