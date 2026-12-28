@@ -139,7 +139,7 @@ impl EffectMapKind {
     pub fn model_tag(self) -> &'static str {
         match self {
             EffectMapKind::Depth => "depth-anything-v2",
-            EffectMapKind::Normal => "normal-v2",
+            EffectMapKind::Normal => "normal-v3",
         }
     }
 

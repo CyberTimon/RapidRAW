@@ -38,7 +38,7 @@ const ESAM3_ZOOM_MIN_IOU: f32 = 0.3;
 
 const DEPTH_INPUT_SIZE: u32 = 518;
 
-pub const NORMAL_SIZE: u32 = 756;
+pub const NORMAL_SIZE: u32 = 518;
 const SCENE_DEPTH_SIZE: u32 = 1022;
 const GEOMETRY_PATCH: u32 = 14;
 const GEOMETRY_MEAN: [f32; 3] = [0.485, 0.456, 0.406];
