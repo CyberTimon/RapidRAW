@@ -181,7 +181,7 @@ const sortFolderTree = (nodes: FolderNode[], sort: FolderTreeSort): FolderNode[]
   if (!nodes) return [];
   const sorted = [...nodes].sort((a, b) => {
     let comparison = 0;
-    if (sort.key === 'name') comparison = a.name.localeCompare(b.name);
+    if (sort.key === 'name') comparison = a.name.localeCompare(b.name, undefined, { numeric: true });
     else if (sort.key === 'modified') comparison = (a.modified || 0) - (b.modified || 0);
     else if (sort.key === 'created') comparison = (a.created || 0) - (b.created || 0);
     else if (sort.key === 'imageCount') comparison = (a.imageCount || 0) - (b.imageCount || 0);
