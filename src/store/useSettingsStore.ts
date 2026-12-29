@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
 import { platform } from '@tauri-apps/plugin-os';
-import { AppSettings, SupportedTypes, Invokes } from '../components/ui/AppProperties';
+import { AppSettings } from '../types/settings';
+import { SupportedTypes } from '../types/library';
+import { Invokes } from '../types/invokes';
 import { DEFAULT_THEME_ID } from '../utils/themes';
 
 interface SettingsState {
@@ -58,3 +60,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 }));
+
+export const DEFAULT_OPEN_SECTIONS = ['current'];
+
+export const toggleOpenSection = (section: string) => {
+  const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+  if (!appSettings) return;
+  const openSections = appSettings.openTreeSections ?? DEFAULT_OPEN_SECTIONS;
+  void handleSettingsChange({
+    ...appSettings,
+    openTreeSections: openSections.includes(section)
+      ? openSections.filter((open) => open !== section)
+      : [...openSections, section],
+  });
+};

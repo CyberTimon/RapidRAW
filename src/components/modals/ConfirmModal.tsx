@@ -4,30 +4,39 @@ import { useTranslation } from 'react-i18next';
 import Button from '../ui/Button';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
+import { useModalGate } from '../../store/useUIStore';
+import { modalRoot } from '../../utils/modalRoot';
 
 interface ConfirmModalProps {
   cancelText?: string;
+  confirmOnEnter?: boolean;
   confirmText?: string;
   confirmVariant?: string;
   isOpen: boolean;
   message?: string;
   onClose(): void;
   onConfirm?(): void;
+  onSecondary?(): void;
+  secondaryText?: string;
   title?: string;
 }
 
 export default function ConfirmModal({
   cancelText,
+  confirmOnEnter = true,
   confirmText,
   confirmVariant = 'primary',
   isOpen,
   message,
   onClose,
   onConfirm,
+  onSecondary,
+  secondaryText,
   title,
 }: ConfirmModalProps) {
   const { t } = useTranslation();
   const [isMounted, setIsMounted] = useState(false);
+  useModalGate(isOpen, onClose);
   const [show, setShow] = useState(false);
 
   const resolvedCancelText = cancelText || t('modals.confirm.cancel');
@@ -56,21 +65,21 @@ export default function ConfirmModal({
     onClose();
   }, [onConfirm, onClose]);
 
+  const handleSecondary = useCallback(() => {
+    onSecondary?.();
+    onClose();
+  }, [onSecondary, onClose]);
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && confirmOnEnter) {
         e.preventDefault();
         e.stopPropagation();
         e.nativeEvent.stopImmediatePropagation();
         handleConfirm();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        e.nativeEvent.stopImmediatePropagation();
-        onClose();
       }
     },
-    [handleConfirm, onClose],
+    [handleConfirm, confirmOnEnter],
   );
 
   if (!isMounted) {
@@ -102,8 +111,17 @@ export default function ConfirmModal({
         <Text variant={TextVariants.title} id="confirm-modal-title" className="mb-4">
           {title}
         </Text>
-        <Text className="mb-6 whitespace-pre-wrap">{message}</Text>
+        {message && <Text className="mb-6 whitespace-pre-wrap">{message}</Text>}
         <div className="flex justify-end gap-3 mt-5">
+          {secondaryText && (
+            <Button
+              className="mr-auto bg-bg-primary shadow-transparent hover:bg-bg-primary text-white shadow-none focus:outline-hidden focus:ring-0"
+              onClick={handleSecondary}
+              variant="ghost"
+            >
+              {secondaryText}
+            </Button>
+          )}
           <Button
             className="bg-bg-primary shadow-transparent hover:bg-bg-primary text-white shadow-none focus:outline-hidden focus:ring-0"
             onClick={onClose}
@@ -115,7 +133,7 @@ export default function ConfirmModal({
           <Button
             onClick={handleConfirm}
             variant={confirmVariant}
-            autoFocus={true}
+            autoFocus={confirmOnEnter}
             className="focus:outline-hidden focus:ring-0 focus:ring-offset-0"
           >
             {resolvedConfirmText}
@@ -125,5 +143,5 @@ export default function ConfirmModal({
     </div>
   );
 
-  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
+  return typeof document !== 'undefined' ? createPortal(modalContent, modalRoot()) : modalContent;
 }

@@ -38,6 +38,233 @@
   <url type="homepage">https://github.com/CyberTimon/RapidRAW</url>
 
   <releases>
+    <release version="v1.7.5" date="2026-12-27">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.5</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>Match Camera: RAW photos you haven't edited yet start with the brightness and colors of the JPEG your camera saved. It works with Basic and AgX and can be turned off.</li>
+                <li>AI Object Removal: Remove people, cars and other larger objects together with their shadow. It runs locally, so your photos never leave your computer.</li>
+                <li>One Brush: Brush, Flow and Match Brush are one brush with the modes Normal, Flow and Smart, and you can hide the red overlay while you paint.</li>
+                <li>More Compact Interface: Sliders, panels, menus and the photo grid take up less space, so you see more tools at once.</li>
+                <li>3D Ken Burns &amp; Faster Video Editing: Move a 3D camera through your photos, paste only the settings you want onto many clips, and delete clips without moving the rest of the timeline.</li>
+                <li>HEIC on Linux: HEIC, HEIF and Sony HIF photos open on Linux too.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Cameras &amp; Lenses: Added the Fujifilm X-T6, and lens correction cuts off less at the edges.</li>
+                <li>Less Graphics Memory: The Foreground mask needs 1.9 GB instead of 9 GB, and Shake Reduction about half on many Linux systems.</li>
+                <li>Library: Duplicates and culling results open in the normal grid, and a quick filter hides all videos.</li>
+                <li>Presets &amp; Lightroom Import: The Amount slider fades LUTs and white balance correctly, and imported Lightroom edits keep their white balance.</li>
+                <li>Linux: Fixed a crash at startup with NVIDIA on Wayland, and wide gamut monitors can show the preview in Display P3.</li>
+                <li>Fixes: Ghosting in handheld focus stacks, corrupt JPEGs from large TIFFs, bands in depth masks, cleared XMP ratings coming back, and the video preview freezing after a cut.</li>
+                <li>New Language: Added Arabic.</li>
+                <li>Stability &amp; Bug Fixes: General bug fixes and performance improvements.</li>
+            </ul>
+            <p>Match Camera is on by default, so RAW photos you haven't edited yet will look different after updating. Photos you already edited keep their look.</p>
+        </description>
+    </release>
+    <release version="v1.7.4" date="2026-12-17">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.4</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>Photo Library: Add your folders once and see all your photos in one place, with albums, smart albums, a keyword tree, advanced search, duplicate finding and offline drives. Your edits, ratings and keywords stay in the sidecar next to each photo.</li>
+                <li>Edit History &amp; Snapshots: Every photo keeps its last 50 edit steps, also after a restart. The History panel shows every step, and snapshots save different versions of an edit.</li>
+                <li>Coming From Lightroom: Import your catalog from Lightroom Classic, Capture One, darktable or digiKam. With Lightroom Classic you can keep both apps in sync with a small plugin.</li>
+                <li>Better Audio for Video: AI voice and instrument separation, stereo channel modes, an equalizer and loudness normalization.</li>
+                <li>Elimination Culling: Compare up to 12 frames of a burst and remove the weakest one by one.</li>
+                <li>Lens Corrections from DNG Files: Auto lens correction uses the corrections stored in DNG files when Lensfun has no profile, which fixes DJI drone photos.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>System Theme: Follows the light or dark mode of your desktop.</li>
+                <li>Faster Library: Thumbnails, sorting and folder counts come from the library index.</li>
+                <li>Cancel AI Work: AI Denoise, RapidRes and Shake Reduction stop right away when you turn them off.</li>
+                <li>Timeline: Dragging a clip edge on the main track leaves a gap, missing clips are relinked together, and keyframe easing can be copied, pasted and reset.</li>
+                <li>Fixes: GoPro GPR files open, TIFF exports include metadata, RapidRAW asks before deleting files that can't go to the trash, and GPU errors no longer put broken tiles into exports.</li>
+                <li>New Language: Added Turkish.</li>
+                <li>Stability &amp; Bug Fixes: Updated WGPU and many other dependencies, plus general bug fixes.</li>
+            </ul>
+            <p>Your folders become library folders automatically. The first start builds the library in the background, your albums stay and your tags become keywords.</p>
+        </description>
+    </release>
+    <release version="v1.7.3" date="2026-12-08">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.3</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>AI Shake Reduction: Sharpens photos blurred by camera shake, from the new Enhance section in the Details panel. It keeps grain and faint detail and leaves bright lights and colors alone.</li>
+                <li>Rewritten Noise Reduction: The Luminance and Color sliders measure the noise of each photo, keep fine detail and make out-of-focus backgrounds smooth without halos.</li>
+                <li>Better RapidRes &amp; Capture Sharpening: RapidRes was retrained for more natural detail and keeps grain, and Capture Sharpening runs before AI Denoise and RapidRes.</li>
+                <li>Masks &amp; Inpainting Follow Your Edits: Clone and Heal spots, Liquify, Retouch, generative fills and masks stay in place when you rotate, flip, crop or change the lens correction or perspective.</li>
+                <li>Punchier Sharpening: The Sharpening slider brings out fine texture all the way up to 100, while strong edges stay free of halos.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Faster Processing: Hot pixel removal runs on the GPU, and demosaicing and Capture Sharpening are faster.</li>
+                <li>Cleaner AI Denoise: Fixed a faint block grid, blotches in skies and color bleeding, and AI Denoise works on JPEGs at full size.</li>
+                <li>Fixed-Width Numbers: A new {sequence:N} token numbers exports and renamed files with a fixed number of digits.</li>
+                <li>Settings: Shortcuts can be cancelled, cleared and reset while recording them, and the update check can be turned off.</li>
+                <li>Fixes: Switching the crop orientation with Original selected, subpixel chromatic aberration correction, Immich external libraries, safer file moves, and contrast pumping on video clips.</li>
+                <li>Metadata: Exports keep the RAW file's time tags, and sidecar files keep fields from other tools.</li>
+                <li>Privacy &amp; Languages: ONNX Runtime telemetry is turned off, and Vietnamese was added.</li>
+                <li>Stability &amp; Bug Fixes: General bug fixes and performance improvements.</li>
+            </ul>
+            <p>Noise Reduction, Sharpening and RapidRes were reworked, so photos that use them can look a little different after updating. Your edits and slider values are not changed.</p>
+        </description>
+    </release>
+    <release version="v1.7.2" date="2026-11-30">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.2</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>Video Editing: Make a project from your clips and photos, cut them on a timeline and grade every clip with the same adjustments, masks and presets as your photos. Add titles, music and automatic captions, and export for YouTube, Instagram or TikTok. On Linux, video editing needs a Wayland session with WGPU Direct Rendering turned on.</li>
+                <li>Long Exposure &amp; Burst Denoise: Two new merges turn a burst of up to 64 photos into a silky long exposure or one clean low-light shot.</li>
+                <li>Capture Sharpening: Brings back the fine detail every RAW file loses in the lens and sensor, and replaces Base Pre-Sharpening.</li>
+                <li>Rectangle &amp; Pen Masks and Pixelate: Two new mask types, and a Pixelate effect to hide faces or license plates.</li>
+                <li>Text Watermarks: Use text with any installed font as a watermark, and place it by dragging it on the photo.</li>
+                <li>Smarter Auto Cull: Adjustable sensitivity for similar and blurry photos, and a new check for closed eyes.</li>
+                <li>AI on the GPU: The built-in AI features now run on your graphics card through WebGPU, with an automatic fallback to the CPU.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Better RAW Support: RAW files are read with the official dnglab project, and the corrections stored in DNG files, like lens shading, are applied.</li>
+                <li>Cleaner HDR Merges: HDR deghosting uses optical flow to line up moving parts.</li>
+                <li>Redesigned Settings: Every setting is a row with a short description.</li>
+                <li>Immich Downloads: Downloads show their progress and can be cancelled.</li>
+                <li>Fixes: Fixed the black preview on graphics cards with little video memory, masks on the OpenGL backend, thumbnails of new virtual copies and panoramas, and import date folders that used UTC.</li>
+                <li>Stability &amp; Bug Fixes: General bug fixes and performance improvements.</li>
+            </ul>
+            <p>Capture Sharpening replaces Base Pre-Sharpening, so RAW photos look a little sharper after updating. Your edits and slider values are not changed.</p>
+        </description>
+    </release>
+    <release version="v1.7.1" date="2026-11-22">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.1</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>HDR Support: An HDR preview on HDR screens (on Linux with a Wayland desktop that supports HDR), HDR export as JPEG with a gain map or as JPEG XL in PQ Rec. 2020 with an adjustable headroom, HDR photos from phones that open as HDR, and an HDR-aware histogram and waveform.</li>
+                <li>Wide Gamut Color Pipeline: Photos are edited in Rec. 2020 instead of sRGB, so the deep colors from cameras and phones are kept, and exports can use sRGB, Display P3, Adobe RGB, ProPhoto RGB or Rec. 2020.</li>
+                <li>Monitor Color Management: The preview is color managed for your monitor, with automatic profile detection or a custom ICC profile, and a Preview Gamut option to see sRGB or the full gamut of your monitor.</li>
+                <li>Rewritten Panorama, HDR Merge &amp; Focus Stacking: One merge window with a live preview, a new panorama stitcher with projections, Boundary Warp and Auto Crop, RAW HDR merges into float DNGs with automatic deghosting, and better aligned, noise-aware focus stacking.</li>
+                <li>AVIF &amp; JPEG XL: AVIF files open at their full bit depth, including HDR AVIFs, JPEG XL files are decoded with jxl-rs, and lossy JPEG XL exports keep wide gamut colors.</li>
+                <li>AgX Tone Mapper: AgX is now a faithful port of darktable's AgX with better hue handling, matches the brightness of the Basic tone mapper and turns clipped highlights pure white.</li>
+                <li>RAW Decoding Improvements: RAW files are decoded on the CPU when the GPU can't handle them, with a new Auto, GPU or CPU setting, hot and dead pixels are removed automatically, and RCD demosaicing no longer makes green too dark near black.</li>
+                <li>Skip Unchanged Exports: A new If file exists option to keep both files, overwrite, overwrite only changed photos or skip, also in the CLI with --on-conflict.</li>
+                <li>Editing Improvements: Undo history for the last 20 edited photos, live preset previews on hover, and AI Denoise without grid patterns in the shadows.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Full 16-Bit TIFF Exports: 16-bit TIFF exports now keep their full precision.</li>
+                <li>Better Exports: Exports use less memory, single image exports use the file naming template, and the library refreshes after exporting into the open folder.</li>
+                <li>Crop Panel: The crop panel shows the whole image when opened and restores the zoom when closed, and the arrow keys switch photos like everywhere else in the editor.</li>
+                <li>Reorganized Menus: Frame Editor and Collage moved into the Merge menu, Lens Correction is one toggle, and the Productivity menu is split into actions and toggles.</li>
+                <li>GPU Fixes: RapidRAW tries the GPU backend again after a crash instead of switching to OpenGL for good, and the black background and crushed contrast on OpenGL are fixed.</li>
+                <li>NVIDIA on Linux: Fixed blank or broken windows with the NVIDIA driver on X11.</li>
+                <li>Other Fixes: Sorting by date taken works across RAW and JPEG files, photos with a missing LUT no longer render black, and Escape or right-click cancels pickers.</li>
+                <li>New Language: Added Swedish.</li>
+                <li>Stability &amp; Bug Fixes: General bug fixes and performance improvements.</li>
+            </ul>
+        </description>
+    </release>
+    <release version="v1.7.0" date="2026-11-15">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.7.0</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>Furka Rendering Engine: A new rendering engine with GPU demosaicing (RCD for Bayer, Markesteijn for X-Trans), halo-free Highlights, Shadows, Whites, Blacks, Clarity and Structure, much stronger highlight and shadow recovery, halo-free sharpening and color grading in OKLab.</li>
+                <li>RapidRes AI Super Resolution: A 2x AI upscaler next to AI Denoise, fine-tuned on RapidRAW's own RAW pipeline, with a Detail slider and non-destructive caching.</li>
+                <li>Docked Filmstrip: Dock the filmstrip into the left or right side panel as a vertical grid with a quick filter, file names and adjustable thumbnail size, and split side panels by dropping a panel at the top or bottom.</li>
+                <li>Default Adjustments: Choose a default preset for unedited photos, give each camera its own preset and turn on automatic lens correction.</li>
+                <li>Better Generative Fill &amp; Cloud Inpainting: Fills blend much better into the photo and cloud inpainting matches the tone and grain of the photo.</li>
+                <li>Rotate Crop By Dragging: Rotate the image by dragging around the crop frame, with fine rotation while holding Shift or Alt.</li>
+                <li>Library Improvements: Six thumbnail sizes, natural number sorting of file names, and the camera make in the metadata panel.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Smooth Zooming While Loading: RAW files are decoded on their own GPU queue, so zooming and panning stay smooth while a photo loads.</li>
+                <li>Smaller AI Cache: The AI Denoise and RapidRes cache takes about a third of the space, and both cache limits were raised to 25 GB.</li>
+                <li>Better Exports: JPEG XL exports keep the RAW metadata, exporting the open photo waits for RapidRes and AI Denoise, and exported virtual copies are numbered one after another.</li>
+                <li>Copy &amp; Paste: Motion Blur is now included when copying and pasting adjustments.</li>
+                <li>Embedded Preview Notice: A message now tells you when a RAW file can't be decoded and the camera's embedded JPEG is shown instead.</li>
+                <li>Fixes: Fixed AI masks on Linux systems with a decimal comma, renames that left sidecar files behind, and the mask overlay jumping at high zoom.</li>
+                <li>Stability &amp; Bug Fixes: General bug fixes and performance improvements.</li>
+            </ul>
+            <p>This is a significant rendering update, so existing edits will look different after updating.</p>
+        </description>
+    </release>
+    <release version="v1.6.9" date="2026-11-07">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.6.9</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>Black &amp; White Mode: A dedicated mode with film responses like Panchromatic, Orthochromatic and Infrared, color filters, a B&amp;W mix you can adjust directly on the photo, and toning like Sepia, Selenium and Split Tone.</li>
+                <li>Motion Blur: Linear, Zoom, Spin and Smooth blur for the whole image or inside a mask, with panning and moving subject modes that use the depth of the scene.</li>
+                <li>Speed Edit: Hold W and drag on the photo to change sliders, with keyboard shortcuts to switch sliders and images, reset, and copy and paste values.</li>
+                <li>Rebuilt Clone, Heal, Liquify &amp; Retouch: Clone and heal find a matching source automatically, liquify follows crop and rotation, and retouch keeps the natural skin texture.</li>
+                <li>Match Brush Mask: A brush that only paints on areas with a similar color, tone and texture.</li>
+                <li>Second Window: Open your edit in a second window that updates live, with its own zoom and pan.</li>
+                <li>Edit In External Editors: Send the original file or an edited TIFF to programs like Photoshop, GIMP or Topaz Photo AI and get the result back into your library.</li>
+                <li>Color Mixer Picker: Click and drag up or down on the photo to change the colors under your cursor, also inside masks.</li>
+                <li>Interactive 3D Depth Views: Rotate, zoom and pan a 3D view of the estimated depth for Lens Blur, Fog, Relight, Motion Blur and AI depth masks.</li>
+                <li>Rebuilt Glow, Halation, Lens Flare &amp; Film Grain: Realistic glare and aperture ghosts, and crisp grain that reacts to the brightness of the image.</li>
+                <li>Reworked Lens Correction: Matches Lensfun exactly, and the lens profile is found for every photo from its own EXIF data.</li>
+                <li>Performance Improvements: More processing on the GPU, preloading of the next and previous images, much faster loading from network drives and faster slider updates on Linux and Android.</li>
+                <li>Immich Improvements: Drag and drop images onto albums, see images that are in no album and create new albums from the export panel.</li>
+                <li>GPU Renderer on Linux Wayland: The direct GPU renderer can now be turned on under Wayland as an experimental option.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Interface Scale: Make the interface smaller or larger, independent of the system display scaling.</li>
+                <li>Hide Collapsed Panels: Collapsed side panels can now be hidden completely.</li>
+                <li>Readable History: Every history step now shows a clear name with its value.</li>
+                <li>Export the Original: Export the original next to the edited photo, also in the CLI.</li>
+                <li>Correct Colors for JPEGs: Images with an embedded color profile like Adobe RGB or Display P3 are now converted correctly.</li>
+                <li>Better Exports: TIFF files include EXIF metadata and the sRGB color profile, lossless JPEG XL uses far less memory, and the default resolution is now 96 DPI.</li>
+                <li>Safer Saves: Presets, albums and settings can't get lost if a save is interrupted, and merge results no longer overwrite earlier results.</li>
+                <li>Shortcuts: Enter and Escape apply or cancel a crop, and Ctrl+A toggles select all.</li>
+                <li>Platform Fixes: Fixed context menus and local network access on macOS, Let's Encrypt servers on Android, and saving on some network drives.</li>
+                <li>New Languages: Added Ukrainian and Lithuanian.</li>
+                <li>Stability &amp; Bug Fixes: Updated the Lensfun database and RAW decoder, plus general bug fixes and performance improvements.</li>
+            </ul>
+        </description>
+    </release>
+    <release version="v1.6.7" date="2026-10-24">
+        <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.6.7</url>
+        <description translate="no">
+            <p>New Features</p>
+            <ul>
+                <li>Performance &amp; Lower RAM Usage: Rewrote large parts of the image pipeline for much faster thumbnails, previews, exports and batch actions, with new Advanced settings for parallel exports and export memory limits.</li>
+                <li>Immich Integration: Browse albums and the timeline of an Immich server (2.5 or newer), edit photos like local files, export back to Immich, and keep edits synced across all computers.</li>
+                <li>Before / After Compare Modes: Split left/right, split top/bottom and side-by-side modes with a draggable divider, chosen from the compare button's right-click menu.</li>
+                <li>Smart AI Masks for Copy &amp; Paste and Presets: AI masks, depth and normal maps and AI denoise are generated again for every image when pasted or applied through a preset.</li>
+                <li>Job Queue: A single tracker for exports, imports, file transfers, model downloads and AI work, with pause, resume, retry and export cancelling.</li>
+                <li>Non-Destructive Batch Denoise &amp; Classic Denoise: Paste denoise onto many photos and process them in the background, with a BM3D Classic Denoise for AI-Free Mode and better results in shadows and highlights.</li>
+                <li>Storage Page: Redesigned data management showing disk usage per cache, with individual clearing and size limits for thumbnails, AI results and Immich downloads.</li>
+                <li>New AI Sky &amp; Foreground Models: EfficientSAM3 and BiRefNet replace U2Net for far more accurate masks, with AI models downloaded only when a feature is first used.</li>
+                <li>AI Text &amp; Face Masks: Select objects by typing a prompt, or pick individual face and body parts like skin, hair, eyes, lips and teeth.</li>
+                <li>Auto Adjust Levels: Subtle, Normal and Strong strength levels, and auto adjust no longer changes the Brightness slider.</li>
+                <li>Color-Preserving Highlight Reconstruction: Detects the real clip level of each RAW channel and rebuilds blown areas with natural color while keeping light sources neutral.</li>
+                <li>More Accurate RAW Colors: Dual-illuminant camera matrices remove magenta casts under tungsten and stage light, and out-of-gamut colors are compressed instead of clipped.</li>
+                <li>Rewritten Noise Reduction, Sharpening &amp; Dehaze: Cleaner noise removal without jagged edges, and an edge-aware dehaze that estimates the real haze color.</li>
+                <li>Non-Destructive Negative Conversion: Negative conversion is now a tool in the Details panel with color balance, print exposure and print grade controls.</li>
+            </ul>
+            <p>Core Improvements</p>
+            <ul>
+                <li>Better Fast Inpainting: Fast inpainting keeps more fine detail by copying the texture of the surrounding area.</li>
+                <li>Better AI Mask Edges: Improved mask edges and text mask detection, and fixed banding at face, hair and skin mask edges.</li>
+                <li>Tethering Fix: Cameras that reuse file names no longer show the previous image after a new capture.</li>
+                <li>Up-to-Date Thumbnails: Thumbnails now update when RAW processing settings change.</li>
+                <li>Wider Whites Range: The Whites slider is stronger and reaches into the brighter midtones.</li>
+                <li>Network Drive Support: Fixed loading files on filesystems that don't support file locking.</li>
+                <li>Library Navigation: Up and down arrow keys move through grid rows, and an undo toast appears when rating or flagging hides an image from the current filter.</li>
+                <li>Stability &amp; Bug Fixes: General bug fixes, performance optimizations, and backend polish.</li>
+            </ul>
+            <p>Important Note for Upgrading Users</p>
+            <p>Due to the new RAW color handling, dehaze, whites, noise reduction and denoise processing, existing edits may look slightly different. Your edits and slider values are not changed, and denoise results are regenerated automatically.</p>
+        </description>
+    </release>
     <release version="v1.6.6" date="2026-10-18">
         <url type="details">https://github.com/CyberTimon/RapidRAW/releases/tag/v1.6.6</url>
         <description translate="no">

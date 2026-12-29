@@ -4,11 +4,11 @@ import clsx from 'clsx';
 import { useShallow } from 'zustand/react/shallow';
 import Text from '../ui/Text';
 import VisibilityToggle, { HIDDEN_CONTENT_CLASS } from '../ui/VisibilityToggle';
-import { TextVariants } from '../../types/typography';
+import { TextVariants, TextWeights } from '../../types/typography';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useCollapsibleHeight } from '../../hooks/useCollapsibleHeight';
 import { useToolVisibility } from '../../context/ToolVisibilityContext';
-import { ADJUSTMENT_SECTION_TOOLS, getAdjustmentSectionToolIds, withAdjustmentLayout } from '../../utils/adjustments';
+import { withToolCollapsed } from '../../utils/adjustments';
 
 interface AdjustmentSubSectionProps {
   actions?: ReactNode;
@@ -35,24 +35,13 @@ export default function AdjustmentSubSection({ actions, children, id, order, tit
     if (!appSettings) {
       return;
     }
-    const siblingTools = appSettings.enableToolFocusMode
-      ? (Object.keys(ADJUSTMENT_SECTION_TOOLS)
-          .map(getAdjustmentSectionToolIds)
-          .find((tools) => tools.includes(id)) ?? [])
-      : [];
-    handleSettingsChange(
-      withAdjustmentLayout(appSettings, {
-        collapsedTools: isCollapsed
-          ? [...new Set([...collapsedTools, ...siblingTools])].filter((tool) => tool !== id)
-          : [...collapsedTools, id],
-      }),
-    );
+    handleSettingsChange(withToolCollapsed(appSettings, id, !isCollapsed));
   };
 
   return (
-    <div className="p-1 bg-bg-tertiary rounded-md" style={{ order }}>
+    <div style={{ order }}>
       <div className="group/visibility flex items-center gap-2 cursor-pointer select-none" onClick={handleToggle}>
-        <Text variant={TextVariants.heading} className={clsx(!visibility && 'grow')}>
+        <Text variant={TextVariants.heading} weight={TextWeights.medium} className={clsx(!visibility && 'grow')}>
           {title}
         </Text>
         {visibility && (

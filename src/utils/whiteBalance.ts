@@ -1,4 +1,4 @@
-import type { AppSettings } from '../components/ui/AppProperties';
+import type { AppSettings } from '../types/settings';
 
 export interface WhiteBalance {
   temperature: number;
@@ -26,6 +26,11 @@ const TINT_PER_RELATIVE_UNIT = 1.5;
 const toMired = (kelvin: number) => 1_000_000 / kelvin;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+const limitedWhiteBalance = (mired: number, tint: number): WhiteBalance => ({
+  temperature: clamp(toMired(Math.max(mired, toMired(MAX_TEMPERATURE))), MIN_TEMPERATURE, MAX_TEMPERATURE),
+  tint: clamp(tint, -MAX_TINT, MAX_TINT),
+});
+
 export const kelvinSliderScale = {
   fromPosition: Math.exp,
   toPosition: Math.log,
@@ -41,11 +46,18 @@ export const resolveWhiteBalance = (asShot: WhiteBalance, adjustments: WhiteBala
   if (temperature === 0 && tint === 0) {
     return base;
   }
-  const mired = toMired(base.temperature) - temperature * MIRED_PER_RELATIVE_UNIT;
-  return {
-    temperature: clamp(toMired(Math.max(mired, toMired(MAX_TEMPERATURE))), MIN_TEMPERATURE, MAX_TEMPERATURE),
-    tint: clamp(base.tint + tint * TINT_PER_RELATIVE_UNIT, -MAX_TINT, MAX_TINT),
-  };
+  return limitedWhiteBalance(
+    toMired(base.temperature) - temperature * MIRED_PER_RELATIVE_UNIT,
+    base.tint + tint * TINT_PER_RELATIVE_UNIT,
+  );
+};
+
+export const mixWhiteBalance = (from: WhiteBalance, to: WhiteBalance, fraction: number): WhiteBalance => {
+  const fromMired = toMired(from.temperature);
+  return limitedWhiteBalance(
+    fromMired + (toMired(to.temperature) - fromMired) * fraction,
+    from.tint + (to.tint - from.tint) * fraction,
+  );
 };
 
 const toRelativeUnits = (value: number) => clamp(Math.round(value), -RELATIVE_RANGE, RELATIVE_RANGE);

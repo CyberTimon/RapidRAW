@@ -45,14 +45,12 @@ independently at the existing 1080-pixel reference size.
 
 ## Verification
 
-- `npm run test:negative-analysis` covers committed versus draft edits, overlay visibility,
-  cancellation, reset, actual editor view transitions, per-image regions, slider
-  preservation, undo/redo, sidecar adjustment reload, and render payload consistency.
-- `cargo +1.98 test --release --manifest-path src-tauri/Cargo.toml negative_conversion::tests --offline --lib`
-  covers distracting borders, default compatibility, invalid/tiny regions, proportional
-  sampling, independent image analysis, and conversion across the entire image.
-- The user confirmed completion of the live visual check on 2026-10-23.
-  The manual acceptance checklist includes zoom/pan, quarter-turn orientation, flips, arbitrary
+- Draw a region that excludes the film border. Check that the conversion updates on
+  release and still covers the full image. Cancel a second drag and confirm that the
+  previous region remains active.
+- Check reset, undo/redo, and reopening the image. Confirm that the region is saved
+  independently for each image and that the conversion sliders stay unchanged.
+- Check zoom/pan, quarter-turn orientation, flips, arbitrary
   rotation, perspective, and an existing output crop, then compare preview and export.
   Also export two negatives with different saved regions together and compare each
   result with its individual export. Check the analysis switch and labels in English

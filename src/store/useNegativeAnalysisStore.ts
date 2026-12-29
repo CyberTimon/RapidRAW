@@ -3,7 +3,6 @@ import { create } from 'zustand';
 import { useEditorStore } from './useEditorStore';
 import { AnalysisRegion, DEFAULT_ANALYSIS_REGION } from '../utils/adjustments';
 
-export { DEFAULT_ANALYSIS_REGION } from '../utils/adjustments';
 export type { AnalysisRegion } from '../utils/adjustments';
 
 export const getAnalysisRegion = () =>

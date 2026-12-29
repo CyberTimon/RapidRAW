@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
+import { useModalGate } from '../../store/useUIStore';
 
 interface FolderModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ export default function CreateFolderModal({
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const [isMounted, setIsMounted] = useState(false);
+  useModalGate(isOpen, onClose);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -54,13 +56,9 @@ export default function CreateFolderModal({
         e.preventDefault();
         e.stopPropagation();
         handleSave();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
       }
     },
-    [handleSave, onClose],
+    [handleSave],
   );
 
   if (!isMounted) {

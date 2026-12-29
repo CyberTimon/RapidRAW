@@ -1,16 +1,19 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Channel, invoke } from '@tauri-apps/api/core';
-import { ArrowLeft, CheckCircle2, ChevronDown, Loader2, Search, Users, Layers, Crop } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Search, Users } from 'lucide-react';
 import { siGithub } from 'simple-icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
-import { Invokes, SupportedTypes, ImageFile } from '../ui/AppProperties';
+import { Invokes } from '../../types/invokes';
+import { SupportedTypes, ImageFile } from '../../types/library';
 import { INITIAL_ADJUSTMENTS } from '../../utils/adjustments';
+import { matchesCameraByDefault } from '../../utils/developDefaults';
 import Text from '../ui/Text';
 import { TextColors, TextVariants, TextWeights } from '../../types/typography';
 import Dropdown from '../ui/Dropdown';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { useUIStore } from '../../store/useUIStore';
 
 const DEFAULT_PREVIEW_IMAGE_URL = 'https://raw.githubusercontent.com/CyberTimon/RapidRAW-Presets/main/sample-image.jpg';
@@ -167,11 +170,12 @@ const CommunityPage = ({ onBackToLibrary, imageList, currentFolderPath }: Commun
       return {};
     });
 
+    const cameraMatch = matchesCameraByDefault(useSettingsStore.getState().appSettings);
     invoke(Invokes.GenerateAllCommunityPreviews, {
       imagePaths: previewImagePaths,
       presets: presets.map((p) => ({
         ...p,
-        adjustments: { ...INITIAL_ADJUSTMENTS, ...p.adjustments },
+        adjustments: { ...INITIAL_ADJUSTMENTS, cameraMatch, ...p.adjustments },
       })),
       onPreview,
     }).catch((error) => console.error('Failed to generate previews:', error));

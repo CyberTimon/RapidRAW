@@ -1,8 +1,10 @@
+import { invoke } from '@tauri-apps/api/core';
 import { useEditorStore } from '../store/useEditorStore';
+import { Invokes } from '../types/invokes';
 import { Adjustments } from './adjustments';
 
-const CACHED_EFFECT_MAP_PREFIX = '__cached__:';
-const EFFECT_MAP_KEYS = ['lensBlurDepthMap', 'fogDepthMap', 'relightNormalMap'] as const;
+const CACHED_PREFIX = '__cached__:';
+const EFFECT_MAP_KEYS = ['lensBlurDepthMap', 'fogDepthMap', 'motionBlurDepthMap', 'relightNormalMap'] as const;
 const MAX_TRACKED_EFFECT_MAPS = 16;
 
 const effectMapIds = new Map<string, number>();
@@ -21,22 +23,65 @@ const getEffectMapId = (value: string): number => {
   return id;
 };
 
+let sentEpoch = 0;
+let cacheResets = 0;
+
+export const forgetSentPatches = () => {
+  sentEpoch += 1;
+  useEditorStore.getState().patchesSentToBackend.clear();
+};
+
+const resettingPatchCache = async <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
+  forgetSentPatches();
+  cacheResets += 1;
+  try {
+    return await invoke<T>(command, args);
+  } finally {
+    cacheResets -= 1;
+    forgetSentPatches();
+  }
+};
+
+export const loadImage = <T>(path: string) => resettingPatchCache<T>(Invokes.LoadImage, { path });
+
+export const clearSessionCaches = () => resettingPatchCache<void>('clear_session_caches');
+
 export interface AdjustmentsPayload {
   payload: any;
   markSent(): void;
 }
 
+const copySubMasks = (subMasks: unknown) => {
+  if (!Array.isArray(subMasks)) return subMasks;
+  return subMasks.map(({ parameters, ...subMask }) => ({
+    ...structuredClone(subMask),
+    parameters: parameters && typeof parameters === 'object' ? { ...parameters } : parameters,
+  }));
+};
+
 export const prepareAdjustmentsPayload = (adjustments: Adjustments): AdjustmentsPayload => {
-  const { lensBlurDepthMap, fogDepthMap, relightNormalMap, aiPatches, ...rest } = adjustments;
+  const epoch = sentEpoch;
+  const { lensBlurDepthMap, fogDepthMap, motionBlurDepthMap, relightNormalMap, aiPatches, masks, ...rest } =
+    adjustments;
   const payload: any = structuredClone(rest);
   payload.aiPatches = Array.isArray(aiPatches)
-    ? aiPatches.map(({ patchData, ...patch }: any) => ({ ...structuredClone(patch), patchData }))
+    ? aiPatches.map(({ patchData, subMasks, ...patch }: any) => ({
+        ...structuredClone(patch),
+        patchData,
+        subMasks: copySubMasks(subMasks),
+      }))
     : aiPatches;
+  payload.masks = Array.isArray(masks)
+    ? masks.map(({ subMasks, ...container }) => ({
+        ...structuredClone(container),
+        subMasks: copySubMasks(subMasks),
+      }))
+    : masks;
 
   const { patchesSentToBackend } = useEditorStore.getState();
-  const newlySent = new Set<string>();
+  const newlySent = new Map<string, unknown>();
 
-  const effectMaps: Record<string, unknown> = { lensBlurDepthMap, fogDepthMap, relightNormalMap };
+  const effectMaps: Record<string, unknown> = { lensBlurDepthMap, fogDepthMap, motionBlurDepthMap, relightNormalMap };
   const sentEffectMapIds: Record<string, number> = {};
   for (const key of EFFECT_MAP_KEYS) {
     const value = effectMaps[key];
@@ -44,11 +89,11 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
       const id = getEffectMapId(value);
       const marker = `effectMap:${id}`;
       if (patchesSentToBackend.has(marker)) {
-        payload[key] = `${CACHED_EFFECT_MAP_PREFIX}${id}`;
+        payload[key] = `${CACHED_PREFIX}${id}`;
       } else {
         payload[key] = value;
         sentEffectMapIds[key] = id;
-        newlySent.add(marker);
+        newlySent.set(marker, value);
       }
     } else if (value !== undefined) {
       payload[key] = value;
@@ -63,18 +108,18 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
     subMasks.forEach((sm: any) => {
       if (sm.id && sm.parameters) {
         const keys = ['mask_data_base64', 'maskDataBase64'];
-        let foundMaskData = false;
+        let maskData = null;
 
         for (const key of keys) {
           if (sm.parameters[key] !== undefined && sm.parameters[key] !== null) {
-            foundMaskData = true;
+            maskData = sm.parameters[key];
             if (patchesSentToBackend.has(sm.id)) {
               sm.parameters[key] = null;
             }
           }
         }
-        if (foundMaskData && !patchesSentToBackend.has(sm.id)) {
-          newlySent.add(sm.id);
+        if (maskData && !patchesSentToBackend.has(sm.id)) {
+          newlySent.set(sm.id, maskData);
         }
       }
     });
@@ -82,11 +127,12 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
 
   if (payload.aiPatches && Array.isArray(payload.aiPatches)) {
     payload.aiPatches.forEach((p: any) => {
-      if (p.id && p.patchData && !p.isLoading) {
-        if (patchesSentToBackend.has(p.id)) {
-          p.patchData = null;
+      if (p.id && p.patchData) {
+        if (patchesSentToBackend.get(p.id) === p.patchData) {
+          p.patchData = `${CACHED_PREFIX}${p.id}`;
         } else {
-          newlySent.add(p.id);
+          patchesSentToBackend.delete(p.id);
+          newlySent.set(p.id, p.patchData);
         }
       }
       if (p.subMasks) processSubMasks(p.subMasks);
@@ -102,8 +148,29 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
   return {
     payload,
     markSent: () => {
+      if (epoch !== sentEpoch || cacheResets > 0) return;
       const sent = useEditorStore.getState().patchesSentToBackend;
-      newlySent.forEach((id) => sent.add(id));
+      newlySent.forEach((data, id) => sent.set(id, data));
     },
   };
 };
+
+export const samplePreviewArea = async (
+  adjustments: Adjustments,
+  x: number,
+  y: number,
+  radius: number,
+  hsl: boolean,
+) => {
+  const { payload, markSent } = prepareAdjustmentsPayload(adjustments);
+  const probe = await invoke<ArrayBuffer>(Invokes.SamplePreviewArea, { jsAdjustments: payload, x, y, radius, hsl });
+  markSent();
+  return new Uint8Array(probe);
+};
+
+export const sampleMaskReference = (adjustments: Adjustments, x: number, y: number) =>
+  invoke<[number, number, number] | null>(Invokes.SampleMaskReference, {
+    jsAdjustments: { ...adjustments, masks: [] },
+    x,
+    y,
+  }).catch(() => null);

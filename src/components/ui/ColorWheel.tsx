@@ -1,12 +1,15 @@
-import { useState, useRef, useEffect, useId } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Slider from './Slider';
 import Wheel from '@uiw/react-color-wheel';
 import { ColorResult, HsvaColor, hsvaToHex } from '@uiw/color-convert';
 import { Sun } from 'lucide-react';
 import { HueSatLum } from '../../utils/adjustments';
 import { motion, AnimatePresence } from 'framer-motion';
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import Text from './Text';
+import { useCtrlClickMenuGuard } from '../../hooks/useCtrlClickMenuGuard';
+import { useLiveValues } from '../../context/SliderKeyframeContext';
 import { TextColors, TextVariants } from '../../types/typography';
 
 interface ColorWheelProps {
@@ -16,6 +19,7 @@ interface ColorWheelProps {
   value: HueSatLum;
   onDragStateChange?: (isDragging: boolean) => void;
   isExpanded?: boolean;
+  liveKey?: string;
 }
 
 const ColorWheel = ({
@@ -25,10 +29,10 @@ const ColorWheel = ({
   value,
   onDragStateChange,
   isExpanded = false,
+  liveKey,
 }: ColorWheelProps) => {
   const { t } = useTranslation();
   const effectiveValue = { ...defaultValue, ...value };
-  const { hue, saturation, luminance } = effectiveValue;
   const sizerRef = useRef<HTMLDivElement>(null);
   const [wheelSize, setWheelSize] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -36,9 +40,16 @@ const ColorWheel = ({
   const [isSliderDragging, setIsSliderDragging] = useState(false);
   const [isLabelHovered, setIsLabelHovered] = useState(false);
   const modifierState = useRef({ ctrl: false, shift: false });
-  const instanceId = useId().replace(/:/g, '');
+  const ctrlClickMenuGuard = useCtrlClickMenuGuard();
 
   const isDragging = isWheelDragging || isSliderDragging;
+  const [liveHue, liveSaturation, liveLuminance] = useLiveValues(
+    liveKey ? [`${liveKey}.hue`, `${liveKey}.saturation`, `${liveKey}.luminance`] : null,
+    isDragging,
+  );
+  const hue = liveHue ?? effectiveValue.hue;
+  const saturation = liveSaturation ?? effectiveValue.saturation;
+  const luminance = liveLuminance ?? effectiveValue.luminance;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -63,11 +74,6 @@ const ColorWheel = ({
       window.removeEventListener('keyup', handleKeyUp);
     };
   }, []);
-
-  useEffect(() => {
-    document.documentElement.style.setProperty(`--cg-hue-${instanceId}`, hue.toString());
-    document.documentElement.style.setProperty(`--cg-sat-${instanceId}`, `${saturation}%`);
-  }, [hue, saturation, instanceId]);
 
   useEffect(() => {
     const observer = new ResizeObserver((entries) => {
@@ -165,16 +171,16 @@ const ColorWheel = ({
   const pointerSize = isWheelDragging ? 14 : 12;
   const pointerOffset = pointerSize / 2;
 
-  const satWrapperStyle = { '--cg-hue': `var(--cg-hue-${instanceId})` } as React.CSSProperties;
+  const satWrapperStyle = { '--cg-hue': hue } as React.CSSProperties;
   const lumWrapperStyle = {
-    '--cg-hue': `var(--cg-hue-${instanceId})`,
-    '--cg-sat': `var(--cg-sat-${instanceId})`,
+    '--cg-hue': hue,
+    '--cg-sat': `${saturation}%`,
   } as React.CSSProperties;
 
   return (
-    <div className="relative flex flex-col items-center gap-2" ref={containerRef}>
+    <div className="relative flex flex-col items-center gap-1" ref={containerRef}>
       <div
-        className="relative cursor-pointer h-5 w-full overflow-hidden"
+        className="relative cursor-pointer h-5 w-full mb-1 overflow-hidden"
         onClick={handleReset}
         onDoubleClick={handleReset}
         onMouseEnter={() => setIsLabelHovered(true)}
@@ -218,11 +224,12 @@ const ColorWheel = ({
         </Text>
       </div>
 
-      <div ref={sizerRef} className="relative w-full aspect-square">
+      <div ref={sizerRef} className="relative w-full aspect-square rounded-full">
         {wheelSize > 0 && (
           <div
-            className="absolute inset-0 cursor-pointer"
+            className="absolute inset-0 rounded-full cursor-pointer"
             onDoubleClick={handleReset}
+            {...ctrlClickMenuGuard}
             onMouseDownCapture={handleDragStart}
             onTouchStartCapture={handleDragStart}
           >
@@ -247,6 +254,7 @@ const ColorWheel = ({
                   />
                 </div>
               )}
+              style={{ borderRadius: '50%' }}
               width={wheelSize}
             />
           </div>
@@ -264,7 +272,7 @@ const ColorWheel = ({
             }}
             exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
             transition={{ duration: 0.2 }}
-            className="w-full flex flex-col gap-2"
+            className="w-full flex flex-col gap-1"
           >
             <div className="w-full">
               <Slider
@@ -274,6 +282,7 @@ const ColorWheel = ({
                 min={0}
                 onChange={handleHueChange}
                 onDragStateChange={setIsSliderDragging}
+                animateValueChanges={liveHue === undefined}
                 step={1}
                 value={hue}
                 trackClassName="cg-hue-gradient"
@@ -282,12 +291,14 @@ const ColorWheel = ({
 
             <div className="w-full" style={satWrapperStyle}>
               <Slider
+                fillOrigin="min"
                 defaultValue={defaultValue.saturation}
                 label={t('ui.colorWheel.saturation')}
                 max={100}
                 min={0}
                 onChange={handleSaturationChange}
                 onDragStateChange={setIsSliderDragging}
+                animateValueChanges={liveSaturation === undefined}
                 step={1}
                 value={saturation}
                 trackClassName="cg-sat-gradient"
@@ -297,7 +308,7 @@ const ColorWheel = ({
         )}
       </AnimatePresence>
 
-      <div className="w-full" style={lumWrapperStyle}>
+      <div className={clsx('w-full transition-[margin] duration-200', !isExpanded && '-mt-3')} style={lumWrapperStyle}>
         <Slider
           defaultValue={defaultValue.luminance}
           label={isExpanded ? t('ui.colorWheel.luminance') : <Sun size={16} className="text-text-secondary" />}
@@ -305,6 +316,7 @@ const ColorWheel = ({
           min={-100}
           onChange={handleLumChange}
           onDragStateChange={setIsSliderDragging}
+          animateValueChanges={liveLuminance === undefined}
           step={1}
           value={luminance}
           trackClassName="cg-lum-gradient"

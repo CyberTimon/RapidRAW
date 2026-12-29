@@ -7,7 +7,6 @@ import {
   Star as StarIcon,
   ZoomIn,
   ZoomOut,
-  Maximize,
   Link,
   SquarePen,
   Tag,
@@ -16,24 +15,112 @@ import {
   Plus,
   SlidersHorizontal,
   Info,
+  Minus,
+  Undo,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
-import { Invokes, ImageFile, ImageFlag, ThumbnailAspectRatio } from '../../ui/AppProperties';
-import FlagToggles from '../../ui/FlagToggles';
-import FlagBadges from '../../ui/FlagBadges';
+import { Invokes } from '../../../types/invokes';
+import { ImageFile, ImageFlag } from '../../../types/library';
+import { ThumbnailAspectRatio } from '../../../types/settings';
+import FlagToggles from './FlagToggles';
+import FlagBadges from './FlagBadges';
 import { Thumbnail } from './LibraryItems';
 import Text from '../../ui/Text';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useProcessStore } from '../../../store/useProcessStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
+import { useUIStore } from '../../../store/useUIStore';
+import { actionFor, comboMapFor } from '../../../utils/keyboardUtils';
+import { useShortcut } from '../../../hooks/useShortcuts';
+import { NON_TEXT_INPUT_TYPES } from '../../../hooks/useKeyboardShortcuts';
+import { editLabel, isProjectPath, libraryName } from '../../../store/videoIntegration';
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
 import { COLOR_LABELS, Color } from '../../../utils/adjustments';
-import { expandGroupedPaths } from '../../../utils/imageGrouping';
-import { IconAperture, IconFocalLength, IconIso, IconShutter } from '../editor/ExifIcons';
+import { libraryTimeline, useLibraryHistory } from '../../../utils/libraryUndo';
+import {
+  KeywordPath,
+  hasKeyword,
+  keywordKey,
+  keywordLabel,
+  keywordLeaf,
+  keywordsOf,
+  sortKeywords,
+} from '../../../utils/keywords';
+import KeywordField from './KeywordField';
+import KeywordSuggestionChips from './KeywordSuggestionChips';
+import { useAutoSuggestions } from '../../../store/useKeywordSuggestions';
+import { videoFacts } from '../../../utils/exif';
+import { photoItems, videoFactItems } from '../editor/ExifIcons';
+import { VideoBadge, VideoSkim } from './VideoOverlays';
 
 const NOOP = () => {};
+
+const DEFAULT_SLOTS = 6;
+const MAX_SLOTS = 12;
+const ROW_LENGTHS = [1, 1, 2, 2, 2, 3, 3, 4, 4, 3, 4, 4, 4];
+const MAX_PREVIEW_REQUESTS = 2;
+
+const previewQueue: Array<() => Promise<void>> = [];
+let previewRequests = 0;
+
+const runPreviewQueue = () => {
+  while (previewRequests < MAX_PREVIEW_REQUESTS && previewQueue.length > 0) {
+    const request = previewQueue.shift()!;
+    previewRequests++;
+    void request().finally(() => {
+      previewRequests--;
+      runPreviewQueue();
+    });
+  }
+};
+
+const queuePreview = (request: () => Promise<void>) => {
+  previewQueue.push(request);
+  runPreviewQueue();
+  return () => {
+    const index = previewQueue.indexOf(request);
+    if (index !== -1) previewQueue.splice(index, 1);
+  };
+};
+
+function arrangeSlots(
+  slots: string[],
+  previousSelection: string[],
+  selection: string[],
+  listOrder: Map<string, number>,
+  slotCount: number,
+): string[] {
+  const byListOrder = (a: string, b: string) => (listOrder.get(a) ?? 0) - (listOrder.get(b) ?? 0);
+  const before = new Set(previousSelection);
+  const fresh = selection.filter((p) => !before.has(p) && listOrder.has(p));
+  if (fresh.length > 1) {
+    return selection
+      .filter((p) => listOrder.has(p))
+      .sort(byListOrder)
+      .slice(0, slotCount);
+  }
+
+  const selected = new Set(selection);
+  const next: Array<string | null> = slots.slice(0, slotCount).map((p) => (selected.has(p) ? p : null));
+
+  const [added] = fresh;
+  if (added && !next.includes(added)) {
+    let index = next.indexOf(null);
+    if (index === -1 && next.length < slotCount) index = next.length;
+    if (index === -1) {
+      const oldest = next.reduce((a, b) => (selection.indexOf(a!) <= selection.indexOf(b!) ? a : b));
+      index = next.indexOf(oldest);
+    }
+    next[index] = added;
+  }
+
+  const queue = selection.filter((p) => listOrder.has(p) && !next.includes(p)).sort(byListOrder);
+  const filled = next.map((p) => p ?? queue.shift() ?? null);
+  while (filled.length < slotCount && queue.length > 0) filled.push(queue.shift()!);
+  return filled.filter((p): p is string => !!p);
+}
 
 interface SyncViewport {
   isActive: boolean;
@@ -46,10 +133,10 @@ function CullingPreview({
   image,
   rating,
   isActive,
-  isSelected,
-  isFullWidth,
+  isRowHovered,
   syncViewport,
   setSyncViewport,
+  onImageClick,
   onContextMenu,
   onImageDoubleClick,
   hoveredPath,
@@ -58,14 +145,15 @@ function CullingPreview({
   setShowRateBar,
   showInfoBar,
   setShowInfoBar,
+  onRemove,
 }: {
   image: ImageFile;
   rating: number;
   isActive: boolean;
-  isSelected: boolean;
-  isFullWidth?: boolean;
+  isRowHovered: boolean;
   syncViewport: SyncViewport;
   setSyncViewport: React.Dispatch<React.SetStateAction<SyncViewport>>;
+  onImageClick: (path: string, event: React.MouseEvent) => void;
   onContextMenu: (e: React.MouseEvent, path: string, forceSingleSelection?: boolean) => void;
   onImageDoubleClick: (path: string) => void;
   hoveredPath: string | null;
@@ -74,6 +162,7 @@ function CullingPreview({
   setShowRateBar: React.Dispatch<React.SetStateAction<boolean>>;
   showInfoBar: boolean;
   setShowInfoBar: React.Dispatch<React.SetStateAction<boolean>>;
+  onRemove?: () => void;
 }) {
   const { t } = useTranslation();
   const thumbUrl = useProcessStore((s) => s.mediumThumbnails[image.path] || s.thumbnails[image.path]);
@@ -94,20 +183,10 @@ function CullingPreview({
   const hasDragged = useRef(false);
   const zoomRef = useRef(zoom);
   const panRef = useRef(pan);
-  const [tagInputValue, setTagInputValue] = useState('');
   const [fitScale, setFitScale] = useState<number | null>(null);
-  const { handleRate, handleToggleFlag, handleSetColorLabel, handleTagsChanged } = useLibraryActions();
-  const USER_TAG_PREFIX = 'user:';
-  const getPathsToUpdate = () =>
-    expandGroupedPaths(
-      useLibraryStore.getState().imageList,
-      [image.path],
-      useSettingsStore.getState().appSettings?.grouping ?? 'off',
-    );
-
-  const currentColor = useMemo(() => {
-    return image.tags?.find((t) => t.startsWith('color:'))?.substring(6) || null;
-  }, [image.tags]);
+  const { handleRate, handleToggleFlag, handleSetColorLabel, handleKeywordsChanged } = useLibraryActions();
+  const removeShortcut = useShortcut('cull_remove');
+  const currentColor = image.label ?? null;
 
   const colorLabel = useMemo(() => {
     return COLOR_LABELS.find((c: Color) => c.name === currentColor) || null;
@@ -118,103 +197,38 @@ function CullingPreview({
   const hasRating = rating > 0 && image.flag !== ImageFlag.Reject;
   const hasAnyOverlay = showEditIcon || !!colorLabel || hasRating || !!image.flag;
 
-  const currentTags = useMemo(() => {
-    return (image.tags || [])
-      .filter((t) => !t.startsWith('color:'))
-      .map((t) => ({
-        tag: t.startsWith(USER_TAG_PREFIX) ? t.substring(USER_TAG_PREFIX.length) : t,
-        isUser: t.startsWith(USER_TAG_PREFIX),
-      }))
-      .sort((a, b) => a.tag.localeCompare(b.tag));
-  }, [image.tags]);
+  const currentKeywords = useMemo(() => sortKeywords(keywordsOf(image)), [image]);
+  const keywordPaths = useMemo(() => [image.path], [image.path]);
 
   const imageExif = useLibraryStore((s) => s.exifByPath[image.path]);
-  const { exifData, hasExif } = useMemo(() => {
-    const exif = imageExif || {};
-
-    let fNum = exif.FNumber;
-    if (fNum) {
-      const fStr = String(fNum);
-      fNum = fStr.toLowerCase().startsWith('f') ? fStr : `f/${fStr}`;
-    }
-
-    let captureDate = null;
-    let captureTime = null;
-
-    if (exif.DateTimeOriginal) {
-      const dateTimeParts = exif.DateTimeOriginal.split(' ');
-      captureDate = dateTimeParts[0]?.replace(/:/g, '-') || null;
-      if (dateTimeParts[1]) {
-        const timeParts = dateTimeParts[1].split(':');
-        captureTime = `${timeParts[0]}:${timeParts[1]}`;
-      }
-    }
-
-    const data = {
-      iso: exif.PhotographicSensitivity || exif.ISO,
-      fNumber: fNum,
-      shutter: exif.ExposureTime,
-      focal: exif.FocalLengthIn35mmFilm,
-      captureDate: captureDate,
-      captureTime: captureTime,
-    };
-
-    const hasData = !!(data.iso || data.fNumber || data.shutter || data.focal || data.captureDate);
-
+  const { exifHeading, items, duration } = useMemo(() => {
+    const facts = videoFacts(imageExif);
     return {
-      exifData: data,
-      hasExif: hasData,
+      exifHeading: facts ? t('video.mediaPool.kinds.video') : t('library.culling.cameraSettings'),
+      items: (facts ? videoFactItems(facts, t, 'resolution') : photoItems(imageExif, t)).filter((item) => item.value),
+      duration: facts?.duration ?? '',
     };
-  }, [imageExif]);
+  }, [imageExif, t]);
+  const hasExif = items.length > 0;
+  const isVideo = image.is_video || image.is_video_project;
 
   const imageWidth = (image as any).width || imageExif?.ExifImageWidth || imageExif?.PixelXDimension;
   const imageHeight = (image as any).height || imageExif?.ExifImageHeight || imageExif?.PixelYDimension;
 
-  const handleAddTag = async (tagToAdd: string) => {
-    const newTagValue = tagToAdd.trim().toLowerCase();
-    if (newTagValue && !currentTags.some((t) => t.tag === newTagValue)) {
-      try {
-        const prefixedTag = `${USER_TAG_PREFIX}${newTagValue}`;
-        const pathsToUpdate = getPathsToUpdate();
-        await invoke(Invokes.AddTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
-        const newTags = [...currentTags, { tag: newTagValue, isUser: true }];
-        handleTagsChanged([image.path], newTags);
-        setTagInputValue('');
-      } catch (err) {
-        console.error(`Failed to add tag: ${err}`);
-      }
-    }
+  const handleAddKeywords = (list: Array<KeywordPath>) => {
+    const missing = list.filter((keyword) => !hasKeyword(currentKeywords, keyword));
+    return missing.length === 0 || handleKeywordsChanged([image.path], { add: missing });
   };
 
-  const handleRemoveTag = async (tagToRemove: { tag: string; isUser: boolean }) => {
-    try {
-      const prefixedTag = tagToRemove.isUser ? `${USER_TAG_PREFIX}${tagToRemove.tag}` : tagToRemove.tag;
-      const pathsToUpdate = getPathsToUpdate();
-      await invoke(Invokes.RemoveTagForPaths, { paths: pathsToUpdate, tag: prefixedTag });
-      const newTags = currentTags.filter((t) => t.tag !== tagToRemove.tag);
-      handleTagsChanged([image.path], newTags);
-    } catch (err) {
-      console.error(`Failed to remove tag: ${err}`);
-    }
-  };
-
-  const handleTagInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleAddTag(tagInputValue);
-    }
-    e.stopPropagation();
-  };
+  const handleRemoveKeyword = (keyword: KeywordPath) => handleKeywordsChanged([image.path], { remove: [keyword] });
 
   useEffect(() => {
     zoomRef.current = zoom;
     panRef.current = pan;
   }, [zoom, pan]);
 
-  const fullFileName = image.path.split(/[\\/]/).pop() || '';
-  const parts = fullFileName.split('?vc=');
-  const baseName = parts[0];
-  const isVirtualCopy = parts.length > 1;
+  const baseName = libraryName(image.path);
+  const isVirtualCopy = image.path.includes('?vc=');
 
   const updateFitScale = useCallback(() => {
     if (!containerRef.current || !imageRef.current) return;
@@ -243,6 +257,11 @@ function CullingPreview({
   }, [updateFitScale]);
 
   useEffect(() => {
+    if (isProjectPath(image.path)) {
+      setHighResSrc(null);
+      setIsLoading(false);
+      return;
+    }
     const currentPreview = useProcessStore.getState().previews[image.path];
     if (currentPreview && currentPreview.thumbKey === safeThumbKey) {
       setHighResSrc(currentPreview.url);
@@ -257,11 +276,10 @@ function CullingPreview({
 
     const fetchPreviewWithAdjustments = async () => {
       try {
-        const metadata: any = await invoke(Invokes.LoadMetadata, { path: image.path });
+        const metadata = await invoke<{ adjustments?: unknown } | null>(Invokes.LoadMetadata, { path: image.path });
         if (!active) return;
 
-        const adjustments =
-          metadata && metadata.adjustments && !metadata.adjustments.is_null ? metadata.adjustments : {};
+        const adjustments = metadata?.adjustments ?? null;
 
         const bytes = await invoke<Uint8Array>(Invokes.GeneratePreviewForPath, {
           path: image.path,
@@ -285,7 +303,7 @@ function CullingPreview({
           try {
             const fallbackBytes = await invoke<Uint8Array>(Invokes.GeneratePreviewForPath, {
               path: image.path,
-              jsAdjustments: {},
+              jsAdjustments: null,
             });
             if (!active) return;
             const blob = new Blob([new Uint8Array(fallbackBytes)], { type: 'image/jpeg' });
@@ -301,13 +319,15 @@ function CullingPreview({
       }
     };
 
+    let dequeue: (() => void) | undefined;
     const delayTimeout = setTimeout(() => {
-      fetchPreviewWithAdjustments();
+      dequeue = queuePreview(fetchPreviewWithAdjustments);
     }, 200);
 
     return () => {
       active = false;
       clearTimeout(delayTimeout);
+      dequeue?.();
     };
   }, [image.path, safeThumbKey, setPreview]);
 
@@ -396,6 +416,9 @@ function CullingPreview({
     }
   };
 
+  const maxCSSScale = fitScale ? 10 / fitScale : 10;
+  const isMaxZoom = zoom >= maxCSSScale;
+
   const handleWheel = (e: React.WheelEvent) => {
     e.stopPropagation();
     if (!containerRef.current) return;
@@ -406,7 +429,6 @@ function CullingPreview({
     const zoomFactor = Math.exp(-e.deltaY * 0.002);
 
     const minCSSScale = fitScale ? 0.01 / fitScale : 0.1;
-    const maxCSSScale = fitScale ? 10 / fitScale : 10;
 
     const newZoom = Math.min(Math.max(minCSSScale, zoom * zoomFactor), maxCSSScale);
     const scaleRatio = newZoom / zoom;
@@ -421,7 +443,6 @@ function CullingPreview({
 
   const handleZoomIn = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const maxCSSScale = fitScale ? 10 / fitScale : 10;
     const newZoom = Math.min(maxCSSScale, zoom * 1.25);
     const ratio = newZoom / zoom;
     updateViewport(newZoom, { x: pan.x * ratio, y: pan.y * ratio });
@@ -456,12 +477,6 @@ function CullingPreview({
     }
   };
 
-  const ringClass = isActive
-    ? 'ring-2 ring-inset ring-accent'
-    : isSelected
-      ? 'ring-2 ring-inset ring-gray-400'
-      : 'group-hover:ring-2 group-hover:ring-inset group-hover:ring-hover-color';
-
   const effectiveDragging = isDragging || (syncViewport.isActive && syncViewport.isDragging);
 
   const SCALE_FACTOR = 4;
@@ -483,9 +498,12 @@ function CullingPreview({
   const isRateMenuVisible = showRateBar && displayMenu;
   const isInfoMenuVisible = showInfoBar && displayMenu;
 
+  useAutoSuggestions(isRateMenuVisible ? keywordPaths : [], 'culling');
+
   return (
     <div
       ref={containerRef}
+      data-culling-path={image.path}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -496,10 +514,7 @@ function CullingPreview({
       onMouseDown={handleMouseDown}
       onMouseEnter={() => setHoveredCullingPath(image.path)}
       onMouseLeave={() => setHoveredCullingPath(null)}
-      className={clsx(
-        'relative flex items-center justify-center w-full h-full overflow-hidden group bg-bg-primary rounded-lg shadow-sm border border-border-color/10 cursor-grab active:cursor-grabbing select-none',
-        isFullWidth && 'col-span-2',
-      )}
+      className="@container relative flex items-center justify-center w-full h-full overflow-hidden group bg-bg-primary rounded-lg shadow-sm border border-border-color/10 cursor-grab active:cursor-grabbing select-none"
     >
       <div
         className="absolute inset-0 opacity-20 pointer-events-none z-0"
@@ -509,7 +524,10 @@ function CullingPreview({
         }}
       />
 
-      <div
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2 }}
         className="absolute inset-0 flex items-center justify-center pointer-events-none z-10"
         style={{ isolation: 'isolate' }}
       >
@@ -532,12 +550,41 @@ function CullingPreview({
               transition={{ duration: 0.3 }}
               src={highResSrc}
               className="absolute inset-0 w-full h-full object-contain"
+              style={{ imageRendering: isMaxZoom ? 'pixelated' : 'auto' }}
               alt={t('library.culling.altCullingPreviewHighRes')}
               draggable={false}
             />
           )}
         </div>
-      </div>
+      </motion.div>
+
+      {image.is_video && !image.is_cloud_placeholder && zoom === 1 && thumbUrl && (
+        <VideoSkim path={image.path} fit="contain" className="z-10" />
+      )}
+
+      {isVideo && (
+        <VideoBadge
+          project={image.is_video_project}
+          duration={duration}
+          className="absolute top-2 left-2 z-20 pointer-events-none"
+        />
+      )}
+
+      {onRemove && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            if (e.detail < 2) onRemove();
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white/80 hover:text-white hover:bg-black/75 transition-opacity duration-200 opacity-0 group-hover:opacity-100 pointer-events-auto"
+          aria-label={t('library.culling.removeFromComparison')}
+          data-tooltip={t('library.culling.removeFromComparison')}
+          {...removeShortcut}
+        >
+          <X size={14} />
+        </button>
+      )}
 
       <AnimatePresence>
         {isInfoMenuVisible && (
@@ -546,7 +593,7 @@ function CullingPreview({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.15 }}
-            className="absolute bottom-[4.5rem] left-1/2 -translate-x-1/2 flex flex-col gap-4 bg-bg-primary/70 backdrop-blur-md p-4 rounded-xl border border-white/10 shadow-xl z-30 pointer-events-auto w-64 max-h-[70%] overflow-y-auto custom-scrollbar"
+            className="absolute bottom-[5.75rem] left-1/2 -translate-x-1/2 flex flex-col gap-4 bg-bg-primary/70 backdrop-blur-md p-4 rounded-xl border border-white/10 shadow-xl z-30 pointer-events-auto w-64 max-h-[70%] overflow-y-auto custom-scrollbar"
             onMouseDown={(e) => e.stopPropagation()}
             onWheel={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
@@ -584,46 +631,17 @@ function CullingPreview({
                     variant={TextVariants.small}
                     className="text-white/50 text-[10px] uppercase tracking-wider mb-1.5 block"
                   >
-                    {t('library.culling.cameraSettings')}
+                    {exifHeading}
                   </Text>
                   <div className="grid grid-cols-2 gap-3">
-                    {exifData.shutter && (
-                      <div
-                        className="flex items-center gap-1.5 text-white/90"
-                        title={t('library.culling.shutterSpeed')}
-                      >
+                    {items.map(({ key, icon: Icon, value, tooltip }) => (
+                      <div key={key} className="flex items-center gap-1.5 text-white/90" title={tooltip}>
                         <span className="opacity-70">
-                          <IconShutter />
+                          <Icon className="w-4 h-4" />
                         </span>
-                        <Text variant={TextVariants.small}>{exifData.shutter}</Text>
+                        <Text variant={TextVariants.small}>{value}</Text>
                       </div>
-                    )}
-                    {exifData.fNumber && (
-                      <div className="flex items-center gap-1.5 text-white/90" title={t('library.culling.aperture')}>
-                        <span className="opacity-70">
-                          <IconAperture />
-                        </span>
-                        <Text variant={TextVariants.small}>{exifData.fNumber}</Text>
-                      </div>
-                    )}
-                    {exifData.iso && (
-                      <div className="flex items-center gap-1.5 text-white/90" title={t('library.culling.iso')}>
-                        <span className="opacity-70">
-                          <IconIso />
-                        </span>
-                        <Text variant={TextVariants.small}>{exifData.iso}</Text>
-                      </div>
-                    )}
-                    {exifData.focal && (
-                      <div className="flex items-center gap-1.5 text-white/90" title={t('library.culling.focalLength')}>
-                        <span className="opacity-70">
-                          <IconFocalLength />
-                        </span>
-                        <Text variant={TextVariants.small}>
-                          {String(exifData.focal).endsWith('mm') ? exifData.focal : `${exifData.focal}mm`}
-                        </Text>
-                      </div>
-                    )}
+                    ))}
                   </div>
                 </div>
               )}
@@ -645,7 +663,7 @@ function CullingPreview({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.15 }}
-            className="absolute bottom-[4.5rem] left-1/2 -translate-x-1/2 flex flex-col gap-4 bg-bg-primary/70 backdrop-blur-md p-4 rounded-xl border border-white/10 shadow-xl z-30 pointer-events-auto w-64 max-h-[70%] overflow-y-auto custom-scrollbar"
+            className="absolute bottom-[5.75rem] left-1/2 -translate-x-1/2 flex flex-col gap-4 bg-bg-primary/70 backdrop-blur-md p-4 rounded-xl border border-white/10 shadow-xl z-30 pointer-events-auto w-64 max-h-[70%] overflow-y-auto custom-scrollbar"
             onMouseDown={(e) => e.stopPropagation()}
             onWheel={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
@@ -740,50 +758,55 @@ function CullingPreview({
                 variant={TextVariants.small}
                 className="text-white/50 text-[10px] uppercase tracking-wider mb-1.5 block"
               >
-                {t('library.culling.tags')}
+                {t('library.keywording.title')}
               </Text>
               <div className="flex flex-wrap gap-1 mb-2">
                 <AnimatePresence>
-                  {currentTags.map((tagItem) => (
+                  {currentKeywords.map((keyword) => (
                     <motion.div
-                      key={tagItem.tag}
+                      key={keywordKey(keyword)}
                       layout
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8 }}
-                      className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-md group cursor-pointer border border-transparent hover:border-white/20 transition-colors"
-                      onClick={() => handleRemoveTag(tagItem)}
+                      className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-md border border-transparent hover:border-white/20 transition-colors"
+                      data-tooltip={keywordLabel(keyword)}
                     >
                       <Text as="span" variant={TextVariants.small} className="text-white/90 text-xs">
-                        {tagItem.tag}
+                        {keywordLeaf(keyword)}
                       </Text>
-                      <X size={10} className="text-white/50 group-hover:text-white" />
+                      <button
+                        onClick={() => void handleRemoveKeyword(keyword)}
+                        className="text-white/50 hover:text-white"
+                        aria-label={t('library.keywording.remove', { keyword: keywordLeaf(keyword) })}
+                        data-tooltip={t('library.keywording.remove', { keyword: keywordLeaf(keyword) })}
+                      >
+                        <X size={10} />
+                      </button>
                     </motion.div>
                   ))}
                 </AnimatePresence>
-                {currentTags.length === 0 && (
+                {currentKeywords.length === 0 && (
                   <Text variant={TextVariants.small} className="italic text-white/40 text-xs">
-                    {t('library.culling.noTagsAdded')}
+                    {t('library.keywording.none')}
                   </Text>
                 )}
               </div>
-              <div className="flex items-center bg-bg-primary/40 border border-white/10 rounded-md px-2 py-1.5 focus-within:border-accent/50 transition-colors">
-                <input
-                  type="text"
-                  value={tagInputValue}
-                  onChange={(e) => setTagInputValue(e.target.value)}
-                  onKeyDown={handleTagInputKeyDown}
-                  placeholder={t('library.culling.addTagPlaceholder')}
-                  className="bg-transparent border-none outline-hidden text-xs w-full text-white placeholder-white/40"
-                />
-                <button
-                  onClick={() => handleAddTag(tagInputValue)}
-                  disabled={!tagInputValue.trim()}
-                  className="text-white/50 hover:text-white disabled:opacity-30 transition-colors"
-                >
-                  <Plus size={14} />
-                </button>
-              </div>
+              <KeywordField
+                key={image.path}
+                className="bg-bg-primary/40 border border-white/10 rounded-md px-2 py-1.5 focus-within:border-accent/50 transition-colors"
+                inputClassName="text-xs text-white! placeholder:text-white/40!"
+                onSubmit={(keyword) => handleAddKeywords([keyword])}
+                onSubmitList={handleAddKeywords}
+                placeholder={t('library.keywording.placeholder')}
+                addLabel={t('library.keywording.add')}
+              />
+              <KeywordSuggestionChips
+                className="mt-2"
+                paths={keywordPaths}
+                existing={currentKeywords}
+                onAccept={async (keyword) => handleAddKeywords([keyword])}
+              />
             </div>
           </motion.div>
         )}
@@ -791,221 +814,229 @@ function CullingPreview({
 
       <div
         className={clsx(
-          'absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-bg-primary/70 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 shadow-xl z-20 pointer-events-auto transition-opacity duration-200 max-w-[calc(100%-1.5rem)]',
+          'absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col bg-bg-primary/70 backdrop-blur-md rounded-xl border border-white/10 shadow-xl overflow-hidden z-20 pointer-events-auto cursor-pointer transition-opacity duration-200 max-w-[calc(100%-1.5rem)]',
           isRateMenuVisible || isInfoMenuVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
         )}
+        onClick={(e) => {
+          e.stopPropagation();
+          onImageClick(image.path, e);
+        }}
         onMouseDown={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
       >
-        <AnimatePresence>
-          {isLoading && (
-            <motion.div
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: 'auto' }}
-              exit={{ opacity: 0, width: 0 }}
-              className="flex items-center justify-center overflow-hidden"
-            >
-              <Loader2 className="w-4 h-4 animate-spin text-white mr-1" />
-            </motion.div>
+        <div className="flex items-center gap-2 px-3 py-1.5 min-w-0 @max-[8rem]:gap-1 @max-[8rem]:px-2">
+          <AnimatePresence>
+            {isLoading && (
+              <motion.div
+                initial={{ opacity: 0, width: 0 }}
+                animate={{ opacity: 1, width: 'auto' }}
+                exit={{ opacity: 0, width: 0 }}
+                className="flex items-center justify-center overflow-hidden"
+              >
+                <Loader2 className="w-4 h-4 animate-spin text-white mr-1" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <Text
+            variant={TextVariants.small}
+            className="hidden @[20rem]:block text-white truncate shrink min-w-0 max-w-20 sm:max-w-28 md:max-w-37.5"
+            data-tooltip={baseName}
+          >
+            {baseName}
+          </Text>
+
+          {isVirtualCopy && (
+            <div className="hidden @[20rem]:block bg-white/20 text-white px-1.5 py-0.5 rounded-sm shrink-0 ml-1">
+              <Text variant={TextVariants.small} weight={TextWeights.bold} className="text-[9px] leading-none">
+                {t('library.culling.vc')}
+              </Text>
+            </div>
           )}
-        </AnimatePresence>
 
-        <Text
-          variant={TextVariants.small}
-          className="text-white truncate shrink min-w-0 max-w-20 sm:max-w-28 md:max-w-37.5"
-          data-tooltip={baseName}
-        >
-          {baseName}
-        </Text>
+          {hasAnyOverlay && (
+            <div className="rounded-full h-5 px-1.5 hidden @[24rem]:flex items-center justify-center gap-0 shadow-md bg-surface/30 pointer-events-auto shrink-0 ml-1">
+              {showEditIcon && (
+                <div className="text-white flex items-center shrink-0">
+                  <SlidersHorizontal size={12} />
+                </div>
+              )}
 
-        {isVirtualCopy && (
-          <div className="bg-white/20 text-white px-1.5 py-0.5 rounded-sm shrink-0 ml-1">
-            <Text variant={TextVariants.small} weight={TextWeights.bold} className="text-[9px] leading-none">
-              {t('library.culling.vc')}
-            </Text>
-          </div>
-        )}
+              {colorLabel && (
+                <div className={clsx('flex items-center justify-center shrink-0', showEditIcon && 'ml-1.5')}>
+                  <div
+                    className="w-3 h-3 rounded-full transition-colors duration-200"
+                    style={{ backgroundColor: colorLabel.color }}
+                  />
+                </div>
+              )}
 
-        {hasAnyOverlay && (
-          <div className="rounded-full h-5 px-1.5 flex items-center justify-center gap-0 shadow-md bg-surface/30 pointer-events-auto shrink-0 ml-1">
-            {showEditIcon && (
-              <div className="text-white flex items-center shrink-0">
-                <SlidersHorizontal size={12} />
-              </div>
+              {hasRating && (
+                <div className={clsx('flex items-center gap-0.5 shrink-0', (showEditIcon || colorLabel) && 'ml-1.5')}>
+                  <Text variant={TextVariants.small} color={TextColors.white}>
+                    {rating}
+                  </Text>
+                  <StarIcon size={12} className="text-white fill-white" />
+                </div>
+              )}
+
+              <FlagBadges flag={image.flag} hasPrecedingBadge={!!showEditIcon || !!colorLabel || hasRating} />
+            </div>
+          )}
+
+          <div className="hidden @[20rem]:block w-px h-5 bg-white/20 mx-1 shrink-0"></div>
+
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowInfoBar((prev) => {
+                if (!prev) setShowRateBar(false);
+                return !prev;
+              });
+            }}
+            className={clsx(
+              'p-1.5 rounded-full transition-colors shrink-0',
+              showInfoBar ? 'bg-accent text-button-text' : 'text-white/60 hover:bg-white/10 hover:text-white',
             )}
+            data-tooltip={t('library.culling.metadata')}
+          >
+            <Info size={14} />
+          </button>
 
-            {colorLabel && (
-              <div className={clsx('flex items-center justify-center shrink-0', showEditIcon && 'ml-1.5')}>
-                <div
-                  className="w-3 h-3 rounded-full transition-colors duration-200"
-                  style={{ backgroundColor: colorLabel.color }}
-                />
-              </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowRateBar((prev) => {
+                if (!prev) setShowInfoBar(false);
+                return !prev;
+              });
+            }}
+            className={clsx(
+              'p-1.5 rounded-full transition-colors shrink-0',
+              showRateBar ? 'bg-accent text-button-text' : 'text-white/60 hover:bg-white/10 hover:text-white',
             )}
+            data-tooltip={t('library.culling.rateAndLabel')}
+          >
+            <Tag size={14} />
+          </button>
 
-            {hasRating && (
-              <div className={clsx('flex items-center gap-0.5 shrink-0', (showEditIcon || colorLabel) && 'ml-1.5')}>
-                <Text variant={TextVariants.small} color={TextColors.white}>
-                  {rating}
-                </Text>
-                <StarIcon size={12} className="text-white fill-white" />
-              </div>
+          <div className="hidden @[20rem]:block w-px h-5 bg-white/20 mx-1 shrink-0"></div>
+
+          <button
+            onClick={toggleSync}
+            className={clsx(
+              'hidden @[15rem]:block p-1.5 rounded-full transition-colors shrink-0',
+              syncViewport.isActive ? 'bg-accent text-button-text' : 'text-white/60 hover:bg-white/10 hover:text-white',
             )}
+            data-tooltip={t('library.culling.syncZoomAndPan')}
+          >
+            <Link size={14} />
+          </button>
 
-            <FlagBadges flag={image.flag} hasPrecedingBadge={!!showEditIcon || !!colorLabel || hasRating} />
-          </div>
-        )}
+          <button
+            onClick={handleZoomOut}
+            className="hidden @[15rem]:block p-1.5 text-white/60 hover:bg-white/10 hover:text-white rounded-full transition-colors shrink-0"
+          >
+            <ZoomOut size={16} />
+          </button>
 
-        <div className="w-px h-5 bg-white/20 mx-1 shrink-0"></div>
+          <button
+            onClick={handleToggle1to1}
+            className="hidden @[18rem]:block text-xs font-mono text-white/90 w-8 text-center select-none shrink-0 hover:bg-white/10 hover:text-white rounded-md py-1 transition-colors cursor-pointer"
+            data-tooltip={t('library.culling.toggleFit')}
+          >
+            {fitScale ? Math.round(zoom * fitScale * 100) : Math.round(zoom * 100)}%
+          </button>
+
+          <button
+            onClick={handleZoomIn}
+            className="hidden @[15rem]:block p-1.5 text-white/60 hover:bg-white/10 hover:text-white rounded-full transition-colors shrink-0"
+          >
+            <ZoomIn size={16} />
+          </button>
+        </div>
+
+        <div className="h-px mx-3 bg-white/10 shrink-0" />
 
         <button
           onClick={(e) => {
             e.stopPropagation();
             onImageDoubleClick(image.path);
           }}
-          className="p-1.5 text-white/60 hover:bg-white/10 hover:text-white rounded-full transition-colors shrink-0"
-          data-tooltip={t('library.culling.editImage')}
+          className="flex items-center justify-center gap-1.5 w-full px-3 py-1.5 text-white/60 hover:bg-white/10 hover:text-white transition-colors"
         >
-          <SquarePen size={14} />
-        </button>
-
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowInfoBar((prev) => {
-              if (!prev) setShowRateBar(false);
-              return !prev;
-            });
-          }}
-          className={clsx(
-            'p-1.5 rounded-full transition-colors shrink-0',
-            showInfoBar ? 'bg-accent text-button-text' : 'text-white/60 hover:bg-white/10 hover:text-white',
-          )}
-          data-tooltip={t('library.culling.metadata')}
-        >
-          <Info size={14} />
-        </button>
-
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowRateBar((prev) => {
-              if (!prev) setShowInfoBar(false);
-              return !prev;
-            });
-          }}
-          className={clsx(
-            'p-1.5 rounded-full transition-colors shrink-0',
-            showRateBar ? 'bg-accent text-button-text' : 'text-white/60 hover:bg-white/10 hover:text-white',
-          )}
-          data-tooltip={t('library.culling.rateAndLabel')}
-        >
-          <Tag size={14} />
-        </button>
-
-        <div className="w-px h-5 bg-white/20 mx-1 shrink-0"></div>
-
-        <button
-          onClick={toggleSync}
-          className={clsx(
-            'p-1.5 rounded-full transition-colors shrink-0',
-            syncViewport.isActive ? 'bg-accent text-button-text' : 'text-white/60 hover:bg-white/10 hover:text-white',
-          )}
-          data-tooltip={t('library.culling.syncZoomAndPan')}
-        >
-          <Link size={14} />
-        </button>
-
-        <button
-          onClick={handleZoomOut}
-          className="p-1.5 text-white/60 hover:bg-white/10 hover:text-white rounded-full transition-colors shrink-0"
-        >
-          <ZoomOut size={16} />
-        </button>
-
-        <button
-          onClick={handleToggle1to1}
-          className="text-xs font-mono text-white/90 w-8 text-center select-none shrink-0 hover:bg-white/10 hover:text-white rounded-md py-1 transition-colors cursor-pointer"
-          data-tooltip={t('library.culling.toggleFit')}
-        >
-          {fitScale ? Math.round(zoom * fitScale * 100) : Math.round(zoom * 100)}%
-        </button>
-
-        <button
-          onClick={handleZoomIn}
-          className="p-1.5 text-white/60 hover:bg-white/10 hover:text-white rounded-full transition-colors shrink-0"
-        >
-          <ZoomIn size={16} />
+          <span className="hidden @[8rem]:inline text-xs truncate">{editLabel(t, image.path)}</span>
+          <SquarePen size={12} className="shrink-0" />
         </button>
       </div>
 
       <div
         className={clsx(
-          'absolute inset-0 rounded-lg pointer-events-none z-30 transition-all duration-150 ring-2 ring-inset ring-transparent',
-          ringClass,
+          'absolute inset-0 rounded-lg pointer-events-none z-30 transition-all duration-150 ring-2 ring-inset',
+          isRowHovered ? 'ring-hover-color' : 'ring-transparent',
         )}
       />
     </div>
   );
 }
 
-const Row = React.memo(
-  ({
-    index,
-    style,
-    imageList,
-    multiSelectedPaths,
-    activePath,
-    onContextMenu,
-    onImageDoubleClick,
-    thumbnailAspectRatio,
-    imageRatings,
-    onImageClick,
-    queueThumbnailRequest,
-    hoveredCullingPath,
-  }: any) => {
-    const image: ImageFile = imageList[index];
-    const isSelected = multiSelectedPaths.includes(image.path);
-    const imagePath = image?.path;
-    const isCloudPlaceholder = !!image?.is_cloud_placeholder;
+const Row = ({
+  index,
+  style,
+  imageList,
+  multiSelectedPaths,
+  activePath,
+  onContextMenu,
+  onImageDoubleClick,
+  thumbnailAspectRatio,
+  imageRatings,
+  onImageClick,
+  queueThumbnailRequest,
+  hoveredCullingPath,
+}: any) => {
+  const image: ImageFile = imageList[index];
+  const isSelected = multiSelectedPaths.includes(image.path);
+  const imagePath = image?.path;
+  const isCloudPlaceholder = !!image?.is_cloud_placeholder;
 
-    useEffect(() => {
-      if (!image || !queueThumbnailRequest) return;
-      queueThumbnailRequest(image.path);
-    }, [image, queueThumbnailRequest]);
+  useEffect(() => {
+    if (!image || !queueThumbnailRequest) return;
+    queueThumbnailRequest(image.path);
+  }, [image, queueThumbnailRequest]);
 
-    useEffect(() => {
-      if (!imagePath || !isCloudPlaceholder || !queueThumbnailRequest) return;
-      const interval = setInterval(() => {
-        queueThumbnailRequest(imagePath);
-      }, 5000);
-      return () => clearInterval(interval);
-    }, [imagePath, isCloudPlaceholder, queueThumbnailRequest]);
+  useEffect(() => {
+    if (!imagePath || !isCloudPlaceholder || !queueThumbnailRequest) return;
+    const interval = setInterval(() => {
+      queueThumbnailRequest(imagePath);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [imagePath, isCloudPlaceholder, queueThumbnailRequest]);
 
-    return (
-      <div style={style} className="p-2 box-border">
-        <div className="w-full h-full">
-          <Thumbnail
-            path={image.path}
-            isSelected={isSelected}
-            isActive={activePath === image.path}
-            isForcedHover={hoveredCullingPath === image.path}
-            onImageClick={onImageClick}
-            onContextMenu={onContextMenu}
-            onImageDoubleClick={onImageDoubleClick}
-            onLoad={NOOP}
-            rating={imageRatings?.[image.path] || 0}
-            flag={image.flag}
-            tags={image.tags}
-            isEdited={image.is_edited}
-            aspectRatio={thumbnailAspectRatio}
-            isCloudPlaceholder={image.is_cloud_placeholder}
-          />
-        </div>
+  return (
+    <div style={style} className="px-2 py-1 box-border" data-culling-row={image.path}>
+      <div className="w-full h-full">
+        <Thumbnail
+          path={image.path}
+          isSelected={isSelected}
+          isActive={activePath === image.path}
+          isForcedHover={hoveredCullingPath === image.path}
+          onImageClick={onImageClick}
+          onContextMenu={onContextMenu}
+          onImageDoubleClick={onImageDoubleClick}
+          onLoad={NOOP}
+          rating={imageRatings?.[image.path] || 0}
+          flag={image.flag}
+          label={image.label}
+          isEdited={image.is_edited}
+          aspectRatio={thumbnailAspectRatio}
+          isCloudPlaceholder={image.is_cloud_placeholder}
+          isVideo={image.is_video}
+          isVideoProject={image.is_video_project}
+        />
       </div>
-    );
-  },
-);
+    </div>
+  );
+};
 
 export default function CullingView(props: any) {
   const { t } = useTranslation();
@@ -1032,6 +1063,7 @@ export default function CullingView(props: any) {
   const requestTimeoutRef = useRef<any>(null);
 
   const [hoveredCullingPath, setHoveredCullingPath] = useState<string | null>(null);
+  const [hoveredRowPath, setHoveredRowPath] = useState<string | null>(null);
 
   const [syncViewport, setSyncViewport] = useState<SyncViewport>({
     isActive: false,
@@ -1061,7 +1093,7 @@ export default function CullingView(props: any) {
 
       const index = imageList.findIndex((img: ImageFile) => img.path === activePath);
       if (index !== -1) {
-        const rowHeight = sidebarWidth - 16;
+        const rowHeight = sidebarWidth - 24;
         const targetTop = index * rowHeight;
         const clientHeight = element.clientHeight;
         const scrollTop = element.scrollTop;
@@ -1091,7 +1123,6 @@ export default function CullingView(props: any) {
   const queueThumbnailRequest = useCallback(
     (path: string) => {
       if (!onRequestThumbnails) return;
-      if (useProcessStore.getState().thumbnails[path]) return;
       requestQueueRef.current.add(path);
       if (!requestTimeoutRef.current) {
         requestTimeoutRef.current = setTimeout(() => {
@@ -1190,11 +1221,129 @@ export default function CullingView(props: any) {
     ],
   );
 
-  const displayPaths = multiSelectedPaths.slice(-6);
-  const displayImages = displayPaths
-    .map((p: string) => imageList.find((img: ImageFile) => img.path === p))
-    .filter(Boolean);
+  const cullingSlots = useSettingsStore((s) => s.appSettings?.cullingSlots);
+  const slotCount = Math.min(Math.max(cullingSlots ?? DEFAULT_SLOTS, 1), MAX_SLOTS);
+  const changeSlotCount = (delta: number) => {
+    const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+    if (!appSettings) return;
+    const current = appSettings.cullingSlots ?? DEFAULT_SLOTS;
+    handleSettingsChange({ ...appSettings, cullingSlots: Math.min(Math.max(current + delta, 1), MAX_SLOTS) });
+  };
+  const [removedFrames, setRemovedFrames] = useState<Array<{ path: string; slot: number; at: number }>>([]);
+  const previousSelection = useRef<string[]>([]);
+
+  const listOrder = useMemo(
+    () => new Map<string, number>(imageList.map((img: ImageFile, index: number) => [img.path, index])),
+    [imageList],
+  );
+  const restorableFrames = useMemo(
+    () => removedFrames.filter((frame) => listOrder.has(frame.path)),
+    [removedFrames, listOrder],
+  );
+  const visibleSelection: string[] = useMemo(
+    () => multiSelectedPaths.filter((p: string) => listOrder.has(p)),
+    [multiSelectedPaths, listOrder],
+  );
+  const selectedCount = visibleSelection.length;
+  const [slots, setSlots] = useState<string[]>(() => arrangeSlots([], [], multiSelectedPaths, listOrder, slotCount));
+
+  useEffect(() => {
+    const before = previousSelection.current;
+    const known = new Set(before);
+    if (multiSelectedPaths.some((p: string) => !known.has(p))) setRemovedFrames([]);
+    setSlots((prev) => arrangeSlots(prev, before, multiSelectedPaths, listOrder, slotCount));
+    previousSelection.current = multiSelectedPaths;
+  }, [multiSelectedPaths, listOrder, slotCount]);
+
+  const shownSlots = useMemo(
+    () => arrangeSlots(slots, multiSelectedPaths, visibleSelection, listOrder, slotCount),
+    [slots, multiSelectedPaths, visibleSelection, listOrder, slotCount],
+  );
+
+  const removeFrame = useCallback(
+    (path: string) => {
+      const slot = shownSlots.indexOf(path);
+      if (slot === -1 || selectedCount < 2) return;
+      const { multiSelectedPaths: selection, libraryActivePath, setLibrary } = useLibraryStore.getState();
+      const nextSelection = selection.filter((p) => p !== path);
+      const nextSlots = arrangeSlots(shownSlots, selection, nextSelection, listOrder, slotCount);
+      previousSelection.current = nextSelection;
+      setSlots(nextSlots);
+      setRemovedFrames((prev) => [...prev, { path, slot, at: Date.now() }]);
+      const successor = nextSlots.length === shownSlots.length ? nextSlots[slot] : null;
+      setHoveredCullingPath((hovered) => (hovered === path ? successor : hovered));
+      setLibrary({
+        multiSelectedPaths: nextSelection,
+        libraryActivePath:
+          libraryActivePath === path
+            ? (successor ?? nextSlots[Math.min(slot, nextSlots.length - 1)] ?? null)
+            : libraryActivePath,
+      });
+    },
+    [shownSlots, selectedCount, listOrder, slotCount],
+  );
+
+  const undoRemove = useCallback(() => {
+    const last = restorableFrames[restorableFrames.length - 1];
+    if (!last) return;
+    setRemovedFrames(restorableFrames.slice(0, -1));
+    const { multiSelectedPaths: selection, setLibrary } = useLibraryStore.getState();
+    const nextSelection = selection.includes(last.path) ? selection : [...selection, last.path];
+    const nextSlots = shownSlots.filter((p) => p !== last.path);
+    if (nextSlots.length < slotCount) nextSlots.splice(Math.min(last.slot, nextSlots.length), 0, last.path);
+    else nextSlots[Math.min(last.slot, slotCount - 1)] = last.path;
+    previousSelection.current = nextSelection;
+    setSlots(nextSlots);
+    setLibrary({ multiSelectedPaths: nextSelection, libraryActivePath: last.path });
+  }, [restorableFrames, shownSlots, slotCount]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const ui = useUIStore.getState();
+      if (ui.activeView !== 'library' || ui.openModals > 0 || ui.isSettingsOpen) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(target.type))
+      )
+        return;
+
+      const { appSettings, osPlatform } = useSettingsStore.getState();
+      const comboMap = comboMapFor('photo', appSettings?.keybinds, osPlatform);
+      const action = actionFor(e, comboMap, osPlatform);
+
+      if (action === 'cull_remove') {
+        const path = hoveredCullingPath ?? activePath;
+        if (e.repeat || !path || !shownSlots.includes(path)) return;
+        e.preventDefault();
+        removeFrame(path);
+      } else if (
+        action === 'undo' &&
+        restorableFrames.length > 0 &&
+        restorableFrames[restorableFrames.length - 1].at > (libraryTimeline(useLibraryHistory.getState()).current ?? 0)
+      ) {
+        e.preventDefault();
+        undoRemove();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [hoveredCullingPath, activePath, shownSlots, restorableFrames, removeFrame, undoRemove]);
+
+  const displayImages: ImageFile[] = shownSlots
+    .map((p) => imageList[listOrder.get(p) ?? -1])
+    .filter((img): img is ImageFile => !!img);
   const displayCount = displayImages.length;
+  const rowCount = Math.ceil(displayCount / (ROW_LENGTHS[displayCount] ?? 4));
+  const rowLength = (row: number) =>
+    Math.ceil(((row + 1) * displayCount) / rowCount) - Math.ceil((row * displayCount) / rowCount);
+  const longRow = rowLength(0);
+  const shortRow = rowLength(rowCount - 1);
+  const gridColumns = longRow === shortRow ? longRow : longRow * shortRow;
+  const columnSpans = Array.from({ length: rowCount }, (_, row) =>
+    Array<number>(rowLength(row)).fill(gridColumns / rowLength(row)),
+  ).flat();
+  const undoShortcut = useShortcut(restorableFrames.length > 0 ? 'undo' : null);
 
   const handleSidebarEmptyClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -1212,45 +1361,90 @@ export default function CullingView(props: any) {
 
   return (
     <div className="flex w-full h-full min-h-0 bg-transparent">
-      <div className="flex-1 flex overflow-hidden relative bg-transparent">
+      <div className="flex-1 flex flex-col overflow-hidden relative bg-transparent">
+        {(displayCount > 0 || restorableFrames.length > 0) && (
+          <div className="flex items-center justify-between gap-3 px-3 pt-2 shrink-0 select-none">
+            <Text variant={TextVariants.small} color={TextColors.secondary}>
+              {displayCount < selectedCount &&
+                t('library.culling.shownOfSelected', { shown: displayCount, total: selectedCount })}
+            </Text>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={undoRemove}
+                disabled={restorableFrames.length === 0}
+                className="p-1.5 rounded-md text-text-secondary hover:bg-surface hover:text-text-primary disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-default transition-colors"
+                aria-label={t('library.culling.undoRemove')}
+                data-tooltip={t('library.culling.undoRemove')}
+                {...undoShortcut}
+              >
+                <Undo size={14} />
+              </button>
+              <div className="w-px h-4 bg-border-color mx-1" />
+              <div className="flex items-center">
+                <button
+                  onClick={() => changeSlotCount(-1)}
+                  disabled={slotCount <= 1}
+                  className="p-1.5 rounded-md text-text-secondary hover:bg-surface hover:text-text-primary disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-default transition-colors"
+                  aria-label={t('library.culling.fewerSideBySide')}
+                  data-tooltip={t('library.culling.fewerSideBySide')}
+                >
+                  <Minus size={14} />
+                </button>
+                <Text variant={TextVariants.small} color={TextColors.primary} className="w-6 text-center tabular-nums">
+                  {slotCount}
+                </Text>
+                <button
+                  onClick={() => changeSlotCount(1)}
+                  disabled={slotCount >= MAX_SLOTS}
+                  className="p-1.5 rounded-md text-text-secondary hover:bg-surface hover:text-text-primary disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-default transition-colors"
+                  aria-label={t('library.culling.moreSideBySide')}
+                  data-tooltip={t('library.culling.moreSideBySide')}
+                >
+                  <Plus size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {displayCount === 0 ? (
           <div className="m-auto text-center">
             <Text variant={TextVariants.heading} color={TextColors.secondary}>
               {t('library.culling.selectImagesToCompare')}
             </Text>
-            <Text className="mt-2 text-text-secondary">{t('library.culling.clickThumbnailsHint')}</Text>
           </div>
         ) : (
           <div
-            className={clsx(
-              'grid gap-2 w-full h-full p-2',
-              displayCount === 1 && 'grid-cols-1 grid-rows-1',
-              displayCount === 2 && 'grid-cols-2 grid-rows-1',
-              displayCount === 3 && 'grid-cols-2 grid-rows-2',
-              displayCount === 4 && 'grid-cols-2 grid-rows-2',
-              displayCount === 5 && 'grid-cols-3 grid-rows-2',
-              displayCount === 6 && 'grid-cols-3 grid-rows-2',
-            )}
+            className="grid gap-2 w-full flex-1 min-h-0 p-2"
+            style={{
+              gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${rowCount}, minmax(0, 1fr))`,
+            }}
+            onMouseOver={(e) => {
+              const path = (e.target as HTMLElement).closest<HTMLElement>('[data-culling-path]')?.dataset.cullingPath;
+              if (path && path !== hoveredCullingPath) setHoveredCullingPath(path);
+            }}
           >
-            {displayImages.map((img: ImageFile, index: number) => (
-              <CullingPreview
-                key={img.path}
-                image={img}
-                rating={imageRatings?.[img.path] || 0}
-                onContextMenu={onContextMenu}
-                onImageDoubleClick={onImageDoubleClick}
-                isActive={activePath === img.path}
-                isSelected={true}
-                isFullWidth={(displayCount === 3 && index === 2) || (displayCount === 5 && index === 4)}
-                syncViewport={syncViewport}
-                setSyncViewport={setSyncViewport}
-                hoveredPath={hoveredCullingPath}
-                setHoveredCullingPath={setHoveredCullingPath}
-                showRateBar={showRateBar}
-                setShowRateBar={setShowRateBar}
-                showInfoBar={showInfoBar}
-                setShowInfoBar={setShowInfoBar}
-              />
+            {displayImages.map((img, index) => (
+              <div key={img.path} className="min-w-0 min-h-0" style={{ gridColumn: `span ${columnSpans[index]}` }}>
+                <CullingPreview
+                  image={img}
+                  rating={imageRatings?.[img.path] || 0}
+                  onImageClick={onImageClick}
+                  onContextMenu={onContextMenu}
+                  onImageDoubleClick={onImageDoubleClick}
+                  isActive={activePath === img.path}
+                  isRowHovered={displayCount > 1 && hoveredRowPath === img.path}
+                  onRemove={selectedCount > 1 ? () => removeFrame(img.path) : undefined}
+                  syncViewport={syncViewport}
+                  setSyncViewport={setSyncViewport}
+                  hoveredPath={hoveredCullingPath}
+                  setHoveredCullingPath={setHoveredCullingPath}
+                  showRateBar={showRateBar}
+                  setShowRateBar={setShowRateBar}
+                  showInfoBar={showInfoBar}
+                  setShowInfoBar={setShowInfoBar}
+                />
+              </div>
             ))}
           </div>
         )}
@@ -1262,6 +1456,11 @@ export default function CullingView(props: any) {
         className="relative shrink-0 border-l border-surface/50 bg-bg-secondary/50 flex flex-col"
         onClick={handleSidebarEmptyClick}
         onContextMenu={handleSidebarEmptyContextMenu}
+        onMouseOver={(e) => {
+          const row = (e.target as HTMLElement).closest<HTMLElement>('[data-culling-row]');
+          setHoveredRowPath(row?.dataset.cullingRow ?? null);
+        }}
+        onMouseLeave={() => setHoveredRowPath(null)}
       >
         <div
           onMouseDown={startResizing}
@@ -1271,7 +1470,7 @@ export default function CullingView(props: any) {
           <List
             listRef={setListHandle}
             rowCount={imageList.length}
-            rowHeight={sidebarWidth - 16}
+            rowHeight={sidebarWidth - 24}
             rowComponent={Row}
             rowProps={rowProps}
             className="custom-scrollbar"

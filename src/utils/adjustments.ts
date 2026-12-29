@@ -1,9 +1,12 @@
+import type { ClipSettings } from '../types/video';
 import { Crop } from 'react-image-crop';
 import { v4 as uuidv4 } from 'uuid';
-import { SubMask, SubMaskMode } from '../components/panel/right/Masks';
-import type { AdjustmentLayout, AppSettings } from '../components/ui/AppProperties';
+import { Mask, SubMask, SubMaskMode } from '../types/masks';
+import type { AdjustmentLayout, AppSettings } from '../types/settings';
 import type { WhiteBalance } from './whiteBalance';
 import defaultAdjustments from './defaultAdjustments.json';
+import { withAnchors } from './maskUtils';
+import type { ParseKeys } from 'i18next';
 
 export enum ActiveChannel {
   Blue = 'blue',
@@ -87,12 +90,36 @@ export interface AnalysisRegion {
 }
 
 export const DEFAULT_ANALYSIS_REGION: AnalysisRegion = { x: 0.12, y: 0.12, width: 0.76, height: 0.76 };
+export const LENS_CORRECTION_AUTO: Partial<Adjustments> = {
+  lensCorrectionMode: 'auto',
+  lensDistortionEnabled: true,
+  lensTcaEnabled: true,
+  lensVignetteEnabled: true,
+  lensNoZoomOut: false,
+};
+
+export const LENS_CORRECTION_OFF: Partial<Adjustments> = {
+  lensDistortionEnabled: false,
+  lensTcaEnabled: false,
+  lensVignetteEnabled: false,
+};
+
+export const isLensCorrectionActive = (adjustments: Adjustments): boolean =>
+  (adjustments.lensCorrectionMode === 'auto' || (!!adjustments.lensMaker && !!adjustments.lensModel)) &&
+  (adjustments.lensDistortionEnabled || adjustments.lensTcaEnabled || adjustments.lensVignetteEnabled);
+
+export const keepLensScale = (adjustments: Adjustments): Adjustments =>
+  adjustments.lensDistortionEnabled && isLensCorrectionActive(adjustments)
+    ? { ...adjustments, lensNoZoomOut: true }
+    : adjustments;
 
 export enum DetailsAdjustment {
   AiDenoiseAmount = 'aiDenoiseAmount',
   AiDenoiseDetail = 'aiDenoiseDetail',
   AiDenoiseEnabled = 'aiDenoiseEnabled',
   AiDenoiseMethod = 'aiDenoiseMethod',
+  AiUpscaleDetail = 'aiUpscaleDetail',
+  AiUpscaleEnabled = 'aiUpscaleEnabled',
   Clarity = 'clarity',
   Dehaze = 'dehaze',
   Structure = 'structure',
@@ -108,6 +135,7 @@ export enum DetailsAdjustment {
   NegativeExposure = 'negativeExposure',
   NegativeGreenWeight = 'negativeGreenWeight',
   NegativeRedWeight = 'negativeRedWeight',
+  ShakeReductionEnabled = 'shakeReductionEnabled',
   Sharpness = 'sharpness',
   SharpnessThreshold = 'sharpnessThreshold',
   ChromaticAberrationRedCyan = 'chromaticAberrationRedCyan',
@@ -157,7 +185,20 @@ export enum Effect {
   FogGlow = 'fogGlow',
   FogTemperature = 'fogTemperature',
   FogTint = 'fogTint',
+  MotionBlurAmount = 'motionBlurAmount',
+  PixelateAmount = 'pixelateAmount',
+  MotionBlurAngle = 'motionBlurAngle',
+  MotionBlurDepth = 'motionBlurDepth',
+  MotionBlurDepthEnabled = 'motionBlurDepthEnabled',
+  MotionBlurFootage = 'motionBlurFootage',
+  MotionBlurHighlights = 'motionBlurHighlights',
+  MotionBlurLayer = 'motionBlurLayer',
+  MotionBlurShutter = 'motionBlurShutter',
+  MotionBlurType = 'motionBlurType',
 }
+
+export type MotionBlurType = 'linear' | 'zoom' | 'spin' | 'smooth' | 'shutter';
+export type MotionBlurLayer = 'auto' | 'subject' | 'panning' | 'uniform';
 
 export interface RelightLight {
   id: string;
@@ -174,6 +215,7 @@ export interface RelightLight {
   temperature: number;
   tint: number;
   color: string;
+  anchor?: Record<string, unknown>;
 }
 
 export const createRelightLight = (x: number, y: number): RelightLight => ({
@@ -182,7 +224,7 @@ export const createRelightLight = (x: number, y: number): RelightLight => ({
   x,
   y,
   depth: 0,
-  intensity: 60,
+  intensity: 40,
   radius: 30,
   angle: 135,
   elevation: 60,
@@ -223,7 +265,7 @@ enum TransformAdjustment {
   TransformYOffset = 'transformYOffset',
 }
 
-export enum LensAdjustment {
+enum LensAdjustment {
   LensCorrectionMode = 'lensCorrectionMode',
   LensMaker = 'lensMaker',
   LensModel = 'lensModel',
@@ -244,7 +286,7 @@ export interface GuideLine {
   p2: Coord;
 }
 
-export interface GuidedPerspective {
+interface GuidedPerspective {
   enabled: boolean;
   lines: GuideLine[];
   autoCrop: boolean;
@@ -288,10 +330,13 @@ export interface Adjustments {
   aiDenoiseEnabled: boolean;
   aiDenoiseMethod: DenoiseMethod;
   aiPatches: Array<AiPatch>;
+  aiUpscaleDetail: number;
+  aiUpscaleEnabled: boolean;
   aspectRatio: number | null;
   baselineExposure: boolean;
   blacks: number;
   brightness: number;
+  cameraMatch: boolean;
   centré: number;
   centréX: number;
   centréY: number;
@@ -307,6 +352,7 @@ export interface Adjustments {
   parametricCurve?: ParametricCurve;
   curveMode?: 'point' | 'parametric';
   crop: Crop | null;
+  video?: ClipSettings | null;
   dehaze: number;
   exposure: number;
   flipHorizontal: boolean;
@@ -340,6 +386,17 @@ export interface Adjustments {
   relightShadowSoftness: number;
   fogEnabled: boolean;
   fogDepthMap: string | null;
+  motionBlurAmount: number;
+  motionBlurAngle: number;
+  motionBlurDepth: number;
+  motionBlurDepthEnabled: boolean;
+  motionBlurDepthMap: string | null;
+  pixelateAmount: number;
+  motionBlurFootage: boolean;
+  motionBlurHighlights: number;
+  motionBlurLayer: MotionBlurLayer;
+  motionBlurShutter: number;
+  motionBlurType: MotionBlurType;
   fogAmount: number;
   fogStart: number;
   fogDensity: number;
@@ -355,17 +412,7 @@ export interface Adjustments {
   lensDistortionEnabled: boolean;
   lensTcaEnabled: boolean;
   lensVignetteEnabled: boolean;
-  lensDistortionParams: {
-    k1: number;
-    k2: number;
-    k3: number;
-    model: number;
-    tca_vr: number;
-    tca_vb: number;
-    vig_k1: number;
-    vig_k2: number;
-    vig_k3: number;
-  } | null;
+  lensNoZoomOut: boolean;
   lensMaker: string | null;
   lensModel: string | null;
   lumaNoiseReduction: number;
@@ -377,9 +424,16 @@ export interface Adjustments {
   lutIsSceneReferred?: boolean;
   masks: Array<MaskContainer>;
   negativeAnalysisRegion: AnalysisRegion;
+  monochromeEnabled: boolean;
+  monochromeFilm: MonochromeFilm;
+  monochromeFilterHue: number;
+  monochromeFilterStrength: number;
+  monochromeMix: MonochromeMix;
+  monochromeToning: MonochromeToning;
   negativeBlueWeight: number;
   negativeContrast: number;
   negativeConversionEnabled: boolean;
+  shakeReductionEnabled: boolean;
   negativeExposure: number;
   negativeGreenWeight: number;
   negativeRedWeight: number;
@@ -413,9 +467,10 @@ export interface Adjustments {
   whites: number;
 }
 
+export type InpaintMode = 'fast' | 'object' | 'generative';
+
 export interface AiPatch {
   id: string;
-  isLoading: boolean;
   invert: boolean;
   name: string;
   patchData: any | null;
@@ -423,6 +478,16 @@ export interface AiPatch {
   subMasks: Array<SubMask>;
   visible: boolean;
 }
+
+type PatchShape = { subMasks: Array<Partial<SubMask>> };
+
+const STAMP_TYPES = [Mask.Clone, Mask.Heal];
+const LIVE_TYPES = [...STAMP_TYPES, Mask.Liquify, Mask.Retouch];
+
+const hasType = (patch: PatchShape, types: Array<Mask>) =>
+  patch.subMasks.some((subMask) => !!subMask.type && types.includes(subMask.type));
+
+export const isStampPatch = (patch: PatchShape) => hasType(patch, STAMP_TYPES);
 
 export interface Color {
   color: string;
@@ -470,6 +535,36 @@ interface Hsl {
   yellows: HueSatLum;
 }
 
+export enum MonochromeFilm {
+  Neutral = 'neutral',
+  Panchromatic = 'panchromatic',
+  Balanced = 'balanced',
+  OrthoPanchromatic = 'orthoPanchromatic',
+  ExtendedRed = 'extendedRed',
+  Orthochromatic = 'orthochromatic',
+  Infrared = 'infrared',
+}
+
+interface MonochromeMix {
+  [index: string]: number;
+  aquas: number;
+  blues: number;
+  greens: number;
+  magentas: number;
+  oranges: number;
+  purples: number;
+  reds: number;
+  yellows: number;
+}
+
+export interface MonochromeToning {
+  balance: number;
+  highlightHue: number;
+  highlightSaturation: number;
+  shadowHue: number;
+  shadowSaturation: number;
+}
+
 export interface MaskAdjustments {
   activeTools: ActiveTools;
   [index: string]: any;
@@ -493,6 +588,14 @@ export interface MaskAdjustments {
   hue: number;
   id?: string;
   lumaNoiseReduction: number;
+  motionBlurAmount: number;
+  motionBlurAngle: number;
+  motionBlurDepth: number;
+  motionBlurDepthEnabled: boolean;
+  motionBlurHighlights: number;
+  pixelateAmount: number;
+  motionBlurLayer: MotionBlurLayer;
+  motionBlurType: MotionBlurType;
   saturation: number;
   shadows: number;
   sharpness: number;
@@ -612,6 +715,14 @@ export const INITIAL_MASK_ADJUSTMENTS: MaskAdjustments = {
   },
   hue: 0,
   lumaNoiseReduction: 0,
+  motionBlurAmount: 0,
+  motionBlurAngle: 0,
+  motionBlurDepth: 50,
+  motionBlurDepthEnabled: false,
+  motionBlurHighlights: 30,
+  pixelateAmount: 0,
+  motionBlurLayer: 'auto',
+  motionBlurType: 'linear',
   saturation: 0,
   shadows: 0,
   sharpness: 0,
@@ -666,6 +777,23 @@ const deepCloneParametric = (pCurve: any): ParametricCurve => ({
   blue: { ...DEFAULT_PARAMETRIC_CURVE_SETTINGS, ...(pCurve?.blue || {}) },
 });
 
+export const CROP_GEOMETRY_KEYS = [
+  'crop',
+  'aspectRatio',
+  'rotation',
+  'orientationSteps',
+  'flipHorizontal',
+  'flipVertical',
+] as const satisfies ReadonlyArray<keyof Adjustments>;
+
+export type CropGeometry = Pick<Adjustments, (typeof CROP_GEOMETRY_KEYS)[number]>;
+
+export const pickCropGeometry = (adjustments: Adjustments): CropGeometry =>
+  Object.fromEntries(CROP_GEOMETRY_KEYS.map((key) => [key, structuredClone(adjustments[key])])) as CropGeometry;
+
+export const isSameCropGeometry = (a: CropGeometry, b: CropGeometry) =>
+  CROP_GEOMETRY_KEYS.every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+
 export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any => {
   if (!loadedAdjustments) {
     return INITIAL_ADJUSTMENTS;
@@ -714,13 +842,17 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
     };
   });
 
-  const normalizedAiPatches = (loadedAdjustments.aiPatches || []).map((patch: any) => ({
-    visible: true,
-    ...patch,
-    subMasks: normalizeSubMasks(patch.subMasks),
-  }));
+  const normalizedAiPatches = (loadedAdjustments.aiPatches || []).map((patch: any) => {
+    const subMasks = normalizeSubMasks(patch.subMasks);
+    return {
+      visible: true,
+      ...patch,
+      subMasks,
+      ...(hasType({ subMasks }, LIVE_TYPES) && { patchData: null }),
+    };
+  });
 
-  return {
+  return withAnchors({
     ...INITIAL_ADJUSTMENTS,
     ...loadedAdjustments,
     guidedPerspective: {
@@ -765,6 +897,15 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
     relightShadowSoftness: loadedAdjustments.relightShadowSoftness ?? INITIAL_ADJUSTMENTS.relightShadowSoftness,
     fogEnabled: loadedAdjustments.fogEnabled ?? INITIAL_ADJUSTMENTS.fogEnabled,
     fogDepthMap: loadedAdjustments.fogDepthMap ?? INITIAL_ADJUSTMENTS.fogDepthMap,
+    motionBlurAmount: loadedAdjustments.motionBlurAmount ?? INITIAL_ADJUSTMENTS.motionBlurAmount,
+    motionBlurAngle: loadedAdjustments.motionBlurAngle ?? INITIAL_ADJUSTMENTS.motionBlurAngle,
+    motionBlurDepth: loadedAdjustments.motionBlurDepth ?? INITIAL_ADJUSTMENTS.motionBlurDepth,
+    motionBlurDepthEnabled: loadedAdjustments.motionBlurDepthEnabled ?? INITIAL_ADJUSTMENTS.motionBlurDepthEnabled,
+    motionBlurDepthMap: loadedAdjustments.motionBlurDepthMap ?? INITIAL_ADJUSTMENTS.motionBlurDepthMap,
+    motionBlurHighlights: loadedAdjustments.motionBlurHighlights ?? INITIAL_ADJUSTMENTS.motionBlurHighlights,
+    motionBlurLayer: loadedAdjustments.motionBlurLayer ?? INITIAL_ADJUSTMENTS.motionBlurLayer,
+    motionBlurShutter: loadedAdjustments.motionBlurShutter ?? INITIAL_ADJUSTMENTS.motionBlurShutter,
+    motionBlurType: loadedAdjustments.motionBlurType ?? INITIAL_ADJUSTMENTS.motionBlurType,
     fogAmount: loadedAdjustments.fogAmount ?? INITIAL_ADJUSTMENTS.fogAmount,
     fogStart: loadedAdjustments.fogStart ?? INITIAL_ADJUSTMENTS.fogStart,
     fogDensity: loadedAdjustments.fogDensity ?? INITIAL_ADJUSTMENTS.fogDensity,
@@ -782,7 +923,6 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
     lensDistortionEnabled: loadedAdjustments.lensDistortionEnabled ?? INITIAL_ADJUSTMENTS.lensDistortionEnabled,
     lensTcaEnabled: loadedAdjustments.lensTcaEnabled ?? INITIAL_ADJUSTMENTS.lensTcaEnabled,
     lensVignetteEnabled: loadedAdjustments.lensVignetteEnabled ?? INITIAL_ADJUSTMENTS.lensVignetteEnabled,
-    lensDistortionParams: loadedAdjustments.lensDistortionParams ?? INITIAL_ADJUSTMENTS.lensDistortionParams,
     transformDistortion: loadedAdjustments.transformDistortion ?? INITIAL_ADJUSTMENTS.transformDistortion,
     transformVertical: loadedAdjustments.transformVertical ?? INITIAL_ADJUSTMENTS.transformVertical,
     transformHorizontal: loadedAdjustments.transformHorizontal ?? INITIAL_ADJUSTMENTS.transformHorizontal,
@@ -794,6 +934,8 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
     colorCalibration: { ...INITIAL_ADJUSTMENTS.colorCalibration, ...(loadedAdjustments.colorCalibration || {}) },
     colorGrading: { ...INITIAL_ADJUSTMENTS.colorGrading, ...(loadedAdjustments.colorGrading || {}) },
     hsl: { ...INITIAL_ADJUSTMENTS.hsl, ...(loadedAdjustments.hsl || {}) },
+    monochromeMix: { ...INITIAL_ADJUSTMENTS.monochromeMix, ...(loadedAdjustments.monochromeMix || {}) },
+    monochromeToning: { ...INITIAL_ADJUSTMENTS.monochromeToning, ...(loadedAdjustments.monochromeToning || {}) },
     curves: loadedAdjustments.curves ? deepCloneCurves(loadedAdjustments.curves) : getDefaultCurves(),
     pointCurves: loadedAdjustments.pointCurves ? deepCloneCurves(loadedAdjustments.pointCurves) : getDefaultCurves(),
     parametricCurve: loadedAdjustments.parametricCurve
@@ -805,31 +947,33 @@ export const normalizeLoadedAdjustments = (loadedAdjustments: Adjustments): any 
     activeTools: getActiveTools(loadedAdjustments),
     sectionVisibility: undefined,
     sharpnessThreshold: loadedAdjustments.sharpnessThreshold ?? INITIAL_ADJUSTMENTS.sharpnessThreshold,
-  };
+  } as unknown as Adjustments);
 };
 
+const MONOCHROME_ADJUSTMENT_KEYS = [
+  'monochromeEnabled',
+  'monochromeFilm',
+  'monochromeFilterHue',
+  'monochromeFilterStrength',
+  'monochromeMix',
+  'monochromeToning',
+] as const;
+
 export interface AdjustmentGroup {
-  label: string;
+  label: ParseKeys;
   keys: string[];
 }
 
 export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
   basic: [
-    {
-      label: 'modals.copyPaste.groups.exposureToneMapper',
-      keys: [BasicAdjustment.Exposure, 'toneMapper'],
-    },
-    {
-      label: 'modals.copyPaste.groups.tone',
-      keys: [
-        BasicAdjustment.Brightness,
-        BasicAdjustment.Contrast,
-        BasicAdjustment.Highlights,
-        BasicAdjustment.Shadows,
-        BasicAdjustment.Whites,
-        BasicAdjustment.Blacks,
-      ],
-    },
+    { label: 'adjustments.basic.toneMapper', keys: ['toneMapper', 'cameraMatch'] },
+    { label: 'adjustments.basic.exposure', keys: [BasicAdjustment.Exposure] },
+    { label: 'adjustments.basic.contrast', keys: [BasicAdjustment.Contrast] },
+    { label: 'adjustments.basic.highlights', keys: [BasicAdjustment.Highlights] },
+    { label: 'adjustments.basic.shadows', keys: [BasicAdjustment.Shadows] },
+    { label: 'adjustments.basic.whites', keys: [BasicAdjustment.Whites] },
+    { label: 'adjustments.basic.blacks', keys: [BasicAdjustment.Blacks] },
+    { label: 'adjustments.basic.brightness', keys: [BasicAdjustment.Brightness] },
     {
       label: 'modals.copyPaste.groups.curves',
       keys: ['curves', 'pointCurves', 'parametricCurve', 'curveMode'],
@@ -848,6 +992,10 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
     { label: 'modals.copyPaste.groups.colorGrading', keys: [ColorAdjustment.ColorGrading] },
     { label: 'modals.copyPaste.groups.colorMixer', keys: [ColorAdjustment.Hsl] },
     { label: 'modals.copyPaste.groups.colorCalibration', keys: ['colorCalibration'] },
+    {
+      label: 'modals.copyPaste.groups.blackWhite',
+      keys: [...MONOCHROME_ADJUSTMENT_KEYS],
+    },
   ],
   details: [
     {
@@ -877,6 +1025,14 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
         DetailsAdjustment.AiDenoiseAmount,
         DetailsAdjustment.AiDenoiseDetail,
       ],
+    },
+    {
+      label: 'modals.copyPaste.groups.aiUpscale',
+      keys: [DetailsAdjustment.AiUpscaleEnabled, DetailsAdjustment.AiUpscaleDetail],
+    },
+    {
+      label: 'modals.copyPaste.groups.shakeReduction',
+      keys: [DetailsAdjustment.ShakeReductionEnabled],
     },
     {
       label: 'modals.copyPaste.groups.chromaticAberration',
@@ -951,6 +1107,21 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
       ],
     },
     {
+      label: 'modals.copyPaste.groups.motionBlur',
+      keys: [
+        Effect.MotionBlurAmount,
+        Effect.MotionBlurAngle,
+        Effect.MotionBlurType,
+        Effect.MotionBlurShutter,
+        Effect.MotionBlurFootage,
+        Effect.MotionBlurLayer,
+        Effect.MotionBlurHighlights,
+        Effect.MotionBlurDepthEnabled,
+        Effect.MotionBlurDepth,
+      ],
+    },
+    { label: 'modals.copyPaste.groups.pixelate', keys: [Effect.PixelateAmount] },
+    {
       label: 'modals.copyPaste.groups.relight',
       keys: [
         Effect.RelightEnabled,
@@ -1004,9 +1175,81 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
   masks: [{ label: 'modals.copyPaste.groups.masks', keys: ['masks'] }],
 };
 
+export const SPEED_EDIT_ADJUSTMENTS = [
+  { id: BasicAdjustment.Exposure, label: 'adjustments.basic.exposure' },
+  { id: BasicAdjustment.Contrast, label: 'adjustments.basic.contrast' },
+  { id: BasicAdjustment.Highlights, label: 'adjustments.basic.highlights' },
+  { id: BasicAdjustment.Shadows, label: 'adjustments.basic.shadows' },
+  { id: BasicAdjustment.Whites, label: 'adjustments.basic.whites' },
+  { id: BasicAdjustment.Blacks, label: 'adjustments.basic.blacks' },
+  { id: BasicAdjustment.Brightness, label: 'adjustments.basic.brightness' },
+  { id: ColorAdjustment.Temperature, label: 'adjustments.color.temperature' },
+  { id: ColorAdjustment.Tint, label: 'adjustments.color.tint' },
+  { id: ColorAdjustment.Vibrance, label: 'adjustments.color.vibrance' },
+  { id: ColorAdjustment.Saturation, label: 'adjustments.color.saturation' },
+  { id: DetailsAdjustment.Clarity, label: 'adjustments.details.clarity' },
+  { id: DetailsAdjustment.Dehaze, label: 'adjustments.details.dehaze' },
+  { id: DetailsAdjustment.Structure, label: 'adjustments.details.structure' },
+  { id: Effect.VignetteAmount, label: 'adjustments.effects.vignette' },
+  { id: 'rotation', label: 'editor.crop.rotationHeading' },
+] as const;
+
+export const DEFAULT_SPEED_EDIT_ADJUSTMENTS: string[] = [
+  BasicAdjustment.Exposure,
+  BasicAdjustment.Contrast,
+  BasicAdjustment.Highlights,
+  BasicAdjustment.Shadows,
+  ColorAdjustment.Temperature,
+  ColorAdjustment.Tint,
+  ColorAdjustment.Saturation,
+  'rotation',
+];
+
 export const COPYABLE_ADJUSTMENT_KEYS: string[] = Object.values(ADJUSTMENT_GROUPS)
   .flat()
   .flatMap((group) => group.keys);
+
+export const withNewGroupKeys = (included: Array<string>): Array<string> => {
+  const chosen = new Set(included);
+  return [
+    ...included,
+    ...Object.values(ADJUSTMENT_GROUPS)
+      .flat()
+      .filter((group) => group.keys.some((key) => chosen.has(key)))
+      .flatMap((group) => group.keys.filter((key) => !chosen.has(key))),
+  ];
+};
+
+const hasKey = (adjustments: Adjustments, key: string) => Object.prototype.hasOwnProperty.call(adjustments, key);
+
+export const copyableAdjustments = (source: Adjustments, isRaw = true): Adjustments =>
+  Object.fromEntries(
+    COPYABLE_ADJUSTMENT_KEYS.filter((key) => hasKey(source, key) && (isRaw || key !== 'cameraMatch')).map((key) => [
+      key,
+      structuredClone(source[key as keyof Adjustments]),
+    ]),
+  ) as Adjustments;
+
+export const pastePatch = (
+  copied: Adjustments,
+  defaults: Adjustments | null,
+  settings?: Pick<CopyPasteSettings, 'mode' | 'includedAdjustments'>,
+): Partial<Adjustments> => {
+  const { mode, includedAdjustments } = settings ?? {
+    mode: PasteMode.Merge,
+    includedAdjustments: COPYABLE_ADJUSTMENT_KEYS,
+  };
+  const base = defaults ?? INITIAL_ADJUSTMENTS;
+  return Object.fromEntries(
+    includedAdjustments
+      .filter((key) => hasKey(copied, key))
+      .map((key) => [key, copied[key as keyof Adjustments]] as const)
+      .filter(
+        ([key, value]) =>
+          mode !== PasteMode.Merge || JSON.stringify(value) !== JSON.stringify(base[key as keyof Adjustments]),
+      ),
+  ) as Partial<Adjustments>;
+};
 
 export const ADJUSTMENT_SECTIONS: Sections = {
   basic: [
@@ -1018,6 +1261,7 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     BasicAdjustment.Blacks,
     BasicAdjustment.Exposure,
     'toneMapper',
+    'cameraMatch',
   ],
   curves: ['curves', 'pointCurves', 'parametricCurve', 'curveMode'],
   color: [
@@ -1030,6 +1274,7 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     ColorAdjustment.ColorGrading,
     'colorCalibration',
     ColorAdjustment.Hue,
+    ...MONOCHROME_ADJUSTMENT_KEYS,
   ],
   details: [
     DetailsAdjustment.Clarity,
@@ -1046,6 +1291,9 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     DetailsAdjustment.AiDenoiseMethod,
     DetailsAdjustment.AiDenoiseAmount,
     DetailsAdjustment.AiDenoiseDetail,
+    DetailsAdjustment.AiUpscaleEnabled,
+    DetailsAdjustment.AiUpscaleDetail,
+    DetailsAdjustment.ShakeReductionEnabled,
     DetailsAdjustment.ChromaticAberrationRedCyan,
     DetailsAdjustment.ChromaticAberrationBlueYellow,
     DetailsAdjustment.NegativeConversionEnabled,
@@ -1100,6 +1348,16 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     Effect.FogGlow,
     Effect.FogTemperature,
     Effect.FogTint,
+    Effect.MotionBlurAmount,
+    Effect.MotionBlurAngle,
+    Effect.MotionBlurDepth,
+    Effect.MotionBlurDepthEnabled,
+    Effect.MotionBlurFootage,
+    Effect.MotionBlurHighlights,
+    Effect.MotionBlurLayer,
+    Effect.MotionBlurShutter,
+    Effect.MotionBlurType,
+    Effect.PixelateAmount,
   ],
 };
 
@@ -1168,8 +1426,12 @@ export const getVisibleAdjustmentSections = (layout?: AdjustmentLayout): string[
 
 export const DEFAULT_HIDDEN_ADJUSTMENT_TOOLS = ['chromaticAberration', 'colorCalibration'];
 
+const MERGED_TOOLS: Record<string, string> = { superResolution: 'enhance' };
+
+const currentToolId = (id: string): string => MERGED_TOOLS[id] ?? id;
+
 export const getHiddenAdjustmentTools = (layout?: AdjustmentLayout): string[] =>
-  layout?.hiddenTools ?? DEFAULT_HIDDEN_ADJUSTMENT_TOOLS;
+  layout?.hiddenTools?.map(currentToolId) ?? DEFAULT_HIDDEN_ADJUSTMENT_TOOLS;
 
 export const withAdjustmentLayout = (settings: AppSettings, changes: Partial<AdjustmentLayout>): AppSettings => ({
   ...settings,
@@ -1182,11 +1444,10 @@ export interface AdjustmentSectionTool {
   subTools?: Array<string>;
 }
 
-export const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionTool>> = {
+const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionTool>> = {
   color: [
     { id: 'whiteBalance', label: 'adjustments.color.whiteBalance' },
-    { id: 'colorPresence', label: 'adjustments.color.presence' },
-    { id: 'hue', label: 'adjustments.color.hue' },
+    { id: 'colorPresence', label: 'adjustments.color.presence', subTools: ['colorPresence', 'hue'] },
     { id: 'colorGrading', label: 'adjustments.color.colorGrading' },
     { id: 'colorMixer', label: 'adjustments.color.colorMixer' },
     { id: 'colorCalibration', label: 'adjustments.color.calibration.title' },
@@ -1195,6 +1456,7 @@ export const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionToo
     { id: 'sharpening', label: 'adjustments.details.sharpening' },
     { id: 'presence', label: 'adjustments.details.presence' },
     { id: 'noiseReduction', label: 'adjustments.details.noiseReduction' },
+    { id: 'enhance', label: 'adjustments.details.enhance', subTools: ['shakeReduction', 'superResolution'] },
     { id: 'chromaticAberration', label: 'adjustments.details.chromaticAberration' },
     { id: 'negativeConversion', label: 'adjustments.details.negativeConversion' },
   ],
@@ -1203,18 +1465,35 @@ export const ADJUSTMENT_SECTION_TOOLS: Record<string, Array<AdjustmentSectionToo
     { id: 'spatial', label: 'adjustments.effects.spatial', subTools: ['lensBlur', 'relight', 'fog'] },
     { id: 'lut', label: 'adjustments.effects.lut' },
     { id: 'vignette', label: 'adjustments.effects.vignette' },
+    { id: 'motionBlur', label: 'adjustments.effects.motionBlur' },
+    { id: 'pixelate', label: 'adjustments.effects.pixelate' },
     { id: 'grain', label: 'adjustments.effects.grain' },
   ],
 };
 
-export const ALL_ADJUSTMENT_TOOLS = Object.values(ADJUSTMENT_SECTION_TOOLS).flat();
+const ALL_ADJUSTMENT_TOOLS = Object.values(ADJUSTMENT_SECTION_TOOLS).flat();
 
 export const ADJUSTMENT_TOOLS_BY_ID: Record<string, AdjustmentSectionTool> = Object.fromEntries(
   ALL_ADJUSTMENT_TOOLS.map((tool) => [tool.id, tool]),
 );
 
-export const getAdjustmentSectionToolIds = (section: string): string[] =>
+const getAdjustmentSectionToolIds = (section: string): string[] =>
   (ADJUSTMENT_SECTION_TOOLS[section] ?? []).map((tool) => tool.id);
+
+export const withToolCollapsed = (settings: AppSettings, id: string, isCollapsed: boolean): AppSettings => {
+  const collapsedTools = settings.adjustmentLayout?.collapsedTools ?? [];
+  if (isCollapsed) {
+    return withAdjustmentLayout(settings, { collapsedTools: [...collapsedTools, id] });
+  }
+  const siblingTools = settings.enableToolFocusMode
+    ? (Object.keys(ADJUSTMENT_SECTION_TOOLS)
+        .map(getAdjustmentSectionToolIds)
+        .find((tools) => tools.includes(id)) ?? [])
+    : [];
+  return withAdjustmentLayout(settings, {
+    collapsedTools: [...new Set([...collapsedTools, ...siblingTools])].filter((tool) => tool !== id),
+  });
+};
 
 const getToolIds = (id: string): Array<string> => {
   const expand = (tool: AdjustmentSectionTool) => tool.subTools ?? [tool.id];
@@ -1254,4 +1533,4 @@ export const mergeActiveTools = (base: ToolStateSource, overrides: ToolStateSour
 });
 
 export const getAdjustmentToolOrder = (section: string, toolOrder?: Record<string, string[]>): string[] =>
-  reconcileOrder(getAdjustmentSectionToolIds(section), toolOrder?.[section]);
+  reconcileOrder(getAdjustmentSectionToolIds(section), toolOrder?.[section]?.map(currentToolId));

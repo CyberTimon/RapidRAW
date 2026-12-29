@@ -1,15 +1,18 @@
-import { motion } from 'framer-motion';
-import clsx from 'clsx';
+import { Camera } from 'lucide-react';
+import SegmentedControl from '../ui/SegmentedControl';
 import Slider from '../ui/Slider';
+import Switch from '../ui/Switch';
 import { Adjustments, BasicAdjustment } from '../../utils/adjustments';
-import { useEffect, useRef, useState, useMemo, memo } from 'react';
+import { useState, useMemo, memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { areSectionPropsEqual } from '../../utils/adjustments';
+import { HeaderToggleButton } from './Color';
 
 interface BasicAdjustmentsProps {
   adjustments: Adjustments;
   setAdjustments(adjustments: Partial<Adjustments>): any;
   isForMask?: boolean;
+  hasCameraMatch?: boolean;
   onDragStateChange?: (isDragging: boolean) => void;
   appSettings?: any;
 }
@@ -20,6 +23,7 @@ interface ToneMapperSwitchProps {
   exposureValue: number;
   onExposureChange: (value: number) => void;
   onDragStateChange?: (isDragging: boolean) => void;
+  children?: ReactNode;
 }
 
 const ToneMapperSwitch = ({
@@ -28,10 +32,9 @@ const ToneMapperSwitch = ({
   exposureValue,
   onExposureChange,
   onDragStateChange,
+  children,
 }: ToneMapperSwitchProps) => {
   const { t } = useTranslation();
-  const [bubbleStyle, setBubbleStyle] = useState({});
-  const isInitialAnimation = useRef(true);
   const [isLabelHovered, setIsLabelHovered] = useState(false);
 
   const toneMapperOptions = useMemo(
@@ -39,12 +42,12 @@ const ToneMapperSwitch = ({
       {
         id: 'basic',
         label: t('adjustments.basic.mappers.basic'),
-        title: t('adjustments.basic.mappers.basicDesc'),
+        tooltip: t('adjustments.basic.mappers.basicDesc'),
       },
       {
         id: 'agx',
         label: t('adjustments.basic.mappers.agx'),
-        title: t('adjustments.basic.mappers.agxDesc'),
+        tooltip: t('adjustments.basic.mappers.agxDesc'),
       },
     ],
     [t],
@@ -55,38 +58,9 @@ const ToneMapperSwitch = ({
     onExposureChange(0);
   };
 
-  useEffect(() => {
-    const selectedIndex = toneMapperOptions.findIndex((m) => m.id === selectedMapper);
-    const safeIndex = selectedIndex >= 0 ? selectedIndex : 0;
-
-    const widthPercent = 100 / toneMapperOptions.length;
-    const targetX = `${safeIndex * 100}%`;
-    const targetWidth = `${widthPercent}%`;
-
-    if (isInitialAnimation.current) {
-      let initialX;
-      if (selectedMapper === 'agx') {
-        initialX = `${toneMapperOptions.length * 100}%`;
-      } else {
-        initialX = '-25%';
-      }
-
-      setBubbleStyle({
-        x: [initialX, targetX],
-        width: targetWidth,
-      });
-      isInitialAnimation.current = false;
-    } else {
-      setBubbleStyle({
-        x: targetX,
-        width: targetWidth,
-      });
-    }
-  }, [selectedMapper, toneMapperOptions]);
-
   return (
     <div className="group mb-3">
-      <div className="flex justify-between items-center mb-2">
+      <div className="flex h-5 justify-between items-center mb-2">
         <div
           className="grid cursor-pointer"
           onClick={handleReset}
@@ -111,40 +85,24 @@ const ToneMapperSwitch = ({
             {t('adjustments.basic.reset')}
           </span>
         </div>
+        {children}
       </div>
       <div className="w-full p-2 pb-1 bg-card-active rounded-md">
-        <div className="relative flex w-full">
-          <motion.div
-            className="absolute top-0 bottom-0 z-0 bg-accent"
-            style={{ borderRadius: 6 }}
-            animate={bubbleStyle}
-            transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
-          />
-          {toneMapperOptions.map((mapper) => (
-            <button
-              key={mapper.id}
-              data-tooltip={mapper.title}
-              onClick={() => onMapperChange(mapper.id)}
-              className={clsx(
-                'relative flex-1 flex items-center justify-center gap-2 px-3 p-1.5 text-sm font-medium rounded-md transition-colors',
-                {
-                  'text-text-primary hover:bg-surface': selectedMapper !== mapper.id,
-                  'text-button-text': selectedMapper === mapper.id,
-                },
-              )}
-              style={{ WebkitTapHighlightColor: 'transparent' }}
-            >
-              <span className="relative z-10 flex items-center">{mapper.label}</span>
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          variant="embedded"
+          options={toneMapperOptions}
+          value={selectedMapper}
+          onChange={onMapperChange}
+        />
         <div className="mt-2.5 px-1">
           <Slider
             label={t('adjustments.basic.exposure')}
             max={5}
             min={-5}
             onChange={(e: any) => onExposureChange(parseFloat(e.target.value))}
+            speedEditId={BasicAdjustment.Exposure}
             step={0.01}
+            resetKey="exposure"
             value={exposureValue}
             trackClassName="bg-surface"
             onDragStateChange={onDragStateChange}
@@ -159,6 +117,7 @@ function BasicAdjustments({
   adjustments,
   setAdjustments,
   isForMask = false,
+  hasCameraMatch = false,
   onDragStateChange,
   appSettings,
 }: BasicAdjustmentsProps) {
@@ -177,15 +136,32 @@ function BasicAdjustments({
   };
 
   const hideTonemapper = isForMask || appSettings?.tonemapperOverrideEnabled;
+  const showCameraMatch = hasCameraMatch && !isForMask;
+  const isCameraMatched = !!adjustments.cameraMatch;
+
+  const handleCameraMatchChange = (cameraMatch: boolean) => {
+    setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, cameraMatch }));
+  };
 
   return (
     <div>
+      {hideTonemapper && showCameraMatch && (
+        <Switch
+          className="mb-3"
+          label={t('adjustments.basic.cameraMatch')}
+          tooltip={t('adjustments.basic.cameraMatchDesc')}
+          checked={isCameraMatched}
+          onChange={handleCameraMatchChange}
+        />
+      )}
       {hideTonemapper ? (
         <Slider
+          resetKey="exposure"
           label={t('adjustments.basic.exposure')}
           max={5}
           min={-5}
           onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Exposure, e.target.value)}
+          speedEditId={BasicAdjustment.Exposure}
           step={0.01}
           value={adjustments.exposure}
           onDragStateChange={onDragStateChange}
@@ -197,58 +173,80 @@ function BasicAdjustments({
           exposureValue={adjustments.exposure}
           onExposureChange={(value) => handleAdjustmentChange(BasicAdjustment.Exposure, value)}
           onDragStateChange={onDragStateChange}
-        />
+        >
+          {showCameraMatch && (
+            <HeaderToggleButton
+              isActive={isCameraMatched}
+              onClick={() => handleCameraMatchChange(!isCameraMatched)}
+              tooltip={`${t('adjustments.basic.cameraMatch')} · ${t('adjustments.basic.cameraMatchDesc')}`}
+            >
+              <Camera size={16} />
+            </HeaderToggleButton>
+          )}
+        </ToneMapperSwitch>
       )}
       <Slider
+        resetKey="contrast"
         label={t('adjustments.basic.contrast')}
         max={100}
         min={-100}
         onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Contrast, e.target.value)}
+        speedEditId={BasicAdjustment.Contrast}
         step={1}
         value={adjustments.contrast}
         onDragStateChange={onDragStateChange}
       />
       <Slider
+        resetKey="highlights"
         label={t('adjustments.basic.highlights')}
         max={100}
         min={-100}
         onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Highlights, e.target.value)}
+        speedEditId={BasicAdjustment.Highlights}
         step={1}
         value={adjustments.highlights}
         onDragStateChange={onDragStateChange}
       />
       <Slider
+        resetKey="shadows"
         label={t('adjustments.basic.shadows')}
         max={100}
         min={-100}
         onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Shadows, e.target.value)}
+        speedEditId={BasicAdjustment.Shadows}
         step={1}
         value={adjustments.shadows}
         onDragStateChange={onDragStateChange}
       />
       <Slider
+        resetKey="whites"
         label={t('adjustments.basic.whites')}
         max={100}
         min={-100}
         onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Whites, e.target.value)}
+        speedEditId={BasicAdjustment.Whites}
         step={1}
         value={adjustments.whites}
         onDragStateChange={onDragStateChange}
       />
       <Slider
+        resetKey="blacks"
         label={t('adjustments.basic.blacks')}
         max={100}
         min={-100}
         onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Blacks, e.target.value)}
+        speedEditId={BasicAdjustment.Blacks}
         step={1}
         value={adjustments.blacks}
         onDragStateChange={onDragStateChange}
       />
       <Slider
+        resetKey="brightness"
         label={t('adjustments.basic.brightness')}
         max={5}
         min={-5}
         onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Brightness, e.target.value)}
+        speedEditId={BasicAdjustment.Brightness}
         step={0.01}
         value={adjustments.brightness}
         onDragStateChange={onDragStateChange}

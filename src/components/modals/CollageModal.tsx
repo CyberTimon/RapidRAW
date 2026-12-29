@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useLayoutEffect, useMemo } fr
 import { invoke } from '@tauri-apps/api/core';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import ColorField from '../ui/ColorField';
 import {
   CheckCircle,
   XCircle,
@@ -15,14 +16,18 @@ import {
   RectangleVertical,
   Palette,
 } from 'lucide-react';
-import { ImageFile, Invokes } from '../ui/AppProperties';
+import { ImageFile } from '../../types/library';
+import { Invokes } from '../../types/invokes';
 import Button from '../ui/Button';
 import Slider from '../ui/Slider';
 import Switch from '../ui/Switch';
+import SegmentedControl from '../ui/SegmentedControl';
 import clsx from 'clsx';
-import { LAYOUTS, type Layout, type LayoutDefinition } from '../../utils/CollageVariants';
+import { LAYOUTS, type Layout, type LayoutDefinition } from './CollageVariants';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
+import { getDevicePixelRatio } from '../../utils/displayScale';
+import { useModalGate } from '../../store/useUIStore';
 
 interface CollageModalProps {
   isOpen: boolean;
@@ -70,6 +75,7 @@ export default function CollageModal({ isOpen, onClose, onSave, sourceImages }: 
   );
 
   const [isMounted, setIsMounted] = useState(false);
+  useModalGate(isOpen, onClose);
   const [show, setShow] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -249,7 +255,7 @@ export default function CollageModal({ isOpen, onClose, onSave, sourceImages }: 
       let canvasWidth,
         canvasHeight,
         exportScale = 1;
-      const dpr = isExport ? 1 : window.devicePixelRatio || 1;
+      const dpr = isExport ? 1 : getDevicePixelRatio();
 
       if (isExport) {
         canvasWidth = exportWidth;
@@ -654,31 +660,19 @@ export default function CollageModal({ isOpen, onClose, onSave, sourceImages }: 
             )}
           </button>
         </Text>
-        <div className="grid grid-cols-3 gap-2 mb-4">
-          {ASPECT_RATIO_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              onClick={() => handleAspectRatioChange(preset)}
-              className={clsx(
-                'px-2 py-1.5 text-sm rounded-md transition-colors',
-                activeAspectRatio.id === preset.id ? 'bg-accent text-button-text' : 'bg-surface hover:bg-card-active',
-              )}
-            >
-              {preset.name}
-            </button>
-          ))}
-          {loadedImages.length === 1 && (
-            <button
-              onClick={handleOriginalAspectRatio}
-              className={clsx(
-                'px-2 py-1.5 text-sm rounded-md transition-colors',
-                activeAspectRatio.id === 'original' ? 'bg-accent text-button-text' : 'bg-surface hover:bg-card-active',
-              )}
-            >
-              {t('modals.collage.original')}
-            </button>
-          )}
-        </div>
+        <SegmentedControl
+          className="mb-4"
+          options={[
+            ...ASPECT_RATIO_PRESETS.map((preset) => ({ id: preset.id, label: preset.name })),
+            ...(loadedImages.length === 1 ? [{ id: 'original', label: t('modals.collage.original') }] : []),
+          ]}
+          value={activeAspectRatio.id}
+          onChange={(id) => {
+            const preset = ASPECT_RATIO_PRESETS.find((option) => option.id === id);
+            if (preset) handleAspectRatioChange(preset);
+            else handleOriginalAspectRatio();
+          }}
+        />
 
         <Switch
           label={t('modals.collage.keepOriginalRatio')}
@@ -714,20 +708,7 @@ export default function CollageModal({ isOpen, onClose, onSave, sourceImages }: 
         <Text variant={TextVariants.heading} className="mb-2 flex items-center gap-2">
           <Palette size={16} /> {t('modals.collage.background')}
         </Text>
-        <div className="flex items-center gap-2 bg-surface p-2 rounded-md">
-          <input
-            type="color"
-            value={backgroundColor}
-            onChange={(e) => setBackgroundColor(e.target.value)}
-            className="w-8 h-8 p-0 border-none rounded-sm cursor-pointer bg-transparent"
-          />
-          <input
-            type="text"
-            value={backgroundColor}
-            onChange={(e) => setBackgroundColor(e.target.value)}
-            className="w-full bg-bg-primary text-center rounded-md p-1 border border-surface focus:border-accent focus:ring-accent"
-          />
-        </div>
+        <ColorField value={backgroundColor} onChange={setBackgroundColor} />
       </div>
 
       <div>
