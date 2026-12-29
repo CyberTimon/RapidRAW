@@ -953,8 +953,9 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
                   ? 'M 0,63.75 H 255 M 0,127.5 H 255 M 0,191.25 H 255'
                   : 'M 63.75,0 V 255 M 127.5,0 V 255 M 191.25,0 V 255 M 0,63.75 H 255 M 0,127.5 H 255 M 0,191.25 H 255'
               }
-              stroke="rgba(255,255,255,0.1)"
-              strokeWidth="0.5"
+              stroke="var(--app-text-primary)"
+              strokeOpacity={0.22}
+              strokeWidth="0.6"
             />
             <HistogramFill channel={activeChannel} opacity={histogramOpacity} />
             <line
@@ -962,9 +963,10 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
               y1="255"
               x2="255"
               y2="0"
-              stroke="rgba(255,255,255,0.2)"
-              strokeWidth="1"
-              strokeDasharray="2 2"
+              stroke="var(--app-text-primary)"
+              strokeOpacity={0.55}
+              strokeWidth="1.6"
+              strokeDasharray="3 2"
             />
 
             {isParametricMode && (
@@ -972,7 +974,16 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
                 {(key, value) => {
                   const x = (value / 100) * 255;
                   return (
-                    <line key={key} x1={x} y1="0" x2={x} y2="255" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+                    <line
+                      key={key}
+                      x1={x}
+                      y1="0"
+                      x2={x}
+                      y2="255"
+                      stroke="var(--app-text-primary)"
+                      strokeOpacity={0.28}
+                      strokeWidth="1"
+                    />
                   );
                 }}
               </ParametricSplits>
