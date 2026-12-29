@@ -2100,6 +2100,7 @@ export default function Editor({
     return JSON.stringify({
       id: activeMaskDef.id,
       invert: activeMaskDef.invert,
+      visible: activeMaskDef.visible,
       ...('opacity' in activeMaskDef ? { opacity: activeMaskDef.opacity } : {}),
       subMasks,
       geometry,
