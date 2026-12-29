@@ -1,3 +1,4 @@
+import { useNegativeAnalysisStore } from '../../store/useNegativeAnalysisStore';
 import {
   type RefObject,
   useState,
@@ -505,7 +506,9 @@ export default function Editor({
     maskFrameTime === null || !selectedImage
       ? null
       : { time: maskFrameTime, width: selectedImage.width, height: selectedImage.height };
-  const isSideBySide = compareView === 'sideBySide' && !isCropping;
+  const isAnalysisEditing =
+    useNegativeAnalysisStore((s) => s.editing) && !!adjustments.negativeConversionEnabled && !isMasking && !isAiEditing;
+  const isSideBySide = compareView === 'sideBySide' && !isCropping && !isAnalysisEditing;
 
   const getOriginalPaneShift = useCallback(
     () =>
@@ -1108,6 +1111,7 @@ export default function Editor({
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if ((e.target as HTMLElement).closest('[data-split-divider]')) return;
+      if (e.button === 0 && (e.target as Element).closest('[data-analysis-region]')) return;
       wasPanningDisabledOnDown.current = isPanningDisabled;
       suppressContextMenuRef.current = false;
 
@@ -1740,7 +1744,7 @@ export default function Editor({
   }, [croppedDimensions]);
 
   const activeCompareView: CompareView =
-    originalPreview?.path === selectedImage?.path && !isCropping ? compareView : 'off';
+    originalPreview?.path === selectedImage?.path && !isCropping && !isAnalysisEditing ? compareView : 'off';
   splitLayoutRef.current = { view: activeCompareView, position: splitPosition };
 
   useLayoutEffect(syncSplitOverlay, [syncSplitOverlay, activeCompareView, splitPosition, imageRenderSize]);
@@ -1751,7 +1755,7 @@ export default function Editor({
     path: contentPath,
     isReady: selectedImage?.isReady ?? false,
     wgpuPhase,
-    isCropping,
+    isCropping: isCropping || isAnalysisEditing,
     uncroppedAdjustedPreviewUrl,
     showOriginal,
     compareView: activeCompareView,
@@ -1775,7 +1779,7 @@ export default function Editor({
       path: contentPath,
       isReady: selectedImage?.isReady ?? false,
       wgpuPhase,
-      isCropping,
+      isCropping: isCropping || isAnalysisEditing,
       uncroppedAdjustedPreviewUrl,
       showOriginal,
       compareView: activeCompareView,
@@ -1791,6 +1795,7 @@ export default function Editor({
     selectedImage?.isReady,
     wgpuPhase,
     isCropping,
+    isAnalysisEditing,
     uncroppedAdjustedPreviewUrl,
     showOriginal,
     activeCompareView,
@@ -1809,6 +1814,7 @@ export default function Editor({
     selectedImage?.isReady,
     wgpuPhase,
     isCropping,
+    isAnalysisEditing,
     uncroppedAdjustedPreviewUrl,
     showOriginal,
     activeCompareView,

@@ -1,3 +1,4 @@
+import { getAnalysisRegion, useNegativeAnalysisStore } from '../store/useNegativeAnalysisStore';
 import React, { useCallback, useEffect, useRef, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import debounce from 'lodash.debounce';
@@ -63,6 +64,8 @@ export function useImageProcessing(
   const isSliderDragging = useEditorStore((state) => state.isSliderDragging);
   const compareView = useEditorStore((state) => state.compareView);
   const setEditor = useEditorStore((state) => state.setEditor);
+
+  const isAnalysisEditing = useNegativeAnalysisStore((s) => s.editing);
 
   const activeView = useUIStore((state) => state.activeView);
   const activePanel = useUIStore(usableActivePanel);
@@ -177,6 +180,7 @@ export function useImageProcessing(
       const currentPath = selectedImage?.path;
       if (!currentPath) return;
 
+      const requestedAnalysisRegion = getAnalysisRegion();
       const { payload, markSent } = prepareAdjustmentsPayload(currentAdjustments);
 
       const jobId = ++previewJobIdRef.current;
@@ -198,7 +202,7 @@ export function useImageProcessing(
 
         markSent();
 
-        if (currentPath !== selectedImagePathRef.current) return;
+        if (currentPath !== selectedImagePathRef.current || requestedAnalysisRegion !== getAnalysisRegion()) return;
 
         if (buffer && buffer.byteLength > 0 && jobId >= latestRenderedJobIdRef.current) {
           latestRenderedJobIdRef.current = jobId;
@@ -322,6 +326,7 @@ export function useImageProcessing(
         (adj: Adjustments, targetResolution: number) => {
           const requestedImage = useEditorStore.getState().selectedImage;
           if (!requestedImage?.isReady || editorFramePending()) return;
+          const requestedAnalysisRegion = getAnalysisRegion();
           const jobId = ++uncroppedJobIdRef.current;
           const { payload, markSent } = prepareAdjustmentsPayload(adj);
           invoke<ArrayBuffer>(Invokes.GenerateUncroppedPreview, { jsAdjustments: payload, targetResolution })
@@ -333,6 +338,7 @@ export function useImageProcessing(
               image.src = url;
               await image.decode().catch(() => {});
               if (
+                requestedAnalysisRegion !== getAnalysisRegion() ||
                 jobId < latestUncroppedJobIdRef.current ||
                 useEditorStore.getState().selectedImage?.path !== requestedImage.path
               ) {
@@ -409,7 +415,12 @@ export function useImageProcessing(
 
   useEffect(() => {
     const path = selectedImage?.path;
-    if (activeView !== 'editor' || activePanel !== Panel.Crop || !selectedImage?.isReady || !path) {
+    if (
+      activeView !== 'editor' ||
+      (activePanel !== Panel.Crop && !isAnalysisEditing) ||
+      !selectedImage?.isReady ||
+      !path
+    ) {
       lastUncroppedRequestRef.current = null;
       return;
     }
@@ -431,6 +442,7 @@ export function useImageProcessing(
     activePanel,
     selectedImage?.path,
     selectedImage?.isReady,
+    isAnalysisEditing,
     uncroppedTargetRes,
     throttledUncroppedPreview,
     displayRevision,

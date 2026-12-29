@@ -8,6 +8,7 @@ import { findImage } from '../utils/imageFlags';
 import { findAlbum, selectionWith, useLibraryStore } from '../store/useLibraryStore';
 import { canvasToolState, useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
+import { useNegativeAnalysisStore } from '../store/useNegativeAnalysisStore';
 import { useProcessStore } from '../store/useProcessStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { confirmProjectLeave, enterLibrary, routeLibraryOpen } from '../store/videoIntegration';
@@ -107,6 +108,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
   const goHome = useCallback(() => {
     ++folderRequestRef.current;
     enterLibrary();
+    useNegativeAnalysisStore.getState().closeWorkspace();
     useLibraryStore.getState().setLibrary({
       rootPaths: [],
       currentFolderPath: null,

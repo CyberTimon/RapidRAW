@@ -73,6 +73,7 @@ const LABELS: Record<string, Array<ParseKeys>> = {
   negativeBlueWeight: ['adjustments.details.negativeConversion', 'adjustments.details.negativeBlue'],
   negativeExposure: ['adjustments.details.negativeExposure'],
   negativeContrast: ['adjustments.details.negativeContrast'],
+  negativeAnalysisRegion: ['adjustments.details.analysisRegion'],
   glowAmount: ['adjustments.effects.glow'],
   halationAmount: ['adjustments.effects.halation'],
   flareAmount: ['adjustments.effects.lightFlares'],

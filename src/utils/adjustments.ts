@@ -82,6 +82,14 @@ export const getAiDenoiseEnablePatch = (aiProvider?: string): Partial<Adjustment
   aiDenoiseMethod: aiProvider === 'ai-free' ? DenoiseMethod.Bm3d : DenoiseMethod.Ai,
 });
 
+export interface AnalysisRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export const DEFAULT_ANALYSIS_REGION: AnalysisRegion = { x: 0.12, y: 0.12, width: 0.76, height: 0.76 };
 export const LENS_CORRECTION_AUTO: Partial<Adjustments> = {
   lensCorrectionMode: 'auto',
   lensDistortionEnabled: true,
@@ -120,6 +128,7 @@ export enum DetailsAdjustment {
   CentréY = 'centréY',
   ColorNoiseReduction = 'colorNoiseReduction',
   LumaNoiseReduction = 'lumaNoiseReduction',
+  NegativeAnalysisRegion = 'negativeAnalysisRegion',
   NegativeBlueWeight = 'negativeBlueWeight',
   NegativeContrast = 'negativeContrast',
   NegativeConversionEnabled = 'negativeConversionEnabled',
@@ -414,6 +423,7 @@ export interface Adjustments {
   lutSize?: number;
   lutIsSceneReferred?: boolean;
   masks: Array<MaskContainer>;
+  negativeAnalysisRegion: AnalysisRegion;
   monochromeEnabled: boolean;
   monochromeFilm: MonochromeFilm;
   monochromeFilterHue: number;
@@ -1031,6 +1041,7 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
     {
       label: 'modals.copyPaste.groups.negativeConversion',
       keys: [
+        DetailsAdjustment.NegativeAnalysisRegion,
         DetailsAdjustment.NegativeConversionEnabled,
         DetailsAdjustment.NegativeRedWeight,
         DetailsAdjustment.NegativeGreenWeight,
@@ -1377,6 +1388,8 @@ export const areSectionPropsEqual =
   };
 
 const CANVAS_ADJUSTMENT_KEYS = new Set([
+  'negativeAnalysisRegion',
+  'negativeConversionEnabled',
   'vignetteCenterX',
   'vignetteCenterY',
   'vignetteMidpoint',

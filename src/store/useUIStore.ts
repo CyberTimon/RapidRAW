@@ -1,3 +1,4 @@
+import { useNegativeAnalysisStore } from './useNegativeAnalysisStore';
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
@@ -632,7 +633,14 @@ export const useUIStore = create<UIState>((set, get) => ({
   collageModalState: { isOpen: false, sourceImages: [] },
   openModals: 0,
 
-  setUI: (updater) => set((state) => (typeof updater === 'function' ? updater(state) : updater)),
+  setUI: (updater) =>
+    set((state) => {
+      const next = typeof updater === 'function' ? updater(state) : updater;
+      if (state.activeView === 'editor' && next.activeView && next.activeView !== 'editor') {
+        useNegativeAnalysisStore.getState().setEditing(false);
+      }
+      return next;
+    }),
 
   setLayoutDragItem: (panel) => set({ activeLayoutDragItem: panel }),
 

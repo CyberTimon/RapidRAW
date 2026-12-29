@@ -301,6 +301,7 @@
   "lutSize": 0,
   "lutIsSceneReferred": false,
   "masks": [],
+  "negativeAnalysisRegion": { "x": 0.12, "y": 0.12, "width": 0.76, "height": 0.76 },
   "monochromeEnabled": false,
   "monochromeFilm": "neutral",
   "monochromeFilterHue": 0,

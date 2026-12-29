@@ -177,6 +177,7 @@ pub fn all_available_adjustments() -> HashSet<String> {
         "negativeBlueWeight",
         "negativeExposure",
         "negativeContrast",
+        "negativeAnalysisRegion",
         "vignetteAmount",
         "vignetteFeather",
         "vignetteMidpoint",

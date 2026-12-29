@@ -17,6 +17,7 @@ import {
   useUIStore,
 } from '../store/useUIStore';
 import { useProcessStore } from '../store/useProcessStore';
+import { useNegativeAnalysisStore } from '../store/useNegativeAnalysisStore';
 import { applyCrop, cancelCrop, useEditorActions } from './useEditorActions';
 import { useLibraryActions } from './useLibraryActions';
 import { getDevicePixelRatio } from '../utils/displayScale';
@@ -723,6 +724,21 @@ export const useKeyboardShortcuts = ({
     };
 
     const builtinShortcuts = [
+      {
+        match: (e: KeyboardEvent, s: ShortcutState) =>
+          (e.key === 'Enter' || e.key === 'Escape') &&
+          s.ui.activeView === 'editor' &&
+          !!s.editor.adjustments.negativeConversionEnabled &&
+          s.ui.activePanel !== Panel.Crop &&
+          s.ui.activePanel !== Panel.Masks &&
+          s.ui.activePanel !== Panel.Ai &&
+          useNegativeAnalysisStore.getState().editing,
+        execute: (e: KeyboardEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          useNegativeAnalysisStore.getState().finishEditing(e.key === 'Enter');
+        },
+      },
       {
         match: (e: KeyboardEvent, s: ShortcutState) =>
           s.editor.isSpeedEditActive &&
