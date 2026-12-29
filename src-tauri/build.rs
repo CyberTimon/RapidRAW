@@ -380,6 +380,10 @@ fn main() {
         println!("cargo:rustc-link-search=native={}", dest_dir.display());
     }
 
+    if target_os == "linux" {
+        println!("cargo:rustc-link-arg-bins=-Wl,--exclude-libs,ALL");
+    }
+
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-env-changed=RAPIDRAW_RUNTIME_DIR");
 

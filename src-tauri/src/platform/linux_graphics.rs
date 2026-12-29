@@ -55,7 +55,8 @@ fn user_override(force_shm: Option<&str>, disable_dmabuf: Option<&str>) -> bool 
     force_shm.is_some() || disable_dmabuf.is_some_and(|value| value != "0")
 }
 
-fn has_nvidia_gpu(drm_root: &Path) -> bool {
+/// Whether a graphics card with this PCI vendor id uses this kernel driver.
+pub fn has_gpu(drm_root: &Path, vendor_id: &str, driver_name: &str) -> bool {
     let Ok(entries) = std::fs::read_dir(drm_root) else {
         return false;
     };
@@ -68,11 +69,11 @@ fn has_nvidia_gpu(drm_root: &Path) -> bool {
         let device = entry.path().join("device");
         let vendor = std::fs::read_to_string(device.join("vendor")).unwrap_or_default();
         let driver = std::fs::read_link(device.join("driver")).ok();
-        vendor.trim() == NVIDIA_VENDOR
+        vendor.trim() == vendor_id
             && driver
                 .as_deref()
                 .and_then(Path::file_name)
-                .is_some_and(|driver| driver == "nvidia")
+                .is_some_and(|driver| driver == driver_name)
     })
 }
 
@@ -101,7 +102,7 @@ pub fn configure_webkit_transport(compat_mode: bool) -> TransportDecision {
         ),
         compat_mode,
         session(),
-        has_nvidia_gpu(Path::new("/sys/class/drm")),
+        has_gpu(Path::new("/sys/class/drm"), NVIDIA_VENDOR, "nvidia"),
     );
     if matches!(
         decision,

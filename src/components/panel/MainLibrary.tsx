@@ -57,6 +57,7 @@ import SettingsPanel from './SettingsPanel';
 import LibraryGrid from './library/LibraryGrid';
 import PhotoGroupsView from './library/PhotoGroupsView';
 import { JobsMenu } from './library/JobsMenu';
+import MigraphxCompileStatus from '../ui/MigraphxCompileStatus';
 import { SearchInput, ViewOptionsDropdown } from './library/LibraryHeader';
 import FilterPills from './library/FilterPills';
 
@@ -636,6 +637,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                   thumbnailAspectRatioOptions={translatedThumbnailAspectRatioOptions}
                   sortOptions={translatedSortOptions}
                 />
+                <MigraphxCompileStatus />
                 <JobsMenu onNavigateToFolder={props.onNavigateToFolder} />
                 {props.isAndroid && (
                   <Button

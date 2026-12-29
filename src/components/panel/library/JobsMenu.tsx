@@ -13,6 +13,7 @@ import {
   Clapperboard,
   CloudUpload,
   Copy,
+  Cpu,
   Crosshair,
   Download,
   FileOutput,
@@ -43,6 +44,7 @@ import {
 } from 'lucide-react';
 import type { ParseKeys, TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
 import { toast } from 'react-toastify';
 import { invoke } from '@tauri-apps/api/core';
 import Button from '../../ui/Button';
@@ -94,6 +96,7 @@ const JOB_ICONS: Record<JobKind, LucideIcon> = {
   [JobKind.KeywordSuggestions]: ImageSparkles,
   [JobKind.KeywordRewrite]: Tag,
   [JobKind.LibraryScan]: FolderSearch,
+  [JobKind.MigraphxCompile]: Cpu,
   [JobKind.ModelDownload]: Download,
   [JobKind.Move]: FolderSymlink,
 };
@@ -347,9 +350,15 @@ const jobCancel = (job: Job, t: TFunction) => {
   return null;
 };
 
+function ElapsedCount({ since }: { since: number }) {
+  const { t } = useTranslation();
+  return <Count>{t('library.jobs.elapsed', { seconds: useElapsedSeconds(since) })}</Count>;
+}
+
 function jobTrailing(job: Job, t: TFunction, language: string) {
   switch (job.status) {
     case JobStatus.Running: {
+      if (job.kind === JobKind.MigraphxCompile) return <ElapsedCount since={job.startedAt} />;
       const count = hasStepProgress(job.progress) ? (
         <Count widest={formatJobProgress(job, t, language, job.progress.total)}>
           {formatJobProgress(job, t, language)}

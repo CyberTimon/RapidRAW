@@ -108,6 +108,8 @@ export interface AppSettings {
   videoCacheLimitGb?: number;
   aiConnectorAddress?: string;
   aiGpuAcceleration?: boolean;
+  aiHalfPrecision?: boolean;
+  aiMigraphx?: boolean;
   aiInpaintMode?: InpaintMode;
   aiProvider?: string;
   decorations?: any;
