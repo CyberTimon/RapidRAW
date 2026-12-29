@@ -40,6 +40,7 @@ struct FrameParams {
     to_working: [[f32; 4]; 3],
     hdr: [f32; 4],
     log: [[f32; 4]; 3],
+    lut_domain: [[f32; 4]; 2],
 }
 
 pub fn luma_weights(matrix: Option<&str>) -> (f32, f32) {
@@ -128,6 +129,10 @@ fn frame_params(color: &VideoColor, size: (u32, u32)) -> FrameParams {
             Some(CameraInput::Log(log)) => log.uniforms(layout.bits, color.full_range),
             _ => [[0.0; 4]; 3],
         },
+        lut_domain: match &color.camera {
+            Some(CameraInput::Lut(lut)) => lut.domain_uniforms(),
+            _ => [[0.0; 4], [1.0, 1.0, 1.0, 0.0]],
+        },
     }
 }
 
@@ -163,7 +168,7 @@ pub fn planes_to_rgb(color: &VideoColor, size: (u32, u32), raw: &[u8]) -> Vec<f3
     };
     let [black, luma_scale, mid, chroma_scale] = params.levels;
     let [cr_red, cb_green, cr_green, cb_blue] = params.coeffs;
-    let clamps = !matches!(color.camera, Some(CameraInput::Log(_)));
+    let clamps = color.camera.is_none();
     let width = size.0 as usize;
     let mut rgb = vec![0.0f32; width * size.1 as usize * 3];
     rgb.par_chunks_exact_mut(width.max(1) * 3)

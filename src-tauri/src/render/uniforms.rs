@@ -206,6 +206,10 @@ pub struct GlobalAdjustments {
     pub monochrome: MonochromeSettings,
     pub frame_view: [[f32; 4]; 2],
     pub camera_match: CameraMatchSettings,
+    #[serde(skip)]
+    pub lut_domain_min: [f32; 4],
+    #[serde(skip)]
+    pub lut_domain_max: [f32; 4],
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Pod, Zeroable, Default)]
@@ -898,6 +902,8 @@ fn get_global_adjustments_from_json(
             .camera_match
             .map(|camera_match| CameraMatchSettings::new(&camera_match, base.agx))
             .unwrap_or_default(),
+        lut_domain_min: [0.0; 4],
+        lut_domain_max: [1.0, 1.0, 1.0, 0.0],
     }
 }
 
