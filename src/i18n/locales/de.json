@@ -1106,6 +1106,8 @@
     },
     "destination": {
       "customFolder": "Benutzerdefinierter Ordner",
+      "chooseEachTime": "Jedes Mal auswählen",
+      "selectFolder": "Ordner auswählen...",
       "originalFolder": "Ursprungsordner des Bildes",
       "subfolder": "Unterordner",
       "subfolderPlaceholder": "z. B. final, WebP"

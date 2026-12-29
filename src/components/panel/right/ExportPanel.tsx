@@ -75,9 +75,11 @@ interface ExportPanelProps {
 
 interface OutputFields {
   destination: string;
+  destinationFolder?: string;
   subfolder: string;
   filenameTemplate: string;
   setDestination(value: string): void;
+  setDestinationFolder?(value: string): void;
   setSubfolder(value: string): void;
   setFilenameTemplate(value: string): void;
 }
@@ -224,6 +226,8 @@ export default function ExportPanel({
     currentSettingsObject,
     destinationType,
     setDestinationType,
+    destinationFolder,
+    setDestinationFolder,
     subfolder,
     setSubfolder,
     onConflict,
@@ -285,7 +289,11 @@ export default function ExportPanel({
         : null;
   const isAndroid = osPlatform === 'android';
   const canExportToImmich = useImmichExportAvailable() && !isAndroid;
-  const usableDestination = (type: string) => (type === 'immich' && !canExportToImmich ? 'customFolder' : type);
+  const usableDestination = (type: string) => {
+    if (type === 'immich' && !canExportToImmich) return 'customFolder';
+    if (type === 'selectedFolder' && (isAndroid || !destinationFolder)) return 'customFolder';
+    return type;
+  };
   const destination = usableDestination(destinationType);
   const videoOutput = useVideoExportStore(useShallow(videoOutputOf));
   const videoLastExportPath = useVideoExportStore((state) => state.lastExportPath);
@@ -457,74 +465,117 @@ export default function ExportPanel({
     output: OutputFields,
     disabled: boolean,
     source: 'photos' | VideoExportTarget['kind'],
-  ) => (
-    <>
-      {(source !== 'project' || canExportToImmich) && (
-        <PanelSection title={t('export.sections.destination')}>
-          <div className="space-y-3">
-            <Dropdown
-              options={[
-                { label: t('export.destination.customFolder'), value: 'customFolder' },
-                ...(source !== 'project'
-                  ? [{ label: t('export.destination.originalFolder'), value: 'originalFolder' }]
-                  : []),
-                ...(canExportToImmich ? [{ label: t('immich.export.destination'), value: 'immich' }] : []),
-              ]}
-              value={output.destination || 'customFolder'}
-              onChange={(val) => output.setDestination(val as string)}
-              disabled={disabled}
-              className="w-full"
-            />
+  ) => {
+    const destinationOptions = [
+      ...(source === 'photos'
+        ? [
+            { label: t('export.destination.chooseEachTime'), value: 'customFolder' },
+            ...(!isAndroid ? [{ label: t('export.destination.selectFolder'), value: 'selectFolderAction' }] : []),
+            ...(output.destinationFolder && !isAndroid
+              ? [{ label: output.destinationFolder, value: 'selectedFolder' }]
+              : []),
+          ]
+        : [{ label: t('export.destination.customFolder'), value: 'customFolder' }]),
+      ...(source !== 'project' ? [{ label: t('export.destination.originalFolder'), value: 'originalFolder' }] : []),
+      ...(canExportToImmich ? [{ label: t('immich.export.destination'), value: 'immich' }] : []),
+    ];
+    const destinationValue =
+      output.destination === 'selectedFolder' && (!output.destinationFolder || isAndroid)
+        ? 'customFolder'
+        : output.destination || 'customFolder';
 
-            {output.destination === 'immich' && (
-              <ImmichExportOptions disabled={disabled} showOriginal={source === 'photos'} />
-            )}
+    const handleDestinationChange = async (value: string) => {
+      if (source !== 'photos' || value !== 'selectFolderAction') {
+        output.setDestination(value);
+        return;
+      }
 
-            {output.destination === 'originalFolder' && (
-              <div className="flex items-center gap-3 pl-2 border-l-2 border-surface">
-                <Text variant={TextVariants.label} className="whitespace-nowrap min-w-[70px]">
-                  {t('export.destination.subfolder')}
-                </Text>
-                <input
-                  className="w-full bg-surface border border-transparent rounded-md px-3 py-2 text-sm text-text-primary focus:outline-hidden truncate"
-                  disabled={disabled}
-                  onChange={(e) => output.setSubfolder(e.target.value)}
-                  type="text"
-                  value={output.subfolder}
-                  placeholder={t('export.destination.subfolderPlaceholder')}
-                />
-              </div>
-            )}
-          </div>
-        </PanelSection>
-      )}
+      try {
+        const folder = await open({
+          title: t('export.dialog.selectFolderTitle', { count: numImages }),
+          directory: true,
+          multiple: false,
+          defaultPath: output.destinationFolder || lastExportPath || undefined,
+        });
+        if (typeof folder === 'string' && folder.length > 0) {
+          if (!output.setDestinationFolder) {
+            throw new Error('Photo export destination folder setter is unavailable.');
+          }
+          output.setDestinationFolder(folder);
+          output.setDestination('selectedFolder');
+        }
+      } catch (error) {
+        setExportState({
+          errorMessage: typeof error === 'string' ? error : t('export.status.failed'),
+          progress,
+          status: Status.Error,
+        });
+      }
+    };
 
-      {source !== 'project' && (
-        <PanelSection title={t('export.sections.fileNaming')}>
-          <input
-            className="w-full bg-surface border border-surface rounded-md p-2 text-sm text-text-primary focus:ring-accent focus:border-accent"
-            disabled={disabled}
-            onChange={(e) => output.setFilenameTemplate(e.target.value)}
-            ref={filenameInputRef}
-            type="text"
-            value={output.filenameTemplate}
-          />
-          <div className="flex flex-wrap gap-2 mt-2">
-            {FILENAME_VARIABLES.map((variable: string) => (
-              <button
-                className="px-2 py-1 bg-surface text-text-secondary text-xs rounded-md hover:bg-card-active transition-colors disabled:opacity-50"
+    return (
+      <>
+        {(source !== 'project' || canExportToImmich) && (
+          <PanelSection title={t('export.sections.destination')}>
+            <div className="space-y-3">
+              <Dropdown
+                options={destinationOptions}
+                value={destinationValue}
+                onChange={(value) => void handleDestinationChange(value)}
                 disabled={disabled}
-                key={variable}
-                onClick={() => handleVariableClick(variable, output.setFilenameTemplate)}
-              >
-                {variable}
-              </button>
-            ))}
-          </div>
-        </PanelSection>
-      )}
-    </>
-  );
+                className="w-full"
+              />
+
+              {output.destination === 'immich' && (
+                <ImmichExportOptions disabled={disabled} showOriginal={source === 'photos'} />
+              )}
+
+              {output.destination === 'originalFolder' && (
+                <div className="flex items-center gap-3 pl-2 border-l-2 border-surface">
+                  <Text variant={TextVariants.label} className="whitespace-nowrap min-w-[70px]">
+                    {t('export.destination.subfolder')}
+                  </Text>
+                  <input
+                    className="w-full bg-surface border border-transparent rounded-md px-3 py-2 text-sm text-text-primary focus:outline-hidden truncate"
+                    disabled={disabled}
+                    onChange={(e) => output.setSubfolder(e.target.value)}
+                    type="text"
+                    value={output.subfolder}
+                    placeholder={t('export.destination.subfolderPlaceholder')}
+                  />
+                </div>
+              )}
+            </div>
+          </PanelSection>
+        )}
+
+        {source !== 'project' && (
+          <PanelSection title={t('export.sections.fileNaming')}>
+            <input
+              className="w-full bg-surface border border-surface rounded-md p-2 text-sm text-text-primary focus:ring-accent focus:border-accent"
+              disabled={disabled}
+              onChange={(e) => output.setFilenameTemplate(e.target.value)}
+              ref={filenameInputRef}
+              type="text"
+              value={output.filenameTemplate}
+            />
+            <div className="flex flex-wrap gap-2 mt-2">
+              {FILENAME_VARIABLES.map((variable: string) => (
+                <button
+                  className="px-2 py-1 bg-surface text-text-secondary text-xs rounded-md hover:bg-card-active transition-colors disabled:opacity-50"
+                  disabled={disabled}
+                  key={variable}
+                  onClick={() => handleVariableClick(variable, output.setFilenameTemplate)}
+                >
+                  {variable}
+                </button>
+              ))}
+            </div>
+          </PanelSection>
+        )}
+      </>
+    );
+  };
 
   const handleExport = async () => {
     if (numImages === 0 || isExporting) return;
@@ -558,7 +609,9 @@ export default function ExportPanel({
       let outputFolderOrFile = '';
       const isOriginalFolder = destination === 'originalFolder';
       const isImmich = destination === 'immich';
-      const shouldChooseOutputFile = numImages === 1 && !preserveFolders && !isOriginalFolder && !isImmich;
+      const isSelectedFolder = destination === 'selectedFolder' && !!destinationFolder;
+      const shouldChooseOutputFile =
+        numImages === 1 && !preserveFolders && !isOriginalFolder && !isImmich && !isSelectedFolder;
 
       if (isImmich) {
         exportSettings.preserveFolders = false;
@@ -568,6 +621,8 @@ export default function ExportPanel({
         outputFolderOrFile = await prepareImmichExport(immichExport.album, immichExport.withOriginal);
       } else if (isOriginalFolder) {
         outputFolderOrFile = 'originalFolderDummy';
+      } else if (isSelectedFolder) {
+        outputFolderOrFile = destinationFolder;
       } else if (shouldChooseOutputFile) {
         exportSettings.onConflict = ConflictAction.Overwrite;
         const suggestedName = await invoke<string>(Invokes.ResolveExportFileStem, {
@@ -794,9 +849,11 @@ export default function ExportPanel({
             {renderOutputSections(
               {
                 destination,
+                destinationFolder,
                 subfolder,
                 filenameTemplate,
                 setDestination: setDestinationType,
+                setDestinationFolder,
                 setSubfolder,
                 setFilenameTemplate,
               },
