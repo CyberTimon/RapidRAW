@@ -12,10 +12,14 @@ use crate::render::cache_utils::calculate_transform_hash;
 use crate::render::geometry::{WarpModel, get_geometry_params_from_json, is_geometry_identity};
 use crate::render::gpu::context::get_or_init_gpu_context;
 use crate::render::gpu::display::DisplayLayer;
-use crate::render::gpu::output::process_and_get_dynamic_image;
-use crate::render::gpu::processor::RenderRequest;
+use crate::render::gpu::output::{
+    process_and_get_dynamic_image, process_and_get_dynamic_image_with_precision,
+};
+use crate::render::gpu::processor::{RenderOutputPrecision, RenderRequest};
 use crate::render::image_processing::downscale_f32_image;
-use crate::render::options::{resolve_render_options, resolve_render_options_from_handle};
+use crate::render::options::{
+    RenderOptions, resolve_render_options, resolve_render_options_from_handle,
+};
 use crate::render::preview::{EditorRender, base_cache_key, base_image};
 use crate::render::source::{Frame, RenderSource, SourceTransform};
 use crate::render::uniforms::get_all_adjustments_from_json;
@@ -427,7 +431,16 @@ pub async fn generate_uncropped_preview(
         )
         .bitmaps;
 
-        let render = resolve_render_options_from_handle(&app_handle, is_raw);
+        let render = resolve_render_options(&settings, is_raw);
+        let hdr_render = if settings.wgpu_renderer_enabled() && settings.hdr_display {
+            crate::render::gpu::display::refresh_displays(&app_handle, &context, &settings);
+            let (_, headroom) = crate::render::gpu::display::frame_output(&context);
+            headroom
+                .is_hdr()
+                .then_some(RenderOptions { headroom, ..render })
+        } else {
+            None
+        };
         let mut uncropped_adjustments =
             get_all_adjustments_from_json(&adjustments_clone, is_raw, loaded_image.as_shot, render);
         uncropped_adjustments.global.show_clipping = 0;
@@ -435,24 +448,25 @@ pub async fn generate_uncropped_preview(
         let lut = lut_path
             .and_then(|p| crate::adjustments::lut_processing::get_or_load_lut(&state, p).ok());
 
+        let request = || RenderRequest {
+            adjustments: uncropped_adjustments,
+            mask_bitmaps: &mask_bitmaps,
+            mask_cache_key: None,
+            lut: lut.clone(),
+            roi: None,
+            hsl_probe: false,
+            motion_blur: crate::effects::motion_blur::MotionBlurs::new(
+                &source,
+                (preview_width, preview_height),
+                (0.0, 0.0),
+                preview_width.max(preview_height) as f32,
+            ),
+        };
         if let Ok(processed_image) = process_and_get_dynamic_image(
             &context,
             &state,
             &source,
-            RenderRequest {
-                adjustments: uncropped_adjustments,
-                mask_bitmaps: &mask_bitmaps,
-                mask_cache_key: None,
-                lut,
-                roi: None,
-                hsl_probe: false,
-                motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                    &source,
-                    (preview_width, preview_height),
-                    (0.0, 0.0),
-                    preview_width.max(preview_height) as f32,
-                ),
-            },
+            request(),
             "generate_uncropped_preview",
         ) {
             let (width, height) = processed_image.dimensions();
@@ -462,6 +476,34 @@ pub async fn generate_uncropped_preview(
                 .quality(80)
                 .encode_rgb(&rgb_pixels, width, height)
             {
+                if let Some(hdr_render) = hdr_render {
+                    let mut hdr_adjustments = get_all_adjustments_from_json(
+                        &adjustments_clone,
+                        is_raw,
+                        loaded_image.as_shot,
+                        hdr_render,
+                    );
+                    hdr_adjustments.global.show_clipping = 0;
+                    let hdr_image = process_and_get_dynamic_image_with_precision(
+                        &context,
+                        &state,
+                        &source,
+                        RenderRequest {
+                            adjustments: hdr_adjustments,
+                            ..request()
+                        },
+                        "generate_uncropped_preview_hdr",
+                        RenderOutputPrecision::Float,
+                    )?;
+                    return crate::export::gain_map::attach(
+                        &bytes,
+                        &processed_image,
+                        &hdr_image,
+                        render.output_space,
+                        80,
+                    )
+                    .map(Response::new);
+                }
                 return Ok(Response::new(bytes));
             }
         }
