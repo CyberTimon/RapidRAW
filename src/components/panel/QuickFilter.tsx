@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BookmarkPlus, Check, FlagOff, PencilOff, Star, Tags } from 'lucide-react';
+import { BookmarkPlus, Check, FlagOff, PencilOff, Star, Tags, VideoOff } from 'lucide-react';
 import clsx from 'clsx';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
@@ -105,6 +105,12 @@ export function QuickFilterControls({ className, canSave = false }: { className:
   const quickToggles = [
     { pill: 'edited:no', replaces: ['edited:yes'], icon: PencilOff, label: t('library.smartAlbum.quick.unedited') },
     { pill: 'kw:none', replaces: [], icon: Tags, label: t('library.smartAlbum.quick.noKeywords') },
+    {
+      pill: '-type:video -type:project',
+      replaces: ['type:video', 'type:project'],
+      icon: VideoOff,
+      label: t('library.filters.hideVideos'),
+    },
   ];
 
   const iconClass = (active: boolean, filled = false) =>

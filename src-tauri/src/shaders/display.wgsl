@@ -63,6 +63,25 @@ fn vs_main(@builtin(vertex_index) id: u32) -> VertexOutput {
     return out;
 }
 
+fn average_footprint(layer: texture_2d<f32>, center: vec2<f32>, footprint: vec2<f32>, image_size: vec2<f32>, texture_size: vec2<f32>) -> vec4<f32> {
+    let low = max(center - footprint * 0.5, vec2<f32>(0.0));
+    let high = min(center + footprint * 0.5, image_size);
+    let first = floor(low);
+
+    var sum = vec4<f32>(0.0);
+    for (var y = first.y; y < high.y; y += 2.0) {
+        for (var x = first.x; x < high.x; x += 2.0) {
+            let texel = vec2<f32>(x, y);
+            let near = min(texel + 1.0, high) - max(texel, low);
+            let far = max(min(texel + 2.0, high) - texel - 1.0, vec2<f32>(0.0));
+            let weight = near + far;
+            let position = (texel + 0.5 + far / weight) / texture_size;
+            sum += textureSampleLevel(layer, samp, position, 0.0) * weight.x * weight.y;
+        }
+    }
+    return sum / ((high.x - low.x) * (high.y - low.y));
+}
+
 fn sample_layer(layer: texture_2d<f32>, uv: vec2<f32>, image_size: vec2<f32>, texture_size: vec2<f32>) -> vec4<f32> {
     let adjusted_uv = uv * (image_size / texture_size);
     let half_texel = vec2<f32>(0.5, 0.5) / texture_size;
@@ -76,10 +95,15 @@ fn sample_layer(layer: texture_2d<f32>, uv: vec2<f32>, image_size: vec2<f32>, te
 
         let clamped_nearest = clamp(nearest_uv, min_uv, max_uv);
         return textureSampleLevel(layer, samp, clamped_nearest, 0.0);
-    } else {
-        let clamped_uv = clamp(adjusted_uv, min_uv, max_uv);
-        return textureSampleLevel(layer, samp, clamped_uv, 0.0);
     }
+
+    let footprint = image_size / transform.rect.zw;
+    if (max(footprint.x, footprint.y) > 1.0) {
+        return average_footprint(layer, uv * image_size, max(footprint, vec2<f32>(1.0)), image_size, texture_size);
+    }
+
+    let clamped_uv = clamp(adjusted_uv, min_uv, max_uv);
+    return textureSampleLevel(layer, samp, clamped_uv, 0.0);
 }
 
 fn frame_to_linear(encoded: vec3<f32>) -> vec3<f32> {

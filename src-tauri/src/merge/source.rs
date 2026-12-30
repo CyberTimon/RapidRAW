@@ -10,11 +10,29 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
+pub type Defect = (usize, usize, usize);
+
 pub struct SourceLoader<'a> {
     settings: Cow<'a, AppSettings>,
     memory_budget: &'a Arc<MemoryBudget>,
     linear_raw: bool,
     cancelled: &'a (dyn Fn() -> bool + Sync),
+    pub defects: &'a [Defect],
+}
+
+pub fn mend(image: &mut Raster, defects: &[Defect]) {
+    let values: Vec<f32> = defects
+        .iter()
+        .map(|&(x, y, c)| image.ring(x, y, c)[8])
+        .collect();
+    for (&(x, y, c), value) in defects.iter().zip(values) {
+        for yy in y - 1..=y + 1 {
+            for xx in x - 1..=x + 1 {
+                let i = image.index(xx, yy) + c;
+                image.data[i] = value;
+            }
+        }
+    }
 }
 
 pub struct DecodedSource {
@@ -41,6 +59,7 @@ impl<'a> SourceLoader<'a> {
             memory_budget,
             linear_raw,
             cancelled,
+            defects: &[],
         }
     }
 
@@ -115,6 +134,10 @@ impl<'a> SourceLoader<'a> {
             image.data.par_iter_mut().for_each(|v| *v = v.max(0.0));
         } else {
             image = srgb_decoded(image);
+        }
+        mend(&mut image, self.defects);
+        if (self.cancelled)() {
+            return Err(crate::merge::CANCELLED.to_string());
         }
         Ok(DecodedSource { file_bytes, image })
     }

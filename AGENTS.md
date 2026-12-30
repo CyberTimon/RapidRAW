@@ -16,6 +16,7 @@ The maintainer reviews every PR by hand. Good ideas often get rewritten or rejec
 - Do not reorganize the code into many small files. Keeping related code together is deliberate.
 - Do not change existing processing behavior in ways that alter how existing edits look.
 - Do not make performance claims without measuring them. Profile first, and include before/after numbers. For frontend smoothness, use `bench/` (see `bench/README.md`).
+- Before you finish, have a separate reviewer agent with fresh context check the full diff for regressions, duplicated code and consistency with the existing code and UI. Give it the goal and the diff, not your own conclusions. Verify what it reports and fix the real problems.
 - If the maintainer asks for a change, make that change only. Do not rewrite the whole implementation, and ask when the request is unclear.
 - Larger features, UI changes and architectural changes should be discussed in an issue or discussion before you implement them.
 

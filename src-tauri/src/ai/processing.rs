@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use anyhow::Result;
 use image::imageops::{self, FilterType};
-use image::{DynamicImage, GenericImageView, GrayImage, ImageBuffer, Luma, RgbaImage};
+use image::{DynamicImage, GenericImageView, GrayImage, ImageBuffer, Luma, Primitive, RgbaImage};
 use ndarray::{Array, Array4, ArrayViewD, IxDyn, s};
 use ort::session::Session;
 use ort::value::{Tensor, TensorRef};
@@ -64,7 +64,7 @@ pub struct ImageEmbeddings {
 #[derive(Clone)]
 pub struct CachedDepthMap {
     pub path_hash: String,
-    pub depth_image: GrayImage,
+    pub depth_image: ImageBuffer<Luma<u16>, Vec<u16>>,
     pub original_size: (u32, u32),
 }
 
@@ -751,10 +751,13 @@ pub fn run_birefnet_pass(image: &DynamicImage, session: &mut ModelSession) -> Re
         .ok_or_else(|| anyhow::anyhow!("Failed to create mask from BiRefNet output"))
 }
 
-pub fn run_depth_anything_model(
+pub fn run_depth_anything_model<T: Primitive>(
     image: &DynamicImage,
     depth_session: &Mutex<ModelSession>,
-) -> Result<GrayImage> {
+) -> Result<ImageBuffer<Luma<T>, Vec<T>>>
+where
+    Luma<T>: image::Pixel<Subpixel = T>,
+{
     let (width, height, values) =
         run_depth_anything_raw(image, &mut depth_session.lock().unwrap())?;
 
@@ -766,19 +769,14 @@ pub fn run_depth_anything_model(
     }
 
     let range = max_val - min_val;
-    let scale = if range > 1e-6 { 255.0 / range } else { 0.0 };
+    let white = T::DEFAULT_MAX_VALUE.to_f32().unwrap_or(1.0);
+    let scale = if range > 1e-6 { white / range } else { 0.0 };
     let depth_data = values
         .iter()
-        .map(|&val| {
-            if range > 1e-6 {
-                ((val - min_val) * scale) as u8
-            } else {
-                0
-            }
-        })
+        .map(|&val| T::from((val - min_val) * scale).unwrap_or(T::DEFAULT_MIN_VALUE))
         .collect();
 
-    GrayImage::from_raw(width, height, depth_data)
+    ImageBuffer::from_raw(width, height, depth_data)
         .ok_or_else(|| anyhow::anyhow!("Failed to create mask from Depth output"))
 }
 
@@ -1120,6 +1118,8 @@ pub struct AiDepthMaskParameters {
     pub feather: f32,
     #[serde(default)]
     pub mask_data_base64: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mask_scale: Option<f32>,
     #[serde(default)]
     pub rotation: Option<f32>,
     #[serde(default)]

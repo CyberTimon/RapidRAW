@@ -240,20 +240,24 @@ fn process_and_get_dynamic_image_inner(
     } else {
         let uploaded = match cache.sources.iter().position(|s| s.identity == identity) {
             Some(index) => cache.sources.remove(index),
-            None => UploadedSource {
-                identity,
-                slot: upload(),
-            },
+            None => {
+                let pixels = |size: (u32, u32)| size.0 as u64 * size.1 as u64;
+                let cached = |s: &UploadedSource| pixels(s.slot.size);
+                while cache.sources.len() >= GPU_SOURCE_CACHE_ENTRIES
+                    || (!cache.sources.is_empty()
+                        && cache.sources.iter().map(cached).sum::<u64>() + pixels(source_size)
+                            > GPU_IMAGE_CACHE_PIXELS)
+                {
+                    cache.sources.remove(0);
+                }
+                UploadedSource {
+                    identity,
+                    slot: upload(),
+                }
+            }
         };
         let input = source.render(context, &uploaded.slot)?;
         cache.sources.push(uploaded);
-        let pixels = |s: &UploadedSource| s.slot.size.0 as u64 * s.slot.size.1 as u64;
-        while cache.sources.len() > GPU_SOURCE_CACHE_ENTRIES
-            || (cache.sources.len() > 1
-                && cache.sources.iter().map(pixels).sum::<u64>() > GPU_IMAGE_CACHE_PIXELS)
-        {
-            cache.sources.remove(0);
-        }
 
         let guided = processor.build_guided_coeffs(
             &input.view,

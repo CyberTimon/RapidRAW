@@ -47,6 +47,7 @@ import SegmentedControl from '../../ui/SegmentedControl';
 import Input from '../../ui/Input';
 import Button from '../../ui/Button';
 import AdjustmentSection from '../../adjustments/AdjustmentSection';
+import { HeaderToggleButton } from '../../adjustments/Color';
 import ConnectedWaveform from '../editor/ConnectedWaveform';
 import Resizer from '../../ui/Resizer';
 import PanelHeader from '../../ui/PanelHeader';
@@ -87,6 +88,7 @@ import {
   createSubMask,
   initialDrawParameters,
   matchBrushFrame,
+  MAX_BRUSH_SIZE,
 } from '../../../utils/maskUtils';
 import { usePresets } from '../../../hooks/usePresets';
 import Text from '../../ui/Text';
@@ -209,7 +211,7 @@ const BrushTools = ({
       <Slider
         defaultValue={100}
         label={t('editor.masks.brush.size')}
-        max={200}
+        max={MAX_BRUSH_SIZE}
         min={1}
         onChange={(e: any) => onSettingsChange((s: any) => ({ ...s, size: Number(e.target.value) }))}
         step={1}
@@ -262,17 +264,11 @@ const BrushMode = ({
   };
 
   return (
-    <div>
+    <div className="mb-2">
       <Text variant={TextVariants.label} className="mb-2 block select-none">
         {t('editor.masks.brush.mode')}
       </Text>
-      <SegmentedControl
-        variant="embedded"
-        className="p-2 bg-card-active rounded-md"
-        options={modes}
-        value={subMask.type}
-        onChange={switchMode}
-      />
+      <SegmentedControl options={modes} value={subMask.type} onChange={switchMode} />
     </div>
   );
 };
@@ -338,6 +334,7 @@ export default function MasksPanel() {
     brushSettings,
     copiedMask,
     selectedImage,
+    isMaskOverlayHidden,
     isWaveformVisible,
     waveformHeight,
     setEditor,
@@ -349,6 +346,7 @@ export default function MasksPanel() {
       brushSettings: state.brushSettings,
       copiedMask: state.copiedMask,
       selectedImage: state.selectedImage,
+      isMaskOverlayHidden: state.isMaskOverlayHidden,
       isWaveformVisible: state.isWaveformVisible,
       waveformHeight: state.waveformHeight,
       setEditor: state.setEditor,
@@ -358,6 +356,7 @@ export default function MasksPanel() {
   const { isResizingWaveform, onToggleWaveform, setActiveWaveformChannel, handleWaveformResize } =
     useWaveformControls();
   const analyticsShortcut = useShortcut(isAdjustmentsPanelVisible ? null : 'toggle_analytics');
+  const maskOverlayShortcut = useShortcut('toggle_mask_overlay');
 
   const setBrushSettings = useCallback(
     (updater: any) => {
@@ -381,6 +380,10 @@ export default function MasksPanel() {
   );
   const onDragStateChange = useCallback(
     (isDragging: boolean) => setEditor({ isSliderDragging: isDragging }),
+    [setEditor],
+  );
+  const onShapeDragStateChange = useCallback(
+    (isDragging: boolean) => setEditor({ isSliderDragging: isDragging, isMaskShapeDragging: isDragging }),
     [setEditor],
   );
   const onSelectContainer = useCallback((id: string | null) => setEditor({ activeMaskContainerId: id }), [setEditor]);
@@ -531,6 +534,7 @@ export default function MasksPanel() {
       subMask.parameters.maxDepth = 80;
       subMask.parameters.minFade = 15;
       subMask.parameters.maxFade = 15;
+      subMask.parameters.uniformRange = true;
       subMask.parameters.feather = 10;
     }
     return subMask;
@@ -1081,7 +1085,7 @@ export default function MasksPanel() {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="z-10 shrink-0"
+                    className="@container z-10 shrink-0"
                     onClick={handleDeselect}
                   >
                     {aiMaskTypes.length > 0 && (
@@ -1089,7 +1093,10 @@ export default function MasksPanel() {
                         <Text variant={TextVariants.heading} className="mb-2">
                           {t('editor.masks.aiTitle', 'AI Selections')}
                         </Text>
-                        <div className="grid grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
+                        <div
+                          className="grid grid-cols-2 @3xs:grid-cols-3 gap-2 mb-6"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           {aiMaskTypes.map((maskType) => (
                             <DraggableGridItem
                               key={maskType.type}
@@ -1105,7 +1112,7 @@ export default function MasksPanel() {
                     <Text variant={TextVariants.heading} className="mb-2">
                       {t('editor.masks.basicTitle', 'Basic Tools')}
                     </Text>
-                    <div className="grid grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
+                    <div className="grid grid-cols-2 @3xs:grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
                       {basicMaskTypes.map((maskType) => (
                         <DraggableGridItem
                           key={maskType.type}
@@ -1119,7 +1126,7 @@ export default function MasksPanel() {
                     <Text variant={TextVariants.heading} className="mb-2">
                       {t('editor.masks.rangeTitle', 'Ranges & Global')}
                     </Text>
-                    <div className="grid grid-cols-3 gap-2" onClick={(e) => e.stopPropagation()}>
+                    <div className="grid grid-cols-2 @3xs:grid-cols-3 gap-2" onClick={(e) => e.stopPropagation()}>
                       {rangeMaskTypes.map((maskType) => (
                         <DraggableGridItem
                           key={maskType.type}
@@ -1133,9 +1140,25 @@ export default function MasksPanel() {
                   </motion.div>
                 ) : (
                   <MasksListRoot onClick={handleDeselect}>
-                    <Text variant={TextVariants.heading} className="mb-2">
-                      {t('editor.masks.masksTitle')}
-                    </Text>
+                    <div className="group flex items-center justify-between mb-2">
+                      <Text variant={TextVariants.heading}>{t('editor.masks.masksTitle')}</Text>
+                      <div
+                        className={clsx(
+                          'transition-opacity',
+                          !isMaskOverlayHidden && 'opacity-0 group-hover:opacity-100',
+                        )}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <HeaderToggleButton
+                          isActive={isMaskOverlayHidden}
+                          onClick={() => setEditor({ isMaskOverlayHidden: !isMaskOverlayHidden })}
+                          tooltip={t('settings.keybinds.actions.toggle_mask_overlay')}
+                          shortcut={maskOverlayShortcut}
+                        >
+                          {isMaskOverlayHidden ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </HeaderToggleButton>
+                      </div>
+                    </div>
 
                     <AnimatePresence
                       initial={false}
@@ -1242,6 +1265,7 @@ export default function MasksPanel() {
                         copiedSectionAdjustments={copiedSectionAdjustments}
                         setCopiedSectionAdjustments={setCopiedSectionAdjustments}
                         onDragStateChange={onDragStateChange}
+                        onShapeDragStateChange={onShapeDragStateChange}
                         isSettingsSectionOpen={isSettingsSectionOpen}
                         setSettingsSectionOpen={setSettingsSectionOpen}
                         presets={presets}
@@ -1944,6 +1968,7 @@ function SettingsPanel({
   copiedSectionAdjustments,
   setCopiedSectionAdjustments,
   onDragStateChange,
+  onShapeDragStateChange,
   isSettingsSectionOpen,
   setSettingsSectionOpen,
   presets,
@@ -2346,7 +2371,7 @@ function SettingsPanel({
                     maxFade: activeSubMask.parameters?.maxFade ?? 15,
                   }}
                   onChange={handleSubMaskParametersChange}
-                  onDragStateChange={onDragStateChange}
+                  onDragStateChange={onShapeDragStateChange}
                 />
               )}
 
@@ -2361,7 +2386,7 @@ function SettingsPanel({
                   defaultMinFade={15}
                   defaultMaxFade={15}
                   onChange={handleDepthRangeChange}
-                  onDragStateChange={onDragStateChange}
+                  onDragStateChange={onShapeDragStateChange}
                 />
               )}
 
@@ -2388,7 +2413,7 @@ function SettingsPanel({
                     handleSubMaskParametersChange({ [param.key]: parseFloat(e.target.value) / (param.multiplier || 1) })
                   }
                   {...(param.key !== 'grow' && { fillOrigin: 'min' })}
-                  onDragStateChange={onDragStateChange}
+                  onDragStateChange={onShapeDragStateChange}
                 />
               ))}
 

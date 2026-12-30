@@ -75,12 +75,19 @@ const conditionMatcher = ({ field, op, value, value2 }: RuleCondition): Matcher 
     return (image) => ((image.label?.toLowerCase() || 'none') === lower) !== negated;
   }
   if (field === 'type' && equality && lower === 'raw') return (image) => image.is_raw !== negated;
+  if (field === 'type' && equality && lower === 'video') return (image) => !!image.is_video !== negated;
+  if (field === 'type' && equality && lower === 'project') return (image) => !!image.is_video_project !== negated;
   if (field === 'edited' && (op === 'ever' || op === 'never')) return (image) => image.is_edited === (op === 'ever');
   if (field === 'kw' && (op === 'isEmpty' || op === 'isNotEmpty')) {
     return (image) => ((image.keywords?.length ?? 0) === 0) === (op === 'isEmpty');
   }
   return null;
 };
+
+const allMatcher = (matchers: Array<Matcher | null>): Matcher | null =>
+  matchers.length > 0 && matchers.every((matcher): matcher is Matcher => !!matcher)
+    ? (image, rating) => matchers.every((matcher) => matcher(image, rating))
+    : null;
 
 export interface PillInfo {
   term: string;
@@ -109,7 +116,7 @@ export const describePill = (pill: string): PillInfo => {
     conditions,
     editable: rules.length === 1,
     key: isAlternative ? field : null,
-    matcher: rules.length === 1 ? conditionMatcher(rules[0]) : null,
+    matcher: allMatcher(rules.map(conditionMatcher)),
   };
 };
 

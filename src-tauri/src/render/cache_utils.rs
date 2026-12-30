@@ -31,6 +31,7 @@ pub const GEOMETRY_KEYS: &[&str] = &[
     "lensDistortionEnabled",
     "lensTcaEnabled",
     "lensVignetteEnabled",
+    "lensNoZoomOut",
     "guidedPerspective",
 ];
 

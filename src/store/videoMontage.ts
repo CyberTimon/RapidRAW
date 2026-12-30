@@ -4,18 +4,16 @@ import { toast } from 'react-toastify';
 import { Invokes } from '../types/invokes';
 import { AudioItem, CameraPath, ClipItem, MediaInfo, VideoProject } from '../types/video';
 import { showError } from '../utils/errors';
-import { linkedIds, updateItem } from '../utils/video/edit';
+import { KenBurnsMove, kenBurnsOf, linkedIds, updateItem } from '../utils/video/edit';
 import { Arrangement, arrangeItems } from '../utils/video/layouts';
 import { fileName, itemEnd, locateItem, lookOf, mediaOf } from '../utils/video/model';
 import {
   KenBurnsChoice,
-  KenBurnsMove,
   applyCamera,
   applyKenBurns,
   cameraPath,
   cameraPlan,
   cutToBeats,
-  kenBurnsOf,
   kenBurnsPlan,
   mainItemsIn,
 } from '../utils/video/montage';
@@ -35,7 +33,7 @@ export const stillsIn = (project: VideoProject, ids: Array<string>, media: Recor
     .sort((a, b) => a.start - b.start);
 
 export const kenBurnsMoveOf = (stills: Array<ClipItem>): KenBurnsMove | null => {
-  const moves = new Set(stills.map(kenBurnsOf));
+  const moves = new Set(stills.map((item) => (item.camera ? null : kenBurnsOf(item))));
   return moves.size === 1 ? [...moves][0] : null;
 };
 

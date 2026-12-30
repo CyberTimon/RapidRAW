@@ -16,7 +16,7 @@ import { setTargetAlbum } from '../../../utils/libraryOps';
 import {
   REVIEW_KINDS,
   REVIEW_TITLES,
-  REVIEW_VIEW_IDS,
+  reviewViewId,
   clearReview,
   findDuplicates,
   groupPaths,
@@ -94,7 +94,7 @@ function ReviewRow({ kind, isSelected }: { kind: ReviewKind; isSelected: boolean
       icon={REVIEW_ICONS[kind]}
       iconKey={kind}
       label={t(REVIEW_TITLES[kind])}
-      navId={REVIEW_VIEW_IDS[kind]}
+      navId={reviewViewId(kind)}
       count={groupPaths(groups).length}
       isSelected={isSelected}
       onClick={() => showReview(kind)}
@@ -158,7 +158,7 @@ export default function LibrarySection({ isOpen, onToggle }: { isOpen: boolean; 
           ),
         )}
         {REVIEW_KINDS.map((kind) => (
-          <ReviewRow key={kind} kind={kind} isSelected={activeAlbumId === REVIEW_VIEW_IDS[kind]} />
+          <ReviewRow key={kind} kind={kind} isSelected={activeAlbumId === reviewViewId(kind)} />
         ))}
       </SectionBody>
     </>

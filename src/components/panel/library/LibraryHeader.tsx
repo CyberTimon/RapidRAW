@@ -436,7 +436,7 @@ export function SearchInput() {
               <div
                 ref={fieldsRef}
                 role="listbox"
-                className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-2 w-max min-w-56 max-h-80 overflow-y-auto"
+                className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-1.5 w-max min-w-56 max-h-80 overflow-y-auto"
                 onMouseLeave={() => setFieldIndex(-1)}
               >
                 {FILTER_FIELDS.map((field, index) => (
@@ -447,7 +447,7 @@ export function SearchInput() {
                     onMouseEnter={() => setFieldIndex(index)}
                     onClick={() => openRule(field)}
                     className={clsx(
-                      'w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between',
+                      'w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between',
                       'text-text-primary transition-colors duration-150',
                       index === fieldIndex && 'bg-menu-hover',
                     )}

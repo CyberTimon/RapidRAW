@@ -1,6 +1,7 @@
 use crate::adjustments::develop_defaults;
+use crate::adjustments::lens_correction::{LENS_NO_ZOOM_OUT_KEY, keep_lens_scale};
 use crate::catalog::index::rows::Stamp;
-use crate::metadata::sidecar::ImageMetadata;
+use crate::metadata::sidecar::{ImageMetadata, SIDECAR_VERSION};
 use crate::render::adjustment_utils::{factory_adjustments, is_unedited, mark_baseline_exposure};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -70,6 +71,7 @@ impl Record {
 #[serde(default)]
 pub struct Step {
     pub id: String,
+    pub version: u32,
     pub at: i64,
     pub kind: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -83,6 +85,7 @@ pub struct Step {
 #[serde(default)]
 pub struct Snapshot {
     pub id: String,
+    pub version: u32,
     pub name: String,
     pub at: i64,
     pub adjustments: Value,
@@ -383,17 +386,25 @@ pub fn state_after(current: &Value, steps: &[Step], blobs: &Blobs, id: &str) -> 
     for step in steps[keep..].iter().rev() {
         undo(&mut adjustments, &step.changes, blobs);
     }
+    if steps
+        .get(keep.saturating_sub(1))
+        .is_some_and(|step| step.version < 2)
+    {
+        keep_lens_scale(&mut adjustments);
+    }
     Some(adjustments)
 }
 
 pub fn snapshot_adjustments(metadata: &ImageMetadata, id: &str) -> Option<Value> {
-    let mut adjustments = metadata
+    let snapshot = metadata
         .snapshots
         .iter()
-        .find(|snapshot| snapshot.id == id)?
-        .adjustments
-        .clone();
+        .find(|snapshot| snapshot.id == id)?;
+    let mut adjustments = snapshot.adjustments.clone();
     resolve(&mut adjustments, &metadata.blobs);
+    if snapshot.version < 2 {
+        keep_lens_scale(&mut adjustments);
+    }
     Some(adjustments)
 }
 
@@ -461,7 +472,7 @@ fn hash_value(value: &Value, hasher: &mut blake3::Hasher) {
         }
         Value::Object(map) => {
             hasher.update(b"{");
-            for (key, item) in map {
+            for (key, item) in map.iter().filter(|(key, _)| *key != LENS_NO_ZOOM_OUT_KEY) {
                 hasher.update(&(key.len() as u64).to_le_bytes());
                 hasher.update(key.as_bytes());
                 hash_value(item, hasher);
@@ -566,6 +577,7 @@ pub fn record(source: &Path, sidecar: &Path, before: &Value, after: &Value, reco
             }
             None => Step {
                 id: unique_id("h", at, |id| log.steps.iter().any(|step| step.id == id)),
+                version: SIDECAR_VERSION,
                 at,
                 kind: record.kind.as_str().to_string(),
                 label: record.label.clone(),

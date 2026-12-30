@@ -12,7 +12,7 @@ use tauri::Manager;
 
 pub const SHARPEN_RADIUS: f32 = 1.0;
 
-const MODEL_TAG: &str = "fftformer-v6";
+const MODEL_TAG: &str = "fftformer-v7";
 const GAMMA: f32 = 2.2;
 const COLOUR_RADIUS: usize = 2;
 const CONTRAST_RADIUS: usize = 8;

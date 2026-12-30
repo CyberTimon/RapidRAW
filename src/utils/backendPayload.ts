@@ -3,7 +3,7 @@ import { useEditorStore } from '../store/useEditorStore';
 import { Invokes } from '../types/invokes';
 import { Adjustments } from './adjustments';
 
-const CACHED_EFFECT_MAP_PREFIX = '__cached__:';
+const CACHED_PREFIX = '__cached__:';
 const EFFECT_MAP_KEYS = ['lensBlurDepthMap', 'fogDepthMap', 'motionBlurDepthMap', 'relightNormalMap'] as const;
 const MAX_TRACKED_EFFECT_MAPS = 16;
 
@@ -51,16 +51,35 @@ export interface AdjustmentsPayload {
   markSent(): void;
 }
 
+const copySubMasks = (subMasks: unknown) => {
+  if (!Array.isArray(subMasks)) return subMasks;
+  return subMasks.map(({ parameters, ...subMask }) => ({
+    ...structuredClone(subMask),
+    parameters: parameters && typeof parameters === 'object' ? { ...parameters } : parameters,
+  }));
+};
+
 export const prepareAdjustmentsPayload = (adjustments: Adjustments): AdjustmentsPayload => {
   const epoch = sentEpoch;
-  const { lensBlurDepthMap, fogDepthMap, motionBlurDepthMap, relightNormalMap, aiPatches, ...rest } = adjustments;
+  const { lensBlurDepthMap, fogDepthMap, motionBlurDepthMap, relightNormalMap, aiPatches, masks, ...rest } =
+    adjustments;
   const payload: any = structuredClone(rest);
   payload.aiPatches = Array.isArray(aiPatches)
-    ? aiPatches.map(({ patchData, ...patch }: any) => ({ ...structuredClone(patch), patchData }))
+    ? aiPatches.map(({ patchData, subMasks, ...patch }: any) => ({
+        ...structuredClone(patch),
+        patchData,
+        subMasks: copySubMasks(subMasks),
+      }))
     : aiPatches;
+  payload.masks = Array.isArray(masks)
+    ? masks.map(({ subMasks, ...container }) => ({
+        ...structuredClone(container),
+        subMasks: copySubMasks(subMasks),
+      }))
+    : masks;
 
   const { patchesSentToBackend } = useEditorStore.getState();
-  const newlySent = new Set<string>();
+  const newlySent = new Map<string, unknown>();
 
   const effectMaps: Record<string, unknown> = { lensBlurDepthMap, fogDepthMap, motionBlurDepthMap, relightNormalMap };
   const sentEffectMapIds: Record<string, number> = {};
@@ -70,11 +89,11 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
       const id = getEffectMapId(value);
       const marker = `effectMap:${id}`;
       if (patchesSentToBackend.has(marker)) {
-        payload[key] = `${CACHED_EFFECT_MAP_PREFIX}${id}`;
+        payload[key] = `${CACHED_PREFIX}${id}`;
       } else {
         payload[key] = value;
         sentEffectMapIds[key] = id;
-        newlySent.add(marker);
+        newlySent.set(marker, value);
       }
     } else if (value !== undefined) {
       payload[key] = value;
@@ -89,18 +108,18 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
     subMasks.forEach((sm: any) => {
       if (sm.id && sm.parameters) {
         const keys = ['mask_data_base64', 'maskDataBase64'];
-        let foundMaskData = false;
+        let maskData = null;
 
         for (const key of keys) {
           if (sm.parameters[key] !== undefined && sm.parameters[key] !== null) {
-            foundMaskData = true;
+            maskData = sm.parameters[key];
             if (patchesSentToBackend.has(sm.id)) {
               sm.parameters[key] = null;
             }
           }
         }
-        if (foundMaskData && !patchesSentToBackend.has(sm.id)) {
-          newlySent.add(sm.id);
+        if (maskData && !patchesSentToBackend.has(sm.id)) {
+          newlySent.set(sm.id, maskData);
         }
       }
     });
@@ -108,11 +127,12 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
 
   if (payload.aiPatches && Array.isArray(payload.aiPatches)) {
     payload.aiPatches.forEach((p: any) => {
-      if (p.id && p.patchData && !p.isLoading) {
-        if (patchesSentToBackend.has(p.id)) {
-          p.patchData = null;
+      if (p.id && p.patchData) {
+        if (patchesSentToBackend.get(p.id) === p.patchData) {
+          p.patchData = `${CACHED_PREFIX}${p.id}`;
         } else {
-          newlySent.add(p.id);
+          patchesSentToBackend.delete(p.id);
+          newlySent.set(p.id, p.patchData);
         }
       }
       if (p.subMasks) processSubMasks(p.subMasks);
@@ -130,7 +150,7 @@ export const prepareAdjustmentsPayload = (adjustments: Adjustments): Adjustments
     markSent: () => {
       if (epoch !== sentEpoch || cacheResets > 0) return;
       const sent = useEditorStore.getState().patchesSentToBackend;
-      newlySent.forEach((id) => sent.add(id));
+      newlySent.forEach((data, id) => sent.set(id, data));
     },
   };
 };

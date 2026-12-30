@@ -20,11 +20,11 @@ export function ThumbnailRing({ isActive, isSelected, isForcedHover = false }: T
       className={clsx(
         'absolute inset-0 rounded-md pointer-events-none z-30 transition-all duration-150',
         isActive
-          ? 'ring-2 ring-inset ring-accent'
-          : isSelected
-            ? 'ring-2 ring-inset ring-gray-400'
-            : isForcedHover
-              ? 'ring-2 ring-inset ring-hover-color'
+          ? 'inset-ring-3 inset-ring-accent ring-5 ring-inset ring-bg-primary'
+          : isForcedHover
+            ? 'ring-2 ring-inset ring-hover-color'
+            : isSelected
+              ? 'ring-2 ring-inset ring-gray-400'
               : 'group-hover:ring-2 group-hover:ring-inset group-hover:ring-hover-color',
       )}
     />

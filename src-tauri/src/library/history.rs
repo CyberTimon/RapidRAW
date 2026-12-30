@@ -1,6 +1,6 @@
 use crate::library::sidecars::{parse_virtual_path, resolve_for_editor, virtual_copy};
 use crate::metadata::history::{self, Snapshot};
-use crate::metadata::sidecar::{ImageMetadata, load_sidecar, update_sidecar};
+use crate::metadata::sidecar::{ImageMetadata, SIDECAR_VERSION, load_sidecar, update_sidecar};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use tauri::AppHandle;
@@ -113,6 +113,7 @@ fn add_snapshot(
         });
         metadata.snapshots.push(Snapshot {
             id: id.clone(),
+            version: SIDECAR_VERSION,
             name: name.clone(),
             at,
             adjustments,
@@ -183,6 +184,7 @@ pub fn snapshot_update(path: String, id: String) -> Result<(), String> {
         history::stash(&mut adjustments, &mut metadata.blobs);
         let snapshot = &mut metadata.snapshots[at];
         snapshot.adjustments = adjustments;
+        snapshot.version = SIDECAR_VERSION;
         snapshot.at = history::now_ms();
     })
 }

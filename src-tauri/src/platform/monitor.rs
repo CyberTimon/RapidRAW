@@ -36,6 +36,11 @@ pub enum SurfaceTag {
     Space(OutputColorSpace),
 }
 
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+pub fn is_wide_gamut(red_x: f32, green_y: f32) -> bool {
+    red_x > 0.66 || green_y > 0.64
+}
+
 pub fn query(window: &tauri::WebviewWindow, hdr: bool, color: bool) -> MonitorState {
     platform::query(window, hdr, color).unwrap_or(MonitorState {
         hdr: None,
@@ -56,7 +61,7 @@ pub fn watch_screen_changes(app_handle: &tauri::AppHandle) {
 
 #[cfg(target_os = "windows")]
 mod platform {
-    use super::{HdrDisplay, MonitorState, SurfaceTag, SystemColor, WideGamut};
+    use super::{HdrDisplay, MonitorState, SurfaceTag, SystemColor, WideGamut, is_wide_gamut};
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
     use std::path::PathBuf;
@@ -85,8 +90,6 @@ mod platform {
     const SCRGB_WHITE_NITS: f32 = 80.0;
     const FALLBACK_SDR_WHITE_NITS: f32 = 200.0;
     const ADVANCED_COLOR_ACTIVE: u32 = 0b0110;
-    const WIDE_RED_X: f32 = 0.66;
-    const WIDE_GREEN_Y: f32 = 0.64;
 
     struct Monitor {
         handle: HMONITOR,
@@ -225,7 +228,7 @@ mod platform {
             .is_some_and(|info| info.Anonymous.value & ADVANCED_COLOR_ACTIVE != 0);
             if advanced_color {
                 let wide_gamut = output.is_some_and(|output| {
-                    output.RedPrimary[0] > WIDE_RED_X || output.GreenPrimary[1] > WIDE_GREEN_Y
+                    is_wide_gamut(output.RedPrimary[0], output.GreenPrimary[1])
                 });
                 return Some(SystemColor::Managed(if wide_gamut {
                     WideGamut::Linear {
@@ -519,9 +522,10 @@ mod platform {
         want_hdr: bool,
         want_color: bool,
     ) -> Option<MonitorState> {
-        let hdr = want_hdr
-            .then(|| crate::platform::wayland_subsurface::hdr_headroom(window.label()))
-            .flatten()
+        let volume = crate::platform::wayland_subsurface::display_volume(window.label());
+        let hdr = volume
+            .headroom
+            .filter(|_| want_hdr)
             .filter(|&headroom| headroom > 1.0)
             .map(|headroom| HdrDisplay {
                 white_scale: 1.0,
@@ -530,7 +534,11 @@ mod platform {
         let color = if !want_color {
             SystemColor::Unmanaged
         } else if crate::platform::wayland_subsurface::compositor_manages_color() {
-            SystemColor::Managed(WideGamut::Unavailable)
+            SystemColor::Managed(if volume.wide_gamut {
+                WideGamut::Tagged
+            } else {
+                WideGamut::Unavailable
+            })
         } else {
             assigned_profile(window).map_or(SystemColor::Unmanaged, SystemColor::Profile)
         };

@@ -110,6 +110,7 @@ export enum Invokes {
   SamplePreviewArea = 'sample_preview_area',
   GetDepthPreview = 'get_depth_preview',
   UpdateMergePreview = 'update_merge_preview',
+  CancelMergeSave = 'cancel_merge_save',
   DiscardMerge = 'discard_merge',
   UpdateWgpuTransform = 'update_wgpu_transform',
   SetUiScale = 'set_ui_scale',

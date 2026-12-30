@@ -229,6 +229,10 @@ fn decode_base_image(
         match crate::decode::apple_raw::develop_raw9(bytes, path_for_ext_check) {
             Ok(image) => {
                 record_embedded_preview(false);
+                if match_camera && !as_shot::has_camera_match(path_for_ext_check) {
+                    let camera_match = crate::decode::raw_processing::read_camera_match(bytes);
+                    as_shot::record_camera_match(path_for_ext_check, bytes, camera_match);
+                }
                 return Ok((image, None));
             }
             Err(e) => log::warn!(
@@ -1370,7 +1374,7 @@ pub async fn load_image(
 
     crate::integrations::immich::ensure_local(&app_handle, &source_path).await?;
 
-    let metadata: ImageMetadata = crate::metadata::sidecar::load_sidecar(&sidecar_path);
+    let metadata = crate::metadata::xmp::load_shown(&source_path, &sidecar_path, false);
 
     let settings = load_settings(app_handle.clone()).unwrap_or_default();
     let is_raw = is_raw_file(&source_path_str);

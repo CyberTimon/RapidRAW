@@ -1,17 +1,24 @@
 use anyhow::{Result, ensure};
+use glam::Vec3;
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, GenericImageView, GrayImage, RgbaImage};
 use ndarray::Array;
 use ort::value::TensorRef;
 use rayon::prelude::*;
 
+use crate::ai::guided_filter::box_mean;
 use crate::ai::models::{INVALID_OUTPUT, ModelSession};
+use crate::render::color_space::SRGB;
 
 const LAMA_PIXEL_BUDGET: f32 = 768.0 * 768.0;
 
 const LAMA_PATCH_RADIUS: i32 = 3;
 
 const LAMA_PATCH_MATCH_ITERS: u32 = 6;
+
+const CHROMA_RADIUS: usize = 4;
+
+const CHROMA_EPSILON: f32 = 3e-4;
 
 pub(crate) fn dilate_mask(mask: &[bool], w: usize, h: usize, r: usize) -> Vec<bool> {
     let mut horiz = vec![false; w * h];
@@ -209,6 +216,33 @@ pub(crate) fn lama_patch_match(
     )
 }
 
+fn smooth_chroma(image: &mut [[f32; 3]], w: usize, h: usize) {
+    let mean = |value: &dyn Fn(usize) -> f32| {
+        let plane: Vec<f32> = (0..w * h).map(value).collect();
+        box_mean(&plane, w, h, CHROMA_RADIUS)
+    };
+    let weights = SRGB.luma().as_vec3();
+    let luma: Vec<f32> = image.iter().map(|p| weights.dot(Vec3::from(*p))).collect();
+    let mean_luma = mean(&|i| luma[i]);
+    let mean_square = mean(&|i| luma[i] * luma[i]);
+    for c in 0..3 {
+        let mean_chroma = mean(&|i| image[i][c] - luma[i]);
+        let mean_product = mean(&|i| (image[i][c] - luma[i]) * luma[i]);
+        let slope: Vec<f32> = (0..w * h)
+            .map(|i| {
+                let covariance = mean_product[i] - mean_chroma[i] * mean_luma[i];
+                let variance = mean_square[i] - mean_luma[i] * mean_luma[i];
+                covariance / (variance + CHROMA_EPSILON)
+            })
+            .collect();
+        let offset = mean(&|i| mean_chroma[i] - slope[i] * mean_luma[i]);
+        let slope = mean(&|i| slope[i]);
+        for (i, p) in image.iter_mut().enumerate() {
+            p[c] = luma[i] + slope[i] * luma[i] + offset[i];
+        }
+    }
+}
+
 pub fn run_lama_inpainting(
     image: &DynamicImage,
     mask: &GrayImage,
@@ -298,7 +332,7 @@ pub fn run_lama_inpainting(
     })?;
 
     let (iw, ih) = (fw as usize, fh as usize);
-    let target: Vec<[f32; 3]> = (0..iw * ih)
+    let mut target: Vec<[f32; 3]> = (0..iw * ih)
         .map(|i| {
             let (x, y) = (i % iw, i / iw);
             [0, 1, 2].map(|c| (output_tensor[[0, c, y, x]] / 255.0).clamp(0.0, 1.0))
@@ -330,6 +364,7 @@ pub fn run_lama_inpainting(
     } else {
         None
     };
+    smooth_chroma(&mut target, iw, ih);
 
     let sx = fw as f32 / crop_w as f32;
     let sy = fh as f32 / crop_h as f32;

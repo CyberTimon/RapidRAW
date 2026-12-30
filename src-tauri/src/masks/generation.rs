@@ -30,7 +30,7 @@ use crate::retouch::live::{LiveSpace, live_key, live_retouch, patches_of};
 const MASK_CACHE_LIMIT_BYTES: usize = 128 * 1024 * 1024;
 const REFERENCE_RADIUS: i32 = 8;
 
-#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[serde(crate = "serde")]
 #[serde(rename_all = "camelCase")]
 pub enum SubMaskMode {
@@ -647,16 +647,27 @@ pub fn get_cached_or_generate_masks(
 
     for (index, def) in definitions.iter().enumerate() {
         let mut hasher = DefaultHasher::new();
-        let def_json = serde_json::to_string(&(
+        (
             &def.id,
             &def.name,
             def.visible,
             def.invert,
-            def.opacity,
-            &def.sub_masks,
-        ))
-        .unwrap_or_default();
-        def_json.hash(&mut hasher);
+            def.opacity.to_bits(),
+            def.sub_masks.len(),
+        )
+            .hash(&mut hasher);
+        for sub in &def.sub_masks {
+            (
+                &sub.id,
+                &sub.mask_type,
+                sub.visible,
+                sub.invert,
+                sub.opacity.to_bits(),
+                sub.mode,
+                &sub.parameters,
+            )
+                .hash(&mut hasher);
+        }
         path.hash(&mut hasher);
         if def.requires_warped_image() {
             crate::render::cache_utils::calculate_geometry_hash(adjustments).hash(&mut hasher);

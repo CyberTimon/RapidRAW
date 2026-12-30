@@ -60,7 +60,7 @@ const NORMAL_DEPTH_LEVEL: i32 = 3;
 
 pub const KINDS: [&str; 2] = ["depth", "surfaces"];
 const SCENE: &str = "scene";
-const SCENE_VERSION: u32 = 3;
+const SCENE_VERSION: u32 = 4;
 
 static CLIP_MAP_RUNS: Mutex<Vec<(String, Arc<AtomicBool>)>> = Mutex::new(Vec::new());
 

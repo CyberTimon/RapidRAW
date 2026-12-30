@@ -149,6 +149,7 @@ impl Trails {
             shutter: FULL_INTERVAL,
             steady: None,
             keep: Vec::new(),
+            consensus: true,
         };
         (current, input)
     }

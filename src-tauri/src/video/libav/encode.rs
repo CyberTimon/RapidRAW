@@ -3,6 +3,8 @@ use std::ffi::c_int;
 use std::path::Path;
 use std::ptr;
 
+use chrono::{DateTime, FixedOffset, Utc};
+
 use super::audio::AudioMix;
 use super::sys::types::*;
 use super::{
@@ -60,7 +62,7 @@ pub struct OutputSpec<'a> {
     pub path: &'a Path,
     pub container: &'a str,
     pub faststart: bool,
-    pub creation_time: Option<&'a str>,
+    pub creation_time: Option<DateTime<FixedOffset>>,
     pub video: &'a VideoSettings,
     pub input: VideoInput<'a>,
     pub audio: Option<(&'a AudioSettings, AudioMix)>,
@@ -389,19 +391,39 @@ impl Muxer {
             }
         }
         if let Some(time) = spec.creation_time {
-            let (key, value) = (cstring("creation_time")?, cstring(time)?);
-            libav.check(
-                unsafe {
-                    libav
-                        .util
-                        .av_dict_set(&mut (*output).metadata, key.as_ptr(), value.as_ptr(), 0)
-                },
-                "Could not set the creation time",
-            )?;
+            for (key, value) in [
+                (
+                    "creation_time",
+                    time.with_timezone(&Utc).format("%Y-%m-%dT%H:%M:%S%.6fZ"),
+                ),
+                (
+                    "com.apple.quicktime.creationdate",
+                    time.format("%Y-%m-%dT%H:%M:%S%z"),
+                ),
+            ] {
+                let (key, value) = (cstring(key)?, cstring(&value.to_string())?);
+                libav.check(
+                    unsafe {
+                        libav.util.av_dict_set(
+                            &mut (*output).metadata,
+                            key.as_ptr(),
+                            value.as_ptr(),
+                            0,
+                        )
+                    },
+                    "Could not set the creation time",
+                )?;
+            }
         }
         let mut options = Dictionary::default();
-        if spec.faststart {
-            options.set("movflags", "+faststart")?;
+        let movflags = match (spec.faststart, spec.creation_time.is_some()) {
+            (true, true) => Some("+faststart+use_metadata_tags"),
+            (true, false) => Some("+faststart"),
+            (false, true) => Some("+use_metadata_tags"),
+            (false, false) => None,
+        };
+        if let Some(movflags) = movflags {
+            options.set("movflags", movflags)?;
         }
         libav.check(
             unsafe { libav.format.avformat_write_header(output, &mut options.0) },

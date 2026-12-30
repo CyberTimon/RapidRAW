@@ -57,8 +57,20 @@ RapidRAW is for photographers who love to edit their photos in a <strong>clean, 
 <details>
 <summary><strong>Recent Changes</strong></summary>
 
+- **2026-12-27:** Added Fujifilm X-T6 support through the latest dnglab, made new depth masks select the whole range evenly without banding, kept Lightroom's white balance when importing catalogs, stopped As Shot presets from changing the white balance, made the preset amount slider fade LUTs and Kelvin white balance correctly and leave crops alone, kept AI mask and erase results on the photo they were started on, and fixed the NVIDIA startup workaround on Wayland
+- **2026-12-26:** Let lens correction zoom out for barrel distortion so less of the photo is cropped, added a quick filter that hides videos, picked up ratings, labels and keywords that another app changed in the XMP file, kept the capture date of videos exported to Immich, and made the right panel fit when it is narrow
+- **2026-12-25:** Added Fast, Object and Generative modes to choose from for every erase, brought AI Object Removal to Linux and Apple Silicon, made zoomed out previews cleaner, showed GPS coordinates from XMP files, fixed corrupt JPEG exports from large TIFFs, and raised the minimum to macOS 14 on Apple Silicon
+- **2026-12-24:** Added a button and shortcut to hide the mask overlay, showed duplicates and culling results in the library grid, opened RAWs with a black and white camera JPEG in black and white when Match Camera is on, tightened the spacing of the panels and menus, and corrected translations in all languages
+- **2026-12-23:** Fixed Shake Reduction breaking photos on AMD GPUs and halved its graphics memory on Linux, showed the wide gamut preview in Display P3 on Linux Wayland, and recognized more cameras for automatic lens correction
+- **2026-12-21:** Merged Brush, Flow and Match Brush into one brush with Normal, Flow and Smart modes, picked color and luminance masks from a small area, opened Immich photos from other apps through links, and fixed ghosting in handheld focus stacks and squashed DVD and HDV videos
+- **2026-12-20:** Added Match Camera to start RAWs with the look of the camera's own JPEG, AI Object Removal on Windows that also erases shadows and reflections, HEIC support on Linux, and Paste Properties and selectable markers for video, made deleting a clip leave a gap so later clips stay in sync, cut the graphics memory of the foreground mask from 9 to 1.9 GB, and stopped cleared ratings and keywords from coming back from XMP files
+- **2026-12-19:** Added a 3D Ken Burns camera with depth parallax for photos in video projects and Arabic translation, and switched Relight to Depth Anything 3
 - **2026-12-17:** Added offline drives, so photos on an unplugged drive stay in the library with their thumbnails and can be browsed and searched, a Shift+B shortcut that adds photos to the target album and metadata in TIFF exports, made moving files in the library update video projects and their history, deleted the video of a live photo together with its associated files, kept All photos up to date while the library is indexed, and ran instrument separation on the GPU on Windows
 - **2026-12-16:** Added GoPro GPR support through the latest dnglab, made renders that hit a GPU error fail instead of writing broken tiles into exports, let cancelled exports stop waiting for AI results, kept AI Denoise on large photos from tripping GPU timeouts, added filter rules from the empty library search, and fixed Capture One, darktable, digiKam and Lightroom catalog imports
+
+<details>
+<summary><strong>Expand further</strong></summary>
+
 - **2026-12-15:** Let running AI Denoise, RapidRes and Shake Reduction jobs stop as soon as they are turned off, fixed deleting photos on Android and added the library panels on phones, collapsed panels with a double click, and stopped the masonry grid from reshuffling while scrolling
 - **2026-12-14:** Added the System theme that follows the light or dark mode of the operating system, made the library faster by reading thumbnails, sorting and folder counts from the index, showed snapshots as preview cards, gave video projects a saved History panel, asked before deleting files that can't go to the trash, and fixed culling previews freezing and filling up memory
 - **2026-12-13:** Added the photo library with All photos, Browse by, albums, smart albums, a keyword tree, advanced search, duplicate finding and a saved edit history with snapshots, imported catalogs from Lightroom Classic, Capture One, darktable and digiKam with two-way Lightroom Classic sync, applied the lens corrections stored in DNG files when Lensfun has no profile (which fixes DJI drone photos), made dragging a clip edge on the main track leave a gap instead of moving later clips, added Turkish translation, and fixed cut off italic titles and the watermark showing outside the Export panel
@@ -67,10 +79,6 @@ RapidRAW is for photographers who love to edit their photos in a <strong>clean, 
 - **2026-12-08:** Ran Capture Sharpening before AI Denoise and RapidRes, retrained RapidRes on capture sharpened input so it no longer looks wormy, and kept AI subject boxes on their subject after rotating, flipping or warping
 - **2026-12-07:** Made AI Denoise work on JPEGs at full size and removed blotches in skies, made Sharpening add punch all the way up to 100, ran Shake Reduction on the GPU on Windows, kept grain in RapidRes, stopped contrast pumping on video, allowed switching the crop orientation with Original selected, bundled the Poppins font, added an update check toggle and turned off ONNX Runtime telemetry
 - **2026-12-06:** Added AI Shake Reduction to sharpen photos blurred by handheld camera shake and a {sequence:N} file name token for fixed-width numbers, moved hot pixel removal to the GPU, made demosaicing and capture sharpening faster, and made Speed Edit use the physical key positions with keycap labels for your keyboard layout
-
-<details>
-<summary><strong>Expand further</strong></summary>
-
 - **2026-12-05:** Rewrote noise reduction to keep detail and clean bokeh without halos, fixed a magenta tint in noisy shadows, and fixed opening Immich originals from external libraries
 - **2026-12-01:** Added Vietnamese translation, applied chromatic aberration correction at subpixel precision, and fixed cancelling a shortcut while recording it, with clear and reset buttons on every shortcut
 - **2026-11-30:** Rebuilt Auto Cull with sensitivity levels and closed eyes detection, added curated transitions, speed curve editing, color key cutouts, video export presets and opening several files at once, made stabilization steadier on smooth footage, let tracked surfaces leave the frame smoothly, made capture sharpening much faster, and let Import Images bring in videos
@@ -603,13 +611,13 @@ Explore example edits processed entirely within RapidRAW. You can download the `
         <li><strong>Furka Engine:</strong> GPU demosaicing (RCD for Bayer, Markesteijn for X-Trans), strong highlight recovery, and halo-free, edge-aware tone sliders in a floating-point WGSL pipeline for instant feedback.</li>
         <li><strong>Wide Gamut & HDR:</strong> Edits in a linear Rec. 2020 working space, with color management for your monitor, an HDR preview on HDR screens, and HDR export.</li>
         <li><strong>Video Editing:</strong> Cut clips and photos on a timeline and grade them with the same adjustments, masks and presets, with tracking, stabilization, captions, AI audio separation and export up to 120 fps.</li>
-        <li><strong>Layered Masking:</strong> AI subject, sky, foreground, depth, text prompt, and face part masks, a Match Brush that follows similar colors and textures, and parametric color and luminance masks.</li>
+        <li><strong>Layered Masking:</strong> AI subject, sky, foreground, depth, text prompt, and face part masks, a smart brush that follows similar colors and textures, and parametric color and luminance masks.</li>
         <li><strong>Retouching Tools:</strong> Clone, Heal, Retouch, and Liquify tools for dust removal, skin smoothing, and reshaping.</li>
         <li><strong>Noise Reduction:</strong> Non-destructive AI Denoise, classic BM3D denoise, and manual luma and color noise reduction.</li>
         <li><strong>RapidRes:</strong> 2x AI super resolution fine-tuned on RapidRAW's own RAW pipeline, for real extra detail without fake texture.</li>
         <li><strong>Shake Reduction:</strong> AI deblurring that sharpens photos blurred by handheld camera shake.</li>
-        <li><strong>Generative Edits:</strong> Remove or add elements using text prompts, powered by an optional AI backend.</li>
-        <li><strong>Full RAW Support:</strong> Supports a wide range of RAW camera formats through rawler, plus JPEG, TIFF, AVIF, JPEG XL and more (HEIC on Windows and macOS).</li>
+        <li><strong>Generative Edits:</strong> Erase objects with their shadows and reflections locally, or remove and add elements using text prompts with an optional AI backend.</li>
+        <li><strong>Full RAW Support:</strong> Supports a wide range of RAW camera formats through rawler, plus JPEG, TIFF, AVIF, JPEG XL, HEIC and more.</li>
       </ul>
     </td>
     <td valign="top" width="50%">
@@ -650,13 +658,13 @@ Explore example edits processed entirely within RapidRAW. You can download the `
       <h4>Productivity & UI</h4>
       <ul>
         <li><strong>Preset System:</strong> Create, save, import, share, preview on hover, and adjust preset intensity.</li>
-        <li><strong>Default Adjustments:</strong> A starting edit for every new photo, with per-camera presets and automatic lens correction.</li>
+        <li><strong>Default Adjustments:</strong> A starting edit for every new photo, with per-camera presets, automatic lens correction, and Match Camera to start from the look of the camera's own JPEG.</li>
         <li><strong>Image Analytics:</strong> Real-time Vectorscope, Waveform, RGB Parade, and Histogram displays.</li>
         <li><strong>Copy & Paste Settings:</strong> Quickly transfer adjustments and masks between images. AI masks are generated again for every image.</li>
         <li><strong>Speed Edit:</strong> Hold W and drag on the photo to change sliders, with keyboard shortcuts to switch sliders and images.</li>
         <li><strong>Before / After Compare:</strong> Full original, split, and side-by-side compare modes.</li>
         <li><strong>Edit History & Snapshots:</strong> Every photo keeps its last 50 edit steps, also after a restart, and snapshots save different versions of an edit.</li>
-        <li><strong>Compositions & Merging:</strong> Panoramas, HDR merge to a float DNG, Focus Stacking, Long Exposure, Burst Denoise, and Collage Maker.</li>
+        <li><strong>Compositions & Merging:</strong> Panoramas, HDR merge to a float DNG, Focus Stacking, Astro Stacking with star trails, Long Exposure, Burst Denoise, and Collage Maker.</li>
         <li><strong>Flexible Exporting:</strong> JPEG, PNG, WebP, AVIF, TIFF, JXL, and LUTs in wide gamut or HDR, with watermarks, EXIF retention, and skipping of unchanged photos.</li>
       </ul>
     </td>
@@ -740,7 +748,7 @@ RapidRAW relies on [dnglab / rawler](https://github.com/dnglab/dnglab) for RAW f
 RapidRAW isn't just for RAW files! You can also import, edit, and convert standard image formats:
 
 - **Standard Formats:** `.jpg`, `.jpeg`, `.png`, `.webp`, `.jxl`, `.avif`, `.tiff`, `.tif`, `.bmp`, `.gif`
-- **HEIC / HEIF:** `.heic`, `.heif` (Windows and macOS only, decoded by the system. HEIC uses the patented HEVC codec, so it isn't supported on Linux)
+- **HEIC / HEIF:** `.heic`, `.heif` (decoded by the system on Windows and macOS. On Linux, `libheif` needs to be installed. Not supported on Android)
 - **High Dynamic Range (HDR) / Wide Gamut:** `.exr`, `.hdr`. HDR photos with a gain map (Ultra HDR JPEGs, iPhone HEICs, AVIFs) and PQ or HLG files also open as HDR.
 - **Graphics & Textures:** `.tga`, `.ico`, `.dds`
 - **Specialist Formats:** `.qoi`, `.ff`
@@ -804,7 +812,7 @@ I've designed RapidRAW's AI architecture with absolute flexibility, privacy, and
 
 ### 1. Built-in AI Tools (Local & Free)
 
-These features are integrated directly into RapidRAW and run entirely on your local machine, accelerated by your GPU on Windows (DirectML) and macOS (CoreML) with an automatic CPU fallback. They are fast, completely private, free, and require zero setup:
+These features are integrated directly into RapidRAW and run entirely on your local machine, accelerated by your GPU on Windows (DirectML), macOS (CoreML and WebGPU) and Linux (WebGPU) with an automatic CPU fallback. They are fast, completely private, free, and require zero setup:
 
 - **AI Masking:** Instantly detect and mask subjects, skies, foregrounds, and depth (powered by SAM, EfficientSAM3, BiRefNet, and Depth Anything V2).
 - **AI Text & Face Masks:** Select anything by typing what you want, like "car" or "water", or pick individual face and body parts like skin, hair, eyes, or teeth (powered by EfficientSAM3 and MediaPipe).
@@ -1094,7 +1102,7 @@ rapidraw export /path/to/photos --output /path/to/output_dir --on-conflict overw
 
 The community has created dedicated standalone companion tools designed to integrate directly with RapidRAW's non-destructive editing workflow and `.rrdata` sidecars:
 
-- **[Immich](https://immich.app)**: A self-hosted photo and video library. RapidRAW connects directly to your Immich server (2.5 or newer) to browse your albums and timeline, edit photos, and export back to Immich. Your edits are stored with each photo on the server, so they stay in sync across all your computers.
+- **[Immich](https://immich.app)**: A self-hosted photo and video library. RapidRAW connects directly to your Immich server (2.5 or newer) to browse your albums and timeline, edit photos, and export back to Immich. Your edits are stored with each photo on the server, so they stay in sync across all your computers. Other apps can open a photo in RapidRAW with a `rapidraw://immich/asset/<id>` link.
 - **[RapidTimelapse](https://github.com/crispin81/RapidTimelapse)** by [@crispin81](https://github.com/crispin81): An LRTimelapse-style keyframe ramping and deflicker utility. Edit key turning-point frames in RapidRAW, mark them with 5 stars, and RapidTimelapse will smoothly calculate and write interpolated adjustments straight to intermediate `.rrdata` sidecars.
 - **[RapidReady](https://github.com/on370/rapidready)** by [@on370](https://github.com/on370) ([Website](https://rapidready.de/)): A high-speed digital asset manager (DAM), ingest, and culling tool. It offers zero-latency browsing through instant embedded preview extraction, Difference-of-Gradients focus peaking, GPS geotagging, virtual albums, and bidirectional rating and metadata synchronization with RapidRAW.
 
@@ -1107,7 +1115,7 @@ RapidRAW is built to be lightweight and cross-platform. The minimum (tested) req
 **Operating System:**
 
 - **Windows:** Windows 10 or newer
-- **macOS:** macOS 13 (Ventura) or newer
+- **macOS:** macOS 14 (Sonoma) or newer on Apple Silicon, macOS 13 (Ventura) or newer on Intel
 - **Linux:** Ubuntu 22.04+ or a compatible modern distribution
 
 **Hardware Recommendations:**

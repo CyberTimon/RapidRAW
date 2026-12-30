@@ -4,6 +4,7 @@ import debounce from 'lodash.debounce';
 import { SearchCriteria, SearchMatches, useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { systemViewId } from '../store/useNavigatorStore';
+import { reviewKindOf, shownGroups, useReviewStore } from '../store/useReviewStore';
 import { Invokes } from '../types/invokes';
 import { ExifSortValues, FlagStatus, ImageFlag, SortDirection, ImageFile, RatingOperator } from '../types/library';
 import { AppSettings, GroupingMode, LibraryViewMode } from '../types/settings';
@@ -204,6 +205,15 @@ function computeGroupedLibrary(
   const { appSettings } = settingsState;
   const groupingMode: GroupingMode = appSettings?.grouping ?? 'off';
   const list = filterLibrary(libraryState, appSettings);
+  const badges =
+    groupingMode !== 'off' && options.includeBadges
+      ? buildImageGroups(imageList, groupingMode, appSettings?.groupEditedFiles ?? true).badges
+      : null;
+  const reviewKind = reviewKindOf(libraryState.activeAlbumId);
+  if (reviewKind) {
+    const groups = shownGroups(useReviewStore.getState().groups[reviewKind], list);
+    return { displayList: groups.flatMap(({ images }) => images), badges };
+  }
 
   const getRatingSortValue = (image: ImageFile) =>
     image.flag === ImageFlag.Reject ? -1 : imageRatings[image.path] || 0;
@@ -287,11 +297,6 @@ function computeGroupedLibrary(
     return order === SortDirection.Ascending ? comparison : -comparison;
   });
 
-  const badges =
-    groupingMode !== 'off' && options.includeBadges
-      ? buildImageGroups(imageList, groupingMode, appSettings?.groupEditedFiles ?? true).badges
-      : null;
-
   return { displayList: list, badges };
 }
 
@@ -308,6 +313,8 @@ export function useSortedLibrary() {
   const sortCriteria = useLibraryStore((state) => state.sortCriteria);
   const currentFolderPath = useLibraryStore((state) => state.currentFolderPath);
   const activeAlbumId = useLibraryStore((state) => state.activeAlbumId);
+  const reviewKind = reviewKindOf(activeAlbumId);
+  const reviewGroups = useReviewStore((state) => (reviewKind ? state.groups[reviewKind] : null));
   const isViewLoading = useLibraryStore((state) => state.isViewLoading);
   const needsExif = useLibraryStore((state) => EXIF_SORT_KEYS.has(state.sortCriteria.key));
   const exifSortValues = useLibraryStore((state) => (needsExif ? state.exifSortValues : NO_EXIF));
@@ -358,6 +365,7 @@ export function useSortedLibrary() {
     pathFilter,
     currentFolderPath,
     activeAlbumId,
+    reviewGroups,
     viewSettings,
     exifSortValues,
   ]);
@@ -367,7 +375,11 @@ export function useSortedLibrary() {
     [imageList, groupingMode, groupEditedFiles],
   );
   const badges = groups?.badges ?? null;
-  const total = groups ? groups.displayList.length : imageList.length;
+  const total = useMemo(() => {
+    const list = groups ? groups.displayList : imageList;
+    if (!reviewKind) return list.length;
+    return shownGroups(reviewGroups, list).reduce((sum, { images }) => sum + images.length, 0);
+  }, [groups, imageList, reviewKind, reviewGroups]);
 
   return useMemo(() => ({ displayList, badges, total }), [displayList, badges, total]);
 }

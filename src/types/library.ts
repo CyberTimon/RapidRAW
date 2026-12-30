@@ -95,6 +95,12 @@ export interface ImageFile {
   is_offline?: boolean;
 }
 
+export interface LibrarySection {
+  title: string;
+  images: ImageFile[];
+  bestPath?: string;
+}
+
 export interface SortCriteria {
   key: string;
   label?: string;
@@ -120,7 +126,7 @@ type PanoramaProjection = 'perspective' | 'cylindrical' | 'spherical';
 
 export type PanoramaProjectionMode = 'auto' | PanoramaProjection;
 
-export type MergeKind = 'panorama' | 'hdr' | 'focusStack' | 'burstDenoise' | 'longExposure';
+export type MergeKind = 'panorama' | 'hdr' | 'focusStack' | 'burstDenoise' | 'longExposure' | 'astro';
 
 export interface PanoramaSettings {
   autoCrop: boolean;
@@ -129,7 +135,7 @@ export interface PanoramaSettings {
   projection: PanoramaProjectionMode;
 }
 
-interface HdrSettings {
+export interface HdrSettings {
   autoCrop: boolean;
 }
 
@@ -149,12 +155,18 @@ export interface LongExposureSettings {
   smoothMotion: boolean;
 }
 
+export interface AstroSettings {
+  lightPollution: number;
+  trails: boolean;
+}
+
 export interface MergeSettingsByKind {
   panorama: PanoramaSettings;
   hdr: HdrSettings;
   focusStack: FocusStackSettings;
   burstDenoise: BurstDenoiseSettings;
   longExposure: LongExposureSettings;
+  astro: AstroSettings;
 }
 
 export type MergeSettings = MergeSettingsByKind[MergeKind];
@@ -177,6 +189,10 @@ export const DEFAULT_MERGE_SETTINGS: MergeSettingsByKind = {
   longExposure: {
     autoCrop: true,
     smoothMotion: true,
+  },
+  astro: {
+    lightPollution: 0,
+    trails: false,
   },
 };
 

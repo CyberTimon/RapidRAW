@@ -87,7 +87,9 @@ pub fn read_from_prefix<T>(
         }
         len *= 4;
     }
-    read(file_bytes, true)
+    catch_unwind(AssertUnwindSafe(|| read(file_bytes, true)))
+        .ok()
+        .flatten()
 }
 
 fn panasonic_preview_exif(decoder: &dyn Decoder, source: &RawSource) -> Option<exif::Exif> {

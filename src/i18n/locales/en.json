@@ -46,7 +46,6 @@
       },
       "hue": "Hue",
       "kelvinModeTooltip": "Show temperature in Kelvin",
-      "localHue": "Local Hue",
       "luminance": "Luminance",
       "mixerColors": {
         "aquas": "Aquas",
@@ -381,7 +380,8 @@
       "focusStack": "Focus Stacking",
       "title": "Merge",
       "burstDenoise": "Burst Denoise",
-      "longExposure": "Long Exposure"
+      "longExposure": "Long Exposure",
+      "astro": "Astro Stacking"
     },
     "thumbnail": {
       "addToAlbum": "Add to Album",
@@ -620,9 +620,6 @@
         "liquify": "Liquify {{count}}",
         "liquify_one": "Liquify {{count}}",
         "liquify_other": "Liquify {{count}}",
-        "quickErase": "Quick Erase {{count}}",
-        "quickErase_one": "Quick Erase {{count}}",
-        "quickErase_other": "Quick Erase {{count}}",
         "retouch": "Retouch {{count}}",
         "retouch_one": "Retouch {{count}}",
         "retouch_other": "Retouch {{count}}"
@@ -631,20 +628,25 @@
       "resetInpaintingTooltip": "Reset Inpainting",
       "settings": {
         "aiModelDownloading": "AI Model Downloading: ",
-        "basicInpaintTooltipDisabled": "Generative backend not available or not configured. Basic inpainting is required.",
-        "basicInpaintTooltipEnabled": "Basic inpainting is quicker but not generative. Uncheck to use Generative AI with a text prompt.",
         "cancelGeneration": "Cancel Generation",
         "componentPropertiesTitle": "{{name}} Properties",
         "downloading": "Downloading: ",
         "generateWithAiButton": "Generate with AI",
         "generating": "Generating...",
         "generativeReplaceTitle": "Generative Replace",
+        "inpaintFast": "Fast",
+        "inpaintFastTooltip": "Quick fill for small spots and simple backgrounds",
+        "inpaintGenerative": "Generative",
+        "inpaintGenerativeSetup": "Set up Cloud or AI Connector in the settings",
+        "inpaintGenerativeTooltip": "Fills the selection with new AI-generated content",
+        "inpaintObject": "Object",
+        "inpaintObjectSetup": "Turn on \"{{setting}}\" in the settings under \"{{provider}}\"",
+        "inpaintObjectTooltip": "For people and larger objects, including their shadows and reflections. Downloads 2.7 GB on first use and works best with 8 GB or more of graphics memory.",
         "inpaintSelectionButton": "Inpaint Selection",
         "invertComponent": "Invert Component",
         "invertSelection": "Invert Selection",
         "placeholder": "e.g., a field of flowers",
-        "selectionPropertiesTitle": "Selection Properties",
-        "useBasicInpaint": "Use Basic Inpainting"
+        "selectionPropertiesTitle": "Selection Properties"
       },
       "touchUpTitle": "Touch Up",
       "upscaling": "Running RapidRes..."
@@ -1360,6 +1362,7 @@
         "all": "All Images",
         "excludeRejected": "Hide Rejected"
       },
+      "hideVideos": "Hide Videos",
       "or": "or",
       "rating": {
         "all": "Show All",
@@ -1986,7 +1989,6 @@
       "luminance": "Luminance",
       "matchBrush": "Smart Brush",
       "others": "Others",
-      "quickErase": "Quick Erase",
       "quickEraser": "Quick Eraser",
       "radial": "Radial",
       "retouch": "Retouch",
@@ -1998,6 +2000,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astro Stacking",
+      "description": "Stack photos of the night sky into one clean image with sharp stars or star trails and a sharp foreground.",
+      "processing": "Stacking Stars",
+      "failed": "Astro Stacking Failed",
+      "savedSuccess": "Astro Stack Saved Successfully!",
+      "skyMask": "Sky Mask",
+      "stars": "Stars",
+      "starsPoints": "Points",
+      "starsTrails": "Trails",
+      "lightPollution": "Reduce Light Pollution"
+    },
     "collage": {
       "aspectRatio": "Aspect Ratio",
       "background": "Background",
@@ -2542,6 +2556,7 @@
         "toggle_fullscreen": "Toggle Fullscreen",
         "toggle_left_panel": "Toggle Left Panel",
         "toggle_library_exif": "Toggle EXIF Overlay",
+        "toggle_mask_overlay": "Toggle Mask Overlay",
         "toggle_masks": "Toggle Masks Panel",
         "toggle_metadata": "Toggle Metadata Panel",
         "toggle_pick": "Toggle Pick Flag",
@@ -2710,8 +2725,6 @@
           "description": "Runs masks, tagging and simple generative replace on this computer.",
           "gpuAcceleration": "GPU Acceleration",
           "gpuAccelerationDesc": "Runs denoise, masks, depth maps and tagging on the graphics card. Turn it off if AI features crash or look wrong.",
-          "objectRemoval": "AI Object Removal",
-          "objectRemovalDesc": "Quick Erase and basic inpainting also remove shadows and reflections and rebuild a more realistic background. Downloads 2.7 GB on first use and works best with 8 GB or more of graphics memory.",
           "title": "Built-in AI"
         },
         "description": "Choose where AI features run.",
@@ -2990,6 +3003,7 @@
     "autoApplyPreset": "Auto Apply Preset",
     "autoOpenCaptured": "Auto-open captured image",
     "cameraConnected": "Camera Connected",
+    "cancelTimer": "Cancel ({{seconds}})",
     "capturing": "Capturing...",
     "changePreset": "Change",
     "clearPreset": "Clear Preset",
@@ -3013,6 +3027,8 @@
     "scanTooltip": "Scan for Cameras",
     "selectCamera": "Select Camera",
     "selectCameraPlaceholder": "Select a camera",
+    "selfTimer": "Self-Timer",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Shutter",
     "shutterPlaceholder": "e.g. 1/200",
     "startLiveView": "Start Live View",

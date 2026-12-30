@@ -46,7 +46,6 @@
       },
       "hue": "Tono",
       "kelvinModeTooltip": "Mostrar la temperatura en Kelvin",
-      "localHue": "Tono local",
       "luminance": "Luminancia",
       "mixerColors": {
         "aquas": "Aguamarinas",
@@ -263,7 +262,7 @@
     },
     "albumIcons": {
       "automotive": "Automoción",
-      "default": "Carpeta (Predeterminado)",
+      "default": "Carpeta (Predeterminada)",
       "favorites": "Favoritos",
       "featured": "Destacados",
       "locations": "Ubicaciones",
@@ -385,7 +384,8 @@
       "focusStack": "Apilamiento de enfoque",
       "title": "Combinar",
       "burstDenoise": "Reducción de ruido por ráfaga",
-      "longExposure": "Larga exposición"
+      "longExposure": "Larga exposición",
+      "astro": "Apilamiento astronómico"
     },
     "thumbnail": {
       "addToAlbum": "Agregar al álbum",
@@ -607,7 +607,7 @@
       "comingSoon": "Próximamente",
       "connection": {
         "backendLabel": "Backend de IA:",
-        "builtinDesc": "Usando la IA integrada básica. Selecciona Cloud o AI Connector en ajustes para relleno generativo.",
+        "builtinDesc": "Usando la IA integrada básica. Selecciona Nube o AI Connector en ajustes para relleno generativo.",
         "builtinLabel": "IA integrada:",
         "cloudLabel": "IA en la nube:",
         "connectorConnectedDesc": "Conectado al backend generativo local.",
@@ -657,19 +657,15 @@
         "clone_one": "Clonar {{count}}",
         "clone_many": "Clonar {{count}}",
         "clone_other": "Clonar {{count}}",
-        "heal": "Curar {{count}}",
-        "heal_one": "Curar {{count}}",
-        "heal_many": "Curar {{count}}",
-        "heal_other": "Curar {{count}}",
+        "heal": "Corregir {{count}}",
+        "heal_one": "Corregir {{count}}",
+        "heal_many": "Corregir {{count}}",
+        "heal_other": "Corregir {{count}}",
         "invertedName": "{{name}} Invertida",
         "liquify": "Licuar {{count}}",
         "liquify_one": "Licuar {{count}}",
         "liquify_many": "Licuar {{count}}",
         "liquify_other": "Licuar {{count}}",
-        "quickErase": "Borrado rápido {{count}}",
-        "quickErase_one": "Borrado rápido {{count}}",
-        "quickErase_many": "Borrado rápido {{count}}",
-        "quickErase_other": "Borrado rápido {{count}}",
         "retouch": "Retoque {{count}}",
         "retouch_one": "Retoque {{count}}",
         "retouch_many": "Retoque {{count}}",
@@ -679,20 +675,25 @@
       "resetInpaintingTooltip": "Restablecer Inpainting",
       "settings": {
         "aiModelDownloading": "Descargando modelo de IA: ",
-        "basicInpaintTooltipDisabled": "Backend generativo no disponible o no configurado. Se requiere Inpainting básico.",
-        "basicInpaintTooltipEnabled": "El Inpainting básico es más rápido pero no generativo. Desmarca para usar IA Generativa con un prompt de texto.",
         "cancelGeneration": "Cancelar generación",
         "componentPropertiesTitle": "Propiedades de {{name}}",
         "downloading": "Descargando: ",
         "generateWithAiButton": "Generar con IA",
         "generating": "Generando...",
         "generativeReplaceTitle": "Relleno generativo",
+        "inpaintFast": "Rápido",
+        "inpaintFastTooltip": "Relleno rápido para manchas pequeñas y fondos sencillos",
+        "inpaintGenerative": "Generativo",
+        "inpaintGenerativeSetup": "Configura Nube o AI Connector en los ajustes",
+        "inpaintGenerativeTooltip": "Rellena la selección con contenido nuevo generado por IA",
+        "inpaintObject": "Objeto",
+        "inpaintObjectSetup": "Activa «{{setting}}» en los ajustes, en «{{provider}}»",
+        "inpaintObjectTooltip": "Para personas y objetos más grandes, con sus sombras y reflejos. Descarga 2,7 GB en el primer uso y funciona mejor con al menos 8 GB de memoria gráfica.",
         "inpaintSelectionButton": "Rellenar selección",
         "invertComponent": "Invertir componente",
         "invertSelection": "Invertir selección",
         "placeholder": "ej., un campo de flores",
-        "selectionPropertiesTitle": "Propiedades de la selección",
-        "useBasicInpaint": "Usar Inpainting básico"
+        "selectionPropertiesTitle": "Propiedades de la selección"
       },
       "touchUpTitle": "Retoques",
       "upscaling": "Ejecutando RapidRes..."
@@ -894,7 +895,7 @@
         "normal": "Normal",
         "normalTooltip": "Pinta la máscara con toda su intensidad",
         "size": "Tamaño de pincel",
-        "smart": "Smart",
+        "smart": "Inteligente",
         "smartTooltip": "Selecciona solo las zonas parecidas a las que pintas"
       },
       "comingSoon": "Próximamente",
@@ -999,7 +1000,7 @@
       },
       "organization": {
         "colorLabel": "Etiqueta de color",
-        "none": "Ninguno",
+        "none": "Ninguna",
         "rating": "Puntuación",
         "ratingLabels": "Puntuación, etiquetas y palabras clave",
         "title": "Organización"
@@ -1011,7 +1012,7 @@
       "defaultForAllCameras": "Predeterminado para todas las cámaras",
       "defaultForCamera": "Predeterminado para {{camera}}",
       "dialog": {
-        "allPresetFiles": "Todos los archivos de ajustes",
+        "allPresetFiles": "Todos los archivos de ajustes preestablecidos",
         "exportAllTitle": "Exportar todos los ajustes preestablecidos",
         "exportTitle": "Exportar {{type}}",
         "importPresetsTitle": "Importar ajustes preestablecidos",
@@ -1038,7 +1039,7 @@
       },
       "status": {
         "empty": "Aún no hay ajustes preestablecidos.",
-        "getCommunity": "Obtener ajustes de la comunidad",
+        "getCommunity": "Obtener ajustes preestablecidos de la comunidad",
         "loading": "Cargando ajustes preestablecidos..."
       },
       "supports": {
@@ -1051,9 +1052,9 @@
         "importFailed": "No se pudo importar {{fileName}}: {{error}}"
       },
       "tooltips": {
-        "explore": "Explorar ajustes de la comunidad",
-        "export": "Exportar todos los ajustes a un archivo .rrpreset",
-        "import": "Importar ajustes desde un archivo .rrpreset",
+        "explore": "Explorar ajustes preestablecidos de la comunidad",
+        "export": "Exportar todos los ajustes preestablecidos a un archivo .rrpreset",
+        "import": "Importar ajustes preestablecidos desde un archivo .rrpreset",
         "saveNew": "Guardar como nuevo ajuste preestablecido"
       },
       "types": {
@@ -1161,7 +1162,7 @@
       "saveEditedImageTitle": "Guardar imagen editada",
       "selectFolderTitle": "Seleccionar carpeta para exportar {{count}} imagen(es)",
       "selectFolderTitle_one": "Seleccionar carpeta para exportar {{count}} imagen",
-      "selectFolderTitle_many": "Seleccionar carpeta para exportar {{count}} imagen(es)",
+      "selectFolderTitle_many": "Seleccionar carpeta para exportar {{count}} imágenes",
       "selectFolderTitle_other": "Seleccionar carpeta para exportar {{count}} imágenes"
     },
     "file": {
@@ -1195,7 +1196,7 @@
       "aspectRatio": "Relación de aspecto",
       "backgroundColor": "Color de fondo",
       "invalidRatio": "Introduce un número positivo para la anchura y la altura.",
-      "padToAspectRatio": "Ampliar a la relación de aspecto",
+      "padToAspectRatio": "Rellenar hasta la relación de aspecto",
       "ratioHeight": "Altura de la relación de aspecto",
       "ratioWidth": "Anchura de la relación de aspecto"
     },
@@ -1369,7 +1370,7 @@
       "footerHeading": "¿Quieres que tu ajuste preestablecido aparezca aquí?",
       "footerLinkText": "Crea un issue en GitHub",
       "headerDesc": "Descubre ajustes preestablecidos creados por la comunidad.",
-      "headerTitle": "Ajustes de la comunidad",
+      "headerTitle": "Ajustes preestablecidos de la comunidad",
       "presetBy": "por {{creator}}",
       "searchPlaceholder": "Buscar ajustes preestablecidos...",
       "sortBy": "Ordenar por:",
@@ -1378,7 +1379,7 @@
       }
     },
     "culling": {
-      "altCullingPreviewHighRes": "Vista previa de selección en alta resolución",
+      "altCullingPreviewHighRes": "Vista previa de cribado en alta resolución",
       "altThumbnailLoading": "Cargando miniatura",
       "cameraSettings": "Ajustes de cámara",
       "colorLabel": "Etiqueta de color",
@@ -1387,7 +1388,7 @@
       "metadata": "Metadatos",
       "moreSideBySide": "Más fotos en paralelo",
       "noMetadataAvailable": "No hay metadatos disponibles",
-      "none": "Ninguno",
+      "none": "Ninguna",
       "rateAndLabel": "Puntuar y Etiquetar",
       "rating": "Puntuación",
       "removeFromComparison": "Quitar de la comparación y deseleccionar",
@@ -1413,6 +1414,7 @@
         "all": "Todas las imágenes",
         "excludeRejected": "Ocultar rechazadas"
       },
+      "hideVideos": "Ocultar vídeos",
       "or": "o",
       "rating": {
         "all": "Mostrar todas",
@@ -1617,7 +1619,7 @@
       "aperture": "Apertura",
       "dateModified": "Fecha de modificación",
       "dateTaken": "Fecha de captura",
-      "editedStatus": "Estado editado",
+      "editedStatus": "Estado de edición",
       "fileName": "Nombre del archivo",
       "focalLength": "Distancia focal",
       "iso": "ISO",
@@ -1659,7 +1661,7 @@
       "list": "Lista"
     },
     "tooltips": {
-      "communityPresets": "Ajustes de la comunidad",
+      "communityPresets": "Ajustes preestablecidos de la comunidad",
       "goHome": "Ir al Inicio",
       "importImages": "Importar imágenes",
       "select": "Seleccionar"
@@ -1717,7 +1719,7 @@
       }
     },
     "smartAlbum": {
-      "save": "Guardar como álbum inteligente",
+      "save": "Guardar como álbum inteligente…",
       "newTitle": "Nuevo álbum inteligente",
       "editTitle": "Editar álbum inteligente",
       "namePlaceholder": "Nombre del álbum inteligente",
@@ -1743,7 +1745,7 @@
         "none": "Ninguna regla"
       },
       "fields": {
-        "rating": "Valoración",
+        "rating": "Puntuación",
         "flag": "Marca",
         "label": "Etiqueta de color",
         "kw": "Palabra clave",
@@ -1779,11 +1781,11 @@
         "between": "está entre",
         "before": "es anterior a",
         "after": "es posterior a",
-        "inLast": "está en los últimos",
+        "inLast": "es de hace como máximo",
         "contains": "contiene",
         "notContains": "no contiene",
-        "isEmpty": "no tiene ninguna",
-        "isNotEmpty": "tiene alguna",
+        "isEmpty": "sin valor",
+        "isNotEmpty": "con algún valor",
         "never": "nunca",
         "ever": "en cualquier momento"
       },
@@ -2063,13 +2065,12 @@
       "face": "Rostro",
       "flow": "Flujo",
       "foreground": "Primer plano",
-      "heal": "Curar",
+      "heal": "Corregir",
       "linear": "Lineal",
       "liquify": "Licuar",
       "luminance": "Luminancia",
       "matchBrush": "Pincel inteligente",
       "others": "Otros",
-      "quickErase": "Borrado rápido",
       "quickEraser": "Borrador rápido",
       "radial": "Radial",
       "retouch": "Retocar",
@@ -2081,6 +2082,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Apilamiento astronómico",
+      "description": "Combina fotos del cielo nocturno en una sola imagen limpia con estrellas nítidas o trazas de estrellas y un primer plano nítido.",
+      "processing": "Apilando estrellas",
+      "failed": "Error en el apilamiento astronómico",
+      "savedSuccess": "¡Apilamiento astronómico guardado con éxito!",
+      "skyMask": "Máscara de cielo",
+      "stars": "Estrellas",
+      "starsPoints": "Puntos",
+      "starsTrails": "Trazas",
+      "lightPollution": "Reducir contaminación lumínica"
+    },
     "collage": {
       "aspectRatio": "Relación de aspecto",
       "background": "Fondo",
@@ -2106,7 +2119,7 @@
       "placeholder": "Introduce el nombre del ajuste preestablecido...",
       "save": "Guardar",
       "titleConfigure": "Configurar ajuste preestablecido",
-      "titleSave": "Guardar nuevo ajuste",
+      "titleSave": "Guardar nuevo ajuste preestablecido",
       "typeStyleDesc": "Aplica el aspecto completo. Esto sobrescribirá todos tus ajustes actuales para que coincidan exactamente con el ajuste preestablecido.",
       "typeStyleLabel": "Estilo",
       "typeToolDesc": "Solo aplica cambios específicos sin tocar el resto de tus ajustes.",
@@ -2177,7 +2190,7 @@
     },
     "culling": {
       "blurLevels": {
-        "high": "También marca fotos ligeramente suaves",
+        "high": "También marca fotos con una ligera falta de nitidez",
         "low": "Solo fotos claramente borrosas",
         "medium": "Fotos borrosas y desenfocadas"
       },
@@ -2185,12 +2198,12 @@
       "close": "Cerrar",
       "cullingFailed": "Cribado fallido",
       "detectClosedEyes": "Marcar ojos cerrados",
-      "detectClosedEyesDesc": "Encuentra fotos en las que alguien parpadeó. Usa el modelo de IA de rostros, por lo que la selección tarda más.",
+      "detectClosedEyesDesc": "Encuentra fotos en las que alguien parpadeó. Usa el modelo de IA de rostros, por lo que el cribado tarda más.",
       "downloadingModel": "Descargando el modelo de IA de rostros…",
       "failedNote_many": "{{count}} fotos no se pudieron analizar y se omitieron.",
       "failedNote_one": "{{count}} foto no se pudo analizar y se omitió.",
       "failedNote_other": "{{count}} fotos no se pudieron analizar y se omitieron.",
-      "filterBlurry": "Filtrar imágenes borrosas",
+      "filterBlurry": "Marcar fotos borrosas",
       "filterBlurryDesc": "Encuentra fotos en las que nada está enfocado.",
       "groupSimilar": "Agrupar imágenes similares",
       "groupSimilarDesc": "Agrupa ráfagas y tomas repetidas del mismo momento y elige la mejor.",
@@ -2246,7 +2259,7 @@
     "importSettings": {
       "cancel": "Cancelar",
       "dateFormat": "Formato de fecha",
-      "dateFormatPlaceholder": "ej., AAAA/MM-DD",
+      "dateFormatPlaceholder": "ej., YYYY/MM-DD",
       "deleteAfterImport": "Eliminar originales tras una importación exitosa",
       "deleteWarning": "Los archivos se moverán a la papelera del sistema.",
       "fileNaming": "Nomenclatura de archivos",
@@ -2597,20 +2610,20 @@
         "brush_size_up": "Aumentar tamaño del pincel",
         "color_label_blue": "Etiqueta de color: Azul",
         "color_label_green": "Etiqueta de color: Verde",
-        "color_label_none": "Etiqueta de color: Ninguno",
+        "color_label_none": "Etiqueta de color: Ninguna",
         "color_label_purple": "Etiqueta de color: Púrpura",
         "color_label_red": "Etiqueta de color: Rojo",
         "color_label_yellow": "Etiqueta de color: Amarillo",
         "copy_adjustments": "Copiar ajustes seleccionados",
         "copy_files": "Copiar archivo(s) seleccionado(s)",
         "copy_image_path": "Copiar la ruta de la(s) imagen(es) seleccionada(s)",
-        "cull_remove": "Quitar de la comparación de selección",
+        "cull_remove": "Quitar de la comparación de cribado",
         "cycle_zoom": "Alternar zoom",
         "delete_rejected": "Eliminar archivo(s) rechazado(s)",
         "delete_selected": "Eliminar archivo(s) seleccionado(s)",
         "focus_search": "Enfocar el campo de búsqueda",
         "open_image": "Abrir imagen seleccionada",
-        "open_settings": "Abrir la configuración",
+        "open_settings": "Abrir ajustes",
         "paste_adjustments": "Pegar ajustes copiados",
         "paste_files": "Pegar archivo(s) a la carpeta actual",
         "preview_next": "Siguiente imagen",
@@ -2638,6 +2651,7 @@
         "toggle_fullscreen": "Alternar pantalla completa",
         "toggle_left_panel": "Alternar panel izquierdo",
         "toggle_library_exif": "Alternar superposición EXIF",
+        "toggle_mask_overlay": "Alternar superposición de la máscara",
         "toggle_masks": "Alternar panel de Máscaras",
         "toggle_metadata": "Alternar panel de Metadatos",
         "toggle_pick": "Alternar marca de elegida",
@@ -2803,11 +2817,9 @@
           "title": "Autoalojado (RapidRAW AI Connector)"
         },
         "cpu": {
-          "description": "Ejecuta máscaras, etiquetado y reemplazo generativo simple en este equipo.",
+          "description": "Ejecuta máscaras, etiquetado y relleno generativo simple en este equipo.",
           "gpuAcceleration": "Aceleración por GPU",
           "gpuAccelerationDesc": "Ejecuta la reducción de ruido, las máscaras, los mapas de profundidad y el etiquetado en la tarjeta gráfica. Desactívala si las funciones de IA fallan o dan resultados incorrectos.",
-          "objectRemoval": "Eliminación de objetos con IA",
-          "objectRemovalDesc": "El borrado rápido y el inpainting básico también eliminan sombras y reflejos y reconstruyen un fondo más realista. Descarga 2,7 GB en el primer uso y funciona mejor con al menos 8 GB de memoria gráfica.",
           "title": "IA integrada"
         },
         "description": "Elige dónde se ejecutan las funciones de IA.",
@@ -3039,7 +3051,7 @@
         "youLabel": "Tú",
         "deepfilternet": "Por el modelo de mejora de voz que separa las voces del ruido de fondo en el audio de los vídeos (MIT/Apache-2.0).",
         "demucs": "Por el modelo Hybrid Transformer Demucs que separa la música en batería, bajo, voces y otros instrumentos (MIT).",
-        "depthAnything3": "Por el modelo de profundidad monocular detrás de las normales de superficie del efecto Relight y de la Cámara 3D de Ken Burns (Apache-2.0)."
+        "depthAnything3": "Por el modelo de profundidad monocular detrás de las normales de superficie del efecto Reiluminar y de la Cámara 3D de Ken Burns (Apache-2.0)."
       },
       "title": "Agradecimientos especiales"
     },
@@ -3055,7 +3067,7 @@
     },
     "library": {
       "title": "Biblioteca",
-      "description": "Compartir valoraciones, etiquetas y palabras clave con otras aplicaciones mediante archivos XMP, y también álbumes con Lightroom Classic.",
+      "description": "Compartir puntuaciones, etiquetas y palabras clave con otras aplicaciones mediante archivos XMP, y también álbumes con Lightroom Classic.",
       "lightroom": {
         "title": "Lightroom Classic",
         "description": "Envía puntuaciones, marcas, etiquetas de color, palabras clave y álbumes a los catálogos de Lightroom Classic importados.",
@@ -3090,6 +3102,7 @@
     "autoApplyPreset": "Aplicar preajuste autom.",
     "autoOpenCaptured": "Abrir imagen capturada automáticamente",
     "cameraConnected": "Cámara conectada",
+    "cancelTimer": "Cancelar ({{seconds}})",
     "capturing": "Capturando...",
     "changePreset": "Cambiar",
     "clearPreset": "Borrar preajuste",
@@ -3113,6 +3126,8 @@
     "scanTooltip": "Buscar cámaras",
     "selectCamera": "Seleccionar cámara",
     "selectCameraPlaceholder": "Seleccionar una cámara",
+    "selfTimer": "Temporizador",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Obturador",
     "shutterPlaceholder": "ej. 1/200",
     "startLiveView": "Iniciar vista en vivo",
@@ -3133,7 +3148,7 @@
     },
     "triggerAutofocus": "Disparar enfoque automático",
     "triggerCapture": "Capturar",
-    "wbTemp": "Temp. WB (K)",
+    "wbTemp": "Temp. BB (K)",
     "wbTempPlaceholder": "ej. 5600",
     "whiteBalance": "Balance de blancos"
   },
@@ -3151,7 +3166,7 @@
         "export": "Exportar",
         "pasteSettings": "Pegar ajustes",
         "quickFilter": "Filtro rápido",
-        "rateStars_one": "Puntuar 1 estrella",
+        "rateStars_one": "Puntuar con 1 estrella",
         "rateStars_many": "Puntuar con {{count}} estrellas",
         "rateStars_other": "Puntuar con {{count}} estrellas",
         "resetZoom": "Restablecer zoom a Ajustar a la ventana",
@@ -3174,7 +3189,7 @@
     },
     "exportPresets": {
       "deleteTooltip": "Eliminar ajuste preestablecido",
-      "heading": "Ajustes de exportación",
+      "heading": "Ajustes preestablecidos de exportación",
       "overwriteTooltip": "Sobrescribir ajuste preestablecido seleccionado",
       "placeholder": "Seleccionar un ajuste preestablecido...",
       "presetNamePlaceholder": "Nombre del ajuste preestablecido",
@@ -3201,7 +3216,7 @@
     "lut": {
       "clearLut": "Borrar LUT",
       "customLuts": "LUTs personalizadas",
-      "empty": "Aún no hay LUTs — importa algunos",
+      "empty": "Aún no hay LUTs — importa algunas",
       "filmEmulations": "Emulaciones de película",
       "filterLabel": "Archivos LUT",
       "import": "Importar perfiles",
@@ -3223,7 +3238,7 @@
         "hideClipping": "Ocultar advertencias de recorte",
         "histogram": "Histograma",
         "luma": "Luma",
-        "parade": "Parada",
+        "parade": "Desfile",
         "rgb": "Superposición RGB",
         "showClipping": "Mostrar advertencias de recorte",
         "vectorscope": "Vectorescopio"

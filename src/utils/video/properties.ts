@@ -18,10 +18,11 @@ import {
   VisualItem,
 } from '../../types/video';
 import { isSameValue } from '../editHistory';
-import { animated } from './animation';
+import { animated, scaleKeys } from './animation';
 import {
   applyTransition,
   groupLeaders,
+  refitKenBurns,
   setClipReverse,
   setCrossfade,
   setItemFade,
@@ -32,7 +33,7 @@ import {
 } from './edit';
 import { MOTIONS } from './effectRegistry';
 import { DEFAULT_SOLID_COLOR, identityTransform, locateItem, mediaOf, sourceLength, titleStyleOf } from './model';
-import { applyCamera } from './montage';
+import { applyCamera, keepSpan } from './montage';
 import { EQ_KEYS, Sound, SoundKey, soundValue } from './sound';
 
 type MediaInfos = Record<string, MediaInfo>;
@@ -95,6 +96,7 @@ const OWN_TRANSFORM = ['x', 'y', 'scale', 'rotation', 'opacity', 'radius', 'flip
 
 interface Placement {
   transform: Pick<Transform, (typeof OWN_TRANSFORM)[number]>;
+  duration: Ticks;
   blend: BlendMode;
   trackMatte: TrackMatte | null;
   fit?: FitMode;
@@ -111,34 +113,37 @@ export const TRANSFORM_PROPERTY: ItemProperty<Placement> = {
     'transform' in item
       ? {
           transform: ownTransform(item.transform),
+          duration: item.duration,
           blend: item.blend,
           trackMatte: item.trackMatte ?? null,
           ...(item.type === 'clip' ? { fit: item.fit } : { motionBlur: item.motionBlur ?? null }),
         }
       : null,
-  defaults: () => ({
+  defaults: (item) => ({
     transform: ownTransform(identityTransform()),
+    duration: item.duration,
     blend: 'normal',
     trackMatte: null,
     fit: 'fit',
     motionBlur: null,
   }),
   write: (project, id, value) =>
-    updateItem<TimelineItem>(project, id, (item) =>
-      'transform' in item
-        ? ({
-            ...item,
-            transform: { ...item.transform, ...value.transform },
-            blend: value.blend,
-            trackMatte: value.trackMatte,
-            ...(item.type === 'clip' ? { fit: value.fit ?? item.fit } : { motionBlur: value.motionBlur ?? null }),
-          } as TimelineItem)
-        : item,
-    ),
+    updateItem<TimelineItem>(project, id, (item) => {
+      if (!('transform' in item)) return item;
+      const placed = {
+        ...item,
+        transform: { ...item.transform, ...value.transform },
+        blend: value.blend,
+        trackMatte: value.trackMatte,
+        ...(item.type === 'clip' ? { fit: value.fit ?? item.fit } : { motionBlur: value.motionBlur ?? null }),
+      } as TimelineItem;
+      return refitKenBurns({ ...placed, duration: value.duration }, placed);
+    }),
 };
 
 interface Timing {
   speed: Animated;
+  duration: Ticks;
   interpolation?: Interpolation;
   reverse: boolean;
 }
@@ -150,15 +155,17 @@ export const TIMING_PROPERTY: ItemProperty<Timing> = {
     isSounding(item)
       ? {
           speed: speedOf(item),
+          duration: item.duration,
           interpolation: item.type === 'clip' ? item.interpolation : undefined,
           reverse: !!item.reverse,
         }
       : null,
-  defaults: () => ({ speed: animated(1), reverse: false }),
-  write: (project, id, { speed, interpolation, reverse }) => {
+  defaults: (item) => ({ speed: animated(1), duration: item.duration, reverse: false }),
+  write: (project, id, { speed, duration, interpolation, reverse }) => {
     const item = locateItem(project, id)?.item;
     if (!item || !isSounding(item)) return project;
-    const retimed = setSpeedCurve(project, id, speed, sourceLength(item, project.settings.fps));
+    const fitted = scaleKeys(speed, item.duration / Math.max(1, duration));
+    const retimed = setSpeedCurve(project, id, fitted, sourceLength(item, project.settings.fps));
     if (item.type !== 'clip') return retimed;
     const interpolated = updateItem<ClipItem>(retimed, id, { interpolation });
     return mediaRefOf(project, item)?.kind === 'video' ? setClipReverse(interpolated, id, reverse) : interpolated;
@@ -234,7 +241,7 @@ const CAMERA_PROPERTY: ItemProperty<{ camera: CameraPath | null }> = {
   label: 'video.montage.kenBurns',
   read: (item) => (item.type === 'clip' ? { camera: item.camera ?? null } : null),
   defaults: () => ({ camera: null }),
-  write: (project, id, { camera }) => applyCamera(project, [id], () => camera),
+  write: (project, id, { camera }) => applyCamera(project, [id], (existing) => keepSpan(camera, existing)),
   accepts: isStill,
 };
 

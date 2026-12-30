@@ -27,12 +27,14 @@ const JOURNAL_FILE: &str = "ai_jobs.json";
 const MAX_ATTEMPTS: u32 = 3;
 const SOURCE_ID_SAMPLE_BYTES: u64 = 64 * 1024;
 const MASK_DATA_KEYS: [&str; 2] = ["maskDataBase64", "mask_data_base64"];
+const MASK_SCALE_KEY: &str = "maskScale";
 const AI_SOURCE_KEY: &str = "aiSource";
 const TEXT_PROMPT_KEY: &str = "prompt";
 const FACE_PARTS_KEY: &str = "parts";
 pub(crate) const SUBJECT_BOX_KEYS: [&str; 4] = ["startX", "startY", "endX", "endY"];
-const MASK_RESULT_KEYS: [&str; 7] = [
+const MASK_RESULT_KEYS: [&str; 8] = [
     "maskDataBase64",
+    MASK_SCALE_KEY,
     "aiSource",
     "rotation",
     "flipHorizontal",
@@ -305,7 +307,10 @@ fn plan(adjustments: &Value, path: &str, source_id: &str) -> Vec<Job> {
 
 fn strip_mask_result(params: &mut Value) {
     if let Some(params) = params.as_object_mut() {
-        for key in MASK_DATA_KEYS.iter().chain([&AI_SOURCE_KEY]) {
+        for key in MASK_DATA_KEYS
+            .iter()
+            .chain([&MASK_SCALE_KEY, &AI_SOURCE_KEY])
+        {
             params.remove(*key);
         }
     }
@@ -401,6 +406,7 @@ pub fn reconcile_ai_results(
         });
         match carried_over {
             Some((_, existing)) => {
+                strip_mask_result(params);
                 copy_mask_result(kind, params, existing);
                 params[AI_SOURCE_KEY] = json!(source_id);
             }
