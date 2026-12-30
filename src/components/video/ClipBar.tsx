@@ -1,4 +1,15 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent as ReactFocusEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from 'react';
+import { motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
@@ -254,8 +265,106 @@ function ClipTrack({ path, duration, fps, settings }: TrackProps) {
   );
 }
 
-export default function ClipBar({ compact = false }: { compact?: boolean }) {
+const HIDE_DELAY_MS = 2000;
+
+function useAutoHide(active: boolean, containerRef?: RefObject<HTMLDivElement | null>) {
+  const canAutoHide = useVideoStore((state) => active && state.isPlaying);
+  const [isAutoHidden, setIsAutoHidden] = useState(false);
+  const [wasAutoHideActive, setWasAutoHideActive] = useState(canAutoHide);
+  if (canAutoHide !== wasAutoHideActive) {
+    setWasAutoHideActive(canAutoHide);
+    if (isAutoHidden) setIsAutoHidden(false);
+  }
+
+  const isHovered = useRef(false);
+  const isFocused = useRef(false);
+  const hideTimeout = useRef<number | null>(null);
+
+  const clearHideTimeout = useCallback(() => {
+    if (hideTimeout.current !== null) {
+      window.clearTimeout(hideTimeout.current);
+      hideTimeout.current = null;
+    }
+  }, []);
+
+  const scheduleHide = useCallback(() => {
+    clearHideTimeout();
+    if (!canAutoHide || isHovered.current || isFocused.current) return;
+    hideTimeout.current = window.setTimeout(() => {
+      if (!isHovered.current && !isFocused.current) setIsAutoHidden(true);
+      hideTimeout.current = null;
+    }, HIDE_DELAY_MS);
+  }, [canAutoHide, clearHideTimeout]);
+
+  useEffect(() => {
+    if (!active) {
+      isHovered.current = false;
+      isFocused.current = false;
+      clearHideTimeout();
+      return;
+    }
+    const container = containerRef?.current;
+    const handlePointerMove = () => {
+      setIsAutoHidden(false);
+      scheduleHide();
+    };
+    container?.addEventListener('pointermove', handlePointerMove, { passive: true });
+    scheduleHide();
+    return () => {
+      container?.removeEventListener('pointermove', handlePointerMove);
+      clearHideTimeout();
+    };
+  }, [active, clearHideTimeout, containerRef, scheduleHide]);
+
+  const onPointerEnter = useCallback(() => {
+    isHovered.current = true;
+    clearHideTimeout();
+    setIsAutoHidden(false);
+  }, [clearHideTimeout]);
+
+  const onPointerLeave = useCallback(() => {
+    isHovered.current = false;
+    scheduleHide();
+  }, [scheduleHide]);
+
+  const onFocusCapture = useCallback(() => {
+    isFocused.current = true;
+    clearHideTimeout();
+    setIsAutoHidden(false);
+  }, [clearHideTimeout]);
+
+  const onBlurCapture = useCallback(
+    (event: ReactFocusEvent<HTMLDivElement>) => {
+      if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+      isFocused.current = false;
+      scheduleHide();
+    },
+    [scheduleHide],
+  );
+
+  return {
+    isVisible: !canAutoHide || !isAutoHidden,
+    onPointerEnter,
+    onPointerLeave,
+    onFocusCapture,
+    onBlurCapture,
+  };
+}
+
+export default function ClipBar({
+  compact = false,
+  fullScreen = false,
+  containerRef,
+}: {
+  compact?: boolean;
+  fullScreen?: boolean;
+  containerRef?: RefObject<HTMLDivElement | null>;
+}) {
   const { t } = useTranslation();
+  const { isVisible, onPointerEnter, onPointerLeave, onFocusCapture, onBlurCapture } = useAutoHide(
+    fullScreen,
+    containerRef,
+  );
   const { path, project } = useVideoStore(
     useShallow((state) => ({
       path: state.session?.kind === 'clip' ? state.session.path : null,
@@ -278,51 +387,72 @@ export default function ClipBar({ compact = false }: { compact?: boolean }) {
   const ready = duration > 0;
 
   return (
-    <div className="h-12 shrink-0 bg-bg-secondary rounded-lg flex items-center gap-2 px-2">
-      <PlayButton className="mx-0.5" disabled={!ready} />
-      <Text
-        as="span"
-        variant={TextVariants.small}
-        color={TextColors.primary}
-        className="shrink-0 flex items-center gap-1 whitespace-nowrap"
+    <div
+      className={
+        fullScreen
+          ? 'absolute inset-x-2 bottom-4 z-30 sm:inset-x-auto sm:bottom-5 sm:left-1/2 sm:w-[40rem] sm:max-w-[calc(100%-2.5rem)] sm:-translate-x-1/2'
+          : clsx('shrink-0 overflow-hidden', !compact && 'pt-2')
+      }
+    >
+      <motion.div
+        className={fullScreen ? 'shadow-2xl' : undefined}
+        animate={fullScreen ? { opacity: isVisible ? 1 : 0, y: isVisible ? 0 : 8 } : { opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+        style={fullScreen ? { pointerEvents: isVisible ? 'auto' : 'none' } : undefined}
+        aria-hidden={fullScreen && !isVisible}
+        inert={fullScreen && !isVisible}
+        onPointerEnter={fullScreen ? onPointerEnter : undefined}
+        onPointerLeave={fullScreen ? onPointerLeave : undefined}
+        onFocusCapture={fullScreen ? onFocusCapture : undefined}
+        onBlurCapture={fullScreen ? onBlurCapture : undefined}
       >
-        <PlayheadTimecode fps={fps} />
-        {!compact && (
-          <>
-            <span className="text-text-secondary">/</span>
-            <Timecode value={formatTimecode(duration, fps)} className="text-text-secondary" />
-          </>
-        )}
-      </Text>
-      <ClipTrack path={path} duration={duration} fps={fps} settings={settings} />
-      <div className="flex items-center shrink-0">
-        <PlaybackMenuButton proxies={!!path && proxies[path]?.state === 'ready'} />
-        {info?.hasAudio && (
-          <BarButton
-            icon={settings.muted ? VolumeX : Volume2}
-            label={settings.muted ? t('video.clipBar.unmute') : t('video.clipBar.mute')}
-            onClick={toggleClipMute}
-            active={settings.muted}
-          />
-        )}
-        {!compact && (
-          <BarButton
-            icon={Repeat}
-            label={t('video.timeline.loop')}
-            onClick={toggleLoop}
-            active={loop}
-            disabled={!ready}
-            shortcut="video_loop"
-          />
-        )}
-        <BarButton
-          icon={Clapperboard}
-          label={t('video.clipBar.newProject')}
-          onClick={() => void createVideoProject([path])}
-          shortcut={onlyClipSelected ? 'new_video_project' : null}
-          disabled={!ready}
-        />
-      </div>
+        <div className="h-12 shrink-0 bg-bg-secondary rounded-lg flex items-center gap-2 px-2">
+          <PlayButton className="mx-0.5" disabled={!ready} />
+          <Text
+            as="span"
+            variant={TextVariants.small}
+            color={TextColors.primary}
+            className="shrink-0 flex items-center gap-1 whitespace-nowrap"
+          >
+            <PlayheadTimecode fps={fps} />
+            {!compact && (
+              <>
+                <span className="text-text-secondary">/</span>
+                <Timecode value={formatTimecode(duration, fps)} className="text-text-secondary" />
+              </>
+            )}
+          </Text>
+          <ClipTrack path={path} duration={duration} fps={fps} settings={settings} />
+          <div className="flex items-center shrink-0">
+            <PlaybackMenuButton proxies={!!path && proxies[path]?.state === 'ready'} />
+            {info?.hasAudio && (
+              <BarButton
+                icon={settings.muted ? VolumeX : Volume2}
+                label={settings.muted ? t('video.clipBar.unmute') : t('video.clipBar.mute')}
+                onClick={toggleClipMute}
+                active={settings.muted}
+              />
+            )}
+            {!compact && (
+              <BarButton
+                icon={Repeat}
+                label={t('video.timeline.loop')}
+                onClick={toggleLoop}
+                active={loop}
+                disabled={!ready}
+                shortcut="video_loop"
+              />
+            )}
+            <BarButton
+              icon={Clapperboard}
+              label={t('video.clipBar.newProject')}
+              onClick={() => void createVideoProject([path])}
+              shortcut={onlyClipSelected ? 'new_video_project' : null}
+              disabled={!ready}
+            />
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 }
