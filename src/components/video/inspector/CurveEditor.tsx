@@ -1,7 +1,9 @@
 import {
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -204,26 +206,41 @@ export const subscribeShownFrame = (onChange: () => void) =>
     if (!state.isPlaying || Math.floor(state.playhead / frame) !== Math.floor(previous.playhead / frame)) onChange();
   });
 
-function CurvePlayhead({ timeOf, from, to }: { timeOf(playhead: Ticks): Ticks | null; from: Ticks; to: Ticks }) {
+export function GraphPlayhead({
+  fractionOf,
+  style,
+}: {
+  fractionOf(playhead: Ticks): number | null;
+  style?: CSSProperties;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const place = () => {
       const line = ref.current;
       if (!line) return;
-      const time = timeOf(getVideo().playhead);
-      const visible = time !== null && time >= from && time <= to;
-      line.style.display = visible ? '' : 'none';
-      if (!visible) return;
-      const x = GUTTER + ((time - from) / Math.max(1, to - from)) * PLOT_WIDTH;
-      line.style.left = `${(x / WIDTH) * 100}%`;
+      const fraction = fractionOf(getVideo().playhead);
+      line.style.display = fraction === null ? 'none' : '';
+      if (fraction !== null) line.style.left = `${fraction * 100}%`;
     };
     place();
     return subscribeShownFrame(place);
-  }, [timeOf, from, to]);
+  }, [fractionOf]);
+  return <div ref={ref} className="absolute w-px bg-accent/60 pointer-events-none" style={style} />;
+}
+
+function CurvePlayhead({ timeOf, from, to }: { timeOf(playhead: Ticks): Ticks | null; from: Ticks; to: Ticks }) {
+  const fractionOf = useCallback(
+    (playhead: Ticks) => {
+      const time = timeOf(playhead);
+      return time !== null && time >= from && time <= to
+        ? (GUTTER + ((time - from) / Math.max(1, to - from)) * PLOT_WIDTH) / WIDTH
+        : null;
+    },
+    [timeOf, from, to],
+  );
   return (
-    <div
-      ref={ref}
-      className="absolute w-px bg-accent/60 pointer-events-none"
+    <GraphPlayhead
+      fractionOf={fractionOf}
       style={{ top: `${(PAD / 2 / HEIGHT) * 100}%`, bottom: `${(PAD / 2 / HEIGHT) * 100}%` }}
     />
   );

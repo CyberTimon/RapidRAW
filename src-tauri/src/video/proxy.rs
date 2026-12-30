@@ -320,6 +320,8 @@ impl CachePart {
                 crate::video::ai_maps::KINDS[0],
                 crate::video::ai_maps::KINDS[1],
                 crate::video::reframe::KIND,
+                crate::video::separation::KINDS[0],
+                crate::video::separation::KINDS[1],
             ],
             Self::Timelapses => &[crate::video::timelapse::KIND],
         }
@@ -366,7 +368,12 @@ fn cache_files(root: &Path) -> impl Iterator<Item = (PathBuf, std::fs::Metadata)
         .min_depth(2)
         .into_iter()
         .filter_map(|entry| entry.ok())
-        .filter_map(|entry| Some((entry.path().to_path_buf(), entry.metadata().ok()?)))
+        .filter_map(|entry| {
+            Some((
+                entry.path().to_path_buf(),
+                std::fs::symlink_metadata(entry.path()).ok()?,
+            ))
+        })
         .filter(|(_, metadata)| metadata.is_file())
 }
 

@@ -1,23 +1,24 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { Caption, Captions, FrameRate, Ticks } from '../../../types/video';
+import { Caption, Captions, FrameRate, Ticks, VideoProject } from '../../../types/video';
 import { useContextMenu } from '../../../context/ContextMenuContext';
-import { getVideo, useVideoStore } from '../../../store/useVideoStore';
-import { editCaptionItems, editCaptionText, pickCaption, selectedCaptionIds } from '../../../store/videoCaptions';
+import { editProject, getVideo, useVideoStore } from '../../../store/useVideoStore';
+import { selectedMarkerIds } from '../../../store/videoEditing';
+import { editCaptionText, pickCaption, selectedCaptionIds } from '../../../store/videoCaptions';
 import {
   captionLimits,
-  captionShiftRange,
-  shiftCaptions,
+  limitCaptionShift,
+  shiftSelectedCaptions,
   withCaptionDuration,
   withCaptionStart,
 } from '../../../utils/video/captions';
-import { minItemDuration } from '../../../utils/video/edit';
+import { limitMarkerShift, minItemDuration, shiftMarkers } from '../../../utils/video/edit';
 import { snapTicks } from '../../../utils/video/time';
 import { alignHaptic } from '../../../utils/haptics';
 import { spanBox } from './layout';
-import { dragStarted, usePointerDrag } from './gestures';
+import { Preview, dragStarted, usePointerDrag } from './gestures';
 import { nearest, snapTargets, snapTolerance } from './snapping';
 import { captionOptions } from '../captionMenus';
 
@@ -26,12 +27,12 @@ type Mode = 'move' | 'start' | 'end';
 interface Drag {
   id: string;
   ids: Array<string>;
+  markers: Array<string>;
   mode: Mode;
   startX: number;
   grab: Ticks;
   moved: boolean;
   additive: boolean;
-  items: Array<Caption> | null;
 }
 
 export default memo(function CaptionLane({
@@ -41,7 +42,7 @@ export default memo(function CaptionLane({
   top,
   height,
   timeAt,
-  onSnap,
+  onPreview,
 }: {
   captions: Captions | null;
   fps: FrameRate;
@@ -49,33 +50,29 @@ export default memo(function CaptionLane({
   top: number;
   height: number;
   timeAt(clientX: number): Ticks;
-  onSnap(snap: Ticks | null): void;
+  onPreview(preview: Preview | null): void;
 }) {
   const { t } = useTranslation();
   const { showContextMenu } = useContextMenu();
   const selection = useVideoStore((s) => s.selection);
-  const [draft, setDraft] = useState<Array<Caption> | null>(null);
   const drag = useRef<Drag | null>(null);
   const minimum = minItemDuration(fps);
-  const items = draft ?? captions?.items ?? [];
 
-  const dragged = (current: Drag, clientX: number) => {
-    const source = captions?.items ?? [];
+  const dragged = (project: VideoProject, current: Drag, clientX: number): Preview => {
+    const source = project.captions?.items ?? [];
     const caption = source.find((item) => item.id === current.id);
-    const { project } = getVideo();
-    if (!caption || !project) return { items: source, snap: null };
-    const targets = snapTargets(project, current.ids);
+    if (!project.captions || !caption) return { project, snap: null };
+    const targets = snapTargets(project, [...current.ids, ...current.markers]);
     const snap = (time: Ticks) => nearest(snapTicks(Math.max(0, time), fps), targets, snapTolerance(pps));
     const end = caption.start + caption.duration;
-    let next: Array<Caption>;
+    let next: VideoProject;
     let edges: Array<Ticks>;
     if (current.mode === 'move') {
-      const { earliest, latest } = captionShiftRange(source, current.ids);
       const raw = snap(timeAt(clientX) - current.grab);
       const byEnd = snap(raw + caption.duration) - caption.duration;
       const wanted = (raw !== byEnd ? byEnd : raw) - caption.start;
-      const delta = Math.min(latest, Math.max(earliest, wanted));
-      next = shiftCaptions(source, current.ids, delta);
+      const delta = limitCaptionShift(project, current.ids, limitMarkerShift(project, current.markers, wanted));
+      next = shiftMarkers(shiftSelectedCaptions(project, current.ids, delta), current.markers, delta);
       edges = [caption.start + delta, end + delta];
     } else {
       const { earliest, latest } = captionLimits(source, current.id);
@@ -86,36 +83,33 @@ export default memo(function CaptionLane({
               caption,
               Math.max(caption.start + minimum, Math.min(latest, snap(timeAt(clientX)))) - caption.start,
             );
-      next = source.map((item) => (item.id === current.id ? edited : item));
+      const items = source.map((item) => (item.id === current.id ? edited : item));
+      next = { ...project, captions: { ...project.captions, items } };
       edges = [current.mode === 'start' ? edited.start : edited.start + edited.duration];
     }
     const aligned = (time: Ticks) => targets.includes(time) && time;
     alignHaptic(current, ...edges.map(aligned));
-    return { items: next, snap: edges.find((time) => targets.includes(time)) ?? null };
+    return { project: next, snap: edges.find((time) => targets.includes(time)) ?? null };
   };
 
   const finish = () => {
     drag.current = null;
-    setDraft(null);
-    onSnap(null);
+    onPreview(null);
   };
 
   const startDrag = usePointerDrag({
     move: (event) => {
       const current = drag.current;
-      if (!current || !dragStarted(current, event.clientX)) return;
-      const next = dragged(current, event.clientX);
-      current.items = next.items;
-      setDraft(next.items);
-      onSnap(next.snap);
+      const { project } = getVideo();
+      if (!current || !project || !dragStarted(current, event.clientX)) return;
+      onPreview(dragged(project, current, event.clientX));
     },
-    end: () => {
+    end: (event) => {
       const current = drag.current;
       finish();
       if (!current) return;
-      if (current.moved && current.items) {
-        const committed = current.items;
-        editCaptionItems(() => committed);
+      if (current.moved) {
+        editProject((project) => dragged(project, current, event.clientX).project);
         return;
       }
       const caption = captions?.items.find((item) => item.id === current.id);
@@ -129,15 +123,16 @@ export default memo(function CaptionLane({
     if (event.button !== 0) return;
     const selected = selectedCaptionIds();
     const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+    const carries = mode === 'move' && selected.includes(caption.id);
     drag.current = {
       id: caption.id,
-      ids: mode === 'move' && selected.includes(caption.id) ? selected : [caption.id],
+      ids: carries ? selected : [caption.id],
+      markers: carries ? selectedMarkerIds() : [],
       mode,
       startX: event.clientX,
       grab: timeAt(event.clientX) - caption.start,
       moved: false,
       additive,
-      items: null,
     };
     startDrag(event);
   };
@@ -154,7 +149,7 @@ export default memo(function CaptionLane({
       style={{ top, height }}
       data-lane
     >
-      {items.map((caption) => {
+      {captions?.items.map((caption) => {
         const box = spanBox(caption.start, caption.start + caption.duration, pps);
         const isSelected = selection.includes(caption.id);
         return (

@@ -22,7 +22,9 @@ use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
 use crate::decode::baseline_exposure::BaselineOptions;
 use crate::export::tasks::ensure_export_not_cancelled;
-use crate::render::adjustment_utils::mark_baseline_exposure;
+use crate::render::adjustment_utils::{
+    CAMERA_MATCH_KEY, default_adjustments, mark_baseline_exposure,
+};
 use crate::render::gpu::context::GpuContext;
 use crate::render::gpu::output::process_and_get_dynamic_image;
 use crate::render::gpu::processor::RenderRequest;
@@ -914,6 +916,8 @@ pub async fn generate_lut_previews(
         let source = preview.render_source(&base_json);
 
         let render = resolve_render_options_from_handle(&app_handle, is_raw);
+        let (source_path, _) = crate::library::sidecars::parse_virtual_path(&loaded_image.path);
+        let camera_match = default_adjustments(&source_path)[CAMERA_MATCH_KEY].take();
 
         for request in luts {
             if LUT_PREVIEW_RUN.load(Ordering::SeqCst) != run
@@ -925,7 +929,8 @@ pub async fn generate_lut_previews(
                 "lutPath": "preview",
                 "lutIntensity": 100,
                 "lutIsSceneReferred": request.is_built_in,
-                "sectionVisibility": { "effects": true }
+                "sectionVisibility": { "effects": true },
+                CAMERA_MATCH_KEY: camera_match
             });
             mark_baseline_exposure(&mut swatch_lut_json);
             let swatch_adjustments = get_all_adjustments_from_json(

@@ -46,6 +46,7 @@ const fontFamily = (font: string | null) => (!font ? defaultFamily() : cssFontFa
 const applyFont = (ctx: CanvasRenderingContext2D, layout: Pick<TitleLayout, 'font' | 'spacing'>) => {
   ctx.font = layout.font;
   ctx.letterSpacing = `${layout.spacing}px`;
+  ctx.textBaseline = 'middle';
 };
 
 let measureContext: CanvasRenderingContext2D | null = null;
@@ -89,6 +90,18 @@ const fillLines = (pieces: Array<Piece>, maxWidth: number, measure: (text: strin
   return [...lines, (current ?? '').trimEnd()];
 };
 
+const inkOverhang = (ctx: CanvasRenderingContext2D, lines: Array<string>, trailing: number) =>
+  lines.reduce(
+    (edge, line) => {
+      const metrics = ctx.measureText(line);
+      return {
+        x: Math.max(edge.x, metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxRight - metrics.width + trailing),
+        y: Math.max(edge.y, metrics.actualBoundingBoxAscent, metrics.actualBoundingBoxDescent),
+      };
+    },
+    { x: 0, y: 0 },
+  );
+
 const BALANCE_STEPS = 12;
 
 const wrapLine = (line: string, maxWidth: number, measure: (text: string) => number) => {
@@ -117,10 +130,10 @@ export const layoutTitle = (title: TitleItem, canvasHeight: number, ctx = measur
   const outline = (title.outline ?? 0) * fontSize;
   applyFont(ctx, { font, spacing });
   const trailing = spacing && spacing - (ctx.measureText('ii').width - 2 * ctx.measureText('i').width);
-  const padX = (title.backdrop ? fontSize * 0.45 : fontSize * 0.1) + outline;
-  const padY = (title.backdrop ? fontSize * 0.25 : fontSize * 0.05) + outline;
+  const baseX = title.backdrop ? fontSize * 0.45 : fontSize * 0.1;
+  const baseY = title.backdrop ? fontSize * 0.25 : fontSize * 0.05;
   const measure = (text: string) => ctx.measureText(text).width - trailing;
-  const maxWidth = title.wrapWidth ? Math.max(fontSize, title.wrapWidth * canvasHeight - padX * 2) : null;
+  const maxWidth = title.wrapWidth ? Math.max(fontSize, title.wrapWidth * canvasHeight - (baseX + outline) * 2) : null;
   const paragraphs = casedText(title).split('\n');
   const overflows = maxWidth !== null && paragraphs.length > 1 && paragraphs.some((line) => measure(line) > maxWidth);
   const lines = (overflows ? [paragraphs.join(' ')] : paragraphs).flatMap((line) =>
@@ -128,6 +141,10 @@ export const layoutTitle = (title: TitleItem, canvasHeight: number, ctx = measur
   );
   const lineHeight = fontSize * (title.lineHeight ?? DEFAULT_LINE_HEIGHT);
   const textWidth = Math.max(0, ...lines.map(measure));
+  const ink = inkOverhang(ctx, lines, trailing);
+  const bleed = title.embolden ? (fontSize * EMBOLDEN_WIDTH) / 2 : 0;
+  const padX = Math.max(baseX, ink.x + bleed) + outline;
+  const padY = Math.max(baseY, ink.y + bleed - lineHeight / 2) + outline;
   return {
     font,
     fontSize,
@@ -168,7 +185,6 @@ const drawTitleBox = (ctx: CanvasRenderingContext2D, title: TitleItem, layout: T
   }
   applyFont(ctx, layout);
   ctx.textAlign = title.align;
-  ctx.textBaseline = 'middle';
   const textX = anchorX(title, layout, x);
   if (layout.outline > 0) {
     ctx.lineJoin = 'round';
@@ -232,7 +248,7 @@ const drawUnits = (ctx: CanvasRenderingContext2D, title: TitleItem, layout: Titl
   return { characters, words: Math.max(words, 1) };
 };
 
-export interface TitleUnits {
+interface TitleUnits {
   characters: number;
   words: number;
   pixels: Uint8ClampedArray;

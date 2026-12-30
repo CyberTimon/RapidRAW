@@ -16,7 +16,8 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { CompareMode, GroupingMode } from '../../../types/settings';
 import { SelectedImage } from '../../../types/editor';
-import { ToolbarMenu, ToolbarMenuItem, useMenuDismiss } from './ToolbarMenu';
+import { ToolbarMenu, ToolbarMenuItem, ToolbarMenuSection, useMenuDismiss } from './ToolbarMenu';
+import HistoryList from './HistoryList';
 import { IconCalendar, IconClock, exifItems, videoFactItems } from './ExifIcons';
 import Text from '../../ui/Text';
 import ViewerZoom from '../ViewerZoom';
@@ -106,20 +107,22 @@ function CompareButton({ compareMode, isComparing, onKeyDown, onSelectMode, onTo
         <ModeIcon size={20} />
       </button>
 
-      <ToolbarMenu isOpen={isMenuOpen} title={t('editor.compare.title')}>
-        {COMPARE_MODES.map(({ mode, icon, label }) => (
-          <ToolbarMenuItem
-            key={mode}
-            icon={icon}
-            isSelected={mode === compareMode}
-            label={t(label)}
-            onClick={() => {
-              onSelectMode(mode);
-              setIsMenuOpen(false);
-            }}
-            onKeyDown={onKeyDown}
-          />
-        ))}
+      <ToolbarMenu isOpen={isMenuOpen}>
+        <ToolbarMenuSection title={t('editor.compare.title')}>
+          {COMPARE_MODES.map(({ mode, icon, label }) => (
+            <ToolbarMenuItem
+              key={mode}
+              icon={icon}
+              isSelected={mode === compareMode}
+              label={t(label)}
+              onClick={() => {
+                onSelectMode(mode);
+                setIsMenuOpen(false);
+              }}
+              onKeyDown={onKeyDown}
+            />
+          ))}
+        </ToolbarMenuSection>
       </ToolbarMenu>
     </div>
   );
@@ -279,6 +282,11 @@ const EditorToolbar = memo(
     const handleButtonKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
       if (e.key === 'Tab') return;
       e.currentTarget.blur();
+    };
+
+    const openHistory = (e: React.MouseEvent) => {
+      e.preventDefault();
+      setIsHistoryVisible((prev) => !prev);
     };
 
     const isExpanded = isInfoHovered && (hasExif || isLoading);
@@ -544,10 +552,7 @@ const EditorToolbar = memo(
               disabled={!canUndo}
               onClick={onUndo}
               onKeyDown={handleButtonKeyDown}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setIsHistoryVisible((prev) => !prev);
-              }}
+              onContextMenu={openHistory}
               data-tooltip={t('editor.toolbar.tooltips.undo')}
               data-bench-id="undo"
               {...shortcut(['video_undo', 'undo'])}
@@ -559,10 +564,7 @@ const EditorToolbar = memo(
               disabled={!canRedo}
               onClick={onRedo}
               onKeyDown={handleButtonKeyDown}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setIsHistoryVisible((prev) => !prev);
-              }}
+              onContextMenu={openHistory}
               data-tooltip={t('editor.toolbar.tooltips.redo')}
               {...shortcut(['video_redo', 'redo'])}
             >
@@ -572,21 +574,10 @@ const EditorToolbar = memo(
             <ToolbarMenu
               className="w-96 max-w-[calc(100vw-1.5rem)]"
               isOpen={isHistoryVisible && history.labels.length > 1}
-              title={t('editor.toolbar.history')}
             >
-              {history.labels.map((label, i) => (
-                <ToolbarMenuItem
-                  key={i}
-                  detail={i > 0 ? i : undefined}
-                  isDimmed={i > history.index}
-                  isSelected={i === history.index}
-                  label={label || 'Initial State'}
-                  onClick={() => history.goTo(i)}
-                  onKeyDown={handleButtonKeyDown}
-                  tooltip={label}
-                  wrap
-                />
-              ))}
+              <ToolbarMenuSection title={t('editor.toolbar.history')}>
+                <HistoryList />
+              </ToolbarMenuSection>
             </ToolbarMenu>
           </div>
 

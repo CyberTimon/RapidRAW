@@ -311,7 +311,7 @@ impl PlaneUploads {
         let index = self.ready_shared(context, size);
         let planes = &self.shared[index];
         let written = {
-            let mut view = planes.buffer.slice(..).get_mapped_range_mut();
+            let mut view = planes.buffer.slice(..).get_mapped_range_mut().ok()?;
             fill_planes(view.slice(..), bytes, write)
         };
         planes.buffer.unmap();

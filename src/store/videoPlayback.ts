@@ -1,7 +1,9 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import debounce from 'lodash.debounce';
+import i18n from 'i18next';
+import { toast } from 'react-toastify';
 import { Invokes } from '../types/invokes';
-import { ClipItem, PlaybackEvent, TICKS_PER_SECOND, Ticks, VideoProject } from '../types/video';
+import { AudioItem, ClipItem, PlaybackEvent, TICKS_PER_SECOND, Ticks, VideoProject } from '../types/video';
 import { timelineAudio } from '../utils/video/audio';
 import { rawJson, reuseLast, withRevision } from '../utils/video/revisions';
 import {
@@ -14,6 +16,8 @@ import {
   trimRange,
 } from '../utils/video/model';
 import { frameTicks, secondsToTicks, ticksToSeconds } from '../utils/video/time';
+import { updateItem } from '../utils/video/edit';
+import { scaleVolume, volumeHeadroom } from '../utils/video/sound';
 import { showError } from '../utils/errors';
 import { Adjustments } from '../utils/adjustments';
 import { debouncedSave, useEditorStore } from './useEditorStore';
@@ -416,6 +420,39 @@ export const playInToOut = () => {
 
 export const editAudio = (update: (project: VideoProject) => VideoProject, mergeKey?: string) =>
   editProject(update, mergeKey, false);
+
+export const normalizeLoudness = async (ids: Array<string>, lufs: number) => {
+  const { project } = getVideo();
+  if (!project) return;
+  const levels: Array<number | null> = [];
+  try {
+    for (const id of ids) {
+      levels.push(
+        await withRevision(project, (revision) => invoke<number | null>(Invokes.VideoItemLoudness, { revision, id })),
+      );
+    }
+  } catch (error) {
+    showError('video.audio.loudnessFailed', error, { retry: () => void normalizeLoudness(ids, lufs) });
+    return;
+  }
+  if (getVideo().project !== project) return;
+  const changes = ids.flatMap((id, index) => {
+    const item = locateItem(project, id)?.item;
+    const level = levels[index];
+    if (level === null || (item?.type !== 'clip' && item?.type !== 'audio')) return [];
+    const wanted = lufs - level;
+    return [{ id, wanted, db: Math.min(wanted, volumeHeadroom(item.volume)) }];
+  });
+  editAudio((current) =>
+    changes.reduce(
+      (next, { id, db }) =>
+        updateItem<ClipItem | AudioItem>(next, id, (item) => ({ ...item, volume: scaleVolume(item.volume, db) })),
+      current,
+    ),
+  );
+  if (changes.length < ids.length) toast.info(i18n.t('video.audio.loudnessUnmeasured'));
+  if (changes.some(({ wanted, db }) => db < wanted)) toast.info(i18n.t('video.audio.loudnessLimited'));
+};
 
 export const toggleLoop = () => setVideo((state) => ({ loop: !state.loop }));
 

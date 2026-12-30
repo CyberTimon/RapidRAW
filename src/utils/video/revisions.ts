@@ -56,7 +56,7 @@ const sendProject = (project: VideoProject) => {
   return sent;
 };
 
-export const projectRevision = (project: VideoProject) => revisions.get(project) ?? sendProject(project);
+const projectRevision = (project: VideoProject) => revisions.get(project) ?? sendProject(project);
 
 export const withRevision = async <T>(project: VideoProject, use: (revision: number) => Promise<T>): Promise<T> => {
   const sent = projectRevision(project);

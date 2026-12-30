@@ -30,9 +30,9 @@ import {
   VideoTrack,
   VisualItem,
 } from '../../types/video';
-import type { Adjustments } from '../adjustments';
+import { keepLensScale, type Adjustments } from '../adjustments';
 import { animated, valueAt } from './animation';
-import type { Sound } from './sound';
+import { equalizerOf, type Sound } from './sound';
 import { DEFAULT_FPS, frameTicks, fromFrame, rateFromNumber, secondsToTicks, snapTicks, toFrame } from './time';
 
 export const STILL_SECONDS = 3;
@@ -224,7 +224,7 @@ export const trimRange = (settings: ClipSettings, duration: Ticks): [Ticks, Tick
 };
 
 export const mediaDurationTicks = (info: MediaInfo | undefined, kind: MediaKind): Ticks =>
-  kind === 'image' ? Number.POSITIVE_INFINITY : secondsToTicks(info?.duration ?? 0);
+  kind === 'image' || !info ? Number.POSITIVE_INFINITY : secondsToTicks(info.duration);
 
 const overlayScale = (info: MediaInfo, settings: ProjectSettings) =>
   info.width > 0 && info.height > 0
@@ -440,18 +440,15 @@ const fill = <T extends object>(defaults: T, value: unknown): T =>
 
 const animatedOf = (value: Animated | number | undefined) => (typeof value === 'number' ? animated(value) : value);
 
-const normalizeSound = (item: ClipItem | AudioItem): Sound => {
+export const normalizeSound = (item: ClipItem | AudioItem): Sound => {
   const sound: Sound = {};
   for (const key of ['lowCut', 'highCut', 'compress', 'denoise'] as const) {
     const value = animatedOf(item[key]);
     if (value) sound[key] = value;
   }
   if (item.eq !== undefined) {
-    sound.eq = item.eq && {
-      low: animatedOf(item.eq.low) ?? animated(0),
-      mid: animatedOf(item.eq.mid) ?? animated(0),
-      high: animatedOf(item.eq.high) ?? animated(0),
-    };
+    const { eq } = item;
+    sound.eq = eq && equalizerOf((band) => animatedOf(eq[band]) ?? animated(0));
   }
   return sound;
 };
@@ -520,12 +517,16 @@ export const normalizeProject = (raw: unknown): VideoProject | null => {
   const value = raw as Partial<VideoProject>;
   if (!Array.isArray(value.videoTracks) || !value.settings) return null;
   const settings = { ...settingsFor(undefined), ...value.settings };
+  const looks = value.looks ?? {};
   return {
     ...(value as VideoProject),
     schema: PROJECT_SCHEMA,
     version: PROJECT_VERSION,
     media: value.media ?? [],
-    looks: value.looks ?? {},
+    looks:
+      (value.version ?? 0) < 3
+        ? Object.fromEntries(Object.entries(looks).map(([id, look]) => [id, keepLensScale(look)]))
+        : looks,
     markers: value.markers ?? [],
     captions: value.captions ?? null,
     settings,

@@ -22,7 +22,7 @@ use crate::render::options::RenderOptions;
 use crate::render::source::{RenderSource, SourceTransform};
 use crate::render::uniforms::get_all_adjustments_from_json;
 use crate::retouch::clone_heal::stroke_anchor;
-use crate::retouch::live::{LiveSpace, is_tracked, live_retouch};
+use crate::retouch::live::{LiveSpace, is_tracked};
 use crate::video::compose::ColorKey;
 use crate::video::engine::range_masks::{self, RangeMasks};
 use crate::video::engine::temporal::Denoise;
@@ -134,6 +134,7 @@ fn upload_masks(
                 format: wgpu::TextureFormat::Rg8Unorm,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             },
             wgpu::util::TextureDataOrder::MipMajor,
             &data,
@@ -211,6 +212,7 @@ pub struct LookTarget<'a> {
     pub time: Option<f64>,
     pub source_peak: Option<f32>,
     pub white_balance: Option<WhiteBalance>,
+    pub timelapse: Option<&'a str>,
     pub maps: &'a [(&'static str, String)],
     pub follows: &'a [(String, Follow)],
     pub retouch: bool,
@@ -651,7 +653,7 @@ pub fn render_look(
         .filter(|_| target.retouch)
         .and_then(Value::as_array)
         .map_or(&[][..], Vec::as_slice);
-    let render_source = render_source.with_retouch(live_retouch(patches, &live_space));
+    let render_source = render_source.with_retouch(patches, &live_space);
 
     let tracked = target.time.and_then(|time| {
         masks_following(
@@ -721,6 +723,9 @@ pub fn render_look(
     if let Some(white_balance) = target.white_balance {
         shot.white_balance = white_balance;
     }
+    if let Some(path) = target.timelapse {
+        shot.camera_match = crate::video::timelapse::camera_match(std::path::Path::new(path));
+    }
     let mut adjustments = get_all_adjustments_from_json(json, target.is_raw, shot, options);
     adjustments.global.show_clipping = 0;
     if let Some(view) = target.view.uniform((width, height)) {
@@ -748,8 +753,7 @@ pub fn render_look(
             roi: None,
             hsl_probe: false,
             motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                target.path,
-                json,
+                &render_source,
                 (width, height),
                 crop_offset,
                 target.full_size.0.max(target.full_size.1) as f32 * base_scale,

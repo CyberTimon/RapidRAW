@@ -222,6 +222,7 @@ pub struct MediaInfo {
     pub variable_frame_rate: bool,
     pub has_video: bool,
     pub has_audio: bool,
+    pub audio_channels: usize,
     pub codec: Option<String>,
     pub audio_codec: Option<String>,
     pub bit_rate: Option<u64>,
@@ -252,6 +253,7 @@ impl MediaInfo {
             variable_frame_rate: false,
             has_video: true,
             has_audio: false,
+            audio_channels: 0,
             codec: None,
             audio_codec: None,
             bit_rate: None,
@@ -338,6 +340,14 @@ pub fn number(value: &Value) -> Option<f64> {
         .or_else(|| value.as_str().and_then(|s| s.parse().ok()))
 }
 
+fn square_pixel_width(stream: &Value) -> u32 {
+    let width = stream["width"].as_u64().unwrap_or(0) as u32;
+    match parse_rate(stream["sample_aspect_ratio"].as_str()) {
+        Some(aspect) if aspect != 1.0 => (width as f64 * aspect / 2.0).round() as u32 * 2,
+        _ => width,
+    }
+}
+
 fn rotation(stream: &Value) -> i64 {
     stream["side_data_list"]
         .as_array()
@@ -410,7 +420,7 @@ fn parse_probe(json: &Value) -> Result<MediaInfo, String> {
     let (width, height, fps, variable_frame_rate, codec, color) = match video {
         Some(stream) => {
             let (w, h) = (
-                stream["width"].as_u64().unwrap_or(0) as u32,
+                square_pixel_width(stream),
                 stream["height"].as_u64().unwrap_or(0) as u32,
             );
             let (w, h) = if rotation(stream).rem_euclid(180) == 90 {
@@ -461,6 +471,7 @@ fn parse_probe(json: &Value) -> Result<MediaInfo, String> {
         variable_frame_rate,
         has_video: video.is_some() && width > 0 && height > 0,
         has_audio: audio.is_some(),
+        audio_channels: audio.and_then(|a| a["channels"].as_u64()).unwrap_or(0) as usize,
         codec,
         audio_codec: audio.and_then(|a| a["codec_name"].as_str().map(str::to_string)),
         bit_rate,

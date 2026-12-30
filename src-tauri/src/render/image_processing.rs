@@ -3,6 +3,7 @@ use image::{DynamicImage, GenericImageView, Rgb32FImage, RgbImage, Rgba32FImage}
 use rayon::prelude::*;
 use std::sync::OnceLock;
 
+use crate::decode::camera_match::CameraMatch;
 use crate::render::agx::agx;
 use crate::render::color_space::{OutputTransform, srgb_transfer};
 
@@ -251,25 +252,19 @@ fn rgb32f_mut(image: &mut DynamicImage) -> &mut Rgb32FImage {
     }
 }
 
-pub fn apply_cpu_default_raw_processing(image: &mut DynamicImage) {
-    let f32_image = rgb32f_mut(image);
-
+#[inline]
+pub fn default_raw_tone(value: f32) -> f32 {
     const GAMMA: f32 = 2.38;
     const INV_GAMMA: f32 = 1.0 / GAMMA;
     const CONTRAST: f32 = 1.28;
+    ((value.max(0.0).powf(INV_GAMMA) - 0.5) * CONTRAST + 0.5).clamp(0.0, 1.0)
+}
 
-    f32_image.par_chunks_mut(3).for_each(|pixel_chunk| {
-        let r_gamma = pixel_chunk[0].max(0.0).powf(INV_GAMMA);
-        let g_gamma = pixel_chunk[1].max(0.0).powf(INV_GAMMA);
-        let b_gamma = pixel_chunk[2].max(0.0).powf(INV_GAMMA);
-
-        let r_contrast = (r_gamma - 0.5) * CONTRAST + 0.5;
-        let g_contrast = (g_gamma - 0.5) * CONTRAST + 0.5;
-        let b_contrast = (b_gamma - 0.5) * CONTRAST + 0.5;
-
-        pixel_chunk[0] = r_contrast.clamp(0.0, 1.0);
-        pixel_chunk[1] = g_contrast.clamp(0.0, 1.0);
-        pixel_chunk[2] = b_contrast.clamp(0.0, 1.0);
+pub fn apply_cpu_default_raw_processing(image: &mut DynamicImage) {
+    rgb32f_mut(image).par_chunks_mut(3).for_each(|pixel_chunk| {
+        pixel_chunk
+            .iter_mut()
+            .for_each(|c| *c = default_raw_tone(*c));
     });
 }
 
@@ -312,10 +307,28 @@ pub fn apply_linear_to_srgb(image: DynamicImage) -> DynamicImage {
 }
 
 pub fn apply_cpu_agx_tonemap(image: &mut DynamicImage) {
-    let agx = agx();
+    map_pixels(image, |scene| agx().tonemap(scene));
+}
+
+pub fn apply_cpu_camera_match(image: &mut DynamicImage, camera_match: &CameraMatch, agx: bool) {
+    let color = camera_match.color(agx);
+    map_pixels(image, |scene| color.apply(scene));
+    if !agx {
+        map_pixels(image, |scene| scene.map(|c| camera_match.encoded(c)));
+    }
+}
+
+fn map_pixels(image: &mut DynamicImage, map: impl Fn(Vec3) -> Vec3 + Sync) {
     rgb32f_mut(image).par_chunks_mut(3).for_each(|pixel| {
-        pixel.copy_from_slice(&agx.tonemap(Vec3::from_slice(pixel)).to_array());
+        pixel.copy_from_slice(&map(Vec3::from_slice(pixel)).to_array());
     });
+}
+
+#[inline]
+pub fn working_display_pixel_to_srgb8(output: &OutputTransform, pixel: [f32; 3]) -> [u8; 3] {
+    output
+        .apply_srgb_encoded(pixel)
+        .map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
 
 pub fn working_display_to_srgb8(pixels: &[f32]) -> Vec<u8> {
@@ -323,9 +336,7 @@ pub fn working_display_to_srgb8(pixels: &[f32]) -> Vec<u8> {
     pixels
         .par_chunks_exact(3)
         .flat_map_iter(|pixel| {
-            output
-                .apply_srgb_encoded([pixel[0], pixel[1], pixel[2]])
-                .map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
+            working_display_pixel_to_srgb8(&output, [pixel[0], pixel[1], pixel[2]])
         })
         .collect()
 }

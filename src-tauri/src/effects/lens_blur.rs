@@ -4,7 +4,6 @@ use crate::render::geometry::GeometryParams;
 
 use image::GrayImage;
 
-use crate::render::adjustment_utils::is_effect_enabled;
 use crate::render::gpu::compute::{
     Bind, ComputeEncoder, Grid, Group, KEEP_ZW, MapKey, Out, Slot, Tex,
 };
@@ -60,12 +59,17 @@ struct BokehTap {
     weight: f32,
 }
 
+pub fn is_enabled(adjustments: &serde_json::Value) -> bool {
+    crate::render::adjustment_utils::is_effect_enabled(adjustments, "lensBlur", "lensBlurEnabled")
+}
+
 pub fn prepare(
     adjustments: &serde_json::Value,
     geometry: Option<&GeometryParams>,
     (w, h): (u32, u32),
+    follow: Option<&crate::retouch::live::LiveRetouch>,
 ) -> Option<LensBlur> {
-    if !is_effect_enabled(adjustments, "lensBlur", "lensBlurEnabled") {
+    if !is_enabled(adjustments) {
         return None;
     }
     let depth_b64 = adjustments["lensBlurDepthMap"]
@@ -76,6 +80,11 @@ pub fn prepare(
         return None;
     }
     let depth_map = crate::effects::maps::resolve_luma_map(depth_b64, adjustments, geometry)?;
+    let (depth_map, map_key) = crate::effects::maps::followed_luma_map(
+        depth_map,
+        crate::effects::maps::effect_map_key(depth_b64, adjustments),
+        follow,
+    );
     if depth_map.width() < 2 || depth_map.height() < 2 || w < 8 || h < 8 {
         return None;
     }
@@ -86,7 +95,7 @@ pub fn prepare(
 
     let get = |key: &str, default: f64| adjustments[key].as_f64().unwrap_or(default) as f32 / 100.0;
     Some(LensBlur {
-        map_key: crate::effects::maps::effect_map_key(depth_b64, adjustments),
+        map_key,
         depth_map,
         max_radius,
         shape: adjustments["lensBlurShape"]

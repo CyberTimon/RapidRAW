@@ -9,6 +9,7 @@ import { modalRoot } from '../../utils/modalRoot';
 
 interface ConfirmModalProps {
   cancelText?: string;
+  confirmOnEnter?: boolean;
   confirmText?: string;
   confirmVariant?: string;
   isOpen: boolean;
@@ -22,6 +23,7 @@ interface ConfirmModalProps {
 
 export default function ConfirmModal({
   cancelText,
+  confirmOnEnter = true,
   confirmText,
   confirmVariant = 'primary',
   isOpen,
@@ -70,14 +72,14 @@ export default function ConfirmModal({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && confirmOnEnter) {
         e.preventDefault();
         e.stopPropagation();
         e.nativeEvent.stopImmediatePropagation();
         handleConfirm();
       }
     },
-    [handleConfirm],
+    [handleConfirm, confirmOnEnter],
   );
 
   if (!isMounted) {
@@ -131,7 +133,7 @@ export default function ConfirmModal({
           <Button
             onClick={handleConfirm}
             variant={confirmVariant}
-            autoFocus={true}
+            autoFocus={confirmOnEnter}
             className="focus:outline-hidden focus:ring-0 focus:ring-offset-0"
           >
             {resolvedConfirmText}

@@ -5,7 +5,7 @@ import type { ResolvedFollow } from '../utils/video/maskTracking';
 import type { SortDirection } from './library';
 
 export const PROJECT_SCHEMA = 'rapidraw.video';
-export const PROJECT_VERSION = 2;
+export const PROJECT_VERSION = 3;
 export const PROJECT_EXTENSION = 'rrproj';
 export const TICKS_PER_SECOND = 705_600_000;
 
@@ -199,8 +199,17 @@ interface ItemBase {
 
 export interface Equalizer {
   low: Animated;
+  lowMid: Animated;
   mid: Animated;
+  highMid: Animated;
   high: Animated;
+}
+
+export type SeparationModel = 'voice' | 'instruments';
+
+interface Separation {
+  model: SeparationModel;
+  levels: Array<Animated>;
 }
 
 interface AudioProcessing {
@@ -209,6 +218,22 @@ interface AudioProcessing {
   lowCut?: Animated;
   highCut?: Animated;
   compress?: Animated;
+  channel?: number;
+  mono?: boolean;
+  separation?: Separation | null;
+}
+
+export interface CameraPath {
+  start: [number, number];
+  end: [number, number];
+  bend: [number, number];
+  circle?: boolean;
+  push: number;
+  zoom: number;
+  focus: number;
+  depth: number;
+  ease: Ease;
+  span?: [number, number];
 }
 
 export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessing {
@@ -231,6 +256,7 @@ export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessin
   freeze?: boolean;
   reverse?: boolean;
   hideWaveform?: boolean;
+  camera?: CameraPath | null;
 }
 
 export interface TitleItem extends ItemBase, Animations, Layering, LayerMotionBlur {
@@ -283,6 +309,7 @@ export interface AudioItem extends ItemBase, AudioProcessing {
   reverse?: boolean;
   speedRamp?: Array<Keyframe> | null;
   duck?: number | null;
+  duckFade?: number;
 }
 
 export type VisualItem = ClipItem | TitleItem | AdjustmentItem | SolidItem;
@@ -290,6 +317,7 @@ export type TimelineItem = VisualItem | AudioItem;
 
 export interface Track<T extends TimelineItem> {
   id: string;
+  name?: string;
   items: Array<T>;
   muted: boolean;
   hidden: boolean;
@@ -413,6 +441,7 @@ export interface MediaInfo {
   variableFrameRate?: boolean;
   hasVideo: boolean;
   hasAudio: boolean;
+  audioChannels?: number;
   codec: string | null;
   audioCodec: string | null;
   bitRate: number | null;

@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["bench/*.{js,mjs}", "i18next.config.ts"],
+  "ignoreDependencies": ["@clerk/clerk-js"]
+}

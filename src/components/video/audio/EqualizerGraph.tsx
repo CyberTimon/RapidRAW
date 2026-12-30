@@ -39,7 +39,7 @@ import { GraphDrag, clamp, draggedPoint, graphPoint, nearestWithin } from '../in
 
 const WIDTH = 280;
 const HEIGHT = 132;
-const GUTTER = 22;
+const GUTTER = 26;
 const PAD = 6;
 const AXIS = 12;
 const PLOT_WIDTH = WIDTH - GUTTER - PAD;
@@ -50,7 +50,7 @@ const HANDLE_RADIUS = 5;
 const HIT_RADIUS = 11;
 const DB_STEP = 0.5;
 const FINE_DB_STEP = 0.1;
-const LOW_CUT_OFF_HZ = 21;
+const LOW_CUT_OFF_HZ = MIN_HZ + 1;
 const HIGH_CUT_OFF_HZ = 19500;
 const HIGH_CUT_STEP_HZ = 50;
 const KEY_SEMITONE = 2 ** (1 / 12);
@@ -67,6 +67,19 @@ const dbAt = (py: number) => (1 - (py - PAD) / PLOT_HEIGHT) * 2 * RANGE_DB - RAN
 const percent = (value: number, total: number) => `${(value / total) * 100}%`;
 
 const isCut = (handle: EqKey): handle is 'lowCut' | 'highCut' => handle === 'lowCut' || handle === 'highCut';
+
+const curveOf = (filters: ReturnType<typeof soundFilters>) =>
+  Array.from({ length: SAMPLES + 1 }, (_, index) => {
+    const frequency = unitToFrequency(index / SAMPLES);
+    return `${x(frequency).toFixed(1)},${y(responseDb(filters, frequency)).toFixed(1)}`;
+  });
+
+const areaOf = (curve: Array<string>) => `M${GUTTER},${y(0)} L${curve.join(' L')} L${WIDTH - PAD},${y(0)} Z`;
+
+const soloLevels = (levels: SoundLevels, handle: EqKey): SoundLevels =>
+  EQ_KEYS.reduce((solo, key) => (key === handle ? solo : { ...solo, [key]: 0 }), levels);
+
+const READOUTS: Array<EqKey> = [...EQ_KEYS.filter((handle) => !isCut(handle)), 'lowCut', 'highCut'];
 
 const cutValue = (handle: 'lowCut' | 'highCut', frequency: number) =>
   handle === 'lowCut'
@@ -109,18 +122,13 @@ export default function EqualizerGraph({
   const [hovered, setHovered] = useState<EqKey | null>(null);
   const filters = useMemo(() => soundFilters(levels), [levels]);
   const response = useCallback((frequency: number) => responseDb(filters, frequency), [filters]);
-  const curve = useMemo(
-    () =>
-      Array.from({ length: SAMPLES + 1 }, (_, index) => {
-        const frequency = unitToFrequency(index / SAMPLES);
-        return `${x(frequency).toFixed(1)},${y(response(frequency)).toFixed(1)}`;
-      }),
-    [response],
-  );
+  const curve = useMemo(() => curveOf(filters), [filters]);
   const labels: Record<EqKey, string> = {
     lowCut: t('video.inspector.lowCut'),
     low: t('video.inspector.eq.low'),
+    lowMid: t('video.inspector.eq.lowMid'),
     mid: t('video.inspector.eq.mid'),
+    highMid: t('video.inspector.eq.highMid'),
     high: t('video.inspector.eq.high'),
     highCut: t('video.inspector.highCut'),
   };
@@ -229,8 +237,10 @@ export default function EqualizerGraph({
   };
 
   const focus = active ?? hovered;
-  const zero = y(0);
-  const fill = `M${GUTTER},${zero} L${curve.join(' L')} L${WIDTH - PAD},${zero} Z`;
+  const band = useMemo(
+    () => (focus && levels[focus] !== 0 ? areaOf(curveOf(soundFilters(soloLevels(levels, focus)))) : null),
+    [focus, levels],
+  );
 
   return (
     <div className={clsx('mb-2', disabled && 'opacity-50')}>
@@ -274,7 +284,7 @@ export default function EqualizerGraph({
                     strokeOpacity={db === 0 ? 0.4 : 0.12}
                     strokeWidth={db === 0 ? 0.75 : 0.5}
                   />
-                  <text x={GUTTER - 4} y={y(db) + 3} textAnchor="end" fontSize={8} fill="currentColor">
+                  <text x={GUTTER - HANDLE_RADIUS - 3} y={y(db) + 3} textAnchor="end" fontSize={8} fill="currentColor">
                     {db > 0 ? `+${db}` : db < 0 ? `−${-db}` : '0'}
                   </text>
                 </g>
@@ -298,7 +308,25 @@ export default function EqualizerGraph({
                 </g>
               ))}
             </g>
-            <path d={fill} className="text-accent" fill="currentColor" fillOpacity={0.12} pointerEvents="none" />
+            {band && (
+              <path
+                d={band}
+                className="text-accent"
+                fill="currentColor"
+                fillOpacity={0.18}
+                stroke="currentColor"
+                strokeOpacity={0.45}
+                strokeWidth={1}
+                pointerEvents="none"
+              />
+            )}
+            <path
+              d={areaOf(curve)}
+              className="text-accent"
+              fill="currentColor"
+              fillOpacity={0.12}
+              pointerEvents="none"
+            />
             <path
               d={`M${curve.join(' L')}`}
               fill="none"
@@ -350,10 +378,10 @@ export default function EqualizerGraph({
         </div>
       </div>
       <div className="grid grid-cols-5 gap-1 mt-2">
-        {EQ_KEYS.map((handle) => (
+        {READOUTS.map((handle) => (
           <div
             key={handle}
-            className="min-w-0 flex flex-col items-center select-none"
+            className={clsx('min-w-0 flex flex-col items-center select-none', handle === 'highCut' && 'col-start-5')}
             onMouseEnter={() => setHovered(handle)}
             onMouseLeave={() => setHovered(null)}
             onDoubleClick={() => !disabled && send(handle, 0, false)}

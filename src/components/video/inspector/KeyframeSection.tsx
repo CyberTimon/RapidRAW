@@ -18,14 +18,23 @@ import {
   lookChannelPath,
   setChannelKeys,
 } from '../../../utils/video/edit';
-import { EASE_PRESETS, EaseChoice, EasePreset, easeOfKey, withEase } from '../../../utils/video/animation';
+import {
+  EASE_PRESETS,
+  EaseChoice,
+  EasePreset,
+  Easing,
+  easeOfKey,
+  easingOf,
+  withEase,
+  withEasing,
+} from '../../../utils/video/animation';
 import { lookTimeOf, timelineTimeOf } from '../../../utils/video/lookAnimation';
 import { hasLook } from '../../../utils/video/model';
 import { frameTicks } from '../../../utils/video/time';
-import { formatGain, formatSoundLevel, soundKeyOf } from '../../../utils/video/sound';
+import { formatGain, formatSoundLevel, soundKeyOf, stemOf } from '../../../utils/video/sound';
 import { channelLabel } from '../timeline/KeyframeMarks';
 import CurveEditor, { easeOptions } from './CurveEditor';
-import { FieldRow, InspectorSection, KeyframeButton } from './InspectorControls';
+import { FieldRow, InspectorSection, KeyframeButton, clipboardMenu } from './InspectorControls';
 
 const PERCENT_CHANNELS = new Set([
   'transform.x',
@@ -39,7 +48,7 @@ const PERCENT_CHANNELS = new Set([
 const formatterOf = (channel: string) => (value: number) => {
   const sound = soundKeyOf(channel);
   if (sound) return formatSoundLevel(sound, value);
-  if (channel === 'volume') return formatGain(value);
+  if (channel === 'volume' || stemOf(channel) !== null) return formatGain(value);
   if (PERCENT_CHANNELS.has(channel)) return `${Number((value * 100).toFixed(1))}%`;
   if (channel === 'transform.rotation') return `${Number(value.toFixed(1))}°`;
   return String(Number(value.toFixed(2)));
@@ -93,6 +102,12 @@ export default function KeyframeSection({ item, project }: { item: TimelineItem;
     <InspectorSection
       id="keyframe"
       title={t('video.keyframes.keyframe')}
+      menu={clipboardMenu<Easing>(
+        'keyframeEasing',
+        () => easingOf(keys, index),
+        (easing) => commit(withEasing(keys, index, easing), false),
+        () => applyEase(index, 'easeInOut'),
+      )}
       actions={
         <>
           <KeyframeButton

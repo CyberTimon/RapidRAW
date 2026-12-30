@@ -90,7 +90,7 @@ export default function SettingItem({
         </div>
       )}
       {status && (
-        <Text variant={TextVariants.small} className={fullWidth ? 'mt-2' : 'mt-1'}>
+        <Text variant={TextVariants.small} className={clsx('wrap-break-word', fullWidth ? 'mt-2' : 'mt-1')}>
           {status}
           {statusAction && (
             <>

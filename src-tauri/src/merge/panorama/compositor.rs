@@ -324,8 +324,8 @@ pub fn render_composition(
     plan: &CompositionPlan,
     scale: f64,
     interpolation: Interpolation,
-    progress: &dyn Fn(String),
-) -> Raster {
+    progress: &dyn Fn(String) -> Result<(), String>,
+) -> Result<Raster, String> {
     let width = ((plan.layout.crop.width * scale).round() as usize).max(1);
     let height = ((plan.layout.crop.height * scale).round() as usize).max(1);
     let bands = band_count(width, height);
@@ -356,7 +356,7 @@ pub fn render_composition(
     let strip_count = height.div_ceil(core);
     for strip in 0..strip_count {
         if strip_count > 1 {
-            progress(format!("Blending region {} of {}", strip + 1, strip_count));
+            progress(format!("Blending region {} of {}", strip + 1, strip_count))?;
         }
         let y_start = strip * core;
         let y_end = ((strip + 1) * core).min(height);
@@ -444,10 +444,10 @@ pub fn render_composition(
             });
     }
 
-    match scene.orientation {
+    Ok(match scene.orientation {
         Orientation::Horizontal => output,
         Orientation::Vertical => rotate_counter_clockwise(&output),
-    }
+    })
 }
 
 fn rotate_counter_clockwise(src: &Raster) -> Raster {

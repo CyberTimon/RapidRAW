@@ -45,6 +45,7 @@ export default function ImmichRow({
           'hover:bg-card-active': !isSelected && !isDropTarget,
           'bg-accent/20': isDropTarget,
         })}
+        data-nav-id={dropId}
         onClick={onSelect}
         data-tooltip={tooltip}
       >

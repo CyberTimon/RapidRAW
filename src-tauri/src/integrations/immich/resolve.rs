@@ -20,6 +20,7 @@ pub struct Filter {
     pub not_in_album: bool,
     pub taken_from: Option<String>,
     pub taken_until: Option<String>,
+    pub asset_id: Option<String>,
 }
 
 impl Filter {
@@ -146,11 +147,13 @@ pub async fn listing(
 ) -> Result<Vec<Resolved>, String> {
     let mut query = filter.to_query();
     query["order"] = json!("desc");
-    let assets: Vec<Asset> = client
-        .search(query)
-        .await?
+    let found = match &filter.asset_id {
+        Some(id) => vec![client.asset(id).await?],
+        None => client.search(query).await?,
+    };
+    let assets: Vec<Asset> = found
         .into_iter()
-        .filter(|asset| is_listed(asset) && !registry::is_trashing(&asset.id))
+        .filter(|asset| is_listed(asset) && !asset.is_trashed && !registry::is_trashing(&asset.id))
         .collect();
     let stacks = StackIndex::new(client.stacks().await?);
     let assets = if filter.not_in_album {

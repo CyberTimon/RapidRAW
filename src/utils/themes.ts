@@ -24,6 +24,7 @@ export const THEMES: Array<ThemeProps> = [
       '--app-border-color': 'rgb(45, 45, 45)',
       '--app-hover-color': 'rgb(255, 255, 255)',
       '--app-menu-hover': 'rgb(24, 24, 24)',
+      '--app-color-scheme': 'dark',
     },
   },
   {
@@ -42,6 +43,7 @@ export const THEMES: Array<ThemeProps> = [
       '--app-border-color': 'rgb(212, 212, 212)',
       '--app-hover-color': 'rgb(176, 114, 80)',
       '--app-menu-hover': 'rgb(220, 220, 220)',
+      '--app-color-scheme': 'light',
     },
   },
   {
@@ -60,8 +62,21 @@ export const THEMES: Array<ThemeProps> = [
       '--app-border-color': 'rgb(138, 138, 138)',
       '--app-hover-color': 'rgb(220, 220, 220)',
       '--app-menu-hover': 'rgb(124, 124, 124)',
+      '--app-color-scheme': 'dark',
     },
   },
 ];
 
 export const DEFAULT_THEME_ID = Theme.Dark;
+
+const SYSTEM_THEME_ID = Theme.System;
+
+export const systemThemeQuery = () => window.matchMedia('(prefers-color-scheme: light)');
+
+export const resolveThemeId = (themeId: string | undefined | null): Theme => {
+  if (themeId && themeId !== SYSTEM_THEME_ID) return themeId as Theme;
+  const prefersLight = systemThemeQuery().matches;
+  if (themeId === SYSTEM_THEME_ID && prefersLight) return Theme.Light;
+  if (themeId === SYSTEM_THEME_ID) return Theme.Dark;
+  return (themeId as Theme) || DEFAULT_THEME_ID;
+};

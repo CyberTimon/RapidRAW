@@ -6,6 +6,8 @@ use serde::Deserialize;
 const MAX_LEVELS: usize = 8;
 const MIN_LEVEL_DIMENSION: usize = 16;
 const NOISE_SCALE: f32 = 4.0;
+const NOISE_DECAY: f32 = 0.25;
+const FINE_BANDS: usize = 2;
 const MIN_VALID: f32 = 1e-3;
 const DEPTH_LEVEL: usize = 2;
 
@@ -85,6 +87,28 @@ fn focus_measure(luma: &Raster, pooling: f32) -> Raster {
     measure
 }
 
+fn coarse_evidence(bands: &[Raster], pooling: f32, noise: f32) -> Vec<Raster> {
+    let mut evidence = vec![Raster::new(bands[0].width, bands[0].height, 1)];
+    let mut floor = noise;
+    for (l, band) in bands.iter().enumerate().skip(1) {
+        let mut level = pyr_down(&evidence[l - 1]);
+        if l >= FINE_BANDS && l + 1 < bands.len() {
+            floor *= NOISE_DECAY;
+            level
+                .data
+                .par_iter_mut()
+                .zip(
+                    gaussian_blur(&squared(&luma(band)), pooling)
+                        .data
+                        .par_iter(),
+                )
+                .for_each(|(o, e)| *o += (e / floor).ln_1p());
+        }
+        evidence.push(level);
+    }
+    evidence
+}
+
 pub fn noise_floor(image: &Raster) -> f32 {
     let (d0, _) = detail_bands(&luma(image));
     let mut magnitudes: Vec<f32> = d0.data.iter().map(|v| v.abs()).collect();
@@ -139,18 +163,20 @@ pub fn prepare(
         }
     }
 
+    let coarse = coarse_evidence(&bands, method.pooling(), noise);
     let log_weights = (0..levels)
         .map(|l| {
             let exponent = method.exponent(l);
             measures[l]
                 .data
                 .par_iter()
+                .zip(coarse[l].data.par_iter())
                 .zip(validity[l].data.par_iter())
-                .map(|(&m, &v)| {
+                .map(|((&m, &c), &v)| {
                     if v < MIN_VALID {
                         f32::NEG_INFINITY
                     } else {
-                        exponent * (m.max(0.0) / noise).ln_1p() + 4.0 * v.min(1.0).ln()
+                        exponent * ((m.max(0.0) / noise).ln_1p() + c) + 4.0 * v.min(1.0).ln()
                     }
                 })
                 .collect()

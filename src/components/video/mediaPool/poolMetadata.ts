@@ -6,11 +6,13 @@ import { Invokes } from '../../../types/invokes';
 import { ImageFile, ImageFlag } from '../../../types/library';
 import { MediaRef } from '../../../types/video';
 import { useLibraryStore } from '../../../store/useLibraryStore';
+import { KeywordPath, sameKeywords } from '../../../utils/keywords';
 
 export interface PoolMeta {
   rating: number;
   flag: ImageFlag | null;
-  tags: Array<string> | null;
+  label: string | null;
+  keywords: Array<KeywordPath>;
   modified: number;
 }
 
@@ -21,21 +23,25 @@ interface PoolMetaState {
 
 const EXIF_CHUNK_SIZE = 250;
 
-export const usePoolMeta = create<PoolMetaState>(() => ({ files: {}, captured: {} }));
+const usePoolMeta = create<PoolMetaState>(() => ({ files: {}, captured: {} }));
 
 const requested = new Set<string>();
 const dated = new Set<string>();
-
-const sameTags = (a: Array<string> | null, b: Array<string> | null) => (a ?? []).join('\n') === (b ?? []).join('\n');
 
 const withLibrary = (meta: PoolMeta, image: ImageFile, ratings: Record<string, number>): PoolMeta => {
   const next = {
     ...meta,
     rating: ratings[image.path] ?? image.rating ?? 0,
     flag: image.flag ?? null,
-    tags: image.tags,
+    label: image.label ?? null,
+    keywords: image.keywords ?? [],
   };
-  return next.rating === meta.rating && next.flag === meta.flag && sameTags(next.tags, meta.tags) ? meta : next;
+  return next.rating === meta.rating &&
+    next.flag === meta.flag &&
+    next.label === meta.label &&
+    sameKeywords(next.keywords, meta.keywords)
+    ? meta
+    : next;
 };
 
 const loadFiles = async (paths: Array<string>) => {
@@ -47,7 +53,13 @@ const loadFiles = async (paths: Array<string>) => {
     const { imageList, imageRatings } = useLibraryStore.getState();
     const shown = new Map(imageList.map((image) => [image.path, image]));
     const loaded = files.map((file): [string, PoolMeta] => {
-      const meta = { rating: file.rating ?? 0, flag: file.flag ?? null, tags: file.tags, modified: file.modified };
+      const meta = {
+        rating: file.rating ?? 0,
+        flag: file.flag ?? null,
+        label: file.label ?? null,
+        keywords: file.keywords ?? [],
+        modified: file.modified,
+      };
       const image = shown.get(file.path);
       return [file.path, image ? withLibrary(meta, image, imageRatings) : meta];
     });
@@ -112,14 +124,6 @@ const patchMedia = (
 
 const metaOf = (path: string | undefined) => (path ? usePoolMeta.getState().files[path] : undefined);
 
-const colorOf = (tags: Array<string> | null | undefined) =>
-  tags?.find((tag) => tag.startsWith('color:'))?.slice('color:'.length) ?? null;
-
-const withColor = (tags: Array<string> | null, color: string | null) => [
-  ...(tags ?? []).filter((tag) => !tag.startsWith('color:')),
-  ...(color ? [`color:${color}`] : []),
-];
-
 export const rateMedia = (paths: Array<string>, rating: number) => {
   if (paths.length === 0) return;
   const first = metaOf(paths[0]);
@@ -151,13 +155,13 @@ export const toggleMediaFlag = (paths: Array<string>, flag: ImageFlag) =>
 
 export const labelMedia = async (paths: Array<string>, color: string | null) => {
   if (paths.length === 0) return;
-  const next = color !== null && color === colorOf(metaOf(paths[0])?.tags) ? null : color;
+  const next = color !== null && color === (metaOf(paths[0])?.label ?? null) ? null : color;
   try {
     await invoke(Invokes.SetColorLabelForPaths, { paths, color: next });
     patchMedia(
       paths,
-      (meta) => ({ ...meta, tags: withColor(meta.tags, next) }),
-      (image) => ({ ...image, tags: withColor(image.tags ?? null, next) }),
+      (meta) => ({ ...meta, label: next }),
+      (image) => ({ ...image, label: next }),
     );
   } catch (err) {
     toast.error(`Failed to set color label: ${err}`);

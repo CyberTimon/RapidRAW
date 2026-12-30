@@ -10,18 +10,22 @@ use half::f16;
 use half::slice::HalfFloatSliceExt;
 use image::{DynamicImage, GrayImage, ImageFormat, ImageReader, RgbaImage};
 use mozjpeg_rs::{Preset, Subsampling};
-use ort::session::Session;
 use serde::Deserialize;
 use serde_json::Value;
 use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Manager};
 
 use crate::ai::commands::{encode_png, png_data_url};
-use crate::ai::models::{effect_map_session, normals_on_gpu, park_effect_map_session};
-use crate::ai::processing::{run_depth_anything_raw, run_normal_model, run_normal_models};
+use crate::ai::models::{ModelSession, effect_map_session, park_effect_map_session, with_lama};
+use crate::ai::processing::{
+    NORMAL_SIZE, run_depth_anything_raw, run_normal_model, run_scene_disparity,
+};
+use crate::app::settings::load_settings;
 use crate::app::state::AppState;
-use crate::decode::formats::is_video_file;
+use crate::decode::formats::{is_raw_file, is_video_file};
+use crate::decode::image_loader::get_or_decode_pristine;
 use crate::effects::maps::{EffectMapKind, EffectMapUse, build_depth_preview, frame_map};
+use crate::effects::viewpoint::{self, Scene};
 use crate::library::sidecars::parse_virtual_path;
 use crate::video::ai_frames::{self, Analyzer, CANCELLED, Map, Plan, Run, SequenceWriter};
 use crate::video::camera_log::CameraLog;
@@ -53,9 +57,10 @@ const SAME_FRAME_SECONDS: f64 = 1e-3;
 const NORMAL_MAGIC: &[u8; 4] = b"RRN1";
 const NORMAL_QUALITY: u8 = 92;
 const NORMAL_DEPTH_LEVEL: i32 = 3;
-const NORMAL_BATCH: usize = 4;
 
 pub const KINDS: [&str; 2] = ["depth", "surfaces"];
+const SCENE: &str = "scene";
+const SCENE_VERSION: u32 = 4;
 
 static CLIP_MAP_RUNS: Mutex<Vec<(String, Arc<AtomicBool>)>> = Mutex::new(Vec::new());
 
@@ -63,6 +68,21 @@ fn kind_name(kind: EffectMapKind) -> &'static str {
     match kind {
         EffectMapKind::Depth => KINDS[0],
         EffectMapKind::Normal => KINDS[1],
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Analysis {
+    Map(EffectMapKind),
+    Scene,
+}
+
+impl Analysis {
+    fn name(self) -> &'static str {
+        match self {
+            Analysis::Map(kind) => kind_name(kind),
+            Analysis::Scene => SCENE,
+        }
     }
 }
 
@@ -145,8 +165,9 @@ fn block_of(time: f64) -> u64 {
 #[derive(Clone)]
 pub struct Block {
     source: PathBuf,
-    kind: EffectMapKind,
+    kind: Analysis,
     frames: (u64, u64),
+    geometry: Value,
     id: String,
     target: PathBuf,
 }
@@ -168,17 +189,40 @@ impl Block {
         }
         let fingerprint = proxy::fingerprint(source).ok()?;
         let id = format!(
-            "{}-{}-v{}-{}",
+            "{}-{}-v{}-{}-{}",
             &fingerprint[..16],
             kind_name(kind),
             VERSION,
+            kind.model_tag(),
             index
         );
         Some(Self {
             source: source.to_path_buf(),
-            kind,
+            kind: Analysis::Map(kind),
             frames: (first, frame(index + 1).min(last)),
+            geometry: Value::Null,
             target: proxy::cache_file(app, DIR, &id, "seq").ok()?,
+            id,
+        })
+    }
+
+    pub fn scene(app: &AppHandle, path: &str, look: &Value) -> Option<Self> {
+        let source = parse_virtual_path(path).0;
+        let fingerprint = proxy::fingerprint(&source).ok()?;
+        let geometry = scene_geometry(look);
+        let id = format!(
+            "{}-{}-v{}-{:016x}",
+            &fingerprint[..16],
+            SCENE,
+            SCENE_VERSION,
+            hash_of(geometry.to_string())
+        );
+        Some(Self {
+            source,
+            kind: Analysis::Scene,
+            frames: (0, 0),
+            geometry,
+            target: proxy::cache_file(app, DIR, &id, "png").ok()?,
             id,
         })
     }
@@ -214,7 +258,7 @@ impl Block {
         let (block, handle) = (self.clone(), app.clone());
         Some(app.state::<JobManager>().submit_grouped(
             app,
-            kind_name(self.kind),
+            self.kind.name(),
             &self.id,
             &name,
             Some(self.source.to_string_lossy().into_owned()),
@@ -232,7 +276,7 @@ fn frame_reference(
     let (index, bytes) = sequence.frame(time)?;
     let map = decode_map(&bytes)?;
     Some(frame_map(
-        hash_of((stream, kind_name(block.kind))),
+        hash_of((stream, block.kind.name())),
         hash_of((&block.id, index)),
         map,
     ))
@@ -463,7 +507,7 @@ fn wait_within(
             let mut submit = false;
             match job {
                 Some(job) if matches!(job.state, JobState::Queued | JobState::Running) => {
-                    *queued.entry(kind_name(block.kind)).or_default() += 1;
+                    *queued.entry(block.kind.name()).or_default() += 1;
                     done += block.len() as f32 * job.progress;
                 }
                 Some(job) if job.state == JobState::Done => {
@@ -491,7 +535,7 @@ fn wait_within(
             let active = jobs.iter().any(|job| {
                 job.key == id && matches!(job.state, JobState::Queued | JobState::Running)
             });
-            let slots = queued.entry(kind_name(block.kind)).or_default();
+            let slots = queued.entry(block.kind.name()).or_default();
             if submit && (active || *slots < PREFETCH) {
                 *slots += 1;
                 if let Some(job) = block.submit(app, true) {
@@ -661,7 +705,7 @@ struct Spilled {
 }
 
 struct DepthFrames<'a> {
-    session: &'a Mutex<Session>,
+    session: &'a Mutex<ModelSession>,
     spill: Option<BufWriter<File>>,
     spill_path: PathBuf,
     frames: Vec<Spilled>,
@@ -716,7 +760,7 @@ impl Analyzer for DepthFrames<'_> {
 }
 
 impl<'a> DepthFrames<'a> {
-    fn create(session: &'a Mutex<Session>, target: &Path) -> Result<Self, String> {
+    fn create(session: &'a Mutex<ModelSession>, target: &Path) -> Result<Self, String> {
         let spill_path = target.with_extension("spill");
         if let Some(dir) = spill_path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -771,8 +815,7 @@ impl<'a> DepthFrames<'a> {
 }
 
 struct NormalFrames<'a> {
-    session: &'a Mutex<Session>,
-    batch: usize,
+    session: &'a Mutex<ModelSession>,
     writer: SequenceWriter,
     pending: Vec<(f64, RgbaImage)>,
 }
@@ -810,20 +853,9 @@ impl NormalFrames<'_> {
 
 impl Analyzer for NormalFrames<'_> {
     fn key(&mut self, image: &DynamicImage, _time: f64) -> Result<Map, String> {
-        run_normal_model(image, self.session)
+        run_normal_model(image, self.session, NORMAL_SIZE, None)
             .map(normal_map)
             .map_err(|e| e.to_string())
-    }
-
-    fn keys(&mut self, frames: &[(Arc<DynamicImage>, f64)]) -> Result<Vec<Map>, String> {
-        let images: Vec<&DynamicImage> = frames.iter().map(|(image, _)| image.as_ref()).collect();
-        run_normal_models(&images, self.session)
-            .map(|maps| maps.into_iter().map(normal_map).collect())
-            .map_err(|e| e.to_string())
-    }
-
-    fn batch(&self) -> usize {
-        self.batch
     }
 
     fn emit(&mut self, time: f64, map: Map) -> Result<(), String> {
@@ -948,6 +980,10 @@ fn compute(app: &AppHandle, block: &Block, job: &JobContext) -> Result<(), Strin
     if block.target.is_file() {
         return Ok(());
     }
+    let kind = match block.kind {
+        Analysis::Map(kind) => kind,
+        Analysis::Scene => return build_scene(app, block, job),
+    };
     let info = ffmpeg::probe(&block.source)?;
     let context = crate::render::gpu::context::shared_gpu_context()?;
     let frames: Vec<u64> = (block.frames.0..=block.frames.1).collect();
@@ -972,11 +1008,11 @@ fn compute(app: &AppHandle, block: &Block, job: &JobContext) -> Result<(), Strin
             app,
             &state.ai_state,
             &state.ai_init_lock,
-            block.kind,
+            kind,
         ))
         .map_err(|e| e.to_string())?,
     );
-    let writer = match block.kind {
+    let writer = match kind {
         EffectMapKind::Depth => {
             let mut analyzer = DepthFrames::create(&session, &block.target)?;
             ai_frames::analyze(&run, &plan, &mut analyzer)?;
@@ -985,7 +1021,6 @@ fn compute(app: &AppHandle, block: &Block, job: &JobContext) -> Result<(), Strin
         EffectMapKind::Normal => {
             let mut analyzer = NormalFrames {
                 session: &session,
-                batch: if normals_on_gpu(app) { NORMAL_BATCH } else { 1 },
                 writer: SequenceWriter::create(&block.target)?,
                 pending: Vec::new(),
             };
@@ -998,8 +1033,85 @@ fn compute(app: &AppHandle, block: &Block, job: &JobContext) -> Result<(), Strin
     }
     writer.finish()?;
     park_effect_map_session(
-        block.kind,
+        kind,
         session.into_inner().unwrap_or_else(|e| e.into_inner()),
     );
     Ok(())
+}
+
+fn build_scene(app: &AppHandle, block: &Block, job: &JobContext) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let settings = load_settings(app.clone()).unwrap_or_default();
+    let (base, _) = get_or_decode_pristine(&state, &block.source, &settings, None)?;
+    let image = viewpoint::scene_source(
+        &crate::render::gpu::context::shared_gpu_context()?,
+        &base,
+        is_raw_file(&block.source),
+        &block.source.to_string_lossy(),
+        &block.geometry,
+    )?;
+    job.progress(0.05);
+    let session = Mutex::new(
+        tauri::async_runtime::block_on(effect_map_session(
+            app,
+            &state.ai_state,
+            &state.ai_init_lock,
+            EffectMapKind::Normal,
+        ))
+        .map_err(|e| e.to_string())?,
+    );
+    let disparity = run_scene_disparity(&image, &session).map_err(|e| e.to_string())?;
+    park_effect_map_session(
+        EffectMapKind::Normal,
+        session.into_inner().unwrap_or_else(|e| e.into_inner()),
+    );
+    job.progress(0.35);
+    let scene = tauri::async_runtime::block_on(with_lama(app, &state.ai_init_lock, |lama| {
+        if job.is_cancelled() {
+            return Err(CANCELLED.to_string());
+        }
+        viewpoint::build_scene(&image, disparity, lama).map_err(|e| e.to_string())
+    }))
+    .map_err(|e| e.to_string())??;
+    let png = encode_png(&scene.into_rgba16())?;
+    proxy::write_cache_file(&block.target, &png).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn video_prepare_scene(path: String, look: Value, app_handle: AppHandle) {
+    let Some(block) = Block::scene(&app_handle, &path, &look) else {
+        return;
+    };
+    let active = app_handle.state::<JobManager>().list().iter().any(|job| {
+        job.key == block.id && matches!(job.state, JobState::Queued | JobState::Running)
+    });
+    if !active && !block.target.is_file() {
+        block.submit(&app_handle, true);
+    }
+}
+
+pub fn scene_geometry(look: &Value) -> Value {
+    let mut geometry = crate::masks::anchor::snapshot(look);
+    geometry["crop"] = look["crop"].clone();
+    geometry
+}
+
+pub fn scene_loading(block: &Block) -> bool {
+    block.target.is_file() && !viewpoint::warm_scene(block.target.clone(), hash_of(&block.id))
+}
+
+pub fn scene(
+    app: &AppHandle,
+    block: Block,
+    settled: bool,
+    missing: &mut Vec<Block>,
+) -> Option<Arc<Scene>> {
+    if block.target.is_file() {
+        return viewpoint::load_scene(&block.target, hash_of(&block.id));
+    }
+    if settled {
+        block.request(app);
+        missing.push(block);
+    }
+    None
 }

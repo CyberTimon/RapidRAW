@@ -36,6 +36,7 @@ export enum Panel {
   Masks = 'masks',
   Metadata = 'metadata',
   Presets = 'presets',
+  History = 'history',
   FolderTree = 'folderTree',
   Tethering = 'tethering',
   Filmstrip = 'filmstrip',

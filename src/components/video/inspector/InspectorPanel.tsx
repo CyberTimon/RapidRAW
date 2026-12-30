@@ -109,7 +109,7 @@ function ClipInspector({
         />
       )}
       {hasAudio && view === 'audio' ? (
-        <AudioSections item={item} canDetach />
+        <AudioSections item={item} info={info} path={media?.kind === 'video' ? media.path : null} canDetach />
       ) : (
         <>
           <KeyframeSection item={item} project={project} />
@@ -167,10 +167,13 @@ function SolidInspector({ item, project }: { item: SolidItem; project: VideoProj
 }
 
 function AudioInspector({ item, project }: { item: AudioItem; project: VideoProject }) {
+  const media = mediaOf(project, item.media);
+  const info = useMediaInfo(media?.path ?? null);
+  const separable = media?.kind === 'video' || media?.kind === 'audio';
   return (
     <>
       <KeyframeSection item={item} project={project} />
-      <AudioSections item={item} canDetach={false} />
+      <AudioSections item={item} info={info} path={separable ? media.path : null} canDetach={false} />
       <SpeedSection item={item} />
       <FadeSection item={item} fps={project.settings.fps} />
     </>
@@ -207,7 +210,7 @@ export default function InspectorPanel() {
   }, []);
   const leaders = project ? groupLeaders(project, selection) : [];
   const captions = project?.captions?.items.filter(({ id }) => leaders.includes(id)) ?? [];
-  const itemLeaders = leaders.filter((id) => !captions.some((caption) => caption.id === id));
+  const itemLeaders = project ? leaders.filter((id) => locateItem(project, id)) : [];
   const location = project && itemLeaders.length === 1 ? locateItem(project, itemLeaders[0]) : null;
   const caption = itemLeaders.length === 0 && captions.length === 1 ? captions[0] : null;
 

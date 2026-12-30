@@ -63,6 +63,7 @@ interface AspectRatioPickerProps {
   value: number | null;
   original: { width: number; height: number } | null;
   allowFree?: boolean;
+  allowOriginalOrientationSwitch?: boolean;
   resetKey?: string;
   onCard?: boolean;
   actions?: ReactNode;
@@ -75,6 +76,7 @@ export default function AspectRatioPicker({
   value,
   original,
   allowFree = false,
+  allowOriginalOrientationSwitch = false,
   resetKey,
   onCard = false,
   actions,
@@ -163,16 +165,7 @@ export default function AspectRatioPicker({
     return null;
   }, [value, aspectRatio, originalRatio, PRESETS, ALL_PRESETS]);
 
-  let orientation = Orientation.Horizontal;
-  if (activePreset && activePreset.value && activePreset.value !== 1) {
-    let baseRatio: number | null = activePreset.value;
-    if (activePreset.value === ORIGINAL_RATIO) {
-      baseRatio = originalRatio;
-    }
-    if (baseRatio && aspectRatio && Math.abs(aspectRatio - baseRatio) > RATIO_TOLERANCE) {
-      orientation = Orientation.Vertical;
-    }
-  }
+  const orientation = aspectRatio !== null && aspectRatio < 1 ? Orientation.Vertical : Orientation.Horizontal;
 
   const isCustomActive = aspectRatio !== null && (isCustomMode || !activePreset);
   const selectedPreset = isCustomActive ? null : activePreset;
@@ -316,7 +309,8 @@ export default function AspectRatioPicker({
   }, [aspectRatio, onChange]);
 
   const isPresetActive = (preset: AspectPreset) => preset === selectedPreset;
-  const isOrientationToggleDisabled = !aspectRatio || aspectRatio === 1 || selectedPreset?.value === ORIGINAL_RATIO;
+  const isOrientationToggleDisabled =
+    !aspectRatio || aspectRatio === 1 || (!allowOriginalOrientationSwitch && selectedPreset?.value === ORIGINAL_RATIO);
 
   const orientationTooltip = isOrientationToggleDisabled
     ? t('editor.crop.tooltips.switchOrientation')
@@ -325,7 +319,7 @@ export default function AspectRatioPicker({
       : t('editor.crop.tooltips.switchToPortrait');
 
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4">
       <Text variant={titleVariant} className="mb-2 flex items-center justify-between">
         {title}
         <div className="flex items-center gap-2">
@@ -340,7 +334,7 @@ export default function AspectRatioPicker({
           </button>
         </div>
       </Text>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 @3xs:grid-cols-3 gap-2">
         {ALL_PRESETS.map((preset: AspectPreset, index: number) => {
           const savedIndex = index - PRESETS.length;
           return (
