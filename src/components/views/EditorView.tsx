@@ -195,6 +195,7 @@ export default function EditorView({
   const bottomHeight = hasVideoTimeline ? Math.min(timelineHeight, timelineMaxHeight) : bottomPanelHeight;
   const besideViewer = !!sidePanels && layoutMode !== 'compact';
   const gridRef = useRef<HTMLDivElement>(null);
+  const viewerRef = useRef<HTMLDivElement>(null);
   const leftRef = useRef<HTMLDivElement>(null);
   const panelsRef = useRef<HTMLDivElement>(null);
   const [gridHeight, setGridHeight] = useState(() => window.innerHeight);
@@ -307,20 +308,6 @@ export default function EditorView({
     </div>
   );
 
-  const clipBarNode = hasClipBar ? (
-    <div
-      className={clsx(
-        'shrink-0 overflow-hidden',
-        !isResizing && !isInstantTransition && 'transition-all duration-300 ease-in-out',
-      )}
-      style={{ maxHeight: isFullScreen ? 0 : 56, opacity: isFullScreen ? 0 : 1 }}
-    >
-      <div className={layoutMode === 'compact' ? undefined : 'pt-2'}>
-        <ClipBar compact={layoutMode === 'compact'} />
-      </div>
-    </div>
-  ) : null;
-
   const editorMobilePanelNode =
     layoutMode === 'compact' ? (
       <CompactPanelSheet
@@ -354,6 +341,7 @@ export default function EditorView({
       }
     >
       <div
+        ref={viewerRef}
         className={clsx(
           'relative flex-1 flex flex-col min-w-0',
           (layoutMode === 'compact' || besideViewer) && 'min-h-0',
@@ -361,11 +349,13 @@ export default function EditorView({
         style={besideViewer ? { gridArea: 'viewer' } : undefined}
       >
         {editorNode}
+        {hasClipBar && (
+          <ClipBar containerRef={viewerRef} compact={layoutMode === 'compact'} fullScreen={isFullScreen} />
+        )}
         <AnimatePresence>
           {isFilmstripInSidePanel && isDraggingFilmstrip && <FilmstripDropzone height={bottomPanelHeight} />}
         </AnimatePresence>
       </div>
-      {clipBarNode}
       {besideViewer && (
         <div ref={leftRef} className="flex min-w-0 min-h-0" style={{ gridArea: 'left' }}>
           {leftPanels}
