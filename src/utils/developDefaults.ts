@@ -35,6 +35,9 @@ export const getOpenImageDefaults = async (): Promise<Adjustments> => {
   return selectedImage ? getDefaultAdjustmentsFor(selectedImage.path) : structuredClone(INITIAL_ADJUSTMENTS);
 };
 
+export const matchesCameraByDefault = (settings: AppSettings | null | undefined) =>
+  settings?.developDefaults?.cameraMatch ?? true;
+
 export const hasCustomDefaults = (settings: AppSettings | null | undefined) => {
   const defaults = settings?.developDefaults;
   return !!defaults && (!!defaults.presetId || !!defaults.autoLensCorrection || !!defaults.cameras?.length);

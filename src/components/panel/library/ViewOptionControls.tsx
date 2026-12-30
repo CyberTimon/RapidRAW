@@ -21,7 +21,7 @@ export const SIZE_GLYPHS = THUMBNAIL_SIZE_STEPS.map((_, index) =>
   sizeGlyph(THUMBNAIL_SIZE_GLYPH_MIN + index * THUMBNAIL_SIZE_GLYPH_STEP),
 );
 
-export const FILTER_COLORS: Array<Color> = [...COLOR_LABELS, { name: 'none', color: '#9ca3af' }];
+const FILTER_COLORS: Array<Color> = [...COLOR_LABELS, { name: 'none', color: '#9ca3af' }];
 
 interface ViewOptionSectionProps {
   title: string;

@@ -31,6 +31,7 @@ export interface SelectedImage {
   asShotWhiteBalance?: WhiteBalance;
   exif: any;
   group_id?: string | null;
+  hasCameraMatch?: boolean;
   height: number;
   isRaw: boolean;
   isReady: boolean;
@@ -39,6 +40,33 @@ export interface SelectedImage {
   path: string;
   thumbnailUrl: string;
   width: number;
+}
+
+type PersistedHistoryKind = 'edit' | 'paste' | 'preset' | 'reset' | 'auto' | 'snapshot' | 'import';
+
+export interface PersistedHistoryStep {
+  id: string;
+  at: number;
+  kind: PersistedHistoryKind;
+  label?: string;
+  keys: string[];
+}
+
+export interface HistoryRecord {
+  historyKind: PersistedHistoryKind;
+  historyLabel?: string;
+}
+
+export interface HistoryStep {
+  id?: string;
+  time?: number;
+  undoneAt?: number;
+}
+
+export interface Snapshot {
+  id: string;
+  name: string;
+  at: number;
 }
 
 export interface TransformState {

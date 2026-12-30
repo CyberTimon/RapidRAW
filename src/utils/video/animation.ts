@@ -3,6 +3,7 @@ import { Animated, Ease, Handle, Keyframe, Ticks } from '../../types/video';
 export type EasePreset = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'hold';
 export type EaseChoice = EasePreset | 'custom';
 export type HandleSide = 'in' | 'out';
+export type Easing = 'hold' | [Handle, Handle];
 
 export const EASE_PRESETS: Array<EasePreset> = ['linear', 'easeIn', 'easeOut', 'easeInOut', 'hold'];
 
@@ -102,14 +103,17 @@ export const easeOfKey = (keys: Array<Keyframe>, index: number): EaseChoice => {
   );
 };
 
+export const easingOf = (keys: Array<Keyframe>, index: number): Easing =>
+  keys[index].ease === 'hold' ? 'hold' : keyHandles(keys, index);
+
 const withoutHandles = ({ in: _in, out: _out, ...key }: Keyframe): Keyframe => key;
 
-export const withEase = (keys: Array<Keyframe>, index: number, preset: EasePreset): Array<Keyframe> =>
+export const withEasing = (keys: Array<Keyframe>, index: number, easing: Easing): Array<Keyframe> =>
   keys.map((key, at) => {
     if (at !== index) return key;
-    if (preset === 'hold') return { ...withoutHandles(key), ease: 'hold', ...(key.in ? { in: key.in } : {}) };
+    if (easing === 'hold') return { ...withoutHandles(key), ease: 'hold', ...(key.in ? { in: key.in } : {}) };
     const ease = key.ease === 'hold' ? 'ease' : key.ease;
-    const [incoming, outgoing] = PRESET_HANDLES[preset];
+    const [incoming, outgoing] = easing;
     return {
       ...withoutHandles(key),
       ease,
@@ -117,6 +121,9 @@ export const withEase = (keys: Array<Keyframe>, index: number, preset: EasePrese
       ...(near(outgoing, sideOf(ease)) ? {} : { out: outgoing }),
     };
   });
+
+export const withEase = (keys: Array<Keyframe>, index: number, preset: EasePreset): Array<Keyframe> =>
+  withEasing(keys, index, preset === 'hold' ? 'hold' : PRESET_HANDLES[preset]);
 
 export const withEaseOf = (keys: Array<Keyframe>, source: Array<Keyframe>, tolerance: Ticks): Array<Keyframe> =>
   keys.map((key) => {

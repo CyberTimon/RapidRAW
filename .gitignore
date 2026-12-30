@@ -30,6 +30,7 @@ patch.txt
 src-tauri/resources/libonnxruntime.so
 src-tauri/resources/libonnxruntime_providers_webgpu.so
 src-tauri/resources/libonnxruntime.dylib
+src-tauri/resources/libonnxruntime_providers_webgpu.dylib
 src-tauri/resources/onnxruntime.dll
 src-tauri/resources/DirectML.dll
 src-tauri/resources/ffmpeg/

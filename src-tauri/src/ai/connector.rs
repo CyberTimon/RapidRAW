@@ -39,7 +39,7 @@ struct CloudInpaintResponse {
     color: String,
 }
 
-pub fn generate_source_id(path_str: &str) -> Result<String> {
+pub fn generate_source_id(path_str: &str, image: &DynamicImage) -> Result<String> {
     let path = Path::new(path_str);
     let metadata = fs::metadata(path)?;
     let mod_time = metadata
@@ -51,6 +51,9 @@ pub fn generate_source_id(path_str: &str) -> Result<String> {
     let mut hasher = blake3::Hasher::new();
     hasher.update(path_str.as_bytes());
     hasher.update(&mod_time.to_le_bytes());
+    hasher.update(&image.width().to_le_bytes());
+    hasher.update(&image.height().to_le_bytes());
+    hasher.update(image.as_bytes());
     Ok(hasher.finalize().to_hex().to_string())
 }
 
@@ -144,7 +147,7 @@ pub async fn process_inpainting(
     token: Option<&str>,
 ) -> Result<RgbaImage> {
     let client = Client::new();
-    let source_id = generate_source_id(source_path)?;
+    let source_id = generate_source_id(source_path, full_source_image)?;
     let mask_b64 = image_to_base64(mask_image)?;
     let (w, h) = full_source_image.dimensions();
 

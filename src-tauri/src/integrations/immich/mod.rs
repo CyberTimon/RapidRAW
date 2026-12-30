@@ -11,9 +11,8 @@ mod thumbnails;
 mod trash;
 mod uploads;
 
-use once_cell::sync::Lazy;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, LazyLock, RwLock};
 use tauri::AppHandle;
 
 use client::ImmichClient;
@@ -33,7 +32,7 @@ struct Session {
     cache_dir: PathBuf,
 }
 
-static SESSION: Lazy<RwLock<Option<Arc<Session>>>> = Lazy::new(|| RwLock::new(None));
+static SESSION: LazyLock<RwLock<Option<Arc<Session>>>> = LazyLock::new(|| RwLock::new(None));
 
 fn session(app_handle: &AppHandle) -> Result<Arc<Session>, String> {
     if let Some(session) = SESSION.read().unwrap().as_ref() {

@@ -1,6 +1,6 @@
 use crate::app::settings::AppSettings;
 use crate::app::state::{AppState, PreviewTarget};
-use crate::render::adjustment_utils::is_effect_enabled;
+use crate::render::adjustment_utils::{CAMERA_MATCH_KEY, is_effect_enabled};
 use crate::render::geometry::{get_geometry_params_from_json, is_geometry_identity};
 use half::f16;
 use half::slice::HalfFloatSliceExt;
@@ -31,6 +31,7 @@ pub const GEOMETRY_KEYS: &[&str] = &[
     "lensDistortionEnabled",
     "lensTcaEnabled",
     "lensVignetteEnabled",
+    "lensNoZoomOut",
     "guidedPerspective",
 ];
 
@@ -194,6 +195,7 @@ pub fn calculate_effects_hash(adjustments: &serde_json::Value) -> u64 {
 pub fn calculate_thumbnail_source_hash(path: &str, adjustments: &serde_json::Value) -> u64 {
     let mut hasher = DefaultHasher::new();
     calculate_base_hash(adjustments).hash(&mut hasher);
+    (adjustments[CAMERA_MATCH_KEY] == true).hash(&mut hasher);
     (!is_geometry_identity(&get_geometry_params_from_json(path, adjustments))).hash(&mut hasher);
     adjustments["video"]["thumbnail"]
         .as_f64()
@@ -317,7 +319,11 @@ pub fn calculate_full_job_hash(path: &str, adjustments: &serde_json::Value) -> u
 const HALF_CONVERSION_CHUNK: usize = 64 * 1024;
 
 static DECODED_CACHE_BUDGET_BYTES: LazyLock<usize> = LazyLock::new(|| {
-    let mut sys = sysinfo::System::new();
+    let mut sys = match sysinfo::System::new() {
+        Ok(sys) => sys,
+        Err(_) => sysinfo::System::new_with_specifics(sysinfo::RefreshKind::nothing())
+            .expect("sysinfo must support this platform"),
+    };
     sys.refresh_memory();
     let total = sys.total_memory() as usize;
     if total > 0 {
@@ -700,10 +706,7 @@ pub fn clear_source_caches(state: &AppState) {
     for target in PreviewTarget::ALL {
         clear_preview_slot(state, target);
     }
-    *state
-        .full_warped_cache
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = None;
+    clear_mask_sources(state);
     clear_preview_stage_caches(state);
     state
         .mask_cache
@@ -715,6 +718,17 @@ pub fn clear_source_caches(state: &AppState) {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clear();
+}
+
+fn clear_mask_sources(state: &AppState) {
+    *state
+        .full_warped_cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = None;
+    *state
+        .lazy_mask_source_cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 pub fn clear_preview_slot(state: &AppState, target: PreviewTarget) {
@@ -736,9 +750,7 @@ pub fn clear_image_caches(state: tauri::State<AppState>) {
     for target in PreviewTarget::ALL {
         clear_preview_slot(&state, target);
     }
-    if let Ok(mut warped_cache) = state.full_warped_cache.lock() {
-        *warped_cache = None;
-    }
+    clear_mask_sources(&state);
     clear_preview_stage_caches(&state);
 }
 

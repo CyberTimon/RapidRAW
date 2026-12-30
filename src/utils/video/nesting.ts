@@ -12,6 +12,7 @@ import {
 } from '../../types/video';
 import {
   advanceStart,
+  cutCamera,
   gapOf,
   insertMainClips,
   placeItem,
@@ -248,8 +249,12 @@ export const isPlainCompound = (project: VideoProject, clip: TimelineItem) => {
 
 const clipToWindow = <T extends TimelineItem>(item: T, from: Ticks, to: Ticks, project: VideoProject): T | null => {
   if (itemEnd(item) <= from || item.start >= to) return null;
-  const head = item.start < from ? (advanceStart(item, from - item.start, project.settings.fps) as T) : item;
-  return itemEnd(head) > to ? { ...head, duration: to - head.start } : head;
+  const start = Math.max(item.start, from);
+  const end = Math.min(itemEnd(item), to);
+  if (start === item.start && end === itemEnd(item)) return item;
+  const cut = cutCamera(item, start - item.start, end - item.start);
+  const head = advanceStart(cut, start - item.start, project.settings.fps) as T;
+  return { ...head, duration: end - start };
 };
 
 export const unnestItem = (project: VideoProject, clipId: string): VideoProject => {

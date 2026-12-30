@@ -1,5 +1,5 @@
 use crate::app::state::AppState;
-use crate::render::adjustment_utils::effective_baseline_exposure;
+use crate::render::adjustment_utils::base_look;
 use crate::render::color_space::{working_luma, working_to_srgb};
 use crate::render::image_processing::{apply_exposure, downscale_f32_image};
 use crate::render::options::resolve_render_options_from_handle;
@@ -301,9 +301,13 @@ pub fn calculate_auto_adjustments(
         .ok_or("No image loaded for auto adjustments")?;
 
     let render = resolve_render_options_from_handle(&app_handle, loaded_image.is_raw);
-    let exposure =
-        effective_baseline_exposure(&js_adjustments, loaded_image.as_shot, render.baseline);
-    let results = perform_auto_analysis(&loaded_image.image, exposure);
+    let base = base_look(
+        &js_adjustments,
+        loaded_image.is_raw,
+        loaded_image.as_shot,
+        render,
+    );
+    let results = perform_auto_analysis(&loaded_image.image, base.exposure);
 
     Ok(auto_results_to_json(&results, mode.unwrap_or_default()))
 }

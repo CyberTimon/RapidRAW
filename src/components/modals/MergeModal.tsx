@@ -13,6 +13,7 @@ import {
   Save,
   Square,
   SquaresUnite,
+  Telescope,
   TriangleAlert,
   WandSparkles,
   Waves,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import clsx from 'clsx';
+import AiModelDownloadNotice from '../ui/AiModelDownloadNotice';
 import Button from '../ui/Button';
 import SegmentedControl from '../ui/SegmentedControl';
 import Slider from '../ui/Slider';
@@ -27,7 +29,9 @@ import Switch from '../ui/Switch';
 import Text from '../ui/Text';
 import { TextColors, TextVariants } from '../../types/typography';
 import {
+  AstroSettings,
   FocusStackSettings,
+  HdrSettings,
   LongExposureSettings,
   MergeKind,
   MergeSettings,
@@ -44,6 +48,7 @@ const TOOL_ICONS: Record<MergeKind, { icon: LucideIcon; overlayIcon?: LucideIcon
   focusStack: { icon: Layers, overlayIcon: MapIcon },
   burstDenoise: { icon: GalleryHorizontalEnd },
   longExposure: { icon: Waves },
+  astro: { icon: Telescope, overlayIcon: MapIcon },
 };
 
 interface ToolText {
@@ -97,6 +102,15 @@ function useToolText(kind: MergeKind, count: number): ToolText {
         savedSuccess: t('modals.longExposure.savedSuccess'),
         title: t('modals.longExposure.title'),
       };
+    case 'astro':
+      return {
+        description: t('modals.astro.description'),
+        failed: t('modals.astro.failed'),
+        overlay: t('modals.astro.skyMask'),
+        processing: t('modals.astro.processing'),
+        savedSuccess: t('modals.astro.savedSuccess'),
+        title: t('modals.astro.title'),
+      };
     default:
       return {
         description: count ? t('modals.panorama.descriptionWithCount', { count }) : t('modals.panorama.description'),
@@ -120,18 +134,25 @@ const METHOD_OPTIONS = [
   { id: 'smooth', label: 'modals.focusStack.methodSmooth', tooltip: 'modals.focusStack.methodSmoothHint' },
 ] as const;
 
+const STAR_OPTIONS = [
+  { id: 'points', label: 'modals.astro.starsPoints' },
+  { id: 'trails', label: 'modals.astro.starsTrails' },
+] as const;
+
 interface MergeModalProps {
   loadingImageUrl: string | null;
+  onCancelSave(): void;
   onClose(): void;
   onOpenFile(path: string): void;
-  onSave(): Promise<string>;
-  onSettingsChange(settings: MergeSettings): void;
+  onSave(): Promise<string | null>;
+  onSettingsChange(settings: MergeSettings): Promise<void>;
   onStart(): void;
   state: MergeModalState;
 }
 
 export default function MergeModal({
   loadingImageUrl,
+  onCancelSave,
   onClose,
   onOpenFile,
   onSave,
@@ -140,8 +161,18 @@ export default function MergeModal({
   state,
 }: MergeModalProps) {
   const { t } = useTranslation();
-  const { error, isOpen, isProcessing, isUpdatingPreview, kind, preview, progressMessage, settings, sourcePaths } =
-    state;
+  const {
+    error,
+    isCancellingSave,
+    isOpen,
+    isProcessing,
+    isUpdatingPreview,
+    kind,
+    preview,
+    progressMessage,
+    settings,
+    sourcePaths,
+  } = state;
   const tool = TOOL_ICONS[kind];
   const text = useToolText(kind, sourcePaths.length);
   const [isMounted, setIsMounted] = useState(false);
@@ -185,14 +216,15 @@ export default function MergeModal({
     [],
   );
 
-  const flushSettings = useCallback(() => {
+  const flushSettings = useCallback(async () => {
     if (commitTimer.current !== null) {
       window.clearTimeout(commitTimer.current);
       commitTimer.current = null;
     }
     if (pendingSettings.current) {
-      onSettingsChange(pendingSettings.current);
+      const next = pendingSettings.current;
       pendingSettings.current = null;
+      await onSettingsChange(next);
     }
   }, [onSettingsChange]);
 
@@ -229,16 +261,10 @@ export default function MergeModal({
   };
 
   const handleSave = async () => {
-    flushSettings();
     setIsSaving(true);
-    try {
-      const path = await onSave();
-      setSavedPath(path);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsSaving(false);
-    }
+    await flushSettings();
+    setSavedPath(await onSave());
+    setIsSaving(false);
   };
 
   const handleOpen = () => {
@@ -339,6 +365,31 @@ export default function MergeModal({
     </div>,
   ];
 
+  const renderAstroOptions = (astro: AstroSettings) => [
+    <div key="stars">
+      <Text variant={TextVariants.heading} className="mb-2">
+        {t('modals.astro.stars')}
+      </Text>
+      <SegmentedControl
+        options={STAR_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
+        value={astro.trails ? 'trails' : 'points'}
+        onChange={(stars) => updateSettings({ trails: stars === 'trails' })}
+      />
+    </div>,
+    <div key="lightPollution">
+      <Slider
+        label={t('modals.astro.lightPollution')}
+        min={0}
+        max={100}
+        step={1}
+        defaultValue={0}
+        value={astro.lightPollution}
+        onChange={(e) => updateSettings({ lightPollution: Number(e.target.value) })}
+        fillOrigin="min"
+      />
+    </div>,
+  ];
+
   const renderColumns = () => {
     switch (kind) {
       case 'panorama':
@@ -347,12 +398,14 @@ export default function MergeModal({
         return renderFocusStackOptions(draftSettings as FocusStackSettings);
       case 'longExposure':
         return renderLongExposureOptions(draftSettings as LongExposureSettings);
+      case 'astro':
+        return renderAstroOptions(draftSettings as AstroSettings);
       case 'burstDenoise':
         return [];
       default:
         return [
           <div key="toggles" className="space-y-3">
-            {renderAutoCrop(draftSettings.autoCrop)}
+            {renderAutoCrop((draftSettings as HdrSettings).autoCrop)}
           </div>,
         ];
     }
@@ -448,13 +501,15 @@ export default function MergeModal({
 
           <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
             <Text variant={TextVariants.small}>
-              {isSaving && progressMessage
-                ? progressMessage
-                : t('modals.merge.outputInfo', {
-                    images: preview.imageCount,
-                    width: preview.width,
-                    height: preview.height,
-                  })}
+              {isCancellingSave
+                ? t('library.jobs.cancelling')
+                : isSaving && progressMessage
+                  ? progressMessage
+                  : t('modals.merge.outputInfo', {
+                      images: preview.imageCount,
+                      width: preview.width,
+                      height: preview.height,
+                    })}
             </Text>
             {(preview.excludedCount > 0 || preview.unalignedCount > 0) && (
               <Text
@@ -534,6 +589,11 @@ export default function MergeModal({
               <Text variant={TextVariants.small} className="mt-6 text-center max-w-xs opacity-60">
                 {t('modals.merge.speedNotice')}
               </Text>
+              {kind === 'astro' && (
+                <div className="mt-6 max-w-xs">
+                  <AiModelDownloadNotice label={t('editor.masks.settings.aiModelDownloading')} />
+                </div>
+              )}
             </motion.div>
           </div>
         </div>
@@ -580,12 +640,13 @@ export default function MergeModal({
     const ToolIcon = tool.icon;
 
     return (
-      <div className={clsx('w-full flex items-center justify-end gap-2', isSaving && 'opacity-50 pointer-events-none')}>
+      <div className="w-full flex items-center justify-end gap-2">
         <button
-          onClick={handleClose}
-          className="px-4 py-2 rounded-md text-text-secondary hover:bg-card-active transition-colors text-sm"
+          onClick={isSaving ? onCancelSave : handleClose}
+          disabled={isCancellingSave || (isSaving && isUpdatingPreview)}
+          className="px-4 py-2 rounded-md text-text-secondary hover:bg-card-active transition-colors text-sm disabled:opacity-50 disabled:pointer-events-none"
         >
-          {preview ? t('modals.merge.close') : t('modals.merge.cancel')}
+          {preview && !isSaving ? t('modals.merge.close') : t('modals.merge.cancel')}
         </button>
 
         {preview ? (

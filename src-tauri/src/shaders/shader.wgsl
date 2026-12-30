@@ -46,6 +46,15 @@ struct MonochromeSettings {
     _pad3: f32,
 }
 
+struct CameraMatchSettings {
+    matrix: mat3x3<f32>,
+    curve: array<vec4<f32>, 4>,
+    enabled: u32,
+    white_level: f32,
+    hdr_knee_scene: f32,
+    hdr_knee_linear: f32,
+}
+
 struct GlobalAdjustments {
     exposure: f32,
     brightness: f32,
@@ -104,7 +113,7 @@ struct GlobalAdjustments {
     source_peak: f32,
     grain_shift_x: f32,
     grain_shift_y: f32,
-    _pad_cg4: f32,
+    texel_scale: f32,
     color_grading_shadows: ColorGradeSettings,
     color_grading_midtones: ColorGradeSettings,
     color_grading_highlights: ColorGradeSettings,
@@ -137,6 +146,7 @@ struct GlobalAdjustments {
 
     monochrome: MonochromeSettings,
     frame_view: array<vec4<f32>, 2>,
+    camera_match: CameraMatchSettings,
 }
 
 struct MaskAdjustments {
@@ -206,14 +216,14 @@ struct HslRange {
 }
 
 const HSL_RANGES: array<HslRange, 8> = array<HslRange, 8>(
-    HslRange(358.0, 35.0),  // Red
-    HslRange(25.0, 45.0),   // Orange
-    HslRange(60.0, 40.0),   // Yellow
-    HslRange(115.0, 90.0),  // Green
-    HslRange(180.0, 60.0),  // Aqua
-    HslRange(225.0, 60.0),  // Blue
-    HslRange(280.0, 55.0),  // Purple
-    HslRange(330.0, 50.0)   // Magenta
+    HslRange(358.0, 35.0),
+    HslRange(25.0, 45.0),
+    HslRange(60.0, 40.0),
+    HslRange(115.0, 90.0),
+    HslRange(180.0, 60.0),
+    HslRange(225.0, 60.0),
+    HslRange(280.0, 55.0),
+    HslRange(330.0, 50.0)
 );
 
 @group(0) @binding(0) var input_texture: texture_2d<f32>;
@@ -346,6 +356,7 @@ const F_AGX: u32 = 1024u;
 const F_MONOCHROME: u32 = 2048u;
 const F_FRAME_VIEW: u32 = 4096u;
 const F_GRAIN_SHIFT: u32 = 8192u;
+const F_CAMERA_MATCH: u32 = 16384u;
 
 fn has_feature(f: u32) -> bool {
     return (FEATURES & f) != 0u;
@@ -616,11 +627,21 @@ fn shape_detail(d: f32, sigma: f32) -> f32 {
     return d / (1.0 + x * x);
 }
 
+fn display_white_level() -> f32 {
+    if (has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u) {
+        return AGX_WHITE_LEVEL;
+    }
+    if (camera_matched()) {
+        return adjustments.global.camera_match.white_level;
+    }
+    return 0.0;
+}
+
 fn highlight_shift(level: f32, hl: f32, white_level: f32, clipped: f32) -> f32 {
     var shift = tone_lift(-hl, tone_ramp(level - HIGHLIGHT_PIVOT, HIGHLIGHT_KNEE), HIGHLIGHT_PULL, HIGHLIGHT_PUSH, HIGHLIGHT_MAX, HIGHLIGHT_PUSH_MAX);
     if (shift > 0.0) {
         let at_white = tone_lift(-hl, tone_ramp(white_level - HIGHLIGHT_PIVOT, HIGHLIGHT_KNEE), HIGHLIGHT_PULL, HIGHLIGHT_PUSH, HIGHLIGHT_MAX, HIGHLIGHT_PUSH_MAX);
-        let ceiling = select(HIGHLIGHT_CEILING, AGX_WHITE_LEVEL + HIGHLIGHT_CEILING, has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u);
+        let ceiling = display_white_level() + HIGHLIGHT_CEILING;
         let pinned = clamp((white_level - ceiling) / max(at_white, TONE_FLOOR), 0.0, 1.0);
         let dull = clamp(ceiling - white_level, 0.0, 1.0);
         shift *= mix(1.0, max(pinned, dull), smoothstep(white_level - HIGHLIGHT_SHOULDER, white_level, level));
@@ -1267,11 +1288,34 @@ fn centre_clarity_strength(centre_amount: f32, centre_pos: vec2<f32>, coords_i: 
 
 const SH_NR_FINE: f32 = 0.5;
 const SH_WIDE_SPAN: f32 = 2.0;
+const SH_MICRO_SIDE: f32 = 0.3604;
+const SH_MICRO_CORNER: f32 = 0.1299;
+const SH_MICRO_GAIN: f32 = 1.4;
+const SH_MICRO_CORE: f32 = 0.35;
+const SH_MICRO_ROOM: f32 = 1.0;
+const SH_MICRO_FLOOR: f32 = 0.1;
+const SH_EDGE_LO: f32 = 0.03;
+const SH_EDGE_HI: f32 = 0.12;
+const SH_COHERENT_LO: f32 = 0.35;
+const SH_COHERENT_HI: f32 = 0.75;
 
 fn sharpen_tap(coords: vec2<i32>, max_idx: vec2<i32>, is_raw: u32) -> f32 {
     var s = textureLoad(input_texture, vec2<u32>(clamp(coords, vec2<i32>(0), max_idx)), 0).rgb;
     if (is_raw == 0u) { s = srgb_to_linear(s); }
     return sqrt(max(get_luma(s), 0.0));
+}
+
+fn sharpen_coherence(centre: f32, sides: vec4<f32>, corners: vec4<f32>) -> f32 {
+    let tl = vec4<f32>(corners.x, sides.x, sides.y, centre);
+    let tr = vec4<f32>(sides.x, corners.y, centre, sides.z);
+    let bl = vec4<f32>(sides.y, centre, corners.z, sides.w);
+    let br = vec4<f32>(centre, sides.z, sides.w, corners.w);
+    let gx = (tr - tl + br - bl) * 0.5;
+    let gy = (bl - tl + br - tr) * 0.5;
+    let jxx = dot(gx, gx);
+    let jyy = dot(gy, gy);
+    let jxy = dot(gx, gy);
+    return sqrt((jxx - jyy) * (jxx - jyy) + 4.0 * jxy * jxy) / max(jxx + jyy, 1e-10);
 }
 
 fn sharpen_nr_sigma(luma_nr: f32) -> f32 {
@@ -1311,18 +1355,26 @@ fn apply_sharpen(
     let wide = band.x * min(l, SH_WIDE_SPAN * band.y);
 
     let max_idx = vec2<i32>(textureDimensions(input_texture)) - vec2<i32>(1);
-    var lo = l;
-    var hi = l;
-    for (var dy = -1; dy <= 1; dy = dy + 1) {
-        for (var dx = -1; dx <= 1; dx = dx + 1) {
-            let s = sharpen_tap(coords_i + vec2<i32>(dx, dy), max_idx, is_raw);
-            lo = min(lo, s);
-            hi = max(hi, s);
-        }
-    }
+    let sides = vec4<f32>(
+        sharpen_tap(coords_i + vec2<i32>(0, -1), max_idx, is_raw),
+        sharpen_tap(coords_i + vec2<i32>(-1, 0), max_idx, is_raw),
+        sharpen_tap(coords_i + vec2<i32>(1, 0), max_idx, is_raw),
+        sharpen_tap(coords_i + vec2<i32>(0, 1), max_idx, is_raw)
+    );
+    let corners = vec4<f32>(
+        sharpen_tap(coords_i + vec2<i32>(-1, -1), max_idx, is_raw),
+        sharpen_tap(coords_i + vec2<i32>(1, -1), max_idx, is_raw),
+        sharpen_tap(coords_i + vec2<i32>(-1, 1), max_idx, is_raw),
+        sharpen_tap(coords_i + vec2<i32>(1, 1), max_idx, is_raw)
+    );
+    let ring_lo = min(sides, corners);
+    let ring_hi = max(sides, corners);
+    let lo = min(l, min(min(ring_lo.x, ring_lo.y), min(ring_lo.z, ring_lo.w)));
+    let hi = max(l, max(max(ring_hi.x, ring_hi.y), max(ring_hi.z, ring_hi.w)));
 
     let t = max(threshold * 0.07, 1e-4);
-    let t_fine = max(t, SH_NR_FINE * sharpen_nr_sigma(luma_nr));
+    let nr_floor = SH_NR_FINE * sharpen_nr_sigma(luma_nr);
+    let t_fine = max(t, nr_floor);
     let detail = sharpen_core(l - l1, t_fine) + 0.5 * sharpen_core(wide, t);
     let tapered = detail / (1.0 + abs(detail) * 12.0);
     let delta = tapered * amount * 5.2 / (1.0 + 0.4 * max(amount - 1.0, 0.0));
@@ -1331,7 +1383,18 @@ fn apply_sharpen(
     let down_room = (l - lo + range * 0.05 + 0.002) * 0.7;
     let up = max(delta, 0.0);
     let down = max(-delta, 0.0) * 0.7;
-    var l_new = l + up * up_room / (up_room + up) - down * down_room / (down_room + down);
+
+    let edge = smoothstep(SH_EDGE_LO, SH_EDGE_HI, range)
+        * smoothstep(SH_COHERENT_LO, SH_COHERENT_HI, sharpen_coherence(l, sides, corners));
+    let ring = SH_MICRO_SIDE * dot(sides, vec4<f32>(1.0)) + SH_MICRO_CORNER * dot(corners, vec4<f32>(1.0));
+    let blurred = (l + ring) / (1.0 + 4.0 * (SH_MICRO_SIDE + SH_MICRO_CORNER));
+    let texel = max(adjustments.global.texel_scale, 1.0);
+    let micro = sharpen_core(l - blurred, max(t * SH_MICRO_CORE, nr_floor))
+        * amount * SH_MICRO_GAIN * (1.0 - edge) / (texel * texel);
+    let micro_room = range * ((1.0 - edge) * SH_MICRO_ROOM + SH_MICRO_FLOOR) + 0.002;
+
+    var l_new = l + up * up_room / (up_room + up) - down * down_room / (down_room + down)
+        + micro * micro_room / (micro_room + abs(micro));
 
     let shadow_floor = select(0.03, 0.10, is_raw == 1u);
     let prot = smoothstep(0.0, shadow_floor, l) * (1.0 - smoothstep(0.92, 1.0, l));
@@ -1488,7 +1551,6 @@ fn apply_ca_correction(coords: vec2<u32>, ca_rc: f32, ca_by: f32, is_raw: u32) -
     let red_shift = dir * dist * ca_rc;
     let blue_shift = dir * dist * ca_by;
 
-    // A linear working-to-sRGB matrix commutes with bilinear interpolation.
     let r = (WORKING_TO_SRGB * sample_ca_bilinear(current_pos - red_shift, max_coords, is_raw)).r;
     let g = (WORKING_TO_SRGB * ca_load_linear(vec2<i32>(coords), max_coords, is_raw)).g;
     let b = (WORKING_TO_SRGB * sample_ca_bilinear(current_pos - blue_shift, max_coords, is_raw)).b;
@@ -1577,7 +1639,53 @@ fn basic_raw_curve(c: vec3<f32>) -> vec3<f32> {
     return mix(srgb_emulated, contrast_curve, BASIC_CONTRAST_MIX);
 }
 
+fn camera_matched() -> bool {
+    return has_feature(F_CAMERA_MATCH) && adjustments.global.camera_match.enabled == 1u;
+}
+
+fn camera_is_grey() -> bool {
+    let m = adjustments.global.camera_match.matrix;
+    return camera_matched() && all(m[0] == m[0].xxx) && all(m[1] == m[1].xxx) && all(m[2] == m[2].xxx);
+}
+
+fn camera_knot(index: i32) -> f32 {
+    let knot = u32(clamp(index, 0, CAMERA_LAST_KNOT));
+    return adjustments.global.camera_match.curve[knot / 4u][knot % 4u];
+}
+
+fn camera_tone(scene: f32) -> f32 {
+    let position = clamp(log2(max(scene, CAMERA_MIN_SCENE)) - CAMERA_FIRST_KNOT_EV, 0.0, f32(CAMERA_LAST_KNOT));
+    let index = min(i32(position), CAMERA_LAST_KNOT - 1);
+    let t = position - f32(index);
+    let s = 1.0 - t;
+    return (s * s * s * camera_knot(index - 1)
+          + (t * t * (3.0 * t - 6.0) + 4.0) * camera_knot(index)
+          + (s * s * (3.0 * s - 6.0) + 4.0) * camera_knot(index + 1)
+          + t * t * t * camera_knot(index + 2)) / 6.0;
+}
+
+fn camera_transform(scene: vec3<f32>) -> vec3<f32> {
+    var c = scene;
+    if (!camera_is_grey()) {
+        c = adjustments.global.camera_match.matrix * scene;
+    }
+    if (has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u) {
+        return agx_full_transform(c);
+    }
+    let display = vec3<f32>(camera_tone(c.r), camera_tone(c.g), camera_tone(c.b));
+    let headroom = adjustments.global.hdr_headroom;
+    if (headroom <= 1.0) {
+        return display;
+    }
+    let knee = adjustments.global.camera_match.hdr_knee_scene;
+    let extended = hdr_soft_clip(c * (adjustments.global.camera_match.hdr_knee_linear / knee), headroom);
+    return select(linear_to_srgb_extended(extended), display, c <= vec3<f32>(knee));
+}
+
 fn display_transform(c: vec3<f32>) -> vec3<f32> {
+    if (camera_matched()) {
+        return camera_transform(c);
+    }
     if (has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u) {
         return agx_full_transform(c);
     }
@@ -1975,6 +2083,10 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         }
         composite_rgb_linear = apply_hue_shift(composite_rgb_linear, t_hue);
         composite_rgb_linear = apply_creative_color(composite_rgb_linear, t_saturation, t_vibrance);
+    }
+
+    if (camera_is_grey()) {
+        composite_rgb_linear = adjustments.global.camera_match.matrix * composite_rgb_linear;
     }
 
     composite_rgb_linear = apply_color_grading(

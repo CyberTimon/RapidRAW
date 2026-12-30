@@ -6,7 +6,6 @@ import { ChevronDown, Folder, FolderOpen } from 'lucide-react';
 import Text from '../../ui/Text';
 import { TextVariants, TextWeights } from '../../../types/typography';
 import { ProxyState } from '../../../store/videoProxies';
-import { colorLabelOf } from '../../../hooks/useSortedLibrary';
 import BinTile from './BinTile';
 import MediaTile, { KIND_ICONS } from './MediaTile';
 import { PROJECT_DRAG_PREFIX } from './poolDrag';
@@ -19,7 +18,7 @@ export const SCROLLBAR_WIDTH = 10;
 export const GAP_X = 8;
 export const GAP_Y = 12;
 export const NAME_HEIGHT = 20;
-export const HEADER_HEIGHT = 36;
+const HEADER_HEIGHT = 36;
 const TOP_PADDING = 4;
 const BOTTOM_PADDING = 12;
 
@@ -57,7 +56,7 @@ interface PoolRowProps {
   context: PoolRowContext;
 }
 
-export const tileKey = (tile: PoolTile) =>
+const tileKey = (tile: PoolTile) =>
   tile.type === 'media' ? tile.media.id : tile.type === 'bin' ? tile.bin.id : 'draft';
 
 export const layoutRows = (blocks: Array<PoolBlock>, columns: number): Array<PoolRow> => {
@@ -141,7 +140,7 @@ function renderTile(tile: PoolTile, context: PoolRowContext) {
         range={media.range}
         rating={meta?.rating}
         flag={meta?.flag}
-        color={colorLabelOf(meta?.tags)}
+        color={meta?.label ?? undefined}
         onSelect={context.onSelect}
         onActivate={context.onActivate}
         onLocate={context.onLocate}

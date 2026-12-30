@@ -4,7 +4,7 @@ use crate::app::state::{
 };
 use crate::render::analytics::{AnalyticsFrame, AnalyticsPixels};
 use crate::render::gpu::compute::Slot;
-use crate::render::gpu::context::{GpuContext, lock_or_reset};
+use crate::render::gpu::context::{GpuContext, capture_errors, lock_or_reset, reset_render_state};
 use crate::render::gpu::display::{DisplayLayer, DisplayOutput, align_texture_dimension};
 use crate::render::gpu::pipelines::guided_needs;
 use crate::render::gpu::processor::{
@@ -27,19 +27,21 @@ pub fn process_and_get_dynamic_image(
     request: RenderRequest,
     caller_id: &str,
 ) -> Result<DynamicImage, String> {
-    process_and_get_dynamic_image_inner(
-        context,
-        state,
-        source,
-        request,
-        caller_id,
-        RenderOutputPrecision::EightBit,
-        None,
-        None,
-        None,
-        None,
-        None,
-    )
+    checked(context, state, || {
+        process_and_get_dynamic_image_inner(
+            context,
+            state,
+            source,
+            request,
+            caller_id,
+            RenderOutputPrecision::EightBit,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+    })
 }
 
 pub fn process_and_get_dynamic_image_with_precision(
@@ -50,19 +52,36 @@ pub fn process_and_get_dynamic_image_with_precision(
     caller_id: &str,
     output_precision: RenderOutputPrecision,
 ) -> Result<DynamicImage, String> {
-    process_and_get_dynamic_image_inner(
-        context,
-        state,
-        source,
-        request,
-        caller_id,
-        output_precision,
-        None,
-        None,
-        None,
-        None,
-        None,
-    )
+    checked(context, state, || {
+        process_and_get_dynamic_image_inner(
+            context,
+            state,
+            source,
+            request,
+            caller_id,
+            output_precision,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+    })
+}
+
+fn checked(
+    context: &GpuContext,
+    state: &AppState,
+    render: impl FnOnce() -> Result<DynamicImage, String>,
+) -> Result<DynamicImage, String> {
+    match capture_errors(&context.device, render) {
+        (_, Some(error)) => {
+            log::error!("Discarding a GPU render that failed: {}", error);
+            reset_render_state(state);
+            Err(error.to_string())
+        }
+        (result, None) => result,
+    }
 }
 
 pub fn process_and_get_dynamic_image_with_analytics(
@@ -211,31 +230,34 @@ fn process_and_get_dynamic_image_inner(
 
     let cache = cache_lock.get_or_insert_with(GpuImageCache::default);
 
+    let upload = || match source.pixels {
+        SourcePixels::Cpu(image) => crate::render::gpu::compute::upload_image(context, image),
+        SourcePixels::Gpu(slot) => slot.clone(),
+    };
     if let Some(index) = cache.entries.iter().position(matches) {
         let entry = cache.entries.remove(index);
         cache.entries.push(entry);
     } else {
         let uploaded = match cache.sources.iter().position(|s| s.identity == identity) {
             Some(index) => cache.sources.remove(index),
-            None => UploadedSource {
-                identity,
-                slot: match source.pixels {
-                    SourcePixels::Cpu(image) => {
-                        crate::render::gpu::compute::upload_image(context, image)
-                    }
-                    SourcePixels::Gpu(slot) => slot.clone(),
-                },
-            },
+            None => {
+                let pixels = |size: (u32, u32)| size.0 as u64 * size.1 as u64;
+                let cached = |s: &UploadedSource| pixels(s.slot.size);
+                while cache.sources.len() >= GPU_SOURCE_CACHE_ENTRIES
+                    || (!cache.sources.is_empty()
+                        && cache.sources.iter().map(cached).sum::<u64>() + pixels(source_size)
+                            > GPU_IMAGE_CACHE_PIXELS)
+                {
+                    cache.sources.remove(0);
+                }
+                UploadedSource {
+                    identity,
+                    slot: upload(),
+                }
+            }
         };
         let input = source.render(context, &uploaded.slot)?;
         cache.sources.push(uploaded);
-        let pixels = |s: &UploadedSource| s.slot.size.0 as u64 * s.slot.size.1 as u64;
-        while cache.sources.len() > GPU_SOURCE_CACHE_ENTRIES
-            || (cache.sources.len() > 1
-                && cache.sources.iter().map(pixels).sum::<u64>() > GPU_IMAGE_CACHE_PIXELS)
-        {
-            cache.sources.remove(0);
-        }
 
         let guided = processor.build_guided_coeffs(
             &input.view,
@@ -259,6 +281,7 @@ fn process_and_get_dynamic_image_inner(
             needs,
             width,
             height,
+            scale: source.texel_scale(),
             transform_key,
             source_identity: identity,
             noise_key: source.noise_key,
@@ -273,13 +296,25 @@ fn process_and_get_dynamic_image_inner(
         }
     }
 
+    let sources = &cache.sources;
     let cache = cache.entries.last().unwrap();
     let mask_view =
         processor.mask_view(request.mask_bitmaps, width, height, request.mask_cache_key);
     if let Some(pass) = mask_pass {
         pass(&cache.texture_view, &mask_view)?;
     }
-    let denoised = processor.denoised(cache, &request, &mask_view)?;
+    let denoised = processor.denoised(cache, &request, &mask_view, || {
+        if !source.transform.effects || !crate::effects::lens_blur::is_enabled(source.adjustments) {
+            return Ok(cache.texture_view.clone());
+        }
+        let slot = sources
+            .iter()
+            .find(|s| s.identity == identity)
+            .map_or_else(upload, |s| s.slot.clone());
+        source
+            .render_with_lens_blur(context, &slot, false)
+            .map(|input| input.view)
+    })?;
     let source_entry = denoised.as_deref().unwrap_or(cache);
     let motion = processor.motion_blurred(source_entry, &request, &mask_view)?;
     let (input, mask_view) = match &motion {

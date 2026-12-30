@@ -104,6 +104,7 @@ pub fn prepare(
     adjustments: &serde_json::Value,
     geometry: Option<&GeometryParams>,
     (w, h): (u32, u32),
+    follow: Option<&crate::retouch::live::LiveRetouch>,
 ) -> Option<Relight> {
     if !is_effect_enabled(adjustments, "relight", "relightEnabled") {
         return None;
@@ -132,6 +133,11 @@ pub fn prepare(
     }
 
     let normal_map = crate::effects::maps::resolve_rgba_map(normal_b64, adjustments, geometry)?;
+    let (normal_map, map_key) = crate::effects::maps::followed_rgba_map(
+        normal_map,
+        crate::effects::maps::effect_map_key(normal_b64, adjustments),
+        follow,
+    );
     if normal_map.width() < 2 || normal_map.height() < 2 {
         return None;
     }
@@ -142,7 +148,7 @@ pub fn prepare(
     Some(Relight {
         lights,
         normal_map,
-        map_key: crate::effects::maps::effect_map_key(normal_b64, adjustments),
+        map_key,
         ambient_gain: (ambient / 50.0).exp2(),
         softness: percent("relightSoftness", 25.0),
         shine: percent("relightShine", 0.0),

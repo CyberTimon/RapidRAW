@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import {
-  FilterCriteria,
+  ExifSortValues,
   ImageFile,
-  RawStatus,
+  RatingOperator,
   SortCriteria,
   SortDirection,
   Album,
@@ -11,17 +11,29 @@ import {
 } from '../types/library';
 import { Adjustments, INITIAL_ADJUSTMENTS } from '../utils/adjustments';
 
-export interface NavHistoryItem {
+interface NavHistoryItem {
   type: 'folder' | 'album';
   path: string;
   albumName?: string;
   images?: string[];
+  scrollTop?: number;
 }
 
-interface SearchCriteria {
+export interface LibraryGridLayout {
+  rows: Array<{ type: string; images?: ImageFile[]; justifiedWidths?: number[] }>;
+  itemWidth: number;
+  gap: number;
+}
+
+export interface SearchCriteria {
   tags: string[];
   text: string;
-  mode: 'AND' | 'OR';
+}
+
+export interface SearchMatches {
+  query: string;
+  scope: string;
+  paths: Set<string> | null;
 }
 
 interface LibraryState {
@@ -41,6 +53,7 @@ interface LibraryState {
   imageList: Array<ImageFile>;
   imageRatings: Record<string, number>;
   exifByPath: Record<string, Record<string, string>>;
+  exifSortValues: Record<string, ExifSortValues>;
   multiSelectedPaths: Array<string>;
   selectionAnchorPath: string | null;
   libraryActivePath: string | null;
@@ -48,15 +61,17 @@ interface LibraryState {
 
   // Sorting & Filtering
   sortCriteria: SortCriteria;
-  filterCriteria: FilterCriteria;
   searchCriteria: SearchCriteria;
+  ratingOperator: RatingOperator;
+  searchMatches: SearchMatches | null;
+  pathFilter: Set<string> | null;
 
   // UI State specific to the Library View
   isTreeLoading: boolean;
   isViewLoading: boolean;
   libraryScrollTop: number;
   listColumnWidths: ColumnWidths;
-  libraryGridRows: Array<Array<{ path: string; center: number }>>;
+  libraryGridLayout: LibraryGridLayout | null;
 
   // Navigation History
   navHistory: NavHistoryItem[];
@@ -64,12 +79,14 @@ interface LibraryState {
 
   // Actions
   setLibrary: (updater: Partial<LibraryState> | ((state: LibraryState) => Partial<LibraryState>)) => void;
-  clearSelection: () => void;
-  setFilterCriteria: (criteria: Partial<FilterCriteria> | ((prev: FilterCriteria) => FilterCriteria)) => void;
   setSearchCriteria: (criteria: Partial<SearchCriteria> | ((prev: SearchCriteria) => SearchCriteria)) => void;
   setSortCriteria: (criteria: Partial<SortCriteria> | ((prev: SortCriteria) => SortCriteria)) => void;
   pushNavHistory: (item: NavHistoryItem) => void;
+  moveNavHistory: (index: number) => void;
 }
+
+const withCurrentScroll = (state: LibraryState) =>
+  state.navHistory.map((item, i) => (i === state.navIndex ? { ...item, scrollTop: state.libraryScrollTop } : item));
 
 export const useLibraryStore = create<LibraryState>((set) => ({
   rootPaths: [],
@@ -85,19 +102,22 @@ export const useLibraryStore = create<LibraryState>((set) => ({
   imageList: [],
   imageRatings: {},
   exifByPath: {},
+  exifSortValues: {},
   multiSelectedPaths: [],
   selectionAnchorPath: null,
   libraryActivePath: null,
   libraryActiveAdjustments: INITIAL_ADJUSTMENTS,
 
   sortCriteria: { key: 'name', order: SortDirection.Ascending },
-  filterCriteria: { colors: [], rating: 0, rawStatus: RawStatus.All },
-  searchCriteria: { tags: [], text: '', mode: 'OR' },
+  searchCriteria: { tags: [], text: '' },
+  ratingOperator: 'gte',
+  searchMatches: null,
+  pathFilter: null,
 
   isTreeLoading: false,
   isViewLoading: false,
   libraryScrollTop: 0,
-  libraryGridRows: [],
+  libraryGridLayout: null,
   listColumnWidths: {
     thumbnail: 4,
     name: 20,
@@ -114,14 +134,6 @@ export const useLibraryStore = create<LibraryState>((set) => ({
   navIndex: -1,
 
   setLibrary: (updater) => set((state) => (typeof updater === 'function' ? updater(state) : updater)),
-
-  clearSelection: () => set({ multiSelectedPaths: [], libraryActivePath: null }),
-
-  setFilterCriteria: (criteria) =>
-    set((state) => ({
-      filterCriteria:
-        typeof criteria === 'function' ? criteria(state.filterCriteria) : { ...state.filterCriteria, ...criteria },
-    })),
 
   setSearchCriteria: (criteria) =>
     set((state) => ({
@@ -140,10 +152,12 @@ export const useLibraryStore = create<LibraryState>((set) => ({
       const current = state.navHistory[state.navIndex];
       if (current && current.path === item.path && current.type === item.type) return state;
 
-      const newHistory = state.navHistory.slice(0, state.navIndex + 1);
+      const newHistory = withCurrentScroll(state).slice(0, state.navIndex + 1);
       newHistory.push(item);
       return { navHistory: newHistory, navIndex: newHistory.length - 1 };
     }),
+
+  moveNavHistory: (index) => set((state) => ({ navHistory: withCurrentScroll(state), navIndex: index })),
 }));
 
 export const findAlbum = (items: Array<AlbumItem>, id: string): Album | null => {

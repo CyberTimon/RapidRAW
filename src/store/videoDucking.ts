@@ -10,6 +10,9 @@ import { useVideoStore } from './useVideoStore';
 export const DEFAULT_DUCK_DB = 12;
 export const MIN_DUCK_DB = 3;
 export const MAX_DUCK_DB = 30;
+export const DEFAULT_DUCK_FADE = 0.5;
+export const MIN_DUCK_FADE = 0.1;
+export const MAX_DUCK_FADE = 2;
 
 const REFRESH_DELAY_MS = 400;
 

@@ -11,6 +11,7 @@ use crate::export::settings::{ExportSettings, render_output_precision};
 use crate::library::file_ops::read_file_mapped;
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::{MaskDefinition, get_cached_or_generate_masks};
+use crate::masks::source::MaskBase;
 use crate::render::adjustment_utils::{hydrate_adjustments, transformed_dimensions};
 use crate::render::cache_utils::calculate_transform_hash;
 use crate::render::geometry::Crop;
@@ -47,6 +48,7 @@ fn render_with_gain<T>(
                 adjustments: source.adjustments,
                 transform: source.transform.clone(),
                 retouch: source.retouch.clone(),
+                patches: source.patches,
                 footage: source.footage,
                 noise_key: source.noise_key,
             })
@@ -66,7 +68,7 @@ fn encoded_preview(
         export_settings.render_options(output_format, settings, is_raw),
         render_output_precision(output_format, export_settings),
     )?;
-    let mut bytes = encode_image_to_bytes(&preview, output_format, export_settings, None)?;
+    let mut bytes = encode_image_to_bytes(&preview, output_format, export_settings, None, None)?;
     if let Some(options) = export_settings.gain_map_render_options(output_format, settings, is_raw)
     {
         bytes = gain_map::attach(
@@ -174,6 +176,7 @@ pub async fn estimate_export_sizes(
             scale,
             scaled_crop_offset,
             &adjustments_clone,
+            None,
         )
         .bitmaps;
 
@@ -201,8 +204,7 @@ pub async fn estimate_export_sizes(
                         roi: None,
                         hsl_probe: false,
                         motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                            &loaded_image.path,
-                            &adjustments_clone,
+                            source,
                             (img_w, img_h),
                             scaled_crop_offset,
                             loaded_image.image.width().max(loaded_image.image.height()) as f32
@@ -334,6 +336,11 @@ pub async fn estimate_export_sizes(
             total_scale,
             scaled_crop_offset,
             &js_adjustments,
+            Some(MaskBase {
+                image: &original_image,
+                units: raw_scale_factor,
+                is_raw,
+            }),
         )
         .bitmaps;
 
@@ -358,8 +365,7 @@ pub async fn estimate_export_sizes(
                         roi: None,
                         hsl_probe: false,
                         motion_blur: crate::effects::motion_blur::MotionBlurs::new(
-                            &source_path_str,
-                            &js_adjustments,
+                            source,
                             (preview_w, preview_h),
                             scaled_crop_offset,
                             original_image.width().max(original_image.height()) as f32 * gpu_scale,

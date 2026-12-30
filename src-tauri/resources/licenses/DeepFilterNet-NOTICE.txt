@@ -1,0 +1,9 @@
+RapidRAW separates voices from background noise in video audio with the speech
+enhancement model DeepFilterNet3 by Hendrik Schröter
+(https://github.com/Rikorose/DeepFilterNet), Copyright (c) 2021 Hendrik Schröter.
+
+The model is licensed under the MIT license (https://opensource.org/licenses/MIT)
+or the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+RapidRAW downloads the three graphs of the official ONNX export
+(DeepFilterNet3_onnx.tar.gz) without modifications when voice separation is used
+for the first time.

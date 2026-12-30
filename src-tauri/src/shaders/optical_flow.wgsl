@@ -53,6 +53,7 @@ const STILL_LIMIT: f32 = 0.12;
 const STILL_CENTER: f32 = 0.03;
 const STILL_RATIO: f32 = 4.0;
 const CLEAN_ALONE: i32 = 2;
+const CONSENSUS_REACH: i32 = 4;
 const TRUST_RADIUS: i32 = 2;
 const MEASURED_SHARE: f32 = 0.5;
 
@@ -543,15 +544,38 @@ fn fl_select(@builtin(global_invocation_id) id: vec3<u32>) {
     textureStore(out_f16, id.xy, vec4<f32>(exposed(steadied(chosen.xy, at, live)), chosen.z, still));
 }
 
+fn consensus(p: vec2<i32>) -> vec3<f32> {
+    let last = vec2<i32>(params.grid.dst) - vec2<i32>(1);
+    var best = vec3<f32>(0.0);
+    var lowest = 1.0e9;
+    for (var j = -1; j <= 1; j++) {
+        for (var i = -1; i <= 1; i++) {
+            let candidate = textureLoad(t0, clamp(p + 2 * vec2<i32>(i, j), vec2<i32>(0), last), 0).xyz;
+            var total = 0.0;
+            for (var y = -CONSENSUS_REACH; y <= CONSENSUS_REACH; y++) {
+                for (var x = -CONSENSUS_REACH; x <= CONSENSUS_REACH; x++) {
+                    let other = textureLoad(t0, clamp(p + vec2<i32>(x, y), vec2<i32>(0), last), 0).xy;
+                    total += length(candidate.xy - other);
+                }
+            }
+            if (total < lowest) {
+                lowest = total;
+                best = candidate;
+            }
+        }
+    }
+    return best;
+}
+
 @compute @workgroup_size(8, 8, 1)
 fn fl_clean(@builtin(global_invocation_id) id: vec3<u32>) {
     if (outside(id)) { return; }
     let p = vec2<i32>(id.xy);
     let own = textureLoad(t0, p, 0);
     var kept = own;
+    var still = 0;
     if (own.w < 0.5) {
         let last = vec2<i32>(params.grid.dst) - vec2<i32>(1);
-        var still = 0;
         for (var k = 0; k < 9; k++) {
             let q = clamp(p + vec2<i32>(k % 3 - 1, k / 3 - 1), vec2<i32>(0), last);
             still += i32(textureLoad(t0, q, 0).w < 0.5);
@@ -560,6 +584,9 @@ fn fl_clean(@builtin(global_invocation_id) id: vec3<u32>) {
             let blended = interpolated(vec2<f32>(id.xy));
             kept = vec4<f32>(exposed(steadied(blended.xy, field_at(vec2<f32>(id.xy)), present())), blended.z, 1.0);
         }
+    }
+    if (params.modes.w == 1u && still <= CLEAN_ALONE) {
+        kept = vec4<f32>(consensus(p), 1.0);
     }
     textureStore(out_f16, id.xy, vec4<f32>(kept.xyz, 1.0));
 }

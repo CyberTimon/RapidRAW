@@ -31,7 +31,7 @@ type DropSource = { type: 'library-image'; paths: Array<string> } | VideoDragDat
 
 type Point = NonNullable<ReturnType<typeof timelinePoint>>;
 
-export interface DropEdge {
+interface DropEdge {
   item: string;
   edge: 'in' | 'out';
 }

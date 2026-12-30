@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Preset } from '../types/editor';
 
 export interface CameraSetting {
   name: string;
@@ -11,7 +12,9 @@ interface TetheringState {
   isConnected: boolean;
   isDetecting: boolean;
   isCapturing: boolean;
+  autoApplyPreset: Preset | null;
   autoOpenCaptured: boolean;
+  selfTimer: number;
   settings: Record<string, CameraSetting>;
   lastCapturedPath: string | null;
   showGhostImage: boolean;
@@ -26,7 +29,9 @@ export const useTetheringStore = create<TetheringState>((set) => ({
   isConnected: false,
   isDetecting: false,
   isCapturing: false,
+  autoApplyPreset: null,
   autoOpenCaptured: true,
+  selfTimer: 0,
   settings: {},
   lastCapturedPath: null,
   showGhostImage: false,

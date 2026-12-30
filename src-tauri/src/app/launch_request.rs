@@ -11,6 +11,7 @@ use std::time::Duration;
 use tauri::{Emitter, Manager};
 
 const OPEN_MERGE: Duration = Duration::from_millis(300);
+const IMMICH_ASSET_LINK: &str = "rapidraw://immich/asset/";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -68,6 +69,7 @@ pub fn resolve_exit_code(requested: Option<i32>, recorded: i32) -> i32 {
 pub struct OpenedFiles {
     pub paths: Vec<String>,
     pub skipped: usize,
+    pub immich_asset: Option<String>,
 }
 
 #[derive(Serialize, Default)]
@@ -281,9 +283,18 @@ pub fn parse_launch_args(args: &[String]) -> LaunchRequest {
     }
 }
 
+fn linked_immich_asset(link: &str) -> Option<String> {
+    let id = link.strip_prefix(IMMICH_ASSET_LINK)?.trim_end_matches('/');
+    uuid::Uuid::parse_str(id).ok().map(|id| id.to_string())
+}
+
 pub fn resolve_gui_launch_paths(request: LaunchRequest, cwd: &Path) -> LaunchRequest {
     let resolve = |path: String| {
-        if path.is_empty() || Path::new(&path).is_absolute() || !cwd.is_absolute() {
+        if path.is_empty()
+            || linked_immich_asset(&path).is_some()
+            || Path::new(&path).is_absolute()
+            || !cwd.is_absolute()
+        {
             return path;
         }
         let joined = cwd.join(&path);
@@ -343,7 +354,7 @@ pub fn open_paths(app_handle: &tauri::AppHandle, paths: Vec<String>) {
                 return;
             }
             let opened = take_opened(&state);
-            if opened.paths.is_empty() && opened.skipped == 0 {
+            if opened.paths.is_empty() && opened.skipped == 0 && opened.immich_asset.is_none() {
                 return;
             }
             if let Some(window) = app_handle.get_webview_window("main") {
@@ -360,7 +371,12 @@ pub fn open_paths(app_handle: &tauri::AppHandle, paths: Vec<String>) {
 }
 
 pub fn take_opened(state: &AppState) -> OpenedFiles {
-    let requested = std::mem::take(&mut *state.pending_open_paths.lock().unwrap());
+    let mut requested = std::mem::take(&mut *state.pending_open_paths.lock().unwrap());
+    let immich_asset = requested
+        .iter()
+        .rev()
+        .find_map(|path| linked_immich_asset(path));
+    requested.retain(|path| linked_immich_asset(path).is_none());
     let videos_supported = LazyCell::new(|| crate::video::libav::get().is_some());
     let mut seen = HashSet::new();
     let unique: Vec<String> = requested
@@ -377,5 +393,6 @@ pub fn take_opened(state: &AppState) -> OpenedFiles {
     OpenedFiles {
         skipped: total - paths.len(),
         paths,
+        immich_asset,
     }
 }

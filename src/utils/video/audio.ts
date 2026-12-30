@@ -31,6 +31,7 @@ const SILENT_KEYS = new Set([
   'trackMatte',
   'motionBlur',
   'height',
+  'name',
 ]);
 
 const latency = (seconds: number) => (Number.isFinite(seconds) && seconds > 0 ? seconds : 0);
@@ -181,13 +182,13 @@ class TimelineAudio {
       invoke<ArrayBuffer>(Invokes.VideoAudioChunk, { revision, start, duration, solo }),
     ).catch(() => null);
     if (!bytes || bytes.byteLength === 0) return null;
-    const samples = new Int16Array(bytes);
+    const samples = new Float32Array(bytes);
     const frames = Math.floor(samples.length / CHANNELS);
     if (frames === 0 || samples.every((sample) => sample === 0)) return null;
     const buffer = this.audioContext().createBuffer(CHANNELS, frames, SAMPLE_RATE);
     for (let channel = 0; channel < CHANNELS; channel++) {
       const data = buffer.getChannelData(channel);
-      for (let i = 0; i < frames; i++) data[i] = samples[i * CHANNELS + channel] / 32768;
+      for (let i = 0; i < frames; i++) data[i] = samples[i * CHANNELS + channel];
     }
     return buffer;
   }

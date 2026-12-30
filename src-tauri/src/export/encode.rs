@@ -13,27 +13,30 @@ use jxl_encoder::{
     api::{calibrated_jxl_quality, quality_to_distance},
 };
 use rayon::prelude::*;
-#[cfg(not(target_os = "android"))]
 use std::fs;
 use std::io::Cursor;
 use std::path::Path;
+use std::time::UNIX_EPOCH;
 
 pub fn set_timestamps_from_exif(src: &Path, dst: &Path) {
     let capture_dt = exif_processing::get_creation_date_from_path(src);
 
     if capture_dt.timestamp() <= 0 {
-        let now = filetime::FileTime::now();
-        if let Err(e) = filetime::set_file_times(dst, now, now) {
+        let now = std::time::SystemTime::now();
+        let times = fs::FileTimes::new().set_modified(now).set_accessed(now);
+        if let Err(e) = fs::set_times(dst, times) {
             log::warn!("Could not set timestamps on '{}': {}", dst.display(), e);
         }
         return;
     }
 
-    let ft = filetime::FileTime::from_unix_time(
-        capture_dt.timestamp(),
-        capture_dt.timestamp_subsec_nanos(),
-    );
-    if let Err(e) = filetime::set_file_times(dst, ft, ft) {
+    let ft = UNIX_EPOCH
+        + std::time::Duration::new(
+            capture_dt.timestamp() as u64,
+            capture_dt.timestamp_subsec_nanos(),
+        );
+    let times = fs::FileTimes::new().set_modified(ft).set_accessed(ft);
+    if let Err(e) = fs::set_times(dst, times) {
         log::warn!("Could not set timestamps on '{}': {}", dst.display(), e);
     }
 }
@@ -54,19 +57,35 @@ pub fn save_image_with_metadata(
 
     let is_srgb = export_settings.color_space_for(&extension) == OutputColorSpace::Srgb;
     let tiff_metadata =
-        if export_settings.keep_metadata && matches!(extension.as_str(), "tif" | "tiff") {
-            export_metadata::collect_metadata_from_source(
+        export_settings.keep_metadata && matches!(extension.as_str(), "tif" | "tiff");
+    let tiff_exif = tiff_metadata
+        .then(|| {
+            export_metadata::export_exif(
                 source_path_str,
                 export_settings.strip_gps,
                 Some(image.dimensions()),
                 is_srgb,
+                export_xmp,
             )
-        } else {
-            None
-        };
+        })
+        .flatten();
+    let tiff_xmp = tiff_metadata
+        .then(|| {
+            export_metadata::export_xmp_packet(
+                source_path_str,
+                export_settings.strip_gps,
+                export_xmp,
+            )
+        })
+        .flatten();
 
-    let mut image_bytes =
-        encode_image_to_bytes(image, &extension, export_settings, tiff_metadata.as_ref())?;
+    let mut image_bytes = encode_image_to_bytes(
+        image,
+        &extension,
+        export_settings,
+        tiff_exif.as_ref(),
+        tiff_xmp.as_deref(),
+    )?;
 
     if export_settings.keep_metadata {
         export_metadata::write_image_with_metadata(
@@ -198,6 +217,7 @@ pub fn encode_image_to_bytes(
     output_format: &str,
     export_settings: &ExportSettings,
     tiff_metadata: Option<&little_exif::metadata::Metadata>,
+    tiff_xmp: Option<&str>,
 ) -> Result<Vec<u8>, String> {
     let jpeg_quality = export_settings.jpeg_quality;
     let color_space = export_settings.color_space_for(output_format);
@@ -313,6 +333,7 @@ pub fn encode_image_to_bytes(
                 image,
                 samples,
                 tiff_metadata,
+                tiff_xmp,
                 Some(color_space.icc_profile()),
                 export_settings.dpi,
             );

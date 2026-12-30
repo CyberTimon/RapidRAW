@@ -558,7 +558,7 @@ export const nextCaptionId = (items: Array<Caption>, id: string) => {
   return index >= 0 ? (sorted[index + 1]?.id ?? null) : null;
 };
 
-export const captionShiftRange = (items: Array<Caption>, ids: Array<string>) => {
+const captionShiftRange = (items: Array<Caption>, ids: Array<string>) => {
   const moving = new Set(ids);
   const sorted = sortedCaptions(items);
   let earliest = Number.NEGATIVE_INFINITY;
@@ -576,20 +576,21 @@ export const captionShiftRange = (items: Array<Caption>, ids: Array<string>) => 
   return { earliest, latest };
 };
 
-export const shiftCaptions = (items: Array<Caption>, ids: Array<string>, delta: Ticks) =>
+const shiftCaptions = (items: Array<Caption>, ids: Array<string>, delta: Ticks) =>
   delta === 0
     ? items
     : items.map((caption) => (ids.includes(caption.id) ? { ...caption, start: caption.start + delta } : caption));
 
+export const limitCaptionShift = (project: VideoProject, ids: Array<string>, delta: Ticks): Ticks => {
+  const { earliest, latest } = captionShiftRange(project.captions?.items ?? [], ids);
+  return Math.min(latest, Math.max(earliest, delta));
+};
+
 export const shiftSelectedCaptions = (project: VideoProject, ids: Array<string>, delta: Ticks): VideoProject => {
   const captions = project.captions;
-  const chosen = captions?.items.filter((caption) => ids.includes(caption.id)).map((caption) => caption.id) ?? [];
-  if (!captions || chosen.length === 0) return project;
-  const { earliest, latest } = captionShiftRange(captions.items, chosen);
-  const applied = Math.min(latest, Math.max(earliest, delta));
-  return applied === 0
-    ? project
-    : { ...project, captions: { ...captions, items: shiftCaptions(captions.items, chosen, applied) } };
+  if (!captions?.items.some((caption) => ids.includes(caption.id))) return project;
+  const items = shiftCaptions(captions.items, ids, limitCaptionShift(project, ids, delta));
+  return items === captions.items ? project : { ...project, captions: { ...captions, items } };
 };
 
 export const captionText = (items: Array<Caption>) =>

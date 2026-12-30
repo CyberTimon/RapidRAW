@@ -13,6 +13,7 @@ import {
   areSectionPropsEqual,
 } from '../../utils/adjustments';
 import { Theme } from '../../types/settings';
+import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { OPTION_SEPARATOR } from '../../types/ui';
 import { useContextMenu } from '../../context/ContextMenuContext';
 import { useLiveValues } from '../../context/SliderKeyframeContext';
@@ -567,7 +568,7 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
     };
   }, [draggingPointIndex, draggingSplitKey, isParametricMode]);
 
-  const isLightTheme = theme === Theme.Light || theme === Theme.Arctic;
+  const isLightTheme = useResolvedTheme(theme) === Theme.Light || theme === Theme.Arctic;
   const histogramOpacity = isLightTheme ? 0.6 : 0.15;
 
   const inactiveChannels = (Object.keys(CHANNEL_COLORS) as Array<ActiveChannel>).filter(
@@ -886,11 +887,11 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
 
   return (
     <div className="select-none touch-none" ref={containerRef}>
-      <div className="flex items-center justify-between gap-2 mb-2 mt-2">
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-secondary shrink-0">
+      <div className="flex items-center justify-between gap-2 mb-2 mt-1">
+        <div className="flex items-center gap-1 -ml-0.5 shrink-0">
           <button
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-all ${
-              !isParametricMode ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'
+            className={`w-7 h-7 flex items-center justify-center transition-colors ${
+              !isParametricMode ? 'text-text-primary' : 'text-text-secondary hover:text-text-primary'
             }`}
             onClick={() => handleToggleMode('point')}
             data-tooltip={t('adjustments.curves.pointCurve')}
@@ -899,8 +900,8 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
             <Spline size={16} />
           </button>
           <button
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-all ${
-              isParametricMode ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'
+            className={`w-7 h-7 flex items-center justify-center transition-colors ${
+              isParametricMode ? 'text-text-primary' : 'text-text-secondary hover:text-text-primary'
             }`}
             onClick={() => handleToggleMode('parametric')}
             data-tooltip={t('adjustments.curves.parametricCurve')}

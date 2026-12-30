@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { FocusEvent, KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { Ticks, VideoProject } from '../../../types/video';
 import { DRAG_THRESHOLD } from './layout';
 
 export const dragStarted = (drag: { startX: number; moved: boolean }, clientX: number) => {
@@ -7,6 +8,11 @@ export const dragStarted = (drag: { startX: number; moved: boolean }, clientX: n
   drag.moved = true;
   return true;
 };
+
+export interface Preview {
+  project: VideoProject;
+  snap: Ticks | null;
+}
 
 export interface PointerDrag {
   move(event: PointerEvent): void;
