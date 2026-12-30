@@ -236,32 +236,26 @@ fn body_label(make: &str, model: &str) -> String {
 }
 
 fn cameras(conn: &Connection) -> rusqlite::Result<Vec<Facet>> {
-    let bodies: Vec<(String, String, u64)> = grouped(
+    let bodies: Vec<(String, u64)> = grouped(
         conn,
         &format!(
             "SELECT coalesce(i.make, ''), coalesce(i.model, ''), count(*) {LIBRARY_ROWS}
              AND {WITH_CAMERA} GROUP BY 1, 2"
         ),
-        |row| Ok((row.get(0)?, row.get(1)?, row.get::<_, i64>(2)? as u64)),
+        |row| {
+            let label = body_label(&row.get::<_, String>(0)?, &row.get::<_, String>(1)?);
+            Ok((label, row.get::<_, i64>(2)? as u64))
+        },
     )?;
-    let values: Vec<String> = bodies
-        .iter()
-        .map(|(make, model, _)| format!("{} {}", make, model).trim().to_string())
-        .collect();
-    let mut out: Vec<Facet> = bodies
-        .iter()
-        .zip(&values)
-        .map(|((make, model, count), value)| {
-            facet(
-                body_label(make, model),
-                exact("camera", value, &values),
-                *count,
-                None,
-            )
-        })
-        .collect();
-    out.sort_by_key(|f| f.label.to_lowercase());
-    Ok(out)
+    let mut cameras: BTreeMap<String, (String, u64)> = BTreeMap::new();
+    for (label, count) in bodies {
+        cameras.entry(label.to_lowercase()).or_insert((label, 0)).1 += count;
+    }
+    let labels: Vec<String> = cameras.values().map(|(label, _)| label.clone()).collect();
+    Ok(cameras
+        .into_values()
+        .map(|(label, count)| facet(label.clone(), exact("camera", &label, &labels), count, None))
+        .collect())
 }
 
 fn lenses(conn: &Connection) -> rusqlite::Result<Vec<Facet>> {
