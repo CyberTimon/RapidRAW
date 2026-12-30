@@ -1021,6 +1021,7 @@
       "camera": {
         "aperture": "Diafragma",
         "focalLength": "Židinio nuotolis",
+        "focusDistance": "Fokusavimo atstumas",
         "iso": "ISO",
         "lens": "Objektyvas",
         "model": "Modelis",

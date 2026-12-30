@@ -925,6 +925,7 @@
       "camera": {
         "aperture": "Khẩu độ",
         "focalLength": "Tiêu cự",
+        "focusDistance": "Khoảng cách lấy nét",
         "iso": "ISO",
         "lens": "Ống kính",
         "model": "Dòng máy",

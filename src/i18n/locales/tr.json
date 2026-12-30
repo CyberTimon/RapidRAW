@@ -925,6 +925,7 @@
       "camera": {
         "aperture": "Diyafram",
         "focalLength": "Odak Uzaklığı",
+        "focusDistance": "Netleme Mesafesi",
         "iso": "ISO",
         "lens": "Lens",
         "model": "Model",

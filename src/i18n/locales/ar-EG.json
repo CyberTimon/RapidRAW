@@ -1117,6 +1117,7 @@
       "camera": {
         "aperture": "فتحة العدسة",
         "focalLength": "البعد البؤري",
+        "focusDistance": "مسافة التركيز البؤري",
         "iso": "ISO",
         "lens": "العدسة",
         "model": "الطراز",
