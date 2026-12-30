@@ -81,6 +81,7 @@ export interface ImmichFilter {
   notInAlbum?: boolean;
   takenFrom?: string | null;
   takenUntil?: string | null;
+  assetId?: string | null;
 }
 
 export const filterToAlbumId = (filter: ImmichFilter) =>

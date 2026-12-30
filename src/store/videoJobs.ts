@@ -79,7 +79,7 @@ export type VideoTaskHandle = ReturnType<typeof startVideoTask>;
 
 let listening = false;
 
-const REFRESHING_KINDS = ['depth', 'surfaces'];
+const REFRESHING_KINDS = ['depth', 'surfaces', 'scene'];
 
 const finishedRefresh = (before: Array<VideoJob>, after: Array<VideoJob>) =>
   after.some(

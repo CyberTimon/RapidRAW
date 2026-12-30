@@ -115,7 +115,8 @@ export const isProgramView = () => isProjectSession() && !viewerMode().clipOnly;
 
 export const isTargetAway = () => viewerMode().away;
 
-export const displayContent = (path: string, program: boolean) => (program ? `${path}#program` : path);
+export const displayContent = (path: string, program: boolean) =>
+  program ? `${getVideo().project?.id}#program` : path;
 
 export const shownContent = (path: string | null | undefined) =>
   path ? displayContent(path, programCanvas() !== null) : null;

@@ -16,7 +16,7 @@ import { setTargetAlbum } from '../../../utils/libraryOps';
 import {
   REVIEW_KINDS,
   REVIEW_TITLES,
-  REVIEW_VIEW_IDS,
+  reviewViewId,
   clearReview,
   findDuplicates,
   groupPaths,
@@ -61,6 +61,7 @@ function QuickAlbumRow({ count, isSelected, isTarget }: { count?: number; isSele
       icon={isDropTarget ? MoveRight : Bookmark}
       iconKey={isDropTarget ? 'drop-target' : 'quick'}
       label={t('library.navigator.views.quick')}
+      navId={QUICK_ALBUM_ID}
       count={count}
       isSelected={isSelected}
       isDropTarget={isDropTarget}
@@ -93,6 +94,7 @@ function ReviewRow({ kind, isSelected }: { kind: ReviewKind; isSelected: boolean
       icon={REVIEW_ICONS[kind]}
       iconKey={kind}
       label={t(REVIEW_TITLES[kind])}
+      navId={reviewViewId(kind)}
       count={groupPaths(groups).length}
       isSelected={isSelected}
       onClick={() => showReview(kind)}
@@ -148,6 +150,7 @@ export default function LibrarySection({ isOpen, onToggle }: { isOpen: boolean; 
               icon={VIEW_ICONS[view]}
               iconKey={view}
               label={t(SYSTEM_VIEW_LABELS[view])}
+              navId={systemViewId(view)}
               count={counts[view]}
               isSelected={activeAlbumId === systemViewId(view)}
               onClick={() => useNavigatorStore.getState().actions?.openView(view)}
@@ -155,7 +158,7 @@ export default function LibrarySection({ isOpen, onToggle }: { isOpen: boolean; 
           ),
         )}
         {REVIEW_KINDS.map((kind) => (
-          <ReviewRow key={kind} kind={kind} isSelected={activeAlbumId === REVIEW_VIEW_IDS[kind]} />
+          <ReviewRow key={kind} kind={kind} isSelected={activeAlbumId === reviewViewId(kind)} />
         ))}
       </SectionBody>
     </>

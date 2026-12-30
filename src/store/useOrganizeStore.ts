@@ -1,6 +1,9 @@
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
+import { homeDir, join, localDataDir } from '@tauri-apps/api/path';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
+import { platform } from '@tauri-apps/plugin-os';
 import i18n from 'i18next';
 import { Invokes } from '../types/invokes';
 import { ImageFile } from '../types/library';
@@ -10,8 +13,7 @@ import { useLibraryStore } from './useLibraryStore';
 import { useSettingsStore } from './useSettingsStore';
 import { useUIStore } from './useUIStore';
 import { isProjectPath, photoEditorImage } from './videoIntegration';
-import { KeywordWrite, writeKeywordBatch } from '../hooks/useLibraryActions';
-import { undoable } from '../utils/libraryOps';
+import { KeywordWrite, editKeywords, writeKeywordBatch } from '../hooks/useLibraryActions';
 import {
   forgetLibraryChange,
   LibraryChange,
@@ -21,14 +23,13 @@ import {
 } from '../utils/libraryUndo';
 import {
   FlatKeyword,
-  KeywordChange,
   KeywordPath,
-  applyKeywordChange,
   flattenKeywordTree,
   hasKeyword,
   keywordKey,
   keywordLabel,
   keywordLeaf,
+  keywordUsage,
   keywordsOf,
 } from '../utils/keywords';
 
@@ -44,8 +45,6 @@ export interface SmartAlbumDraft {
   rule: string;
 }
 
-type KeywordChanger = (paths: Array<string>, change: KeywordChange) => Promise<boolean>;
-
 interface OrganizeState {
   keywordTree: Array<KeywordNode>;
   flatKeywords: Array<FlatKeyword>;
@@ -56,7 +55,6 @@ interface OrganizeState {
   smartAlbumDraft: SmartAlbumDraft | null;
   catalogImport: CatalogImportTarget | null;
   folderOpener: ((path: string) => Promise<void>) | null;
-  changeKeywords: KeywordChanger | null;
   metaRevision: number;
   setOrganize: (partial: Partial<OrganizeState>) => void;
 }
@@ -74,12 +72,22 @@ export const useOrganizeStore = create<OrganizeState>((set) => ({
   smartAlbumDraft: null,
   catalogImport: null,
   folderOpener: null,
-  changeKeywords: null,
   metaRevision: 0,
   setOrganize: (partial) => set(partial),
 }));
 
 export const usePainterArmed = () => useOrganizeStore((state) => state.painter !== null);
+
+export const useKeywordUsage = (paths: Array<string>) => {
+  const imageList = useLibraryStore((state) => state.imageList);
+  return useMemo(() => {
+    const wanted = new Set(paths);
+    const images = imageList.filter((image) => wanted.has(image.path));
+    const usage = keywordUsage(images);
+    const total = images.length;
+    return { usage, total, full: usage.filter((entry) => entry.count === total).map((entry) => entry.path) };
+  }, [imageList, paths]);
+};
 
 export const bumpMetaRevision = () => useOrganizeStore.setState((state) => ({ metaRevision: state.metaRevision + 1 }));
 
@@ -109,21 +117,20 @@ export const rememberKeyword = (path: KeywordPath) => {
   });
 };
 
-const keywordTargets = () => {
+export const shortcutTargets = () => {
   const { multiSelectedPaths } = useLibraryStore.getState();
   const editorImage = photoEditorImage();
   const paths = multiSelectedPaths.length > 0 ? multiSelectedPaths : editorImage ? [editorImage.path] : [];
   return paths.filter((path) => !isProjectPath(path));
 };
 
-export const toggleKeyword = async (keyword: KeywordPath, paths: Array<string>) => {
-  const changeKeywords = useOrganizeStore.getState().changeKeywords;
-  if (!changeKeywords || paths.length === 0 || keyword.length === 0) return false;
+export const toggleKeyword = async (keyword: KeywordPath, paths: Array<string>, notify = false) => {
+  if (paths.length === 0 || keyword.length === 0) return false;
   const pathSet = new Set(paths);
   const images = useLibraryStore.getState().imageList.filter((image) => pathSet.has(image.path));
   const everyHas = images.length > 0 && images.every((image) => hasKeyword(keywordsOf(image), keyword));
   if (!everyHas) rememberKeyword(keyword);
-  return changeKeywords(paths, everyHas ? { remove: [keyword] } : { add: [keyword] });
+  return editKeywords(paths, everyHas ? { remove: [keyword] } : { add: [keyword] }, notify);
 };
 
 export const activeKeywordSetIndex = () => {
@@ -138,8 +145,13 @@ export const activeKeywordSet = (): KeywordSet =>
 export const toggleSetKeyword = (index: number) => {
   const keyword = activeKeywordSet().keywords[index];
   if (!keyword || keyword.length === 0) return false;
-  void toggleKeyword(keyword, keywordTargets());
+  void toggleKeyword(keyword, shortcutTargets(), true);
   return true;
+};
+
+export const setActiveKeywordSet = (index: number) => {
+  const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+  if (appSettings) void handleSettingsChange({ ...appSettings, activeKeywordSet: index });
 };
 
 export const addToKeywordSet = (index: number, keyword: KeywordPath) => {
@@ -258,11 +270,17 @@ export const noteUserImport = (jobId: string) => userImports.add(jobId);
 
 export const takeUserImport = (jobId: string) => userImports.delete(jobId);
 
+const darktableLibrary = async () =>
+  platform() === 'windows'
+    ? join(await localDataDir(), 'darktable', 'library.db')
+    : join(await homeDir(), '.config', 'darktable', 'library.db');
+
 export const openCatalogImport = async (app: CatalogApp) => {
   try {
     const path = await openDialog({
       multiple: false,
       directory: false,
+      defaultPath: app === 'darktable' ? await darktableLibrary() : undefined,
       title: i18n.t(`library.importCatalog.title.${app}`),
       filters: [{ name: i18n.t(`library.importCatalog.fileTypes.${app}`), extensions: CATALOG_EXTENSIONS[app] }],
     });
@@ -303,52 +321,3 @@ const expandTargets = (paths: Array<string>) =>
     paths.filter((path) => !isProjectPath(path)),
     useSettingsStore.getState().appSettings?.grouping ?? 'off',
   );
-
-const updateImages = (paths: Set<string>, update: (image: ImageFile) => ImageFile) =>
-  useLibraryStore.getState().setLibrary((state) => ({
-    imageList: state.imageList.map((image) => (paths.has(image.path) ? update(image) : image)),
-  }));
-
-interface PhotoKeywords {
-  path: string;
-  keywords: Array<KeywordPath>;
-}
-
-const groupByKeywords = (entries: Array<PhotoKeywords>) => {
-  const groups = new Map<string, PhotoKeywords & { paths: Array<string> }>();
-  for (const entry of entries) {
-    if (entry.keywords.length === 0) continue;
-    const key = entry.keywords.map(keywordKey).sort().join('\u001e');
-    const group = groups.get(key);
-    if (group) group.paths.push(entry.path);
-    else groups.set(key, { ...entry, paths: [entry.path] });
-  }
-  return [...groups.values()];
-};
-
-const restoreAiKeywords = (entries: Array<PhotoKeywords>) =>
-  writeKeywordBatch(
-    groupByKeywords(entries).map((group) => ({
-      paths: group.paths,
-      change: { add: group.keywords },
-      fromAi: true,
-    })),
-  );
-
-export const removeAiKeywords = async (paths: Array<string>) => {
-  const targets = new Set(expandTargets(paths));
-  const removed = useLibraryStore
-    .getState()
-    .imageList.filter((image) => targets.has(image.path) && (image.from_ai?.length ?? 0) > 0)
-    .map((image) => ({ path: image.path, keywords: image.from_ai }));
-  if (removed.length === 0) return;
-  await undoable(
-    i18n.t('library.keywording.removeAi'),
-    async () => {
-      await invoke(Invokes.RemoveAiKeywords, { paths: [...targets] });
-      updateImages(targets, (image) => applyKeywordChange(image, { remove: image.from_ai ?? [] }));
-    },
-    () => restoreAiKeywords(removed),
-    { message: i18n.t('library.keywording.aiRemoved', { count: removed.length }) },
-  );
-};

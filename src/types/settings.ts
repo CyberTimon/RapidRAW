@@ -1,4 +1,4 @@
-import type { CopyPasteSettings } from '../utils/adjustments';
+import type { CopyPasteSettings, InpaintMode } from '../utils/adjustments';
 import type { WhiteBalanceMode } from '../utils/whiteBalance';
 import type { ExportPreset } from './export';
 import type { KeywordSet } from './organize';
@@ -93,6 +93,7 @@ export type DefaultsSource = 'factory' | 'allCameras' | 'camera';
 
 export interface DevelopDefaultsSettings {
   presetId?: string | null;
+  cameraMatch?: boolean;
   autoLensCorrection?: boolean;
   applyToNonRaw?: boolean;
   cameras?: CameraDefaults[];
@@ -107,6 +108,7 @@ export interface AppSettings {
   videoCacheLimitGb?: number;
   aiConnectorAddress?: string;
   aiGpuAcceleration?: boolean;
+  aiInpaintMode?: InpaintMode;
   aiProvider?: string;
   decorations?: any;
   editorPreviewResolution?: number;

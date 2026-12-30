@@ -9,14 +9,14 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { openSmartAlbumEditor } from '../../../store/useOrganizeStore';
 import { currentViewRule } from '../../../hooks/useSortedLibrary';
-import { keywordLabel, parseKeyword } from '../../../utils/keywords';
+import { keywordLabel, parseKeywordValue } from '../../../utils/keywords';
 import { compilePills } from '../../../utils/libraryFilter';
 import { RuleCondition, conditionQuery, newCondition, opValueKind, ruleField } from '../../../utils/smartRules';
 import { ALL_COLORS } from '../QuickFilter';
 import { ConditionRow, choiceLabel } from '../../modals/SmartAlbumModal';
 import Button from '../../ui/Button';
 
-const POPOVER_WIDTH = 560;
+const POPOVER_WIDTH = 680;
 const MENU_SELECTOR = '[data-dropdown-menu], [role="menu"], [role="listbox"]';
 const LABEL_COLORS = new Map(ALL_COLORS.map((color) => [color.name, color.color]));
 
@@ -25,7 +25,7 @@ const conditionValue = (t: TFunction, condition: RuleCondition) => {
   const kind = opValueKind(field, op);
   if (kind === 'none') return '';
   if (kind === 'choice') return ruleField(field).choices?.includes(value) ? choiceLabel(t, value) : value;
-  if (kind === 'keyword') return keywordLabel(parseKeyword(value.replace(/[|/]/g, '>')));
+  if (kind === 'keyword') return keywordLabel(parseKeywordValue(value));
   if (kind === 'relative') {
     const match = value.match(/^(\d+)([dwmy])$/);
     return match ? `${match[1]} ${t(`library.smartAlbum.units.${match[2]}` as ParseKeys)}` : value;
@@ -94,14 +94,16 @@ interface Editing {
   anchor: DOMRect;
 }
 
-function ConditionPopover({
+export function ConditionPopover({
   editing,
+  align = 'start',
   onChange,
   onAdd,
   onRemove,
   onClose,
 }: {
   editing: Editing;
+  align?: 'start' | 'end';
   onChange(next: RuleCondition): void;
   onAdd(): void;
   onRemove(): void;
@@ -109,6 +111,11 @@ function ConditionPopover({
 }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
+  const isNew = editing.index === null;
+
+  useEffect(() => {
+    if (isNew) (ref.current?.querySelector('input') ?? ref.current)?.focus();
+  }, [isNew]);
 
   useEffect(() => {
     const onPointer = (event: MouseEvent) => {
@@ -126,16 +133,31 @@ function ConditionPopover({
     };
   }, [onClose]);
 
-  const left = Math.max(8, Math.min(editing.anchor.left, window.innerWidth - POPOVER_WIDTH - 8));
+  const width = Math.min(POPOVER_WIDTH, window.innerWidth - 16);
+  const start = align === 'end' ? editing.anchor.right - width : editing.anchor.left;
+  const left = Math.max(8, Math.min(start, window.innerWidth - width - 8));
+
+  const handleInputKeys = (event: React.KeyboardEvent) => {
+    if (!(event.target instanceof HTMLInputElement) || !ref.current?.contains(event.target)) return;
+    if (event.key === 'Escape') {
+      onClose();
+    } else if (event.key === 'Enter' && conditionQuery(editing.condition)) {
+      event.preventDefault();
+      if (isNew) onAdd();
+      else onClose();
+    }
+  };
 
   return createPortal(
     <div
       ref={ref}
-      className="fixed z-50 bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-3 space-y-3"
-      style={{ left, top: editing.anchor.bottom + 6, width: POPOVER_WIDTH }}
+      tabIndex={-1}
+      onKeyDownCapture={handleInputKeys}
+      className="fixed z-50 bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-3 space-y-3 outline-hidden"
+      style={{ left, top: editing.anchor.bottom + 6, width }}
     >
       <ConditionRow condition={editing.condition} onChange={onChange} onRemove={onRemove} />
-      {editing.index === null && (
+      {isNew && (
         <div className="flex justify-end">
           <Button onClick={onAdd} disabled={!conditionQuery(editing.condition)}>
             {t('library.smartAlbum.addRule')}

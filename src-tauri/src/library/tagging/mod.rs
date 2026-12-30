@@ -83,19 +83,16 @@ pub fn clip_embeddings(
     let ids_val = Tensor::from_array(ids_array.into_dyn().as_standard_layout().into_owned())?;
     let mask_val = Tensor::from_array(mask_array.into_dyn().as_standard_layout().into_owned())?;
 
-    let mut clip_session = clip.model.lock().unwrap();
-    let outputs = crate::ai::models::gpu_inference(
-        clip_session.run(ort::inputs![ids_val, image_val, mask_val]),
-    )?;
-
-    let image_embeds = outputs["image_embeds"]
-        .try_extract_array::<f32>()?
-        .to_owned()
-        .into_dimensionality::<Ix2>()?;
-    let text_embeds = outputs["text_embeds"]
-        .try_extract_array::<f32>()?
-        .to_owned()
-        .into_dimensionality::<Ix2>()?;
+    let (image_embeds, text_embeds) = clip.model.lock().unwrap().run(|session| {
+        let outputs = session.run(ort::inputs![&ids_val, &image_val, &mask_val])?;
+        let embeds = |name: &str| -> Result<Array<f32, Ix2>> {
+            Ok(outputs[name]
+                .try_extract_array::<f32>()?
+                .to_owned()
+                .into_dimensionality::<Ix2>()?)
+        };
+        Ok((embeds("image_embeds")?, embeds("text_embeds")?))
+    })?;
 
     let image_embed = normalized(image_embeds.row(0).iter().copied());
     let text_embeds = if texts.is_empty() {
@@ -160,7 +157,7 @@ pub fn add_keywords_for_paths(
             meta.from_ai
                 .retain(|keyword| !keys.contains(&path_key(keyword)));
         }
-    });
+    })?;
     crate::catalog::keywords::note_added(keywords);
     Ok(())
 }
@@ -181,7 +178,8 @@ pub fn remove_keywords_for_paths(
             .meta
             .from_ai
             .retain(|keyword| !keys.contains(&path_key(keyword)));
-    });
+    })?;
+    crate::catalog::changed("keywords");
     Ok(())
 }
 
@@ -236,24 +234,15 @@ fn retain_tags_under(
             updated_count += 1;
         }
     }
+    if updated_count > 0 {
+        crate::catalog::changed("keywords");
+    }
     Ok(updated_count)
 }
 
 #[tauri::command]
 pub fn clear_ai_tags(root_path: String) -> Result<usize, String> {
     retain_tags_under(&root_path, |meta, keyword| !meta.from_ai.contains(keyword))
-}
-
-#[tauri::command]
-pub fn remove_ai_keywords(paths: Vec<String>) -> Result<(), String> {
-    update_metadata_for_paths(&paths, |metadata| {
-        let from_ai = std::mem::take(&mut metadata.meta.from_ai);
-        metadata
-            .meta
-            .keywords
-            .retain(|keyword| !from_ai.contains(keyword));
-    });
-    Ok(())
 }
 
 #[tauri::command]

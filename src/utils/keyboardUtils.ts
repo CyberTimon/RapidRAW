@@ -352,6 +352,12 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
     defaultCombo: ['alt', `Digit${index + 1}`],
     section: 'library',
   })),
+  {
+    action: 'add_to_target_album',
+    description: 'settings.keybinds.actions.add_to_target_album',
+    defaultCombo: ['shift', 'KeyB'],
+    section: 'library',
+  },
   { action: 'undo', description: 'settings.keybinds.actions.undo', defaultCombo: ['ctrl', 'KeyZ'], section: 'editing' },
   { action: 'redo', description: 'settings.keybinds.actions.redo', defaultCombo: ['ctrl', 'KeyY'], section: 'editing' },
   {
@@ -394,6 +400,12 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
     action: 'toggle_black_white',
     description: 'settings.keybinds.actions.toggle_black_white',
     defaultCombo: ['KeyV'],
+    section: 'editing',
+  },
+  {
+    action: 'toggle_mask_overlay',
+    description: 'settings.keybinds.actions.toggle_mask_overlay',
+    defaultCombo: ['KeyO'],
     section: 'editing',
   },
   {
@@ -444,6 +456,7 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
   videoKeybind('video_paste', ['ctrl', 'KeyV'], 'videoEditing'),
   videoKeybind('video_copy_adjustments', ['ctrl', 'alt', 'KeyC'], 'videoEditing'),
   videoKeybind('video_paste_adjustments', ['ctrl', 'alt', 'KeyV'], 'videoEditing'),
+  videoKeybind('video_paste_properties', ['ctrl', 'shift', 'KeyV'], 'videoEditing'),
   videoKeybind('video_duplicate', ['ctrl', 'KeyD'], 'videoEditing'),
   videoKeybind('video_freeze_frame', ['shift', 'KeyR'], 'videoEditing'),
   videoKeybind('video_insert', ['Comma'], 'videoEditing', 'media'),
@@ -638,6 +651,11 @@ export function comboCandidates(event: KeyboardEvent, osPlatform?: string): stri
   const plus = plusCombo([...modifiers, 'Equal']);
   return plus.join('+') === combo.join('+') ? [combo] : [plus, combo];
 }
+
+export const actionFor = (event: KeyboardEvent, comboMap: Map<string, string>, osPlatform?: string) =>
+  comboCandidates(event, osPlatform)
+    .map((combo) => comboMap.get(combo.join('+')))
+    .find(Boolean);
 
 export const normalizeCombo = (event: KeyboardEvent, osPlatform?: string): string[] =>
   comboCandidates(event, osPlatform)[0] ?? [];

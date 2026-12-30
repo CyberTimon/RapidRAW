@@ -1,11 +1,14 @@
-use anyhow::Result;
+use anyhow::{Result, ensure};
+use glam::Vec3;
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, GenericImageView, GrayImage, RgbaImage};
 use ndarray::Array;
-use ort::session::Session;
-use ort::value::Tensor;
+use ort::value::TensorRef;
 use rayon::prelude::*;
-use std::sync::Mutex;
+
+use crate::ai::guided_filter::box_mean;
+use crate::ai::models::{INVALID_OUTPUT, ModelSession};
+use crate::render::color_space::SRGB;
 
 const LAMA_PIXEL_BUDGET: f32 = 768.0 * 768.0;
 
@@ -13,7 +16,11 @@ const LAMA_PATCH_RADIUS: i32 = 3;
 
 const LAMA_PATCH_MATCH_ITERS: u32 = 6;
 
-fn dilate_mask(mask: &[bool], w: usize, h: usize, r: usize) -> Vec<bool> {
+const CHROMA_RADIUS: usize = 4;
+
+const CHROMA_EPSILON: f32 = 3e-4;
+
+pub(crate) fn dilate_mask(mask: &[bool], w: usize, h: usize, r: usize) -> Vec<bool> {
     let mut horiz = vec![false; w * h];
     horiz.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
         let src = &mask[y * w..(y + 1) * w];
@@ -99,13 +106,14 @@ fn patch_distance(
     d
 }
 
-fn lama_patch_match(
+pub(crate) fn lama_patch_match(
     target: &[[f32; 3]],
     source: &[[f32; 3]],
     w: usize,
     h: usize,
     is_target: &[bool],
     is_source: &[bool],
+    bias: impl Fn(usize, usize) -> f32 + Sync,
 ) -> Option<Vec<Option<(i32, i32)>>> {
     let sources: Vec<(i32, i32)> = (0..w * h)
         .filter(|&i| is_source[i])
@@ -126,13 +134,18 @@ fn lama_patch_match(
     let random_source = |seed: u64| sources[(seed % sources.len() as u64) as usize];
 
     let mut nnf = vec![(0i32, 0i32); w * h];
-    let mut cost = vec![f32::MAX; w * h];
+    let mut cost = vec![f32::INFINITY; w * h];
     let init: Vec<((i32, i32), f32)> = targets
         .par_iter()
         .map(|&i| {
             let t = ((i % w) as i32, (i / w) as i32);
             let s = random_source(splitmix64(i as u64));
-            (s, patch_distance(target, source, w, h, t, s, f32::MAX))
+            let bias = bias(i, s.1 as usize * w + s.0 as usize);
+            let cost = match bias.is_finite() {
+                true => bias + patch_distance(target, source, w, h, t, s, f32::INFINITY),
+                false => bias,
+            };
+            (s, cost)
         })
         .collect();
     for (&i, (s, c)) in targets.iter().zip(init) {
@@ -149,11 +162,16 @@ fn lama_patch_match(
                 let mut best = nnf[i];
                 let mut best_cost = cost[i];
                 let consider = |c: (i32, i32), best: &mut (i32, i32), best_cost: &mut f32| {
-                    if valid(c) && c != *best {
-                        let d = patch_distance(target, source, w, h, t, c, *best_cost);
-                        if d < *best_cost {
+                    if !valid(c) || c == *best {
+                        return;
+                    }
+                    let bias = bias(i, c.1 as usize * w + c.0 as usize);
+                    if bias < *best_cost {
+                        let limit = *best_cost - bias;
+                        let d = patch_distance(target, source, w, h, t, c, limit);
+                        if d < limit {
                             *best = c;
-                            *best_cost = d;
+                            *best_cost = bias + d;
                         }
                     }
                 };
@@ -191,13 +209,44 @@ fn lama_patch_match(
         }
     }
 
-    Some((0..w * h).map(|i| is_target[i].then_some(nnf[i])).collect())
+    Some(
+        (0..w * h)
+            .map(|i| (is_target[i] && cost[i].is_finite()).then_some(nnf[i]))
+            .collect(),
+    )
+}
+
+fn smooth_chroma(image: &mut [[f32; 3]], w: usize, h: usize) {
+    let mean = |value: &dyn Fn(usize) -> f32| {
+        let plane: Vec<f32> = (0..w * h).map(value).collect();
+        box_mean(&plane, w, h, CHROMA_RADIUS)
+    };
+    let weights = SRGB.luma().as_vec3();
+    let luma: Vec<f32> = image.iter().map(|p| weights.dot(Vec3::from(*p))).collect();
+    let mean_luma = mean(&|i| luma[i]);
+    let mean_square = mean(&|i| luma[i] * luma[i]);
+    for c in 0..3 {
+        let mean_chroma = mean(&|i| image[i][c] - luma[i]);
+        let mean_product = mean(&|i| (image[i][c] - luma[i]) * luma[i]);
+        let slope: Vec<f32> = (0..w * h)
+            .map(|i| {
+                let covariance = mean_product[i] - mean_chroma[i] * mean_luma[i];
+                let variance = mean_square[i] - mean_luma[i] * mean_luma[i];
+                covariance / (variance + CHROMA_EPSILON)
+            })
+            .collect();
+        let offset = mean(&|i| mean_chroma[i] - slope[i] * mean_luma[i]);
+        let slope = mean(&|i| slope[i]);
+        for (i, p) in image.iter_mut().enumerate() {
+            p[c] = luma[i] + slope[i] * luma[i] + offset[i];
+        }
+    }
 }
 
 pub fn run_lama_inpainting(
     image: &DynamicImage,
     mask: &GrayImage,
-    lama_session: &Mutex<Session>,
+    lama_session: &mut ModelSession,
 ) -> Result<(RgbaImage, u32, u32)> {
     let (w, h) = image.dimensions();
 
@@ -272,17 +321,18 @@ pub fn run_lama_inpainting(
         }
     }
 
-    let t_img = Tensor::from_array(img_tensor.into_dyn().as_standard_layout().into_owned())?;
-    let t_msk = Tensor::from_array(msk_tensor.into_dyn().as_standard_layout().into_owned())?;
-
-    let output_tensor = {
-        let mut session = lama_session.lock().unwrap();
-        let outputs = session.run(ort::inputs!["image" => t_img, "mask" => t_msk])?;
-        outputs[0].try_extract_array::<f32>()?.to_owned()
-    };
+    let output_tensor = lama_session.run(|session| {
+        let outputs = session.run(ort::inputs![
+            "image" => TensorRef::from_array_view(&img_tensor)?,
+            "mask" => TensorRef::from_array_view(&msk_tensor)?,
+        ])?;
+        let output = outputs[0].try_extract_array::<f32>()?;
+        ensure!(output.iter().all(|v| v.is_finite()), INVALID_OUTPUT);
+        Ok(output.to_owned())
+    })?;
 
     let (iw, ih) = (fw as usize, fh as usize);
-    let target: Vec<[f32; 3]> = (0..iw * ih)
+    let mut target: Vec<[f32; 3]> = (0..iw * ih)
         .map(|i| {
             let (x, y) = (i % iw, i / iw);
             [0, 1, 2].map(|c| (output_tensor[[0, c, y, x]] / 255.0).clamp(0.0, 1.0))
@@ -310,10 +360,11 @@ pub fn run_lama_inpainting(
                 !blocked[i] && x >= r && y >= r && x < iw as i32 - r && y < ih as i32 - r
             })
             .collect();
-        lama_patch_match(&target, &source, iw, ih, &is_target, &is_source)
+        lama_patch_match(&target, &source, iw, ih, &is_target, &is_source, |_, _| 0.0)
     } else {
         None
     };
+    smooth_chroma(&mut target, iw, ih);
 
     let sx = fw as f32 / crop_w as f32;
     let sy = fh as f32 / crop_h as f32;

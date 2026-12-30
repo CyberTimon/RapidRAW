@@ -537,6 +537,34 @@ pub fn set_opened_album(
     })
 }
 
+pub fn moved_path(
+    path: &str,
+    renames: Option<&HashMap<String, String>>,
+    folder_rename: Option<(&str, &str)>,
+) -> Option<String> {
+    let in_folder = folder_rename.and_then(|(old_folder, new_folder)| {
+        let stripped = Path::new(path).strip_prefix(old_folder).ok()?;
+        Some(if stripped.as_os_str().is_empty() {
+            new_folder.to_string()
+        } else {
+            Path::new(new_folder)
+                .join(stripped)
+                .to_string_lossy()
+                .into_owned()
+        })
+    });
+    let current = in_folder.as_deref().unwrap_or(path);
+    let renamed = renames.and_then(|renames| {
+        renames.get(current).cloned().or_else(|| {
+            let (base, copy) = current.rsplit_once("?vc=")?;
+            renames
+                .get(base)
+                .map(|new_base| format!("{}?vc={}", new_base, copy))
+        })
+    });
+    renamed.or(in_folder)
+}
+
 fn follow_paths(
     images: &mut Vec<String>,
     renames: Option<&HashMap<String, String>>,
@@ -546,25 +574,9 @@ fn follow_paths(
     let mut changed = false;
     let mut new_images = Vec::with_capacity(images.len());
     for mut current in images.drain(..) {
-        if let Some((old_folder, new_folder)) = folder_rename
-            && let Ok(stripped) = Path::new(&current).strip_prefix(old_folder)
-        {
-            current = Path::new(new_folder)
-                .join(stripped)
-                .to_string_lossy()
-                .into_owned();
+        if let Some(moved) = moved_path(&current, renames, folder_rename) {
+            current = moved;
             changed = true;
-        }
-        if let Some(renames) = renames {
-            if let Some(new_path) = renames.get(&current) {
-                current = new_path.clone();
-                changed = true;
-            } else if let Some((base, copy)) = current.rsplit_once("?vc=")
-                && let Some(new_base) = renames.get(base)
-            {
-                current = format!("{}?vc={}", new_base, copy);
-                changed = true;
-            }
         }
         let deleted = deletions.is_some_and(|deletions| {
             deletions.contains(&current)

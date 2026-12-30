@@ -28,17 +28,18 @@ import SearchField from '../../ui/SearchField';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useShallow } from 'zustand/react/shallow';
 import { useLibraryStore } from '../../../store/useLibraryStore';
-import { useSettingsStore } from '../../../store/useSettingsStore';
+import { DEFAULT_OPEN_SECTIONS, toggleOpenSection, useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
-import { isAlbumInside, useNavigatorStore, useTargetAlbumId } from '../../../store/useNavigatorStore';
+import { OPENED_ALBUM_ID, isAlbumInside, useNavigatorStore, useTargetAlbumId } from '../../../store/useNavigatorStore';
 import { AlbumItem, SortDirection, type FolderNode } from '../../../types/library';
 import { LibraryRootInfo as LibraryRoot } from '../../../types/organize';
 import { useOrganizeStore } from '../../../store/useOrganizeStore';
 import { FolderTreeSort } from '../../../types/settings';
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
+import { albumCreateOptions } from '../../../hooks/useAppContextMenus';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import { useContextMenu } from '../../../context/ContextMenuContext';
-import { isPathWithin, parentFolder, samePath } from '../../../utils/libraryOps';
+import { isPathWithin, parentFolder, rootContaining, samePath } from '../../../utils/libraryOps';
 import {
   ALBUM_ICONS,
   CountsVisible,
@@ -106,7 +107,6 @@ interface VisibleProps {
 const NO_PINNED_FOLDERS: string[] = [];
 const NO_FOLDER_ICONS: Record<string, string> = {};
 const NO_ROOTS: LibraryRoot[] = [];
-const DEFAULT_OPEN_SECTIONS = ['current'];
 const LIBRARY_COLLAPSED = 'libraryCollapsed';
 const ALBUMS_ROOT_DROP = {
   id: 'albums-root',
@@ -247,10 +247,10 @@ function FolderOptionsMenu({
             className="absolute right-0 top-full mt-2 z-50 origin-top-right"
           >
             <div
-              className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-2 w-64 border border-border-color/50 flex flex-col"
+              className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-1.5 w-64 border border-border-color/50 flex flex-col"
               role="menu"
             >
-              <div className="px-3 py-2 relative flex items-center justify-between">
+              <div className="px-3 py-1.5 relative flex items-center justify-between">
                 <Text
                   as="div"
                   variant={TextVariants.small}
@@ -284,7 +284,7 @@ function FolderOptionsMenu({
                 return (
                   <button
                     key={opt.key}
-                    className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
+                    className="w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                     onClick={() => {
                       if (sort.key !== opt.key) {
                         onChange({ key: opt.key as any, order: sort.order });
@@ -302,7 +302,7 @@ function FolderOptionsMenu({
               })}
               <div className="h-px bg-text-secondary/20 my-1 mx-2" />
               <button
-                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
+                className="w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                 onClick={() => {
                   onAddFolder();
                   setIsOpen(false);
@@ -316,7 +316,7 @@ function FolderOptionsMenu({
               </button>
 
               <button
-                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
+                className="w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                 onClick={() => {
                   onRefresh();
                   setIsOpen(false);
@@ -330,7 +330,7 @@ function FolderOptionsMenu({
               </button>
               <div className="h-px bg-text-secondary/20 my-1 mx-2" />
               <button
-                className="w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
+                className="w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between transition-colors duration-150 text-text-primary hover:bg-menu-hover"
                 onClick={() => {
                   useOrganizeStore.getState().setOrganize({ catalogImport: { app: 'lightroom', path: '' } });
                   setIsOpen(false);
@@ -358,7 +358,8 @@ const getAlbumImageCount = (item: AlbumItem): number => {
 
 const acceptsAlbumDrop = (active: Active | null, item: AlbumItem) => {
   const data = active?.data.current;
-  if (data?.type === 'library-image') return item.type === 'album' && item.kind !== 'smart';
+  if (data?.type === 'library-image')
+    return item.type === 'album' && item.kind !== 'smart' && item.id !== OPENED_ALBUM_ID;
   if (data?.type !== 'navigator-album' || item.type !== 'group') return false;
   const { selectedAlbumIds } = useNavigatorStore.getState();
   const dragged: string[] = selectedAlbumIds.includes(data.id) ? selectedAlbumIds : [data.id];
@@ -440,6 +441,7 @@ function AlbumTreeNode({
           drag.setNodeRef(element);
         }}
         className={rowClassName(isSelected, isDropTarget)}
+        data-nav-id={item.id}
         onClick={handleClick}
         onContextMenu={(e) => onContextMenu(e, item)}
         data-tooltip={item.type === 'album' && item.kind === 'smart' ? item.rule : undefined}
@@ -634,7 +636,7 @@ const TreeNode = memo(function TreeNode({
   const drag = useDraggable({
     id: `folder-drag-${sectionId}-${node.path}`,
     data: { type: 'navigator-folder', path: node.path, label: node.name, icon: Folder },
-    disabled: isLayoutDragging || isTopLevel,
+    disabled: isLayoutDragging || isTopLevel || isUnavailable,
   });
 
   const isDropTarget = (drop.isOver && acceptsFolderDrop(drop.active, node.path)) || isFileDropTarget;
@@ -695,6 +697,7 @@ const TreeNode = memo(function TreeNode({
           drag.setNodeRef(element);
         }}
         className={rowClassName(isSelected, isDropTarget)}
+        data-nav-id={node.path}
         onClick={handleNameClick}
         onContextMenu={(e: any) => onContextMenu(e, node.path, isPinned)}
         {...drag.attributes}
@@ -719,7 +722,7 @@ const TreeNode = memo(function TreeNode({
           <span className="block truncate">{node.name}</span>
         </span>
 
-        <FolderState root={root} />
+        {root && samePath(root.path, node.path) && <FolderState root={root} />}
 
         {typeof node.imageCount === 'number' && node.imageCount > 0 && (
           <Text
@@ -775,6 +778,7 @@ const TreeNode = memo(function TreeNode({
                       expandedFolders={expandedFolders}
                       isExpanded={expandedFolders.has(childNode.path)}
                       node={childNode}
+                      root={root}
                       onContextMenu={onContextMenu}
                       onFolderSelect={onFolderSelect}
                       onToggle={onToggle}
@@ -810,6 +814,7 @@ function FolderTree({
   isInstantTransition,
 }: FolderTreeProps) {
   const { t } = useTranslation();
+  const { showContextMenu } = useContextMenu();
   const { appSettings, handleSettingsChange } = useSettingsStore(
     useShallow((state) => ({
       appSettings: state.appSettings,
@@ -850,6 +855,11 @@ function FolderTree({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isHovering, setIsHovering] = useState(false);
+  const trimmedQuery = searchQuery.trim();
+  const isSearching = trimmedQuery.length > 1;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const hasRevealedRef = useRef(false);
+  const currentNavId = activeAlbumId ?? selectedPath;
   const pinnedFolders = appSettings?.pinnedFolders || NO_PINNED_FOLDERS;
   const openSections = appSettings?.openTreeSections ?? DEFAULT_OPEN_SECTIONS;
   const showImageCounts = appSettings?.enableFolderImageCounts ?? false;
@@ -864,14 +874,50 @@ function FolderTree({
     if (isVideoAvailable) prefetchRecentProjects();
   }, [isVideoAvailable]);
 
-  const toggleSection = (section: string) => {
-    if (appSettings) {
-      const isOpen = openSections.includes(section);
-      const newSections = isOpen ? openSections.filter((s) => s !== section) : [...openSections, section];
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container || !currentNavId || isSearching) return;
+    const selector = `[data-nav-id="${CSS.escape(currentNavId)}"]`;
 
-      handleSettingsChange({ ...appSettings, openTreeSections: newSections });
-    }
-  };
+    const reveal = () => {
+      const view = container.getBoundingClientRect();
+      const rects = [...container.querySelectorAll(selector)].map((row) => row.getBoundingClientRect());
+      if (rects.length === 0) return false;
+      if (rects.some((rect) => rect.top >= view.top && rect.bottom <= view.bottom)) {
+        hasRevealedRef.current = true;
+        return true;
+      }
+
+      const rect = rects[0];
+      const top = container.scrollTop + rect.top - view.top;
+      if (top + rect.height > container.scrollHeight) return false;
+
+      const isPartlyVisible = rect.bottom > view.top && rect.top < view.bottom;
+      const target = !isPartlyVisible
+        ? top - (container.clientHeight - rect.height) / 2
+        : rect.top < view.top
+          ? top
+          : top + rect.height - container.clientHeight;
+      container.scrollTo({ top: target, behavior: hasRevealedRef.current ? 'smooth' : 'instant' });
+      hasRevealedRef.current = true;
+      return true;
+    };
+
+    if (reveal()) return;
+
+    const observer = new ResizeObserver(() => {
+      if (reveal()) stop();
+    });
+    const stop = () => {
+      observer.disconnect();
+      container.removeEventListener('wheel', stop);
+      container.removeEventListener('pointerdown', stop);
+    };
+    [...container.children].forEach((child) => observer.observe(child));
+    container.addEventListener('wheel', stop, { passive: true });
+    container.addEventListener('pointerdown', stop);
+    return stop;
+  }, [currentNavId, isSearching]);
 
   const handleEmptyAreaContextMenu = (e: any) => {
     if (e.target === e.currentTarget) {
@@ -888,8 +934,6 @@ function FolderTree({
     });
   };
 
-  const trimmedQuery = searchQuery.trim();
-  const isSearching = trimmedQuery.length > 1;
   const hasVisibleKeywords = useOrganizeStore(
     (state) =>
       isSearching &&
@@ -906,11 +950,11 @@ function FolderTree({
         path: root.path,
         children: [],
         isDir: true,
-        imageCount: root.photoCount,
+        imageCount: showImageCounts ? root.photoCount : 0,
         hasSubdirs: false,
       })),
     ];
-  }, [folderTrees, roots]);
+  }, [folderTrees, roots, showImageCounts]);
 
   const rootOf = (path: string) => roots.find((root) => samePath(root.path, path)) ?? null;
 
@@ -1076,9 +1120,9 @@ function FolderTree({
         </div>
 
         <LayoutGroup id="folder-tree">
-          <div className="flex-1 overflow-y-auto" onContextMenu={handleEmptyAreaContextMenu}>
+          <div ref={scrollRef} className="flex-1 overflow-y-auto" onContextMenu={handleEmptyAreaContextMenu}>
             <CountsVisible.Provider value={showCounts}>
-              <LibrarySection isOpen={isLibraryOpen} onToggle={() => toggleSection(LIBRARY_COLLAPSED)} />
+              <LibrarySection isOpen={isLibraryOpen} onToggle={() => toggleOpenSection(LIBRARY_COLLAPSED)} />
             </CountsVisible.Provider>
 
             {hasVisiblePinnedTrees && (
@@ -1087,7 +1131,7 @@ function FolderTree({
                   <SectionHeader
                     title={t('library.folders.sections.pinned')}
                     isOpen={isPinnedOpen}
-                    onToggle={() => toggleSection('pinned')}
+                    onToggle={() => toggleOpenSection('pinned')}
                   />
                 </div>
                 <AnimatePresence initial={false}>
@@ -1124,6 +1168,7 @@ function FolderTree({
                                 expandedFolders={effectiveExpandedFolders}
                                 isExpanded={effectiveExpandedFolders.has(pinnedTree.path)}
                                 node={pinnedTree}
+                                root={rootContaining(roots, pinnedTree.path)}
                                 isTopLevel
                                 onContextMenu={onContextMenu}
                                 onFolderSelect={onFolderSelect}
@@ -1151,15 +1196,16 @@ function FolderTree({
                   <SectionHeader
                     title={t('library.folders.sections.albums')}
                     isOpen={isAlbumsOpen}
-                    onToggle={() => toggleSection('albums')}
+                    onToggle={() => toggleOpenSection('albums')}
                     drop={ALBUMS_ROOT_DROP}
                     disabled={isLayoutDragging}
                     action={
                       <SectionAction
-                        label={t('contextMenus.albums.newAlbum')}
-                        onClick={() =>
-                          useUIStore.getState().setUI({ albumActionTarget: null, isCreateAlbumModalOpen: true })
-                        }
+                        label={t('contextMenus.albums.newAlbumOrGroup')}
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          showContextMenu(rect.left, rect.bottom + 5, albumCreateOptions(t, null, null));
+                        }}
                       />
                     }
                   />
@@ -1223,7 +1269,7 @@ function FolderTree({
                   <SectionHeader
                     title={t('library.folders.sections.recentProjects')}
                     isOpen={isProjectsOpen}
-                    onToggle={() => toggleSection(PROJECTS_SECTION)}
+                    onToggle={() => toggleOpenSection(PROJECTS_SECTION)}
                     action={
                       <SectionAction
                         label={t('contextMenus.library.newVideoProject')}
@@ -1278,7 +1324,7 @@ function FolderTree({
                 <SectionHeader
                   title={t('immich.section.title')}
                   isOpen={openSections.includes('immich')}
-                  onToggle={() => toggleSection('immich')}
+                  onToggle={() => toggleOpenSection('immich')}
                 />
               }
               isOpen={openSections.includes('immich')}
@@ -1294,7 +1340,7 @@ function FolderTree({
                   <SectionHeader
                     title={t('library.folders.sections.folders')}
                     isOpen={isCurrentOpen}
-                    onToggle={() => toggleSection('current')}
+                    onToggle={() => toggleOpenSection('current')}
                     action={<SectionAction label={t('library.folders.addFolder')} onClick={onOpenFolder} />}
                   />
                 </div>
@@ -1365,11 +1411,14 @@ function FolderTree({
             <CountsVisible.Provider value={showCounts}>
               <KeywordsSection
                 isOpen={openSections.includes('keywords')}
-                onToggle={() => toggleSection('keywords')}
+                onToggle={() => toggleOpenSection('keywords')}
                 searchQuery={searchQuery}
                 isLayoutDragging={isLayoutDragging}
               />
-              <BrowseBySection isOpen={openSections.includes('browseBy')} onToggle={() => toggleSection('browseBy')} />
+              <BrowseBySection
+                isOpen={openSections.includes('browseBy')}
+                onToggle={() => toggleOpenSection('browseBy')}
+              />
             </CountsVisible.Provider>
 
             {!filteredTrees.length &&

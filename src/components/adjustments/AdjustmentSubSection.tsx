@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { useShallow } from 'zustand/react/shallow';
 import Text from '../ui/Text';
 import VisibilityToggle, { HIDDEN_CONTENT_CLASS } from '../ui/VisibilityToggle';
-import { TextVariants } from '../../types/typography';
+import { TextVariants, TextWeights } from '../../types/typography';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useCollapsibleHeight } from '../../hooks/useCollapsibleHeight';
 import { useToolVisibility } from '../../context/ToolVisibilityContext';
@@ -39,9 +39,9 @@ export default function AdjustmentSubSection({ actions, children, id, order, tit
   };
 
   return (
-    <div className="p-1 bg-bg-tertiary rounded-md" style={{ order }}>
+    <div style={{ order }}>
       <div className="group/visibility flex items-center gap-2 cursor-pointer select-none" onClick={handleToggle}>
-        <Text variant={TextVariants.heading} className={clsx(!visibility && 'grow')}>
+        <Text variant={TextVariants.heading} weight={TextWeights.medium} className={clsx(!visibility && 'grow')}>
           {title}
         </Text>
         {visibility && (

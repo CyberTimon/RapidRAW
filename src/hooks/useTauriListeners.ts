@@ -12,6 +12,7 @@ import { AiJobsStatus, JobKind, JobStatus, JobUpdate, OpenedFiles, useProcessSto
 import { useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
 import { useLibraryStore } from '../store/useLibraryStore';
+import { isLibraryViewId } from '../store/useNavigatorStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { getVideo } from '../store/useVideoStore';
 import { photoEditorImage, shownContent } from '../store/videoIntegration';
@@ -24,6 +25,8 @@ import { markGenerated } from '../utils/thumbnails';
 
 const THUMBNAIL_REFRESH_LIMIT = 500;
 const FOLDER_CHANGE_SETTLE_MS = 250;
+const LIBRARY_VIEW_SETTLE_MS = 1000;
+const LIBRARY_VIEW_INTERVAL_MS = 5000;
 const LIBRARY_SCAN_JOB_DELAY_MS = 2000;
 
 interface LoadedMetadata {
@@ -167,6 +170,8 @@ export function useTauriListeners({
   useEffect(() => {
     let isEffectActive = true;
     let folderChangeTimer: number | null = null;
+    let libraryViewTimer: number | null = null;
+    let libraryViewRefreshedAt = 0;
     const modelDownloadJobIds: Record<string, string> = {};
     const libraryScans: Record<string, LibraryScan> = {};
     const changedFolders = new Set<string>();
@@ -183,6 +188,17 @@ export function useTauriListeners({
         recursive ? isPathInside(folder, currentPath) : normalizeFolderPath(folder) === current,
       );
       if (affected) refs.current.refreshImageList();
+    };
+
+    const refreshLibraryView = () => {
+      if (libraryViewTimer !== null) return;
+      const wait = Math.max(LIBRARY_VIEW_SETTLE_MS, libraryViewRefreshedAt + LIBRARY_VIEW_INTERVAL_MS - Date.now());
+      libraryViewTimer = window.setTimeout(() => {
+        libraryViewTimer = null;
+        if (!isLibraryViewId(useLibraryStore.getState().activeAlbumId)) return;
+        libraryViewRefreshedAt = Date.now();
+        refs.current.refreshImageList();
+      }, wait);
     };
 
     const refreshIfInside = (target: string | null) => {
@@ -400,12 +416,15 @@ export function useTauriListeners({
         changedFolders.add(event.payload.path);
         if (folderChangeTimer === null)
           folderChangeTimer = window.setTimeout(refreshChangedFolders, FOLDER_CHANGE_SETTLE_MS);
+        if (Object.keys(libraryScans).length === 0) refreshLibraryView();
         refreshLibrarySearch();
       }),
       listen<LibraryScanEvent>('library-scan', (event) => {
         if (!isEffectActive) return;
         const { state, id, label, phase, current, total } = event.payload;
         const scan = (libraryScans[id] ??= { startedAt: Date.now(), jobId: null, timer: null, update: {} });
+        if (state === 'finished' || (state === 'progress' && phase === 'photos' && scan.update.stage !== 'photos'))
+          refreshLibraryView();
         scan.update = { detail: label || null, stage: phase, progress: { current, total } };
         if (state === 'finished') {
           if (scan.timer !== null) window.clearTimeout(scan.timer);
@@ -728,6 +747,7 @@ export function useTauriListeners({
     return () => {
       isEffectActive = false;
       if (folderChangeTimer !== null) window.clearTimeout(folderChangeTimer);
+      if (libraryViewTimer !== null) window.clearTimeout(libraryViewTimer);
       Object.values(libraryScans).forEach((scan) => {
         if (scan.timer !== null) window.clearTimeout(scan.timer);
         if (scan.jobId) useProcessStore.getState().removeJob(scan.jobId);

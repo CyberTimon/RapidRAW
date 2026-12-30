@@ -9,6 +9,7 @@ use crate::library::sidecars::{parse_virtual_path, run_batch_workers};
 use crate::library::thumbnails::{render_unedited, try_load_embedded_raw_preview};
 use crate::masks::face::FittedFace;
 use crate::metadata::exif_processing::try_get_exif_creation_date;
+use crate::render::adjustment_utils::default_adjustments;
 use crate::render::image_processing::{
     apply_working_display_to_srgb, downscale_f32_image_if_needed,
 };
@@ -185,7 +186,8 @@ fn analysis_image(
     }
     let image = image_loader::load_base_image_from_bytes(&bytes, &source, true, settings, None)
         .map_err(|e| e.to_string())?;
-    let mut image = render_unedited(fit(image), &source, settings, true);
+    let adjustments = default_adjustments(&source_path);
+    let mut image = render_unedited(fit(image), &source, &adjustments, settings, true);
     apply_working_display_to_srgb(&mut image, true);
     Ok(image)
 }

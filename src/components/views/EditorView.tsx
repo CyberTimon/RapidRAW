@@ -8,7 +8,7 @@ import { useDroppable } from '@dnd-kit/core';
 import Editor from '../panel/Editor';
 import BottomBar from '../panel/BottomBar';
 import Resizer from '../ui/Resizer';
-import { MobilePanelSwitcher } from '../panel/PanelSwitcher';
+import { CompactPanelSheet } from '../panel/PanelSwitcher';
 import ClipBar from '../video/ClipBar';
 
 import { useEditorStore } from '../../store/useEditorStore';
@@ -323,42 +323,17 @@ export default function EditorView({
 
   const editorMobilePanelNode =
     layoutMode === 'compact' ? (
-      <div
-        className={clsx(
-          'flex overflow-hidden shrink-0 flex-col bg-bg-secondary rounded-lg',
-          !isResizing && !isInstantTransition && 'transition-all duration-300 ease-in-out',
-        )}
-        style={{
-          height: isFullScreen ? 0 : activePanel ? compactEditorPanelHeight : compactEditorPanelCollapsedHeight,
-          opacity: isFullScreen ? 0 : 1,
-        }}
-      >
-        {activePanel && !isFullScreen && (
-          <Resizer
-            direction={Orientation.Horizontal}
-            onMouseDown={createResizeHandler('compact', compactEditorPanelHeight)}
-            onDoubleClick={createResizeResetHandler('compact')}
-          />
-        )}
-        <div className="min-h-0 flex-1 overflow-hidden relative">
-          <AnimatePresence mode="wait">
-            {activePanel && (
-              <motion.div
-                key={activePanel}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.15 }}
-                className="absolute inset-0 overflow-y-auto custom-scrollbar"
-              >
-                {renderAppPanel(activePanel)}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-        <MobilePanelSwitcher activePanel={activePanel} onPanelSelect={handlePanelSelect} />
-        <div className="shrink-0 border-t border-surface">{editorBottomBarComponent}</div>
-      </div>
+      <CompactPanelSheet
+        activePanel={activePanel}
+        bottomBar={editorBottomBarComponent}
+        collapsedHeight={compactEditorPanelCollapsedHeight}
+        height={compactEditorPanelHeight}
+        isResizing={isResizing}
+        onPanelSelect={handlePanelSelect}
+        onResize={createResizeHandler('compact', compactEditorPanelHeight)}
+        onResizeReset={createResizeResetHandler('compact')}
+        renderPanel={renderAppPanel}
+      />
     ) : null;
 
   return (

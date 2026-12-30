@@ -116,13 +116,6 @@ export const applyTransitionTarget = (target: TransitionTarget, kind: Transition
 export const setTransitionKind = (clipId: string, kind: TransitionKind | null) =>
   editProject((project) => withTransitionKind(project, clipId, kind));
 
-export const transitionClips = (project: VideoProject, ids: Array<string>) => {
-  const items = mainTrack(project).items;
-  return items.filter(
-    (item, index): item is ClipItem => index > 0 && item.type === 'clip' && !gapOf(item) && ids.includes(item.id),
-  );
-};
-
 const setTransitionKinds = (clipIds: Array<string>, kind: TransitionKind | null) =>
   editProject((project) => clipIds.reduce((next, id) => withTransitionKind(next, id, kind), project));
 

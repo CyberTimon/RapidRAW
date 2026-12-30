@@ -3,10 +3,11 @@ use crate::ai::processing::{
 };
 
 use crate::masks::morphology::{GrowFeatherParameters, apply_grow_and_feather, gaussian_blur_mask};
-use crate::masks::transform::{Remap, TransformParams, transform_full_mask};
+use crate::masks::transform::{Remap, TransformParams, transform_depth_map, transform_full_mask};
+use crate::merge::raster::Raster;
 use crate::render::geometry::{GeometryParams, WarpModel};
 use base64::{Engine as _, engine::general_purpose};
-use image::GrayImage;
+use image::{DynamicImage, GenericImageView, GrayImage};
 use rayon::prelude::*;
 use serde::Deserialize;
 use serde_json::Value;
@@ -17,11 +18,7 @@ struct SourceWarp {
     to: Option<GeometryParams>,
 }
 
-fn generate_ai_bitmap(
-    params_value: &Value,
-    data_url: &str,
-    tf: &TransformParams,
-) -> Option<GrayImage> {
+fn decode_ai_map(params_value: &Value, data_url: &str) -> Option<(DynamicImage, Option<Remap>)> {
     let b64_data = if let Some(idx) = data_url.find(',') {
         &data_url[idx + 1..]
     } else {
@@ -29,8 +26,8 @@ fn generate_ai_bitmap(
     };
 
     let decoded_bytes = general_purpose::STANDARD.decode(b64_data).ok()?;
-    let full_mask_image = image::load_from_memory(&decoded_bytes).ok()?.to_luma8();
-    let dims = full_mask_image.dimensions();
+    let map = image::load_from_memory(&decoded_bytes).ok()?;
+    let dims = map.dimensions();
     let remap = params_value
         .get("sourceWarp")
         .and_then(|warp| SourceWarp::deserialize(warp).ok())
@@ -43,8 +40,17 @@ fn generate_ai_bitmap(
             Remap::new(model(&warp.from).as_ref(), model(&warp.to).as_ref(), dims)
         });
 
+    Some((map, remap))
+}
+
+fn generate_ai_bitmap(
+    params_value: &Value,
+    data_url: &str,
+    tf: &TransformParams,
+) -> Option<GrayImage> {
+    let (map, remap) = decode_ai_map(params_value, data_url)?;
     Some(transform_full_mask(
-        &full_mask_image,
+        &map.into_luma8(),
         tf,
         false,
         remap.as_ref(),
@@ -99,7 +105,8 @@ pub fn generate_ai_depth_bitmap(
     let grow_feather: GrowFeatherParameters =
         serde_json::from_value(params_value.clone()).unwrap_or_default();
     let data_url = params.mask_data_base64?;
-    let mask_scale = params_value["maskScale"].as_f64().unwrap_or(1.0) as f32;
+    let mask_scale = params.mask_scale.unwrap_or(1.0);
+    let uniform_range = params_value["uniformRange"].as_bool().unwrap_or(false);
 
     let tf = TransformParams {
         rotation: params.rotation.unwrap_or(0.0),
@@ -112,39 +119,47 @@ pub fn generate_ai_depth_bitmap(
         crop_offset,
     };
 
-    let mut depth_map = generate_ai_bitmap(params_value, &data_url, &tf)?;
-    if mask_scale < 1.0 {
-        depth_map = gaussian_blur_mask(&depth_map, tf.scale * UPSAMPLED_DEPTH_SMOOTHING);
-    }
-
-    let (w, h) = depth_map.dimensions();
-
     fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
         let t = ((x - edge0) / (edge1 - edge0).max(0.0001)).clamp(0.0, 1.0);
         t * t * (3.0 - 2.0 * t)
     }
 
-    let min_fade = params.min_fade;
+    let min_fade = if uniform_range {
+        params.min_fade.max(0.0001)
+    } else {
+        params.min_fade
+    };
     let max_fade = params.max_fade;
 
-    let data: Vec<u8> = depth_map
-        .as_raw()
-        .par_iter()
-        .map(|&p| {
-            let val_pct = (p as f32 / 255.0) * 100.0;
+    let mask_value = |depth: f32| {
+        let val_pct = depth * 100.0;
 
-            let lower_bound = smoothstep(params.min_depth - min_fade, params.min_depth, val_pct);
-            let upper_bound =
-                1.0 - smoothstep(params.max_depth, params.max_depth + max_fade, val_pct);
-            let bandpass_weight = lower_bound * upper_bound;
+        let lower_bound = smoothstep(params.min_depth - min_fade, params.min_depth, val_pct);
+        let upper_bound = 1.0 - smoothstep(params.max_depth, params.max_depth + max_fade, val_pct);
+        let bandpass_weight = lower_bound * upper_bound;
 
-            let depth_intensity = val_pct / 100.0;
-            let final_intensity = bandpass_weight * depth_intensity;
+        let depth_intensity = if uniform_range { 1.0 } else { val_pct / 100.0 };
+        let final_intensity = bandpass_weight * depth_intensity;
 
-            (final_intensity * 255.0) as u8
-        })
-        .collect();
-    let mut mask = GrayImage::from_raw(w, h, data)?;
+        (final_intensity * 255.0) as u8
+    };
+
+    let mut mask = if uniform_range {
+        let (map, remap) = decode_ai_map(params_value, &data_url)?;
+        let (w, h) = map.dimensions();
+        let depth = map.to_luma32f().into_raw();
+        let depth_map = Raster::from_data(w as usize, h as usize, 1, depth);
+        transform_depth_map(&depth_map, &tf, remap.as_ref(), mask_value)
+    } else {
+        let mut depth_map = generate_ai_bitmap(params_value, &data_url, &tf)?;
+        if mask_scale < 1.0 {
+            depth_map = gaussian_blur_mask(&depth_map, tf.scale * UPSAMPLED_DEPTH_SMOOTHING);
+        }
+        depth_map
+            .par_iter_mut()
+            .for_each(|p| *p = mask_value(*p as f32 / 255.0));
+        depth_map
+    };
 
     if params.feather > 0.0 {
         mask = image::imageops::blur(&mask, params.feather * 0.1);

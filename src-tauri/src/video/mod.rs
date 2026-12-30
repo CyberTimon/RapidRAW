@@ -14,6 +14,7 @@ pub mod ffmpeg;
 pub mod frames;
 pub mod geometry;
 pub mod gpu;
+pub mod history;
 pub mod jobs;
 pub mod libav;
 pub mod loudness;
@@ -371,6 +372,10 @@ pub fn frame_source(
         as_shot: crate::decode::as_shot::AsShot {
             white_balance: timelapse::white_balance(&source_path, Some(time), deflicker)
                 .unwrap_or(as_shot.white_balance),
+            camera_match: match &reference {
+                Some(_) => timelapse::camera_match(&source_path),
+                None => as_shot.camera_match,
+            },
             ..as_shot
         },
         has_gain_map: false,

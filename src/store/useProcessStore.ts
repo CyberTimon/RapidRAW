@@ -12,6 +12,7 @@ export interface ExternalEditSession {
 export interface OpenedFiles {
   paths: Array<string>;
   skipped: number;
+  immichAsset: string | null;
 }
 
 interface AiTask {

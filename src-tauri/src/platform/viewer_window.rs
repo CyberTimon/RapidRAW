@@ -206,14 +206,14 @@ pub fn handle_display_changed(
     schedule_viewer_render(app_handle);
 }
 
-pub fn sync_viewer_image(app_handle: &AppHandle, path: &str, base_size: (u32, u32), scale: f32) {
-    if !viewer_is_open(app_handle) || scale <= 0.0 {
+pub fn sync_viewer_image(app_handle: &AppHandle, path: &str, (width, height): (u32, u32)) {
+    if !viewer_is_open(app_handle) {
         return;
     }
     let image = ViewerImage {
         path: path.to_string(),
-        width: (base_size.0 as f32 / scale).round() as u32,
-        height: (base_size.1 as f32 / scale).round() as u32,
+        width,
+        height,
     };
     let state = app_handle.state::<AppState>();
     {

@@ -40,8 +40,17 @@ fn reload_roots(probe_network: bool) {
         })
         .cloned()
         .collect();
+    let changed: Vec<_> = library
+        .iter()
+        .filter(|root| {
+            !before
+                .iter()
+                .any(|old| old.id == root.id && old.mount == root.mount && old.state == root.state)
+        })
+        .cloned()
+        .collect();
     scanner::schedule_roots(&arrived);
-    watcher::announce_listed(&arrived);
+    watcher::announce_listed(&changed);
     crate::catalog::changed("roots");
     crate::catalog::changed("counts");
 }
@@ -49,6 +58,7 @@ fn reload_roots(probe_network: bool) {
 fn photo_counts() -> HashMap<String, u64> {
     index::get()
         .and_then(|index| {
+            index::barrier();
             index
                 .read(|conn| {
                     conn.prepare(

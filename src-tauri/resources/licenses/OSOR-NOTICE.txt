@@ -1,0 +1,16 @@
+RapidRAW removes objects with OSOR-SDXL-Inpainting (Phase II) by the OSOR
+Authors (https://github.com/Zhouqm-Git/osor, code under the MIT license), which
+is based on SDXL Inpainting 0.1 by the Hugging Face diffusers team
+(https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1) and
+Stable Diffusion XL, Copyright (c) 2023 Stability AI. Its image encoder and
+decoder are the SDXL VAE fp16 fix by madebyollin (MIT license,
+https://huggingface.co/madebyollin/sdxl-vae-fp16-fix).
+
+The weights are licensed under the CreativeML Open RAIL++-M License (see
+CreativeML-OpenRAIL++-M.txt). The use-based restrictions in Attachment A of that
+license apply to everyone who uses the model, also through RapidRAW.
+
+RapidRAW downloads a modified copy of the weights when AI object removal is used
+for the first time: the OSOR weights were merged into the SDXL inpainting model,
+the fixed prompt and time step were built in, the model was exported to ONNX with
+16-bit floats, and its larger weights were quantized to 8 bits.

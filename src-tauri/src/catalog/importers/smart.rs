@@ -1,4 +1,5 @@
 use super::lua::{Lua, LuaTable, format_number};
+use crate::metadata::xmp::{LABEL_COLOURS, label_colour};
 use chrono::{Duration, Months, NaiveDate, NaiveDateTime};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -270,24 +271,14 @@ fn numeric_term(field: &str, c: &Criterion, default: Option<f64>) -> Result<Term
     Ok(Term::atom(text))
 }
 
-const LABEL_COLOURS: [&str; 5] = ["red", "yellow", "green", "blue", "purple"];
-
 fn label_from_value(value: &Lua) -> Option<String> {
     match value {
         Lua::Num(n) if *n == 0.0 => Some("none".to_string()),
         Lua::Num(n) if (1.0..=5.0).contains(n) && n.fract() == 0.0 => {
             Some(LABEL_COLOURS[*n as usize - 1].to_string())
         }
-        Lua::Str(text) => {
-            let lower = text.trim().to_lowercase();
-            if lower == "none" {
-                return Some(lower);
-            }
-            match super::normalize_label(&lower) {
-                Some(label) if LABEL_COLOURS.contains(&label.as_str()) => Some(label),
-                _ => None,
-            }
-        }
+        Lua::Str(text) if text.trim().eq_ignore_ascii_case("none") => Some("none".to_string()),
+        Lua::Str(text) => label_colour(text),
         _ => None,
     }
 }

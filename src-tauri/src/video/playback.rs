@@ -1156,6 +1156,7 @@ pub async fn video_export_frame(
             &extension,
             &export_settings,
             None,
+            None,
         )?;
         crate::library::file_ops::write_file_atomic(&output, &bytes)
             .map_err(|e| format!("Failed to write '{}': {}", output.display(), e))

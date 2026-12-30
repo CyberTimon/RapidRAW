@@ -7,12 +7,15 @@ import { KeywordNode, LibraryChangedEvent, LibraryRootInfo as LibraryRoot } from
 import { SearchCriteria, findAlbum, useLibraryStore } from './useLibraryStore';
 import { loadKeywordTree } from './useOrganizeStore';
 import { useSettingsStore } from './useSettingsStore';
+import { useUIStore } from './useUIStore';
+import { keywordValue } from '../utils/keywords';
 import { describePill } from '../utils/libraryFilter';
+import { conditionQuery, newCondition } from '../utils/smartRules';
 
 const LIBRARY_VIEW_PREFIX = 'library:';
 const PATHS_VIEW_PREFIX = 'paths:';
 export const QUICK_ALBUM_ID = 'quick';
-const OPENED_ALBUM_ID = 'opened-files';
+export const OPENED_ALBUM_ID = 'opened-files';
 
 export type SystemView = Exclude<LibraryViewKind, 'album'> | 'quick';
 
@@ -27,6 +30,8 @@ interface NavigatorState {
   roots: LibraryRoot[] | null;
   counts: LibraryCounts | null;
   facets: Partial<Record<FacetKind, Facet[]>>;
+  facetKinds: FacetKind[] | null;
+  areFacetKindsStale: boolean;
   openFacets: FacetKind[];
   staleFacets: FacetKind[];
   fileDropFolder: string | null;
@@ -38,6 +43,8 @@ export const useNavigatorStore = create<NavigatorState>(() => ({
   roots: null,
   counts: null,
   facets: {},
+  facetKinds: null,
+  areFacetKindsStale: false,
   openFacets: [],
   staleFacets: [],
   fileDropFolder: null,
@@ -115,7 +122,7 @@ export const keywordParentId = (
 };
 
 const resolveTargetAlbum = (id: string | null | undefined, albumTree: AlbumItem[]) =>
-  id && findAlbumItem(albumTree, id)?.type === 'album' ? id : QUICK_ALBUM_ID;
+  id && id !== OPENED_ALBUM_ID && findAlbumItem(albumTree, id)?.type === 'album' ? id : QUICK_ALBUM_ID;
 
 export const targetAlbumId = () =>
   resolveTargetAlbum(useSettingsStore.getState().appSettings?.targetAlbumId, useLibraryStore.getState().albumTree);
@@ -151,14 +158,18 @@ const coalesced = (run: () => Promise<void>): Reload => {
   };
 };
 
-const rootKey = (roots: LibraryRoot[] | null) => (roots ?? []).map((root) => root.path).join('\n');
+const rootKey = (roots: LibraryRoot[] | null) => (roots ?? []).map((root) => `${root.path}:${root.state}`).join('\n');
 
 export const loadRoots = async (refreshTrees = false) => {
   const roots = await load<LibraryRoot[]>(Invokes.LibraryRoots);
   if (!roots) return;
-  const changed = rootKey(useNavigatorStore.getState().roots) !== rootKey(roots);
+  const previous = useNavigatorStore.getState().roots;
+  const changed = rootKey(previous) !== rootKey(roots);
   useNavigatorStore.setState({ roots });
-  if (refreshTrees && changed) await useNavigatorStore.getState().actions?.refreshTrees();
+  if (!refreshTrees || !changed) return;
+  if (previous && isLibraryViewId(useLibraryStore.getState().activeAlbumId))
+    void useUIStore.getState().libraryRefreshHandler?.();
+  await useNavigatorStore.getState().actions?.refreshTrees();
 };
 
 const reloadCounts = coalesced(async () => {
@@ -174,6 +185,8 @@ const reloadAlbums = coalesced(async () => {
 });
 
 export const loadAlbums = () => reloadAlbums();
+
+const reloadKeywords = coalesced(() => loadKeywordTree());
 
 export const createVirtualCopy = async (sourcePath: string, snapshotId?: string) => {
   const { activeAlbumId } = useLibraryStore.getState();
@@ -195,15 +208,22 @@ const loadFacets = async (kind: FacetKind) => {
     }));
 };
 
+const loadFacetKinds = coalesced(async () => {
+  const facetKinds = await load<FacetKind[]>(Invokes.LibraryFacetKinds);
+  if (facetKinds) useNavigatorStore.setState({ facetKinds, areFacetKindsStale: false });
+});
+
 const isBrowseByOpen = () => !!useSettingsStore.getState().appSettings?.openTreeSections?.includes('browseBy');
 
 const reloadOpenFacets = () => {
   const { facets, openFacets } = useNavigatorStore.getState();
-  const shown = isBrowseByOpen() ? openFacets : [];
+  const isOpen = isBrowseByOpen();
+  const shown = isOpen ? openFacets : [];
   useNavigatorStore.setState({
     staleFacets: (Object.keys(facets) as FacetKind[]).filter((kind) => !shown.includes(kind)),
+    areFacetKindsStale: !isOpen,
   });
-  return Promise.all(shown.map(loadFacets));
+  return Promise.all([...(isOpen ? [loadFacetKinds()] : []), ...shown.map(loadFacets)]);
 };
 
 export const setFacetOpen = (kind: FacetKind, open: boolean) => {
@@ -214,15 +234,16 @@ export const setFacetOpen = (kind: FacetKind, open: boolean) => {
 };
 
 export const refreshStaleFacets = () => {
-  const { openFacets, staleFacets } = useNavigatorStore.getState();
+  const { facetKinds, areFacetKindsStale, openFacets, staleFacets } = useNavigatorStore.getState();
+  if (!facetKinds || areFacetKindsStale) void loadFacetKinds();
   openFacets.filter((kind) => staleFacets.includes(kind)).forEach((kind) => void loadFacets(kind));
 };
 
 const RELOADERS: Record<LibraryChangedEvent['what'], Array<(since: number) => Promise<unknown>>> = {
   albums: [reloadAlbums, reloadCounts],
-  keywords: [],
+  keywords: [reloadKeywords],
   roots: [() => loadRoots(true), reloadCounts],
-  counts: [reloadCounts, reloadOpenFacets],
+  counts: [reloadCounts, reloadKeywords, reloadOpenFacets],
 };
 
 const REFRESH_SETTLE_MS = 150;
@@ -244,7 +265,7 @@ export const refreshLibrary = (...kinds: Array<LibraryChangedEvent['what']>) => 
 
 export const loadNavigator = () => Promise.all([loadRoots(), loadCounts(), loadKeywordTree(), loadAlbums()]);
 
-export const keywordChip = (path: string[]) => `kw:${path.join('/')}`;
+export const keywordChip = (path: string[]) => conditionQuery({ ...newCondition('kw'), value: keywordValue(path) });
 
 const browseLibrary = (criteria: Partial<SearchCriteria>) => {
   const { activeAlbumId, setSearchCriteria } = useLibraryStore.getState();

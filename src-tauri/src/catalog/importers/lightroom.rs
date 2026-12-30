@@ -3,9 +3,9 @@ use super::smart::{self, EvalImage};
 use super::{
     CollectionKind, Gps, ImportSource, Location, SourceApp, SourceCollection, SourceImage,
     SourceKeyword, SourceRoot, column_or_null, last_component, native_path, normalize_capture_time,
-    normalize_label, open_copies, prune_implied_keywords, query_rows, sibling_with_suffix,
-    table_columns, value_f64, value_i64, value_text,
+    open_copies, query_rows, sibling_with_suffix, table_columns, value_f64, value_i64, value_text,
 };
+use crate::decode::white_balance::WhiteBalance;
 use chrono::{Local, NaiveDateTime};
 use flate2::read::ZlibDecoder;
 use regex::regex;
@@ -21,7 +21,7 @@ const SMART: &str = "com.adobe.ag.library.smart_collection";
 const SMART_MODULE: &str = "ag.library.smart_collection";
 
 pub fn is_locked(path: &Path) -> bool {
-    sibling_with_suffix(path, ".lock").exists() || sibling_with_suffix(path, "-wal").exists()
+    sibling_with_suffix(path, ".lock").exists()
 }
 
 pub fn read(path: &Path) -> Result<ImportSource, String> {
@@ -152,7 +152,9 @@ pub(crate) fn develop_xmp(text: &str) -> Option<String> {
             continue;
         }
         match value {
-            Lua::Num(n) => attrs.push_str(&format!("\n   crs:{}=\"{}\"", key, format_number(*n))),
+            Lua::Num(n) if (*n + 999999.0).abs() >= 1e-6 => {
+                attrs.push_str(&format!("\n   crs:{}=\"{}\"", key, format_number(*n)))
+            }
             Lua::Bool(b) => attrs.push_str(&format!(
                 "\n   crs:{}=\"{}\"",
                 key,
@@ -243,6 +245,23 @@ fn crs_number(xmp: &str, name: &str) -> Option<f64> {
         .parse()
         .ok()
         .filter(|v: &f64| v.is_finite())
+}
+
+pub(crate) fn develop_white_balance(xmp: &str) -> serde_json::Map<String, serde_json::Value> {
+    let white_balance = crs_number(xmp, "Temperature")
+        .filter(|_| !xmp.contains("crs:WhiteBalance=\"As Shot\""))
+        .map(|temperature| {
+            WhiteBalance {
+                temperature,
+                tint: crs_number(xmp, "Tint").unwrap_or(0.0),
+            }
+            .clamped()
+        });
+    let mut fields = serde_json::Map::new();
+    fields.insert("temperature".into(), serde_json::json!(0));
+    fields.insert("tint".into(), serde_json::json!(0));
+    fields.insert("whiteBalance".into(), serde_json::json!(white_balance));
+    fields
 }
 
 pub(crate) fn develop_geometry(
@@ -470,9 +489,7 @@ pub(crate) fn read_catalog(
             } else {
                 0
             },
-            label: value_text(row.get_ref(6)?)
-                .as_deref()
-                .and_then(normalize_label),
+            label: value_text(row.get_ref(6)?),
             orientation: value_text(row.get_ref(12)?),
             ..SourceImage::default()
         };
@@ -734,6 +751,7 @@ pub(crate) fn read_catalog(
     }
 
     read_keywords(conn, &mut source, &index)?;
+    source.settle_labels();
     read_collections(conn, &mut source, &index, &extras)?;
     Ok(source)
 }
@@ -845,15 +863,8 @@ fn read_keywords(
             },
         )?;
     }
-    let parent_of: HashMap<String, Option<String>> = nodes
-        .iter()
-        .map(|k| (k.key.clone(), k.parent.clone()))
-        .collect();
-    for image in &mut source.images {
-        prune_implied_keywords(&mut image.keywords, &parent_of);
-    }
-
     source.keywords = nodes;
+    source.prune_implied_keywords();
     Ok(())
 }
 

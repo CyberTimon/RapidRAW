@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { invoke } from '@tauri-apps/api/core';
@@ -7,12 +7,14 @@ import { toast } from 'react-toastify';
 import { Invokes } from '../types/invokes';
 import { KeywordSuggestion } from '../types/organize';
 import { KeywordPath, keywordKey } from '../utils/keywords';
+import { useSettingsStore } from './useSettingsStore';
 import { isProjectPath } from './videoIntegration';
 
-export const AUTO_SUGGEST_LIMIT = 48;
+const AUTO_SUGGEST_LIMIT = 48;
+const AUTO_SUGGEST_DELAY_MS = 250;
 const MAX_ENTRIES = 8;
 
-export type SuggestionChannel = 'panel' | 'menu';
+export type SuggestionChannel = 'panel' | 'menu' | 'culling';
 
 interface SuggestionEntry {
   suggestions: Array<KeywordSuggestion> | null;
@@ -38,8 +40,7 @@ export const useKeywordSuggestions = (paths: Array<string>) => {
   );
 };
 
-export const hasSuggestionsFor = (paths: Array<string>) =>
-  suggestionKey(paths) in useSuggestionsStore.getState().entries;
+const hasSuggestionsFor = (paths: Array<string>) => suggestionKey(paths) in useSuggestionsStore.getState().entries;
 
 const setEntry = (key: string, update: (entry: SuggestionEntry | undefined) => SuggestionEntry | null) =>
   useSuggestionsStore.setState(({ entries }) => {
@@ -50,7 +51,7 @@ const setEntry = (key: string, update: (entry: SuggestionEntry | undefined) => S
     return { entries: { ...Object.fromEntries(kept), [key]: next } };
   });
 
-const pending: Record<SuggestionChannel, string | null> = { panel: null, menu: null };
+const pending: Record<SuggestionChannel, string | null> = { panel: null, menu: null, culling: null };
 let run = 0;
 
 export const suggestKeywords = async (paths: Array<string>, channel: SuggestionChannel, isRequested = true) => {
@@ -76,6 +77,19 @@ export const suggestKeywords = async (paths: Array<string>, channel: SuggestionC
   } finally {
     if (pending[channel] === key) pending[channel] = null;
   }
+};
+
+export const useAutoSuggestions = (paths: Array<string>, channel: SuggestionChannel) => {
+  const isEnabled = useSettingsStore((state) => state.appSettings?.enableAiTagging ?? false);
+  const key = suggestionKey(paths);
+
+  useEffect(() => {
+    if (!isEnabled || paths.length === 0 || paths.length > AUTO_SUGGEST_LIMIT) return;
+    const timer = setTimeout(() => {
+      if (!hasSuggestionsFor(paths)) void suggestKeywords(paths, channel, false);
+    }, AUTO_SUGGEST_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [isEnabled, key, channel]);
 };
 
 export const cancelSuggestions = (channel: SuggestionChannel) => {

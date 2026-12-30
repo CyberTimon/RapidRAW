@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Star as StarIcon,
   CloudOff,
+  Unplug,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -85,6 +86,7 @@ const ThumbnailComponent = ({
   isVideo,
   isVideoProject,
   groupBadgeLabel,
+  isBest,
   showFileInfo = true,
 }: any) => {
   const { t } = useTranslation();
@@ -108,6 +110,9 @@ const ThumbnailComponent = ({
   const cloudTooltip = useLibraryStore((s) =>
     isImmichAlbumId(s.activeAlbumId) ? 'library.items.immichPlaceholder' : 'library.items.cloudPlaceholder',
   );
+  const isUnavailable = isCloudPlaceholder || isOffline;
+  const unavailableTooltip = t(isOffline ? 'library.navigator.views.offline' : cloudTooltip);
+  const UnavailableIcon = isOffline ? Unplug : CloudOff;
   const exifOverlay = useSettingsStore((s) => s.appSettings?.exifOverlay || ExifOverlay.Off);
   const displayEditIcon = useSettingsStore((s) => s.appSettings?.displayEditIcon ?? true);
   const paintCursor = usePaintCursor();
@@ -195,6 +200,7 @@ const ThumbnailComponent = ({
   const [showExifItems, onExifTransitionEnd] = useMountedUntilCollapsed(isAlways || isHover);
 
   const isRejected = flag === ImageFlag.Reject;
+  const hasImage = layers.length > 0;
 
   return (
     <div
@@ -271,18 +277,18 @@ const ThumbnailComponent = ({
           </div>
         )}
 
-        {isVideo && !isCloudPlaceholder && layers.length > 0 && (
+        {isVideo && !isUnavailable && layers.length > 0 && (
           <VideoSkim path={path} fit={thumbnailAspectRatio === ThumbnailAspectRatio.Contain ? 'contain' : 'cover'} />
         )}
 
         {layers.length === 0 &&
           showPlaceholder &&
-          (isCloudPlaceholder ? (
+          (isUnavailable ? (
             <div
               className="absolute inset-0 w-full h-full flex items-center justify-center bg-surface"
-              data-tooltip={t(cloudTooltip)}
+              data-tooltip={unavailableTooltip}
             >
-              <CloudOff className="text-text-secondary" />
+              <UnavailableIcon className="text-text-secondary" />
             </div>
           ) : (
             <div className="absolute inset-0 w-full h-full flex items-center justify-center bg-surface">
@@ -294,15 +300,28 @@ const ThumbnailComponent = ({
             </div>
           ))}
 
-        {layers.length > 0 && (isVideo || isVideoProject || isCloudPlaceholder || isOffline) && (
-          <div className="absolute top-1.5 left-1.5 z-10 flex items-center gap-1 pointer-events-none">
-            {(isVideo || isVideoProject) && <VideoBadge project={isVideoProject} duration={duration} />}
-            {(isCloudPlaceholder || isOffline) && (
+        {(isBest || (hasImage && (isVideo || isVideoProject || isUnavailable))) && (
+          <div
+            className={clsx(
+              'absolute top-1.5 z-10 flex items-center gap-1 pointer-events-none',
+              selectionModeActive ? 'left-10' : 'left-1.5',
+            )}
+          >
+            {isBest && (
+              <div className="rounded-full h-5 px-1.5 flex items-center justify-center gap-1 bg-green-600/90 shadow-md">
+                <StarIcon size={12} className="text-white fill-white" />
+                <Text variant={TextVariants.small} color={TextColors.white}>
+                  {t('library.review.best')}
+                </Text>
+              </div>
+            )}
+            {hasImage && (isVideo || isVideoProject) && <VideoBadge project={isVideoProject} duration={duration} />}
+            {hasImage && isUnavailable && (
               <div
                 className="rounded-full h-5 w-5 flex items-center justify-center bg-black/40 shadow-md"
-                data-tooltip={t(isOffline ? 'library.navigator.views.offline' : cloudTooltip)}
+                data-tooltip={unavailableTooltip}
               >
-                <CloudOff size={12} className="text-white" />
+                <UnavailableIcon size={12} className="text-white" />
               </div>
             )}
           </div>
@@ -495,6 +514,9 @@ const ListItemComponent = ({
   const cloudTooltip = useLibraryStore((s) =>
     isImmichAlbumId(s.activeAlbumId) ? 'library.items.immichPlaceholder' : 'library.items.cloudPlaceholder',
   );
+  const isUnavailable = isCloudPlaceholder || isOffline;
+  const unavailableTooltip = t(isOffline ? 'library.navigator.views.offline' : cloudTooltip);
+  const UnavailableIcon = isOffline ? Unplug : CloudOff;
   const exifOverlay = useSettingsStore((s) => s.appSettings?.exifOverlay || ExifOverlay.Off);
   const paintCursor = usePaintCursor();
 
@@ -689,12 +711,12 @@ const ListItemComponent = ({
 
           {layers.length === 0 &&
             showPlaceholder &&
-            (isCloudPlaceholder ? (
+            (isUnavailable ? (
               <div
                 className="absolute inset-0 w-full h-full flex items-center justify-center"
-                data-tooltip={t(cloudTooltip)}
+                data-tooltip={unavailableTooltip}
               >
-                <CloudOff size={14} className="text-text-secondary" />
+                <UnavailableIcon size={14} className="text-text-secondary" />
               </div>
             ) : (
               <div className="absolute inset-0 w-full h-full flex items-center justify-center">
@@ -702,12 +724,12 @@ const ListItemComponent = ({
               </div>
             ))}
 
-          {(isCloudPlaceholder || isOffline) && layers.length > 0 && (
+          {isUnavailable && layers.length > 0 && (
             <div
               className="absolute top-0.5 left-0.5 z-10 rounded-full h-3.5 w-3.5 flex items-center justify-center bg-black/40 pointer-events-none"
-              data-tooltip={t(isOffline ? 'library.navigator.views.offline' : cloudTooltip)}
+              data-tooltip={unavailableTooltip}
             >
-              <CloudOff size={9} className="text-white" />
+              <UnavailableIcon size={9} className="text-white" />
             </div>
           )}
         </div>
@@ -830,6 +852,7 @@ export const Row = ({
   onRequestThumbnails,
   onToggleRecursiveFolder,
   groupBadgeInfo,
+  renderItemActions,
   showFileInfo,
 }: any) => {
   const { t } = useTranslation();
@@ -867,8 +890,8 @@ export const Row = ({
   };
 
   if (row.type === 'header') {
-    let displayPath = row.path;
-    if (baseFolderPath && row.path.startsWith(baseFolderPath)) {
+    let displayPath = row.title ?? row.path;
+    if (baseFolderPath && row.path?.startsWith(baseFolderPath)) {
       displayPath = row.path.substring(baseFolderPath.length);
       if (displayPath.startsWith('/') || displayPath.startsWith('\\')) {
         displayPath = displayPath.substring(1);
@@ -889,22 +912,24 @@ export const Row = ({
         className="flex items-end pb-2 pt-2"
       >
         <div className="flex items-center gap-2 w-full border-b border-border-color/50 pb-1">
-          <button
-            type="button"
-            className={`${TEXT_COLOR_KEYS[TextColors.secondary]} p-0.5 rounded transition-colors hover:bg-surface-hover cursor-pointer`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onToggleRecursiveFolder(row.path);
-            }}
-            data-tooltip={row.isExpanded ? t('library.items.collapseFolder') : t('library.items.expandFolder')}
-          >
-            {row.isExpanded ? <FolderOpen size={16} /> : <Folder size={16} />}
-          </button>
+          {row.path && (
+            <button
+              type="button"
+              className={`${TEXT_COLOR_KEYS[TextColors.secondary]} p-0.5 rounded transition-colors hover:bg-surface-hover cursor-pointer`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleRecursiveFolder(row.path);
+              }}
+              data-tooltip={row.isExpanded ? t('library.items.collapseFolder') : t('library.items.expandFolder')}
+            >
+              {row.isExpanded ? <FolderOpen size={16} /> : <Folder size={16} />}
+            </button>
+          )}
           <Text variant={TextVariants.label} weight={TextWeights.semibold} className="truncate" data-tooltip={row.path}>
             {displayPath}
           </Text>
           <Text variant={TextVariants.small} color={TextColors.secondary} className="ml-auto">
-            {t('library.items.imagesCount', { count: row.count })}
+            {t(row.title ? 'library.duplicates.photos' : 'library.items.imagesCount', { count: row.count })}
           </Text>
         </div>
       </div>
@@ -992,9 +1017,11 @@ export const Row = ({
                 isVideo={imageFile.is_video}
                 isVideoProject={imageFile.is_video_project}
                 groupBadgeLabel={imageFile.group_id && groupBadgeInfo?.get(imageFile.group_id)?.label}
+                isBest={row.section?.bestPath === imageFile.path}
                 showFileInfo={showFileInfo}
               />
             )}
+            {row.section && renderItemActions?.(imageFile, row.section, currentItemWidth)}
           </div>
         );
       })}

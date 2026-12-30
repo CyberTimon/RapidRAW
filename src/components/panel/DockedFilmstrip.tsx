@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { List, useListCallbackRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -17,8 +17,8 @@ import { Row } from './library/LibraryItems';
 import { useFilmstripActivePath } from './Filmstrip';
 import { QuickFilterControls, useQuickFilterToggle } from './QuickFilter';
 
-const OUTER_PADDING = 12;
-const ITEM_GAP = 12;
+const OUTER_PADDING = 8;
+const ITEM_GAP = 8;
 const SCROLLBAR_SIZE = 10;
 const ZOOM_WHEEL_THRESHOLD = 40;
 
@@ -85,10 +85,7 @@ export default function DockedFilmstrip({
     useShallow((s) => ({ imageRatings: s.imageRatings, multiSelectedPaths: s.multiSelectedPaths })),
   );
   const activePath = useFilmstripActivePath(selectedPath, imageList);
-  const { ratioMap, ratioMapVersion: liveRatioMapVersion } = useAspectRatioMap(
-    thumbnailAspectRatio === ThumbnailAspectRatio.Justified,
-  );
-  const ratioMapVersion = useDeferredValue(liveRatioMapVersion);
+  const { ratioMap, ratioMapVersion } = useAspectRatioMap(thumbnailAspectRatio === ThumbnailAspectRatio.Justified);
   const columns = useUIStore((s) => s.filmstripColumns);
   const showFileInfo = useUIStore((s) => s.filmstripShowFileInfo);
   const setUI = useUIStore((s) => s.setUI);

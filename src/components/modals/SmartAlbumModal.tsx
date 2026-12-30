@@ -13,7 +13,7 @@ import { TextColors, TextVariants } from '../../types/typography';
 import { Invokes } from '../../types/invokes';
 import { useOrganizeStore } from '../../store/useOrganizeStore';
 import { createAlbum, editSmartAlbum } from '../../utils/libraryOps';
-import { keywordLabel, keywordLeaf, parseKeyword } from '../../utils/keywords';
+import { keywordLabel, keywordLeaf, keywordValue, parseKeywordValue } from '../../utils/keywords';
 import {
   RULE_FIELDS,
   RuleCondition,
@@ -46,7 +46,7 @@ export const choiceLabel = (t: TFunction, choice: string) =>
       : t(`library.smartAlbum.values.${choice}` as ParseKeys);
 
 const inputClass =
-  'h-8 w-full min-w-0 rounded-md border border-border-color bg-bg-primary px-2 text-xs text-text-primary outline-hidden focus:border-accent';
+  'h-8 min-w-0 rounded-md border border-border-color bg-bg-primary px-2 text-xs text-text-primary outline-hidden focus:border-accent [color-scheme:var(--app-color-scheme)]';
 
 function ValueEditor({
   condition,
@@ -100,7 +100,7 @@ function ValueEditor({
   }
 
   if (kind === 'keyword') {
-    const path = parseKeyword(condition.value.replace(/[|/]/g, '>'));
+    const path = parseKeywordValue(condition.value);
     return path.length > 0 ? (
       <div
         className="h-8 flex items-center justify-between gap-2 bg-bg-primary border border-border-color rounded-md px-2 min-w-0"
@@ -118,7 +118,7 @@ function ValueEditor({
     ) : (
       <KeywordField
         className="h-8 bg-bg-primary border border-border-color focus-within:border-accent rounded-md px-2 min-w-0"
-        onSubmit={(keyword) => onChange({ value: keyword.join('>') })}
+        onSubmit={(keyword) => onChange({ value: keywordValue(keyword) })}
       />
     );
   }
@@ -130,7 +130,7 @@ function ValueEditor({
       value={value}
       onKeyDown={stop}
       onChange={(e) => onChange({ [key]: e.target.value })}
-      className={inputClass}
+      className={clsx(inputClass, 'w-full')}
     />
   );
   return condition.op === 'between' ? (

@@ -141,16 +141,6 @@ pub fn run() {
     #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(unused_mut))]
     let mut builder = tauri::Builder::default();
 
-    #[cfg(target_os = "linux")]
-    {
-        if !is_headless {
-            builder = builder.setup(|app| {
-                platform::wayland_nvidia_quirk::setup(app.handle());
-                Ok(())
-            });
-        }
-    }
-
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         if !is_headless {
@@ -224,6 +214,11 @@ pub fn run() {
             _ => {}
         })
         .setup(move |app| {
+            #[cfg(target_os = "linux")]
+            if !is_headless {
+                platform::wayland_nvidia_quirk::setup(app.handle());
+            }
+
             platform::monitor::watch_screen_changes(app.handle());
 
             #[cfg(feature = "tethering")]
@@ -432,6 +427,24 @@ pub fn run() {
                         "GPU pre-initialization failed (editing and thumbnails may be degraded): {}",
                         error
                     );
+                }
+
+                #[cfg(target_os = "linux")]
+                {
+                    let app_handle = app.handle().clone();
+                    tauri::async_runtime::spawn(async move {
+                        use tokio::signal::unix::{SignalKind, signal};
+
+                        if let (Ok(mut terminate), Ok(mut interrupt)) =
+                            (signal(SignalKind::terminate()), signal(SignalKind::interrupt()))
+                        {
+                            tokio::select! {
+                                _ = terminate.recv() => {}
+                                _ = interrupt.recv() => {}
+                            }
+                            app_handle.exit(0);
+                        }
+                    });
                 }
 
                 let scale = window.scale_factor().unwrap_or(1.0);
@@ -650,6 +663,7 @@ pub fn run() {
             merge::start_merge,
             merge::update_merge_preview,
             merge::save_merge,
+            merge::cancel_merge_save,
             merge::discard_merge,
             adjustments::lut_processing::load_and_parse_lut,
             adjustments::lut_processing::list_luts,
@@ -797,7 +811,6 @@ pub fn run() {
             library::history::snapshot_to_virtual_copy,
             library::tagging::clear_ai_tags,
             library::tagging::clear_all_tags,
-            library::tagging::remove_ai_keywords,
             library::tagging::add_keywords_for_paths,
             library::tagging::remove_keywords_for_paths,
             catalog::background::note_user_activity,
@@ -808,6 +821,7 @@ pub fn run() {
             catalog::facets::library_list,
             catalog::facets::library_counts,
             catalog::facets::library_facets,
+            catalog::facets::library_facet_kinds,
             catalog::facets::library_complete,
             catalog::keywords::keyword_tree,
             catalog::keywords::keyword_create,
@@ -878,6 +892,8 @@ pub fn run() {
             video::captions::video_write_subtitles,
             video::project_files::video_save_project,
             video::project_files::video_project_saved,
+            video::history::video_history_load,
+            video::history::video_history_save,
             video::project_files::video_load_project,
             video::project_files::video_recent_projects,
             video::project_files::video_remove_recent_project,
@@ -919,6 +935,7 @@ pub fn run() {
             video::ai_masks::video_ai_masks_ready,
             video::ai_maps::video_clip_maps,
             video::ai_maps::video_clip_maps_stop,
+            video::ai_maps::video_prepare_scene,
             video::ai_maps::video_depth_preview,
         ])
         .build(tauri::generate_context!())
@@ -929,8 +946,10 @@ pub fn run() {
                 tauri::RunEvent::Opened { urls } => open_paths(
                     app_handle,
                     urls.iter()
-                        .filter_map(|url| url.to_file_path().ok())
-                        .filter_map(|path| path.to_str().map(str::to_string))
+                        .filter_map(|url| match url.scheme() {
+                            "file" => url.to_file_path().ok()?.to_str().map(str::to_string),
+                            _ => Some(url.to_string()),
+                        })
                         .collect(),
                 ),
                 tauri::RunEvent::ExitRequested { api, code, .. } => {
@@ -939,6 +958,7 @@ pub fn run() {
                     video::project_files::finish_writes();
                     metadata::xmp::flush_pending();
                     catalog::index::flush();
+                    metadata::exif_cache::flush_all_dirty_caches();
                     let code = resolve_exit_code(code, process_exit_code());
                     render::gpu::fallback::abandon_attempt();
 
@@ -953,6 +973,7 @@ pub fn run() {
                     video::project_files::finish_writes();
                     metadata::xmp::flush_pending();
                     catalog::index::flush();
+                    metadata::exif_cache::flush_all_dirty_caches();
                     let code = process_exit_code();
                     render::gpu::fallback::abandon_attempt();
 

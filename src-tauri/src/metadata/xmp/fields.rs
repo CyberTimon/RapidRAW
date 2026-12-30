@@ -116,12 +116,12 @@ const LABEL_NAMES: &[(&str, &str)] = &[
     (
         "purple",
         "purple|lila|violett|violet|morado|púrpura|viola|paars|roxo|\
-         purpur|violetti|fioletowy|purpurowy|fialová|mor|фиолетовый|\
-         пурпурный|パープル|紫|紫色|자주색|보라색|to do",
+         purpur|purpura|violetti|fioletowy|purpurowy|fialová|mor|фиолетовый|\
+         пурпурный|パープル|紫|紫色|자주색|보라색|보라|to do",
     ),
 ];
 
-const DARKTABLE_LABELS: &[&str] = &["red", "yellow", "green", "blue", "purple"];
+pub const LABEL_COLOURS: &[&str] = &["red", "yellow", "green", "blue", "purple"];
 const NUMBERED_LABELS: &[(i64, &str)] = &[
     (1, "red"),
     (3, "yellow"),
@@ -248,6 +248,21 @@ impl Fields {
         Fields::written(meta) == Fields::from_meta(&Meta::default())
     }
 
+    pub fn blank_names(meta: &Meta) -> Vec<&'static str> {
+        let blank = Fields::from_meta(&Meta::default());
+        let current = Fields::from_meta(meta);
+        let mut names = Vec::new();
+        macro_rules! name {
+            ($field:ident) => {
+                if current.$field == blank.$field {
+                    names.push(stringify!($field));
+                }
+            };
+        }
+        each_field!(name);
+        names
+    }
+
     pub fn seed(meta: &mut Meta, recorded: &Meta) {
         let blank = Fields::from_meta(&Meta::default());
         let current = Fields::from_meta(meta);
@@ -255,7 +270,9 @@ impl Fields {
         let mut unset = Fields::default();
         macro_rules! fill {
             ($field:ident) => {
-                if current.$field == blank.$field {
+                if current.$field == blank.$field
+                    && !meta.cleared.iter().any(|name| name == stringify!($field))
+                {
                     unset.$field = recorded.$field;
                 }
             };
@@ -416,7 +433,7 @@ fn parse_number(value: &str) -> Option<i64> {
     })
 }
 
-fn label_from_text(text: &str) -> Option<Option<String>> {
+pub fn label_from_text(text: &str) -> Option<Option<String>> {
     let text = text.trim().to_lowercase();
     if text.is_empty() {
         return Some(None);
@@ -453,7 +470,7 @@ fn darktable_label(doc: &Doc) -> Option<Option<String>> {
         return Some(None);
     }
     let index = usize::try_from(items.iter().find_map(|item| parse_number(item))?).ok()?;
-    DARKTABLE_LABELS
+    LABEL_COLOURS
         .get(index)
         .map(|color| Some(color.to_string()))
 }
@@ -592,7 +609,7 @@ fn normalize_gps(gps: &Gps) -> Gps {
     }
 }
 
-fn parse_coord(value: &str) -> Option<f64> {
+pub fn parse_coord(value: &str) -> Option<f64> {
     let value = value.trim();
     let (body, negative) = match value.chars().last()?.to_ascii_uppercase() {
         'N' | 'E' => (&value[..value.len() - 1], false),
@@ -734,7 +751,7 @@ fn write_label(patch: &mut Patch, doc: &Doc, meta: &Meta, base: &Fields) {
     if doc.has(COLOR_LABELS) && !in_step(darktable_label(doc), &label, base) {
         let items: Vec<String> = label
             .as_deref()
-            .and_then(|color| DARKTABLE_LABELS.iter().position(|known| *known == color))
+            .and_then(|color| LABEL_COLOURS.iter().position(|known| *known == color))
             .map(|index| vec![index.to_string()])
             .unwrap_or_default();
         patch.put_list(COLOR_LABELS, "Seq", &items);

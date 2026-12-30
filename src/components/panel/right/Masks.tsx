@@ -80,8 +80,6 @@ export const MASK_BASIC_TYPES: Array<MaskType> = [
   { disabled: false, icon: Circle, name: 'Radial', type: Mask.Radial },
   { disabled: false, icon: Square, name: 'Rectangle', type: Mask.Rectangle },
   { disabled: false, icon: PenTool, name: 'Pen', type: Mask.Pen },
-  { disabled: false, icon: Droplets, name: 'Flow', type: Mask.Flow },
-  { disabled: false, icon: Magnet, name: 'Match Brush', type: Mask.MatchBrush },
 ];
 
 export const MASK_RANGE_TYPES: Array<MaskType> = [
@@ -123,12 +121,6 @@ export const AI_TOUCH_UP_TYPES: Array<MaskType> = [
 ];
 
 export const AI_GENERATIVE_CREATION_TYPES: Array<MaskType> = [
-  {
-    disabled: false,
-    icon: Eraser,
-    name: 'Quick Erase',
-    type: Mask.QuickEraser,
-  },
   {
     disabled: false,
     icon: SquareMousePointer,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
 import clsx from 'clsx';
@@ -18,11 +18,14 @@ import {
 } from '../../../types/settings';
 import Button from '../../ui/Button';
 import Switch from '../../ui/Switch';
+import Shortcut from '../../ui/Shortcut';
 import Dropdown from '../../ui/Dropdown';
 import SegmentedControl from '../../ui/SegmentedControl';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
+import { keywordValue } from '../../../utils/keywords';
 import { splitPills } from '../../../utils/libraryFilter';
+import { RULE_FIELDS, RuleCondition, conditionQuery, newCondition } from '../../../utils/smartRules';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import { Invokes } from '../../../types/invokes';
 import { CompletionItem } from '../../../types/organize';
@@ -34,6 +37,7 @@ import {
   ViewOptionSection,
 } from './ViewOptionControls';
 import { ALL_COLORS, useFilterPills } from '../QuickFilter';
+import { ConditionPopover } from './FilterPills';
 
 const FILE_TYPE_PILLS = ['type:raw', '-type:raw'];
 const EDITED_PILLS = ['edited:yes', 'edited:no'];
@@ -98,11 +102,12 @@ const BOOLEAN_COMPLETIONS: Record<string, Array<{ value: string; detail: ParseKe
 const COMPLETION_TOKEN = /(^|\s)(-?)([a-z]+):([^\s"]*)$/i;
 const COMPLETION_DELAY_MS = 120;
 const MAX_COMPLETIONS = 8;
+const FILTER_FIELDS = RULE_FIELDS.map((field) => field.id).filter((id) => id !== 'text');
 
 const completionValue = (field: string, item: CompletionItem) => {
   const value =
     KEYWORD_FIELDS.has(field.toLowerCase()) && item.detail
-      ? [...item.detail.split(' › '), item.value].join('>')
+      ? keywordValue([...item.detail.split(' › '), item.value])
       : item.value;
   return /[\s()"<>=:]|^-/.test(value) ? `"${value.replace(/"/g, '')}"` : value;
 };
@@ -124,9 +129,13 @@ export function SearchInput() {
   const searchFocusRequest = useUIStore((state) => state.searchFocusRequest);
   const lastSearchFocusRequest = useRef(searchFocusRequest);
   const barRef = useRef<HTMLDivElement>(null);
+  const fieldsRef = useRef<HTMLDivElement>(null);
   const [completions, setCompletions] = useState<Array<CompletionItem>>([]);
   const [completionIndex, setCompletionIndex] = useState(0);
   const [completionRect, setCompletionRect] = useState<DOMRect | null>(null);
+  const [fieldIndex, setFieldIndex] = useState(-1);
+  const [fieldsRect, setFieldsRect] = useState<DOMRect | null>(null);
+  const [newRule, setNewRule] = useState<{ condition: RuleCondition; anchor: DOMRect } | null>(null);
 
   const [contentWidth, setContentWidth] = useState(0);
 
@@ -186,6 +195,21 @@ export function SearchInput() {
     inputRef.current?.focus();
   };
 
+  const showFields = fieldsRect !== null && !text && !newRule;
+
+  const closeRule = useCallback(() => setNewRule(null), []);
+
+  const addRule = () => {
+    const term = newRule && conditionQuery(newRule.condition);
+    if (!term) return;
+    setSearchCriteria((prev) => ({ ...prev, tags: [...prev.tags, term] }));
+    closeRule();
+  };
+
+  const openRule = (field: string) => {
+    if (barRef.current) setNewRule({ condition: newCondition(field), anchor: barRef.current.getBoundingClientRect() });
+  };
+
   useEffect(() => {
     if (isSearchActive) {
       inputRef.current?.focus();
@@ -227,6 +251,27 @@ export function SearchInput() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (showFields) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const last = FILTER_FIELDS.length - 1;
+        const next =
+          e.key === 'ArrowDown' ? (fieldIndex >= last ? 0 : fieldIndex + 1) : fieldIndex <= 0 ? last : fieldIndex - 1;
+        setFieldIndex(next);
+        fieldsRef.current?.children[next]?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (e.key === 'Enter' && fieldIndex >= 0) {
+        e.preventDefault();
+        openRule(FILTER_FIELDS[fieldIndex]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        inputRef.current?.blur();
+        return;
+      }
+    }
     if (completions.length > 0) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -261,7 +306,7 @@ export function SearchInput() {
     inputRef.current?.blur();
   };
 
-  const isActive = isSearchActive || !!text;
+  const isActive = isSearchActive || !!text || !!newRule;
   const placeholderText =
     tags.length > 0 ? t('library.header.search.addFilterOrSearch') : t('library.header.search.searchOrQuery');
 
@@ -272,102 +317,162 @@ export function SearchInput() {
   const calculatedWidth = Math.min(MAX_WIDTH, contentWidth + PADDING_AND_ICONS_WIDTH);
 
   return (
-    <motion.div
-      ref={barRef}
-      animate={{ width: isActive ? calculatedWidth : INACTIVE_WIDTH }}
-      className="relative flex items-center bg-surface rounded-md h-12 overflow-hidden"
-      initial={false}
-      transition={{ type: 'spring', stiffness: 400, damping: 35 }}
-      onClick={() => inputRef.current?.focus()}
-    >
-      <button
-        className="h-12 w-12 flex items-center justify-center text-text-primary z-10 shrink-0 bg-surface outline-hidden"
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!isActive) setIsSearchActive(true);
-          inputRef.current?.focus();
-        }}
-        data-tooltip={t('library.header.search.tooltipSearchFilter')}
-        {...searchShortcut}
+    <>
+      <motion.div
+        ref={barRef}
+        animate={{ width: isActive ? calculatedWidth : INACTIVE_WIDTH }}
+        className="relative flex items-center bg-surface rounded-md h-12 overflow-hidden"
+        initial={false}
+        transition={{ type: 'spring', stiffness: 400, damping: 35 }}
+        onClick={() => inputRef.current?.focus()}
       >
-        <Search className="w-4 h-4" />
-      </button>
-      <div
-        className="flex-1 min-w-0 h-full overflow-hidden flex items-center pl-1"
-        style={{ opacity: isActive ? 1 : 0, pointerEvents: isActive ? 'auto' : 'none', transition: 'opacity 0.2s' }}
-      >
-        <div ref={contentRef} className="flex items-center gap-2 h-full flex-nowrap min-w-[250px] pr-2">
-          <input
-            className="grow w-full h-full bg-transparent text-text-primary placeholder-text-secondary border-none focus:outline-hidden min-w-[150px]"
-            onBlur={() => {
-              setCompletions([]);
-              if (!text) setIsSearchActive(false);
-            }}
-            onChange={handleInputChange}
-            onFocus={() => setIsSearchActive(true)}
-            onKeyDown={handleKeyDown}
-            placeholder={placeholderText}
-            ref={inputRef}
-            type="text"
-            value={text}
-          />
-        </div>
-      </div>
-      <div
-        className="shrink-0 flex items-center gap-1 pr-2 bg-surface z-10"
-        style={{ opacity: isActive ? 1 : 0, pointerEvents: isActive ? 'auto' : 'none', transition: 'opacity 0.2s' }}
-      >
-        <div
-          className="p-1.5 rounded-md text-text-secondary hover:text-text-primary transition-colors cursor-help shrink-0 outline-hidden"
-          data-tooltip={t('library.header.search.tooltipAdvancedQueries')}
+        <button
+          className="h-12 w-12 flex items-center justify-center text-text-primary z-10 shrink-0 bg-surface outline-hidden"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isActive) setIsSearchActive(true);
+            inputRef.current?.focus();
+          }}
+          data-tooltip={t('library.header.search.tooltipSearchFilter')}
+          {...searchShortcut}
         >
-          <HelpCircle size={16} />
+          <Search className="w-4 h-4" />
+        </button>
+        <div
+          className="flex-1 min-w-0 h-full overflow-hidden flex items-center pl-1"
+          style={{ opacity: isActive ? 1 : 0, pointerEvents: isActive ? 'auto' : 'none', transition: 'opacity 0.2s' }}
+        >
+          <div ref={contentRef} className="flex items-center gap-2 h-full flex-nowrap min-w-[250px] pr-2">
+            <input
+              className="grow w-full h-full bg-transparent text-text-primary placeholder-text-secondary border-none focus:outline-hidden min-w-[150px]"
+              onBlur={() => {
+                setCompletions([]);
+                setFieldsRect(null);
+                if (!text) setIsSearchActive(false);
+              }}
+              onChange={handleInputChange}
+              onFocus={() => {
+                setIsSearchActive(true);
+                setFieldIndex(-1);
+                if (barRef.current) setFieldsRect(barRef.current.getBoundingClientRect());
+              }}
+              onKeyDown={handleKeyDown}
+              placeholder={placeholderText}
+              ref={inputRef}
+              type="text"
+              value={text}
+            />
+          </div>
         </div>
-        {text && (
-          <button
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={clearText}
-            className="p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-primary shrink-0 outline-hidden"
-            data-tooltip={t('library.header.search.tooltipClearSearch')}
-          >
-            <X className="h-5 w-5" />
-          </button>
-        )}
-      </div>
-      {completions.length > 0 &&
-        completionToken &&
-        completionRect &&
-        createPortal(
+        <div
+          className="shrink-0 flex items-center gap-1 pr-2 bg-surface z-10"
+          style={{ opacity: isActive ? 1 : 0, pointerEvents: isActive ? 'auto' : 'none', transition: 'opacity 0.2s' }}
+        >
           <div
-            role="listbox"
-            className="fixed z-60 bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-1"
-            style={{
-              left: completionRect.left,
-              top: completionRect.bottom + 6,
-              width: Math.min(completionRect.width, 420),
-            }}
-            onMouseDown={(e) => e.preventDefault()}
+            className="p-1.5 rounded-md text-text-secondary hover:text-text-primary transition-colors cursor-help shrink-0 outline-hidden"
+            data-tooltip={t('library.header.search.tooltipAdvancedQueries')}
           >
-            {completions.map((item, index) => (
-              <button
-                key={`${item.value}\u001f${item.detail}`}
-                role="option"
-                aria-selected={index === completionIndex}
-                onMouseEnter={() => setCompletionIndex(index)}
-                onClick={() => acceptCompletion(item)}
-                className={clsx(
-                  'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left text-sm',
-                  index === completionIndex ? 'bg-menu-hover' : 'hover:bg-menu-hover',
-                )}
+            <HelpCircle size={16} />
+          </div>
+          {text && (
+            <button
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={clearText}
+              className="p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-primary shrink-0 outline-hidden"
+              data-tooltip={t('library.header.search.tooltipClearSearch')}
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+        {completions.length > 0 &&
+          completionToken &&
+          completionRect &&
+          createPortal(
+            <div
+              role="listbox"
+              className="fixed z-60 bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-1"
+              style={{
+                left: completionRect.left,
+                top: completionRect.bottom + 6,
+                width: Math.min(completionRect.width, 420),
+              }}
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              {completions.map((item, index) => (
+                <button
+                  key={`${item.value}\u001f${item.detail}`}
+                  role="option"
+                  aria-selected={index === completionIndex}
+                  onMouseEnter={() => setCompletionIndex(index)}
+                  onClick={() => acceptCompletion(item)}
+                  className={clsx(
+                    'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left text-sm',
+                    index === completionIndex ? 'bg-menu-hover' : 'hover:bg-menu-hover',
+                  )}
+                >
+                  <span className="truncate text-text-primary font-medium">{item.value}</span>
+                  {item.detail && (
+                    <span className="truncate text-text-tertiary ml-auto pl-3 text-xs">{item.detail}</span>
+                  )}
+                </button>
+              ))}
+            </div>,
+            document.body,
+          )}
+      </motion.div>
+      {createPortal(
+        <AnimatePresence>
+          {showFields && (
+            <motion.div
+              className="fixed z-60 origin-top-right"
+              style={{ right: window.innerWidth - fieldsRect.right, top: fieldsRect.bottom + 6 }}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.1, ease: 'easeOut' }}
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              <div
+                ref={fieldsRef}
+                role="listbox"
+                className="bg-surface/95 backdrop-blur-md rounded-lg shadow-xl p-1.5 w-max min-w-56 max-h-80 overflow-y-auto"
+                onMouseLeave={() => setFieldIndex(-1)}
               >
-                <span className="truncate text-text-primary font-medium">{item.value}</span>
-                {item.detail && <span className="truncate text-text-tertiary ml-auto pl-3 text-xs">{item.detail}</span>}
-              </button>
-            ))}
-          </div>,
-          document.body,
-        )}
-    </motion.div>
+                {FILTER_FIELDS.map((field, index) => (
+                  <button
+                    key={field}
+                    role="option"
+                    aria-selected={index === fieldIndex}
+                    onMouseEnter={() => setFieldIndex(index)}
+                    onClick={() => openRule(field)}
+                    className={clsx(
+                      'w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between',
+                      'text-text-primary transition-colors duration-150',
+                      index === fieldIndex && 'bg-menu-hover',
+                    )}
+                  >
+                    <span>{t(`library.smartAlbum.fields.${field}` as ParseKeys)}</span>
+                    <Shortcut keys={`${field}:`} className="ms-3" />
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
+      {newRule && (
+        <ConditionPopover
+          editing={{ index: null, ...newRule }}
+          align="end"
+          onChange={(condition) => setNewRule({ ...newRule, condition })}
+          onAdd={addRule}
+          onRemove={closeRule}
+          onClose={closeRule}
+        />
+      )}
+    </>
   );
 }
 

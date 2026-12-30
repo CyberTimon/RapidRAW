@@ -32,7 +32,7 @@ import { useProcessStore } from '../../../store/useProcessStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
-import { comboCandidates, comboMapFor } from '../../../utils/keyboardUtils';
+import { actionFor, comboMapFor } from '../../../utils/keyboardUtils';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import { NON_TEXT_INPUT_TYPES } from '../../../hooks/useKeyboardShortcuts';
 import { editLabel, isProjectPath, libraryName } from '../../../store/videoIntegration';
@@ -49,6 +49,8 @@ import {
   sortKeywords,
 } from '../../../utils/keywords';
 import KeywordField from './KeywordField';
+import KeywordSuggestionChips from './KeywordSuggestionChips';
+import { useAutoSuggestions } from '../../../store/useKeywordSuggestions';
 import { videoFacts } from '../../../utils/exif';
 import { photoItems, videoFactItems } from '../editor/ExifIcons';
 import { VideoBadge, VideoSkim } from './VideoOverlays';
@@ -131,9 +133,10 @@ function CullingPreview({
   image,
   rating,
   isActive,
-  isSelected,
+  isRowHovered,
   syncViewport,
   setSyncViewport,
+  onImageClick,
   onContextMenu,
   onImageDoubleClick,
   hoveredPath,
@@ -147,9 +150,10 @@ function CullingPreview({
   image: ImageFile;
   rating: number;
   isActive: boolean;
-  isSelected: boolean;
+  isRowHovered: boolean;
   syncViewport: SyncViewport;
   setSyncViewport: React.Dispatch<React.SetStateAction<SyncViewport>>;
+  onImageClick: (path: string, event: React.MouseEvent) => void;
   onContextMenu: (e: React.MouseEvent, path: string, forceSingleSelection?: boolean) => void;
   onImageDoubleClick: (path: string) => void;
   hoveredPath: string | null;
@@ -194,6 +198,7 @@ function CullingPreview({
   const hasAnyOverlay = showEditIcon || !!colorLabel || hasRating || !!image.flag;
 
   const currentKeywords = useMemo(() => sortKeywords(keywordsOf(image)), [image]);
+  const keywordPaths = useMemo(() => [image.path], [image.path]);
 
   const imageExif = useLibraryStore((s) => s.exifByPath[image.path]);
   const { exifHeading, items, duration } = useMemo(() => {
@@ -472,12 +477,6 @@ function CullingPreview({
     }
   };
 
-  const ringClass = isActive
-    ? 'ring-2 ring-inset ring-accent'
-    : isSelected
-      ? 'ring-2 ring-inset ring-gray-400'
-      : 'group-hover:ring-2 group-hover:ring-inset group-hover:ring-hover-color';
-
   const effectiveDragging = isDragging || (syncViewport.isActive && syncViewport.isDragging);
 
   const SCALE_FACTOR = 4;
@@ -498,6 +497,8 @@ function CullingPreview({
 
   const isRateMenuVisible = showRateBar && displayMenu;
   const isInfoMenuVisible = showInfoBar && displayMenu;
+
+  useAutoSuggestions(isRateMenuVisible ? keywordPaths : [], 'culling');
 
   return (
     <div
@@ -800,6 +801,12 @@ function CullingPreview({
                 placeholder={t('library.keywording.placeholder')}
                 addLabel={t('library.keywording.add')}
               />
+              <KeywordSuggestionChips
+                className="mt-2"
+                paths={keywordPaths}
+                existing={currentKeywords}
+                onAccept={async (keyword) => handleAddKeywords([keyword])}
+              />
             </div>
           </motion.div>
         )}
@@ -807,9 +814,13 @@ function CullingPreview({
 
       <div
         className={clsx(
-          'absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col bg-bg-primary/70 backdrop-blur-md rounded-xl border border-white/10 shadow-xl overflow-hidden z-20 pointer-events-auto transition-opacity duration-200 max-w-[calc(100%-1.5rem)]',
+          'absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col bg-bg-primary/70 backdrop-blur-md rounded-xl border border-white/10 shadow-xl overflow-hidden z-20 pointer-events-auto cursor-pointer transition-opacity duration-200 max-w-[calc(100%-1.5rem)]',
           isRateMenuVisible || isInfoMenuVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
         )}
+        onClick={(e) => {
+          e.stopPropagation();
+          onImageClick(image.path, e);
+        }}
         onMouseDown={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
       >
@@ -961,8 +972,8 @@ function CullingPreview({
 
       <div
         className={clsx(
-          'absolute inset-0 rounded-lg pointer-events-none z-30 transition-all duration-150 ring-2 ring-inset ring-transparent',
-          ringClass,
+          'absolute inset-0 rounded-lg pointer-events-none z-30 transition-all duration-150 ring-2 ring-inset',
+          isRowHovered ? 'ring-hover-color' : 'ring-transparent',
         )}
       />
     </div>
@@ -1002,7 +1013,7 @@ const Row = ({
   }, [imagePath, isCloudPlaceholder, queueThumbnailRequest]);
 
   return (
-    <div style={style} className="p-2 box-border">
+    <div style={style} className="px-2 py-1 box-border" data-culling-row={image.path}>
       <div className="w-full h-full">
         <Thumbnail
           path={image.path}
@@ -1052,6 +1063,7 @@ export default function CullingView(props: any) {
   const requestTimeoutRef = useRef<any>(null);
 
   const [hoveredCullingPath, setHoveredCullingPath] = useState<string | null>(null);
+  const [hoveredRowPath, setHoveredRowPath] = useState<string | null>(null);
 
   const [syncViewport, setSyncViewport] = useState<SyncViewport>({
     isActive: false,
@@ -1081,7 +1093,7 @@ export default function CullingView(props: any) {
 
       const index = imageList.findIndex((img: ImageFile) => img.path === activePath);
       if (index !== -1) {
-        const rowHeight = sidebarWidth - 16;
+        const rowHeight = sidebarWidth - 24;
         const targetTop = index * rowHeight;
         const clientHeight = element.clientHeight;
         const scrollTop = element.scrollTop;
@@ -1298,9 +1310,7 @@ export default function CullingView(props: any) {
 
       const { appSettings, osPlatform } = useSettingsStore.getState();
       const comboMap = comboMapFor('photo', appSettings?.keybinds, osPlatform);
-      const action = comboCandidates(e, osPlatform)
-        .map((combo) => comboMap.get(combo.join('+')))
-        .find(Boolean);
+      const action = actionFor(e, comboMap, osPlatform);
 
       if (action === 'cull_remove') {
         const path = hoveredCullingPath ?? activePath;
@@ -1419,10 +1429,11 @@ export default function CullingView(props: any) {
                 <CullingPreview
                   image={img}
                   rating={imageRatings?.[img.path] || 0}
+                  onImageClick={onImageClick}
                   onContextMenu={onContextMenu}
                   onImageDoubleClick={onImageDoubleClick}
                   isActive={activePath === img.path}
-                  isSelected={true}
+                  isRowHovered={displayCount > 1 && hoveredRowPath === img.path}
                   onRemove={selectedCount > 1 ? () => removeFrame(img.path) : undefined}
                   syncViewport={syncViewport}
                   setSyncViewport={setSyncViewport}
@@ -1445,6 +1456,11 @@ export default function CullingView(props: any) {
         className="relative shrink-0 border-l border-surface/50 bg-bg-secondary/50 flex flex-col"
         onClick={handleSidebarEmptyClick}
         onContextMenu={handleSidebarEmptyContextMenu}
+        onMouseOver={(e) => {
+          const row = (e.target as HTMLElement).closest<HTMLElement>('[data-culling-row]');
+          setHoveredRowPath(row?.dataset.cullingRow ?? null);
+        }}
+        onMouseLeave={() => setHoveredRowPath(null)}
       >
         <div
           onMouseDown={startResizing}
@@ -1454,7 +1470,7 @@ export default function CullingView(props: any) {
           <List
             listRef={setListHandle}
             rowCount={imageList.length}
-            rowHeight={sidebarWidth - 16}
+            rowHeight={sidebarWidth - 24}
             rowComponent={Row}
             rowProps={rowProps}
             className="custom-scrollbar"

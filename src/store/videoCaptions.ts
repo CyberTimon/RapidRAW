@@ -26,7 +26,7 @@ import {
 } from '../utils/video/captions';
 import { openedAt } from '../utils/video/nesting';
 import { useUIStore } from './useUIStore';
-import { editProject, getVideo, setPlayhead, setVideo } from './useVideoStore';
+import { SelectionPick, editProject, getVideo, setPlayhead, setVideo } from './useVideoStore';
 import { VideoTaskHandle, startVideoTask } from './videoJobs';
 
 interface CaptionJob {
@@ -56,11 +56,9 @@ export const selectCaption = (caption: Caption) => {
   if (playhead < caption.start || playhead >= caption.start + caption.duration) setPlayhead(caption.start);
 };
 
-export type CaptionPick = 'replace' | 'toggle' | 'range';
-
 const captionItems = () => sortedCaptions(getVideo().project?.captions?.items ?? []);
 
-export const pickCaption = (caption: Caption, pick: CaptionPick) => {
+export const pickCaption = (caption: Caption, pick: SelectionPick) => {
   if (pick === 'replace') {
     selectCaption(caption);
     return;

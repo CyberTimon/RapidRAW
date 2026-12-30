@@ -1,6 +1,9 @@
+use crate::adjustments::develop_defaults;
+use crate::adjustments::lens_correction::{LENS_NO_ZOOM_OUT_KEY, keep_lens_scale};
 use crate::catalog::index::rows::Stamp;
-use crate::metadata::sidecar::ImageMetadata;
+use crate::metadata::sidecar::{ImageMetadata, SIDECAR_VERSION};
 use crate::render::adjustment_utils::{factory_adjustments, is_unedited, mark_baseline_exposure};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::ser::{CompactFormatter, Formatter, PrettyFormatter};
 use serde_json::{Map, Value};
@@ -21,7 +24,7 @@ const MASKS_KEY: &str = "masks";
 const MASK_ORDER_KEY: &str = "a.masks";
 const BASELINE_EXPOSURE_KEY: &str = "baselineExposure";
 const COMPACT_SECTIONS: [&str; 2] = ["snapshots", "blobs"];
-const LOG_DIR: &str = "history";
+pub(crate) const LOG_DIR: &str = "history";
 
 pub type Changes = BTreeMap<String, (Value, Value)>;
 pub type Blobs = BTreeMap<String, Value>;
@@ -68,6 +71,7 @@ impl Record {
 #[serde(default)]
 pub struct Step {
     pub id: String,
+    pub version: u32,
     pub at: i64,
     pub kind: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -81,6 +85,7 @@ pub struct Step {
 #[serde(default)]
 pub struct Snapshot {
     pub id: String,
+    pub version: u32,
     pub name: String,
     pub at: i64,
     pub adjustments: Value,
@@ -272,8 +277,11 @@ fn adjustment_diff(before: &Value, after: &Value) -> Changes {
     changes
 }
 
-fn diff(before: &Value, after: &Value) -> Changes {
-    let mut changes = adjustment_diff(before, after);
+fn diff(source: &Path, before: &Value, after: &Value) -> Changes {
+    let mut changes = adjustment_diff(
+        &develop_defaults::resolve(before, source),
+        &develop_defaults::resolve(after, source),
+    );
     if !changes.is_empty() && is_unedited(before) != is_unedited(after) {
         changes.insert(WHOLE_KEY.to_string(), (before.clone(), after.clone()));
     }
@@ -378,17 +386,25 @@ pub fn state_after(current: &Value, steps: &[Step], blobs: &Blobs, id: &str) -> 
     for step in steps[keep..].iter().rev() {
         undo(&mut adjustments, &step.changes, blobs);
     }
+    if steps
+        .get(keep.saturating_sub(1))
+        .is_some_and(|step| step.version < 2)
+    {
+        keep_lens_scale(&mut adjustments);
+    }
     Some(adjustments)
 }
 
 pub fn snapshot_adjustments(metadata: &ImageMetadata, id: &str) -> Option<Value> {
-    let mut adjustments = metadata
+    let snapshot = metadata
         .snapshots
         .iter()
-        .find(|snapshot| snapshot.id == id)?
-        .adjustments
-        .clone();
+        .find(|snapshot| snapshot.id == id)?;
+    let mut adjustments = snapshot.adjustments.clone();
     resolve(&mut adjustments, &metadata.blobs);
+    if snapshot.version < 2 {
+        keep_lens_scale(&mut adjustments);
+    }
     Some(adjustments)
 }
 
@@ -456,7 +472,7 @@ fn hash_value(value: &Value, hasher: &mut blake3::Hasher) {
         }
         Value::Object(map) => {
             hasher.update(b"{");
-            for (key, item) in map {
+            for (key, item) in map.iter().filter(|(key, _)| *key != LENS_NO_ZOOM_OUT_KEY) {
                 hasher.update(&(key.len() as u64).to_le_bytes());
                 hasher.update(key.as_bytes());
                 hash_value(item, hasher);
@@ -472,11 +488,25 @@ pub(crate) fn head(adjustments: &Value) -> String {
     hasher.finalize().to_hex()[..32].to_string()
 }
 
-fn read_logs(file: &Path) -> Vec<Log> {
+pub(crate) fn read_log_file<T: DeserializeOwned + Default>(file: &Path) -> T {
     std::fs::read(file)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_default()
+}
+
+pub(crate) fn write_log_file<T: Serialize>(file: &Path, value: Option<&T>) -> io::Result<()> {
+    match value {
+        None => match std::fs::remove_file(file) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        },
+        Some(value) => file
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|_| serde_json::to_vec(value).map_err(io::Error::other))
+            .and_then(|json| crate::library::file_ops::write_file_atomic(file, &json)),
+    }
 }
 
 fn find_log(logs: &[Log], sidecar: &str, head: &str) -> Option<usize> {
@@ -494,7 +524,7 @@ pub fn steps(source: &Path, sidecar: &Path, current: &Value) -> Log {
         return Log::default();
     };
     let _guard = LOGS.lock().unwrap_or_else(PoisonError::into_inner);
-    let mut logs = read_logs(&file);
+    let mut logs: Vec<Log> = read_log_file(&file);
     match find_log(&logs, &sidecar.to_string_lossy(), &head(current)) {
         Some(at) => logs.swap_remove(at),
         None => Log::default(),
@@ -506,7 +536,7 @@ fn edit_log(source: &Path, sidecar: &Path, current: &Value, edit: impl FnOnce(&m
         return;
     };
     let _guard = LOGS.lock().unwrap_or_else(PoisonError::into_inner);
-    let mut logs = read_logs(&file);
+    let mut logs: Vec<Log> = read_log_file(&file);
     let path = sidecar.to_string_lossy().into_owned();
     let mut log = match find_log(&logs, &path, &head(current)) {
         Some(at) => logs.swap_remove(at),
@@ -519,18 +549,7 @@ fn edit_log(source: &Path, sidecar: &Path, current: &Value, edit: impl FnOnce(&m
         log.source = source.to_string_lossy().into_owned();
         logs.push(log);
     }
-    let written = if logs.is_empty() {
-        match std::fs::remove_file(&file) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
-        }
-    } else {
-        file.parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|_| serde_json::to_vec(&logs).map_err(io::Error::other))
-            .and_then(|json| crate::library::file_ops::write_file_atomic(&file, &json))
-    };
-    if let Err(e) = written {
+    if let Err(e) = write_log_file(&file, (!logs.is_empty()).then_some(&logs)) {
         log::warn!(
             "Could not save the edit history of {}: {}",
             source.display(),
@@ -552,16 +571,17 @@ pub fn record(source: &Path, sidecar: &Path, before: &Value, after: &Value, reco
                 undo(&mut start, &last.changes, &log.blobs);
                 Step {
                     at,
-                    changes: diff(&start, after),
+                    changes: diff(source, &start, after),
                     ..last
                 }
             }
             None => Step {
                 id: unique_id("h", at, |id| log.steps.iter().any(|step| step.id == id)),
+                version: SIDECAR_VERSION,
                 at,
                 kind: record.kind.as_str().to_string(),
                 label: record.label.clone(),
-                changes: diff(before, after),
+                changes: diff(source, before, after),
                 extra: Map::new(),
             },
         };

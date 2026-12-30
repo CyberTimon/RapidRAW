@@ -212,6 +212,7 @@ pub struct LookTarget<'a> {
     pub time: Option<f64>,
     pub source_peak: Option<f32>,
     pub white_balance: Option<WhiteBalance>,
+    pub timelapse: Option<&'a str>,
     pub maps: &'a [(&'static str, String)],
     pub follows: &'a [(String, Follow)],
     pub retouch: bool,
@@ -721,6 +722,9 @@ pub fn render_look(
     }
     if let Some(white_balance) = target.white_balance {
         shot.white_balance = white_balance;
+    }
+    if let Some(path) = target.timelapse {
+        shot.camera_match = crate::video::timelapse::camera_match(std::path::Path::new(path));
     }
     let mut adjustments = get_all_adjustments_from_json(json, target.is_raw, shot, options);
     adjustments.global.show_clipping = 0;

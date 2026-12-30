@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { ImageFile, ImageFlag } from '../types/library';
 import { Panel } from '../types/ui';
+import { MAX_BRUSH_SIZE } from '../utils/maskUtils';
 import { ExifOverlay, LibraryViewMode } from '../types/settings';
-import { comboCandidates, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
+import { actionFor, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
 import { cancelCanvasTool, getZoomContentSize, getZoomPercent, useEditorStore } from '../store/useEditorStore';
 import { LibraryGridLayout, useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -32,7 +33,10 @@ import {
   videoShortcutMatcher,
 } from '../store/videoIntegration';
 import { deleteActivePenPoint, hasActivePenPoint } from '../components/panel/editor/overlays/ShapeMaskOverlay';
-import { toggleSetKeyword } from '../store/useOrganizeStore';
+import { shortcutTargets, toggleSetKeyword } from '../store/useOrganizeStore';
+import { isPathsViewId, targetAlbumId } from '../store/useNavigatorStore';
+import { addToAlbum } from '../utils/libraryOps';
+import { isImmichAlbumId } from '../utils/immichApi';
 
 const SPEED_EDIT_IMAGE_DIRECTIONS: Record<string, number> = { KeyQ: -1, KeyE: 1 };
 export const NON_TEXT_INPUT_TYPES = new Set([
@@ -146,8 +150,8 @@ export const useKeyboardShortcuts = ({
 
     const selectAdjacentImage = (s: ShortcutState, direction: number) => {
       const list = sortedListRef.current;
-      const currentIndex = list.findIndex((img) => img.path === s.editor.selectedImage!.path);
-      if (currentIndex === -1) return;
+      const listIndex = list.findIndex((img) => img.path === s.editor.selectedImage!.path);
+      const currentIndex = listIndex === -1 && direction < 0 ? 0 : listIndex;
       for (let step = 1; step < list.length; step++) {
         const { path } = list[(currentIndex + direction * step + list.length * step) % list.length];
         if (!canOpenInEditor(path)) continue;
@@ -671,6 +675,23 @@ export const useKeyboardShortcuts = ({
           },
         ]),
       ),
+      add_to_target_album: {
+        shouldFire: (s: ShortcutState) =>
+          (s.ui.activeView === 'library' || !!s.editor.selectedImage) && !isImmichAlbumId(s.library.activeAlbumId),
+        execute: (e: KeyboardEvent) => {
+          e.preventDefault();
+          if (e.repeat) return;
+          void addToAlbum(targetAlbumId(), shortcutTargets(), true);
+        },
+      },
+      toggle_mask_overlay: {
+        shouldFire: (s: ShortcutState) =>
+          s.ui.activeView === 'editor' && !!s.editor.selectedImage && usableActivePanel(s.ui) === Panel.Masks,
+        execute: (e: KeyboardEvent, s: ShortcutState) => {
+          e.preventDefault();
+          s.editor.setEditor({ isMaskOverlayHidden: !s.editor.isMaskOverlayHidden });
+        },
+      },
       brush_size_up: {
         shouldFire: (s: any) =>
           s.ui.activeView === 'editor' &&
@@ -679,7 +700,7 @@ export const useKeyboardShortcuts = ({
         execute: (e: any, s: any) => {
           e.preventDefault();
           const currentSettings = s.editor.brushSettings || { size: 100 };
-          const newSize = Math.min((currentSettings.size || 100) + 10, 200);
+          const newSize = Math.min((currentSettings.size || 100) + 10, MAX_BRUSH_SIZE);
           s.editor.setEditor({
             brushSettings: { ...currentSettings, size: newSize },
           });
@@ -820,7 +841,9 @@ export const useKeyboardShortcuts = ({
             selectPath(closest.path);
             return;
           }
-          const recursive = s.settings.appSettings?.libraryViewMode === LibraryViewMode.Recursive;
+          const recursive =
+            s.settings.appSettings?.libraryViewMode === LibraryViewMode.Recursive &&
+            !isPathsViewId(s.library.activeAlbumId);
           const navigationList = recursive
             ? sortedListRef.current.filter((img) => getParentFolder(img.path) === getParentFolder(activePath))
             : sortedListRef.current;
@@ -861,9 +884,7 @@ export const useKeyboardShortcuts = ({
         }
       }
 
-      const action = comboCandidates(event, state.settings.osPlatform)
-        .map((combo) => comboMap.get(combo.join('+')))
-        .find(Boolean);
+      const action = actionFor(event, comboMap, state.settings.osPlatform);
 
       if (action && blocksPhotoAction(action)) {
         event.preventDefault();

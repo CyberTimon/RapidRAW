@@ -20,6 +20,7 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { ImageFlag } from '../types/library';
 import { Invokes } from '../types/invokes';
 import { Status } from '../types/export';
+import { computeSortedLibrary } from './useSortedLibrary';
 
 export const confirmPermanentDelete = (message: string, remove: () => Promise<unknown>) =>
   useUIStore.getState().setUI({
@@ -71,61 +72,48 @@ export function useFileOperations(
 
       // Determine the active path based on the current view
       const activePath = selectedImage && activeView === 'editor' ? selectedImage.path : libraryActivePath;
-      let nextImagePath: string | null = null;
-      // Deleting an image also deletes its virtual copies.
-      const isDeleted = (path: string) => pathsToDelete.includes(path) || pathsToDelete.includes(path.split('?vc=')[0]);
-      const isNextCandidate = (path: string) => !isDeleted(path) && (activeView !== 'editor' || canOpenInEditor(path));
 
-      if (activePath) {
-        const physicalPath = activePath.split('?vc=')[0];
-        const isActiveImageDeleted = pathsToDelete.some((p) => p === activePath || p === physicalPath);
+      const selectAfterDelete = (deletedPaths: Array<string>) => {
+        if (deletedPaths.length === 0) return;
+        let nextImagePath: string | null = null;
+        // Deleting an image also deletes its virtual copies.
+        const isDeleted = (path: string) => deletedPaths.includes(path) || deletedPaths.includes(path.split('?vc=')[0]);
+        const shownPaths = new Set(
+          computeSortedLibrary(useLibraryStore.getState(), useSettingsStore.getState()).map((image) => image.path),
+        );
+        const isNextCandidate = (path: string) =>
+          !isDeleted(path) && shownPaths.has(path) && (activeView !== 'editor' || canOpenInEditor(path));
 
-        if (isActiveImageDeleted) {
-          const currentIndex = sortedImageList.findIndex((img) => img.path === activePath);
-          if (currentIndex !== -1) {
-            const nextCandidate = sortedImageList.slice(currentIndex + 1).find((img) => isNextCandidate(img.path));
+        if (activePath) {
+          const physicalPath = activePath.split('?vc=')[0];
+          const isActiveImageDeleted = deletedPaths.some((p) => p === activePath || p === physicalPath);
 
-            if (nextCandidate) {
-              nextImagePath = nextCandidate.path;
-            } else {
-              const prevCandidate = sortedImageList
-                .slice(0, currentIndex)
-                .reverse()
-                .find((img) => isNextCandidate(img.path));
+          if (isActiveImageDeleted) {
+            const currentIndex = sortedImageList.findIndex((img) => img.path === activePath);
+            if (currentIndex !== -1) {
+              const nextCandidate = sortedImageList.slice(currentIndex + 1).find((img) => isNextCandidate(img.path));
 
-              if (prevCandidate) {
-                nextImagePath = prevCandidate.path;
+              if (nextCandidate) {
+                nextImagePath = nextCandidate.path;
+              } else {
+                const prevCandidate = sortedImageList
+                  .slice(0, currentIndex)
+                  .reverse()
+                  .find((img) => isNextCandidate(img.path));
+
+                if (prevCandidate) {
+                  nextImagePath = prevCandidate.path;
+                }
               }
             }
+          } else {
+            nextImagePath = activePath;
           }
-        } else {
-          nextImagePath = activePath;
-        }
-      }
-
-      try {
-        const command = options.includeAssociated ? 'delete_files_with_associated' : 'delete_files_from_disk';
-        let notTrashed: string[] = [];
-        await followProjectDelete(pathsToDelete, async () => {
-          notTrashed = await invoke<string[]>(command, { paths: pathsToDelete, permanently: false });
-        });
-        await refreshImageList();
-
-        if (notTrashed.length > 0) {
-          confirmPermanentDelete(t('library.delete.trashFailedMessage', { count: notTrashed.length }), async () => {
-            try {
-              await followProjectDelete(notTrashed, () => invoke(command, { paths: notTrashed, permanently: true }));
-            } catch (err) {
-              console.error('Failed to delete files:', err);
-              toast.error(`Failed to delete files: ${err}`);
-            }
-            await refreshImageList();
-          });
         }
 
         if (selectedImage && activeView === 'editor') {
           const physicalPath = selectedImage.path.split('?vc=')[0];
-          const isFileBeingEditedDeleted = pathsToDelete.some((p) => p === selectedImage.path || p === physicalPath);
+          const isFileBeingEditedDeleted = deletedPaths.some((p) => p === selectedImage.path || p === physicalPath);
 
           if (isFileBeingEditedDeleted) {
             if (nextImagePath) {
@@ -143,10 +131,34 @@ export function useFileOperations(
 
           if (selectedImage) {
             const physicalPath = selectedImage.path.split('?vc=')[0];
-            if (pathsToDelete.some((p) => p === selectedImage.path || p === physicalPath)) {
+            if (deletedPaths.some((p) => p === selectedImage.path || p === physicalPath)) {
               useEditorStore.getState().setEditor({ selectedImage: null });
             }
           }
+        }
+      };
+
+      try {
+        const command = options.includeAssociated ? 'delete_files_with_associated' : 'delete_files_from_disk';
+        let notTrashed: string[] = [];
+        await followProjectDelete(pathsToDelete, async () => {
+          notTrashed = await invoke<string[]>(command, { paths: pathsToDelete, permanently: false });
+        });
+        await refreshImageList();
+        selectAfterDelete(pathsToDelete.filter((path) => !notTrashed.includes(path)));
+
+        if (notTrashed.length > 0) {
+          confirmPermanentDelete(t('library.delete.trashFailedMessage', { count: notTrashed.length }), async () => {
+            try {
+              await followProjectDelete(notTrashed, () => invoke(command, { paths: notTrashed, permanently: true }));
+              await refreshImageList();
+              selectAfterDelete(pathsToDelete);
+            } catch (err) {
+              console.error('Failed to delete files:', err);
+              toast.error(`Failed to delete files: ${err}`);
+              await refreshImageList();
+            }
+          });
         }
       } catch (err) {
         console.error('Failed to delete files:', err);

@@ -8,7 +8,6 @@ import { useUIStore } from '../store/useUIStore';
 import { isProjectPath, photoEditorImage, videoKind } from '../store/videoIntegration';
 import { Invokes } from '../types/invokes';
 import { ImageFile, ImageFlag, type FolderNode } from '../types/library';
-import { LibraryViewMode } from '../types/settings';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { computeSortedLibrary, runLibrarySearch, serverQuery } from './useSortedLibrary';
 import { expandGroupedPaths } from '../utils/imageGrouping';
@@ -390,7 +389,7 @@ const keywordEdit = (paths: string[], requested: KeywordChange) => {
   return { apply: changed, revert, count: new Set(changed.flatMap((write) => write.paths)).size };
 };
 
-const editKeywords = async (paths: string[], change: KeywordChange) => {
+export const editKeywords = async (paths: string[], change: KeywordChange, notify = false) => {
   const grouping = useSettingsStore.getState().appSettings?.grouping ?? 'off';
   const targets = expandGroupedPaths(useLibraryStore.getState().imageList, paths, grouping);
   const { apply, revert, count } = keywordEdit(targets, change);
@@ -404,9 +403,11 @@ const editKeywords = async (paths: string[], change: KeywordChange) => {
     () => writeKeywordBatch(apply),
     () => writeKeywordBatch(revert),
     {
-      message: isAdd
-        ? i18n.t('library.keywording.undo.added', { count, name })
-        : i18n.t('library.keywording.undo.removed', { count, name }),
+      message: !notify
+        ? undefined
+        : isAdd
+          ? i18n.t('library.keywording.undo.added', { count, name })
+          : i18n.t('library.keywording.undo.removed', { count, name }),
     },
   );
 };
@@ -544,15 +545,14 @@ export function useLibraryActions(handleImageSelect?: (path: string, openInEdito
       const isAlreadySelected = multiSelectedPaths.includes(path);
 
       if (shiftKey && shiftAnchor) {
-        const settings = useSettingsStore.getState();
-        // Recursive ranges follow the rendered folder order and omit collapsed sections.
-        const visibleRangePaths =
-          settings.appSettings?.libraryViewMode === LibraryViewMode.Recursive ? options.visibleImagePaths : undefined;
-        const rangePaths = visibleRangePaths ?? computeSortedLibrary(libraryState, settings).map((image) => image.path);
+        // Ranges follow the rendered order and omit collapsed sections.
+        const rangePaths =
+          options.visibleImagePaths ??
+          computeSortedLibrary(libraryState, useSettingsStore.getState()).map((image) => image.path);
         const anchorIndex = rangePaths.indexOf(shiftAnchor);
         const currentIndex = rangePaths.indexOf(path);
 
-        if (currentIndex !== -1 && (anchorIndex !== -1 || visibleRangePaths !== undefined)) {
+        if (currentIndex !== -1 && (anchorIndex !== -1 || options.visibleImagePaths)) {
           // A hidden anchor becomes a one-item range, resetting the anchor to this click.
           const start = anchorIndex === -1 ? currentIndex : Math.min(anchorIndex, currentIndex);
           const end = anchorIndex === -1 ? currentIndex : Math.max(anchorIndex, currentIndex);

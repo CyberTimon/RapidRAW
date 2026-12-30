@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Vùng đen",
       "brightness": "Độ sáng",
+      "cameraMatch": "Khớp máy ảnh",
+      "cameraMatchDesc": "Dùng độ sáng và màu của ảnh JPEG do máy ảnh tạo",
       "contrast": "Tương phản",
       "exposure": "Phơi sáng",
       "highlights": "Vùng sáng",
@@ -44,7 +46,6 @@
       },
       "hue": "Sắc màu",
       "kelvinModeTooltip": "Hiện nhiệt độ màu theo độ Kelvin",
-      "localHue": "Sắc màu cục bộ",
       "luminance": "Độ sáng",
       "mixerColors": {
         "aquas": "Xanh lơ",
@@ -131,7 +132,7 @@
       "parametricCurve": "Đường cong tham số",
       "params": {
         "blackLevel": "Mức đen",
-        "darks": "Vùng tối sâu",
+        "darks": "Vùng tối vừa",
         "highlights": "Vùng sáng",
         "lights": "Vùng sáng vừa",
         "shadows": "Vùng tối",
@@ -159,7 +160,7 @@
       "color": "Màu",
       "convertNegative": "Chuyển âm bản",
       "dehaze": "Khử sương",
-      "enhance": "Nâng cao",
+      "enhance": "Tăng cường",
       "luminance": "Độ sáng",
       "negativeBlue": "Xanh dương",
       "negativeContrast": "Độ cứng giấy in",
@@ -276,11 +277,13 @@
     "albums": {
       "alreadyAtRoot": "Đã ở thư mục gốc",
       "alreadyHere": "Đã ở đây",
+      "current": "{{name}} (hiện tại)",
       "deleteAlbum": "Xoá album",
       "deleteGroup": "Xoá nhóm",
       "moveHere": "Chuyển tới đây",
       "moveTo": "Chuyển tới...",
       "newAlbum": "Album mới",
+      "newAlbumOrGroup": "Album hoặc nhóm mới",
       "newGroup": "Nhóm mới",
       "renameAlbum": "Đổi tên album",
       "renameGroup": "Đổi tên nhóm",
@@ -294,6 +297,7 @@
     "colors": {
       "blue": "Xanh dương",
       "green": "Xanh lá",
+      "none": "Không nhãn",
       "orange": "Cam",
       "pink": "Hồng",
       "purple": "Tím",
@@ -376,7 +380,8 @@
       "focusStack": "Ghép lấy nét",
       "title": "Ghép ảnh",
       "burstDenoise": "Khử nhiễu từ ảnh chụp liên tiếp",
-      "longExposure": "Phơi sáng dài"
+      "longExposure": "Phơi sáng dài",
+      "astro": "Ghép ảnh thiên văn"
     },
     "thumbnail": {
       "addToAlbum": "Thêm vào album",
@@ -560,7 +565,7 @@
       "comingSoon": "Sắp có",
       "connection": {
         "backendLabel": "Máy AI:",
-        "builtinDesc": "Đang dùng AI có sẵn cơ bản. Chọn Cloud hoặc AI Connector trong Cài đặt để dùng thay thế bằng AI tạo sinh.",
+        "builtinDesc": "Đang dùng AI có sẵn cơ bản. Chọn Đám mây hoặc AI Connector trong Cài đặt để dùng thay thế bằng AI tạo sinh.",
         "builtinLabel": "AI có sẵn:",
         "cloudLabel": "AI đám mây:",
         "connectorConnectedDesc": "Đã kết nối máy AI tạo sinh chạy trên máy.",
@@ -615,9 +620,6 @@
         "liquify": "Hoá lỏng {{count}}",
         "liquify_one": "Hoá lỏng {{count}}",
         "liquify_other": "Hoá lỏng {{count}}",
-        "quickErase": "Xoá nhanh {{count}}",
-        "quickErase_one": "Xoá nhanh {{count}}",
-        "quickErase_other": "Xoá nhanh {{count}}",
         "retouch": "Chỉnh vết {{count}}",
         "retouch_one": "Chỉnh vết {{count}}",
         "retouch_other": "Chỉnh vết {{count}}"
@@ -626,20 +628,25 @@
       "resetInpaintingTooltip": "Đặt lại lấp vùng",
       "settings": {
         "aiModelDownloading": "Đang tải mô hình AI: ",
-        "basicInpaintTooltipDisabled": "Máy AI tạo sinh chưa có hoặc chưa cài đặt. Cần dùng lấp vùng cơ bản.",
-        "basicInpaintTooltipEnabled": "Lấp vùng cơ bản nhanh hơn nhưng không tạo sinh. Bỏ chọn để dùng AI tạo sinh với mô tả bằng chữ.",
         "cancelGeneration": "Huỷ tạo",
         "componentPropertiesTitle": "Thuộc tính {{name}}",
         "downloading": "Đang tải: ",
         "generateWithAiButton": "Tạo bằng AI",
         "generating": "Đang tạo...",
         "generativeReplaceTitle": "Thay thế bằng AI tạo sinh",
+        "inpaintFast": "Nhanh",
+        "inpaintFastTooltip": "Lấp nhanh cho vết nhỏ và nền đơn giản",
+        "inpaintGenerative": "Tạo sinh",
+        "inpaintGenerativeSetup": "Thiết lập Đám mây hoặc AI Connector trong Cài đặt",
+        "inpaintGenerativeTooltip": "Lấp vùng chọn bằng nội dung mới do AI tạo",
+        "inpaintObject": "Vật thể",
+        "inpaintObjectSetup": "Bật \"{{setting}}\" trong Cài đặt, mục \"{{provider}}\"",
+        "inpaintObjectTooltip": "Dành cho người và vật thể lớn, kèm cả bóng đổ và phản chiếu. Tải xuống 2,7 GB trong lần dùng đầu tiên và hoạt động tốt nhất với ít nhất 8 GB bộ nhớ đồ hoạ.",
         "inpaintSelectionButton": "Lấp vùng chọn",
         "invertComponent": "Đảo thành phần",
         "invertSelection": "Đảo vùng chọn",
         "placeholder": "ví dụ: một cánh đồng hoa",
-        "selectionPropertiesTitle": "Thuộc tính vùng chọn",
-        "useBasicInpaint": "Dùng lấp vùng cơ bản"
+        "selectionPropertiesTitle": "Thuộc tính vùng chọn"
       },
       "touchUpTitle": "Chỉnh sửa nhỏ",
       "upscaling": "Đang chạy RapidRes..."
@@ -710,7 +717,7 @@
       },
       "presets": {
         "custom": {
-          "name": "Tuỳ chọn",
+          "name": "Tuỳ chỉnh",
           "tooltip": "Nhập tỷ lệ tuỳ ý"
         },
         "free": {
@@ -791,6 +798,7 @@
       "clear": "Xoá lịch sử",
       "clearFailed": "Không xoá được lịch sử: {{err}}",
       "clearMessage": "Mọi bước lịch sử của ảnh này sẽ bị xoá. Các chỉnh sửa hiện tại và bản chụp nhanh vẫn được giữ.",
+      "clearProjectMessage": "Mọi bước lịch sử của dự án này sẽ bị xoá. Bản thân dự án vẫn giữ nguyên.",
       "empty": "Chưa có lịch sử",
       "imported": "Chỉnh sửa đã nhập",
       "initial": "Trạng thái ban đầu",
@@ -835,7 +843,13 @@
         "eraser": "Tẩy",
         "feather": "Độ mềm cọ",
         "flow": "Lưu lượng",
-        "size": "Cỡ cọ"
+        "flowTooltip": "Tích dần mask qua từng nét",
+        "mode": "Chế độ",
+        "normal": "Thường",
+        "normalTooltip": "Tô mask với cường độ tối đa",
+        "size": "Cỡ cọ",
+        "smart": "Thông minh",
+        "smartTooltip": "Chỉ chọn các vùng giống với vùng bạn tô lên"
       },
       "comingSoon": "Sắp có",
       "depthRange": {
@@ -854,7 +868,8 @@
         "grow": "Mở rộng",
         "tolerance": "Độ dung sai",
         "roundness": "Độ tròn",
-        "points": "Đường"
+        "points": "Đường",
+        "flow": "Lưu lượng"
       },
       "patches": {
         "copyName": "{{name}} (bản sao)",
@@ -910,6 +925,7 @@
       "camera": {
         "aperture": "Khẩu độ",
         "focalLength": "Tiêu cự",
+        "focusDistance": "Khoảng cách lấy nét",
         "iso": "ISO",
         "lens": "Ống kính",
         "model": "Dòng máy",
@@ -1325,12 +1341,12 @@
       "none": "Không",
       "rateAndLabel": "Chấm sao và gắn nhãn",
       "rating": "Chấm sao",
-      "removeFromComparison": "Xóa khỏi so sánh và bỏ chọn",
+      "removeFromComparison": "Bỏ khỏi so sánh và bỏ chọn",
       "selectImagesToCompare": "Chọn ảnh để so sánh",
       "shownOfSelected": "Đang hiển thị {{shown}} / {{total}} ảnh đã chọn",
       "syncZoomAndPan": "Đồng bộ phóng to và di chuyển",
       "toggleFit": "Chuyển 1:1 / vừa khung",
-      "undoRemove": "Hoàn tác xóa",
+      "undoRemove": "Hoàn tác bỏ khỏi so sánh",
       "vc": "BSA"
     },
     "filterExit": {
@@ -1347,12 +1363,13 @@
         "all": "Mọi ảnh",
         "excludeRejected": "Ẩn ảnh đã loại"
       },
+      "hideVideos": "Ẩn video",
       "or": "hoặc",
       "rating": {
         "all": "Hiện tất cả",
         "andDownSuffix": "trở xuống",
         "andUpSuffix": "trở lên",
-        "onlySuffix": "chỉ",
+        "onlySuffix": "(chính xác)",
         "unrated": "Chỉ ảnh chưa chấm"
       },
       "raw": {
@@ -1597,7 +1614,6 @@
     },
     "keywording": {
       "title": "Từ khóa",
-      "menu": "Tùy chọn từ khóa",
       "none": "Không có từ khóa",
       "placeholder": "Thêm từ khóa...",
       "add": "Thêm từ khóa",
@@ -1614,12 +1630,10 @@
       "suggest": "Gợi ý từ khóa",
       "noSuggestions": "Không có gợi ý",
       "suggestFailed": "Gợi ý từ khóa thất bại: {{error}}",
-      "removeAi": "Xóa từ khóa AI",
       "keywordSets": "Bộ từ khóa",
       "setName": "Bộ {{number}}",
       "editSets": "Sửa bộ từ khóa…",
       "setShortcut": "Từ khóa {{number}} của bộ đang dùng",
-      "aiRemoved_other": "Đã xóa từ khóa AI khỏi {{count}} ảnh",
       "undo": {
         "added_other": "Đã thêm {{name}} cho {{count}} ảnh",
         "removed_other": "Đã xóa {{name}} khỏi {{count}} ảnh",
@@ -1638,7 +1652,7 @@
       }
     },
     "smartAlbum": {
-      "save": "Lưu thành album thông minh",
+      "save": "Lưu thành album thông minh…",
       "newTitle": "Album thông minh mới",
       "editTitle": "Sửa album thông minh",
       "namePlaceholder": "Tên album thông minh",
@@ -1662,12 +1676,12 @@
         "none": "Không khớp quy tắc nào"
       },
       "fields": {
-        "rating": "Đánh giá",
+        "rating": "Số sao",
         "flag": "Đánh dấu",
         "label": "Nhãn màu",
         "kw": "Từ khóa",
         "taken": "Ngày chụp",
-        "edited": "Đã chỉnh",
+        "edited": "Ngày chỉnh",
         "added": "Ngày thêm vào thư viện",
         "camera": "Máy ảnh",
         "lens": "Ống kính",
@@ -1765,9 +1779,11 @@
       },
       "counts": {
         "roots": "Thư mục thư viện",
+        "foldersNotFound": "Thư mục thư viện không tìm thấy",
         "images": "Ảnh",
+        "notFound": "Ảnh không tìm thấy trên ổ đĩa",
         "virtualCopies": "Bản sao ảo",
-        "rated": "Đã đánh giá",
+        "rated": "Đã chấm sao",
         "picks": "Đã chọn",
         "rejects": "Đã loại",
         "labeled": "Nhãn màu",
@@ -1782,7 +1798,7 @@
         "smartAsAlbums": "Album thông minh giữ dạng album thường"
       },
       "startFromEdits": "Bắt đầu từ chỉnh sửa của Lightroom",
-      "startFromEditsTooltip": "Ảnh chưa chỉnh trong RapidRAW sẽ bắt đầu từ chỉnh sửa của Lightroom, gồm cả cắt và làm thẳng. Mặt nạ, xóa vết, hiệu chỉnh ống kính và cấu hình máy ảnh không được chuyển sang.",
+      "startFromEditsTooltip": "Ảnh chưa chỉnh trong RapidRAW sẽ bắt đầu từ chỉnh sửa của Lightroom, gồm cả cắt và cân thẳng. Mask, xoá vết, sửa lỗi ống kính và hồ sơ máy ảnh không được chuyển sang.",
       "warnings_other": "{{count}} cảnh báo",
       "import": "Nhập",
       "cancel": "Huỷ",
@@ -1864,7 +1880,8 @@
         "redo": "Làm lại",
         "deleted": "Đã xóa {{name}}",
         "merged": "Đã gộp {{name}} vào {{target}}",
-        "removedFolder": "Đã bỏ {{name}} khỏi thư viện"
+        "removedFolder": "Đã bỏ {{name}} khỏi thư viện",
+        "addedToAlbum_other": "Đã thêm {{count}} ảnh vào {{name}}"
       },
       "actions": {
         "addToAlbum_other": "Thêm {{count}} ảnh vào {{name}}",
@@ -1889,7 +1906,8 @@
       "cancelJob": "Hủy",
       "failed": "Không thể hoàn tất: {{err}}",
       "cantMoveFolder": "Không thể chuyển {{name}} tới đây",
-      "photoOffline": "Ảnh này đang ngoại tuyến."
+      "alreadyInAlbum": "Đã có trong {{name}}",
+      "fileOffline": "Tệp này đang ngoại tuyến."
     },
     "duplicates": {
       "title": "Ảnh trùng",
@@ -1946,9 +1964,8 @@
       "linear": "Dải thẳng",
       "liquify": "Hoá lỏng",
       "luminance": "Độ sáng",
-      "matchBrush": "Cọ theo vùng giống",
+      "matchBrush": "Cọ thông minh",
       "others": "Khác",
-      "quickErase": "Xoá nhanh",
       "quickEraser": "Cục tẩy nhanh",
       "radial": "Dải tròn",
       "retouch": "Chỉnh sửa vết",
@@ -1960,6 +1977,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Ghép ảnh thiên văn",
+      "description": "Ghép các ảnh bầu trời đêm thành một ảnh sạch với các ngôi sao sắc nét hoặc vệt sao và tiền cảnh sắc nét.",
+      "processing": "Đang ghép các ngôi sao",
+      "failed": "Ghép ảnh thiên văn không thành công",
+      "savedSuccess": "Đã lưu ảnh thiên văn!",
+      "skyMask": "Mặt nạ bầu trời",
+      "stars": "Sao",
+      "starsPoints": "Điểm",
+      "starsTrails": "Vệt",
+      "lightPollution": "Giảm ô nhiễm ánh sáng"
+    },
     "collage": {
       "aspectRatio": "Tỷ lệ khung",
       "background": "Nền",
@@ -2232,7 +2261,7 @@
     "transform": {
       "amount": "Mức độ",
       "apply": "Áp dụng",
-      "aspect": "Tỷ lệ",
+      "aspect": "Tỷ lệ khung",
       "cancel": "Huỷ",
       "compareTooltip": "Giữ để so sánh",
       "distortion": "Méo hình",
@@ -2293,7 +2322,7 @@
       "notAssigned": "Chưa gán",
       "optimization": "Tối ưu cho thiết bị nhập",
       "optimizationDesc": "Tối ưu việc di chuyển và phóng ảnh cho chuột hoặc bàn di chuột.",
-      "pressKey": "Bấm một phím... (Esc để xoá)",
+      "pressKey": "Bấm một phím... (Esc để huỷ)",
       "resetDefaults": "Đưa tất cả về mặc định",
       "speed": "Tốc độ",
       "speedEdit": {
@@ -2410,7 +2439,7 @@
         "videoReversed": "Đoạn phim chạy ngược",
         "videoReversedDesc": "Bản chạy ngược của các đoạn phim đảo chiều.",
         "videoAnalysis": "Phân tích video",
-        "videoAnalysisDesc": "Chống rung, mask AI, nhịp nhạc, dải ảnh và âm thanh lồng nhau.",
+        "videoAnalysisDesc": "Chống rung, mask AI, nhịp nhạc, dải ảnh và âm thanh của đoạn đã gộp.",
         "videoTimelapses": "Timelapse",
         "videoTimelapsesDesc": "Chuỗi ảnh đã xử lý cho timelapse. Được dựng lại khi cần.",
         "video": "Bộ nhớ đệm video",
@@ -2457,6 +2486,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Thêm vào album đích",
         "auto_straighten": "Tự cân thẳng",
         "brush_size_down": "Giảm cỡ cọ",
         "brush_size_up": "Tăng cỡ cọ",
@@ -2469,7 +2499,7 @@
         "copy_adjustments": "Sao chép chỉnh sửa đã chọn",
         "copy_files": "Chép tệp đã chọn",
         "copy_image_path": "Chép đường dẫn ảnh đã chọn",
-        "cull_remove": "Xóa khỏi so sánh khi lọc ảnh",
+        "cull_remove": "Bỏ khỏi so sánh khi lọc ảnh",
         "cycle_zoom": "Đổi mức phóng",
         "delete_rejected": "Xoá tệp đã loại",
         "delete_selected": "Xoá tệp đã chọn",
@@ -2503,6 +2533,7 @@
         "toggle_fullscreen": "Bật/tắt toàn màn hình",
         "toggle_left_panel": "Bật/tắt bảng trái",
         "toggle_library_exif": "Bật/tắt lớp thông tin EXIF",
+        "toggle_mask_overlay": "Bật/tắt lớp phủ mask",
         "toggle_masks": "Bật/tắt bảng Mask",
         "toggle_metadata": "Bật/tắt bảng Thông tin ảnh",
         "toggle_pick": "Bật/tắt đánh dấu chọn",
@@ -2570,6 +2601,7 @@
         "video_export_frame": "Xuất khung hình",
         "video_copy_adjustments": "Sao chép chỉnh sửa",
         "video_paste_adjustments": "Dán chỉnh sửa vào vùng chọn",
+        "video_paste_properties": "Dán thuộc tính vào vùng chọn",
         "video_freeze_frame": "Dừng hình tại đầu phát",
         "video_insert": "Chèn tư liệu đang chọn tại đầu phát",
         "video_overwrite": "Ghi đè bằng tư liệu đang chọn tại đầu phát",
@@ -2659,7 +2691,7 @@
         "connector": {
           "address": "Địa chỉ AI Connector",
           "addressDesc": "Địa chỉ và cổng của AI Connector đang chạy.",
-          "description": "Dùng máy chủ ComfyUI của riêng bạn cho chỉnh sửa tạo sinh và quy trình tuỳ chọn. Miễn phí, nhưng cần card đồ hoạ mạnh và ComfyUI đang chạy.",
+          "description": "Dùng máy chủ ComfyUI của riêng bạn cho chỉnh sửa tạo sinh và quy trình tuỳ chỉnh. Miễn phí, nhưng cần card đồ hoạ mạnh và ComfyUI đang chạy.",
           "failed": "Kết nối không thành công.",
           "success": "Kết nối thành công!",
           "test": "Thử",
@@ -2683,8 +2715,8 @@
       },
       "alwaysDecodeRaw": "Luôn giải mã RAW cho ảnh nhỏ",
       "alwaysDecodeRawDesc": "Giải mã tệp RAW để làm ảnh nhỏ thay vì dùng ảnh JPEG nằm sẵn trong tệp. Bật nếu ảnh nhỏ khác với ảnh khi mở.",
-      "backend": "Bộ xử lý đồ hoạ",
-      "backendDesc": "Giao diện đồ hoạ dùng để xử lý. Nên giữ Tự động, trừ khi chọn cái khác giúp hết lỗi treo.",
+      "backend": "API đồ hoạ",
+      "backendDesc": "API đồ hoạ dùng để xử lý. Nên giữ Tự động, trừ khi chọn cái khác giúp hết lỗi treo.",
       "backendFallback": "{{failed}} bị lỗi khi khởi động trên card đồ hoạ này, nên tạm dùng {{using}}.",
       "backendFallbackRetry": "Thử lại {{failed}}",
       "backendFallbackRetryPending": "{{failed}} sẽ được thử lại lần khởi động sau.",
@@ -2721,6 +2753,8 @@
         "autoLensCorrectionDesc": "Sửa méo hình, viền màu và tối góc theo hồ sơ ống kính trong thông tin của từng ảnh.",
         "cameraDefaults": "Mặc định riêng cho từng máy ảnh",
         "cameraDefaultsDesc": "Ảnh từ các máy này dùng preset riêng; máy khác dùng preset mặc định.",
+        "cameraMatch": "Khớp với ảnh từ máy",
+        "cameraMatchDesc": "Tệp RAW chưa chỉnh sửa bắt đầu với độ sáng và màu của ảnh JPEG mà máy ảnh nhúng trong tệp.",
         "cameraPresetMissing": "Preset đã chọn bị xoá, nên máy này dùng preset mặc định.",
         "description": "Khi có mặc định, ảnh nhỏ RAW được dựng lại thay vì dùng ảnh xem trước trong tệp, nên lúc đầu tải chậm hơn.",
         "lensCorrection": "Tự sửa lỗi ống kính",
@@ -2796,7 +2830,7 @@
         "baselineExposureAmount": "Mức phơi sáng nền",
         "baselineExposureAmountDesc": "Mức sáng cộng thêm cho tệp RAW. darktable dùng +0.7 EV.",
         "baselineExposureDesc": "Làm sáng tệp RAW một mức cố định, hoặc theo thẻ DNG BaselineExposure nếu có.",
-        "captureSharpening": "Làm nét khi chụp",
+        "captureSharpening": "Làm nét đầu vào",
         "captureSharpeningDesc": "Khôi phục chi tiết nhỏ bị mất do ống kính, cảm biến và bước khử khảm trong tệp RAW.",
         "colorNr": "Giảm nhiễu màu cơ bản",
         "colorNrDesc": "Bỏ nhiễu màu sớm trong quy trình xử lý RAW.",
@@ -2807,7 +2841,7 @@
         "highlightPreservation": "Bù chế độ giữ vùng sáng",
         "highlightPreservationDesc": "Trả lại phần sáng bị giảm bởi các chế độ như Fujifilm DR200/DR400 hay Nikon Active D-Lighting.",
         "highlightRecovery": "Cứu vùng sáng RAW",
-        "highlightRecoveryDesc": "Điều chỉnh mức cứu chi tiết ở vùng cháy sáng của tệp RAW. Số cao cứu được nhiều hơn nhưng có thể sinh viền tím.",
+        "highlightRecoveryDesc": "Điều chỉnh mức cứu chi tiết ở vùng cháy sáng của tệp RAW. Số cao cứu được nhiều hơn nhưng có thể sinh vệt màu tím.",
         "hotPixels": "Bỏ điểm ảnh nóng",
         "hotPixelsDesc": "Sửa điểm ảnh nóng, kẹt và chết của cảm biến trong tệp RAW. Chỉ thay các điểm đơn lẻ, nên sao vẫn được giữ.",
         "title": "Tiền xử lý ảnh",
@@ -2861,7 +2895,7 @@
       "amount": "Số lượng",
       "clearCustomTooltip": "Xoá danh sách từ khóa AI",
       "customList": "Danh sách từ khóa AI tùy chỉnh",
-      "customListDesc": "Khi có, gợi ý từ khóa bằng AI chỉ dùng các từ khóa này thay cho danh sách có sẵn. Chỉ tiếng Anh.",
+      "customListDesc": "Gợi ý từ khóa bằng AI cũng xét các từ khóa này, ngoài danh sách có sẵn. Chỉ tiếng Anh.",
       "noCustomTags": "Không có từ khóa AI tùy chỉnh, đang dùng danh sách có sẵn",
       "removeCustomTooltip": "Xoá từ khóa \"{{tag}}\"",
       "title": "Từ khóa",
@@ -2896,7 +2930,8 @@
         "you": "Vì đã dùng và ủng hộ RapidRAW. Sự quan tâm của bạn giúp dự án tiếp tục sống và phát triển.",
         "youLabel": "Bạn",
         "deepfilternet": "Mô hình cải thiện giọng nói giúp tách giọng nói khỏi tiếng ồn nền trong âm thanh video (MIT/Apache-2.0).",
-        "demucs": "Mô hình Hybrid Transformer Demucs giúp tách nhạc thành trống, bass, giọng hát và các nhạc cụ khác (MIT)."
+        "demucs": "Mô hình Hybrid Transformer Demucs giúp tách nhạc thành trống, bass, giọng hát và các nhạc cụ khác (MIT).",
+        "depthAnything3": "Mô hình ước lượng độ sâu từ một ảnh, dùng cho pháp tuyến bề mặt của hiệu ứng Chiếu sáng lại và Máy quay 3D trong Ken Burns (Apache-2.0)."
       },
       "title": "Lời cảm ơn"
     },
@@ -2912,13 +2947,13 @@
     },
     "library": {
       "title": "Thư viện",
-      "description": "Chia sẻ xếp hạng, nhãn và từ khóa với phần mềm khác qua tệp XMP, và cả album với Lightroom Classic.",
+      "description": "Chia sẻ số sao, nhãn và từ khóa với phần mềm khác qua tệp XMP, và cả album với Lightroom Classic.",
       "lightroom": {
         "title": "Lightroom Classic",
-        "description": "Gửi điểm đánh giá, đánh dấu, nhãn màu, từ khóa và album trở lại các danh mục Lightroom Classic đã nhập.",
+        "description": "Gửi số sao, đánh dấu, nhãn màu, từ khóa và album trở lại các danh mục Lightroom Classic đã nhập.",
         "install": "Cài plugin Lightroom…",
         "chooseFolder": "Chọn thư mục Modules của Lightroom",
-        "installed": "Đã cài plugin vào {{path}}",
+        "installed": "Đã cài plugin vào {{path}}. Plugin sẽ được tải vào lần khởi động Lightroom tiếp theo.",
         "pluginMissing": "Chưa cài plugin Lightroom",
         "applying": "Lightroom đang áp dụng thay đổi…",
         "missing_other": "{{count}} ảnh không có trong danh mục này",
@@ -2932,7 +2967,7 @@
         "closeLightroom": "Lightroom đang mở danh mục này. Các thay đổi sẽ được đọc khi Lightroom đóng.",
         "stopSyncingMessage": "RapidRAW sẽ ngừng đọc thay đổi từ {{name}} và ngừng gửi thay đổi đến đó. Ảnh, từ khóa và album đã nhập vẫn được giữ nguyên."
       },
-      "importDescription": "Chuyển điểm đánh giá, nhãn, từ khóa và album từ Lightroom Classic, Capture One, darktable hoặc digiKam."
+      "importDescription": "Chuyển số sao, nhãn, từ khóa và album từ Lightroom Classic, Capture One, darktable hoặc digiKam sang."
     }
   },
   "tethering": {
@@ -2941,6 +2976,7 @@
     "autoApplyPreset": "Tự áp preset",
     "autoOpenCaptured": "Tự mở ảnh vừa chụp",
     "cameraConnected": "Đã kết nối máy ảnh",
+    "cancelTimer": "Huỷ ({{seconds}})",
     "capturing": "Đang chụp...",
     "changePreset": "Đổi",
     "clearPreset": "Bỏ preset",
@@ -2964,6 +3000,8 @@
     "scanTooltip": "Tìm máy ảnh",
     "selectCamera": "Chọn máy ảnh",
     "selectCameraPlaceholder": "Chọn một máy ảnh",
+    "selfTimer": "Hẹn giờ chụp",
+    "selfTimerSeconds": "{{seconds}} giây",
     "shutter": "Màn trập",
     "shutterPlaceholder": "ví dụ: 1/200",
     "startLiveView": "Bắt đầu xem trực tiếp",
@@ -3161,7 +3199,7 @@
         "short": "Ngắn"
       },
       "removeFillers": "Bỏ từ đệm",
-      "removeFillersHint": "Bỏ các tiếng ngập ngừng như “ờ”, “à” hay “um”.",
+      "removeFillersHint": "Bỏ các tiếng ngập ngừng như “um”, “uh” hay “äh”.",
       "highlight": "Làm nổi từ đang nói",
       "highlightColor": "Màu làm nổi",
       "highlightBold": "Làm nổi bằng chữ đậm",
@@ -3244,7 +3282,7 @@
       "videoCount_other": "{{count}} video",
       "videoFile": "Video",
       "preset": {
-        "custom": "Tuỳ chọn",
+        "custom": "Tuỳ chỉnh",
         "youtube": "YouTube",
         "youtubeShorts": "YouTube Shorts",
         "instagramReels": "Instagram Reels",
@@ -3361,7 +3399,7 @@
         "jumpCut": "Cắt nhảy",
         "glide": "Lướt",
         "none": "Không",
-        "custom": "Tuỳ chọn"
+        "custom": "Tuỳ chỉnh"
       },
       "denoise": "Giảm tạp âm",
       "detachAudio": "Tách âm thanh",
@@ -3379,7 +3417,7 @@
         "up": "Lên"
       },
       "duration": "Thời lượng",
-      "editLook": "Sửa chỉnh màu",
+      "editLook": "Mở bảng Chỉnh sửa",
       "eq": {
         "high": "Âm cao",
         "highMid": "Âm trung cao",
@@ -3404,9 +3442,9 @@
         "none": "Tắt"
       },
       "italic": "Nghiêng",
-      "look": "Chỉnh màu",
+      "look": "Chỉnh sửa",
       "lowCut": "Cắt âm trầm",
-      "makeUnique": "Tách chỉnh màu riêng",
+      "makeUnique": "Tách chỉnh sửa riêng",
       "mute": "Tắt tiếng",
       "nextKeyframe": "Khung khoá sau",
       "opacity": "Độ đậm",
@@ -3450,7 +3488,7 @@
       "reverseFailed": "Không đảo chiều được đoạn này",
       "sameShape": "Đoạn phim đã cùng hình dạng với khung dựng, nên Vừa khung và Lấp đầy trông như nhau.",
       "noSelection": "Chưa chọn đoạn nào",
-      "trackMatte": "Mặt nạ theo rãnh",
+      "trackMatte": "Mask theo rãnh",
       "mattes": {
         "none": "Không",
         "alpha": "Alpha",
@@ -3513,7 +3551,8 @@
         "beats": "Dò nhịp",
         "upload": "Tải lên Immich",
         "voice": "Tách giọng nói",
-        "instruments": "Tách nhạc cụ"
+        "instruments": "Tách nhạc cụ",
+        "scene": "Cảnh 3D"
       }
     },
     "keyframes": {
@@ -3534,7 +3573,7 @@
         "easeOut": "Chậm lúc cuối",
         "easeInOut": "Chậm đầu và cuối",
         "hold": "Giữ nguyên",
-        "custom": "Tuỳ chọn"
+        "custom": "Tuỳ chỉnh"
       },
       "easing": "Kiểu chuyển",
       "editCurve": "Sửa đường cong",
@@ -3565,7 +3604,7 @@
       "noShape": "Hãy vẽ mask hình hoặc mask cọ trước.",
       "aiFollowPartial": "Bám theo một phần đoạn phim.",
       "mask": "Mask",
-      "custom": "Tuỳ chọn",
+      "custom": "Tuỳ chỉnh",
       "maskArea": "Bám theo vùng dưới mask",
       "customArea": "Bám theo vùng bạn đặt trên video"
     },
@@ -3630,7 +3669,7 @@
         "video": "Video",
         "image": "Ảnh",
         "audio": "Âm thanh",
-        "sequence": "Chuỗi ảnh"
+        "sequence": "Đoạn gộp"
       },
       "itemCount_one": "{{count}} mục",
       "itemCount_other": "{{count}} mục",
@@ -3657,7 +3696,7 @@
       "peak": "Đỉnh",
       "momentary": "Tức thời",
       "shortTerm": "Ngắn hạn",
-      "integrated": "Tích hợp",
+      "integrated": "Tổng thể",
       "integratedHint": "Độ lớn âm thanh từ lúc bắt đầu phát",
       "target": "Mức xuất mục tiêu {{lufs}} LUFS"
     },
@@ -3705,10 +3744,12 @@
       "lockTrack": "Khoá rãnh",
       "loop": "Phát lặp",
       "main": "Chính",
-      "makeLookUnique": "Tách chỉnh màu riêng",
+      "makeLookUnique": "Tách chỉnh sửa riêng",
       "missing": "Bị thiếu",
       "nextFrame": "Khung hình sau",
       "paste": "Dán",
+      "pasteAllProperties": "Tất cả",
+      "pasteProperties": "Dán thuộc tính",
       "playInToOut": "Phát từ điểm vào tới điểm ra",
       "playbackSettings": "Chất lượng phát",
       "previousFrame": "Khung hình trước",
@@ -3882,15 +3923,32 @@
       "arrange": "Sắp xếp",
       "layouts": {
         "sideBySide": "Cạnh nhau",
-        "stack": "Chồng lên",
+        "stack": "Trên dưới",
         "grid": "Lưới",
         "pictureInPicture": "Hình trong hình",
         "fullFrame": "Đầy khung"
       },
-      "mixed": "Trộn",
+      "mixed": "Nhiều kiểu",
       "beatsFailed": "Không tìm được nhịp.",
       "noBeats": "Không có nhịp nào.",
-      "customLayout": "Bố cục tuỳ chọn"
+      "customLayout": "Bố cục tuỳ chỉnh",
+      "camera": {
+        "title": "Máy quay 3D",
+        "moves": {
+          "pushIn": "Tiến vào",
+          "pullOut": "Lùi ra",
+          "orbitLeft": "Quay quanh sang trái",
+          "orbitRight": "Quay quanh sang phải",
+          "rise": "Nâng lên",
+          "swoop": "Vòng cung",
+          "vertigo": "Vertigo",
+          "float": "Lơ lửng"
+        },
+        "push": "Tiến / lùi",
+        "zoom": "Thu phóng",
+        "parallax": "Thị sai",
+        "pivot": "Điểm xoay"
+      }
     },
     "presets": {
       "applyToSelection": "Áp cho các đoạn đã chọn"
@@ -3939,11 +3997,11 @@
       "cutout": "Cắt nền",
       "cutoutHint": "Làm đoạn phim trong suốt ở ngoài mask này.",
       "colorKey": "Tách nền theo màu",
-      "colorKeyHint": "Bỏ thêm một màu nền, như phông xanh.",
+      "colorKeyHint": "Xoá cả một màu nền, như phông xanh.",
       "keyColors": {
         "green": "Xanh lá",
         "blue": "Xanh dương",
-        "custom": "Tuỳ chọn"
+        "custom": "Tuỳ chỉnh"
       },
       "keyColor": "Màu cần tách",
       "pickColor": "Lấy màu từ ảnh",
@@ -4018,8 +4076,8 @@
       "trim_other": "Cắt bớt {{count}} mục",
       "edit_one": "Sửa {{type}}",
       "edit_other": "Sửa {{count}} mục",
-      "speed": "Đổi tốc độ",
-      "transition": "Sửa chuyển cảnh",
+      "speed_other": "Đổi tốc độ",
+      "transition_other": "Sửa chuyển cảnh",
       "split": "Cắt đôi",
       "join": "Nối",
       "timeline": "Sửa dòng thời gian",

@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Svarta toner",
       "brightness": "Ljusstyrka",
+      "cameraMatch": "Som kameran",
+      "cameraMatchDesc": "Använder ljusstyrkan och färgerna i kamerans egen JPEG",
       "contrast": "Kontrast",
       "exposure": "Exponering",
       "highlights": "Högdagrar",
@@ -44,7 +46,6 @@
       },
       "hue": "Nyans",
       "kelvinModeTooltip": "Visa temperaturen i kelvin",
-      "localHue": "Lokal nyans",
       "luminance": "Luminans",
       "mixerColors": {
         "aquas": "Turkosa toner",
@@ -246,7 +247,7 @@
       "roundness": "Rundhet",
       "size": "Storlek",
       "spatial": "Rumsligt",
-      "needsFootage": "Justeringslager har inget djup. Lägg till det på videon under i stället.",
+      "needsFootage": "Justeringslager har inget djup att arbeta med. Lägg till effekten på videon under i stället.",
       "vignette": "Vinjettering",
       "motionBlurShutter": "Slutarvinkel",
       "analyzingClip": "Analyserar klipp",
@@ -276,11 +277,13 @@
     "albums": {
       "alreadyAtRoot": "Redan i roten",
       "alreadyHere": "Redan här",
+      "current": "{{name}} (nuvarande)",
       "deleteAlbum": "Radera album",
       "deleteGroup": "Radera grupp",
       "moveHere": "Flytta hit",
       "moveTo": "Flytta till...",
       "newAlbum": "Nytt album",
+      "newAlbumOrGroup": "Nytt album eller ny grupp",
       "newGroup": "Ny grupp",
       "renameAlbum": "Byt namn på album",
       "renameGroup": "Byt namn på grupp",
@@ -294,6 +297,7 @@
     "colors": {
       "blue": "Blå",
       "green": "Grön",
+      "none": "Ingen etikett",
       "orange": "Orange",
       "pink": "Rosa",
       "purple": "Lila",
@@ -324,7 +328,7 @@
       "noRating": "Inget betyg",
       "openViewer": "Öppna i ett andra fönster",
       "pasteAdjustments": "Klistra in justeringar",
-      "copyPasteSettings": "Inställningar för kopiera och klistra in…",
+      "copyPasteSettings": "Inställningar för kopiering och inklistring…",
       "productivity": "Produktivitet",
       "rating": "Betyg",
       "ratingLabel_one": "{{count}} stjärna",
@@ -376,7 +380,8 @@
       "focusStack": "Fokusstackning",
       "title": "Sammanfoga",
       "burstDenoise": "Seriebrusreducering",
-      "longExposure": "Långtidsexponering"
+      "longExposure": "Långtidsexponering",
+      "astro": "Astrostackning"
     },
     "thumbnail": {
       "addToAlbum": "Lägg till i album",
@@ -390,8 +395,8 @@
       "confirmDeleteVc": "Bekräfta radering inklusive virtuella kopior",
       "copyImage_one": "Kopiera bild",
       "copyImage_other": "Kopiera {{count}} bilder",
-      "cullImage_one": "Sålla automatiskt",
-      "cullImage_other": "Sålla automatiskt",
+      "cullImage_one": "Automatiskt bildurval",
+      "cullImage_other": "Automatiskt bildurval",
       "deleteAssociated": "Radera inklusive tillhörande filer",
       "deleteImage_one": "Radera bild",
       "deleteImage_other": "Radera {{count}} bilder",
@@ -615,9 +620,6 @@
         "liquify": "Deformering {{count}}",
         "liquify_one": "Deformering {{count}}",
         "liquify_other": "Deformering {{count}}",
-        "quickErase": "Snabbsuddning {{count}}",
-        "quickErase_one": "Snabbsuddning {{count}}",
-        "quickErase_other": "Snabbsuddning {{count}}",
         "retouch": "Retusch {{count}}",
         "retouch_one": "Retusch {{count}}",
         "retouch_other": "Retusch {{count}}"
@@ -626,20 +628,25 @@
       "resetInpaintingTooltip": "Återställ ifyllning",
       "settings": {
         "aiModelDownloading": "AI-modell hämtas: ",
-        "basicInpaintTooltipDisabled": "Den generativa AI-motorn är inte tillgänglig eller har inte konfigurerats. Enkel ifyllning krävs.",
-        "basicInpaintTooltipEnabled": "Enkel ifyllning är snabbare men inte generativ. Avmarkera för att använda generativ AI med en textinstruktion.",
         "cancelGeneration": "Avbryt generering",
         "componentPropertiesTitle": "Egenskaper för {{name}}",
         "downloading": "Hämtar: ",
         "generateWithAiButton": "Generera med AI",
         "generating": "Genererar...",
         "generativeReplaceTitle": "Generativ ersättning",
+        "inpaintFast": "Snabb",
+        "inpaintFastTooltip": "Snabb ifyllning för små fläckar och enkla bakgrunder",
+        "inpaintGenerative": "Generativ",
+        "inpaintGenerativeSetup": "Konfigurera Moln eller AI Connector i inställningarna",
+        "inpaintGenerativeTooltip": "Fyller markeringen med nytt AI-genererat innehåll",
+        "inpaintObject": "Objekt",
+        "inpaintObjectSetup": "Aktivera \"{{setting}}\" i inställningarna under \"{{provider}}\"",
+        "inpaintObjectTooltip": "För människor och större objekt, inklusive skuggor och reflektioner. Laddar ner 2,7 GB vid första användningen och fungerar bäst med minst 8 GB grafikminne.",
         "inpaintSelectionButton": "Fyll i markeringen",
         "invertComponent": "Invertera komponent",
         "invertSelection": "Invertera markering",
         "placeholder": "t.ex. en blomsteräng",
-        "selectionPropertiesTitle": "Markeringens egenskaper",
-        "useBasicInpaint": "Använd enkel ifyllning"
+        "selectionPropertiesTitle": "Markeringens egenskaper"
       },
       "touchUpTitle": "Retuschering",
       "upscaling": "Kör RapidRes..."
@@ -791,6 +798,7 @@
       "clear": "Rensa historik",
       "clearFailed": "Kunde inte rensa historiken: {{err}}",
       "clearMessage": "Alla historiksteg för det här fotot raderas. De aktuella redigeringarna och ögonblicksbilderna finns kvar.",
+      "clearProjectMessage": "Alla historiksteg för det här projektet raderas. Själva projektet förblir oförändrat.",
       "empty": "Ingen historik än",
       "imported": "Importerade redigeringar",
       "initial": "Ursprungligt läge",
@@ -835,7 +843,13 @@
         "eraser": "Suddgummi",
         "feather": "Mjuk penselkant",
         "flow": "Flöde",
-        "size": "Penselstorlek"
+        "flowTooltip": "Bygger upp masken gradvis för varje drag",
+        "mode": "Läge",
+        "normal": "Normal",
+        "normalTooltip": "Målar masken med full styrka",
+        "size": "Penselstorlek",
+        "smart": "Smart",
+        "smartTooltip": "Väljer bara områden som liknar dem du målar över"
       },
       "comingSoon": "Kommer snart",
       "depthRange": {
@@ -854,7 +868,8 @@
         "grow": "Utöka",
         "tolerance": "Tolerans",
         "roundness": "Rundhet",
-        "points": "Bana"
+        "points": "Bana",
+        "flow": "Flöde"
       },
       "patches": {
         "copyName": "{{name}} kopia",
@@ -910,6 +925,7 @@
       "camera": {
         "aperture": "Bländare",
         "focalLength": "Brännvidd",
+        "focusDistance": "Fokusavstånd",
         "iso": "ISO",
         "lens": "Objektiv",
         "model": "Modell",
@@ -1038,7 +1054,7 @@
         "compare": "Före/efter eller lägen (högerklick)",
         "focalLength": "Brännvidd",
         "fullscreen": "Växla helskärmsläge",
-        "hdr": "Visa HDR på den här skärmen, exporter påverkas inte om inte HDR-utdata är på",
+        "hdr": "Visa HDR på den här skärmen, exporter påverkas inte om inte HDR-export är på",
         "iso": "ISO",
         "redo": "Gör om eller historik (högerklick)",
         "shutterSpeed": "Slutartid",
@@ -1347,6 +1363,7 @@
         "all": "Alla bilder",
         "excludeRejected": "Dölj bortvalda"
       },
+      "hideVideos": "Dölj videor",
       "or": "eller",
       "rating": {
         "all": "Visa alla",
@@ -1597,7 +1614,6 @@
     },
     "keywording": {
       "title": "Nyckelord",
-      "menu": "Alternativ för nyckelord",
       "none": "Inga nyckelord",
       "placeholder": "Lägg till nyckelord...",
       "add": "Lägg till nyckelord",
@@ -1614,13 +1630,10 @@
       "suggest": "Föreslå nyckelord",
       "noSuggestions": "Inga förslag",
       "suggestFailed": "Förslag på nyckelord misslyckades: {{error}}",
-      "removeAi": "Ta bort AI-nyckelord",
       "keywordSets": "Nyckelordsuppsättningar",
       "setName": "Uppsättning {{number}}",
       "editSets": "Redigera nyckelordsuppsättningar…",
       "setShortcut": "Nyckelord {{number}} i den aktiva uppsättningen",
-      "aiRemoved_one": "AI-nyckelord borttagna från {{count}} foto",
-      "aiRemoved_other": "AI-nyckelord borttagna från {{count}} foton",
       "undo": {
         "added_one": "{{name}} tillagt på {{count}} foto",
         "added_other": "{{name}} tillagt på {{count}} foton",
@@ -1643,7 +1656,7 @@
       }
     },
     "smartAlbum": {
-      "save": "Spara som smart album",
+      "save": "Spara som smart album…",
       "newTitle": "Nytt smart album",
       "editTitle": "Redigera smart album",
       "namePlaceholder": "Namn på smart album",
@@ -1687,7 +1700,7 @@
         "folder": "Mapp",
         "title": "Titel",
         "caption": "Bildtext",
-        "text": "Valfri text",
+        "text": "All text",
         "dur": "Längd",
         "fps": "Bildfrekvens",
         "city": "Stad",
@@ -1707,14 +1720,14 @@
         "inLast": "är inom de senaste",
         "contains": "innehåller",
         "notContains": "innehåller inte",
-        "isEmpty": "har inga",
-        "isNotEmpty": "har något",
+        "isEmpty": "saknas",
+        "isNotEmpty": "finns",
         "never": "aldrig",
         "ever": "någon gång"
       },
       "values": {
         "pick": "Utvald",
-        "reject": "Avvisad",
+        "reject": "Bortvald",
         "none": "Ingen",
         "raw": "RAW",
         "jpeg": "JPEG",
@@ -1771,11 +1784,13 @@
       },
       "counts": {
         "roots": "Biblioteksmappar",
+        "foldersNotFound": "Biblioteksmappar som inte hittades",
         "images": "Foton",
+        "notFound": "Foton som inte hittades på disken",
         "virtualCopies": "Virtuella kopior",
         "rated": "Betygsatta",
         "picks": "Utvalda",
-        "rejects": "Avvisade",
+        "rejects": "Bortvalda",
         "labeled": "Färgetiketter",
         "withText": "Titlar eller bildtexter",
         "withKeywords": "Med nyckelord",
@@ -1806,7 +1821,7 @@
       "synced_one": "{{count}} ändring från {{name}} tillämpad",
       "synced_other": "{{count}} ändringar från {{name}} tillämpade",
       "keepSynced": "Håll synkroniserad med Lightroom",
-      "keepSyncedTooltip": "RapidRAW hämtar ändringar i den här katalogen när Lightroom har stängt den. Med RapidRAW-tillägget i Lightroom går ändringar som görs här också tillbaka till katalogen."
+      "keepSyncedTooltip": "RapidRAW hämtar ändringar i den här katalogen när Lightroom har stängt den. Med RapidRAW-pluginet i Lightroom går ändringar som görs här också tillbaka till katalogen."
     },
     "navigator": {
       "sections": {
@@ -1874,7 +1889,9 @@
         "redo": "Gör om",
         "deleted": "{{name}} borttaget",
         "merged": "{{name}} sammanslaget med {{target}}",
-        "removedFolder": "{{name}} borttaget från biblioteket"
+        "removedFolder": "{{name}} borttaget från biblioteket",
+        "addedToAlbum_one": "{{count}} foto tillagt i {{name}}",
+        "addedToAlbum_other": "{{count}} foton tillagda i {{name}}"
       },
       "actions": {
         "addToAlbum_one": "Lägg till {{count}} foto i {{name}}",
@@ -1907,7 +1924,8 @@
       "cancelJob": "Avbryt",
       "failed": "Kunde inte slutföras: {{err}}",
       "cantMoveFolder": "{{name}} kan inte flyttas dit",
-      "photoOffline": "Det här fotot är offline."
+      "alreadyInAlbum": "Redan i {{name}}",
+      "fileOffline": "Den här filen är offline."
     },
     "duplicates": {
       "title": "Dubbletter",
@@ -1925,7 +1943,7 @@
       "photos_other": "{{count}} foton",
       "keep": "Behåll",
       "reject": "Välj bort",
-      "keepTooltip": "Flagga det här fotot som utvalt och de andra i gruppen som avvisade",
+      "keepTooltip": "Flagga det här fotot som utvalt och de andra i gruppen som bortvalda",
       "actions": {
         "keep": "Behåll {{name}}",
         "reject": "Välj bort {{name}}"
@@ -1967,11 +1985,10 @@
       "foreground": "Förgrund",
       "heal": "Laga",
       "linear": "Linjär",
-      "liquify": "Gör flytande",
+      "liquify": "Deformera",
       "luminance": "Luminans",
-      "matchBrush": "Matchningspensel",
+      "matchBrush": "Smart pensel",
       "others": "Övriga",
-      "quickErase": "Snabbsudda",
       "quickEraser": "Snabbsuddgummi",
       "radial": "Radiell",
       "retouch": "Retuschera",
@@ -1983,6 +2000,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astrostackning",
+      "description": "Kombinerar foton av natthimlen till en ren bild med skarpa stjärnor eller stjärnspår och skarp förgrund.",
+      "processing": "Stackar stjärnor",
+      "failed": "Astrostackningen misslyckades",
+      "savedSuccess": "Astrostackningen har sparats!",
+      "skyMask": "Himmelsmask",
+      "stars": "Stjärnor",
+      "starsPoints": "Punkter",
+      "starsTrails": "Spår",
+      "lightPollution": "Minska ljusföroreningar"
+    },
     "collage": {
       "aspectRatio": "Bildförhållande",
       "background": "Bakgrund",
@@ -2087,11 +2116,11 @@
       "close": "Stäng",
       "cullingFailed": "Bildurvalet misslyckades",
       "detectClosedEyes": "Flagga slutna ögon",
-      "detectClosedEyesDesc": "Hittar foton där någon blinkade. Använder AI-modellen för ansikten, så gallringen tar längre tid.",
+      "detectClosedEyesDesc": "Hittar foton där någon blinkade. Använder AI-modellen för ansikten, så bildurvalet tar längre tid.",
       "downloadingModel": "Laddar ned AI-modellen för ansikten…",
       "failedNote_one": "{{count}} foto kunde inte analyseras och hoppades över.",
       "failedNote_other": "{{count}} foton kunde inte analyseras och hoppades över.",
-      "filterBlurry": "Filtrera oskarpa bilder",
+      "filterBlurry": "Flagga oskarpa bilder",
       "filterBlurryDesc": "Hittar foton där ingenting är i fokus.",
       "groupSimilar": "Gruppera liknande bilder",
       "groupSimilarDesc": "Grupperar bildserier och upprepade tagningar av samma ögonblick och väljer den bästa.",
@@ -2104,7 +2133,7 @@
         "medium": "Medel"
       },
       "similarityLevels": {
-        "high": "Grupperar även tagningar med små skillnader i beskärning",
+        "high": "Grupperar även tagningar med små skillnader i bildutsnitt",
         "low": "Endast nästan identiska tagningar",
         "medium": "Tagningar av samma ögonblick"
       },
@@ -2204,8 +2233,8 @@
       "saving": "Sparar…",
       "speedNotice": "Detta kan ta några minuter beroende på antalet bilder och deras storlek.",
       "start": "Starta",
-      "unalignedImages_one": "{{count}} bild kunde inte justeras",
-      "unalignedImages_other": "{{count}} bilder kunde inte justeras"
+      "unalignedImages_one": "{{count}} bild kunde inte passas in",
+      "unalignedImages_other": "{{count}} bilder kunde inte passas in"
     },
     "panorama": {
       "autoProjectionUsed": "Använder {{projection}}",
@@ -2480,6 +2509,7 @@
     },
     "keybinds": {
       "actions": {
+        "add_to_target_album": "Lägg till i målalbum",
         "auto_straighten": "Räta upp automatiskt",
         "brush_size_down": "Minska penselstorleken",
         "brush_size_up": "Öka penselstorleken",
@@ -2492,7 +2522,7 @@
         "copy_adjustments": "Kopiera valda justeringar",
         "copy_files": "Kopiera markerade filer",
         "copy_image_path": "Kopiera sökvägarna till markerade bilder",
-        "cull_remove": "Ta bort från gallringsjämförelsen",
+        "cull_remove": "Ta bort från urvalsjämförelsen",
         "cycle_zoom": "Växla zoom",
         "delete_rejected": "Radera bortvalda filer",
         "delete_selected": "Radera markerade filer",
@@ -2526,6 +2556,7 @@
         "toggle_fullscreen": "Slå på/av helskärm",
         "toggle_left_panel": "Visa/dölj vänsterpanelen",
         "toggle_library_exif": "Visa/dölj EXIF-överlägg",
+        "toggle_mask_overlay": "Visa/dölj masköverlägg",
         "toggle_masks": "Visa/dölj maskpanelen",
         "toggle_metadata": "Visa/dölj metadatapanelen",
         "toggle_pick": "Slå på/av flaggan för utvald bild",
@@ -2593,6 +2624,7 @@
         "video_export_frame": "Exportera bildruta",
         "video_copy_adjustments": "Kopiera justeringar",
         "video_paste_adjustments": "Klistra in justeringar i markeringen",
+        "video_paste_properties": "Klistra in egenskaper i markeringen",
         "video_freeze_frame": "Frysbild vid spelhuvudet",
         "video_insert": "Infoga fokuserat media vid spelhuvudet",
         "video_overwrite": "Skriv över med fokuserat media vid spelhuvudet",
@@ -2744,6 +2776,8 @@
         "autoLensCorrectionDesc": "Korrigerar distorsion, kromatisk aberration och vinjettering med objektivprofilen i varje fotos metadata.",
         "cameraDefaults": "Kameraspecifika standardinställningar",
         "cameraDefaultsDesc": "Foton från de här kamerorna får en egen förinställning; andra kameror använder standardförinställningen.",
+        "cameraMatch": "Matcha kamerans bildstil",
+        "cameraMatchDesc": "Oredigerade RAW-filer utgår från ljusstyrkan och färgerna i den JPEG som kameran bäddade in i dem.",
         "cameraPresetMissing": "Den valda förinställningen har raderats, så den här kameran använder standardförinställningen.",
         "description": "När standardinställningar har angetts renderas RAW-miniatyrerna i stället för att använda inbäddade förhandsvisningar, så de läses in långsammare första gången.",
         "lensCorrection": "Automatisk objektivkorrigering",
@@ -2801,7 +2835,7 @@
       "linuxCompat": "Kompatibilitetsläge för Linux",
       "linuxCompatDesc": "Kringgår fel i grafikdrivrutiner som lämnar fönstret tomt. Nvidia på X11 får redan detta automatiskt.",
       "livePreviewQuality": "Kvalitet för förhandsvisning i realtid",
-      "livePreviewQualityDesc": "Upplösning och komprimering medan du drar i reglagen. Gränssnittet svarar snabbare.",
+      "livePreviewQualityDesc": "Upplösning och komprimering medan du drar i reglagen. Prestanda svarar snabbare.",
       "livePreviews": "Interaktiv förhandsvisning i realtid",
       "livePreviewsDesc": "Uppdaterar förhandsvisningen medan du drar i reglagen. Stäng av detta om justeringar känns tröga.",
       "mediumThumbnailRes": "Miniatyrupplösning i redigeraren",
@@ -2819,7 +2853,7 @@
         "baselineExposureAmount": "Grundmängd",
         "baselineExposureAmountDesc": "Exponering som läggs till i RAW-filer. darktable använder +0,7 EV.",
         "baselineExposureDesc": "Ljusar upp RAW-filer med ett fast värde, eller med DNG-taggen BaselineExposure om den finns.",
-        "captureSharpening": "Fångstskärpa",
+        "captureSharpening": "Grundskärpning",
         "captureSharpeningDesc": "Återställer fina detaljer i RAW-filer som gått förlorade genom objektiv, sensor och demosaicing.",
         "colorNr": "Grundläggande färgbrusreducering",
         "colorNrDesc": "Tar bort färgbrus tidigt i RAW-bearbetningen.",
@@ -2884,7 +2918,7 @@
       "amount": "Antal",
       "clearCustomTooltip": "Rensa listan med AI-nyckelord",
       "customList": "Egen lista med AI-nyckelord",
-      "customListDesc": "Om listan anges använder AI-förslagen på nyckelord endast dessa nyckelord i stället för den inbyggda listan. Endast engelska.",
+      "customListDesc": "AI-förslagen på nyckelord tar även hänsyn till dessa nyckelord, utöver den inbyggda listan. Endast engelska.",
       "noCustomTags": "Inga egna AI-nyckelord, den inbyggda listan används",
       "removeCustomTooltip": "Ta bort nyckelordet ”{{tag}}”",
       "title": "Nyckelord",
@@ -2920,7 +2954,8 @@
         "you": "För att du använder och stöder RapidRAW. Ditt intresse håller projektet vid liv och driver det framåt.",
         "youLabel": "Du",
         "deepfilternet": "För talförbättringsmodellen som skiljer röster från bakgrundsljud i videoljud (MIT/Apache-2.0).",
-        "demucs": "För Hybrid Transformer Demucs-modellen som delar upp musik i trummor, bas, sång och andra instrument (MIT)."
+        "demucs": "För Hybrid Transformer Demucs-modellen som delar upp musik i trummor, bas, sång och andra instrument (MIT).",
+        "depthAnything3": "För den monokulära djupmodellen bakom ytnormalerna för effekten Ny ljussättning och Ken Burns 3D-kamera (Apache-2.0)."
       },
       "title": "Särskilt tack"
     },
@@ -2942,7 +2977,7 @@
         "description": "Skickar betyg, flaggor, färgetiketter, nyckelord och album tillbaka till importerade Lightroom Classic-kataloger.",
         "install": "Installera Lightroom-plugin…",
         "chooseFolder": "Välj Lightrooms Modules-mapp",
-        "installed": "Pluginet installerades i {{path}}",
+        "installed": "Pluginet installerades i {{path}}. Det läses in nästa gång Lightroom startas.",
         "pluginMissing": "Lightroom-pluginet är inte installerat",
         "applying": "Lightroom tillämpar ändringar…",
         "missing_one": "{{count}} foto finns inte i den här katalogen",
@@ -2968,6 +3003,7 @@
     "autoApplyPreset": "Tillämpa förinställning automatiskt",
     "autoOpenCaptured": "Öppna tagna bilder automatiskt",
     "cameraConnected": "Kamera ansluten",
+    "cancelTimer": "Avbryt ({{seconds}})",
     "capturing": "Tar bild…",
     "changePreset": "Ändra",
     "clearPreset": "Ta bort förinställning",
@@ -2991,6 +3027,8 @@
     "scanTooltip": "Sök efter kameror",
     "selectCamera": "Välj kamera",
     "selectCameraPlaceholder": "Välj en kamera",
+    "selfTimer": "Självutlösare",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Slutartid",
     "shutterPlaceholder": "t.ex. 1/200",
     "startLiveView": "Starta direktvisning",
@@ -3021,7 +3059,7 @@
       "tooltips": {
         "collapseLeft": "Fäll ihop vänster panel",
         "collapseRight": "Fäll ihop höger panel",
-        "copyPasteSettings": "Kopiera och klistra in inställningar",
+        "copyPasteSettings": "Inställningar för kopiering och inklistring",
         "copySettings": "Kopiera inställningar",
         "customZoom": "Klicka för att ange valfri zoomnivå i procent",
         "expandLeft": "Fäll ut vänster panel",
@@ -3170,7 +3208,7 @@
       "replaceMessage_other": "De {{count}} befintliga undertexterna ersätts.",
       "replace": "Ersätt",
       "append": "Lägg till",
-      "splitAtPlayhead": "Dela vid uppspelningshuvudet",
+      "splitAtPlayhead": "Dela vid spelhuvudet",
       "mergeSelected": "Sammanfoga markerade",
       "deleteSelected": "Radera markerade",
       "selectAll": "Markera alla undertexter",
@@ -3541,7 +3579,8 @@
         "beats": "Taktslagsavkänning",
         "upload": "Uppladdning till Immich",
         "voice": "Röstseparering",
-        "instruments": "Instrumentseparering"
+        "instruments": "Instrumentseparering",
+        "scene": "3D-scen"
       }
     },
     "keyframes": {
@@ -3737,6 +3776,8 @@
       "missing": "Saknas",
       "nextFrame": "Nästa bildruta",
       "paste": "Klistra in",
+      "pasteAllProperties": "Alla",
+      "pasteProperties": "Klistra in egenskaper",
       "playInToOut": "Spela från in- till utpunkt",
       "playbackSettings": "Uppspelningskvalitet",
       "previousFrame": "Föregående bildruta",
@@ -3918,7 +3959,24 @@
       "mixed": "Blandat",
       "beatsFailed": "Kunde inte hitta taktslag.",
       "noBeats": "Inga taktslag hittades.",
-      "customLayout": "Anpassad layout"
+      "customLayout": "Anpassad layout",
+      "camera": {
+        "title": "3D-kamera",
+        "moves": {
+          "pushIn": "Åk in",
+          "pullOut": "Åk ut",
+          "orbitLeft": "Kretsa vänster",
+          "orbitRight": "Kretsa höger",
+          "rise": "Stig",
+          "swoop": "Båge",
+          "vertigo": "Vertigo",
+          "float": "Sväva"
+        },
+        "push": "Åkning",
+        "zoom": "Zoom",
+        "parallax": "Parallax",
+        "pivot": "Vridpunkt"
+      }
     },
     "presets": {
       "applyToSelection": "Tillämpa på markerade klipp"
@@ -4046,8 +4104,10 @@
       "trim_other": "Trimma {{count}} objekt",
       "edit_one": "Redigera {{type}}",
       "edit_other": "Redigera {{count}} objekt",
-      "speed": "Ändra hastighet",
-      "transition": "Redigera övergång",
+      "speed_one": "Ändra hastighet",
+      "speed_other": "Ändra hastighet",
+      "transition_one": "Redigera övergång",
+      "transition_other": "Redigera övergång",
       "split": "Dela",
       "join": "Sammanfoga",
       "timeline": "Redigera tidslinje",

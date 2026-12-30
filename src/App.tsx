@@ -72,6 +72,7 @@ import {
   DEFAULT_PANEL_WIDTH,
   isPortraitLayout,
   MAX_PANEL_WIDTH,
+  MIN_RIGHT_PANEL_WIDTH,
   MAX_TIMELINE_SHARE,
   defaultTimelineHeight,
   getReopenedPanelWidth,
@@ -385,7 +386,13 @@ function App() {
     const { originalSize, adjustments } = useEditorStore.getState();
     const halfScreenHeight = viewportSize.height > 0 ? Math.round(viewportSize.height * 0.5) : 340;
 
-    if (!selectedImage || originalSize.width === 0 || originalSize.height === 0 || viewportSize.width === 0) {
+    if (
+      activeView !== 'editor' ||
+      !selectedImage ||
+      originalSize.width === 0 ||
+      originalSize.height === 0 ||
+      viewportSize.width === 0
+    ) {
       return halfScreenHeight;
     }
     let effectiveRatio = originalSize.width / originalSize.height;
@@ -432,6 +439,7 @@ function App() {
   const {
     handleGoHome,
     handleBackToLibrary,
+    handleOpenCommunity,
     handleImageSelect,
     handleSelectSubfolder,
     handleSelectAlbum,
@@ -520,7 +528,7 @@ function App() {
     sortedImageList,
   );
 
-  const { handleMergeSettingsChange, handleSaveCollage, handleSaveMerge, handleStartMerge } =
+  const { handleCancelMergeSave, handleMergeSettingsChange, handleSaveCollage, handleSaveMerge, handleStartMerge } =
     useProductivityActions(handleLibraryRefresh);
 
   const {
@@ -672,7 +680,7 @@ function App() {
         if (w < 200) {
           setUI((state) => ({ uiVisibility: { ...state.uiVisibility, rightPanel: false } }));
         } else {
-          w = Math.min(w, MAX_PANEL_WIDTH);
+          w = Math.min(Math.max(w, MIN_RIGHT_PANEL_WIDTH), MAX_PANEL_WIDTH);
           setUI((state) => ({
             rightPanelWidth: Math.round(w),
             uiVisibility: { ...state.uiVisibility, rightPanel: true },
@@ -883,7 +891,7 @@ function App() {
         case Panel.Presets:
           return (
             <LookPanelFrame browsable>
-              <PresetsPanel onNavigateToCommunity={() => setUI({ activeView: 'community' })} />
+              <PresetsPanel onNavigateToCommunity={handleOpenCommunity} />
             </LookPanelFrame>
           );
         case Panel.History:
@@ -1223,6 +1231,12 @@ function App() {
                     libraryViewMode={libraryViewMode}
                     isAndroid={isAndroid}
                     layoutMode={layoutMode}
+                    isResizing={isResizing}
+                    compactEditorPanelHeight={compactEditorPanelHeight}
+                    compactEditorPanelCollapsedHeight={compactEditorPanelCollapsedHeight}
+                    createResizeHandler={createResizeHandler}
+                    createResizeResetHandler={createResizeResetHandler}
+                    renderAppPanel={renderAppPanel}
                     setThumbnailSize={setThumbnailSize}
                     setThumbnailAspectRatio={setThumbnailAspectRatio}
                     setLibraryViewMode={setLibraryViewMode}
@@ -1291,6 +1305,7 @@ function App() {
         <ProjectThumbnails onRequestThumbnails={requestThumbnails} />
         <AppModals
           handleImageSelect={handleImageSelect}
+          handleCancelMergeSave={handleCancelMergeSave}
           handleMergeSettingsChange={handleMergeSettingsChange}
           handleSaveMerge={handleSaveMerge}
           handleStartMerge={handleStartMerge}

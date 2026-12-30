@@ -1,4 +1,4 @@
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 pub const PRAGMAS: &str = "
 PRAGMA journal_mode = WAL;
@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS images (
   edited_at TEXT,
   sidecar_size INTEGER,
   sidecar_mtime INTEGER,
+  thumb_key TEXT,
   UNIQUE (file_id, copy_tag)
 );
 CREATE INDEX IF NOT EXISTS images_capture ON images (capture_time);

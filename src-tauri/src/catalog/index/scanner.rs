@@ -276,13 +276,13 @@ fn scan_tree(
     announce: bool,
     gated: bool,
     fill_gated: bool,
-) -> bool {
+) -> Option<Progress> {
     let dirs = walk_tree(base);
     let mut progress = Progress::new(label, "folders", dirs.len(), gated);
     let ctx = ListingContext::current();
     for dir in &dirs {
         if is_stopped() || roots::root_by_id(&root.id).is_none() {
-            return true;
+            return Some(progress);
         }
         if gated {
             wait_until_idle();
@@ -297,7 +297,7 @@ fn scan_tree(
                     emit_folder_changed(&dir.join(name).to_string_lossy());
                 }
             }
-            None if dir == base || !reachable(root) => return false,
+            None if dir == base || !reachable(root) => return None,
             None => {}
         }
         progress.advance(1);
@@ -319,12 +319,12 @@ fn scan_tree(
     );
     for (dir, _, _) in pending {
         if is_stopped() || roots::root_by_id(&root.id).is_none() {
-            return true;
+            return Some(progress);
         }
         serve_folders();
         fill_dir(dir, root, false, fill_gated, &mut progress);
     }
-    true
+    Some(progress)
 }
 
 fn serve_folders() {
@@ -383,20 +383,22 @@ fn scan_root(root: &Arc<Root>, delay: Duration) {
     });
     if gated {
         wait_until_idle();
+    } else {
+        set_scanning(&root.id, true);
     }
-    set_scanning(&root.id, true);
     let scanned = scan_tree(root, &root.mount, root.name.clone(), false, gated, true);
-    set_scanning(&root.id, false);
-    if !scanned {
+    if !gated {
+        set_scanning(&root.id, false);
+    }
+    let Some(progress) = scanned else {
         if !is_stopped() {
             retry_later(root, delay);
         }
         return;
-    }
+    };
     if is_stopped() {
         return;
     }
-    crate::catalog::changed("counts");
     let root_id = root.id.clone();
     super::submit(1, move |conn| {
         if !gated {
@@ -414,6 +416,8 @@ fn scan_root(root: &Arc<Root>, delay: Duration) {
         )?;
         conn.execute_batch("PRAGMA analysis_limit = 1000; PRAGMA optimize;")
     });
+    drop(progress);
+    crate::catalog::changed("counts");
 }
 
 fn fill_folder(path: &Path, recursive: bool) {
@@ -533,7 +537,7 @@ fn media_columns(
 ) -> (HashMap<String, String>, ExifColumns) {
     match kind {
         "video" => video_columns(path).unwrap_or_default(),
-        "project" | "audio" => Default::default(),
+        "project" => Default::default(),
         _ => {
             let exif = photo_exif(path, network, cached);
             let columns = rows::exif_columns(&exif);

@@ -36,6 +36,7 @@ interface CollageModalState {
 
 export interface MergeModalState {
   error: string | null;
+  isCancellingSave: boolean;
   isOpen: boolean;
   isProcessing: boolean;
   isUpdatingPreview: boolean;
@@ -48,6 +49,7 @@ export interface MergeModalState {
 
 const CLOSED_MERGE_MODAL_STATE: MergeModalState = {
   error: null,
+  isCancellingSave: false,
   isOpen: false,
   isProcessing: false,
   isUpdatingPreview: false,
@@ -99,6 +101,7 @@ const VIDEO_PANELS: Panel[] = [
   Panel.Effects,
   Panel.Captions,
   Panel.Mixer,
+  Panel.History,
 ];
 
 const PANEL_REGIONS: PanelRegion[] = ['leftTop', 'leftBottom', 'rightTop', 'rightBottom'];
@@ -138,6 +141,7 @@ export const MAX_VIEWER_SHARE = 0.6;
 export const DEFAULT_PORTRAIT_SPLIT = 0.5;
 const MIN_PORTRAIT_SPLIT = 0.2;
 const MAX_PORTRAIT_SPLIT = 0.8;
+export const MIN_RIGHT_PANEL_WIDTH = 260;
 export const MAX_PANEL_WIDTH = 600;
 export const MAX_TIMELINE_SHARE = 0.7;
 const DEFAULT_FILMSTRIP_COLUMNS = 2;
@@ -177,6 +181,7 @@ const defaultLayout = (mode: WorkspaceMode, isTetheringSupported: boolean) =>
             Panel.Presets,
             Panel.Effects,
             Panel.Mixer,
+            Panel.History,
           ],
           rightBottom: [],
         },
@@ -267,7 +272,10 @@ export function reconcileWorkspace(
 
   return {
     leftPanelWidth: savedWorkspace.leftPanelWidth || defaultWorkspace.leftPanelWidth,
-    rightPanelWidth: savedWorkspace.rightPanelWidth || defaultWorkspace.rightPanelWidth,
+    rightPanelWidth: Math.max(
+      savedWorkspace.rightPanelWidth || defaultWorkspace.rightPanelWidth,
+      MIN_RIGHT_PANEL_WIDTH,
+    ),
     leftTopHeight: savedWorkspace.leftTopHeight || defaultWorkspace.leftTopHeight,
     rightTopHeight: savedWorkspace.rightTopHeight || defaultWorkspace.rightTopHeight,
     panelLayout: sanitizedLayout,
@@ -503,6 +511,7 @@ export interface UIState {
 
   activePanel: Panel | null;
   renderedPanel: Panel | null;
+  panelRequest: number;
   slideDirection: number;
   collapsibleSectionsState: CollapsibleSectionsState;
   isColorGradingExpanded: boolean;
@@ -596,6 +605,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   activePanel: Panel.Adjustments,
   renderedPanel: Panel.Adjustments,
+  panelRequest: 0,
   slideDirection: 1,
   collapsibleSectionsState: { basic: true, color: false, curves: true, details: false, effects: false },
   isColorGradingExpanded: false,
@@ -693,7 +703,9 @@ export const useUIStore = create<UIState>((set, get) => ({
         break;
       }
     }
-    if (targetRegion) state.setActivePanel(targetRegion, panelId);
+    if (!targetRegion) return;
+    state.setActivePanel(targetRegion, panelId);
+    set((current) => ({ panelRequest: current.panelRequest + 1 }));
   },
 
   toggleFullScreen: () => {
@@ -836,4 +848,9 @@ export const useModalGate = (isOpen: boolean, onClose: () => void) => {
 export const showPanel = (panel: Panel) => {
   const ui = useUIStore.getState();
   if (isPanelAvailable(ui, panel)) ui.setPanel(panel);
+};
+
+export const releaseEscapeHandler = (handler: () => void) => {
+  const ui = useUIStore.getState();
+  if (ui.customEscapeHandler === handler) ui.setCustomEscapeHandler(null);
 };

@@ -13,7 +13,7 @@ import {
   routeProgramRender,
   saveVideoLook,
 } from '../store/videoIntegration';
-import { Adjustments, COPYABLE_ADJUSTMENT_KEYS } from '../utils/adjustments';
+import { Adjustments, COPYABLE_ADJUSTMENT_KEYS, DetailsAdjustment } from '../utils/adjustments';
 import { Invokes } from '../types/invokes';
 import { Panel } from '../types/ui';
 import { debouncedSave, getOriginalAdjustments } from './useEditorActions';
@@ -23,6 +23,14 @@ import { calculateTargetResolution, getVisibleImageRegion } from '../utils/previ
 import { getDevicePixelRatio } from '../utils/displayScale';
 
 const isWgpuRender = (buffer: ArrayBuffer) => new TextDecoder().decode(buffer.slice(0, 11)) === 'WGPU_RENDER';
+
+const AI_BASE_KEYS = [
+  DetailsAdjustment.AiDenoiseEnabled,
+  DetailsAdjustment.AiDenoiseMethod,
+  DetailsAdjustment.AiUpscaleEnabled,
+  DetailsAdjustment.ShakeReductionEnabled,
+  'activeTools',
+] as const;
 
 const isSameIgnoringCrop = (a: Adjustments, b: Adjustments) => {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)] as Array<keyof Adjustments>);
@@ -450,12 +458,7 @@ export function useImageProcessing(
 
   useEffect(() => {
     if (activeView === 'editor' && selectedImage?.isReady && displaySize.width > 0 && !isSliderDragging) {
-      let baseRes = calculateTargetRes();
-      if (originalSize.width > 0 && originalSize.height > 0) {
-        const maxRes = Math.max(originalSize.width, originalSize.height);
-        if (baseRes > maxRes) baseRes = maxRes;
-      }
-      const finalRes = Math.round(baseRes);
+      const finalRes = calculateTargetRes();
 
       if (finalRes > currentResRef.current) {
         requestHiFiZoom(finalRes);
@@ -472,7 +475,6 @@ export function useImageProcessing(
     selectedImage?.isReady,
     isSliderDragging,
     requestHiFiZoom,
-    originalSize,
   ]);
 
   const isComparing = compareView !== 'off';
@@ -555,6 +557,7 @@ export function useImageProcessing(
 
         if (hasAdjustmentsChanged) {
           debouncedSave(selectedImage.path, adjustments);
+          if (AI_BASE_KEYS.some((key) => prev.adjustments[key] !== adjustments[key])) debouncedSave.flush();
 
           const otherPaths = multiSelectedPaths.filter((p) => p !== selectedImage.path);
           if (appSettings?.copyPasteSettings?.autoSync && otherPaths.length > 0) {

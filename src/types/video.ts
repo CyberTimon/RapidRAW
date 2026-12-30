@@ -5,7 +5,7 @@ import type { ResolvedFollow } from '../utils/video/maskTracking';
 import type { SortDirection } from './library';
 
 export const PROJECT_SCHEMA = 'rapidraw.video';
-export const PROJECT_VERSION = 2;
+export const PROJECT_VERSION = 3;
 export const PROJECT_EXTENSION = 'rrproj';
 export const TICKS_PER_SECOND = 705_600_000;
 
@@ -223,6 +223,19 @@ interface AudioProcessing {
   separation?: Separation | null;
 }
 
+export interface CameraPath {
+  start: [number, number];
+  end: [number, number];
+  bend: [number, number];
+  circle?: boolean;
+  push: number;
+  zoom: number;
+  focus: number;
+  depth: number;
+  ease: Ease;
+  span?: [number, number];
+}
+
 export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessing {
   type: 'clip';
   media: string;
@@ -243,6 +256,7 @@ export interface ClipItem extends ItemBase, Animations, Layering, AudioProcessin
   freeze?: boolean;
   reverse?: boolean;
   hideWaveform?: boolean;
+  camera?: CameraPath | null;
 }
 
 export interface TitleItem extends ItemBase, Animations, Layering, LayerMotionBlur {

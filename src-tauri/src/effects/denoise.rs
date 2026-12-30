@@ -47,7 +47,9 @@ const SHIFT: u32 = 8;
 const PLANE: u32 = 16;
 const REFINE: u32 = 32;
 const REFINE_LIST: u64 = 16;
-const REFINE_WORKGROUPS: u32 = 2048;
+const DA_RUN: u32 = 8;
+const DA_ITEMS: u32 = 4;
+const DA_CHUNK: u32 = 1 << 16;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
@@ -482,6 +484,16 @@ fn sweep(
     out
 }
 
+fn da3d_items(size: (u32, u32), pass: u32) -> (u32, u32) {
+    if pass == 0 {
+        let cells = (size.0.div_ceil(16), size.1.div_ceil(16));
+        return (cells.0 * cells.1.div_ceil(DA_RUN), DA_RUN);
+    }
+    let step = 16 >> pass;
+    let (x, y) = (size.0.div_ceil(step), size.1.div_ceil(step));
+    (x * y - x.div_ceil(2) * y.div_ceil(2), 1)
+}
+
 fn refine(
     enc: &mut ComputeEncoder,
     params: &Params,
@@ -544,20 +556,28 @@ fn refine(
                 },
             );
         }
-        enc.run(
-            Group::Denoise,
-            "dn_da3d",
-            &pass_params,
-            size,
-            &[plane, gain, &guide.view],
-            Out::None,
-            Bind {
-                scratch: Some(&scratch),
-                data: Some(data),
-                groups: Some((REFINE_WORKGROUPS, 1)),
-                ..Default::default()
-            },
-        );
+        let (items, weight) = da3d_items(size, pass);
+        let groups = items.div_ceil(DA_ITEMS);
+        let chunk = DA_CHUNK / weight / DA_ITEMS;
+        for first in (0..groups).step_by(chunk as usize) {
+            enc.run(
+                Group::Denoise,
+                "dn_da3d",
+                &Params {
+                    level: [0, pass, acc, first],
+                    ..*params
+                },
+                size,
+                &[plane, gain, &guide.view],
+                Out::None,
+                Bind {
+                    scratch: Some(&scratch),
+                    data: Some(data),
+                    groups: Some((chunk.min(groups - first), 1)),
+                    ..Default::default()
+                },
+            );
+        }
     }
     let correction = enc.texture("Denoise Correction", size, wgpu::TextureFormat::R32Float);
     enc.run(

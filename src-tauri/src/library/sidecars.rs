@@ -4,7 +4,7 @@ use crate::adjustments::auto_adjust::{
 use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
-use crate::decode::baseline_exposure::BaselineOptions;
+use crate::decode::formats::is_raw_file;
 use crate::decode::image_loader;
 use crate::library::albums::add_paths;
 use crate::library::file_ops::{read_file_mapped, write_file_atomic};
@@ -15,8 +15,9 @@ use crate::library::thumbnails::{
 };
 use crate::metadata::history::{Kind, Record};
 use crate::metadata::sidecar::{ImageFlag, ImageMetadata, update_sidecar_recorded};
-use crate::render::adjustment_utils::{default_adjustments, effective_baseline_exposure};
+use crate::render::adjustment_utils::{CAMERA_MATCH_KEY, base_look, default_adjustments};
 use crate::render::gpu::context::get_or_init_gpu_context;
+use crate::render::options::resolve_render_options;
 use anyhow::Result;
 use image::DynamicImage;
 use rayon::prelude::*;
@@ -87,6 +88,7 @@ pub fn save_metadata_and_update_thumbnail(
     let source_id = crate::ai::jobs::source_id(&source_path);
     let mut stripped_ai_results = false;
     let mut had_ai_work = false;
+    let mut dropped_ai_bases = Vec::new();
 
     let metadata =
         update_sidecar_recorded(&sidecar_path, &source_path, Some(&record), |metadata| {
@@ -104,9 +106,13 @@ pub fn save_metadata_and_update_thumbnail(
                 ) || (dropped
                     && crate::ai::jobs::has_ai_results(&final_adjustments));
             }
+            dropped_ai_bases =
+                crate::ai::jobs::dropped_bases(&path, &metadata.adjustments, &final_adjustments);
             metadata.adjustments = final_adjustments;
         })
         .map_err(|e| e.to_string())?;
+
+    crate::ai::jobs::cancel_dropped(&path, &dropped_ai_bases);
 
     if stripped_ai_results {
         crate::ai::jobs::enqueue(&app_handle, std::slice::from_ref(&path), true);
@@ -213,6 +219,11 @@ pub async fn apply_adjustments_to_paths(
                 }
 
                 let mut pasted = adjustments.clone();
+                if let Some(camera_match) = pasted.get_mut(CAMERA_MATCH_KEY)
+                    && !is_raw_file(source_path)
+                {
+                    *camera_match = Value::Bool(false);
+                }
                 crate::video::ai_maps::drop_clip_maps(&mut pasted, source_path);
                 let source_id = regenerates_ai
                     .then(|| crate::ai::jobs::source_id(source_path))
@@ -514,14 +525,14 @@ pub async fn apply_auto_adjustments_to_paths(
         "auto adjustments",
         true,
         move |image, source_path, settings, adjustments| {
-            let auto_results = perform_auto_analysis(
-                image,
-                effective_baseline_exposure(
-                    adjustments,
-                    as_shot(source_path),
-                    BaselineOptions::from_settings(settings),
-                ),
+            let is_raw = is_raw_file(source_path);
+            let base = base_look(
+                adjustments,
+                is_raw,
+                as_shot(source_path),
+                resolve_render_options(settings, is_raw),
             );
+            let auto_results = perform_auto_analysis(image, base.exposure);
             let auto_adjustments_json = auto_results_to_json(&auto_results, mode);
 
             let mut active_tools = crate::render::adjustment_utils::active_tools(adjustments);
@@ -570,18 +581,37 @@ pub async fn apply_auto_straighten_to_paths(
     .await
 }
 
+pub(crate) fn ensure_online(paths: &[String]) -> Result<(), String> {
+    let offline = paths
+        .iter()
+        .filter(|path| {
+            crate::catalog::index::roots::unavailable_source(&parse_virtual_path(path).0).is_some()
+        })
+        .count();
+    match offline {
+        0 => Ok(()),
+        1 => Err("This file is offline".to_string()),
+        count => Err(format!("{} files are offline", count)),
+    }
+}
+
 pub(crate) fn update_metadata_for_paths(
     paths: &[String],
     update: impl Fn(&mut ImageMetadata) + Sync,
-) {
-    paths.par_iter().for_each(|path| {
-        let (source_path, sidecar_path) = parse_virtual_path(path);
-        if let Err(e) =
-            crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, &update)
-        {
+) -> Result<(), String> {
+    ensure_online(paths)?;
+    let failed: Vec<String> = paths
+        .par_iter()
+        .filter_map(|path| {
+            let (source_path, sidecar_path) = parse_virtual_path(path);
+            crate::metadata::xmp::adopt_changes(&source_path, &sidecar_path);
+            let e = crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, &update)
+                .err()?;
             log::error!("Failed to update sidecar for {}: {}", path, e);
-        }
-    });
+            Some(format!("{}: {}", path, e))
+        })
+        .collect();
+    failed.into_iter().next().map_or(Ok(()), Err)
 }
 
 #[tauri::command]
@@ -591,9 +621,7 @@ pub fn set_color_label_for_paths(paths: Vec<String>, color: Option<String>) -> R
         .filter(|color| !color.is_empty());
     update_metadata_for_paths(&paths, |metadata| {
         metadata.meta.label = label.clone();
-    });
-
-    Ok(())
+    })
 }
 
 #[tauri::command]
@@ -603,18 +631,14 @@ pub fn set_rating_for_paths(paths: Vec<String>, rating: u8) -> Result<(), String
         if rating > 0 && metadata.meta.flag == Some(ImageFlag::Reject) {
             metadata.meta.flag = None;
         }
-    });
-
-    Ok(())
+    })
 }
 
 #[tauri::command]
 pub fn set_flag_for_paths(paths: Vec<String>, flag: Option<ImageFlag>) -> Result<(), String> {
     update_metadata_for_paths(&paths, |metadata| {
         metadata.meta.flag = flag;
-    });
-
-    Ok(())
+    })
 }
 
 #[tauri::command]
@@ -698,6 +722,7 @@ pub(crate) fn virtual_copy(
 
     let default_json =
         serde_json::to_string_pretty(&ImageMetadata::default()).map_err(|e| e.to_string())?;
+    let primary_sidecar_path = crate::metadata::sidecar::get_primary_sidecar_path(&source_path);
 
     {
         let _layout = crate::metadata::sidecar::SIDECAR_LAYOUT_LOCK
@@ -713,7 +738,6 @@ pub(crate) fn virtual_copy(
         }
 
         // The library hides the original when only virtual copy sidecars exist.
-        let primary_sidecar_path = crate::metadata::sidecar::get_primary_sidecar_path(&source_path);
         match fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -728,6 +752,7 @@ pub(crate) fn virtual_copy(
             Err(e) => return Err(e.to_string()),
         }
     }
+    crate::metadata::xmp::adopt_changes(&source_path, &primary_sidecar_path);
 
     crate::metadata::sidecar::update_sidecar(&new_sidecar_path, &source_path, |metadata| {
         metadata.snapshots.clear();

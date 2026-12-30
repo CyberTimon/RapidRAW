@@ -14,6 +14,17 @@ const RECENTLY_EDITED_DAYS: u32 = 7;
 const COMPLETIONS: usize = 20;
 const LIBRARY_ROWS: &str = "FROM images i JOIN files f ON f.file_id = i.file_id
   JOIN dirs d ON d.dir_id = f.dir_id JOIN roots r ON r.root_id = d.root_id WHERE r.kind = 'library'";
+const DATED: &str = "length(i.capture_time) >= 10";
+const WITH_CAMERA: &str = "(i.make IS NOT NULL OR i.model IS NOT NULL)";
+const WITH_LENS: &str = "i.lens IS NOT NULL";
+const WITH_PLACE: &str = "(i.country IS NOT NULL OR i.city IS NOT NULL)";
+const FACET_KINDS: [(&str, &str); 5] = [
+    ("dates", DATED),
+    ("cameras", WITH_CAMERA),
+    ("lenses", WITH_LENS),
+    ("places", WITH_PLACE),
+    ("types", "1"),
+];
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -173,8 +184,7 @@ fn dates(conn: &Connection) -> rusqlite::Result<Vec<Facet>> {
     let days: Vec<(String, u64)> = grouped(
         conn,
         &format!(
-            "SELECT substr(i.capture_time, 1, 10), count(*) {LIBRARY_ROWS}
-             AND length(i.capture_time) >= 10 GROUP BY 1"
+            "SELECT substr(i.capture_time, 1, 10), count(*) {LIBRARY_ROWS} AND {DATED} GROUP BY 1"
         ),
         |row| Ok((row.get(0)?, row.get::<_, i64>(1)? as u64)),
     )?;
@@ -230,7 +240,7 @@ fn cameras(conn: &Connection) -> rusqlite::Result<Vec<Facet>> {
         conn,
         &format!(
             "SELECT coalesce(i.make, ''), coalesce(i.model, ''), count(*) {LIBRARY_ROWS}
-             AND (i.make IS NOT NULL OR i.model IS NOT NULL) GROUP BY 1, 2"
+             AND {WITH_CAMERA} GROUP BY 1, 2"
         ),
         |row| Ok((row.get(0)?, row.get(1)?, row.get::<_, i64>(2)? as u64)),
     )?;
@@ -257,7 +267,7 @@ fn cameras(conn: &Connection) -> rusqlite::Result<Vec<Facet>> {
 fn lenses(conn: &Connection) -> rusqlite::Result<Vec<Facet>> {
     let lenses: Vec<(String, u64)> = grouped(
         conn,
-        &format!("SELECT i.lens, count(*) {LIBRARY_ROWS} AND i.lens IS NOT NULL GROUP BY 1"),
+        &format!("SELECT i.lens, count(*) {LIBRARY_ROWS} AND {WITH_LENS} GROUP BY 1"),
         |row| Ok((row.get(0)?, row.get::<_, i64>(1)? as u64)),
     )?;
     let values: Vec<String> = lenses.iter().map(|(lens, _)| lens.clone()).collect();
@@ -274,7 +284,7 @@ fn places(conn: &Connection) -> rusqlite::Result<Vec<Facet>> {
         conn,
         &format!(
             "SELECT coalesce(i.country, ''), coalesce(i.city, ''), count(*) {LIBRARY_ROWS}
-             AND (i.country IS NOT NULL OR i.city IS NOT NULL) GROUP BY 1, 2"
+             AND {WITH_PLACE} GROUP BY 1, 2"
         ),
         |row| Ok((row.get(0)?, row.get(1)?, row.get::<_, i64>(2)? as u64)),
     )?;
@@ -361,6 +371,29 @@ fn facets(conn: &Connection, kind: &str) -> rusqlite::Result<Vec<Facet>> {
 #[tauri::command]
 pub async fn library_facets(kind: String) -> Result<Vec<Facet>, String> {
     tauri::async_runtime::spawn_blocking(move || read(|conn| facets(conn, &kind)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn facet_kinds(conn: &Connection) -> rusqlite::Result<Vec<String>> {
+    let checks: Vec<String> = FACET_KINDS
+        .iter()
+        .map(|(_, filter)| format!("EXISTS(SELECT 1 {LIBRARY_ROWS} AND {filter})"))
+        .collect();
+    conn.query_row(&format!("SELECT {}", checks.join(", ")), [], |row| {
+        let mut kinds = Vec::new();
+        for (index, (kind, _)) in FACET_KINDS.iter().enumerate() {
+            if row.get::<_, bool>(index)? {
+                kinds.push(kind.to_string());
+            }
+        }
+        Ok(kinds)
+    })
+}
+
+#[tauri::command]
+pub async fn library_facet_kinds() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(|| read(facet_kinds))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -486,7 +519,7 @@ fn candidates(
         }
         "ext" => extensions()?,
         "type" => {
-            let mut all: Vec<Candidate> = ["raw", "jpeg", "photo", "video", "audio", "project"]
+            let mut all: Vec<Candidate> = ["raw", "jpeg", "photo", "video", "project"]
                 .into_iter()
                 .map(|kind| candidate(kind.to_string(), String::new(), &[]))
                 .collect();

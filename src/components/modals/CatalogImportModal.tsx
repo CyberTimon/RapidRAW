@@ -16,7 +16,9 @@ import LibraryModalFrame from './LibraryModalFrame';
 
 const COUNT_KEYS = [
   'roots',
+  'foldersNotFound',
   'images',
+  'notFound',
   'virtualCopies',
   'rated',
   'picks',

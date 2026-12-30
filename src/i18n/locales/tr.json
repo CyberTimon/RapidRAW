@@ -3,6 +3,8 @@
     "basic": {
       "blacks": "Siyahlar",
       "brightness": "Parlaklık",
+      "cameraMatch": "Kameraya Uydur",
+      "cameraMatchDesc": "Kameranın kendi JPEG'inin parlaklığını ve renklerini kullanır",
       "contrast": "Kontrast",
       "exposure": "Pozlama",
       "highlights": "Vurgular",
@@ -44,13 +46,12 @@
       },
       "hue": "Ton",
       "kelvinModeTooltip": "Sıcaklığı Kelvin olarak göster",
-      "localHue": "Yerel Ton",
       "luminance": "Luminans",
       "mixerColors": {
         "aquas": "Camgöbekleri",
         "blues": "Maviler",
         "greens": "Yeşiller",
-        "magentas": "Morlar (Macenta)",
+        "magentas": "Macentalar",
         "oranges": "Turuncular",
         "purples": "Mor Tonlar",
         "reds": "Kırmızılar",
@@ -276,11 +277,13 @@
     "albums": {
       "alreadyAtRoot": "Zaten Kökte",
       "alreadyHere": "Zaten Burada",
+      "current": "{{name}} (geçerli)",
       "deleteAlbum": "Albümü Sil",
       "deleteGroup": "Grubu Sil",
       "moveHere": "Buraya Taşı",
       "moveTo": "Şuraya Taşı...",
       "newAlbum": "Yeni Albüm",
+      "newAlbumOrGroup": "Yeni Albüm veya Grup",
       "newGroup": "Yeni Grup",
       "renameAlbum": "Albümü Yeniden Adlandır",
       "renameGroup": "Grubu Yeniden Adlandır",
@@ -294,6 +297,7 @@
     "colors": {
       "blue": "Mavi",
       "green": "Yeşil",
+      "none": "Etiket Yok",
       "orange": "Turuncu",
       "pink": "Pembe",
       "purple": "Mor",
@@ -302,7 +306,7 @@
     },
     "editor": {
       "autoAdjust": "Otomatik Ayarla",
-      "autoStraighten": "Otomatik Düzelt",
+      "autoStraighten": "Otomatik Düzleştir",
       "cancel": "İptal",
       "closeViewer": "İkinci Pencereyi Kapat",
       "colorLabel": "Renk Etiketi",
@@ -317,7 +321,7 @@
       "flag": "Bayrak",
       "flagPick": "Seçilen",
       "flagReject": "Reddedilen",
-      "frameImage": "Kare Düzenleyici",
+      "frameImage": "Çerçeve Düzenleyici",
       "lensCorrection": "Lens Düzeltme",
       "mergeHdr": "HDR'de Birleştir",
       "noLabel": "Etiket Yok",
@@ -376,18 +380,19 @@
       "focusStack": "Odak Yığınlama",
       "title": "Birleştir",
       "burstDenoise": "Seri Çekim Gürültü Giderme",
-      "longExposure": "Uzun Pozlama"
+      "longExposure": "Uzun Pozlama",
+      "astro": "Astro Yığınlama"
     },
     "thumbnail": {
       "addToAlbum": "Albüme Ekle",
       "autoAdjust_one": "Otomatik Ayarla",
       "autoAdjust_other": "Otomatik Ayarla",
-      "autoStraighten_one": "Otomatik Düzelt",
-      "autoStraighten_other": "Otomatik Düzelt",
-      "collage_one": "Kare Düzenleyici",
+      "autoStraighten_one": "Otomatik Düzleştir",
+      "autoStraighten_other": "Otomatik Düzleştir",
+      "collage_one": "Çerçeve Düzenleyici",
       "collage_other": "Kolaj Oluştur",
       "confirmDelete": "Silmeyi Onayla",
-      "confirmDeleteVc": "Silmeyi ve Sanal Kopyaları Onayla",
+      "confirmDeleteVc": "Sanal Kopyalarla Birlikte Silmeyi Onayla",
       "copyImage_one": "Görüntüyü Kopyala",
       "copyImage_other": "{{count}} Görüntüyü Kopyala",
       "cullImage_one": "Otomatik Eleme",
@@ -615,9 +620,6 @@
         "liquify": "Sıvılaştırma {{count}}",
         "liquify_one": "Sıvılaştırma {{count}}",
         "liquify_other": "Sıvılaştırma {{count}}",
-        "quickErase": "Hızlı Silme {{count}}",
-        "quickErase_one": "Hızlı Silme {{count}}",
-        "quickErase_other": "Hızlı Silme {{count}}",
         "retouch": "Rötuş {{count}}",
         "retouch_one": "Rötuş {{count}}",
         "retouch_other": "Rötuş {{count}}"
@@ -626,20 +628,25 @@
       "resetInpaintingTooltip": "Onarımı Sıfırla",
       "settings": {
         "aiModelDownloading": "Yapay Zekâ Modeli İndiriliyor: ",
-        "basicInpaintTooltipDisabled": "Üretken altyapı kullanılamıyor veya yapılandırılmamış. Temel onarım gereklidir.",
-        "basicInpaintTooltipEnabled": "Temel onarım daha hızlıdır ancak üretken değildir. Metin istemiyle Üretken Yapay Zekâ'yı kullanmak için işareti kaldırın.",
         "cancelGeneration": "Üretimi İptal Et",
         "componentPropertiesTitle": "{{name}} Özellikleri",
         "downloading": "İndiriliyor: ",
         "generateWithAiButton": "Yapay Zekâ ile Üret",
         "generating": "Üretiliyor...",
         "generativeReplaceTitle": "Üretken Değiştirme",
+        "inpaintFast": "Hızlı",
+        "inpaintFastTooltip": "Küçük lekeler ve sade arka planlar için hızlı doldurma",
+        "inpaintGenerative": "Üretken",
+        "inpaintGenerativeSetup": "Ayarlardan Bulut veya Yapay Zekâ Bağlayıcısı'nı yapılandırın",
+        "inpaintGenerativeTooltip": "Seçimi yapay zekâ ile üretilen yeni içerikle doldurur",
+        "inpaintObject": "Nesne",
+        "inpaintObjectSetup": "Ayarlarda \"{{provider}}\" altında \"{{setting}}\" seçeneğini açın",
+        "inpaintObjectTooltip": "Gölgeleri ve yansımalarıyla birlikte insanlar ve büyük nesneler için. İlk kullanımda 2,7 GB indirir ve en az 8 GB grafik belleğiyle en iyi şekilde çalışır.",
         "inpaintSelectionButton": "Seçimi Onar",
         "invertComponent": "Bileşeni Ters Çevir",
         "invertSelection": "Seçimi Ters Çevir",
         "placeholder": "örn. çiçek tarlası",
-        "selectionPropertiesTitle": "Seçim Özellikleri",
-        "useBasicInpaint": "Temel Onarımı Kullan"
+        "selectionPropertiesTitle": "Seçim Özellikleri"
       },
       "touchUpTitle": "Rötuş",
       "upscaling": "RapidRes çalışıyor..."
@@ -653,7 +660,7 @@
     },
     "crop": {
       "aspectRatioHeading": "En Boy Oranı",
-      "autoStraightenFailed": "Otomatik düzeltme başarısız oldu: {{error}}",
+      "autoStraightenFailed": "Otomatik düzleştirme başarısız oldu: {{error}}",
       "autoStraightenNoLines": "Hizalanacak düz çizgi bulunamadı",
       "custom": {
         "hPlaceholder": "Y",
@@ -754,7 +761,7 @@
       "rotationHeading": "Döndürme",
       "title": "Kırp ve Dönüştür",
       "tooltips": {
-        "autoStraighten": "Otomatik Düzelt",
+        "autoStraighten": "Otomatik Düzleştir",
         "compositionOverlay": "Kompozisyon Kılavuzu",
         "flipHoriz": "Görüntüyü yatay çevir",
         "flipVert": "Görüntüyü dikey çevir",
@@ -762,7 +769,7 @@
         "resetFineRotation": "İnce Döndürmeyi Sıfırla",
         "rotateLeft": "Saat yönünün tersine 90° döndür",
         "rotateRight": "Saat yönünde 90° döndür",
-        "straighten": "Düzeltme Aracı",
+        "straighten": "Düzleştirme Aracı",
         "switchOrientation": "Yönü değiştir",
         "switchToLandscape": "Yatay yöne geç",
         "switchToPortrait": "Dikey yöne geç",
@@ -791,6 +798,7 @@
       "clear": "Geçmişi Temizle",
       "clearFailed": "Geçmiş temizlenemedi: {{err}}",
       "clearMessage": "Bu fotoğrafın tüm geçmiş adımları silinecek. Mevcut düzenlemeleri ve anlık görüntüleri korunur.",
+      "clearProjectMessage": "Bu projenin tüm geçmiş adımları silinecek. Projenin kendisi değişmeden kalır.",
       "empty": "Henüz geçmiş yok",
       "imported": "İçe Aktarılan Düzenlemeler",
       "initial": "Başlangıç Durumu",
@@ -835,7 +843,13 @@
         "eraser": "Silgi",
         "feather": "Fırça Yumuşatma",
         "flow": "Akış",
-        "size": "Fırça Boyutu"
+        "flowTooltip": "Maskeyi her fırça darbesiyle kademeli olarak oluşturur",
+        "mode": "Mod",
+        "normal": "Normal",
+        "normalTooltip": "Maskeyi tam güçle boyar",
+        "size": "Fırça Boyutu",
+        "smart": "Akıllı",
+        "smartTooltip": "Yalnızca boyadığınız yerlere benzeyen alanları seçer"
       },
       "comingSoon": "Çok Yakında",
       "depthRange": {
@@ -854,7 +868,8 @@
         "grow": "Genişlet",
         "tolerance": "Tolerans",
         "roundness": "Yuvarlaklık",
-        "points": "Yol"
+        "points": "Yol",
+        "flow": "Akış"
       },
       "patches": {
         "copyName": "{{name}} Kopyası",
@@ -910,6 +925,7 @@
       "camera": {
         "aperture": "Diyafram",
         "focalLength": "Odak Uzaklığı",
+        "focusDistance": "Netleme Mesafesi",
         "iso": "ISO",
         "lens": "Lens",
         "model": "Model",
@@ -1137,7 +1153,7 @@
       "ratioWidth": "En boy oranı genişliği"
     },
     "resize": {
-      "dontEnlarge": "Büyütme",
+      "dontEnlarge": "Büyütmeyi Engelle",
       "modes": {
         "height": "Yükseklik",
         "longEdge": "Uzun Kenar",
@@ -1347,6 +1363,7 @@
         "all": "Tüm Görüntüler",
         "excludeRejected": "Reddedilenleri Gizle"
       },
+      "hideVideos": "Videoları Gizle",
       "or": "veya",
       "rating": {
         "all": "Tümünü Göster",
@@ -1499,7 +1516,7 @@
         "keywordRewrite": "Anahtar kelime güncellemesi"
       },
       "openInLibrary": "Kitaplıkta Aç",
-      "recent": "Son Kullanılanlar",
+      "recent": "Son İşler",
       "skipped_one": "{{count}} atlandı",
       "skipped_other": "{{count}} atlandı",
       "title": "İşler",
@@ -1597,7 +1614,6 @@
     },
     "keywording": {
       "title": "Anahtar Kelimeler",
-      "menu": "Anahtar kelime seçenekleri",
       "none": "Anahtar kelime yok",
       "placeholder": "Anahtar kelime ekle...",
       "add": "Anahtar kelime ekle",
@@ -1614,13 +1630,10 @@
       "suggest": "Anahtar kelime öner",
       "noSuggestions": "Öneri yok",
       "suggestFailed": "Anahtar kelime önerileri alınamadı: {{error}}",
-      "removeAi": "Yapay Zekâ Anahtar Kelimelerini Kaldır",
       "keywordSets": "Anahtar kelime kümeleri",
       "setName": "Küme {{number}}",
       "editSets": "Anahtar kelime kümelerini düzenle…",
       "setShortcut": "Etkin kümedeki {{number}}. anahtar kelime",
-      "aiRemoved_one": "Yapay zekâ anahtar kelimeleri {{count}} fotoğraftan kaldırıldı",
-      "aiRemoved_other": "Yapay zekâ anahtar kelimeleri {{count}} fotoğraftan kaldırıldı",
       "undo": {
         "added_one": "{{count}} fotoğrafa {{name}} eklendi",
         "added_other": "{{count}} fotoğrafa {{name}} eklendi",
@@ -1771,13 +1784,15 @@
       },
       "counts": {
         "roots": "Kitaplık klasörleri",
+        "foldersNotFound": "Bulunamayan kitaplık klasörleri",
         "images": "Fotoğraflar",
+        "notFound": "Diskte bulunamayan fotoğraflar",
         "virtualCopies": "Sanal kopyalar",
         "rated": "Puanlı",
         "picks": "Seçilenler",
         "rejects": "Reddedilenler",
         "labeled": "Renk etiketleri",
-        "withText": "Başlıklar veya açıklamalar",
+        "withText": "Başlıklar veya resim yazıları",
         "withKeywords": "Anahtar kelimesi olan",
         "withGps": "GPS verisi olan",
         "withDevelop": "Düzenlemesi olan",
@@ -1788,7 +1803,7 @@
         "smartAsAlbums": "Albüm olarak tutulan akıllı albümler"
       },
       "startFromEdits": "Lightroom düzenlemeleriyle başla",
-      "startFromEditsTooltip": "RapidRAW'da henüz düzenlenmemiş fotoğraflar, kırpma ve düzeltme dahil Lightroom düzenlemeleriyle başlar. Maskeler, leke giderme, lens düzeltmeleri ve kamera profilleri aktarılmaz.",
+      "startFromEditsTooltip": "RapidRAW'da henüz düzenlenmemiş fotoğraflar, kırpma ve düzleştirme dahil Lightroom düzenlemeleriyle başlar. Maskeler, leke giderme, lens düzeltmeleri ve kamera profilleri aktarılmaz.",
       "warnings_one": "{{count}} uyarı",
       "warnings_other": "{{count}} uyarı",
       "import": "İçe Aktar",
@@ -1874,7 +1889,9 @@
         "redo": "Yinele",
         "deleted": "{{name}} silindi",
         "merged": "{{name}}, {{target}} ile birleştirildi",
-        "removedFolder": "{{name}} kitaplıktan kaldırıldı"
+        "removedFolder": "{{name}} kitaplıktan kaldırıldı",
+        "addedToAlbum_one": "{{count}} fotoğraf eklendi: {{name}}",
+        "addedToAlbum_other": "{{count}} fotoğraf eklendi: {{name}}"
       },
       "actions": {
         "addToAlbum_one": "{{count}} fotoğrafı {{name}} albümüne ekle",
@@ -1907,7 +1924,8 @@
       "cancelJob": "İptal",
       "failed": "Bu işlem tamamlanamadı: {{err}}",
       "cantMoveFolder": "{{name}} oraya taşınamaz",
-      "photoOffline": "Bu fotoğraf çevrimdışı."
+      "alreadyInAlbum": "Zaten {{name}} albümünde",
+      "fileOffline": "Bu dosya çevrimdışı."
     },
     "duplicates": {
       "title": "Yinelenenler",
@@ -1969,9 +1987,8 @@
       "linear": "Doğrusal",
       "liquify": "Sıvılaştırma",
       "luminance": "Luminans",
-      "matchBrush": "Fırçayı Eşleştir",
+      "matchBrush": "Akıllı Fırça",
       "others": "Diğerleri",
-      "quickErase": "Hızlı Silme",
       "quickEraser": "Hızlı Silgi",
       "radial": "Radyal",
       "retouch": "Rötuş",
@@ -1983,6 +2000,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astro Yığınlama",
+      "description": "Gece gökyüzü fotoğraflarını keskin yıldızlar veya yıldız izleri ve keskin bir ön plan içeren tek bir temiz görüntüde birleştirir.",
+      "processing": "Yıldızlar Yığınlanıyor",
+      "failed": "Astro Yığınlama Başarısız Oldu",
+      "savedSuccess": "Astro Yığını Başarıyla Kaydedildi!",
+      "skyMask": "Gökyüzü Maskesi",
+      "stars": "Yıldızlar",
+      "starsPoints": "Noktalar",
+      "starsTrails": "İzler",
+      "lightPollution": "Işık Kirliliğini Azalt"
+    },
     "collage": {
       "aspectRatio": "En Boy Oranı",
       "background": "Arka Plan",
@@ -2378,7 +2407,7 @@
         "immichMessage": "İndirilen Immich orijinallerini temizlemek istediğinizden emin misiniz?\n\nDüzenlemeleriniz korunur. Orijinaller açtığınızda yeniden indirilir.",
         "metadataMessage": "Meta veri önbelleğini temizlemek istediğinizden emin misiniz?\n\nMeta veriler gezindikçe dosyalarınızdan yeniden okunur.",
         "modelsMessage": "İndirilen yapay zekâ modellerini kaldırmak istediğinizden emin misiniz?\n\nBir yapay zekâ özelliği bir sonraki kullanıldığında yeniden indirilirler.",
-        "resetLayoutMessage": "Çalışma alanı düzenini sıfırlamak istediğinizden emin misiniz? Tüm yerleşik paneller, genişlikler ve geçiş konumları varsayılanlarına döndürülecek.",
+        "resetLayoutMessage": "Çalışma alanı düzenini sıfırlamak istediğinizden emin misiniz? Tüm yerleşik paneller, genişlikler ve panel geçiş düğmelerinin konumları varsayılanlarına döndürülecek.",
         "sidecarMessage": "Tüm yan dosyaları silmek istediğinizden emin misiniz?\n\nBu işlem, tüm kitaplık klasörlerindeki ve alt klasörlerindeki tüm görüntülerin düzenlemelerini kalıcı olarak kaldırır.",
         "videoProxiesMessage": "Video vekillerini temizlemek istediğinizden emin misiniz?\n\nVekiller kullanıldığında yeniden oluşturulur.",
         "videoReversedMessage": "Tersine çevrilmiş klipleri temizlemek istediğinizden emin misiniz?\n\nTersine çevrilmiş klipler bir sonraki kullanıldıklarında yeniden hazırlanır.",
@@ -2389,7 +2418,7 @@
       "refresh": "Yenile",
       "remove": "Kaldır",
       "reset": "Sıfırla",
-      "resetLayoutDesc": "Panel yuvalarını, boyutlarını ve geçişleri varsayılan düzene döndürür.",
+      "resetLayoutDesc": "Panel yuvalarını, boyutlarını ve geçiş düğmelerini varsayılan düzene döndürür.",
       "resetLayoutTitle": "Çalışma Alanı Düzenini Sıfırla",
       "show": "Göster",
       "statuses": {
@@ -2431,11 +2460,11 @@
         "videoProxies": "Video Vekilleri",
         "videoProxiesDesc": "Akıcı oynatma için daha hafif kopyalar. Gerektiğinde yeniden oluşturulur.",
         "videoReversed": "Tersine Çevrilmiş Klipler",
-        "videoReversedDesc": "Tersine çevrilmiş klipleri geriye doğru kopyaları.",
+        "videoReversedDesc": "Tersine çevrilmiş kliplerin geriye doğru kopyaları.",
         "videoAnalysis": "Video Analizi",
         "videoAnalysisDesc": "Stabilizasyon, yapay zekâ maskeleri, vuruşlar, film şeritleri ve iç içe ses.",
         "videoTimelapses": "Zaman Atlamalı Videolar",
-        "videoTimelapsesDesc": "Zaman atlamalı videolar için geliştirilen fotoğraf dizileri. Gerektiğinde yeniden oluşturulur.",
+        "videoTimelapsesDesc": "Zaman atlamalı videolar için işlenen fotoğraf dizileri. Gerektiğinde yeniden oluşturulur.",
         "video": "Video Önbelleği",
         "videoDesc": "Video projelerinin önbelleğe aldığı her şey. Sınır hepsini kapsar.",
         "immichProjects": "Bunun {{size}} kadarı video projeleri için tutuluyor."
@@ -2480,7 +2509,8 @@
     },
     "keybinds": {
       "actions": {
-        "auto_straighten": "Otomatik Düzelt",
+        "add_to_target_album": "Hedef Albüme Ekle",
+        "auto_straighten": "Otomatik Düzleştir",
         "brush_size_down": "Fırça Boyutunu Küçült",
         "brush_size_up": "Fırça Boyutunu Büyüt",
         "color_label_blue": "Renk Etiketi: Mavi",
@@ -2493,7 +2523,7 @@
         "copy_files": "Seçili Dosya(ları) Kopyala",
         "copy_image_path": "Seçili Görüntü(lerin) Yolunu Kopyala",
         "cull_remove": "Eleme Karşılaştırmasından Kaldır",
-        "cycle_zoom": "Yakınlaştırmayı Döndür",
+        "cycle_zoom": "Yakınlaştırma Düzeyleri Arasında Geçiş Yap",
         "delete_rejected": "Reddedilen Dosya(ları) Sil",
         "delete_selected": "Seçili Dosya(ları) Sil",
         "focus_search": "Arama Alanına Odaklan",
@@ -2519,13 +2549,14 @@
         "toggle_analytics": "Analiz Görünümünü Aç/Kapat",
         "toggle_black_white": "Siyah Beyazı Aç/Kapat",
         "toggle_bottom_panel": "Film Şeridini Aç/Kapat",
-        "toggle_crop": "Kırpma / Düzeltme Arasında Geçiş Yap",
+        "toggle_crop": "Kırpma / Düzleştirme Arasında Geçiş Yap",
         "toggle_crop_panel": "Kırpma Panelini Aç/Kapat",
         "toggle_export": "Dışa Aktarma Panelini Aç/Kapat",
         "toggle_folder_tree": "Klasör Ağacı Panelini Aç/Kapat",
         "toggle_fullscreen": "Tam Ekranı Aç/Kapat",
         "toggle_left_panel": "Sol Paneli Aç/Kapat",
         "toggle_library_exif": "EXIF Katmanını Aç/Kapat",
+        "toggle_mask_overlay": "Maske Katmanını Aç/Kapat",
         "toggle_masks": "Maskeler Panelini Aç/Kapat",
         "toggle_metadata": "Meta Veri Panelini Aç/Kapat",
         "toggle_pick": "Seçildi Bayrağını Aç/Kapat",
@@ -2585,7 +2616,7 @@
         "video_zoom_in": "Zaman Çizelgesini Yakınlaştır",
         "video_zoom_out": "Zaman Çizelgesini Uzaklaştır",
         "zoom_100": "%100'e Yakınlaştır",
-        "zoom_fit": "Sığdırmaya Yakınlaştır",
+        "zoom_fit": "Sığacak Şekilde Yakınlaştır",
         "zoom_in": "Yakınlaştır",
         "zoom_in_step": "Yakınlaştır (Adım Adım)",
         "zoom_out": "Uzaklaştır",
@@ -2593,9 +2624,10 @@
         "video_export_frame": "Kareyi Dışa Aktar",
         "video_copy_adjustments": "Ayarları Kopyala",
         "video_paste_adjustments": "Ayarları Seçime Yapıştır",
+        "video_paste_properties": "Özellikleri Seçime Yapıştır",
         "video_freeze_frame": "Oynatma Başlığında Kareyi Dondur",
         "video_insert": "Odaklı Medyayı Oynatma Başlığına Ekle",
-        "video_overwrite": "Oynatma Başlığında Odaklı Medyanın Üzerine Yaz",
+        "video_overwrite": "Oynatma Başlığında Odaklı Medyayla Üzerine Yaz",
         "video_save_project": "Projeyi Kaydet",
         "video_prev_keyframe": "Önceki Anahtar Kare",
         "video_next_keyframe": "Sonraki Anahtar Kare",
@@ -2744,6 +2776,8 @@
         "autoLensCorrectionDesc": "Her fotoğrafın meta verilerindeki lens profilinden distorsiyonu, kromatik sapmayı ve vinyetlemeyi düzeltir.",
         "cameraDefaults": "Kameraya Özel Varsayılanlar",
         "cameraDefaultsDesc": "Bu kameralardan gelen fotoğraflar kendi ön ayarını alır; diğer kameralar varsayılan ön ayarı kullanır.",
+        "cameraMatch": "Kamera Görünümüne Uydur",
+        "cameraMatchDesc": "Düzenlenmemiş RAW dosyaları, kameranın içlerine gömdüğü JPEG'in parlaklığı ve renkleriyle başlar.",
         "cameraPresetMissing": "Seçili ön ayar silindi, bu nedenle bu kamera varsayılan ön ayarı kullanıyor.",
         "description": "Varsayılanlar ayarlandığında RAW küçük resimleri gömülü önizlemeler yerine yeniden işlenir; bu nedenle başta daha yavaş yüklenirler.",
         "lensCorrection": "Otomatik Lens Düzeltme",
@@ -2884,7 +2918,7 @@
       "amount": "Miktar",
       "clearCustomTooltip": "Yapay Zekâ Anahtar Kelime Listesini Temizle",
       "customList": "Özel Yapay Zekâ Anahtar Kelime Listesi",
-      "customListDesc": "Ayarlandığında yapay zekâ anahtar kelime önerileri yerleşik liste yerine yalnızca bu anahtar kelimeleri kullanır. Yalnızca İngilizce.",
+      "customListDesc": "Yapay zekâ anahtar kelime önerileri, yerleşik listeye ek olarak bu anahtar kelimeleri de dikkate alır. Yalnızca İngilizce.",
       "noCustomTags": "Özel yapay zekâ anahtar kelimesi yok, yerleşik liste kullanılıyor",
       "removeCustomTooltip": "\"{{tag}}\" Anahtar Kelimesini Kaldır",
       "title": "Anahtar Kelimeler",
@@ -2920,14 +2954,16 @@
         "you": "RapidRAW'ı kullandığınız ve desteklediğiniz için. İlginiz bu projeyi yaşatıyor ve geliştiriyor.",
         "youLabel": "Siz",
         "deepfilternet": "Video seslerinde sesleri arka plan gürültüsünden ayıran konuşma iyileştirme modeli için (MIT/Apache-2.0).",
-        "demucs": "Müziği davul, bas, vokal ve diğer enstrümanlara ayıran Hybrid Transformer Demucs modeli için (MIT)."
+        "demucs": "Müziği davul, bas, vokal ve diğer enstrümanlara ayıran Hybrid Transformer Demucs modeli için (MIT).",
+        "depthAnything3": "Yeniden Aydınlatma efektinin yüzey normallerinin ve Ken Burns 3B kamerasının arkasındaki tek gözlü derinlik modeli için (Apache-2.0)."
       },
       "title": "Özel Teşekkürler"
     },
     "themes": {
       "dark": "Koyu",
       "grey": "Gri",
-      "light": "Açık"
+      "light": "Açık",
+      "system": "Sistem"
     },
     "title": "Ayarlar",
     "tooltips": {
@@ -2941,7 +2977,7 @@
         "description": "Puanları, bayrakları, renk etiketlerini, anahtar kelimeleri ve albümleri içe aktarılan Lightroom Classic kataloglarına geri gönderir.",
         "install": "Lightroom Eklentisini Yükle…",
         "chooseFolder": "Lightroom Modules klasörünü seçin",
-        "installed": "Eklenti şu konuma yüklendi: {{path}}",
+        "installed": "Eklenti şu konuma yüklendi: {{path}}. Lightroom'un bir sonraki başlatılışında yüklenir.",
         "pluginMissing": "Lightroom eklentisi yüklü değil",
         "applying": "Lightroom değişiklikleri uyguluyor…",
         "missing_one": "{{count}} fotoğraf bu katalogda yok",
@@ -2967,6 +3003,7 @@
     "autoApplyPreset": "Ön Ayarı Otomatik Uygula",
     "autoOpenCaptured": "Yakalanan görüntüyü otomatik aç",
     "cameraConnected": "Kamera Bağlı",
+    "cancelTimer": "İptal ({{seconds}})",
     "capturing": "Yakalanıyor...",
     "changePreset": "Değiştir",
     "clearPreset": "Ön Ayarı Temizle",
@@ -2990,6 +3027,8 @@
     "scanTooltip": "Kameraları Tara",
     "selectCamera": "Kamera Seç",
     "selectCameraPlaceholder": "Bir kamera seçin",
+    "selfTimer": "Otomatik Zamanlayıcı",
+    "selfTimerSeconds": "{{seconds}} sn",
     "shutter": "Enstantane",
     "shutterPlaceholder": "örn. 1/200",
     "startLiveView": "Canlı Görüntüyü Başlat",
@@ -3030,7 +3069,7 @@
         "quickFilter": "Hızlı Filtre",
         "rateStars_one": "1 yıldız ver",
         "rateStars_other": "{{count}} yıldız ver",
-        "resetZoom": "Yakınlaştırmayı Pencereye Sığdırmaya Sıfırla",
+        "resetZoom": "Yakınlaştırmayı Pencereye Sığacak Şekilde Sıfırla",
         "selectToRate": "Puanlamak için bir görüntü seçin"
       },
       "zoomLabel": "Yakınlaştırma",
@@ -3050,7 +3089,7 @@
     },
     "exportPresets": {
       "deleteTooltip": "Ön ayarı sil",
-      "heading": "Ön Ayarları Dışa Aktar",
+      "heading": "Dışa Aktarma Ön Ayarları",
       "overwriteTooltip": "Seçili ön ayarın üzerine yaz",
       "placeholder": "Bir ön ayar seçin...",
       "presetNamePlaceholder": "Ön Ayar Adı",
@@ -3159,11 +3198,11 @@
       "show": "Göster",
       "size": "Boyut",
       "style": "Stil",
-      "subtitles": "Alt Yazılar",
+      "subtitles": "Altyazılar",
       "title": "Altyazılar",
       "transcribing": "Yazıya dökülüyor… %{{percent}}",
-      "importFailed": "Alt yazılar içe aktarılamadı.",
-      "exportFailed": "Alt yazılar dışa aktarılamadı.",
+      "importFailed": "Altyazılar içe aktarılamadı.",
+      "exportFailed": "Altyazılar dışa aktarılamadı.",
       "replaceTitle": "Altyazıları Değiştir",
       "replaceMessage_one": "Mevcut altyazı değiştirilecek.",
       "replaceMessage_other": "Mevcut {{count}} altyazı değiştirilecek.",
@@ -3241,7 +3280,7 @@
       "mixedNote_other": "{{count}} video ayrı ayrı dışa aktarılır.",
       "original": "Orijinal",
       "progress": "Dışa aktarılıyor… %{{percent}}",
-      "progressBatch": "{{total}} videodan {{current}}. dışa aktarılıyor · %{{percent}}",
+      "progressBatch": "{{current}} / {{total}} dışa aktarılıyor · %{{percent}}",
       "quality": {
         "high": "Yüksek",
         "low": "Küçük",
@@ -3381,7 +3420,7 @@
       "color": "Renk",
       "compress": "Ses Düzeyini Eşitle",
       "curves": {
-        "bullet": "Madde İşareti",
+        "bullet": "Mermi",
         "flashIn": "Flaşla Gir",
         "flashOut": "Flaşla Çık",
         "hero": "Kahraman",
@@ -3528,7 +3567,7 @@
         "proxy": "Vekil",
         "stabilize": "Sabitle",
         "reverse": "Tersine Çevir",
-        "timelapse": "Zaman Atlamalı",
+        "timelapse": "Zaman Atlamalı Video",
         "depth": "Derinlik",
         "surfaces": "Yüzeyler",
         "tracking": "İzleme",
@@ -3540,7 +3579,8 @@
         "beats": "Vuruş Algılama",
         "upload": "Immich Yükleme",
         "voice": "Ses Ayrıştırma",
-        "instruments": "Enstrüman Ayrıştırma"
+        "instruments": "Enstrüman Ayrıştırma",
+        "scene": "3B sahne"
       }
     },
     "keyframes": {
@@ -3736,6 +3776,8 @@
       "missing": "Eksik",
       "nextFrame": "Sonraki Kare",
       "paste": "Yapıştır",
+      "pasteAllProperties": "Tümü",
+      "pasteProperties": "Özellikleri Yapıştır",
       "playInToOut": "Girişten Çıkışa Oynat",
       "playbackSettings": "Oynatma Kalitesi",
       "previousFrame": "Önceki Kare",
@@ -3762,7 +3804,7 @@
       "toEnd": "Sona Git",
       "toStart": "Başa Git",
       "transition": "Geçiş",
-      "trimHint": "Kırpmak için sürükleyin, kaydırmak için {{alt}}+sürükleyin",
+      "trimHint": "Kırpmak için sürükleyin, kesme noktasını kaydırmak için {{alt}}+sürükleyin",
       "unlockTrack": "Parçanın Kilidini Aç",
       "useProxies": "Vekilleri Kullan",
       "zoom": "Yakınlaştırma",
@@ -3785,7 +3827,7 @@
       "portraitLayout": "Dikey Düzen",
       "splitChannels": "Kanalları Ayır",
       "renameTrack": "Parçayı Yeniden Adlandır",
-      "trimLinkedHint": "Kırpmak için sürükleyin, kaydırmak için {{alt}}+sürükleyin, yalnızca bu klibi kırpmak için {{shift}}+sürükleyin",
+      "trimLinkedHint": "Kırpmak için sürükleyin, kesme noktasını kaydırmak için {{alt}}+sürükleyin, yalnızca bu klibi kırpmak için {{shift}}+sürükleyin",
       "volumeHint": "Ses düzeyini değiştirmek için sürükleyin, anahtar kare eklemek veya kaldırmak için {{alt}}+tıklayın",
       "normalizeLoudness": "Ses Yüksekliğini Normalleştir"
     },
@@ -3906,7 +3948,7 @@
       "everyBeat_one": "Her Vuruşta",
       "everyBeat_other": "Her {{count}} Vuruşta",
       "beatsPerCut": "Kesim Başına Vuruş",
-      "arrange": "Düzenle",
+      "arrange": "Yerleşim",
       "layouts": {
         "sideBySide": "Yan Yana",
         "stack": "Yığın",
@@ -3917,7 +3959,24 @@
       "mixed": "Karışık",
       "beatsFailed": "Vuruşlar bulunamadı.",
       "noBeats": "Vuruş bulunamadı.",
-      "customLayout": "Özel düzen"
+      "customLayout": "Özel düzen",
+      "camera": {
+        "title": "3B kamera",
+        "moves": {
+          "pushIn": "Yaklaş",
+          "pullOut": "Uzaklaş",
+          "orbitLeft": "Sola yörünge",
+          "orbitRight": "Sağa yörünge",
+          "rise": "Yüksel",
+          "swoop": "Kavis",
+          "vertigo": "Vertigo",
+          "float": "Süzül"
+        },
+        "push": "İlerleme",
+        "zoom": "Yakınlaştırma",
+        "parallax": "Paralaks",
+        "pivot": "Dönme noktası"
+      }
     },
     "presets": {
       "applyToSelection": "Seçili Kliplere Uygula"
@@ -3935,7 +3994,7 @@
       "dontSave": "Kaydetme",
       "openProject": "Proje Aç…",
       "projects": "Projeler",
-      "openRecent": "Son Projeyi Aç",
+      "openRecent": "Son Projelerden Birini Aç",
       "noRecent": "Son proje yok",
       "removeFromRecent": "Son Kullanılanlardan Kaldır",
       "more": "Daha Fazla…",
@@ -4009,7 +4068,7 @@
     "timelapse": {
       "create": "Zaman Atlamalı Video Oluştur",
       "frameRate": "Kare Hızı",
-      "deflicker": "Titreşim Giderme",
+      "deflicker": "Kırpışma Giderme",
       "destination": "Şuraya Ekle",
       "newProject": "Yeni Proje",
       "createButton": "Oluştur",
@@ -4045,8 +4104,10 @@
       "trim_other": "{{count}} Öğe Kırp",
       "edit_one": "{{type}} Düzenle",
       "edit_other": "{{count}} Öğe Düzenle",
-      "speed": "Hızı Değiştir",
-      "transition": "Geçişi Düzenle",
+      "speed_one": "Hızı Değiştir",
+      "speed_other": "Hızı Değiştir",
+      "transition_one": "Geçişi Düzenle",
+      "transition_other": "Geçişi Düzenle",
       "split": "Böl",
       "join": "Birleştir",
       "timeline": "Zaman Çizelgesini Düzenle",

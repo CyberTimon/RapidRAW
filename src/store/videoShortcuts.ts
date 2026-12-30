@@ -22,6 +22,7 @@ import { setTrimPoint } from './videoClip';
 import {
   clearRange,
   canCopySelection,
+  canPasteProperties,
   copyLook,
   copySelection,
   deleteSelected,
@@ -39,6 +40,7 @@ import {
   nudgeSelectedKeyframes,
   pasteAtPlayhead,
   pasteCopiedLook,
+  pasteProperties,
   rippleDeleteSelection,
   selectAllItems,
   setRangeAtPlayhead,
@@ -122,8 +124,7 @@ const itemsAtPlayhead = () => {
   ];
 };
 
-const fallbackTargets = (fallback: () => TimelineItem | undefined) => {
-  const { selection } = getVideo();
+const fallbackTargets = (fallback: () => TimelineItem | undefined, selection = getVideo().selection) => {
   if (selection.length > 0) return selection;
   const item = fallback();
   return item ? [item.id] : [];
@@ -134,7 +135,11 @@ const mainClipAtPlayhead = () => {
   return project ? mainTrack(project).items.find((item) => covers(item, playhead)) : undefined;
 };
 
-const trimTargets = () => fallbackTargets(mainClipAtPlayhead);
+const trimTargets = () => {
+  const { project, selection } = getVideo();
+  const ids = selection.filter((id) => !project?.markers.some((marker) => marker.id === id));
+  return fallbackTargets(mainClipAtPlayhead, ids);
+};
 
 const nudgeTargets = () =>
   fallbackTargets(() => {
@@ -241,6 +246,7 @@ const VIDEO_SHORTCUTS: Record<string, VideoShortcut> = {
     () => getVideo().editorItemId !== null,
   ),
   video_paste_adjustments: projectOnly(pasteCopiedLook, hasCopiedLook),
+  video_paste_properties: projectOnly(() => pasteProperties(), canPasteProperties),
   video_duplicate: onTimeline(projectOnly(duplicateSelection, hasSelection)),
   video_freeze_frame: projectOnly(() => freezeFrame()),
   video_insert: mediaEdit('insert'),

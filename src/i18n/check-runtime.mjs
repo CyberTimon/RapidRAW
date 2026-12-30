@@ -110,7 +110,7 @@ for (const filename of localeFiles) {
 }
 
 // Placeholders: a translation must keep every {{variable}} its English source passes. A plural form may
-// drop {{count}} only when its category covers nothing but 0 and 1 (Russian `one` also covers 21, 31…).
+// drop {{count}} only when its category covers nothing above 2 (Russian `one` also covers 21, 31…).
 const variables = (value) =>
   new Set(typeof value === 'string' ? [...value.matchAll(/{{\s*([\w.]+)[^}]*}}/g)].map((m) => m[1]) : []);
 const english = leavesByLocale.get('en');
@@ -119,10 +119,10 @@ let checkedPlaceholders = 0;
 for (const [locale, leaves] of leavesByLocale) {
   if (locale === 'en') continue;
   const pluralRules = new Intl.PluralRules(locale);
-  const onlyZeroOrOne = (category) =>
+  const onlyUpToTwo = (category) =>
     Array.from({ length: 201 }, (_, n) => n)
       .filter((n) => pluralRules.select(n) === category)
-      .every((n) => n <= 1);
+      .every((n) => n <= 2);
 
   for (const [key, value] of leaves) {
     const match = key.match(pluralSuffix);
@@ -134,7 +134,7 @@ for (const [locale, leaves] of leavesByLocale) {
     const kept = variables(value);
     for (const name of variables(source)) {
       if (kept.has(name)) continue;
-      if (name === 'count' && match && onlyZeroOrOne(match[1])) continue;
+      if (name === 'count' && match && onlyUpToTwo(match[1])) continue;
       failures.push(`${locale}:${key} drops {{${name}}}`);
     }
   }

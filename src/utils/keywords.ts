@@ -16,11 +16,17 @@ export const keywordLeaf = (path: KeywordPath) => path[path.length - 1] ?? '';
 
 export const keywordLabel = (path: KeywordPath) => path.join(' › ');
 
-export const parseKeyword = (text: string): KeywordPath =>
+const splitPath = (text: string, separator: string): KeywordPath =>
   text
-    .split('>')
+    .split(separator)
     .map((segment) => segment.trim())
     .filter(Boolean);
+
+export const parseKeyword = (text: string) => splitPath(text, '>');
+
+export const keywordValue = (path: KeywordPath) => path.join('|');
+
+export const parseKeywordValue = (value: string) => splitPath(value, value.includes('|') ? '|' : '>');
 
 export const sortKeywords = (keywords: Array<KeywordPath>) =>
   [...keywords].sort(
@@ -36,12 +42,6 @@ export const sameKeywords = (a: Array<KeywordPath>, b: Array<KeywordPath>) =>
   a === b || (a.length === b.length && a.every((path, index) => keywordKey(path) === keywordKey(b[index])));
 
 export const keywordsOf = (image: Pick<ImageFile, 'keywords'> | null | undefined) => image?.keywords ?? NO_KEYWORDS;
-
-export const commonKeywords = (images: Array<Pick<ImageFile, 'keywords'>>) => {
-  if (images.length === 0) return NO_KEYWORDS;
-  const [first, ...rest] = images.map((image) => new Map(keywordsOf(image).map((path) => [keywordKey(path), path])));
-  return sortKeywords([...first].filter(([key]) => rest.every((keys) => keys.has(key))).map(([, path]) => path));
-};
 
 export const applyKeywordChange = <T extends Pick<ImageFile, 'keywords' | 'from_ai'>>(
   image: T,

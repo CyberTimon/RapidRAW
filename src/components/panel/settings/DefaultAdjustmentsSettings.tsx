@@ -19,7 +19,7 @@ import type { Preset } from '../../../types/editor';
 import type { UserPreset } from '../../../hooks/usePresets';
 import { useEditorStore } from '../../../store/useEditorStore';
 import { useLibraryStore } from '../../../store/useLibraryStore';
-import { cameraDisplayName, isSameCamera } from '../../../utils/developDefaults';
+import { cameraDisplayName, isSameCamera, matchesCameraByDefault } from '../../../utils/developDefaults';
 import { loadExif } from '../../../utils/thumbnails';
 
 const NO_PRESET = '';
@@ -135,6 +135,18 @@ export default function DefaultAdjustmentsSettings({ appSettings, onSettingsChan
           options={presetOptions}
           value={presetMissing ? NO_PRESET : selectedPresetId}
           triggerClassName="bg-bg-primary"
+        />
+      </SettingItem>
+
+      <SettingItem
+        inline
+        label={t('settings.processing.defaultAdjustments.cameraMatch')}
+        description={t('settings.processing.defaultAdjustments.cameraMatchDesc')}
+      >
+        <Switch
+          checked={matchesCameraByDefault(appSettings)}
+          id="default-camera-match-toggle"
+          onChange={(checked) => update({ cameraMatch: checked })}
         />
       </SettingItem>
 

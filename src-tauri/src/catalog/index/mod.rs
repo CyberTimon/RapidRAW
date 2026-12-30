@@ -5,6 +5,12 @@ pub mod schema;
 pub mod watcher;
 
 use crate::app::settings::{AppSettings, load_settings};
+use crate::decode::formats::is_video_project_file;
+use crate::library::listing::virtual_path;
+use crate::library::sidecars::parse_virtual_path;
+use crate::library::thumbnails::{
+    thumbnail_adjustments, thumbnail_cache_key, thumbnail_render_key,
+};
 use crate::metadata::sidecar::{ImageMetadata, get_primary_sidecar_path};
 use rows::{ImageRow, SidecarFacts, Stamp};
 use rusqlite::functions::FunctionFlags;
@@ -50,6 +56,7 @@ static QUEUE: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
 static WRITER_THREAD: OnceLock<ThreadId> = OnceLock::new();
 static SEQ: AtomicU64 = AtomicU64::new(1);
 static TONEMAPPERS: RwLock<(Option<u32>, Option<u32>)> = RwLock::new((None, None));
+static THUMBNAIL_RENDER: RwLock<(String, String)> = RwLock::new((String::new(), String::new()));
 
 fn sibling(path: &Path, suffix: &str) -> PathBuf {
     let mut file = path.as_os_str().to_os_string();
@@ -392,6 +399,12 @@ pub fn set_edit_context(settings: &AppSettings) {
     let raw = crate::render::options::resolve_tonemapper_override(settings, true);
     let non_raw = crate::render::options::resolve_tonemapper_override(settings, false);
     *TONEMAPPERS.write().unwrap_or_else(PoisonError::into_inner) = (raw, non_raw);
+    *THUMBNAIL_RENDER
+        .write()
+        .unwrap_or_else(PoisonError::into_inner) = (
+        thumbnail_render_key(settings, true),
+        thumbnail_render_key(settings, false),
+    );
 }
 
 pub fn tonemapper_for(source: &Path) -> Option<u32> {
@@ -400,6 +413,63 @@ pub fn tonemapper_for(source: &Path) -> Option<u32> {
         raw
     } else {
         non_raw
+    }
+}
+
+pub fn thumbnail_key(
+    virtual_path: &str,
+    source: Stamp,
+    metadata: Option<&ImageMetadata>,
+) -> String {
+    let (source_path, _) = parse_virtual_path(virtual_path);
+    let adjustments = thumbnail_adjustments(metadata, &source_path);
+    let render = THUMBNAIL_RENDER
+        .read()
+        .unwrap_or_else(PoisonError::into_inner);
+    let render_key = if crate::decode::formats::is_raw_file(&source_path) {
+        &render.0
+    } else {
+        &render.1
+    };
+    thumbnail_cache_key(
+        virtual_path,
+        source.modified_secs(),
+        &adjustments,
+        render_key,
+    )
+}
+
+pub fn project_thumbnail(project: &Path, stamp: Stamp) -> Option<(String, String)> {
+    let cover = crate::video::project_files::project_cover(project)
+        .filter(|cover| !is_video_project_file(cover))?;
+    let (cover_source, cover_sidecar) = parse_virtual_path(&cover);
+    if roots::unavailable_source(&cover_source).is_some() {
+        return None;
+    }
+    let metadata = std::fs::read_to_string(&cover_sidecar)
+        .ok()
+        .and_then(|content| crate::metadata::sidecar::parse_sidecar(&content));
+    let cover_key = thumbnail_key(&cover, Stamp::read(&cover_source)?, metadata.as_ref());
+    let render = THUMBNAIL_RENDER
+        .read()
+        .unwrap_or_else(PoisonError::into_inner);
+    let key = thumbnail_cache_key(
+        &project.to_string_lossy(),
+        stamp.modified_secs(),
+        cover_key.as_bytes(),
+        &render.1,
+    );
+    Some((cover, key))
+}
+
+pub fn unedited_thumbnail_key(source: &Path, stamp: Stamp) -> Option<String> {
+    if is_video_project_file(source) {
+        if crate::library::file_ops::is_cloud_placeholder(source) {
+            return None;
+        }
+        project_thumbnail(source, stamp).map(|(_, key)| key)
+    } else {
+        Some(thumbnail_key(&source.to_string_lossy(), stamp, None))
     }
 }
 
@@ -415,6 +485,7 @@ pub fn sidecar_row(metadata: &ImageMetadata, source: &Path, sidecar: Option<Stam
         sidecar,
         pending: false,
         facts: SidecarFacts::from_metadata(metadata, source, sidecar, tonemapper_for(source)),
+        thumb_key: None,
     }
 }
 
@@ -424,7 +495,14 @@ pub fn note_sidecar(source: &Path, sidecar: &Path, metadata: &ImageMetadata, sta
     }
     let source = source.to_path_buf();
     let sidecar = sidecar.to_path_buf();
-    let row = stamp.map(|stamp| sidecar_row(metadata, &source, Some(stamp)));
+    let row = stamp.map(|stamp| ImageRow {
+        thumb_key: Stamp::read(&source).map(|source_stamp| {
+            let copy_tag = rows::sidecar_copy_tag(&sidecar);
+            let path = virtual_path(&source.to_string_lossy(), &copy_tag);
+            thumbnail_key(&path, source_stamp, Some(metadata))
+        }),
+        ..sidecar_row(metadata, &source, Some(stamp))
+    });
     let exif = metadata
         .exif
         .clone()
@@ -442,11 +520,38 @@ pub fn note_sidecar_removed(source: &Path, sidecar: &Path) {
     if get().is_none() {
         return;
     }
+    let row = rows::sidecar_copy_tag(sidecar)
+        .is_empty()
+        .then(|| ImageRow {
+            thumb_key: Stamp::read(source)
+                .map(|stamp| thumbnail_key(&source.to_string_lossy(), stamp, None)),
+            ..rows::default_row("")
+        });
     let source = source.to_path_buf();
     let sidecar = sidecar.to_path_buf();
     submit_ordered(1, move |conn, seq| {
-        rows::apply_sidecar(conn, seq, &source, &sidecar, None, None)
+        rows::apply_sidecar(conn, seq, &source, &sidecar, row, None)
     });
+}
+
+pub fn note_file_written(path: &Path) {
+    if get().is_none() {
+        return;
+    }
+    let Some(stamp) = Stamp::read(path) else {
+        return;
+    };
+    let thumb_key = unedited_thumbnail_key(path, stamp);
+    let path = path.to_path_buf();
+    submit_ordered(1, move |conn, seq| {
+        rows::note_written(conn, seq, &path, stamp, thumb_key)
+    });
+}
+
+pub fn project_files() -> Vec<PathBuf> {
+    get()
+        .and_then(|index| index.read(rows::project_paths).ok())
+        .unwrap_or_default()
 }
 
 pub fn note_paths_moved(moves: &[(PathBuf, PathBuf)]) {

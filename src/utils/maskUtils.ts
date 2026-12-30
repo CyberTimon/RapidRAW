@@ -4,6 +4,8 @@ import { ImageDimensions } from '../hooks/useImageRenderSize';
 import type { Adjustments, AiPatch, Coord, MaskContainer } from './adjustments';
 import { formatMaskTypeName } from './maskNames';
 
+export const MAX_BRUSH_SIZE = 300;
+
 const AI_MASK_TYPES = new Set<string>([
   Mask.AiDepth,
   Mask.AiForeground,
@@ -33,6 +35,7 @@ const ANCHOR_KEYS = [
   'lensCorrectionMode',
   'lensMaker',
   'lensModel',
+  'lensNoZoomOut',
   'guidedPerspective',
 ];
 
@@ -121,6 +124,7 @@ export const stripAiMaskResults = (masks: Array<MaskContainer>): Array<MaskConta
     subMasks: container.subMasks.map((subMask) => {
       if (!isAiSubMask(subMask)) return subMask;
       const parameters = { ...subMask.parameters, maskDataBase64: null };
+      delete parameters.maskScale;
       delete parameters.aiSource;
       return { ...subMask, parameters };
     }),
@@ -217,11 +221,30 @@ export const createSubMask = (
       return { ...common, name: '', parameters: { maskDataBase64: null, prompt: '', grow: 0, feather: 0 } };
     case Mask.AiFace:
       return { ...common, parameters: { maskDataBase64: null, parts: ['faceSkin'], grow: 0, feather: 0 } };
-    case Mask.QuickEraser:
-      return { ...common, parameters: { maskDataBase64: null, grow: 150, feather: 75 } };
     default:
       return { ...common, parameters: {} };
   }
+};
+
+export const BRUSH_MODES = [Mask.Brush, Mask.Flow, Mask.MatchBrush];
+
+type MatchBrushFrame = Pick<Adjustments, 'rotation' | 'flipHorizontal' | 'flipVertical' | 'orientationSteps'>;
+
+export const matchBrushFrame = (geometry: Partial<MatchBrushFrame>): MatchBrushFrame => ({
+  rotation: geometry.rotation || 0,
+  flipHorizontal: geometry.flipHorizontal || false,
+  flipVertical: geometry.flipVertical || false,
+  orientationSteps: geometry.orientationSteps || 0,
+});
+
+export const changeBrushMode = (subMask: SubMask, type: Mask, adjustments: Adjustments): Partial<SubMask> => {
+  const parameters = { ...createSubMask(type, { width: 0, height: 0 }).parameters, ...subMask.parameters };
+  if (type === Mask.Flow) {
+    parameters.lines = parameters.lines.map((line: { flow?: number }) => ({ ...line, flow: line.flow ?? 100 }));
+  }
+  if (type === Mask.MatchBrush) Object.assign(parameters, matchBrushFrame(parameters.anchor ?? adjustments));
+  const hasDefaultName = subMask.name === formatMaskTypeName(subMask.type);
+  return { type, parameters, ...(hasDefaultName && { name: formatMaskTypeName(type) }) };
 };
 
 const OFF_CANVAS = -10000;

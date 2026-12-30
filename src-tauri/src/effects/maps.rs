@@ -136,10 +136,10 @@ pub enum EffectMapKind {
 impl EffectMapKind {
     pub const ALL: [EffectMapKind; 2] = [EffectMapKind::Depth, EffectMapKind::Normal];
 
-    fn model_tag(self) -> &'static str {
+    pub fn model_tag(self) -> &'static str {
         match self {
             EffectMapKind::Depth => "depth-anything-v2",
-            EffectMapKind::Normal => "normal-v1",
+            EffectMapKind::Normal => "normal-v2",
         }
     }
 
@@ -217,6 +217,7 @@ pub fn is_map_valid_for(value: &serde_json::Value, kind: EffectMapKind, source_i
             map[MAP_REFERENCE_PREFIX.len()..] == file_name
                 && map_file_path(&file_name).is_some_and(|path| path.exists())
         }
+        Some(map) if map.starts_with(SOURCE_SPACE_MAP_PREFIX) => kind == EffectMapKind::Depth,
         Some(map) => !map.is_empty(),
         None => false,
     }

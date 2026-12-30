@@ -8,6 +8,7 @@ import Text from '../../ui/Text';
 import { TextColors, TextVariants } from '../../../types/typography';
 import { Animated, AudioItem, ClipItem, MediaInfo, SeparationModel } from '../../../types/video';
 import { editProject } from '../../../store/useVideoStore';
+import { useSettingsStore } from '../../../store/useSettingsStore';
 import { SEPARATION_MODELS, prepareSeparation, useVideoMotion } from '../../../store/videoMotion';
 import {
   selectAiModelDownloadProgress,
@@ -24,6 +25,12 @@ import {
   MIN_DUCK_FADE,
 } from '../../../store/videoDucking';
 import { detachAudio } from '../../../utils/video/edit';
+import {
+  AUDIO_PROPERTY,
+  ENHANCE_PROPERTY,
+  EQUALIZER_PROPERTY,
+  SEPARATION_PROPERTY,
+} from '../../../utils/video/properties';
 import { animated, easeAt, isAnimated, setEaseAt, toggleKeysAt, valueAt } from '../../../utils/video/animation';
 import {
   EQ_KEYS,
@@ -55,7 +62,7 @@ import {
   InspectorSection,
   PERCENT,
   editItem,
-  fieldMenu,
+  propertyMenu,
   useAnimatedKeys,
   useShownTime,
 } from './InspectorControls';
@@ -88,18 +95,13 @@ function VolumeSection({ item, info, canDetach }: { item: Audible; info?: MediaI
       (current) => ({ ...current, volume: update(current.volume) }),
       editAudio,
     );
-  const menu =
-    item.type === 'audio'
-      ? fieldMenu(
-          'audio',
-          item,
-          { volume: animated(1), muted: false, duck: null, duckFade: undefined, channel: undefined, mono: undefined },
-          editAudio,
-        )
-      : fieldMenu('audio', item, { volume: animated(1), muted: false, channel: undefined, mono: undefined }, editAudio);
 
   return (
-    <InspectorSection id="audio" title={t('video.inspector.audio')} menu={menu}>
+    <InspectorSection
+      id="audio"
+      title={t('video.inspector.audio')}
+      menu={propertyMenu(AUDIO_PROPERTY, item, editAudio)}
+    >
       <div className="mb-3">
         <OutputAnalysis item={item.id} />
       </div>
@@ -227,7 +229,7 @@ function EqualizerSection({ item }: { item: Audible }) {
     <InspectorSection
       id="equalizer"
       title={t('video.audio.equalizer')}
-      menu={fieldMenu('equalizer', item, { eq: null, lowCut: undefined, highCut: undefined }, editAudio)}
+      menu={propertyMenu(EQUALIZER_PROPERTY, item, editAudio)}
     >
       <EqualizerGraph
         levels={soundLevelsAt(item, time)}
@@ -278,7 +280,7 @@ function EnhanceSection({ item }: { item: Audible }) {
     <InspectorSection
       id="enhance"
       title={t('video.audio.enhance')}
-      menu={fieldMenu('enhance', item, { compress: undefined, denoise: undefined }, editAudio)}
+      menu={propertyMenu(ENHANCE_PROPERTY, item, editAudio)}
     >
       <div className="flex items-start gap-3 mb-1">
         <DynamicsGraph amount={compress} />
@@ -342,7 +344,7 @@ function SeparationSection({ item, path, info }: { item: Audible; path: string; 
     <InspectorSection
       id="separation"
       title={t('video.audio.separation')}
-      menu={fieldMenu('separation', item, { separation: null }, editAudio)}
+      menu={propertyMenu(SEPARATION_PROPERTY, item, editAudio)}
     >
       <SegmentedControl<SeparationModel | 'off'>
         className="w-full mb-3"
@@ -406,12 +408,14 @@ export default function AudioSections({
   path: string | null;
   canDetach: boolean;
 }) {
+  const isAiFree = useSettingsStore((s) => s.appSettings?.aiProvider === 'ai-free');
+
   return (
     <>
       <VolumeSection item={item} info={info} canDetach={canDetach} />
       <EqualizerSection item={item} />
       <EnhanceSection item={item} />
-      {path && <SeparationSection item={item} path={path} info={info} />}
+      {path && (!isAiFree || item.separation) && <SeparationSection item={item} path={path} info={info} />}
     </>
   );
 }

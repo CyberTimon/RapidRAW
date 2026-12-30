@@ -44,7 +44,7 @@ const ROOTS: &str = "SELECT root_id, mount_path FROM roots WHERE mount_path IS N
 const ROOT_DIRS: &str = "SELECT dir_id, rel_path FROM dirs WHERE root_id = ?1";
 const ALL_DIRS: &str = "SELECT d.dir_id, r.mount_path, d.rel_path FROM dirs d
      JOIN roots r ON r.root_id = d.root_id WHERE r.mount_path IS NOT NULL";
-const LIBRARY_DIRS: &str =
+pub(crate) const LIBRARY_DIRS: &str =
     "SELECT dir_id FROM dirs WHERE root_id IN (SELECT root_id FROM roots WHERE kind = 'library')";
 const PHOTO_ROW: &str = "SELECT i.rowid, i.keywords, f.dir_id, i.capture_time
   FROM dirs d JOIN files f ON f.dir_id = d.dir_id JOIN images i ON i.file_id = f.file_id
@@ -432,13 +432,41 @@ fn fragment(sql: impl Into<String>, params: Vec<Value>) -> Option<Fragment> {
     Some((sql.into(), params))
 }
 
+fn phrase(columns: &[&str], needle: &str) -> String {
+    format!(
+        "{{{}}} : \"{}\"",
+        columns.join(" "),
+        needle.replace('"', "\"\"")
+    )
+}
+
+fn keyword(value: &str) -> Option<Part> {
+    let path = |separators: &[char]| {
+        let segments: Vec<&str> = value
+            .split(separators)
+            .map(str::trim)
+            .filter(|segment| !segment.is_empty())
+            .collect();
+        (!segments.is_empty()).then(|| {
+            let path = segments.join(&SEGMENT.to_string());
+            phrase(&["keywords"], &format!("{SEGMENT}{path}{SEGMENT}"))
+        })
+    };
+    let named = path(&['|'])?;
+    let nested = if value.contains('|') {
+        None
+    } else {
+        path(&['/', '>'])
+    };
+    Some(Part::Text(match nested {
+        Some(nested) if nested != named => format!("{named} OR {nested}"),
+        _ => named,
+    }))
+}
+
 fn text(columns: &[&str], needle: &str) -> Option<Part> {
     if needle.chars().count() >= 3 {
-        return Some(Part::Text(format!(
-            "{{{}}} : \"{}\"",
-            columns.join(" "),
-            needle.replace('"', "\"\"")
-        )));
+        return Some(Part::Text(phrase(columns, needle)));
     }
     let scans: Vec<String> = columns
         .iter()
@@ -672,21 +700,7 @@ fn term(field: Option<Field>, op: Op, value: &str, context: &Context) -> Option<
         Some(Field::Folder) => {
             return text(&["folder"], &value.replace(['/', '\\'], MAIN_SEPARATOR_STR));
         }
-        Some(Field::Keyword) if value != "none" => {
-            let segments: Vec<&str> = value
-                .split(['/', '>', '|'])
-                .map(str::trim)
-                .filter(|segment| !segment.is_empty())
-                .collect();
-            if segments.is_empty() {
-                return None;
-            }
-            let separator = SEGMENT.to_string();
-            return text(
-                &["keywords"],
-                &format!("{SEGMENT}{}{SEGMENT}", segments.join(&separator)),
-            );
-        }
+        Some(Field::Keyword) if value != "none" => return keyword(value),
         Some(Field::Iso) => numeric(ISO, op, value, js_float, true),
         Some(Field::Aperture) => numeric(APERTURE, op, value, js_float, true),
         Some(Field::Shutter) => numeric(SHUTTER, op, value, js_shutter, true),
@@ -714,7 +728,7 @@ fn term(field: Option<Field>, op: Op, value: &str, context: &Context) -> Option<
             "raw" => fragment(format!("{IS_RAW} = 1"), Vec::new()),
             "jpeg" | "jpg" => fragment(format!("{EXT} IN ('jpg', 'jpeg')"), Vec::new()),
             "photo" | "image" => fragment(format!("{KIND} = 'photo'"), Vec::new()),
-            "video" | "audio" | "project" => fragment(format!("{KIND} = ?"), vec![text_value()]),
+            "video" | "project" => fragment(format!("{KIND} = ?"), vec![text_value()]),
             _ => fragment(
                 format!("{EXT} = ?"),
                 vec![Value::Text(value.trim_start_matches('.').to_string())],
@@ -1208,6 +1222,20 @@ pub(crate) fn path_rowid(conn: &Connection, path: &str) -> rusqlite::Result<Opti
         None if roots::case_insensitive() => lookup(" COLLATE NOCASE"),
         None => Ok(None),
     }
+}
+
+pub(crate) fn stored_thumbnail(
+    conn: &Connection,
+    path: &str,
+) -> rusqlite::Result<Option<(String, u8, bool)>> {
+    let Some(rowid) = path_rowid(conn, path)? else {
+        return Ok(None);
+    };
+    conn.prepare_cached(
+        "SELECT thumb_key, rating, edited FROM images WHERE rowid = ?1 AND thumb_key IS NOT NULL",
+    )?
+    .query_row([rowid], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+    .optional()
 }
 
 fn folder_dirs(conn: &Connection, folder: &Path, recursive: bool) -> rusqlite::Result<Vec<i64>> {

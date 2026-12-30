@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
-import { platform } from '@tauri-apps/plugin-os';
+import { arch, platform } from '@tauri-apps/plugin-os';
+
+export const supportsObjectRemoval = (osPlatform: string) =>
+  ['windows', 'linux'].includes(osPlatform) || (osPlatform === 'macos' && arch() === 'aarch64');
 
 export function useOsPlatform() {
   return useMemo(() => {

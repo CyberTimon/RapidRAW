@@ -25,8 +25,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-const LABELS: [&str; 5] = ["red", "yellow", "green", "blue", "purple"];
 const BASES_DIR: &str = "imports";
+const DEVELOP_TAG: &str = "absolute-white-balance";
 static IMPORTING: Mutex<()> = Mutex::new(());
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -211,11 +211,7 @@ impl Ctx {
                 -1 => Some(ImageFlag::Reject),
                 _ => None,
             },
-            label: image
-                .label
-                .as_deref()
-                .filter(|label| LABELS.contains(label))
-                .map(str::to_string),
+            label: image.label.clone(),
             title: image.title.trim().to_string(),
             caption: image.caption.trim().to_string(),
             creator: image.creator.trim().to_string(),
@@ -230,7 +226,7 @@ impl Ctx {
             develop: image
                 .develop
                 .as_deref()
-                .map(|text| hash_hex(text)[..16].to_string()),
+                .map(|text| hash_hex(&format!("{DEVELOP_TAG}:{text}"))[..16].to_string()),
         }
     }
 }
@@ -362,6 +358,7 @@ fn apply_develop(
     let Value::Object(mut fields) = preset.adjustments else {
         return false;
     };
+    fields.extend(super::lightroom::develop_white_balance(text));
     let settings = crate::catalog::index::current_settings();
     if let Some((size, exif)) = crate::decode::image_loader::still_frame(source, &settings)
         && let Some(geometry) =
@@ -456,6 +453,12 @@ fn sync_photo(
     let planned = merge_values(&work.values, base.map(|b| &b.values), &mut probe, paths);
     let develops = develop.is_some() && wants_develop(&work.values, base, &probe, source);
     let carried = base.and_then(|b| b.applied.clone());
+    let mut values = work.values.clone();
+    if !ctx.start_from_edits
+        && let Some(base) = base
+    {
+        values.develop = base.values.develop.clone();
+    }
 
     if planned == 0 && !develops && (existing || tag.is_none()) {
         return Ok(Done {
@@ -463,7 +466,7 @@ fn sync_photo(
             path: source.to_path_buf(),
             record,
             base: PhotoBase {
-                values: work.values.clone(),
+                values,
                 applied: carried,
             },
             updates: 0,
@@ -501,7 +504,7 @@ fn sync_photo(
         path: source.to_path_buf(),
         record,
         base: PhotoBase {
-            values: work.values.clone(),
+            values,
             applied: if developed {
                 Some(adjustments_hash(&written.adjustments))
             } else {

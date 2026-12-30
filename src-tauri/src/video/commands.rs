@@ -48,6 +48,7 @@ pub struct FrameSize {
     #[serde(skip_serializing_if = "Option::is_none")]
     is_raw: Option<bool>,
     as_shot_white_balance: WhiteBalance,
+    has_camera_match: bool,
 }
 
 fn source_path(path: &str) -> std::path::PathBuf {
@@ -170,6 +171,7 @@ pub async fn install_image(
         height,
         is_raw: source.is_raw.then_some(true),
         as_shot_white_balance: source.as_shot.white_balance,
+        has_camera_match: source.as_shot.camera_match.is_some(),
     };
     let (installed, done) = tokio::sync::oneshot::channel();
     worker
@@ -310,11 +312,13 @@ fn filmstrip(
     cancel: &AtomicBool,
 ) -> Result<Vec<u8>, String> {
     let info = ffmpeg::probe(path)?;
+    let aspect = info.width as f64 / info.height.max(1) as f64;
+    let width = ((height as f64 * aspect / 2.0).round() as u32 * 2).max(2);
     let mut pipe = VideoPipe::open(&VideoSpec {
         path,
         start: 0.0,
         timing: &format!("fps={:.6}", count as f64 / info.duration.max(0.01)),
-        filters: &format!("scale=-2:{}", height),
+        filters: &format!("scale={}:{}", width, height),
         pixel_format: "rgb24",
         frames: Some(count as u64),
         hwaccel: true,
@@ -533,6 +537,7 @@ fn grade_filmstrip(
                 time: Some(index as f64 * info.duration / count as f64),
                 source_peak: None,
                 white_balance: None,
+                timelapse: None,
                 maps: &[],
                 follows: &[],
                 retouch: false,

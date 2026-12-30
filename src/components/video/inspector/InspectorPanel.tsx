@@ -210,7 +210,7 @@ export default function InspectorPanel() {
   }, []);
   const leaders = project ? groupLeaders(project, selection) : [];
   const captions = project?.captions?.items.filter(({ id }) => leaders.includes(id)) ?? [];
-  const itemLeaders = leaders.filter((id) => !captions.some((caption) => caption.id === id));
+  const itemLeaders = project ? leaders.filter((id) => locateItem(project, id)) : [];
   const location = project && itemLeaders.length === 1 ? locateItem(project, itemLeaders[0]) : null;
   const caption = itemLeaders.length === 0 && captions.length === 1 ? captions[0] : null;
 

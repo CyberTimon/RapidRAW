@@ -16,8 +16,8 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { CompareMode, GroupingMode } from '../../../types/settings';
 import { SelectedImage } from '../../../types/editor';
-import { Panel } from '../../../types/ui';
 import { ToolbarMenu, ToolbarMenuItem, ToolbarMenuSection, useMenuDismiss } from './ToolbarMenu';
+import HistoryList from './HistoryList';
 import { IconCalendar, IconClock, exifItems, videoFactItems } from './ExifIcons';
 import Text from '../../ui/Text';
 import ViewerZoom from '../ViewerZoom';
@@ -25,7 +25,6 @@ import { JobsMenu } from '../library/JobsMenu';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useLibraryStore } from '../../../store/useLibraryStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
-import { showPanel } from '../../../store/useUIStore';
 import { useCompareAvailable, useHistoryList, useVideoKind, useViewerHeader } from '../../../store/videoIntegration';
 import { useDisplayStatus } from '../../../hooks/useDisplayStatus';
 import { useShortcut, useShortcuts } from '../../../hooks/useShortcuts';
@@ -287,8 +286,7 @@ const EditorToolbar = memo(
 
     const openHistory = (e: React.MouseEvent) => {
       e.preventDefault();
-      if (inVideo) setIsHistoryVisible((prev) => !prev);
-      else showPanel(Panel.History);
+      setIsHistoryVisible((prev) => !prev);
     };
 
     const isExpanded = isInfoHovered && (hasExif || isLoading);
@@ -573,28 +571,14 @@ const EditorToolbar = memo(
               <Redo size={20} />
             </button>
 
-            {inVideo && (
-              <ToolbarMenu
-                className="w-96 max-w-[calc(100vw-1.5rem)]"
-                isOpen={isHistoryVisible && history.labels.length > 1}
-              >
-                <ToolbarMenuSection title={t('editor.toolbar.history')}>
-                  {history.labels.map((label, i) => (
-                    <ToolbarMenuItem
-                      key={i}
-                      detail={i > 0 ? i : undefined}
-                      isDimmed={i > history.index}
-                      isSelected={i === history.index}
-                      label={label || t('editor.history.initial')}
-                      onClick={() => history.goTo(i)}
-                      onKeyDown={handleButtonKeyDown}
-                      tooltip={label}
-                      wrap
-                    />
-                  ))}
-                </ToolbarMenuSection>
-              </ToolbarMenu>
-            )}
+            <ToolbarMenu
+              className="w-96 max-w-[calc(100vw-1.5rem)]"
+              isOpen={isHistoryVisible && history.labels.length > 1}
+            >
+              <ToolbarMenuSection title={t('editor.toolbar.history')}>
+                <HistoryList />
+              </ToolbarMenuSection>
+            </ToolbarMenu>
           </div>
 
           {canCompare && (
