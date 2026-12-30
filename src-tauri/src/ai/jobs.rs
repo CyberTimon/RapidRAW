@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard};
 use std::time::UNIX_EPOCH;
 
@@ -18,6 +18,7 @@ use crate::ai::processing::AiDepthMaskParameters;
 use crate::app::state::AppState;
 use crate::decode::image_loader::prepare_base_image;
 use crate::effects::maps::{EffectMapKind, is_map_reference, is_map_valid_for};
+use crate::export::tasks::ensure_export_not_cancelled;
 use crate::library::file_ops::read_file_mapped;
 use crate::library::sidecars::parse_virtual_path;
 use crate::masks::generation::build_mask_source;
@@ -26,12 +27,14 @@ const JOURNAL_FILE: &str = "ai_jobs.json";
 const MAX_ATTEMPTS: u32 = 3;
 const SOURCE_ID_SAMPLE_BYTES: u64 = 64 * 1024;
 const MASK_DATA_KEYS: [&str; 2] = ["maskDataBase64", "mask_data_base64"];
+const MASK_SCALE_KEY: &str = "maskScale";
 const AI_SOURCE_KEY: &str = "aiSource";
 const TEXT_PROMPT_KEY: &str = "prompt";
 const FACE_PARTS_KEY: &str = "parts";
 pub(crate) const SUBJECT_BOX_KEYS: [&str; 4] = ["startX", "startY", "endX", "endY"];
-const MASK_RESULT_KEYS: [&str; 7] = [
+const MASK_RESULT_KEYS: [&str; 8] = [
     "maskDataBase64",
+    MASK_SCALE_KEY,
     "aiSource",
     "rotation",
     "flipHorizontal",
@@ -304,7 +307,10 @@ fn plan(adjustments: &Value, path: &str, source_id: &str) -> Vec<Job> {
 
 fn strip_mask_result(params: &mut Value) {
     if let Some(params) = params.as_object_mut() {
-        for key in MASK_DATA_KEYS.iter().chain([&AI_SOURCE_KEY]) {
+        for key in MASK_DATA_KEYS
+            .iter()
+            .chain([&MASK_SCALE_KEY, &AI_SOURCE_KEY])
+        {
             params.remove(*key);
         }
     }
@@ -400,6 +406,7 @@ pub fn reconcile_ai_results(
         });
         match carried_over {
             Some((_, existing)) => {
+                strip_mask_result(params);
                 copy_mask_result(kind, params, existing);
                 params[AI_SOURCE_KEY] = json!(source_id);
             }
@@ -693,10 +700,7 @@ fn finish_path(app_handle: &AppHandle, path: &str, result: Result<Outcome, Strin
         Ok(Outcome::Interrupted) => queue.pending.push_front(path.to_string()),
         Ok(Outcome::Deferred) => {
             queue.pending.push_back(path.to_string());
-            if crate::ai::shake_reduction::is_generating(path)
-                || crate::ai::denoise::is_generating(path)
-                || crate::ai::upscale::is_generating(path)
-            {
+            if is_generating(path) {
                 queue.deferred.insert(path.to_string());
             }
         }
@@ -768,6 +772,43 @@ pub fn resolve(app_handle: &AppHandle, paths: &[String]) {
     emit_status(app_handle, &mut queue);
 }
 
+fn is_generating(path: &str) -> bool {
+    crate::ai::shake_reduction::is_generating(path)
+        || crate::ai::denoise::is_generating(path)
+        || crate::ai::upscale::is_generating(path)
+}
+
+fn base_keys(path: &str, adjustments: &Value) -> Vec<String> {
+    let mut keys = crate::ai::shake_reduction::wanted_keys(path, adjustments);
+    keys.extend(crate::ai::denoise::wanted_keys(path, adjustments));
+    keys.extend(crate::ai::upscale::wanted_keys(path, adjustments));
+    keys
+}
+
+pub fn dropped_bases(path: &str, previous: &Value, current: &Value) -> Vec<String> {
+    let current = base_keys(path, current);
+    base_keys(path, previous)
+        .into_iter()
+        .filter(|key| !current.contains(key))
+        .collect()
+}
+
+fn cancel_bases(path: &str, keys: Option<&[String]>) {
+    crate::ai::shake_reduction::cancel(path, keys);
+    crate::ai::denoise::cancel(path, keys);
+    crate::ai::upscale::cancel(path, keys);
+}
+
+pub fn cancel_dropped(path: &str, dropped: &[String]) {
+    if dropped.is_empty() {
+        return;
+    }
+    if queue().processing.as_deref() == Some(path) {
+        JOBS.interrupt_generation.fetch_add(1, Ordering::SeqCst);
+    }
+    cancel_bases(path, Some(dropped));
+}
+
 pub fn release_deferred(path: &str) {
     let source = parse_virtual_path(path).0;
     let mut queue = queue();
@@ -780,10 +821,17 @@ pub fn release_deferred(path: &str) {
     }
 }
 
-pub fn ensure_ready(app_handle: &AppHandle, path: &str) -> Result<(), String> {
+pub fn ensure_ready(
+    app_handle: &AppHandle,
+    path: &str,
+    cancelled: &AtomicBool,
+) -> Result<(), String> {
     let result = {
         let _lane = JOBS.lane.lock().unwrap_or_else(|e| e.into_inner());
         loop {
+            if let Err(error) = ensure_export_not_cancelled(cancelled) {
+                break Err(error);
+            }
             let result = process_path(app_handle, path, None);
             if !matches!(result, Ok(Outcome::Deferred)) {
                 break result;
@@ -905,6 +953,7 @@ pub fn resolve_detached(
     app_handle: &AppHandle,
     path: &str,
     adjustments: &mut Value,
+    cancelled: &AtomicBool,
 ) -> Result<(), String> {
     let (source_path, sidecar_path) = parse_virtual_path(path);
     if !has_ai_results(adjustments) || !source_path.exists() {
@@ -917,6 +966,9 @@ pub fn resolve_detached(
     let result = {
         let _lane = JOBS.lane.lock().unwrap_or_else(|e| e.into_inner());
         loop {
+            if let Err(error) = ensure_export_not_cancelled(cancelled) {
+                break Err(error);
+            }
             let run = match run_jobs(app_handle, path, adjustments, &source_id, None) {
                 Ok(run) => run,
                 Err(error) => break Err(error),
@@ -969,6 +1021,9 @@ fn run_jobs(
             generation != JOBS.interrupt_generation.load(Ordering::SeqCst)
         }) {
             outcome = Outcome::Interrupted;
+            break;
+        }
+        if matches!(outcome, Outcome::Deferred) && !is_generating(path) {
             break;
         }
         {
@@ -1025,6 +1080,7 @@ fn run_jobs(
                     app_handle,
                     *map,
                     &source_image,
+                    path,
                     source_id,
                 ))
                 .map(|reference| results.maps.push((*map, reference)))
@@ -1284,13 +1340,23 @@ pub fn get_pending_ai_paths() -> Vec<String> {
     queue().pending.iter().cloned().collect()
 }
 
+fn interrupt(app_handle: &AppHandle, queue: &Queue) {
+    JOBS.interrupt_generation.fetch_add(1, Ordering::SeqCst);
+    let open_source = open_image_path(app_handle).map(|path| parse_virtual_path(&path).0);
+    if let Some(path) = &queue.processing
+        && open_source != Some(parse_virtual_path(path).0)
+    {
+        cancel_bases(path, None);
+    }
+}
+
 #[tauri::command]
 pub async fn pause_ai_jobs(app_handle: AppHandle) {
     let mut queue = queue();
     if queue.pending.is_empty() {
         return;
     }
-    JOBS.interrupt_generation.fetch_add(1, Ordering::SeqCst);
+    interrupt(&app_handle, &queue);
     queue.status.paused = true;
     queue.persist();
     emit_status(&app_handle, &mut queue);
@@ -1307,8 +1373,8 @@ pub async fn resume_ai_jobs(app_handle: AppHandle) {
 
 #[tauri::command]
 pub async fn discard_ai_jobs(app_handle: AppHandle) {
-    JOBS.interrupt_generation.fetch_add(1, Ordering::SeqCst);
     let mut queue = queue();
+    interrupt(&app_handle, &queue);
     let removed: Vec<String> = queue.pending.drain(..).collect();
     queue.deferred.clear();
     queue.attempts.clear();

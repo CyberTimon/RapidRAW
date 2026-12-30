@@ -36,6 +36,7 @@ import {
 } from '../../../utils/video/edit';
 import { lookOf } from '../../../utils/video/model';
 import { lookValueLabel } from '../../../utils/video/lookLabels';
+import { STEMS, stemOf } from '../../../utils/video/sound';
 import { formatTimecode, secondsToTicks, snapTicks, ticksToSeconds } from '../../../utils/video/time';
 import { easeOptions } from '../inspector/CurveEditor';
 import { revealInspectorSection } from '../inspector/InspectorControls';
@@ -52,7 +53,9 @@ const VALUE_LABELS: Record<string, ParseKeys> = {
   opacity: 'video.inspector.opacity',
   speed: 'video.inspector.speed',
   'eq.low': 'video.inspector.eq.low',
+  'eq.lowMid': 'video.inspector.eq.lowMid',
   'eq.mid': 'video.inspector.eq.mid',
+  'eq.highMid': 'video.inspector.eq.highMid',
   'eq.high': 'video.inspector.eq.high',
   lowCut: 'video.inspector.lowCut',
   highCut: 'video.inspector.highCut',
@@ -66,6 +69,9 @@ export const channelLabel = (t: TFunction, project: VideoProject, item: Timeline
     const look = lookOf(project, item);
     return look ? lookValueLabel(look, path, t) : path;
   }
+  const stem = stemOf(channel);
+  if (stem !== null && (item.type === 'clip' || item.type === 'audio') && item.separation)
+    return t(`video.audio.stems.${STEMS[item.separation.model][stem].id}`);
   return VALUE_LABELS[channel] ? t(VALUE_LABELS[channel]) : channel;
 };
 

@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering as AtomicOrdering};
 struct ProgressReporter<'a> {
     counter: &'a Arc<AtomicUsize>,
     total_work: usize,
-    on_progress: &'a (dyn Fn(f32) + Sync),
+    on_progress: &'a (dyn Fn(f32) -> bool + Sync),
 }
 
 const BLOCK_SIZE: usize = 8;
@@ -40,8 +40,8 @@ impl Bm3dParams {
 pub fn denoise(
     rgb_img: &Rgb32FImage,
     intensity: f32,
-    on_progress: &(dyn Fn(f32) + Sync),
-) -> Rgb32FImage {
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
+) -> Option<Rgb32FImage> {
     let (width, height) = rgb_img.dimensions();
     let params = Bm3dParams::from_intensity(intensity);
     let dct_tables = Arc::new(DctTables::new());
@@ -62,7 +62,7 @@ pub fn denoise(
         on_progress,
     };
     let mut denoised_channels =
-        bm3d_process_joint(&channels, width, height, &params, &dct_tables, &progress);
+        bm3d_process_joint(&channels, width, height, &params, &dct_tables, &progress)?;
 
     {
         let blurred_y = gaussian_blur_1ch(&original_y, width as usize, height as usize, 3.0);
@@ -80,7 +80,7 @@ pub fn denoise(
         &denoised_channels[2],
     );
 
-    merge_channels(&[r, g, b], width, height)
+    Some(merge_channels(&[r, g, b], width, height))
 }
 
 fn rgb_to_ycbcr(r: &[f32], g: &[f32], b: &[f32]) -> (Vec<f32>, Vec<f32>, Vec<f32>) {
@@ -122,7 +122,7 @@ fn bm3d_process_joint(
     params: &Bm3dParams,
     tables: &DctTables,
     progress: &ProgressReporter,
-) -> Vec<Vec<f32>> {
+) -> Option<Vec<Vec<f32>>> {
     let basic_estimate = run_bm3d_step_joint(
         noisy_channels,
         noisy_channels,
@@ -132,7 +132,7 @@ fn bm3d_process_joint(
         true,
         tables,
         progress,
-    );
+    )?;
 
     run_bm3d_step_joint(
         noisy_channels,
@@ -156,7 +156,7 @@ fn run_bm3d_step_joint(
     is_step_1: bool,
     tables: &DctTables,
     progress: &ProgressReporter,
-) -> Vec<Vec<f32>> {
+) -> Option<Vec<Vec<f32>>> {
     let w = width as usize;
     let h = height as usize;
     let count = w * h;
@@ -176,10 +176,10 @@ fn run_bm3d_step_joint(
         }
     }
 
-    ref_patches.par_iter().for_each(|&(rx, ry)| {
+    ref_patches.par_iter().try_for_each(|&(rx, ry)| {
         let c = progress.counter.fetch_add(1, AtomicOrdering::Relaxed);
-        if c.is_multiple_of(200) {
-            (progress.on_progress)(c as f32 / progress.total_work as f32);
+        if c.is_multiple_of(200) && !(progress.on_progress)(c as f32 / progress.total_work as f32) {
+            return None;
         }
 
         let mut group_locs_buf = [(0, 0); MAX_GROUP_SIZE];
@@ -243,7 +243,8 @@ fn run_bm3d_step_joint(
                 }
             }
         }
-    });
+        Some(())
+    })?;
 
     let mut results = Vec::new();
     for ch in 0..num_channels {
@@ -257,7 +258,7 @@ fn run_bm3d_step_joint(
             .collect();
         results.push(final_ch);
     }
-    results
+    Some(results)
 }
 
 fn hard_threshold(stack: &mut [f32], th: f32) -> usize {

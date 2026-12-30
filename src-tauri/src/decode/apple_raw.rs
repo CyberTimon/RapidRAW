@@ -153,7 +153,7 @@ mod imp {
             }
 
             let to_working = srgb_to_working() * RAW9_EXPOSURE_GAIN;
-            for px in buf.chunks_exact_mut(4) {
+            for px in buf.as_chunks_mut::<4>().0 {
                 let rgb = (to_working * Vec3::new(px[0], px[1], px[2]))
                     .clamp(Vec3::ZERO, Vec3::splat(MAX_LINEAR_VALUE));
                 px[..3].copy_from_slice(&rgb.to_array());

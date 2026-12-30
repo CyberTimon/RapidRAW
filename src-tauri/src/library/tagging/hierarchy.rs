@@ -1,7 +1,7 @@
-use once_cell::sync::Lazy;
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
-pub static TAG_HIERARCHY: Lazy<HashMap<&'static str, Vec<&'static str>>> = Lazy::new(|| {
+pub static TAG_HIERARCHY: LazyLock<HashMap<&str, Vec<&str>>> = LazyLock::new(|| {
     let mut m = HashMap::new();
 
     // --- People Hierarchy ---
@@ -191,3 +191,16 @@ pub static TAG_HIERARCHY: Lazy<HashMap<&'static str, Vec<&'static str>>> = Lazy:
 
     m
 });
+
+pub const SEED_ROOT: &str = "Subjects";
+
+pub fn seed_path(tag: &str) -> Vec<String> {
+    let mut path = vec![SEED_ROOT.to_string()];
+    if let Some(parent) = TAG_HIERARCHY.get(tag).and_then(|parents| parents.first())
+        && *parent != tag
+    {
+        path.push(parent.to_string());
+    }
+    path.push(tag.to_string());
+    path
+}

@@ -30,7 +30,6 @@ import { TextVariants } from '../../../types/typography';
 import { Panel } from '../../../types/ui';
 import {
   AdjustmentItem,
-  Animated,
   AudioItem,
   BlendMode,
   CAMERA_LOGS,
@@ -39,7 +38,6 @@ import {
   Direction,
   FitMode,
   FrameRate,
-  Interpolation,
   MediaRef,
   Motion,
   SolidItem,
@@ -47,9 +45,6 @@ import {
   TimelineItem,
   TitleAlign,
   TitleItem,
-  TrackMatte,
-  Transform,
-  Transition,
   VideoProject,
   VisualItem,
 } from '../../../types/video';
@@ -64,7 +59,6 @@ import { isCameraLut, useLutStore } from '../../../store/useLutStore';
 import { copyLook, hasCopiedLook, pasteCopiedLookToItem, resetLook } from '../../../store/videoEditing';
 import {
   DEFAULT_TRANSITION_SECONDS,
-  applyTransition,
   halfDuration,
   lookUsers,
   makeLookUnique,
@@ -74,14 +68,12 @@ import {
   setCrossfade,
   setItemDuration,
   setAnimation,
-  setClipReverse,
   setItemFade,
   setSpeedCurve,
   setTransition,
   setTransitionDuration,
   speedOf,
   transitionLimit,
-  updateItem,
 } from '../../../utils/video/edit';
 import {
   BLEND_MODES,
@@ -94,18 +86,24 @@ import {
   transitionDirections,
 } from '../../../utils/video/effectRegistry';
 import {
-  DEFAULT_SOLID_COLOR,
   MAX_SPEED,
   MIN_SPEED,
   STILL_SECONDS,
-  identityTransform,
   itemEnd,
   locateItem,
   mediaOf,
   sourceLength,
-  titleStyleOf,
 } from '../../../utils/video/model';
-import { animated, isAnimated } from '../../../utils/video/animation';
+import {
+  ANIMATION_PROPERTY,
+  FADE_PROPERTY,
+  SOLID_PROPERTY,
+  TIMING_PROPERTY,
+  TITLE_PROPERTY,
+  TRANSFORM_PROPERTY,
+  TRANSITION_PROPERTY,
+} from '../../../utils/video/properties';
+import { isAnimated } from '../../../utils/video/animation';
 import { DEFAULT_LINE_HEIGHT, MAX_TITLE_SIZE, MIN_TITLE_SIZE } from '../../../utils/video/titles';
 import { formatDuration, frameTicks, secondsToTicks, ticksToSeconds } from '../../../utils/video/time';
 import {
@@ -122,8 +120,7 @@ import {
   ToolbarDivider,
   clipboardMenu,
   editItem,
-  fieldMenu,
-  itemMenu,
+  propertyMenu,
 } from './InspectorControls';
 
 type Transformable = ClipItem | TitleItem | SolidItem;
@@ -137,131 +134,8 @@ const ALIGNMENTS: Array<{ id: TitleAlign; icon: LucideIcon }> = [
 const MAX_STILL_SECONDS = 60;
 const MIN_STILL_SECONDS = 0.1;
 
-const OWN_TRANSFORM = ['x', 'y', 'scale', 'rotation', 'opacity', 'radius', 'flipH', 'flipV'] as const;
-
-interface Placement {
-  transform: Pick<Transform, (typeof OWN_TRANSFORM)[number]>;
-  blend: BlendMode;
-  trackMatte: TrackMatte | null;
-  fit?: FitMode;
-  motionBlur?: { shutter: number } | null;
-}
-
-interface Timing {
-  speed: Animated;
-  interpolation?: Interpolation;
-  reverse: boolean;
-}
-
-interface ItemAnimation {
-  fadeIn: Ticks;
-  fadeOut: Ticks;
-  animIn: Motion | null;
-  animOut: Motion | null;
-}
-
-interface Fade {
-  fadeIn: Ticks;
-  fadeOut: Ticks;
-  crossfade: Ticks;
-}
-
 const floorTo = (value: number, step: number) => Math.floor(value / step + 1e-9) * step;
 const seconds = (ticks: Ticks) => ticksToSeconds(ticks);
-
-const ownTransform = (transform: Transform) =>
-  Object.fromEntries(OWN_TRANSFORM.map((key) => [key, transform[key]])) as Placement['transform'];
-
-const transformMenu = (item: Transformable) =>
-  itemMenu<Transformable, Placement>(
-    'transform',
-    item,
-    (source) => ({
-      transform: ownTransform(source.transform),
-      blend: source.blend,
-      trackMatte: source.trackMatte ?? null,
-      ...(source.type === 'clip' ? { fit: source.fit } : { motionBlur: source.motionBlur ?? null }),
-    }),
-    (current, value) =>
-      ({
-        ...current,
-        transform: { ...current.transform, ...value.transform },
-        blend: value.blend,
-        trackMatte: value.trackMatte,
-        ...(current.type === 'clip' ? { fit: value.fit ?? current.fit } : { motionBlur: value.motionBlur ?? null }),
-      }) as Transformable,
-    () => ({
-      transform: ownTransform(identityTransform()),
-      blend: 'normal',
-      trackMatte: null,
-      fit: 'fit',
-      motionBlur: null,
-    }),
-  );
-
-const timingMenu = (item: ClipItem | AudioItem, reversible: boolean) => {
-  const apply = (timing: Timing) =>
-    editProject((project) => {
-      const current = locateItem(project, item.id)?.item;
-      if (current?.type !== 'clip' && current?.type !== 'audio') return project;
-      const retimed = setSpeedCurve(project, item.id, timing.speed, sourceLength(current, project.settings.fps));
-      if (current.type !== 'clip') return retimed;
-      const interpolated = updateItem<ClipItem>(retimed, item.id, { interpolation: timing.interpolation });
-      return reversible ? setClipReverse(interpolated, item.id, timing.reverse) : interpolated;
-    });
-  return clipboardMenu<Timing>(
-    'timing',
-    () => ({
-      speed: speedOf(item),
-      interpolation: item.type === 'clip' ? item.interpolation : undefined,
-      reverse: !!item.reverse,
-    }),
-    apply,
-    () => apply({ speed: animated(1), reverse: false }),
-  );
-};
-
-const animationMenu = (item: ClipItem | TitleItem | SolidItem) => {
-  const allowed = (motion: Motion | null) =>
-    motion && (item.type === 'title' || MOTIONS.includes(motion.kind)) ? motion : null;
-  const apply = (value: ItemAnimation) =>
-    editProject((project) => {
-      const moved = updateItem<VisualItem>(project, item.id, {
-        animIn: allowed(value.animIn),
-        animOut: allowed(value.animOut),
-      });
-      return setItemFade(setItemFade(moved, item.id, 'fadeIn', value.fadeIn), item.id, 'fadeOut', value.fadeOut);
-    });
-  return clipboardMenu<ItemAnimation>(
-    'animation',
-    () => ({ fadeIn: item.fadeIn, fadeOut: item.fadeOut, animIn: item.animIn ?? null, animOut: item.animOut ?? null }),
-    apply,
-    () => apply({ fadeIn: 0, fadeOut: 0, animIn: null, animOut: null }),
-  );
-};
-
-const fadeMenu = (item: TimelineItem) => {
-  const apply = (value: Fade) =>
-    editProject((project) => {
-      const faded = setItemFade(
-        setItemFade(project, item.id, 'fadeIn', value.fadeIn),
-        item.id,
-        'fadeOut',
-        value.fadeOut,
-      );
-      return item.type === 'audio' ? setCrossfade(faded, item.id, value.crossfade) : faded;
-    });
-  return clipboardMenu<Fade>(
-    'fade',
-    () => ({
-      fadeIn: item.fadeIn,
-      fadeOut: item.fadeOut,
-      crossfade: item.type === 'audio' ? (item.crossfade ?? 0) : 0,
-    }),
-    apply,
-    () => apply({ fadeIn: 0, fadeOut: 0, crossfade: 0 }),
-  );
-};
 
 export function TransformSection({ item, pinnable = true }: { item: Transformable; pinnable?: boolean }) {
   const { t } = useTranslation();
@@ -287,7 +161,11 @@ export function TransformSection({ item, pinnable = true }: { item: Transformabl
   const timing = { start: item.start, duration: item.duration };
 
   return (
-    <InspectorSection id="transform" title={t('video.inspector.transform')} menu={transformMenu(item)}>
+    <InspectorSection
+      id="transform"
+      title={t('video.inspector.transform')}
+      menu={propertyMenu(TRANSFORM_PROPERTY, item)}
+    >
       {!pinned && (
         <>
           <AnimatedSlider
@@ -507,11 +385,7 @@ export function SpeedSection({ item, reversePath }: { item: ClipItem | AudioItem
   };
 
   return (
-    <InspectorSection
-      id="timing"
-      title={t('video.inspector.timing')}
-      menu={timingMenu(item, item.type === 'clip' && !!reversePath)}
-    >
+    <InspectorSection id="timing" title={t('video.inspector.timing')} menu={propertyMenu(TIMING_PROPERTY, item)}>
       <AnimatedSlider
         label={t('video.inspector.speed')}
         value={speedOf(item)}
@@ -723,7 +597,7 @@ export function FadeSection({ item, fps }: { item: TimelineItem; fps: FrameRate 
 
   if (item.type === 'clip' || item.type === 'title' || item.type === 'solid')
     return (
-      <InspectorSection id="fade" title={t('video.inspector.animation')} menu={animationMenu(item)}>
+      <InspectorSection id="fade" title={t('video.inspector.animation')} menu={propertyMenu(ANIMATION_PROPERTY, item)}>
         {item.type !== 'clip' && <DurationLine duration={item.duration} />}
         <AnimationEdge item={item} edge="in" fps={fps} />
         <div className="h-px bg-surface my-3" />
@@ -743,7 +617,7 @@ export function FadeSection({ item, fps }: { item: TimelineItem; fps: FrameRate 
   );
 
   return (
-    <InspectorSection id="fade" title={t('video.inspector.fade')} menu={fadeMenu(item)}>
+    <InspectorSection id="fade" title={t('video.inspector.fade')} menu={propertyMenu(FADE_PROPERTY, item)}>
       {item.type === 'adjustment' && <DurationLine duration={item.duration} />}
       {fade('fadeIn')}
       {fade('fadeOut')}
@@ -769,12 +643,7 @@ export function TransitionSection({ item, previous, fps }: { item: ClipItem; pre
     <InspectorSection
       id="transition"
       title={t('video.inspector.transition')}
-      menu={clipboardMenu<Transition | null>(
-        'transition',
-        () => transition,
-        (value) => editProject((project) => applyTransition(project, item.id, value)),
-        () => editProject((project) => applyTransition(project, item.id, null)),
-      )}
+      menu={propertyMenu(TRANSITION_PROPERTY, item)}
     >
       <EffectFields
         label={t('video.inspector.type')}
@@ -940,20 +809,7 @@ export function TitleSection({ item }: { item: TitleItem }) {
     };
 
   return (
-    <InspectorSection
-      id="title"
-      title={t('video.inspector.text')}
-      menu={fieldMenu('title', item, {
-        ...titleStyleOf(),
-        textCase: undefined,
-        outline: undefined,
-        outlineColor: undefined,
-        shadow: undefined,
-        backdropOpacity: undefined,
-        letterSpacing: undefined,
-        lineHeight: undefined,
-      })}
-    >
+    <InspectorSection id="title" title={t('video.inspector.text')} menu={propertyMenu(TITLE_PROPERTY, item)}>
       <TextBox
         value={item.text}
         placeholder={t('video.inspector.textPlaceholder')}
@@ -1041,11 +897,7 @@ export function TitleSection({ item }: { item: TitleItem }) {
 export function SolidSection({ item }: { item: SolidItem }) {
   const { t } = useTranslation();
   return (
-    <InspectorSection
-      id="solid"
-      title={t('video.inspector.solid')}
-      menu={fieldMenu('solid', item, { color: DEFAULT_SOLID_COLOR })}
-    >
+    <InspectorSection id="solid" title={t('video.inspector.solid')} menu={propertyMenu(SOLID_PROPERTY, item)}>
       <ColorField
         label={t('video.inspector.color')}
         value={item.color}

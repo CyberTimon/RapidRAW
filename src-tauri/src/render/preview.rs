@@ -150,7 +150,8 @@ pub fn prepare_preview_source(
         effects: true,
         ..Default::default()
     };
-    let working_scale = transform.working_size(working_size).0 as f64 / full_w_px.max(1) as f64;
+    let (fitted_w, fitted_h) = transform.working_size(working_size);
+    let working_scale = fitted_w.max(fitted_h) as f64 / full_w_px.max(full_h_px).max(1) as f64;
     let max_dim = preview_dim as f64;
     transform.frame = Frame {
         crop: crop.map(|c| Crop {
@@ -162,12 +163,6 @@ pub fn prepare_preview_source(
         ..Frame::from_adjustments(adjustments)
     };
 
-    let scale = if full_w > 0.0 {
-        (transform.output_size(working_size).0 as f64 / full_w * base_scale) as f32
-    } else {
-        1.0
-    };
-
     let mut hasher = DefaultHasher::new();
     (base_key, working_size, gain_weight).hash(&mut hasher);
 
@@ -175,7 +170,7 @@ pub fn prepare_preview_source(
         image: working,
         id: hasher.finish(),
         transform,
-        scale,
+        scale: (working_scale * base_scale) as f32,
         unscaled_crop_offset: canonical_crop.map_or((0.0, 0.0), |c| (c.x as f32, c.y as f32)),
     })
 }
@@ -262,6 +257,13 @@ pub fn base_image(
     )
 }
 
+pub fn get_cached_full_warped_image(
+    state: &tauri::State<AppState>,
+    js_adjustments: &serde_json::Value,
+) -> Result<Arc<DynamicImage>, String> {
+    get_cached_full_warped_image_for_path(state, None, js_adjustments)
+}
+
 fn warped_cache_key(loaded_image: &LoadedImage, adjustments: &serde_json::Value) -> u64 {
     let mut hasher = DefaultHasher::new();
     loaded_image.path.hash(&mut hasher);
@@ -317,22 +319,14 @@ pub fn get_cached_full_warped_image_for_path(
     js_adjustments: &serde_json::Value,
 ) -> Result<Arc<DynamicImage>, String> {
     let loaded_image = loaded_for(state, path)?;
-    get_cached_full_warped_image_for_loaded(state, &loaded_image, js_adjustments)
-}
-
-pub fn get_cached_full_warped_image_for_loaded(
-    state: &tauri::State<AppState>,
-    loaded_image: &LoadedImage,
-    js_adjustments: &serde_json::Value,
-) -> Result<Arc<DynamicImage>, String> {
-    let cache_key = warped_cache_key(loaded_image, js_adjustments);
+    let cache_key = warped_cache_key(&loaded_image, js_adjustments);
 
     Ok(build_once(
         &state.full_warped_cache,
         &state.full_warped_build_lock,
         cache_key,
         || {
-            let base = base_image(state, loaded_image, js_adjustments);
+            let base = base_image(state, &loaded_image, js_adjustments);
             Arc::new(build_mask_source(
                 &base,
                 crate::ai::upscale::scale_between(&loaded_image.image, &base),

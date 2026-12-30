@@ -56,7 +56,7 @@ type TimelapseFailure = {
   error?: string;
 };
 
-export type TimelapseStatus = Exclude<AnalysisState, { state: 'failed' }> | TimelapseFailure;
+type TimelapseStatus = Exclude<AnalysisState, { state: 'failed' }> | TimelapseFailure;
 
 interface Prepared {
   path: string;

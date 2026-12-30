@@ -12,8 +12,8 @@ use crate::render::gpu::context::get_or_init_gpu_context;
 use crate::render::gpu::display::{self, DisplayLayer};
 use crate::render::options::{RenderOptions, resolve_render_options};
 use crate::render::preview::{EditorRender, prepare_preview_source};
-use crate::render::source::RenderSource;
-use image::DynamicImage;
+use crate::render::source::{Frame, RenderSource};
+use image::{DynamicImage, GenericImageView};
 use imgref::ImgRef;
 use rgb::{FromSlice, RGBA8};
 use std::panic;
@@ -163,8 +163,7 @@ fn process_preview_job(
         crate::platform::viewer_window::sync_viewer_image(
             app_handle,
             &loaded_image.path,
-            full_size,
-            preview.scale,
+            Frame::from_adjustments(&adjustments_clone).size(loaded_image.image.dimensions()),
         );
     }
 

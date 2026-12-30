@@ -7,6 +7,7 @@ use tauri::Manager;
 
 use crate::app::settings::AppSettings;
 use crate::export::settings::{ExportSettings, WatermarkSource};
+use crate::metadata::export_metadata::ExportXmp;
 use crate::render::cache_utils::DecodeFingerprint;
 use crate::render::options::resolve_render_options;
 
@@ -34,6 +35,7 @@ impl ExportRecords {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn fingerprint(
         &self,
         source_path: &Path,
@@ -42,6 +44,7 @@ impl ExportRecords {
         export_settings: &ExportSettings,
         app_settings: &AppSettings,
         is_raw: bool,
+        export_xmp: &ExportXmp,
     ) -> String {
         let settings = ExportSettings {
             on_conflict: None,
@@ -63,6 +66,7 @@ impl ExportRecords {
             "format": output_format,
             "settings": settings,
             "watermark": watermark,
+            "xmp": export_settings.keep_metadata.then_some(export_xmp),
         });
         let mut hasher = blake3::Hasher::new();
         hash_canonical(&mut hasher, &context);

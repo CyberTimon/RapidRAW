@@ -1,0 +1,9 @@
+RapidRAW separates music into drums, bass, vocals and other instruments with the
+Hybrid Transformer Demucs (htdemucs) model by Meta
+(https://github.com/facebookresearch/demucs), Copyright (c) Meta Platforms, Inc.
+and affiliates.
+
+The model is licensed under the MIT license (https://opensource.org/licenses/MIT).
+RapidRAW downloads the ONNX export by Intel
+(https://huggingface.co/Intel/demucs-openvino, MIT) without modifications when
+instrument separation is used for the first time.

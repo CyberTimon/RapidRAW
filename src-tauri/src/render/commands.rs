@@ -249,6 +249,7 @@ pub async fn apply_adjustments(
     active_waveform_channel: Option<String>,
     state: tauri::State<'_, AppState>,
 ) -> Result<Response, String> {
+    let _busy = crate::video::busy();
     let (tx, rx) = tokio::sync::oneshot::channel();
 
     {

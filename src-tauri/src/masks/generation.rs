@@ -28,8 +28,9 @@ use crate::render::preview::mask_source;
 use crate::retouch::live::{LiveSpace, live_key, live_retouch, patches_of};
 
 const MASK_CACHE_LIMIT_BYTES: usize = 128 * 1024 * 1024;
+const REFERENCE_RADIUS: i32 = 8;
 
-#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[serde(crate = "serde")]
 #[serde(rename_all = "camelCase")]
 pub enum SubMaskMode {
@@ -465,7 +466,7 @@ pub fn sample_mask_reference(
     x: f32,
     y: f32,
     state: tauri::State<'_, AppState>,
-) -> Result<Option<[u8; 3]>, String> {
+) -> Result<Option<[f32; 3]>, String> {
     crate::render::adjustment_utils::hydrate_adjustments(&state, &mut js_adjustments);
     let warped = mask_source(&state, None, &js_adjustments, false)?;
     let (width, height) = warped.dimensions();
@@ -485,7 +486,26 @@ pub fn sample_mask_reference(
         && source_y >= 0.0
         && (source_x as u32) < width
         && (source_y as u32) < height;
-    Ok(inside.then(|| warped.rgb8(source_x as u32, source_y as u32)))
+    Ok(inside.then(|| area_mean(&warped, source_x as i32, source_y as i32)))
+}
+
+fn area_mean(source: &MaskSource, cx: i32, cy: i32) -> [f32; 3] {
+    let (width, height) = source.dimensions();
+    let mut sum = [0u32; 3];
+    let mut count = 0;
+    for y in (cy - REFERENCE_RADIUS).max(0)..=(cy + REFERENCE_RADIUS).min(height as i32 - 1) {
+        for x in (cx - REFERENCE_RADIUS).max(0)..=(cx + REFERENCE_RADIUS).min(width as i32 - 1) {
+            if (x - cx).pow(2) + (y - cy).pow(2) > REFERENCE_RADIUS.pow(2) {
+                continue;
+            }
+            let pixel = source.rgb8(x as u32, y as u32);
+            for (total, value) in sum.iter_mut().zip(pixel) {
+                *total += value as u32;
+            }
+            count += 1;
+        }
+    }
+    sum.map(|total| total as f32 / count as f32)
 }
 
 pub fn resolve_warped_image_for_masks(
@@ -627,16 +647,27 @@ pub fn get_cached_or_generate_masks(
 
     for (index, def) in definitions.iter().enumerate() {
         let mut hasher = DefaultHasher::new();
-        let def_json = serde_json::to_string(&(
+        (
             &def.id,
             &def.name,
             def.visible,
             def.invert,
-            def.opacity,
-            &def.sub_masks,
-        ))
-        .unwrap_or_default();
-        def_json.hash(&mut hasher);
+            def.opacity.to_bits(),
+            def.sub_masks.len(),
+        )
+            .hash(&mut hasher);
+        for sub in &def.sub_masks {
+            (
+                &sub.id,
+                &sub.mask_type,
+                sub.visible,
+                sub.invert,
+                sub.opacity.to_bits(),
+                sub.mode,
+                &sub.parameters,
+            )
+                .hash(&mut hasher);
+        }
         path.hash(&mut hasher);
         if def.requires_warped_image() {
             crate::render::cache_utils::calculate_geometry_hash(adjustments).hash(&mut hasher);

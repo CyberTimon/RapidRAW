@@ -286,11 +286,11 @@ fn fill_texel(p: vec2<i32>) -> vec2<f32> {
 }
 
 fn inside_fill(t: vec2<f32>) -> bool {
-    let size = vec2<f32>(textureDimensions(t1));
-    return all(t >= vec2<f32>(-0.5)) && all(t <= size - 0.5);
+    return all(t >= vec2<f32>(-0.5)) && all(t <= params.tone.zw - 0.5);
 }
 
-fn fill_at(t: vec2<f32>) -> vec4<f32> {
+fn fill_at(id: vec3<u32>, t: vec2<f32>) -> vec4<f32> {
+    if (params.tone.y > 0.5) { return textureLoad(t1, id.xy, 0); }
     return tap_sample(t1, tap_from(t, textureDimensions(t1)));
 }
 
@@ -301,6 +301,17 @@ fn fill_color(texel: vec4<f32>) -> vec3<f32> {
     let linear = SRGB_TO_WORKING * srgb_to_linear(texel.rgb);
     if (params.linear == 1u) { return linear; }
     return sign(linear) * linear_to_srgb_extended(abs(linear));
+}
+
+fn turned_tap(p: vec2<f32>) -> Tap {
+    return tap_from(p * params.turn.xy + params.turn.zw, textureDimensions(t3));
+}
+
+fn seam_photo(p: vec2<i32>) -> vec3<f32> {
+    let tap = turned_tap(vec2<f32>(p));
+    let retouched = tap_sample(t3, tap).rgb;
+    if (any(retouched != tap_sample(t5, tap).rgb)) { return retouched; }
+    return frame_at(p).rgb;
 }
 
 fn fill_alpha(p: vec2<i32>, texel: vec4<f32>) -> f32 {
@@ -315,10 +326,10 @@ fn lv_fill_seed(@builtin(global_invocation_id) id: vec3<u32>) {
     var known = 0.0;
     var ratio = vec3<f32>(0.0);
     if (inside_fill(t)) {
-        let texel = fill_at(t);
+        let texel = fill_at(id, t);
         if (fill_alpha(p, texel) <= 0.0) {
             known = 1.0;
-            ratio = toe_log(frame_at(p).rgb) - toe_log(fill_color(texel));
+            ratio = toe_log(seam_photo(p)) - toe_log(fill_color(texel));
         }
     }
     textureStore(out_f32, id.xy, vec4<f32>(ratio, known));
@@ -334,8 +345,8 @@ fn lv_fill(@builtin(global_invocation_id) id: vec3<u32>) {
         textureStore(out_f16, id.xy, dest);
         return;
     }
-    let texel = fill_at(t);
-    let ratio = textureLoad(t3, id.xy, 0).rgb;
+    let texel = fill_at(id, t);
+    let ratio = tap_sample(t3, turned_tap(vec2<f32>(id.xy))).rgb;
     let filled = exp2(toe_log(fill_color(texel)) + ratio) - TOE;
     textureStore(out_f16, id.xy, vec4<f32>(mix(dest.rgb, filled, fill_alpha(p, texel)), dest.a));
 }

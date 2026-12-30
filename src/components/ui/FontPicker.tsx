@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Dropdown from './Dropdown';
-import { FontWeight, loadFontWeights, loadSystemFonts } from '../../utils/fonts';
+import { FontWeight, cssFontFamily, loadFontWeights, loadSystemFonts } from '../../utils/fonts';
 
 const SYSTEM_FONT = 'system-ui';
 const FAVOURITES = [
@@ -67,8 +67,8 @@ export default function FontPicker({
     const families = [...favourites, ...current, ...installed.filter((family) => !shown.has(family.toLowerCase()))];
     return [
       { value: '', label: t('ui.fontPicker.default') },
-      ...(systemOption ? [{ value: SYSTEM_FONT, label: t('ui.fontPicker.system') }] : []),
-      ...families.map((family) => ({ value: family, label: family })),
+      ...(systemOption ? [{ value: SYSTEM_FONT, label: t('ui.fontPicker.system'), fontFamily: SYSTEM_FONT }] : []),
+      ...families.map((family) => ({ value: family, label: family, fontFamily: cssFontFamily(family) })),
     ];
   }, [fonts, value, systemOption, t]);
 

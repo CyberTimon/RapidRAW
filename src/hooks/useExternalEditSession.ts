@@ -10,6 +10,7 @@ import { useLibraryStore } from '../store/useLibraryStore';
 import { confirmProjectLeave, isProjectPath } from '../store/videoIntegration';
 import { Invokes } from '../types/invokes';
 import { Album } from '../types/library';
+import { filterToAlbumId, getImmichAlbumImages } from '../utils/immichApi';
 import { DEFAULT_HDR_HEADROOM, ExportColorSpace, ExportSettings, Status } from '../types/export';
 import { debouncedSave } from './useEditorActions';
 
@@ -40,8 +41,23 @@ export function useExternalEditSession(
   useEffect(() => {
     if (!filesToOpen) return;
     useProcessStore.getState().setProcess({ filesToOpen: null });
-    const { paths, skipped } = filesToOpen;
+    const { paths, skipped, immichAsset } = filesToOpen;
     if (skipped > 0) toast.warning(i18n.t('library.opened.skipped', { count: skipped }));
+    const openImmichAsset = async (assetId: string) => {
+      const albumId = filterToAlbumId({ assetId });
+      const image = (await getImmichAlbumImages(albumId)).find((image) => !image.is_virtual_copy);
+      if (!image) {
+        toast.warning(i18n.t('library.opened.skipped', { count: 1 }));
+        return;
+      }
+      if (!(await confirmProjectLeave())) return;
+      handleImageSelectRef.current(image.path);
+      await handleSelectAlbumRef.current(albumId, i18n.t('library.opened.title'), [], true);
+    };
+    if (immichAsset) {
+      openImmichAsset(immichAsset).catch((error) => toast.error(i18n.t('immich.toasts.downloadFailed', { error })));
+      return;
+    }
     if (paths.length === 0) return;
     const open = async () => {
       if (!isProjectPath(paths[0]) && !(await confirmProjectLeave())) return;

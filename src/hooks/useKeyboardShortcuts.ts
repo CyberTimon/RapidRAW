@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { ImageFile, ImageFlag } from '../types/library';
 import { Panel } from '../types/ui';
+import { MAX_BRUSH_SIZE } from '../utils/maskUtils';
 import { ExifOverlay, LibraryViewMode } from '../types/settings';
-import { comboCandidates, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
+import { actionFor, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
 import { cancelCanvasTool, getZoomContentSize, getZoomPercent, useEditorStore } from '../store/useEditorStore';
-import { useLibraryStore } from '../store/useLibraryStore';
+import { LibraryGridLayout, useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import {
   isPanelVisible,
@@ -24,6 +25,7 @@ import {
   canOpenInEditor,
   newVideoProject,
   openProjectSwitcher,
+  photoEditHistory,
   programCanvas,
   projectMediaRating,
   shortcutEditorState,
@@ -31,9 +33,22 @@ import {
   videoShortcutMatcher,
 } from '../store/videoIntegration';
 import { deleteActivePenPoint, hasActivePenPoint } from '../components/panel/editor/overlays/ShapeMaskOverlay';
+import { shortcutTargets, toggleSetKeyword } from '../store/useOrganizeStore';
+import { isPathsViewId, targetAlbumId } from '../store/useNavigatorStore';
+import { addToAlbum } from '../utils/libraryOps';
+import { isImmichAlbumId } from '../utils/immichApi';
 
 const SPEED_EDIT_IMAGE_DIRECTIONS: Record<string, number> = { KeyQ: -1, KeyE: 1 };
-const NON_TEXT_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file']);
+export const NON_TEXT_INPUT_TYPES = new Set([
+  'checkbox',
+  'radio',
+  'range',
+  'button',
+  'submit',
+  'reset',
+  'color',
+  'file',
+]);
 
 const getParentFolder = (path: string) => {
   const physicalPath = path.split('?vc=')[0];
@@ -135,8 +150,8 @@ export const useKeyboardShortcuts = ({
 
     const selectAdjacentImage = (s: ShortcutState, direction: number) => {
       const list = sortedListRef.current;
-      const currentIndex = list.findIndex((img) => img.path === s.editor.selectedImage!.path);
-      if (currentIndex === -1) return;
+      const listIndex = list.findIndex((img) => img.path === s.editor.selectedImage!.path);
+      const currentIndex = listIndex === -1 && direction < 0 ? 0 : listIndex;
       for (let step = 1; step < list.length; step++) {
         const { path } = list[(currentIndex + direction * step + list.length * step) % list.length];
         if (!canOpenInEditor(path)) continue;
@@ -339,23 +354,17 @@ export const useKeyboardShortcuts = ({
         },
       },
       undo: {
-        shouldFire: (s: any) =>
-          s.ui.activeView === 'editor' &&
-          !!s.editor.selectedImage &&
-          (s.editor.historyIndex > 0 || s.editor.adjustments !== s.editor.history[s.editor.historyIndex]),
-        execute: (e: any, s: any) => {
+        shouldFire: (s: any) => s.ui.activeView === 'editor' && !!s.editor.selectedImage && photoEditHistory().canUndo,
+        execute: (e: any) => {
           e.preventDefault();
-          s.editor.undo();
+          photoEditHistory().undo();
         },
       },
       redo: {
-        shouldFire: (s: any) =>
-          s.ui.activeView === 'editor' &&
-          !!s.editor.selectedImage &&
-          s.editor.historyIndex < s.editor.history.length - 1,
-        execute: (e: any, s: any) => {
+        shouldFire: (s: any) => s.ui.activeView === 'editor' && !!s.editor.selectedImage && photoEditHistory().canRedo,
+        execute: (e: any) => {
           e.preventDefault();
-          s.editor.redo();
+          photoEditHistory().redo();
         },
       },
       toggle_fullscreen: {
@@ -412,6 +421,13 @@ export const useKeyboardShortcuts = ({
         execute: (e: any, s: any) => {
           e.preventDefault();
           s.ui.setPanel(Panel.Presets);
+        },
+      },
+      toggle_history: {
+        shouldFire: () => true,
+        execute: (e: KeyboardEvent, s: ShortcutState) => {
+          e.preventDefault();
+          s.ui.setPanel(Panel.History);
         },
       },
       toggle_metadata: {
@@ -647,6 +663,35 @@ export const useKeyboardShortcuts = ({
           handleSetColorLabel('purple');
         },
       },
+      ...Object.fromEntries(
+        Array.from({ length: 9 }, (_, index) => [
+          `keyword_set_${index + 1}`,
+          {
+            shouldFire: (s: ShortcutState) => s.ui.activeView === 'library' || !!s.editor.selectedImage,
+            execute: (e: KeyboardEvent) => {
+              e.preventDefault();
+              toggleSetKeyword(index);
+            },
+          },
+        ]),
+      ),
+      add_to_target_album: {
+        shouldFire: (s: ShortcutState) =>
+          (s.ui.activeView === 'library' || !!s.editor.selectedImage) && !isImmichAlbumId(s.library.activeAlbumId),
+        execute: (e: KeyboardEvent) => {
+          e.preventDefault();
+          if (e.repeat) return;
+          void addToAlbum(targetAlbumId(), shortcutTargets(), true);
+        },
+      },
+      toggle_mask_overlay: {
+        shouldFire: (s: ShortcutState) =>
+          s.ui.activeView === 'editor' && !!s.editor.selectedImage && usableActivePanel(s.ui) === Panel.Masks,
+        execute: (e: KeyboardEvent, s: ShortcutState) => {
+          e.preventDefault();
+          s.editor.setEditor({ isMaskOverlayHidden: !s.editor.isMaskOverlayHidden });
+        },
+      },
       brush_size_up: {
         shouldFire: (s: any) =>
           s.ui.activeView === 'editor' &&
@@ -655,7 +700,7 @@ export const useKeyboardShortcuts = ({
         execute: (e: any, s: any) => {
           e.preventDefault();
           const currentSettings = s.editor.brushSettings || { size: 100 };
-          const newSize = Math.min((currentSettings.size || 100) + 10, 200);
+          const newSize = Math.min((currentSettings.size || 100) + 10, MAX_BRUSH_SIZE);
           s.editor.setEditor({
             brushSettings: { ...currentSettings, size: newSize },
           });
@@ -772,19 +817,33 @@ export const useKeyboardShortcuts = ({
           };
           const isVertical = e.code === 'ArrowUp' || e.code === 'ArrowDown';
           const isNext = e.code === 'ArrowRight' || e.code === 'ArrowDown';
-          const gridRows: Array<Array<{ path: string; center: number }>> = s.library.libraryGridRows;
-          const rowIndex = isVertical ? gridRows.findIndex((row) => row.some((item) => item.path === activePath)) : -1;
+          const layout: LibraryGridLayout | null = s.library.libraryGridLayout;
+          const gridRows = layout ? layout.rows.filter((row) => row.type === 'images') : [];
+          const centers = (row: LibraryGridLayout['rows'][number]) => {
+            let x = 0;
+            return (row.images ?? []).map((image, i) => {
+              const width = row.justifiedWidths ? row.justifiedWidths[i] : layout!.itemWidth;
+              const center = x + width / 2;
+              x += width + layout!.gap;
+              return { path: image.path, center };
+            });
+          };
+          const rowIndex = isVertical
+            ? gridRows.findIndex((row) => row.images?.some((image) => image.path === activePath))
+            : -1;
           if (rowIndex !== -1) {
             const targetRow = gridRows[rowIndex + (isNext ? 1 : -1)];
             if (!targetRow) return;
-            const center = gridRows[rowIndex].find((item) => item.path === activePath)!.center;
-            const closest = targetRow.reduce((best, item) =>
+            const center = centers(gridRows[rowIndex]).find((item) => item.path === activePath)!.center;
+            const closest = centers(targetRow).reduce((best, item) =>
               Math.abs(item.center - center) < Math.abs(best.center - center) ? item : best,
             );
             selectPath(closest.path);
             return;
           }
-          const recursive = s.settings.appSettings?.libraryViewMode === LibraryViewMode.Recursive;
+          const recursive =
+            s.settings.appSettings?.libraryViewMode === LibraryViewMode.Recursive &&
+            !isPathsViewId(s.library.activeAlbumId);
           const navigationList = recursive
             ? sortedListRef.current.filter((img) => getParentFolder(img.path) === getParentFolder(activePath))
             : sortedListRef.current;
@@ -825,9 +884,7 @@ export const useKeyboardShortcuts = ({
         }
       }
 
-      const action = comboCandidates(event, state.settings.osPlatform)
-        .map((combo) => comboMap.get(combo.join('+')))
-        .find(Boolean);
+      const action = actionFor(event, comboMap, state.settings.osPlatform);
 
       if (action && blocksPhotoAction(action)) {
         event.preventDefault();

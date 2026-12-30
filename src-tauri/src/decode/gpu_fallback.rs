@@ -9,7 +9,7 @@ use tauri::Manager;
 use crate::app::settings::load_settings;
 use crate::app::state::AppState;
 use crate::render::gpu::context::{
-    DecodeGpu, adapter_label, app_handle, current_gpu_context, decode_gpu_context,
+    DecodeGpu, adapter_label, app_handle, capture_errors, current_gpu_context, decode_gpu_context,
     release_decode_gpu,
 };
 use crate::render::gpu::fallback::{gpu_identity, load_record, store_record};
@@ -178,19 +178,10 @@ impl Memory {
 }
 
 pub(crate) fn scoped<T>(device: &wgpu::Device, run: impl FnOnce() -> Result<T>) -> Result<T> {
-    let out_of_memory = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    let invalid = device.push_error_scope(wgpu::ErrorFilter::Validation);
-    let internal = device.push_error_scope(wgpu::ErrorFilter::Internal);
-    let result = run();
-    let internal = pollster::block_on(internal.pop());
-    let invalid = pollster::block_on(invalid.pop());
-    if let Some(error) = pollster::block_on(out_of_memory.pop())
-        .or(invalid)
-        .or(internal)
-    {
-        return Err(anyhow!("{}", error));
+    match capture_errors(device, run) {
+        (_, Some(error)) => Err(anyhow!("{}", error)),
+        (result, None) => result,
     }
-    result
 }
 
 static KERNELS_FAILED: AtomicBool = AtomicBool::new(false);

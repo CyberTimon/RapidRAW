@@ -179,7 +179,7 @@ function SubMenu({ cancelCloseSubmenu, closeSubmenu, hideContextMenu, options, p
         <div
           className={clsx(
             'backdrop-blur-md rounded-lg shadow-xl',
-            !CustomComponent && 'bg-surface/95 p-2 w-max min-w-56 max-w-72',
+            !CustomComponent && 'bg-surface/95 p-1.5 w-max min-w-56 max-w-72',
           )}
           role="menu"
         >
@@ -252,7 +252,7 @@ function MenuItem({ option, path, hideContextMenu, iconSlot }: MenuItemProps) {
     <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} className="relative">
       <button
         className={`
-          w-full text-left px-3 py-2 text-sm rounded-md flex items-center gap-3 justify-between
+          w-full text-left px-3 py-1.5 text-sm rounded-md flex items-center gap-3 justify-between
           transition-colors duration-150
           ${option.isDestructive ? 'text-red-400 hover:bg-red-500/20' : 'text-text-primary hover:bg-menu-hover'}
           ${option.disabled ? 'text-text-secondary bg-transparent cursor-not-allowed' : ''}
@@ -344,7 +344,7 @@ function ContextMenu() {
           <div
             className={clsx(
               'backdrop-blur-md rounded-lg shadow-xl',
-              !CustomComponent && 'bg-surface/95 p-2 w-max min-w-64 max-w-80',
+              !CustomComponent && 'bg-surface/95 p-1.5 w-max min-w-64 max-w-80',
             )}
             role="menu"
           >
@@ -378,7 +378,7 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
   const showContextMenu = useCallback((x: number, y: number, options: Array<Option>) => {
     const menuWidth = 320;
     const menuHeight =
-      options.reduce((acc: number, opt: Option) => acc + (opt.type === OPTION_SEPARATOR ? 9 : 40), 0) + 16;
+      options.reduce((acc: number, opt: Option) => acc + (opt.type === OPTION_SEPARATOR ? 9 : 32), 0) + 12;
     const adjustedX = x + menuWidth > window.innerWidth ? window.innerWidth - menuWidth - 10 : x;
     const adjustedY = y + menuHeight > window.innerHeight ? window.innerHeight - menuHeight - 10 : y;
 

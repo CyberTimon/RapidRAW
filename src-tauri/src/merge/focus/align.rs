@@ -6,7 +6,6 @@ const COARSEST_DIMENSION: usize = 80;
 const MAX_ITERATIONS: usize = 45;
 const TARGET_SAMPLES: usize = 160_000;
 pub const MIN_QUALITY: f64 = 0.25;
-const POSE_SMOOTHING: f64 = 0.35;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum WarpModel {
@@ -562,7 +561,7 @@ fn collect_samples(
         .collect()
 }
 
-pub fn regularize(poses: &mut [FramePose], reference: usize) {
+fn fill_failed(poses: &mut [FramePose]) {
     let n = poses.len();
     let good: Vec<usize> = (0..n)
         .filter(|&i| poses[i].quality >= MIN_QUALITY && poses[i].warp.is_plausible())
@@ -593,19 +592,14 @@ pub fn regularize(poses: &mut [FramePose], reference: usize) {
         *coefficient = inverse * rhs;
     }
     for (i, pose) in poses.iter_mut().enumerate() {
-        if i == reference {
+        if good.contains(&i) {
             continue;
         }
         let t = position(i);
-        let failed = pose.quality < MIN_QUALITY || !pose.warp.is_plausible();
-        let s = if failed { 1.0 } else { POSE_SMOOTHING };
-        let current = pose.warp.to_vector();
-        let mut blended = [0f64; 22];
-        for (p, value) in blended.iter_mut().enumerate() {
-            let fitted = coefficients[p].dot(&Vector3::new(1.0, t, t * t));
-            *value = current[p] * (1.0 - s) + fitted * s;
-        }
-        let candidate = pose.warp.with_vector(&blended);
+        let basis = Vector3::new(1.0, t, t * t);
+        let candidate = pose
+            .warp
+            .with_vector(&coefficients.map(|coefficient| coefficient.dot(&basis)));
         if candidate.is_plausible() {
             pose.warp = candidate;
         }
@@ -650,6 +644,6 @@ pub fn align_stack(
     for (i, pose) in lower.into_iter().chain(upper) {
         poses[i] = pose;
     }
-    regularize(&mut poses, reference);
+    fill_failed(&mut poses);
     poses
 }

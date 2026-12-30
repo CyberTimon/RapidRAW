@@ -18,6 +18,7 @@ use crate::app::memory_budget::MemoryBudget;
 use crate::app::settings::{AppSettings, load_settings};
 use crate::app::state::AppState;
 use crate::decode::as_shot::{self, AsShot};
+use crate::decode::camera_match::CameraMatch;
 use crate::decode::formats::is_raw_file;
 use crate::decode::hdr_source::{pq_from_nits, pq_to_relative};
 use crate::decode::image_loader::decode_pristine;
@@ -396,6 +397,14 @@ pub fn white_balance(path: &Path, time: Option<f64>, deflicker: bool) -> Option<
     let record = deflickered(path, deflicker)?;
     let whites = record.steady()?.whites.as_ref()?;
     whites.get(record.index_at(time)).copied()
+}
+
+pub fn camera_match(path: &Path) -> Option<CameraMatch> {
+    load_record(&intermediate(path)?)?
+        .shots
+        .first()?
+        .as_shot
+        .camera_match
 }
 
 pub fn probe(path: &Path) -> Result<MediaInfo, String> {

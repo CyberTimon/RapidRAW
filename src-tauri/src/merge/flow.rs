@@ -19,6 +19,14 @@ pub struct FlowField {
 }
 
 impl FlowField {
+    pub fn new(width: usize, height: usize, vectors: Vec<[f32; 2]>) -> Self {
+        FlowField {
+            width,
+            height,
+            vectors,
+        }
+    }
+
     fn sample(&self, x: f32, y: f32) -> [f32; 2] {
         let x = x.clamp(0.0, (self.width - 1) as f32);
         let y = y.clamp(0.0, (self.height - 1) as f32);

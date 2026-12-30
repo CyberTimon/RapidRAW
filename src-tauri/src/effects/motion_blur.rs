@@ -996,6 +996,7 @@ impl MotionBlurPipelines {
             format: wgpu::TextureFormat::Rgba16Float,
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         };
 
         Self {
@@ -1078,6 +1079,7 @@ impl MotionBlurPipelines {
                     format: wgpu::TextureFormat::R8Unorm,
                     usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                     view_formats: &[],
+                    texture_binding_view_dimension: None,
                 },
                 wgpu::util::TextureDataOrder::MipMajor,
                 depth.as_raw(),
@@ -1366,6 +1368,7 @@ pub fn render(
             format: wgpu::TextureFormat::Rgba16Float,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::STORAGE_BINDING,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         })
     };
     let out_of_memory = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
@@ -1420,6 +1423,7 @@ pub fn render(
             format: mask_texture.format(),
             usage: mask_texture.usage(),
             view_formats: &[],
+            texture_binding_view_dimension: None,
         })
     });
 
@@ -1507,6 +1511,7 @@ pub fn render(
                 format: wgpu::TextureFormat::R8Unorm,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             context.queue.write_texture(
                 texture.as_image_copy(),

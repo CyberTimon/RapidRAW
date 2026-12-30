@@ -13,6 +13,7 @@ use crate::video::proxy::{cache_file, cache_root, fingerprint};
 
 const KEEP_FINISHED: usize = 20;
 const EMIT_INTERVAL: Duration = Duration::from_millis(200);
+const WAIT_INTERVAL: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -247,11 +248,19 @@ pub enum Cached {
 }
 
 type Prepared = Option<(Arc<MediaInfo>, String)>;
-type CacheTask = fn(&Path, &MediaInfo, &Path, &JobContext) -> Result<(), String>;
+pub type CacheTask = fn(&Path, &MediaInfo, &Path, &JobContext) -> Result<(), String>;
 
 pub fn prepare_video(source: &Path) -> Result<Prepared, String> {
     let info = ffmpeg::probe(source)?;
     if info.is_still || !info.has_video {
+        return Ok(None);
+    }
+    fingerprint(source).map(|key| Some((info, key)))
+}
+
+pub fn prepare_audio(source: &Path) -> Result<Prepared, String> {
+    let info = ffmpeg::probe(source)?;
+    if !info.has_audio {
         return Ok(None);
     }
     fingerprint(source).map(|key| Some((info, key)))
@@ -338,6 +347,37 @@ impl CachedJob {
                 (path, state(cached))
             })
             .collect()
+    }
+
+    pub fn wait(
+        &self,
+        app: &AppHandle,
+        paths: Vec<String>,
+        cancel: &AtomicBool,
+        failure: &str,
+    ) -> Result<(), String> {
+        loop {
+            let states = self.states(app, paths.clone(), |cached| cached);
+            if states
+                .values()
+                .all(|cached| matches!(cached, Cached::Ready))
+            {
+                return Ok(());
+            }
+            if states.values().any(|cached| {
+                matches!(
+                    cached,
+                    Cached::Missing
+                        | Cached::Job(JobState::Done | JobState::Failed | JobState::Cancelled, _)
+                )
+            }) {
+                return Err(failure.to_string());
+            }
+            if cancel.load(Ordering::Relaxed) {
+                return Err("Export cancelled".to_string());
+            }
+            std::thread::sleep(WAIT_INTERVAL);
+        }
     }
 }
 

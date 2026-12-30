@@ -1,7 +1,9 @@
 use crate::adjustments::guided_perspective::{
     GuideLine, compute_guided_homography, count_valid_lines,
 };
-use crate::adjustments::lens_correction::{LensProfile, lens_profile};
+use crate::adjustments::lens_correction::{
+    GainMap, LENS_NO_ZOOM_OUT_KEY, LensProfile, lens_profile,
+};
 use image::{DynamicImage, Rgb32FImage, Rgba};
 use imageproc::geometric_transformations::{Border, Interpolation, rotate_about_center};
 use nalgebra::{Matrix3 as NaMatrix3, Vector3 as NaVector3};
@@ -36,6 +38,8 @@ pub struct GeometryParams {
     pub lens_tca_enabled: bool,
     pub lens_vignette_enabled: bool,
     #[serde(default)]
+    pub lens_no_zoom_out: bool,
+    #[serde(default)]
     pub lens: Option<LensProfile>,
     #[serde(default)]
     pub guided_lines: Vec<GuideLine>,
@@ -60,6 +64,7 @@ impl Default for GeometryParams {
             lens_distortion_enabled: true,
             lens_tca_enabled: true,
             lens_vignette_enabled: true,
+            lens_no_zoom_out: false,
             lens: None,
             guided_lines: Vec::new(),
             guided_perspective_enabled: false,
@@ -68,7 +73,7 @@ impl Default for GeometryParams {
 }
 
 impl GeometryParams {
-    fn lens_distortion(&self) -> Option<&[f64; 5]> {
+    fn lens_distortion(&self) -> Option<&[f64; 7]> {
         self.lens
             .as_ref()
             .and_then(|l| l.distortion.as_ref())
@@ -86,6 +91,13 @@ impl GeometryParams {
         self.lens
             .as_ref()
             .and_then(|l| l.vignetting.as_ref())
+            .filter(|_| self.lens_vignette_enabled && self.lens_vignette_amount != 0.0)
+    }
+
+    fn lens_gain_map(&self) -> Option<&GainMap> {
+        self.lens
+            .as_ref()
+            .and_then(|l| l.gain_map.as_ref())
             .filter(|_| self.lens_vignette_enabled && self.lens_vignette_amount != 0.0)
     }
 }
@@ -133,6 +145,7 @@ pub fn user_geometry_params(adjustments: &serde_json::Value) -> GeometryParams {
             .unwrap_or(true),
         lens_tca_enabled: adjustments["lensTcaEnabled"].as_bool().unwrap_or(true),
         lens_vignette_enabled: adjustments["lensVignetteEnabled"].as_bool().unwrap_or(true),
+        lens_no_zoom_out: adjustments[LENS_NO_ZOOM_OUT_KEY].as_bool().unwrap_or(false),
 
         lens: None,
         guided_lines,
@@ -399,6 +412,15 @@ impl WarpSampler {
             let gain = model.vignette_gain(sx - cx, sy - cy);
             pixel.iter_mut().for_each(|c| *c *= gain);
         }
+
+        if let Some(map) = &model.gain_map {
+            map.apply(
+                pixel,
+                (src_x + 0.5) / self.size.0 as f32,
+                (src_y + 0.5) / self.size.1 as f32,
+                model.vignette_amount as f32,
+            );
+        }
     }
 }
 
@@ -415,7 +437,7 @@ pub struct WarpModel {
     pub cy: f32,
     pub max_radius_sq_inv: f64,
     pub k_distortion: f64,
-    pub lens_k: [f64; 4],
+    pub lens_k: [f64; 6],
     pub lens_scale: f64,
     pub has_lens_correction: bool,
     pub auto_crop_scale: f32,
@@ -427,6 +449,7 @@ pub struct WarpModel {
     pub vignette_scale: f64,
     pub vignette_amount: f64,
     pub has_vignetting: bool,
+    pub gain_map: Option<GainMap>,
     radial_peak: f64,
 }
 
@@ -439,9 +462,9 @@ impl WarpModel {
         let radial_scale = lens.map_or(0.0, |l| l.distortion_scale) / half_diagonal;
 
         let amount = params.lens_distortion_amount as f64;
-        let (lens_k, lens_scale) = params.lens_distortion().map_or(([0.0; 4], 0.0), |c| {
+        let (lens_k, lens_scale) = params.lens_distortion().map_or(([0.0; 6], 0.0), |c| {
             (
-                [c[1], c[2], c[3], c[4]].map(|k| k / c[0] * amount),
+                std::array::from_fn(|i| c[i + 1] / c[0] * amount),
                 radial_scale / c[0],
             )
         });
@@ -474,10 +497,12 @@ impl WarpModel {
             vignette_scale: lens.map_or(0.0, |l| l.vignetting_scale) / half_diagonal,
             vignette_amount: params.lens_vignette_amount as f64,
             has_vignetting: params.lens_vignetting().is_some(),
+            gain_map: params.lens_gain_map().cloned(),
             radial_peak: f64::INFINITY,
         };
         model.radial_peak = model.compute_radial_peak(half_diagonal);
-        model.auto_crop_scale = model.compute_auto_crop_scale();
+        model.auto_crop_scale =
+            model.compute_auto_crop_scale(model.has_lens_correction && !params.lens_no_zoom_out);
         model
     }
 
@@ -511,21 +536,22 @@ impl WarpModel {
     fn radial_factor(&self, radius: f64) -> f64 {
         let user = 1.0 + self.k_distortion * radius * radius * self.max_radius_sq_inv;
         let r = radius * user * self.lens_scale;
-        let [k1, k2, k3, k4] = self.lens_k;
-        user * (1.0 + r * (k1 + r * (k2 + r * (k3 + r * k4))))
+        let [k1, k2, k3, k4, k5, k6] = self.lens_k;
+        user * (1.0 + r * (k1 + r * (k2 + r * (k3 + r * (k4 + r * (k5 + r * k6))))))
     }
 
-    fn compute_auto_crop_scale(&self) -> f32 {
+    fn compute_auto_crop_scale(&self, can_zoom_out: bool) -> f32 {
         if !self.has_lens_correction && self.k_distortion.abs() <= 1e-5 {
             return 1.0;
         }
         const RADIUS_STEPS: usize = 512;
+        const REACH_STEPS: usize = RADIUS_STEPS * RADIAL_PEAK_REACH as usize;
         const BORDER_SAMPLES: usize = 64;
 
         let (cx, cy) = (self.cx as f64, self.cy as f64);
         let half_diagonal = cx.hypot(cy);
         let mut furthest = 0.0f64;
-        let reach: Vec<(f64, f64)> = (0..=RADIUS_STEPS)
+        let reach: Vec<(f64, f64)> = (0..=REACH_STEPS)
             .map(|i| {
                 let radius = half_diagonal * i as f64 / RADIUS_STEPS as f64;
                 furthest = furthest.max(radius * self.radial_factor(radius));
@@ -533,6 +559,10 @@ impl WarpModel {
             })
             .collect();
 
+        let smallest = match can_zoom_out {
+            true => 1.0 / RADIAL_PEAK_REACH,
+            false => 1.0,
+        };
         let shortest = cx.min(cy);
         let scale = (0..=BORDER_SAMPLES)
             .filter_map(|j| {
@@ -542,9 +572,9 @@ impl WarpModel {
                 let ((r0, s0), (r1, s1)) = (*reach.get(i.checked_sub(1)?)?, *reach.get(i)?);
                 Some(border / (r0 + (border - s0) / (s1 - s0) * (r1 - r0)))
             })
-            .fold((half_diagonal / self.radial_peak).max(1.0), f64::max);
+            .fold((half_diagonal / self.radial_peak).max(smallest), f64::max);
 
-        if scale > 1.0 {
+        if can_zoom_out || scale > 1.0 {
             (scale * 1.002) as f32
         } else {
             1.0
@@ -988,6 +1018,7 @@ pub fn is_geometry_identity(params: &GeometryParams) -> bool {
         && params.lens_distortion().is_none()
         && params.lens_tca().is_none()
         && params.lens_vignetting().is_none()
+        && params.lens_gain_map().is_none()
 }
 
 pub trait IntoCowImage<'a> {

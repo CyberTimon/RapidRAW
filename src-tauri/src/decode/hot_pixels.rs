@@ -469,14 +469,16 @@ fn detect_gpu(
         });
         device
             .poll(wgpu::PollType::Wait {
-                submission_index: Some(submission),
+                submission_index: submission,
                 timeout: Some(Duration::from_secs(60)),
             })
             .map_err(|e| anyhow!("Hot pixel poll failed: {}", e))?;
         rx.recv()?
             .map_err(|e| anyhow!("Hot pixel readback failed: {}", e))?;
         let overflow = {
-            let mapped = slice.get_mapped_range();
+            let mapped = slice
+                .get_mapped_range()
+                .map_err(|e| anyhow!("Hot pixel map range failed: {}", e))?;
             let words: &[u32] = bytemuck::cast_slice(&mapped);
             let count = words[0] as usize;
             repairs.extend(

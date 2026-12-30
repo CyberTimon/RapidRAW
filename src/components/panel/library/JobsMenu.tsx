@@ -18,25 +18,30 @@ import {
   FileOutput,
   Focus,
   FolderInput,
+  FolderSearch,
   FolderSymlink,
   Gauge,
+  Guitar,
+  ImageSparkles,
   Inbox,
   ListX,
   Loader2,
   LucideIcon,
+  MicVocal,
   Mountain,
   Music,
+  Orbit,
   Pause,
   Play,
   Rewind,
   RotateCcw,
   Sparkles,
-  Tags,
+  Tag,
   Timer,
   Vibrate,
   X,
 } from 'lucide-react';
-import { TFunction } from 'i18next';
+import type { ParseKeys, TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { invoke } from '@tauri-apps/api/core';
@@ -82,11 +87,13 @@ const ICON_SWAP_ANIMATION = {
 const JOB_KINDS_WITH_FOLDER = [JobKind.Copy, JobKind.Import, JobKind.Move];
 
 const JOB_ICONS: Record<JobKind, LucideIcon> = {
-  [JobKind.AiTagging]: Tags,
   [JobKind.Copy]: Copy,
   [JobKind.Export]: FileOutput,
   [JobKind.ImmichDownload]: Download,
   [JobKind.Import]: FolderInput,
+  [JobKind.KeywordSuggestions]: ImageSparkles,
+  [JobKind.KeywordRewrite]: Tag,
+  [JobKind.LibraryScan]: FolderSearch,
   [JobKind.ModelDownload]: Download,
   [JobKind.Move]: FolderSymlink,
 };
@@ -97,15 +104,18 @@ const VIDEO_TASK_ICONS: Record<string, LucideIcon> = {
   captions: Captions,
   depth: Mountain,
   export: FileOutput,
+  instruments: Guitar,
   loudness: AudioLines,
   proxy: Gauge,
   reframe: Focus,
   reverse: Rewind,
+  scene: Orbit,
   stabilize: Vibrate,
   surfaces: Box,
   timelapse: Timer,
   tracking: Crosshair,
   upload: CloudUpload,
+  voice: MicVocal,
 };
 
 const progressFraction = ({ current = 0, total }: Progress) => (total > 0 ? Math.min(current / total, 1) : 0);
@@ -117,10 +127,13 @@ const formatJobAmount = (job: Job, t: TFunction) =>
     ? formatBytes(job.progress.total, t, 1)
     : t('library.jobs.images', { count: job.progress.total });
 
-const formatJobProgress = (job: Job, t: TFunction, language: string) =>
+const formatJobProgress = (job: Job, t: TFunction, language: string, current = job.progress.current ?? 0) =>
   isTransferJob(job.kind)
-    ? formatPercent(progressFraction(job.progress), language)
-    : t('library.aiJobs.progress', { current: job.progress.current ?? 0, total: job.progress.total });
+    ? formatPercent(progressFraction({ ...job.progress, current }), language)
+    : t('library.aiJobs.progress', {
+        current: current.toLocaleString(language),
+        total: job.progress.total.toLocaleString(language),
+      });
 
 const formatRemaining = (seconds: number, language: string) => {
   const [value, unit] =
@@ -215,9 +228,15 @@ function SectionTitle({ children, color }: { children: ReactNode; color?: TextCo
   );
 }
 
-function Count({ children }: { children: ReactNode }) {
+function Count({ children, widest }: { children: ReactNode; widest?: string }) {
   return (
-    <Text as="span" variant={TextVariants.small} color={TextColors.secondary} className="tabular-nums">
+    <Text
+      as="span"
+      variant={TextVariants.small}
+      color={TextColors.secondary}
+      className="inline-block text-right tabular-nums"
+      style={widest ? { minWidth: `${widest.length}ch` } : undefined}
+    >
       {children}
     </Text>
   );
@@ -306,7 +325,16 @@ function TaskRow({ icon: Icon, title, subtitle, isActive, fraction, status, trai
 const jobCancel = (job: Job, t: TFunction) => {
   if (job.kind === JobKind.Export)
     return { tooltip: t('library.jobs.cancel'), run: () => invoke(Invokes.CancelExport) };
-  const { detail } = job;
+  const { detail, libraryJobId } = job;
+  if (libraryJobId) {
+    return {
+      tooltip: t('library.navigator.cancelJob'),
+      run: () => {
+        useProcessStore.getState().updateJob(job.id, { status: JobStatus.Cancelling });
+        return invoke(Invokes.LibraryCancelJob, { id: libraryJobId });
+      },
+    };
+  }
   if (job.kind === JobKind.ImmichDownload && detail) {
     return {
       tooltip: t('library.jobs.cancelDownload'),
@@ -322,7 +350,11 @@ const jobCancel = (job: Job, t: TFunction) => {
 function jobTrailing(job: Job, t: TFunction, language: string) {
   switch (job.status) {
     case JobStatus.Running: {
-      const count = hasStepProgress(job.progress) ? <Count>{formatJobProgress(job, t, language)}</Count> : null;
+      const count = hasStepProgress(job.progress) ? (
+        <Count widest={formatJobProgress(job, t, language, job.progress.total)}>
+          {formatJobProgress(job, t, language)}
+        </Count>
+      ) : null;
       const cancel = jobCancel(job, t);
       if (cancel) {
         return (
@@ -373,14 +405,21 @@ function JobRow({ job, onNavigateToFolder }: { job: Job; onNavigateToFolder?(pat
                   toast.error(t('contextMenus.toasts.couldNotShowExplorer', { err })),
                 ),
             }
-          : job.status === JobStatus.Success && onNavigateToFolder && JOB_KINDS_WITH_FOLDER.includes(job.kind)
+          : job.status === JobStatus.Success &&
+              onNavigateToFolder &&
+              !job.libraryJobId &&
+              JOB_KINDS_WITH_FOLDER.includes(job.kind)
             ? { tooltip: t('library.jobs.openInLibrary'), run: () => onNavigateToFolder(detail) }
             : null;
 
   return (
     <TaskRow
       icon={JOB_ICONS[job.kind]}
-      title={t(`library.jobs.kinds.${job.kind}`)}
+      title={
+        job.kind === JobKind.LibraryScan && job.stage
+          ? t(`library.jobs.scanStages.${job.stage}` as ParseKeys)
+          : t(`library.jobs.kinds.${job.kind}`)
+      }
       subtitle={subtitle}
       isActive={isActive}
       fraction={showProgress ? progressFraction(job.progress) : null}

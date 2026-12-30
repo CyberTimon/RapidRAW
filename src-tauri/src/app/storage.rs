@@ -157,7 +157,9 @@ pub fn mark_used(path: &Path) {
         .and_then(|modified| modified.elapsed().ok())
         .is_some_and(|age| age > mark_used_interval());
     if stale {
-        let _ = filetime::set_file_mtime(path, filetime::FileTime::now());
+        let now = std::time::SystemTime::now();
+        let times = fs::FileTimes::new().set_modified(now);
+        let _ = fs::set_times(path, times);
     }
 }
 

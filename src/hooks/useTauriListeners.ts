@@ -4,19 +4,64 @@ import { Channel, convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { toast } from 'react-toastify';
 import { Status } from '../types/export';
 import { Invokes } from '../types/invokes';
-import { Progress } from '../types/library';
+import { ImageFlag } from '../types/library';
+import { LibraryViewMode } from '../types/settings';
 import { ImageDefaults, WaveformData } from '../types/editor';
 import { Adjustments, MaskContainer } from '../utils/adjustments';
-import { AiJobsStatus, JobKind, JobStatus, OpenedFiles, useProcessStore } from '../store/useProcessStore';
+import { AiJobsStatus, JobKind, JobStatus, JobUpdate, OpenedFiles, useProcessStore } from '../store/useProcessStore';
 import { useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
 import { useLibraryStore } from '../store/useLibraryStore';
+import { isLibraryViewId } from '../store/useNavigatorStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { getVideo } from '../store/useVideoStore';
 import { photoEditorImage, shownContent } from '../store/videoIntegration';
 import { adjustmentsFromMetadata, fetchImageDefaults } from '../utils/developDefaults';
 import { globalImageCache } from '../utils/ImageLRUCache';
+import { KeywordPath, sameKeywords } from '../utils/keywords';
+import { refreshLibrarySearch } from './useSortedLibrary';
+import { findImageIndex } from '../utils/imageFlags';
+import { markGenerated } from '../utils/thumbnails';
 
 const THUMBNAIL_REFRESH_LIMIT = 500;
+const FOLDER_CHANGE_SETTLE_MS = 250;
+const LIBRARY_VIEW_SETTLE_MS = 1000;
+const LIBRARY_VIEW_INTERVAL_MS = 5000;
+const LIBRARY_SCAN_JOB_DELAY_MS = 2000;
+
+interface LoadedMetadata {
+  flag: ImageFlag | null;
+  label: string | null;
+  keywords: Array<KeywordPath>;
+  from_ai: Array<KeywordPath>;
+  needs_ai: boolean;
+}
+
+interface ThumbnailPayload {
+  path: string;
+  thumbnailPath?: string;
+  previewPath?: string;
+  rating?: number;
+  is_edited?: boolean;
+  data?: string;
+  ratio?: number | null;
+}
+
+interface LibraryScanEvent {
+  state: 'started' | 'progress' | 'finished';
+  id: string;
+  label: string | null;
+  phase: 'folders' | 'photos';
+  current: number;
+  total: number;
+}
+
+interface LibraryScan {
+  startedAt: number;
+  jobId: string | null;
+  timer: number | null;
+  update: JobUpdate;
+}
 
 const normalizeFolderPath = (path: string) => path.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 
@@ -76,7 +121,6 @@ interface TauriListenerProps {
   refreshAllFolderTrees: () => void;
   handleSelectSubfolder: (path: string, isNewRoot?: boolean, preloadedImages?: any[], expandParents?: boolean) => void;
   refreshImageList: () => void;
-  markGenerated: (path: string) => void;
   prevAdjustmentsRef: React.RefObject<{ path: string; adjustments: Adjustments } | null>;
 }
 
@@ -84,13 +128,12 @@ export function useTauriListeners({
   refreshAllFolderTrees,
   handleSelectSubfolder,
   refreshImageList,
-  markGenerated,
   prevAdjustmentsRef,
 }: TauriListenerProps) {
-  const refs = useRef({ refreshAllFolderTrees, handleSelectSubfolder, refreshImageList, markGenerated });
+  const refs = useRef({ refreshAllFolderTrees, handleSelectSubfolder, refreshImageList });
 
   useEffect(() => {
-    refs.current = { refreshAllFolderTrees, handleSelectSubfolder, refreshImageList, markGenerated };
+    refs.current = { refreshAllFolderTrees, handleSelectSubfolder, refreshImageList };
   });
 
   const refreshOpenUneditedImage = async () => {
@@ -117,16 +160,46 @@ export function useTauriListeners({
 
   const thumbnailBuffer = useRef<Record<string, string>>({});
   const mediumThumbnailBuffer = useRef<Record<string, string>>({});
+  const thumbnailRatioBuffer = useRef<Record<string, number>>({});
   const ratingBuffer = useRef<Record<string, number>>({});
   const editStatusBuffer = useRef<Record<string, boolean>>({});
-  const metadataBuffer = useRef<Record<string, { flag: any; tags: any; needs_ai: boolean }>>({});
+  const metadataBuffer = useRef<Record<string, LoadedMetadata>>({});
   const progressBuffer = useRef<{ current: number; total: number } | null>(null);
   const flushHandle = useRef<number | null>(null);
 
   useEffect(() => {
     let isEffectActive = true;
-    let aiTaggingJobId: string | null = null;
+    let folderChangeTimer: number | null = null;
+    let libraryViewTimer: number | null = null;
+    let libraryViewRefreshedAt = 0;
     const modelDownloadJobIds: Record<string, string> = {};
+    const libraryScans: Record<string, LibraryScan> = {};
+    const changedFolders = new Set<string>();
+
+    const refreshChangedFolders = () => {
+      folderChangeTimer = null;
+      const currentPath = useLibraryStore.getState().currentFolderPath;
+      const folders = [...changedFolders];
+      changedFolders.clear();
+      if (!currentPath || currentPath.startsWith('Album: ')) return;
+      const recursive = useSettingsStore.getState().appSettings?.libraryViewMode === LibraryViewMode.Recursive;
+      const current = normalizeFolderPath(currentPath);
+      const affected = folders.some((folder) =>
+        recursive ? isPathInside(folder, currentPath) : normalizeFolderPath(folder) === current,
+      );
+      if (affected) refs.current.refreshImageList();
+    };
+
+    const refreshLibraryView = () => {
+      if (libraryViewTimer !== null) return;
+      const wait = Math.max(LIBRARY_VIEW_SETTLE_MS, libraryViewRefreshedAt + LIBRARY_VIEW_INTERVAL_MS - Date.now());
+      libraryViewTimer = window.setTimeout(() => {
+        libraryViewTimer = null;
+        if (!isLibraryViewId(useLibraryStore.getState().activeAlbumId)) return;
+        libraryViewRefreshedAt = Date.now();
+        refs.current.refreshImageList();
+      }, wait);
+    };
 
     const refreshIfInside = (target: string | null) => {
       const currentPath = useLibraryStore.getState().currentFolderPath;
@@ -146,6 +219,7 @@ export function useTauriListeners({
 
       const pendingThumbs = thumbnailBuffer.current;
       const pendingMediumThumbs = mediumThumbnailBuffer.current;
+      const pendingThumbRatios = thumbnailRatioBuffer.current;
       const pendingRatings = ratingBuffer.current;
       const pendingEdits = editStatusBuffer.current;
       const pendingMetadata = metadataBuffer.current;
@@ -153,6 +227,7 @@ export function useTauriListeners({
 
       thumbnailBuffer.current = {};
       mediumThumbnailBuffer.current = {};
+      thumbnailRatioBuffer.current = {};
       ratingBuffer.current = {};
       editStatusBuffer.current = {};
       metadataBuffer.current = {};
@@ -163,8 +238,16 @@ export function useTauriListeners({
         useProcessStore.getState().setProcess((state) => {
           const update: Partial<typeof state> = {};
           if (hasThumbs) {
-            update.thumbnails = { ...state.thumbnails, ...pendingThumbs };
-            update.mediumThumbnails = { ...state.mediumThumbnails, ...pendingMediumThumbs };
+            Object.assign(state.thumbnails, pendingThumbs);
+            Object.assign(state.mediumThumbnails, pendingMediumThumbs);
+            let ratiosChanged = false;
+            for (const path in pendingThumbRatios) {
+              const ratio = pendingThumbRatios[path];
+              if (Math.abs((state.thumbnailRatios[path] ?? 0) - ratio) <= 0.01) continue;
+              state.thumbnailRatios[path] = ratio;
+              ratiosChanged = true;
+            }
+            if (ratiosChanged) update.thumbnailRatiosVersion = state.thumbnailRatiosVersion + 1;
           }
           if (
             pendingProgress &&
@@ -187,7 +270,7 @@ export function useTauriListeners({
       let nextRatings: Record<string, number> | null = null;
       for (const path of ratingPaths) {
         const rating = pendingRatings[path];
-        if (libraryState.imageRatings[path] !== rating || !(path in libraryState.imageRatings)) {
+        if ((libraryState.imageRatings[path] ?? 0) !== rating) {
           if (!nextRatings) nextRatings = { ...libraryState.imageRatings };
           nextRatings[path] = rating;
         }
@@ -196,20 +279,31 @@ export function useTauriListeners({
       let nextImageList: typeof libraryState.imageList | null = null;
       if (editPaths.length > 0 || metadataPaths.length > 0) {
         const list = libraryState.imageList;
-        for (let i = 0; i < list.length; i++) {
+        for (const path of new Set([...editPaths, ...metadataPaths])) {
+          const i = findImageIndex(list, path);
+          if (i < 0) continue;
           const img = list[i];
           const hasEdit = img.path in pendingEdits;
           const meta = pendingMetadata[img.path];
           if (!hasEdit && !meta) continue;
           const isEdited = hasEdit ? pendingEdits[img.path] : img.is_edited;
           const flag = meta ? meta.flag : img.flag;
-          const tags = meta ? (meta.tags ?? img.tags) : img.tags;
+          const label = meta ? (meta.label ?? null) : img.label;
+          const keywords = meta?.keywords && !sameKeywords(meta.keywords, img.keywords) ? meta.keywords : img.keywords;
+          const fromAi = meta?.from_ai && !sameKeywords(meta.from_ai, img.from_ai) ? meta.from_ai : img.from_ai;
           const needsAi = meta ? meta.needs_ai : img.needs_ai;
-          if (isEdited === img.is_edited && flag === img.flag && tags === img.tags && needsAi === img.needs_ai)
+          if (
+            isEdited === img.is_edited &&
+            flag === img.flag &&
+            label === img.label &&
+            keywords === img.keywords &&
+            fromAi === img.from_ai &&
+            needsAi === img.needs_ai
+          )
             continue;
           if (!nextImageList) nextImageList = list.slice();
           nextImageList[i] = meta
-            ? { ...img, flag, is_edited: isEdited, tags, needs_ai: needsAi }
+            ? { ...img, flag, is_edited: isEdited, label, keywords, from_ai: fromAi, needs_ai: needsAi }
             : { ...img, is_edited: isEdited };
         }
       }
@@ -225,6 +319,33 @@ export function useTauriListeners({
     const scheduleFlush = () => {
       if (flushHandle.current !== null) return;
       flushHandle.current = requestAnimationFrame(flushThumbnailBatch);
+    };
+
+    const bufferThumbnail = ({
+      path,
+      thumbnailPath,
+      previewPath,
+      rating,
+      is_edited,
+      data,
+      ratio,
+    }: ThumbnailPayload) => {
+      if (thumbnailPath && previewPath) {
+        thumbnailBuffer.current[path] = convertFileSrc(thumbnailPath.replace(/\\/g, '/'));
+        mediumThumbnailBuffer.current[path] = convertFileSrc(previewPath.replace(/\\/g, '/'));
+        if (ratio) thumbnailRatioBuffer.current[path] = ratio;
+        markGenerated(path);
+      } else if (data) {
+        thumbnailBuffer.current[path] = data;
+        mediumThumbnailBuffer.current[path] = data;
+        markGenerated(path);
+      }
+      if (rating !== undefined) {
+        ratingBuffer.current[path] = rating;
+      }
+      if (is_edited !== undefined) {
+        editStatusBuffer.current[path] = is_edited;
+      }
     };
 
     const listeners = [
@@ -247,28 +368,15 @@ export function useTauriListeners({
         progressBuffer.current = null;
         useProcessStore.getState().setProcess({ thumbnailProgress: { current: 0, total: 0 } });
       }),
-      listen('thumbnail-generated', (event: any) => {
+      listen<ThumbnailPayload>('thumbnail-generated', (event) => {
         if (!isEffectActive) return;
-        const { path, thumbnailPath, previewPath, rating, is_edited, data } = event.payload;
-
-        if (thumbnailPath && previewPath) {
-          thumbnailBuffer.current[path] = convertFileSrc(thumbnailPath.replace(/\\/g, '/'));
-          mediumThumbnailBuffer.current[path] = convertFileSrc(previewPath.replace(/\\/g, '/'));
-          refs.current.markGenerated(path);
-        } else if (data) {
-          thumbnailBuffer.current[path] = data;
-          mediumThumbnailBuffer.current[path] = data;
-          refs.current.markGenerated(path);
-        }
-        if (rating !== undefined) {
-          ratingBuffer.current[path] = rating;
-        }
-        if (is_edited !== undefined) {
-          editStatusBuffer.current[path] = is_edited;
-        }
-        if (thumbnailPath || data || rating !== undefined || is_edited !== undefined) {
-          scheduleFlush();
-        }
+        bufferThumbnail(event.payload);
+        scheduleFlush();
+      }),
+      listen<ThumbnailPayload[]>('thumbnails-cached', (event) => {
+        if (!isEffectActive) return;
+        event.payload.forEach((payload) => bufferThumbnail({ ...payload, rating: undefined }));
+        scheduleFlush();
       }),
       listen('develop-defaults-changed', () => {
         if (!isEffectActive) return;
@@ -282,7 +390,7 @@ export function useTauriListeners({
         const paths = imageList
           .slice(start, start + THUMBNAIL_REFRESH_LIMIT)
           .map((image, offset) => ({ path: image.path, distance: Math.abs(start + offset - focusIndex) }))
-          .sort((a, b) => b.distance - a.distance)
+          .sort((a, b) => a.distance - b.distance)
           .map(({ path }) => path);
         globalImageCache.clear();
         if (paths.length > 0) {
@@ -296,12 +404,44 @@ export function useTauriListeners({
       }),
       listen('image-metadata-loaded', (event: any) => {
         if (!isEffectActive) return;
-        const { path, rating, flag, is_edited, tags, needs_ai } = event.payload;
+        const { path, rating, flag, is_edited, label, keywords, from_ai, needs_ai } = event.payload;
 
         ratingBuffer.current[path] = rating;
         editStatusBuffer.current[path] = is_edited;
-        metadataBuffer.current[path] = { flag, tags, needs_ai };
+        metadataBuffer.current[path] = { flag, label, keywords, from_ai, needs_ai };
         scheduleFlush();
+      }),
+      listen<{ path: string }>('library-folder-changed', (event) => {
+        if (!isEffectActive) return;
+        changedFolders.add(event.payload.path);
+        if (folderChangeTimer === null)
+          folderChangeTimer = window.setTimeout(refreshChangedFolders, FOLDER_CHANGE_SETTLE_MS);
+        if (Object.keys(libraryScans).length === 0) refreshLibraryView();
+        refreshLibrarySearch();
+      }),
+      listen<LibraryScanEvent>('library-scan', (event) => {
+        if (!isEffectActive) return;
+        const { state, id, label, phase, current, total } = event.payload;
+        const scan = (libraryScans[id] ??= { startedAt: Date.now(), jobId: null, timer: null, update: {} });
+        if (state === 'finished' || (state === 'progress' && phase === 'photos' && scan.update.stage !== 'photos'))
+          refreshLibraryView();
+        scan.update = { detail: label || null, stage: phase, progress: { current, total } };
+        if (state === 'finished') {
+          if (scan.timer !== null) window.clearTimeout(scan.timer);
+          if (scan.jobId) useProcessStore.getState().removeJob(scan.jobId);
+          delete libraryScans[id];
+          refreshLibrarySearch();
+        } else if (scan.jobId) {
+          useProcessStore.getState().updateJob(scan.jobId, scan.update);
+        } else if (total > 0 && scan.timer === null) {
+          scan.timer = window.setTimeout(
+            () => {
+              scan.timer = null;
+              scan.jobId = useProcessStore.getState().startJob(JobKind.LibraryScan, scan.update);
+            },
+            Math.max(0, LIBRARY_SCAN_JOB_DELAY_MS - (Date.now() - scan.startedAt)),
+          );
+        }
       }),
       listen<string>('ai-model-download-start', (event) => {
         if (isEffectActive)
@@ -330,30 +470,6 @@ export function useTauriListeners({
                   ? { status: JobStatus.Error, error }
                   : { status: JobStatus.Success },
             );
-      }),
-      listen<Progress>('indexing-started', (event) => {
-        if (!isEffectActive) return;
-        const { removeJob, startJob } = useProcessStore.getState();
-        if (aiTaggingJobId) removeJob(aiTaggingJobId);
-        aiTaggingJobId = startJob(JobKind.AiTagging, { progress: event.payload });
-      }),
-      listen<Progress>('indexing-progress', (event) => {
-        if (isEffectActive && aiTaggingJobId)
-          useProcessStore.getState().updateJob(aiTaggingJobId, { progress: event.payload });
-      }),
-      listen('indexing-cancelled', () => {
-        if (isEffectActive && aiTaggingJobId) useProcessStore.getState().removeJob(aiTaggingJobId);
-        aiTaggingJobId = null;
-      }),
-      listen('indexing-finished', () => {
-        if (isEffectActive) {
-          if (aiTaggingJobId) useProcessStore.getState().updateJob(aiTaggingJobId, { status: JobStatus.Success });
-          aiTaggingJobId = null;
-          const currentPath = useLibraryStore.getState().currentFolderPath;
-          if (currentPath) {
-            refs.current.refreshImageList();
-          }
-        }
       }),
       listen('batch-export-progress', (event: any) => {
         if (isEffectActive) useProcessStore.getState().setExportState({ progress: event.payload });
@@ -630,12 +746,19 @@ export function useTauriListeners({
 
     return () => {
       isEffectActive = false;
+      if (folderChangeTimer !== null) window.clearTimeout(folderChangeTimer);
+      if (libraryViewTimer !== null) window.clearTimeout(libraryViewTimer);
+      Object.values(libraryScans).forEach((scan) => {
+        if (scan.timer !== null) window.clearTimeout(scan.timer);
+        if (scan.jobId) useProcessStore.getState().removeJob(scan.jobId);
+      });
       if (flushHandle.current !== null) {
         cancelAnimationFrame(flushHandle.current);
         flushHandle.current = null;
       }
       thumbnailBuffer.current = {};
       mediumThumbnailBuffer.current = {};
+      thumbnailRatioBuffer.current = {};
       ratingBuffer.current = {};
       editStatusBuffer.current = {};
       metadataBuffer.current = {};

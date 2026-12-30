@@ -1,14 +1,18 @@
+import { Camera } from 'lucide-react';
 import SegmentedControl from '../ui/SegmentedControl';
 import Slider from '../ui/Slider';
+import Switch from '../ui/Switch';
 import { Adjustments, BasicAdjustment } from '../../utils/adjustments';
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo, memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { areSectionPropsEqual } from '../../utils/adjustments';
+import { HeaderToggleButton } from './Color';
 
 interface BasicAdjustmentsProps {
   adjustments: Adjustments;
   setAdjustments(adjustments: Partial<Adjustments>): any;
   isForMask?: boolean;
+  hasCameraMatch?: boolean;
   onDragStateChange?: (isDragging: boolean) => void;
   appSettings?: any;
 }
@@ -19,6 +23,7 @@ interface ToneMapperSwitchProps {
   exposureValue: number;
   onExposureChange: (value: number) => void;
   onDragStateChange?: (isDragging: boolean) => void;
+  children?: ReactNode;
 }
 
 const ToneMapperSwitch = ({
@@ -27,6 +32,7 @@ const ToneMapperSwitch = ({
   exposureValue,
   onExposureChange,
   onDragStateChange,
+  children,
 }: ToneMapperSwitchProps) => {
   const { t } = useTranslation();
   const [isLabelHovered, setIsLabelHovered] = useState(false);
@@ -54,7 +60,7 @@ const ToneMapperSwitch = ({
 
   return (
     <div className="group mb-3">
-      <div className="flex justify-between items-center mb-2">
+      <div className="flex h-5 justify-between items-center mb-2">
         <div
           className="grid cursor-pointer"
           onClick={handleReset}
@@ -79,6 +85,7 @@ const ToneMapperSwitch = ({
             {t('adjustments.basic.reset')}
           </span>
         </div>
+        {children}
       </div>
       <div className="w-full p-2 pb-1 bg-card-active rounded-md">
         <SegmentedControl
@@ -110,6 +117,7 @@ function BasicAdjustments({
   adjustments,
   setAdjustments,
   isForMask = false,
+  hasCameraMatch = false,
   onDragStateChange,
   appSettings,
 }: BasicAdjustmentsProps) {
@@ -128,9 +136,24 @@ function BasicAdjustments({
   };
 
   const hideTonemapper = isForMask || appSettings?.tonemapperOverrideEnabled;
+  const showCameraMatch = hasCameraMatch && !isForMask;
+  const isCameraMatched = !!adjustments.cameraMatch;
+
+  const handleCameraMatchChange = (cameraMatch: boolean) => {
+    setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, cameraMatch }));
+  };
 
   return (
     <div>
+      {hideTonemapper && showCameraMatch && (
+        <Switch
+          className="mb-3"
+          label={t('adjustments.basic.cameraMatch')}
+          tooltip={t('adjustments.basic.cameraMatchDesc')}
+          checked={isCameraMatched}
+          onChange={handleCameraMatchChange}
+        />
+      )}
       {hideTonemapper ? (
         <Slider
           resetKey="exposure"
@@ -150,7 +173,17 @@ function BasicAdjustments({
           exposureValue={adjustments.exposure}
           onExposureChange={(value) => handleAdjustmentChange(BasicAdjustment.Exposure, value)}
           onDragStateChange={onDragStateChange}
-        />
+        >
+          {showCameraMatch && (
+            <HeaderToggleButton
+              isActive={isCameraMatched}
+              onClick={() => handleCameraMatchChange(!isCameraMatched)}
+              tooltip={`${t('adjustments.basic.cameraMatch')} · ${t('adjustments.basic.cameraMatchDesc')}`}
+            >
+              <Camera size={16} />
+            </HeaderToggleButton>
+          )}
+        </ToneMapperSwitch>
       )}
       <Slider
         resetKey="contrast"
