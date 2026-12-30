@@ -161,7 +161,7 @@ pub fn add_keywords_for_paths(
     if failed.len() < paths.len() {
         crate::catalog::keywords::note_added(keywords);
     }
-    Ok(failed)
+    Ok(failed.into_iter().map(|(path, _)| path).collect())
 }
 
 #[tauri::command]
@@ -184,7 +184,7 @@ pub fn remove_keywords_for_paths(
     if failed.len() < paths.len() {
         crate::catalog::changed("keywords");
     }
-    Ok(failed)
+    Ok(failed.into_iter().map(|(path, _)| path).collect())
 }
 
 fn retain_tags_under(
