@@ -437,6 +437,38 @@ pub fn tree_nodes() -> Result<Vec<TreeNode>, String> {
         .collect())
 }
 
+pub fn adopt_spelling(paths: &[Vec<String>]) -> Result<(), String> {
+    let mut changed: Vec<&[String]> = with_store(|stored| {
+        paths
+            .iter()
+            .flat_map(|path| (1..=path.len()).map(move |depth| &path[..depth]))
+            .filter(|prefix| {
+                stored.keywords.iter().any(|keyword| {
+                    under(&keyword.path, prefix)
+                        && keyword.path[prefix.len() - 1] != prefix[prefix.len() - 1]
+                })
+            })
+            .collect()
+    });
+    if changed.is_empty() {
+        return Ok(());
+    }
+    let counts = used_counts()?;
+    changed.retain(|prefix| !counts.contains_key(&path_key(prefix)));
+    if changed.is_empty() {
+        return Ok(());
+    }
+    change(|stored| {
+        for prefix in changed {
+            for keyword in &mut stored.keywords {
+                if under(&keyword.path, prefix) {
+                    keyword.path[prefix.len() - 1].clone_from(&prefix[prefix.len() - 1]);
+                }
+            }
+        }
+    })
+}
+
 pub fn note_added(paths: Vec<Vec<String>>) {
     if paths.is_empty() {
         return;
