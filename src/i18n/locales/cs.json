@@ -2522,6 +2522,8 @@
       "shortcuts": "Ovládání"
     },
     "controls": {
+      "hoverArrows": "Adjust Sliders with Arrow Keys",
+      "hoverArrowsInfo": "Point at a slider and press ↑ or ↓ to move it by five steps (5 on most sliders), or by a single step with Shift or Alt. Elsewhere, ↑ and ↓ keep zooming.",
       "keyboardTitle": "Ovládání pomocí klávesnice",
       "modes": {
         "mouse": "Myš",

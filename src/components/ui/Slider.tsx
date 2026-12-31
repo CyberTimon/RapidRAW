@@ -4,7 +4,13 @@ import { GLOBAL_KEYS } from '../../types/ui';
 import { useEditorStore } from '../../store/useEditorStore';
 import { SPEED_EDIT_ADJUSTMENTS } from '../../utils/adjustments';
 import { SpeedEditTarget } from '../../types/editor';
-import { FINE_ADJUSTMENT_MULTIPLIER, hasFineAdjustmentModifier } from '../../utils/fineAdjustment';
+import {
+  arrowStepValue,
+  FINE_ADJUSTMENT_MULTIPLIER,
+  hasFineAdjustmentKeyModifier,
+  hasFineAdjustmentModifier,
+} from '../../utils/fineAdjustment';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { detentHaptic } from '../../utils/haptics';
 import { useSliderResetResolver } from '../../context/SliderResetContext';
 import { useLiveValues, useSliderKeyframe } from '../../context/SliderKeyframeContext';
@@ -210,6 +216,18 @@ const Slider = ({
       };
 
   const claimSpeedEdit = () => useEditorStore.getState().setEditor({ speedEditTarget: speedEditTargetRef });
+
+  const hoverArrowsEnabled = () =>
+    !disabled && (useSettingsStore.getState().appSettings?.hoverArrowAdjustments ?? false);
+
+  const focusRangeOnHover = () => {
+    if (hoverArrowsEnabled()) rangeInputRef.current?.focus({ preventScroll: true });
+  };
+
+  const blurRangeOnHoverEnd = () => {
+    const rangeInput = rangeInputRef.current;
+    if (rangeInput && document.activeElement === rangeInput) rangeInput.blur();
+  };
 
   useEffect(() => {
     if (containerRef.current) speedEditTargets.set(containerRef.current, speedEditTargetRef);
@@ -688,6 +706,27 @@ const Slider = ({
       e.currentTarget.blur();
       return;
     }
+    const direction = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
+    if (direction !== 0 && hoverArrowsEnabled()) {
+      e.preventDefault();
+      e.stopPropagation();
+      const nextValue = arrowStepValue({
+        value,
+        direction,
+        step,
+        min,
+        max,
+        fine: hasFineAdjustmentKeyModifier(e),
+        decimalPlaces,
+      });
+      if (nextValue !== value && !isNaN(nextValue)) {
+        claimSpeedEdit();
+        setDisplayValue(nextValue);
+        setInputValue(String(nextValue));
+        onChangeRef.current({ target: { value: nextValue } });
+      }
+      return;
+    }
     if (GLOBAL_KEYS.includes(e.key)) {
       e.currentTarget.blur();
     }
@@ -699,6 +738,8 @@ const Slider = ({
       ref={containerRef}
       data-speed-edit-id={speedEditId}
       onPointerDownCapture={disabled ? undefined : claimSpeedEdit}
+      onPointerEnter={focusRangeOnHover}
+      onPointerLeave={blurRangeOnHoverEnd}
     >
       <div className="flex justify-between items-center gap-2 mb-0.5">
         <div

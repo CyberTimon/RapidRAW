@@ -2434,6 +2434,17 @@ export default function SettingsPanel({
                           }}
                         />
                       </SettingItem>
+                      <SettingItem
+                        inline
+                        label={t('settings.controls.hoverArrows')}
+                        description={t('settings.controls.hoverArrowsInfo')}
+                      >
+                        <Switch
+                          checked={appSettings?.hoverArrowAdjustments ?? false}
+                          id="hover-arrows-adjustment-toggle"
+                          onChange={(checked) => onSettingsChange({ ...appSettings, hoverArrowAdjustments: checked })}
+                        />
+                      </SettingItem>
                     </div>
                   </SettingsSection>
 
