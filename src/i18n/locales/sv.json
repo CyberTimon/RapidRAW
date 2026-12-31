@@ -1704,7 +1704,8 @@
         "fps": "Bildfrekvens",
         "city": "Stad",
         "country": "Land",
-        "dup": "Har dubbletter"
+        "dup": "Har dubbletter",
+        "vc": "Virtuell kopia"
       },
       "ops": {
         "is": "är",
@@ -1744,7 +1745,8 @@
       },
       "quick": {
         "unedited": "Oredigerade",
-        "noKeywords": "Utan nyckelord"
+        "noKeywords": "Utan nyckelord",
+        "virtualCopies": "Virtuell kopia"
       }
     },
     "importCatalog": {

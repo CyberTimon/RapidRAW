@@ -1704,7 +1704,8 @@
         "fps": "Frame rate",
         "city": "City",
         "country": "Country",
-        "dup": "Has duplicates"
+        "dup": "Has duplicates",
+        "vc": "Virtual Copy"
       },
       "ops": {
         "is": "is",
@@ -1744,7 +1745,8 @@
       },
       "quick": {
         "unedited": "Unedited",
-        "noKeywords": "No keywords"
+        "noKeywords": "No keywords",
+        "virtualCopies": "Virtual Copy"
       }
     },
     "importCatalog": {

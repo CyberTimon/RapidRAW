@@ -1699,7 +1699,8 @@
         "fps": "フレームレート",
         "city": "都市",
         "country": "国",
-        "dup": "重複あり"
+        "dup": "重複あり",
+        "vc": "仮想コピー"
       },
       "ops": {
         "is": "等しい",
@@ -1739,7 +1740,8 @@
       },
       "quick": {
         "unedited": "未編集",
-        "noKeywords": "キーワードなし"
+        "noKeywords": "キーワードなし",
+        "virtualCopies": "仮想コピー"
       }
     },
     "importCatalog": {

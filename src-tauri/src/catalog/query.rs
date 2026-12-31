@@ -86,6 +86,7 @@ enum Field {
     Keyword,
     Taken,
     Edited,
+    Copy,
     Added,
     Type,
     Ext,
@@ -175,6 +176,7 @@ fn field(name: &str) -> Option<Field> {
         "kw" | "keyword" | "tag" => Field::Keyword,
         "taken" | "date" => Field::Taken,
         "edited" => Field::Edited,
+        "vc" => Field::Copy,
         "added" => Field::Added,
         "type" => Field::Type,
         "ext" => Field::Ext,
@@ -753,6 +755,11 @@ fn term(field: Option<Field>, op: Op, value: &str, context: &Context) -> Option<
         Some(Field::Dup) => duplicates::dup_filter(value),
         Some(Field::Taken) => dated(CAPTURE_TIME, op, value, context.local, capture_moment),
         Some(Field::Added) => dated(ADDED_AT, op, value, context.local, epoch_moment),
+        Some(Field::Copy) => match value {
+            "yes" | "true" | "1" => fragment(format!("{COPY_TAG} != ''"), Vec::new()),
+            "no" | "false" | "0" => fragment(format!("{COPY_TAG} = ''"), Vec::new()),
+            _ => None,
+        },
         Some(Field::Edited) => match value {
             "yes" | "true" | "1" => fragment(format!("{EDITED} = 1"), Vec::new()),
             "no" | "false" | "0" => fragment(format!("{EDITED} = 0"), Vec::new()),

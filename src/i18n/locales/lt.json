@@ -1834,7 +1834,8 @@
         "fps": "Kadrų dažnis",
         "city": "Miestas",
         "country": "Šalis",
-        "dup": "Turi dublikatų"
+        "dup": "Turi dublikatų",
+        "vc": "Virtuali kopija"
       },
       "ops": {
         "is": "yra",
@@ -1874,7 +1875,8 @@
       },
       "quick": {
         "unedited": "Neredaguotos",
-        "noKeywords": "Be raktažodžių"
+        "noKeywords": "Be raktažodžių",
+        "virtualCopies": "Virtuali kopija"
       }
     },
     "importCatalog": {

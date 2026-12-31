@@ -1834,7 +1834,8 @@
         "fps": "Snímková frekvence",
         "city": "Město",
         "country": "Země",
-        "dup": "Má duplikáty"
+        "dup": "Má duplikáty",
+        "vc": "Virtuální kopie"
       },
       "ops": {
         "is": "je",
@@ -1874,7 +1875,8 @@
       },
       "quick": {
         "unedited": "Neupravené",
-        "noKeywords": "Bez klíčových slov"
+        "noKeywords": "Bez klíčových slov",
+        "virtualCopies": "Virtuální kopie"
       }
     },
     "importCatalog": {

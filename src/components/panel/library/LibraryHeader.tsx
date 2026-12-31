@@ -98,6 +98,10 @@ const BOOLEAN_COMPLETIONS: Record<string, Array<{ value: string; detail: ParseKe
     { value: 'yes', detail: 'library.duplicates.search.yes' },
     { value: 'no', detail: 'library.duplicates.search.no' },
   ],
+  vc: [
+    { value: 'yes', detail: 'library.smartAlbum.values.yes' },
+    { value: 'no', detail: 'library.smartAlbum.values.no' },
+  ],
 };
 const COMPLETION_TOKEN = /(^|\s)(-?)([a-z]+):([^\s"]*)$/i;
 const COMPLETION_DELAY_MS = 120;
