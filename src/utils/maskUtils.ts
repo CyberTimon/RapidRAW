@@ -35,6 +35,7 @@ const ANCHOR_KEYS = [
   'lensCorrectionMode',
   'lensMaker',
   'lensModel',
+  'lensNoZoomOut',
   'guidedPerspective',
 ];
 
@@ -123,6 +124,7 @@ export const stripAiMaskResults = (masks: Array<MaskContainer>): Array<MaskConta
     subMasks: container.subMasks.map((subMask) => {
       if (!isAiSubMask(subMask)) return subMask;
       const parameters = { ...subMask.parameters, maskDataBase64: null };
+      delete parameters.maskScale;
       delete parameters.aiSource;
       return { ...subMask, parameters };
     }),

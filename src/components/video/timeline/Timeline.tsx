@@ -556,6 +556,12 @@ function PlayheadLine({
         ref={gripRef}
         className="absolute top-0 bottom-0 left-0 z-[15] w-[9px] -ml-[4.5px] cursor-ew-resize will-change-transform"
         onPointerDown={onPointerDown}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const [, below] = document.elementsFromPoint(event.clientX, event.clientY);
+          below?.dispatchEvent(new MouseEvent(event.type, event.nativeEvent));
+        }}
       />
       <div
         ref={lineRef}

@@ -388,7 +388,8 @@
       "focusStack": "Фокус-стекінг",
       "title": "Об'єднати",
       "burstDenoise": "Зменшення шуму за серією",
-      "longExposure": "Довга витримка"
+      "longExposure": "Довга витримка",
+      "astro": "Астростекінг"
     },
     "thumbnail": {
       "addToAlbum": "Додати до альбому",
@@ -1465,6 +1466,7 @@
         "all": "Усі зображення",
         "excludeRejected": "Приховати відхилені"
       },
+      "hideVideos": "Приховати відео",
       "or": "або",
       "rating": {
         "all": "Показати всі",
@@ -2165,6 +2167,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Астростекінг",
+      "description": "Поєднує знімки нічного неба в одне чисте зображення з різкими зорями або зоряними треками та різким переднім планом.",
+      "processing": "Виконується астростекінг",
+      "failed": "Помилка астростекінгу",
+      "savedSuccess": "Результат астростекінгу успішно збережено!",
+      "skyMask": "Маска неба",
+      "stars": "Зорі",
+      "starsPoints": "Точки",
+      "starsTrails": "Треки",
+      "lightPollution": "Зменшити світлове забруднення"
+    },
     "collage": {
       "aspectRatio": "Співвідношення сторін",
       "background": "Тло",
@@ -3190,6 +3204,7 @@
     "autoApplyPreset": "Автозастосування пресета",
     "autoOpenCaptured": "Автоматично відкривати знятий кадр",
     "cameraConnected": "Камеру під'єднано",
+    "cancelTimer": "Скасувати ({{seconds}})",
     "capturing": "Зйомка...",
     "changePreset": "Змінити",
     "clearPreset": "Прибрати пресет",
@@ -3213,6 +3228,8 @@
     "scanTooltip": "Шукати камери",
     "selectCamera": "Вибрати камеру",
     "selectCameraPlaceholder": "Виберіть камеру",
+    "selfTimer": "Автоспуск",
+    "selfTimerSeconds": "{{seconds}} с",
     "shutter": "Витримка",
     "shutterPlaceholder": "напр. 1/200",
     "startLiveView": "Запустити живий перегляд",

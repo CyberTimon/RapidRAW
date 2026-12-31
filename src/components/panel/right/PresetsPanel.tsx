@@ -47,7 +47,13 @@ import PanelHeader from '../../ui/PanelHeader';
 import PreviewThumbnail, { isPreviewInterrupted, renderPreviewUrl } from '../../ui/PreviewThumbnail';
 import Slider from '../../ui/Slider';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
-import { Adjustments, INITIAL_ADJUSTMENTS, ADJUSTMENT_GROUPS, MaskContainer } from '../../../utils/adjustments';
+import {
+  Adjustments,
+  ADJUSTMENT_GROUPS,
+  CROP_GEOMETRY_KEYS,
+  INITIAL_ADJUSTMENTS,
+  MaskContainer,
+} from '../../../utils/adjustments';
 import {
   cameraDisplayName,
   getDefaultAdjustments,
@@ -57,6 +63,7 @@ import {
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import type { CameraDefaults, DevelopDefaultsSettings } from '../../../types/settings';
 import { hasAiSubMasks, mergeAiMaskResults, stripAiMaskResults } from '../../../utils/maskUtils';
+import { mixWhiteBalance } from '../../../utils/whiteBalance';
 import { Invokes } from '../../../types/invokes';
 import { OPTION_SEPARATOR, type Option } from '../../../types/ui';
 import { Preset } from '../../../types/editor';
@@ -179,6 +186,8 @@ const mixAdjustments = (presetObj: any, intensity: number, initialObj: any = INI
 
     if (fraction === 0) {
       result[key] = initialVal;
+    } else if ((CROP_GEOMETRY_KEYS as readonly string[]).includes(key)) {
+      result[key] = presetVal;
     } else if (typeof presetVal === 'number') {
       result[key] = typeof initialVal === 'number' ? initialVal + (presetVal - initialVal) * fraction : presetVal;
     } else if (Array.isArray(presetVal)) {
@@ -949,7 +958,18 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
     (preset: Preset, intensity: number) => {
       setPresetIntensity(intensity);
       const { masks: presetMasks, ...presetAdjustments } = preset.adjustments;
-      const mixed = mixAdjustments(presetAdjustments, intensity, getDefaultAdjustments());
+      const defaults = getDefaultAdjustments();
+      const mixed = mixAdjustments(presetAdjustments, intensity, defaults);
+      const startWhiteBalance = defaults.whiteBalance ?? useEditorStore.getState().selectedImage?.asShotWhiteBalance;
+      if (intensity > 0 && presetAdjustments.whiteBalance && startWhiteBalance) {
+        mixed.whiteBalance = mixWhiteBalance(startWhiteBalance, presetAdjustments.whiteBalance, intensity / 100);
+      }
+      if (presetAdjustments.lutPath) {
+        mixed.lutIntensity =
+          intensity === 0
+            ? defaults.lutIntensity
+            : Math.min(100, ((presetAdjustments.lutIntensity ?? 100) * intensity) / 100);
+      }
       let resolveMasks = false;
 
       if (presetMasks !== undefined) {

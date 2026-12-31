@@ -380,7 +380,8 @@
       "focusStack": "景深合成",
       "title": "合并",
       "burstDenoise": "连拍降噪",
-      "longExposure": "长曝光"
+      "longExposure": "长曝光",
+      "astro": "星空堆栈"
     },
     "thumbnail": {
       "addToAlbum": "添加到相册",
@@ -1361,6 +1362,7 @@
         "all": "所有图像",
         "excludeRejected": "隐藏已拒绝"
       },
+      "hideVideos": "隐藏视频",
       "or": "或",
       "rating": {
         "all": "显示全部",
@@ -1976,6 +1978,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "星空堆栈",
+      "description": "将多张夜空照片合成为一张纯净的图像，星点锐利或呈现星轨，前景清晰。",
+      "processing": "正在堆栈星空",
+      "failed": "星空堆栈失败",
+      "savedSuccess": "星空堆栈已成功保存！",
+      "skyMask": "天空蒙版",
+      "stars": "星星",
+      "starsPoints": "星点",
+      "starsTrails": "星轨",
+      "lightPollution": "减少光污染"
+    },
     "collage": {
       "aspectRatio": "宽高比",
       "background": "背景",
@@ -2963,6 +2977,7 @@
     "autoApplyPreset": "自动应用预设",
     "autoOpenCaptured": "自动打开拍摄的照片",
     "cameraConnected": "相机已连接",
+    "cancelTimer": "取消 ({{seconds}})",
     "capturing": "正在拍摄...",
     "changePreset": "更改",
     "clearPreset": "清除预设",
@@ -2986,6 +3001,8 @@
     "scanTooltip": "扫描相机",
     "selectCamera": "选择相机",
     "selectCameraPlaceholder": "选择一台相机",
+    "selfTimer": "自拍定时器",
+    "selfTimerSeconds": "{{seconds}} 秒",
     "shutter": "快门",
     "shutterPlaceholder": "例如 1/200",
     "startLiveView": "开启实时取景",

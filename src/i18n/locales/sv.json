@@ -380,7 +380,8 @@
       "focusStack": "Fokusstackning",
       "title": "Sammanfoga",
       "burstDenoise": "Seriebrusreducering",
-      "longExposure": "Långtidsexponering"
+      "longExposure": "Långtidsexponering",
+      "astro": "Astrostackning"
     },
     "thumbnail": {
       "addToAlbum": "Lägg till i album",
@@ -1361,6 +1362,7 @@
         "all": "Alla bilder",
         "excludeRejected": "Dölj bortvalda"
       },
+      "hideVideos": "Dölj videor",
       "or": "eller",
       "rating": {
         "all": "Visa alla",
@@ -1999,6 +2001,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astrostackning",
+      "description": "Kombinerar foton av natthimlen till en ren bild med skarpa stjärnor eller stjärnspår och skarp förgrund.",
+      "processing": "Stackar stjärnor",
+      "failed": "Astrostackningen misslyckades",
+      "savedSuccess": "Astrostackningen har sparats!",
+      "skyMask": "Himmelsmask",
+      "stars": "Stjärnor",
+      "starsPoints": "Punkter",
+      "starsTrails": "Spår",
+      "lightPollution": "Minska ljusföroreningar"
+    },
     "collage": {
       "aspectRatio": "Bildförhållande",
       "background": "Bakgrund",
@@ -2990,6 +3004,7 @@
     "autoApplyPreset": "Tillämpa förinställning automatiskt",
     "autoOpenCaptured": "Öppna tagna bilder automatiskt",
     "cameraConnected": "Kamera ansluten",
+    "cancelTimer": "Avbryt ({{seconds}})",
     "capturing": "Tar bild…",
     "changePreset": "Ändra",
     "clearPreset": "Ta bort förinställning",
@@ -3013,6 +3028,8 @@
     "scanTooltip": "Sök efter kameror",
     "selectCamera": "Välj kamera",
     "selectCameraPlaceholder": "Välj en kamera",
+    "selfTimer": "Självutlösare",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Slutartid",
     "shutterPlaceholder": "t.ex. 1/200",
     "startLiveView": "Starta direktvisning",

@@ -396,7 +396,8 @@
       "focusStack": "تكديس التركيز",
       "title": "دمج",
       "burstDenoise": "إزالة تشويش التصوير المتتابع",
-      "longExposure": "التعريض الطويل"
+      "longExposure": "التعريض الطويل",
+      "astro": "تكديس صور النجوم"
     },
     "thumbnail": {
       "addToAlbum": "إضافة إلى ألبوم",
@@ -1574,6 +1575,7 @@
         "picked": "المختارة",
         "rejected": "المرفوضة"
       },
+      "hideVideos": "إخفاء الفيديوهات",
       "or": "أو",
       "rating": {
         "all": "عرض الكل",
@@ -2329,6 +2331,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "تكديس صور النجوم",
+      "description": "يدمج صور السماء الليلية في صورة واحدة نقية بنجوم حادة أو مسارات نجوم ومقدمة حادة.",
+      "processing": "جارٍ تكديس النجوم",
+      "failed": "تعذّر تكديس صور النجوم",
+      "savedSuccess": "تم حفظ صورة النجوم المكدسة بنجاح!",
+      "skyMask": "قناع السماء",
+      "stars": "النجوم",
+      "starsPoints": "نقاط",
+      "starsTrails": "مسارات",
+      "lightPollution": "تقليل التلوث الضوئي"
+    },
     "collage": {
       "aspectRatio": "نسبة الأبعاد",
       "background": "الخلفية",
@@ -3388,6 +3402,7 @@
     "autoApplyPreset": "تطبيق الإعداد المسبق تلقائيًا",
     "autoOpenCaptured": "فتح الصورة الملتقطة تلقائيًا",
     "cameraConnected": "الكاميرا متصلة",
+    "cancelTimer": "إلغاء ({{seconds}})",
     "capturing": "جارٍ الالتقاط...",
     "changePreset": "تغيير",
     "clearPreset": "مسح الإعداد المسبق",
@@ -3411,6 +3426,8 @@
     "scanTooltip": "البحث عن الكاميرات",
     "selectCamera": "اختيار كاميرا",
     "selectCameraPlaceholder": "اختر كاميرا",
+    "selfTimer": "المؤقت الذاتي",
+    "selfTimerSeconds": "{{seconds}} ث",
     "shutter": "سرعة الغالق",
     "shutterPlaceholder": "مثال: 1/200",
     "startLiveView": "بدء العرض المباشر",

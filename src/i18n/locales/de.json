@@ -380,7 +380,8 @@
       "focusStack": "Fokus-Stacking",
       "title": "Zusammenfügen",
       "burstDenoise": "Serien-Entrauschen",
-      "longExposure": "Langzeitbelichtung"
+      "longExposure": "Langzeitbelichtung",
+      "astro": "Astro-Stacking"
     },
     "thumbnail": {
       "addToAlbum": "Zu Album hinzufügen",
@@ -1361,6 +1362,7 @@
         "all": "Alle Bilder",
         "excludeRejected": "Abgelehnte ausblenden"
       },
+      "hideVideos": "Videos ausblenden",
       "or": "oder",
       "rating": {
         "all": "Alle anzeigen",
@@ -1999,6 +2001,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astro-Stacking",
+      "description": "Kombiniert Aufnahmen des Nachthimmels zu einem rauscharmen Bild mit scharfen Sternen oder Sternspuren und scharfem Vordergrund.",
+      "processing": "Sterne werden gestapelt",
+      "failed": "Astro-Stacking fehlgeschlagen",
+      "savedSuccess": "Astro-Stack erfolgreich gespeichert!",
+      "skyMask": "Himmelsmaske",
+      "stars": "Sterne",
+      "starsPoints": "Punkte",
+      "starsTrails": "Spuren",
+      "lightPollution": "Lichtverschmutzung reduzieren"
+    },
     "collage": {
       "aspectRatio": "Seitenverhältnis",
       "background": "Hintergrund",
@@ -2990,6 +3004,7 @@
     "autoApplyPreset": "Vorgabe autom. anwenden",
     "autoOpenCaptured": "Aufgenommenes Bild autom. öffnen",
     "cameraConnected": "Kamera verbunden",
+    "cancelTimer": "Abbrechen ({{seconds}})",
     "capturing": "Aufnahme läuft...",
     "changePreset": "Ändern",
     "clearPreset": "Vorgabe entfernen",
@@ -3013,6 +3028,8 @@
     "scanTooltip": "Nach Kameras suchen",
     "selectCamera": "Kamera auswählen",
     "selectCameraPlaceholder": "Eine Kamera auswählen",
+    "selfTimer": "Selbstauslöser",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Verschluss",
     "shutterPlaceholder": "z. B. 1/200",
     "startLiveView": "Live-View starten",

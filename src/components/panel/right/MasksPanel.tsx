@@ -264,7 +264,7 @@ const BrushMode = ({
   };
 
   return (
-    <div>
+    <div className="mb-2">
       <Text variant={TextVariants.label} className="mb-2 block select-none">
         {t('editor.masks.brush.mode')}
       </Text>
@@ -534,6 +534,7 @@ export default function MasksPanel() {
       subMask.parameters.maxDepth = 80;
       subMask.parameters.minFade = 15;
       subMask.parameters.maxFade = 15;
+      subMask.parameters.uniformRange = true;
       subMask.parameters.feather = 10;
     }
     return subMask;
@@ -1084,7 +1085,7 @@ export default function MasksPanel() {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="z-10 shrink-0"
+                    className="@container z-10 shrink-0"
                     onClick={handleDeselect}
                   >
                     {aiMaskTypes.length > 0 && (
@@ -1092,7 +1093,10 @@ export default function MasksPanel() {
                         <Text variant={TextVariants.heading} className="mb-2">
                           {t('editor.masks.aiTitle', 'AI Selections')}
                         </Text>
-                        <div className="grid grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
+                        <div
+                          className="grid grid-cols-2 @3xs:grid-cols-3 gap-2 mb-6"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           {aiMaskTypes.map((maskType) => (
                             <DraggableGridItem
                               key={maskType.type}
@@ -1108,7 +1112,7 @@ export default function MasksPanel() {
                     <Text variant={TextVariants.heading} className="mb-2">
                       {t('editor.masks.basicTitle', 'Basic Tools')}
                     </Text>
-                    <div className="grid grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
+                    <div className="grid grid-cols-2 @3xs:grid-cols-3 gap-2 mb-6" onClick={(e) => e.stopPropagation()}>
                       {basicMaskTypes.map((maskType) => (
                         <DraggableGridItem
                           key={maskType.type}
@@ -1122,7 +1126,7 @@ export default function MasksPanel() {
                     <Text variant={TextVariants.heading} className="mb-2">
                       {t('editor.masks.rangeTitle', 'Ranges & Global')}
                     </Text>
-                    <div className="grid grid-cols-3 gap-2" onClick={(e) => e.stopPropagation()}>
+                    <div className="grid grid-cols-2 @3xs:grid-cols-3 gap-2" onClick={(e) => e.stopPropagation()}>
                       {rangeMaskTypes.map((maskType) => (
                         <DraggableGridItem
                           key={maskType.type}

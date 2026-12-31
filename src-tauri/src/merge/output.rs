@@ -2,6 +2,7 @@ use crate::app::settings::AppSettings;
 use crate::decode::baseline_exposure::BaselineOptions;
 use crate::decode::formats::is_raw_file;
 use crate::library::sidecars::parse_virtual_path;
+use crate::merge::MergeContext;
 use crate::merge::dng::{DngDescription, encode_linear_dng};
 use crate::merge::panorama::projection::Projection;
 use crate::merge::raster::Raster;
@@ -194,7 +195,9 @@ fn encode_display_tiff(image: &Raster, metadata_source: &str) -> Result<Vec<u8>,
     )
 }
 
-pub fn save_output(output: MergeOutput) -> Result<String, String> {
+pub fn save_output(output: MergeOutput, context: &MergeContext) -> Result<String, String> {
+    context.ensure_active()?;
+    context.report("Saving...");
     let mut exif = source_exif(&output.metadata_source);
     if !output.keeps_lens_geometry {
         for key in LENS_KEYS {
@@ -223,6 +226,7 @@ pub fn save_output(output: MergeOutput) -> Result<String, String> {
         ),
     };
     drop(output.image);
+    context.ensure_active()?;
 
     let path = write_output(&output.name_source, output.suffix, extension, &bytes)?;
     if !exif.is_empty() {

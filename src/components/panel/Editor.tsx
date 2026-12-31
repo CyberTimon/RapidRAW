@@ -2070,6 +2070,7 @@ export default function Editor({
       'lensDistortionEnabled',
       'lensTcaEnabled',
       'lensVignetteEnabled',
+      'lensNoZoomOut',
     ];
 
     const geometry: any = {};

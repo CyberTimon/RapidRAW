@@ -384,7 +384,8 @@
       "focusStack": "Empilhamento de Foco",
       "title": "Mesclar",
       "burstDenoise": "Redução de ruído por rajada",
-      "longExposure": "Longa exposição"
+      "longExposure": "Longa exposição",
+      "astro": "Empilhamento Astro"
     },
     "thumbnail": {
       "addToAlbum": "Adicionar ao Álbum",
@@ -1413,6 +1414,7 @@
         "all": "Todas as Imagens",
         "excludeRejected": "Ocultar Rejeitadas"
       },
+      "hideVideos": "Ocultar vídeos",
       "or": "ou",
       "rating": {
         "all": "Mostrar Tudo",
@@ -2082,6 +2084,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Empilhamento Astro",
+      "description": "Combina fotos do céu noturno em uma única imagem limpa com estrelas nítidas ou rastros de estrelas e um primeiro plano nítido.",
+      "processing": "Empilhando Estrelas",
+      "failed": "Falha no Empilhamento Astro",
+      "savedSuccess": "Empilhamento astro salvo com sucesso!",
+      "skyMask": "Máscara do Céu",
+      "stars": "Estrelas",
+      "starsPoints": "Pontos",
+      "starsTrails": "Rastros",
+      "lightPollution": "Reduzir Poluição Luminosa"
+    },
     "collage": {
       "aspectRatio": "Proporção de Tela",
       "background": "Fundo",
@@ -3090,6 +3104,7 @@
     "autoApplyPreset": "Aplicar Predefinição Auto.",
     "autoOpenCaptured": "Abrir automaticamente imagem capturada",
     "cameraConnected": "Câmera Conectada",
+    "cancelTimer": "Cancelar ({{seconds}})",
     "capturing": "Capturando...",
     "changePreset": "Alterar",
     "clearPreset": "Limpar Predefinição",
@@ -3113,6 +3128,8 @@
     "scanTooltip": "Buscar Câmeras",
     "selectCamera": "Selecionar Câmera",
     "selectCameraPlaceholder": "Selecione uma câmera",
+    "selfTimer": "Temporizador",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Obturador",
     "shutterPlaceholder": "ex. 1/200",
     "startLiveView": "Iniciar Live View",

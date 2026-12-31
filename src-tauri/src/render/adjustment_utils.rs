@@ -17,7 +17,7 @@ const EFFECT_MAP_KEYS: [&str; 4] = [
     "motionBlurDepthMap",
     "relightNormalMap",
 ];
-const CACHED_EFFECT_MAP_PREFIX: &str = "__cached__:";
+const CACHED_PREFIX: &str = "__cached__:";
 
 pub fn hydrate_sub_masks(
     sub_masks: &mut Vec<serde_json::Value>,
@@ -34,6 +34,7 @@ pub fn hydrate_sub_masks(
             continue;
         }
 
+        let scale_id = format!("maskScale:{id}");
         if let Some(params) = sub_mask
             .get_mut("parameters")
             .and_then(|p| p.as_object_mut())
@@ -44,9 +45,17 @@ pub fn hydrate_sub_masks(
                     let val = params.get(key).unwrap();
                     if !val.is_null() {
                         cache.insert(id.clone(), val.clone());
+                        match params.get("maskScale") {
+                            Some(scale) => cache.insert(scale_id.clone(), scale.clone()),
+                            None => cache.remove(&scale_id),
+                        };
                     } else {
                         if let Some(cached_data) = cache.get(&id) {
                             params.insert(key.to_string(), cached_data.clone());
+                            match cache.get(&scale_id) {
+                                Some(scale) => params.insert("maskScale".into(), scale.clone()),
+                                None => params.remove("maskScale"),
+                            };
                         }
                     }
                 }
@@ -70,16 +79,15 @@ pub fn hydrate_adjustments(state: &tauri::State<AppState>, adjustments: &mut ser
                 .to_string();
 
             if !id.is_empty() {
-                let has_data = patch.get("patchData").is_some_and(|v| !v.is_null());
+                let data = &patch["patchData"];
+                let is_cached = data
+                    .as_str()
+                    .is_some_and(|data| data.starts_with(CACHED_PREFIX));
 
-                if has_data {
-                    if let Some(data) = patch.get("patchData") {
-                        cache.insert(id.clone(), data.clone());
-                    }
-                } else {
-                    if let Some(cached_data) = cache.get(&id) {
-                        patch["patchData"] = cached_data.clone();
-                    }
+                if is_cached {
+                    patch["patchData"] = cache.get(&id).cloned().unwrap_or(Value::Null);
+                } else if !data.is_null() {
+                    cache.insert(id, data.clone());
                 }
             }
 
@@ -108,7 +116,7 @@ pub fn hydrate_adjustments(state: &tauri::State<AppState>, adjustments: &mut ser
         let cached_id = adjustments
             .get(key)
             .and_then(|v| v.as_str())
-            .and_then(|v| v.strip_prefix(CACHED_EFFECT_MAP_PREFIX))
+            .and_then(|v| v.strip_prefix(CACHED_PREFIX))
             .map(str::to_owned);
 
         if let Some(id) = cached_id {

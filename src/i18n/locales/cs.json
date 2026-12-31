@@ -388,7 +388,8 @@
       "focusStack": "Skládání zaostření",
       "title": "Sloučit",
       "burstDenoise": "Odšumění ze série",
-      "longExposure": "Dlouhá expozice"
+      "longExposure": "Dlouhá expozice",
+      "astro": "Skládání noční oblohy"
     },
     "thumbnail": {
       "addToAlbum": "Přidat do alba",
@@ -1465,6 +1466,7 @@
         "all": "Všechny snímky",
         "excludeRejected": "Skrýt odmítnuté"
       },
+      "hideVideos": "Skrýt videa",
       "or": "nebo",
       "rating": {
         "all": "Zobrazit vše",
@@ -2165,6 +2167,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Skládání noční oblohy",
+      "description": "Spojí snímky noční oblohy do jednoho čistého obrázku s ostrými hvězdami nebo hvězdnými stopami a ostrým popředím.",
+      "processing": "Skládání hvězd",
+      "failed": "Skládání noční oblohy se nezdařilo",
+      "savedSuccess": "Složený snímek oblohy byl úspěšně uložen!",
+      "skyMask": "Maska oblohy",
+      "stars": "Hvězdy",
+      "starsPoints": "Body",
+      "starsTrails": "Stopy",
+      "lightPollution": "Omezit světelné znečištění"
+    },
     "collage": {
       "aspectRatio": "Poměr stran",
       "background": "Pozadí",
@@ -3190,6 +3204,7 @@
     "autoApplyPreset": "Automaticky použít předvolbu",
     "autoOpenCaptured": "Automaticky otevírat nasnímané snímky",
     "cameraConnected": "Fotoaparát připojen",
+    "cancelTimer": "Zrušit ({{seconds}})",
     "capturing": "Snímání…",
     "changePreset": "Změnit",
     "clearPreset": "Odstranit předvolbu",
@@ -3213,6 +3228,8 @@
     "scanTooltip": "Vyhledat fotoaparáty",
     "selectCamera": "Vybrat fotoaparát",
     "selectCameraPlaceholder": "Vyberte fotoaparát",
+    "selfTimer": "Samospoušť",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Závěrka",
     "shutterPlaceholder": "např. 1/200",
     "startLiveView": "Spustit živý náhled",

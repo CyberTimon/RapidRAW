@@ -384,7 +384,8 @@
       "focusStack": "Apilamiento de enfoque",
       "title": "Combinar",
       "burstDenoise": "Reducción de ruido por ráfaga",
-      "longExposure": "Larga exposición"
+      "longExposure": "Larga exposición",
+      "astro": "Apilamiento astronómico"
     },
     "thumbnail": {
       "addToAlbum": "Agregar al álbum",
@@ -1413,6 +1414,7 @@
         "all": "Todas las imágenes",
         "excludeRejected": "Ocultar rechazadas"
       },
+      "hideVideos": "Ocultar vídeos",
       "or": "o",
       "rating": {
         "all": "Mostrar todas",
@@ -2082,6 +2084,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Apilamiento astronómico",
+      "description": "Combina fotos del cielo nocturno en una sola imagen limpia con estrellas nítidas o trazas de estrellas y un primer plano nítido.",
+      "processing": "Apilando estrellas",
+      "failed": "Error en el apilamiento astronómico",
+      "savedSuccess": "¡Apilamiento astronómico guardado con éxito!",
+      "skyMask": "Máscara de cielo",
+      "stars": "Estrellas",
+      "starsPoints": "Puntos",
+      "starsTrails": "Trazas",
+      "lightPollution": "Reducir contaminación lumínica"
+    },
     "collage": {
       "aspectRatio": "Relación de aspecto",
       "background": "Fondo",
@@ -3090,6 +3104,7 @@
     "autoApplyPreset": "Aplicar preajuste autom.",
     "autoOpenCaptured": "Abrir imagen capturada automáticamente",
     "cameraConnected": "Cámara conectada",
+    "cancelTimer": "Cancelar ({{seconds}})",
     "capturing": "Capturando...",
     "changePreset": "Cambiar",
     "clearPreset": "Borrar preajuste",
@@ -3113,6 +3128,8 @@
     "scanTooltip": "Buscar cámaras",
     "selectCamera": "Seleccionar cámara",
     "selectCameraPlaceholder": "Seleccionar una cámara",
+    "selfTimer": "Temporizador",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Obturador",
     "shutterPlaceholder": "ej. 1/200",
     "startLiveView": "Iniciar vista en vivo",

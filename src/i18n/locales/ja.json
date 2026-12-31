@@ -380,7 +380,8 @@
       "focusStack": "フォーカススタッキング",
       "title": "結合",
       "burstDenoise": "連写ノイズ除去",
-      "longExposure": "長時間露光"
+      "longExposure": "長時間露光",
+      "astro": "天体スタッキング"
     },
     "thumbnail": {
       "addToAlbum": "アルバムに追加",
@@ -1361,6 +1362,7 @@
         "all": "すべての画像",
         "excludeRejected": "除外を非表示"
       },
+      "hideVideos": "動画を非表示",
       "or": "または",
       "rating": {
         "all": "すべて表示",
@@ -1976,6 +1978,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "天体スタッキング",
+      "description": "夜空の写真を合成し、シャープな星または星の軌跡とシャープな前景を持つノイズの少ない1枚にします。",
+      "processing": "星をスタック中",
+      "failed": "天体スタッキングに失敗しました",
+      "savedSuccess": "天体スタックを正常に保存しました！",
+      "skyMask": "空マスク",
+      "stars": "星",
+      "starsPoints": "点",
+      "starsTrails": "軌跡",
+      "lightPollution": "光害を軽減"
+    },
     "collage": {
       "aspectRatio": "アスペクト比",
       "background": "背景",
@@ -2963,6 +2977,7 @@
     "autoApplyPreset": "プリセット自動適用",
     "autoOpenCaptured": "撮影した画像を自動で開く",
     "cameraConnected": "カメラ接続中",
+    "cancelTimer": "キャンセル ({{seconds}})",
     "capturing": "撮影中...",
     "changePreset": "変更",
     "clearPreset": "プリセットを解除",
@@ -2986,6 +3001,8 @@
     "scanTooltip": "カメラをスキャン",
     "selectCamera": "カメラを選択",
     "selectCameraPlaceholder": "カメラを選択してください",
+    "selfTimer": "セルフタイマー",
+    "selfTimerSeconds": "{{seconds}} 秒",
     "shutter": "シャッター",
     "shutterPlaceholder": "例: 1/200",
     "startLiveView": "ライブビュー開始",

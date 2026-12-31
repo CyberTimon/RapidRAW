@@ -388,7 +388,8 @@
       "focusStack": "Składanie ostrości (Focus Stacking)",
       "title": "Połącz",
       "burstDenoise": "Odszumianie serii",
-      "longExposure": "Długa ekspozycja"
+      "longExposure": "Długa ekspozycja",
+      "astro": "Składanie nocnego nieba"
     },
     "thumbnail": {
       "addToAlbum": "Dodaj do albumu",
@@ -1465,6 +1466,7 @@
         "all": "Wszystkie obrazy",
         "excludeRejected": "Ukryj odrzucone"
       },
+      "hideVideos": "Ukryj filmy",
       "or": "lub",
       "rating": {
         "all": "Pokaż wszystko",
@@ -2165,6 +2167,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Składanie nocnego nieba",
+      "description": "Łączy zdjęcia nocnego nieba w jeden czysty obraz z ostrymi gwiazdami lub śladami gwiazd i ostrym pierwszym planem.",
+      "processing": "Składanie gwiazd",
+      "failed": "Złożenie nocnego nieba nie powiodło się",
+      "savedSuccess": "Złożony obraz nieba zapisany pomyślnie!",
+      "skyMask": "Maska nieba",
+      "stars": "Gwiazdy",
+      "starsPoints": "Punkty",
+      "starsTrails": "Ślady",
+      "lightPollution": "Redukuj zanieczyszczenie światłem"
+    },
     "collage": {
       "aspectRatio": "Proporcje",
       "background": "Tło",
@@ -3190,6 +3204,7 @@
     "autoApplyPreset": "Automatycznie stosuj preset",
     "autoOpenCaptured": "Automatycznie otwieraj zrobione zdjęcie",
     "cameraConnected": "Aparat połączony",
+    "cancelTimer": "Anuluj ({{seconds}})",
     "capturing": "Robienie zdjęcia...",
     "changePreset": "Zmień",
     "clearPreset": "Wyczyść preset",
@@ -3213,6 +3228,8 @@
     "scanTooltip": "Szukaj aparatów",
     "selectCamera": "Wybierz aparat",
     "selectCameraPlaceholder": "Wybierz aparat",
+    "selfTimer": "Samowyzwalacz",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Migawka",
     "shutterPlaceholder": "np. 1/200",
     "startLiveView": "Uruchom Live View",

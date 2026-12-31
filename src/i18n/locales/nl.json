@@ -380,7 +380,8 @@
       "focusStack": "Focusstapeling",
       "title": "Samenvoegen",
       "burstDenoise": "Burst-ruisonderdrukking",
-      "longExposure": "Lange belichting"
+      "longExposure": "Lange belichting",
+      "astro": "Astrostapeling"
     },
     "thumbnail": {
       "addToAlbum": "Aan album toevoegen",
@@ -1361,6 +1362,7 @@
         "all": "Alle afbeeldingen",
         "excludeRejected": "Afgewezen verbergen"
       },
+      "hideVideos": "Video's verbergen",
       "or": "of",
       "rating": {
         "all": "Alles weergeven",
@@ -1999,6 +2001,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astrostapeling",
+      "description": "Combineert foto's van de nachthemel tot één schoon beeld met scherpe sterren of sterrensporen en een scherpe voorgrond.",
+      "processing": "Sterren stapelen",
+      "failed": "Astrostapeling mislukt",
+      "savedSuccess": "Astrostapeling succesvol opgeslagen!",
+      "skyMask": "Luchtmasker",
+      "stars": "Sterren",
+      "starsPoints": "Punten",
+      "starsTrails": "Sporen",
+      "lightPollution": "Lichtvervuiling verminderen"
+    },
     "collage": {
       "aspectRatio": "Beeldverhouding",
       "background": "Achtergrond",
@@ -2990,6 +3004,7 @@
     "autoApplyPreset": "Voorinstelling automatisch toepassen",
     "autoOpenCaptured": "Vastgelegde afbeelding automatisch openen",
     "cameraConnected": "Camera verbonden",
+    "cancelTimer": "Annuleren ({{seconds}})",
     "capturing": "Vastleggen...",
     "changePreset": "Wijzigen",
     "clearPreset": "Voorinstelling wissen",
@@ -3013,6 +3028,8 @@
     "scanTooltip": "Scannen naar camera's",
     "selectCamera": "Camera selecteren",
     "selectCameraPlaceholder": "Selecteer een camera",
+    "selfTimer": "Zelfontspanner",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Sluitertijd",
     "shutterPlaceholder": "bijv. 1/200",
     "startLiveView": "Live-weergave starten",

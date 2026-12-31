@@ -33,6 +33,7 @@ import Text from '../../ui/Text';
 import { TextVariants } from '../../../types/typography';
 import { CameraPath, ClipItem, Ease, Ticks, VideoProject } from '../../../types/video';
 import { getVideo, setPlayhead, useVideoStore } from '../../../store/useVideoStore';
+import { useSettingsStore } from '../../../store/useSettingsStore';
 import { beatPathOf, useVideoBeats } from '../../../store/videoBeats';
 import { useVideoJobs } from '../../../store/videoJobs';
 import {
@@ -46,16 +47,10 @@ import {
   randomCameraSelection,
   stillsIn,
 } from '../../../store/videoMontage';
+import { KenBurnsMove, cameraSpan } from '../../../utils/video/edit';
 import { Arrangement, arrangementOf, canArrange } from '../../../utils/video/layouts';
 import { mediaOf } from '../../../utils/video/model';
-import {
-  BEAT_STEPS,
-  CAMERA_MOVES,
-  CameraMove,
-  KenBurnsMove,
-  cameraMoveOf,
-  cameraPath,
-} from '../../../utils/video/montage';
+import { BEAT_STEPS, CAMERA_MOVES, CameraMove, cameraMoveOf, cameraPath, keepSpan } from '../../../utils/video/montage';
 import { frameTicks } from '../../../utils/video/time';
 import { JobProgress } from '../TrackControls';
 import CameraPathPad from './CameraPathPad';
@@ -106,23 +101,31 @@ export function KenBurnsSection() {
   const stills = useMemo(() => (project ? stillsIn(project, selection, media) : []), [project, selection, media]);
   const current = kenBurnsMoveOf(stills);
   const camera = cameraOf(stills);
+  const isAiFree = useSettingsStore((s) => s.appSettings?.aiProvider === 'ai-free');
+  const showsCamera = !isAiFree || !!camera;
   return (
     <InspectorSection
       id="kenBurns"
       title={t('video.montage.kenBurns')}
-      menu={clipboardMenu<CameraPath | null>(
-        'kenBurnsCamera',
-        () => camera,
-        (value) => cameraSelection(() => value),
-        () => cameraSelection(() => null),
-      )}
+      menu={
+        showsCamera
+          ? clipboardMenu<CameraPath | null>(
+              'kenBurnsCamera',
+              () => camera,
+              (value) => cameraSelection((existing) => keepSpan(value, existing)),
+              () => cameraSelection(() => null),
+            )
+          : undefined
+      }
     >
-      <Switch
-        label={t('video.montage.camera.title')}
-        checked={!!camera}
-        onChange={(on) => cameraSelection((existing) => (on ? (existing ?? cameraPath('pushIn', null)) : null))}
-        className="mb-3"
-      />
+      {showsCamera && (
+        <Switch
+          label={t('video.montage.camera.title')}
+          checked={!!camera}
+          onChange={(on) => cameraSelection((existing) => (on ? (existing ?? cameraPath('pushIn', null)) : null))}
+          className="mb-3"
+        />
+      )}
       {project && camera ? (
         <CameraControls project={project} stills={stills} camera={camera} />
       ) : (
@@ -170,7 +173,7 @@ function CameraControls({
   );
   const key = `camera:${stills.map((item) => item.id).join(',')}`;
   const edit = (patch: Partial<CameraPath>, field: string) =>
-    cameraSelection((existing) => ({ ...(existing ?? camera), ...patch }), `${key}:${field}`);
+    cameraSelection((existing) => keepSpan({ ...(existing ?? camera), ...patch }, existing), `${key}:${field}`);
   const stillAt = (playhead: Ticks) =>
     stills.find((item) => playhead >= item.start && playhead < item.start + item.duration);
   const slider = (field: keyof typeof CAMERA_SLIDERS, min: number, max: number, fallback: number) => (
@@ -206,13 +209,18 @@ function CameraControls({
         aspect={project.settings.width / Math.max(1, project.settings.height)}
         playhead={(playhead) => {
           const item = stillAt(playhead);
-          return item ? (playhead - item.start) / item.duration : null;
+          if (!item) return null;
+          const [from, to] = cameraSpan(item);
+          return from + ((to - from) * (playhead - item.start)) / item.duration;
         }}
         seek={(time) => {
-          const { start, duration } = stillAt(getVideo().playhead) ?? stills[0];
-          setPlayhead(start + Math.min(Math.round(duration * time), duration - frameTicks(project.settings.fps)));
+          const item = stillAt(getVideo().playhead) ?? stills[0];
+          const [from, to] = cameraSpan(item);
+          const local = Math.round((item.duration * (time - from)) / (to - from));
+          const last = item.duration - frameTicks(project.settings.fps);
+          setPlayhead(item.start + Math.min(Math.max(local, 0), last));
         }}
-        onChange={(path) => cameraSelection((existing) => ({ ...(existing ?? camera), ...path }), `${key}:path`)}
+        onChange={(path) => edit(path, 'path')}
       />
       <div>
         {slider('push', -100, 100, 0)}

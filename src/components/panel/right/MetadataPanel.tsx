@@ -610,7 +610,7 @@ export default function MetadataPanel() {
               </>
             )}
 
-            {gpsData && (
+            {gpsData && (gpsData.lat !== 0 || gpsData.lon !== 0) && (
               <div>
                 <Text variant={TextVariants.heading} className="mb-3">
                   {t('editor.metadata.gps.title')}

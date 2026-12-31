@@ -663,9 +663,11 @@ export const unmapUpdate = (
 ): Parameters => {
   const inverse = invertWarp(warp);
   if (!inverse) return incoming;
-  if (Array.isArray(incoming.lines) && Array.isArray(stored?.lines) && incoming.lines.length >= stored.lines.length) {
-    const appended = incoming.lines.slice(stored.lines.length).map((line: Parameters) => mapLine(inverse, line));
-    return { ...incoming, lines: [...incoming.lines.slice(0, stored.lines.length), ...appended] };
+  if (Array.isArray(incoming.lines)) {
+    const lines = incoming.lines.map((line: Parameters, index: number) =>
+      line === stored?.lines?.[index] ? line : mapLine(inverse, line),
+    );
+    return { ...incoming, lines };
   }
   if (isPlane(inverse) && (type === Mask.Radial || type === Mask.Rectangle)) {
     const { plane, ...reference } = incoming;

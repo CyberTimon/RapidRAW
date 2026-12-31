@@ -150,7 +150,8 @@ pub fn prepare_preview_source(
         effects: true,
         ..Default::default()
     };
-    let working_scale = transform.working_size(working_size).0 as f64 / full_w_px.max(1) as f64;
+    let (fitted_w, fitted_h) = transform.working_size(working_size);
+    let working_scale = fitted_w.max(fitted_h) as f64 / full_w_px.max(full_h_px).max(1) as f64;
     let max_dim = preview_dim as f64;
     transform.frame = Frame {
         crop: crop.map(|c| Crop {
@@ -162,12 +163,6 @@ pub fn prepare_preview_source(
         ..Frame::from_adjustments(adjustments)
     };
 
-    let scale = if full_w > 0.0 {
-        (transform.output_size(working_size).0 as f64 / full_w * base_scale) as f32
-    } else {
-        1.0
-    };
-
     let mut hasher = DefaultHasher::new();
     (base_key, working_size, gain_weight).hash(&mut hasher);
 
@@ -175,7 +170,7 @@ pub fn prepare_preview_source(
         image: working,
         id: hasher.finish(),
         transform,
-        scale,
+        scale: (working_scale * base_scale) as f32,
         unscaled_crop_offset: canonical_crop.map_or((0.0, 0.0), |c| (c.x as f32, c.y as f32)),
     })
 }

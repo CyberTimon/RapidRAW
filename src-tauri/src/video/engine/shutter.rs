@@ -95,6 +95,7 @@ fn field(
     [back_rate, ahead_rate]: [f32; 2],
     exposure: f32,
     steady: Option<&Steady>,
+    consensus: bool,
 ) -> Field {
     let base = base_size(current.size);
     let ratio = current.size.0 as f32 / base.0 as f32;
@@ -179,7 +180,10 @@ fn field(
     flow::dispatch(
         enc,
         "fl_clean",
-        select,
+        Params {
+            modes: [modes[0], modes[1], modes[2], consensus as u32],
+            ..select
+        },
         &[&selected.view, dummy, dummy, &steps.view],
         Out::F16(&blur.view),
         bind,
@@ -229,6 +233,7 @@ pub struct ShutterInput {
     pub shutter: Shutter,
     pub steady: Option<Steady>,
     pub keep: Vec<u64>,
+    pub consensus: bool,
 }
 
 impl ShutterInput {
@@ -286,6 +291,7 @@ pub fn render(
             [rate(around.previous.as_ref()), rate(around.next.as_ref())],
             frame.shutter.angle / FULL_TURN,
             frame.steady.as_ref(),
+            frame.consensus,
         );
         let size = current.size;
         let views = [0, 1, 2].map(|_| enc.texture("Shutter Blur", size, IMAGE_FORMAT));
@@ -350,6 +356,7 @@ pub fn still(
         shutter,
         steady: None,
         keep: Vec::new(),
+        consensus: false,
     };
     let slot = render(
         &engine.context,

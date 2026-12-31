@@ -380,7 +380,8 @@
       "focusStack": "포커스 스태킹",
       "title": "병합",
       "burstDenoise": "연사 노이즈 제거",
-      "longExposure": "장노출"
+      "longExposure": "장노출",
+      "astro": "천체 스태킹"
     },
     "thumbnail": {
       "addToAlbum": "앨범에 추가",
@@ -1361,6 +1362,7 @@
         "all": "모든 이미지",
         "excludeRejected": "거부됨 숨기기"
       },
+      "hideVideos": "동영상 숨기기",
       "or": "또는",
       "rating": {
         "all": "모두 표시",
@@ -1976,6 +1978,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "천체 스태킹",
+      "description": "밤하늘 사진을 합성해 선명한 별 또는 별의 궤적과 선명한 전경을 담은 깨끗한 이미지 한 장으로 만듭니다.",
+      "processing": "별 스태킹 중",
+      "failed": "천체 스태킹 실패",
+      "savedSuccess": "천체 스택이 성공적으로 저장되었습니다!",
+      "skyMask": "하늘 마스크",
+      "stars": "별",
+      "starsPoints": "점",
+      "starsTrails": "궤적",
+      "lightPollution": "광공해 줄이기"
+    },
     "collage": {
       "aspectRatio": "종횡비",
       "background": "배경",
@@ -2963,6 +2977,7 @@
     "autoApplyPreset": "프리셋 자동 적용",
     "autoOpenCaptured": "촬영된 이미지 자동으로 열기",
     "cameraConnected": "카메라 연결됨",
+    "cancelTimer": "취소 ({{seconds}})",
     "capturing": "촬영 중...",
     "changePreset": "변경",
     "clearPreset": "프리셋 제거",
@@ -2986,6 +3001,8 @@
     "scanTooltip": "카메라 검색",
     "selectCamera": "카메라 선택",
     "selectCameraPlaceholder": "카메라를 선택하세요",
+    "selfTimer": "셀프 타이머",
+    "selfTimerSeconds": "{{seconds}}초",
     "shutter": "셔터",
     "shutterPlaceholder": "예: 1/200",
     "startLiveView": "라이브 뷰 시작",

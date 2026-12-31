@@ -380,7 +380,8 @@
       "focusStack": "Odak Yığınlama",
       "title": "Birleştir",
       "burstDenoise": "Seri Çekim Gürültü Giderme",
-      "longExposure": "Uzun Pozlama"
+      "longExposure": "Uzun Pozlama",
+      "astro": "Astro Yığınlama"
     },
     "thumbnail": {
       "addToAlbum": "Albüme Ekle",
@@ -1361,6 +1362,7 @@
         "all": "Tüm Görüntüler",
         "excludeRejected": "Reddedilenleri Gizle"
       },
+      "hideVideos": "Videoları Gizle",
       "or": "veya",
       "rating": {
         "all": "Tümünü Göster",
@@ -1999,6 +2001,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astro Yığınlama",
+      "description": "Gece gökyüzü fotoğraflarını keskin yıldızlar veya yıldız izleri ve keskin bir ön plan içeren tek bir temiz görüntüde birleştirir.",
+      "processing": "Yıldızlar Yığınlanıyor",
+      "failed": "Astro Yığınlama Başarısız Oldu",
+      "savedSuccess": "Astro Yığını Başarıyla Kaydedildi!",
+      "skyMask": "Gökyüzü Maskesi",
+      "stars": "Yıldızlar",
+      "starsPoints": "Noktalar",
+      "starsTrails": "İzler",
+      "lightPollution": "Işık Kirliliğini Azalt"
+    },
     "collage": {
       "aspectRatio": "En Boy Oranı",
       "background": "Arka Plan",
@@ -2990,6 +3004,7 @@
     "autoApplyPreset": "Ön Ayarı Otomatik Uygula",
     "autoOpenCaptured": "Yakalanan görüntüyü otomatik aç",
     "cameraConnected": "Kamera Bağlı",
+    "cancelTimer": "İptal ({{seconds}})",
     "capturing": "Yakalanıyor...",
     "changePreset": "Değiştir",
     "clearPreset": "Ön Ayarı Temizle",
@@ -3013,6 +3028,8 @@
     "scanTooltip": "Kameraları Tara",
     "selectCamera": "Kamera Seç",
     "selectCameraPlaceholder": "Bir kamera seçin",
+    "selfTimer": "Otomatik Zamanlayıcı",
+    "selfTimerSeconds": "{{seconds}} sn",
     "shutter": "Enstantane",
     "shutterPlaceholder": "örn. 1/200",
     "startLiveView": "Canlı Görüntüyü Başlat",
