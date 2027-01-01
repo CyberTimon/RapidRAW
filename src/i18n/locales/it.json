@@ -2527,6 +2527,7 @@
         "cacheSuccess": "Cache miniature cancellata con successo.",
         "cleared": "Svuotato correttamente.",
         "layoutResetSuccess": "Layout dello spazio di lavoro ripristinato.",
+        "offlineSkipped": "Cartelle offline ignorate: {{folders}}",
         "sidecarSuccess": "{{count}} file sidecar eliminati con successo.",
         "sidecarSuccess_one": "{{count}} file sidecar eliminato con successo.",
         "sidecarSuccess_many": "{{count}} file sidecar eliminati con successo.",

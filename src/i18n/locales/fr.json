@@ -2527,6 +2527,7 @@
         "cacheSuccess": "Cache des miniatures effacé avec succès.",
         "cleared": "Vidé avec succès.",
         "layoutResetSuccess": "La disposition de l'espace de travail a été réinitialisée.",
+        "offlineSkipped": "Dossiers hors ligne ignorés : {{folders}}",
         "sidecarSuccess": "{{count}} fichiers annexes supprimés avec succès.",
         "sidecarSuccess_one": "{{count}} fichier annexe supprimé avec succès.",
         "sidecarSuccess_many": "{{count}} fichiers annexes supprimés avec succès.",

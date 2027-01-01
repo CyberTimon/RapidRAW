@@ -2813,6 +2813,7 @@
         "cacheSuccess": "تم مسح ذاكرة التخزين المؤقت للصور المصغرة بنجاح.",
         "cleared": "تم المسح بنجاح.",
         "layoutResetSuccess": "تمت إعادة تعيين تخطيط مساحة العمل إلى الوضع الافتراضي.",
+        "offlineSkipped": "تم تخطي المجلدات غير المتاحة: {{folders}}",
         "sidecarSuccess": "تم حذف {{count}} ملف مرافق بنجاح.",
         "sidecarSuccess_zero": "لم يتم حذف أي ملف مرافق.",
         "sidecarSuccess_one": "تم حذف ملف مرافق واحد بنجاح.",

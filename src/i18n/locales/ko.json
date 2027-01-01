@@ -2410,6 +2410,7 @@
         "cacheSuccess": "썸네일 캐시가 성공적으로 지워졌습니다.",
         "cleared": "성공적으로 지웠습니다.",
         "layoutResetSuccess": "작업 공간 레이아웃이 기본값으로 초기화되었습니다.",
+        "offlineSkipped": "오프라인 폴더를 건너뛰었습니다: {{folders}}",
         "sidecarSuccess": "사이드카 파일 {{count}}개가 성공적으로 삭제되었습니다.",
         "sidecarSuccess_one": "사이드카 파일 {{count}}개가 성공적으로 삭제되었습니다.",
         "sidecarSuccess_other": "사이드카 파일 {{count}}개가 성공적으로 삭제되었습니다."

@@ -2622,6 +2622,7 @@
         "cacheSuccess": "Кеш мініатюр успішно очищено.",
         "cleared": "Успішно очищено.",
         "layoutResetSuccess": "Макет робочої області скинуто до стандартного.",
+        "offlineSkipped": "Пропущено недоступні папки: {{folders}}",
         "sidecarSuccess": "Успішно видалено {{count}} супровідних файлів.",
         "sidecarSuccess_one": "Успішно видалено {{count}} супровідний файл.",
         "sidecarSuccess_few": "Успішно видалено {{count}} супровідні файли.",

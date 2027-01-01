@@ -2410,6 +2410,7 @@
         "cacheSuccess": "缩略图缓存已成功清除。",
         "cleared": "已成功清除。",
         "layoutResetSuccess": "工作区布局已重置为默认值。",
+        "offlineSkipped": "已跳过离线文件夹：{{folders}}",
         "sidecarSuccess": "{{count}} 个附属文件已成功删除。",
         "sidecarSuccess_one": "{{count}} 个附属文件已成功删除。",
         "sidecarSuccess_other": "{{count}} 个附属文件已成功删除。"

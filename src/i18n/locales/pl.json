@@ -2622,6 +2622,7 @@
         "cacheSuccess": "Pamięć podręczna miniatur została wyczyszczona pomyślnie.",
         "cleared": "Wyczyszczono pomyślnie.",
         "layoutResetSuccess": "Układ obszaru roboczego został zresetowany do ustawień domyślnych.",
+        "offlineSkipped": "Pominięte foldery offline: {{folders}}",
         "sidecarSuccess": "Pomyślnie usunięto {{count}} plików sidecar.",
         "sidecarSuccess_one": "Pomyślnie usunięto {{count}} plik sidecar.",
         "sidecarSuccess_few": "Pomyślnie usunięto {{count}} pliki sidecar.",

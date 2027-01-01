@@ -665,9 +665,9 @@ pub async fn load_metadata(
 }
 
 #[tauri::command]
-pub fn clear_all_sidecars(root_path: String) -> Result<usize, String> {
+pub fn clear_all_sidecars(root_path: String) -> Option<usize> {
     if !Path::new(&root_path).exists() {
-        return Err(format!("Root path does not exist: {}", root_path));
+        return None;
     }
 
     let mut deleted_count = 0;
@@ -687,7 +687,7 @@ pub fn clear_all_sidecars(root_path: String) -> Result<usize, String> {
         }
     }
 
-    Ok(deleted_count)
+    Some(deleted_count)
 }
 
 pub(crate) fn resolve_for_editor(adjustments: &mut Value, source_path: &Path) {

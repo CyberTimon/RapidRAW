@@ -2410,6 +2410,7 @@
         "cacheSuccess": "サムネイルキャッシュを正常に削除しました。",
         "cleared": "正常にクリアされました。",
         "layoutResetSuccess": "ワークスペースレイアウトがデフォルトにリセットされました。",
+        "offlineSkipped": "オフラインのフォルダをスキップしました：{{folders}}",
         "sidecarSuccess": "{{count}} 件のサイドカーファイルを正常に削除しました。",
         "sidecarSuccess_one": "{{count}} 件のサイドカーファイルを正常に削除しました。",
         "sidecarSuccess_other": "{{count}} 件のサイドカーファイルを正常に削除しました。"
