@@ -512,7 +512,7 @@ export default function ExportPanel({
           <div className="flex flex-wrap gap-2 mt-2">
             {FILENAME_VARIABLES.map((variable: string) => (
               <button
-                className="px-2 py-1 bg-surface text-text-secondary text-xs rounded-md hover:bg-card-active transition-colors disabled:opacity-50"
+                className="px-2 py-1 bg-surface text-text-secondary text-xs rounded-md hover:bg-card-active transition-colors disabled:opacity-50 break-all"
                 disabled={disabled}
                 key={variable}
                 onClick={() => handleVariableClick(variable, output.setFilenameTemplate)}
@@ -874,21 +874,23 @@ export default function ExportPanel({
                   />
                   {enablePad && (
                     <div className="space-y-4 pl-2 border-l-2 border-surface">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Text variant={TextVariants.label} className="flex-1">
                           {t('export.pad.aspectRatio')}
                         </Text>
-                        <ValidatedNumberInput
-                          ariaLabel={t('export.pad.ratioWidth')}
-                          disabled={isExporting}
-                          field={padRatioWidthField}
-                        />
-                        <Text variant={TextVariants.label}>:</Text>
-                        <ValidatedNumberInput
-                          ariaLabel={t('export.pad.ratioHeight')}
-                          disabled={isExporting}
-                          field={padRatioHeightField}
-                        />
+                        <div className="flex min-w-0 items-center gap-2">
+                          <ValidatedNumberInput
+                            ariaLabel={t('export.pad.ratioWidth')}
+                            disabled={isExporting}
+                            field={padRatioWidthField}
+                          />
+                          <Text variant={TextVariants.label}>:</Text>
+                          <ValidatedNumberInput
+                            ariaLabel={t('export.pad.ratioHeight')}
+                            disabled={isExporting}
+                            field={padRatioHeightField}
+                          />
+                        </div>
                       </div>
                       {!isPadValid && (
                         <Text variant={TextVariants.label} className="text-red-500">
@@ -912,21 +914,23 @@ export default function ExportPanel({
                   />
                   {enableResize && (
                     <div className="space-y-4 pl-2 border-l-2 border-surface">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Dropdown
                           options={resizeModeOptions}
                           value={resizeMode}
                           onChange={setResizeMode}
                           disabled={isExporting}
-                          className="w-full"
+                          className="min-w-24 flex-1"
                         />
-                        <ValidatedNumberInput
-                          ariaLabel={t('export.resize.pixels')}
-                          disabled={isExporting}
-                          field={resizeValueField}
-                          max={MAX_RESIZE_VALUE}
-                        />
-                        <Text variant={TextVariants.label}>{t('export.resize.pixels')}</Text>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <ValidatedNumberInput
+                            ariaLabel={t('export.resize.pixels')}
+                            disabled={isExporting}
+                            field={resizeValueField}
+                            max={MAX_RESIZE_VALUE}
+                          />
+                          <Text variant={TextVariants.label}>{t('export.resize.pixels')}</Text>
+                        </div>
                       </div>
                       <Switch
                         checked={dontEnlarge}
