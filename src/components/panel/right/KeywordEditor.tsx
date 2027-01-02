@@ -24,6 +24,7 @@ import {
 import { useLibraryActions } from '../../../hooks/useLibraryActions';
 import { useShortcuts } from '../../../hooks/useShortcuts';
 import {
+  KEYWORD_SET_SHORTCUTS,
   KeywordPath,
   hasKeyword,
   impliedKeywords,
@@ -42,8 +43,6 @@ import {
 
 const chipClass =
   'flex items-center gap-1 px-2 py-1 rounded-md border transition-colors text-xs font-medium max-w-full';
-
-const KEYWORD_SET_SHORTCUTS = 9;
 
 const isTextEntry = (target: EventTarget | null) =>
   target instanceof HTMLElement && !!target.closest('input, textarea, [contenteditable="true"]');

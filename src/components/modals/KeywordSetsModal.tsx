@@ -9,11 +9,9 @@ import { KeywordSet } from '../../types/organize';
 import { activeKeywordSet, useOrganizeStore } from '../../store/useOrganizeStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { KEYBIND_DEFINITIONS, formatShortcut, getEffectiveCombo } from '../../utils/keyboardUtils';
-import { keywordLabel, keywordLeaf } from '../../utils/keywords';
+import { KEYWORD_SET_SHORTCUTS, keywordLabel, keywordLeaf, sortKeywordSet } from '../../utils/keywords';
 import KeywordField from '../panel/library/KeywordField';
 import LibraryModalFrame from './LibraryModalFrame';
-
-const SLOTS = 9;
 
 const slotCombo = (slot: number, keybinds: Record<string, string[]> | undefined, osPlatform: string) => {
   const def = KEYBIND_DEFINITIONS.find((entry) => entry.action === `keyword_set_${slot + 1}`);
@@ -23,11 +21,16 @@ const slotCombo = (slot: number, keybinds: Record<string, string[]> | undefined,
 
 const padded = (set: KeywordSet): KeywordSet => ({
   name: set.name,
-  keywords: Array.from({ length: Math.max(SLOTS, set.keywords.length) }, (_, index) => set.keywords[index] ?? []),
+  keywords: sortKeywordSet(
+    Array.from(
+      { length: Math.max(KEYWORD_SET_SHORTCUTS, set.keywords.length) },
+      (_, index) => set.keywords[index] ?? [],
+    ),
+  ),
 });
 
 const trimmed = (keywords: KeywordSet['keywords']) =>
-  keywords.filter((keyword, index) => index < SLOTS || keyword.length > 0);
+  keywords.filter((keyword, index) => index < KEYWORD_SET_SHORTCUTS || keyword.length > 0);
 
 export default function KeywordSetsModal() {
   const { t } = useTranslation();

@@ -31,6 +31,7 @@ import {
   keywordLeaf,
   keywordUsage,
   keywordsOf,
+  sortKeywordSet,
 } from '../utils/keywords';
 
 interface CatalogImportTarget {
@@ -139,8 +140,10 @@ export const activeKeywordSetIndex = () => {
   return Math.max(Math.min(settings?.activeKeywordSet ?? 0, sets.length - 1), 0);
 };
 
-export const activeKeywordSet = (): KeywordSet =>
-  useSettingsStore.getState().appSettings?.keywordSets?.[activeKeywordSetIndex()] ?? EMPTY_SET;
+export const activeKeywordSet = (): KeywordSet => {
+  const set = useSettingsStore.getState().appSettings?.keywordSets?.[activeKeywordSetIndex()] ?? EMPTY_SET;
+  return { ...set, keywords: sortKeywordSet(set.keywords) };
+};
 
 export const toggleSetKeyword = (index: number) => {
   const keyword = activeKeywordSet().keywords[index];

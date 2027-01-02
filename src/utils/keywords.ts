@@ -8,6 +8,8 @@ export interface KeywordChange {
   remove?: Array<KeywordPath>;
 }
 
+export const KEYWORD_SET_SHORTCUTS = 9;
+
 const NO_KEYWORDS: Array<KeywordPath> = [];
 
 export const keywordKey = (path: KeywordPath) => path.join('\u001f');
@@ -36,6 +38,11 @@ export const sortKeywords = (keywords: Array<KeywordPath>) =>
   [...keywords].sort(
     (a, b) => keywordLeaf(a).localeCompare(keywordLeaf(b)) || keywordLabel(a).localeCompare(keywordLabel(b)),
   );
+
+export const sortKeywordSet = (keywords: Array<KeywordPath>) => [
+  ...keywords.slice(0, KEYWORD_SET_SHORTCUTS),
+  ...sortKeywords(keywords.slice(KEYWORD_SET_SHORTCUTS)),
+];
 
 export const hasKeyword = (keywords: Array<KeywordPath>, path: KeywordPath) => {
   const wanted = keywordKey(path).toLocaleLowerCase();
