@@ -146,7 +146,7 @@ const groupImagesByFolder = (images: any[], baseFolderPath: string | null) => {
   const sortedKeys = Object.keys(groups).sort((a, b) => {
     if (a === baseFolderPath) return -1;
     if (b === baseFolderPath) return 1;
-    return a.localeCompare(b);
+    return a.localeCompare(b, undefined, { numeric: true });
   });
 
   return sortedKeys.map((dir) => ({
