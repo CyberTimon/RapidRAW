@@ -3,6 +3,7 @@
     "linux": {
       "rpm": {
         "provides": ["rapid-raw"],
+        "depends": ["libssl.so.3()(64bit)"],
         "recommends": ["webkit2gtk4.1", "webkit2gtk4", "libwebkit2gtk-4_1-0", "webkit2gtk-4_1-injected-bundles"]
       }
     }
