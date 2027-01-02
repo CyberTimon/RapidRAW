@@ -2433,6 +2433,7 @@
         "cacheSuccess": "Miniaturbild-Cache erfolgreich gelöscht.",
         "cleared": "Erfolgreich geleert.",
         "layoutResetSuccess": "Layout des Arbeitsbereichs auf Standard zurückgesetzt.",
+        "offlineSkipped": "Offline-Ordner übersprungen: {{folders}}",
         "sidecarSuccess": "{{count}} Begleitdateien erfolgreich gelöscht.",
         "sidecarSuccess_one": "{{count}} Begleitdatei erfolgreich gelöscht.",
         "sidecarSuccess_other": "{{count}} Begleitdateien erfolgreich gelöscht."

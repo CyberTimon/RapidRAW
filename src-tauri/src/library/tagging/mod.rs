@@ -186,9 +186,9 @@ pub fn remove_keywords_for_paths(
 fn retain_tags_under(
     root_path: &str,
     keep: impl Fn(&crate::metadata::sidecar::Meta, &Vec<String>) -> bool,
-) -> Result<usize, String> {
+) -> Option<usize> {
     if !Path::new(root_path).exists() {
-        return Err(format!("Root path does not exist: {}", root_path));
+        return None;
     }
 
     let mut updated_count = 0;
@@ -237,15 +237,15 @@ fn retain_tags_under(
     if updated_count > 0 {
         crate::catalog::changed("keywords");
     }
-    Ok(updated_count)
+    Some(updated_count)
 }
 
 #[tauri::command]
-pub fn clear_ai_tags(root_path: String) -> Result<usize, String> {
+pub fn clear_ai_tags(root_path: String) -> Option<usize> {
     retain_tags_under(&root_path, |meta, keyword| !meta.from_ai.contains(keyword))
 }
 
 #[tauri::command]
-pub fn clear_all_tags(root_path: String) -> Result<usize, String> {
+pub fn clear_all_tags(root_path: String) -> Option<usize> {
     retain_tags_under(&root_path, |_, _| false)
 }

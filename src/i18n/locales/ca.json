@@ -2527,6 +2527,7 @@
         "cacheSuccess": "La memòria cau de miniatures s'ha esborrat correctament.",
         "cleared": "S’ha buidat correctament.",
         "layoutResetSuccess": "El disseny de l'espai de treball s'ha restablert.",
+        "offlineSkipped": "Carpetes sense connexió omeses: {{folders}}",
         "sidecarSuccess": "{{count}} fitxers sidecar eliminats correctament.",
         "sidecarSuccess_one": "{{count}} fitxer sidecar eliminat correctament.",
         "sidecarSuccess_many": "{{count}} fitxers sidecar eliminats correctament.",

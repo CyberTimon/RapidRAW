@@ -2622,6 +2622,7 @@
         "cacheSuccess": "Miniatiūrų podėlis sėkmingai išvalytas.",
         "cleared": "Sėkmingai išvalyta.",
         "layoutResetSuccess": "Darbo srities išdėstymas atstatytas į numatytąjį.",
+        "offlineSkipped": "Praleisti nepasiekiami aplankai: {{folders}}",
         "sidecarSuccess": "Sėkmingai ištrinta {{count}} šalutinių failų.",
         "sidecarSuccess_one": "Sėkmingai ištrintas {{count}} šalutinis failas.",
         "sidecarSuccess_few": "Sėkmingai ištrinti {{count}} šalutiniai failai.",

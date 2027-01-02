@@ -2433,6 +2433,7 @@
         "cacheSuccess": "Küçük resim önbelleği başarıyla temizlendi.",
         "cleared": "Başarıyla temizlendi.",
         "layoutResetSuccess": "Çalışma alanı düzeni varsayılana sıfırlandı.",
+        "offlineSkipped": "Çevrimdışı klasörler atlandı: {{folders}}",
         "sidecarSuccess": "{{count}} yan dosya başarıyla silindi.",
         "sidecarSuccess_one": "{{count}} yan dosya başarıyla silindi.",
         "sidecarSuccess_other": "{{count}} yan dosya başarıyla silindi."

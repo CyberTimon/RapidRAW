@@ -2433,6 +2433,7 @@
         "cacheSuccess": "Miniatyrcachen har rensats.",
         "cleared": "Rensningen lyckades.",
         "layoutResetSuccess": "Arbetsytans layout har återställts till standardlayouten.",
+        "offlineSkipped": "Offlinemappar som hoppades över: {{folders}}",
         "sidecarSuccess": "{{count}} metadatafiler har raderats.",
         "sidecarSuccess_one": "{{count}} metadatafil har raderats.",
         "sidecarSuccess_other": "{{count}} metadatafiler har raderats."

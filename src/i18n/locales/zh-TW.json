@@ -2410,6 +2410,7 @@
         "cacheSuccess": "縮圖快取已成功清除。",
         "cleared": "已成功清除。",
         "layoutResetSuccess": "工作區版面配置已重設為預設值。",
+        "offlineSkipped": "已略過離線資料夾：{{folders}}",
         "sidecarSuccess": "{{count}} 個附屬檔案已成功刪除。",
         "sidecarSuccess_one": "{{count}} 個附屬檔案已成功刪除。",
         "sidecarSuccess_other": "{{count}} 個附屬檔案已成功刪除。"

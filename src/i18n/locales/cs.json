@@ -2622,6 +2622,7 @@
         "cacheSuccess": "Mezipaměť miniatur byla úspěšně vymazána.",
         "cleared": "Úspěšně vymazáno.",
         "layoutResetSuccess": "Rozložení pracovní plochy bylo obnoveno na výchozí.",
+        "offlineSkipped": "Přeskočené offline složky: {{folders}}",
         "sidecarSuccess": "{{count}} sidecar souborů bylo úspěšně odstraněno.",
         "sidecarSuccess_one": "{{count}} sidecar soubor byl úspěšně odstraněn.",
         "sidecarSuccess_few": "{{count}} sidecar soubory byly úspěšně odstraněny.",

@@ -2410,6 +2410,7 @@
         "cacheSuccess": "Đã xoá bộ nhớ đệm ảnh nhỏ.",
         "cleared": "Đã xoá.",
         "layoutResetSuccess": "Đã đưa bố cục làm việc về mặc định.",
+        "offlineSkipped": "Đã bỏ qua các thư mục ngoại tuyến: {{folders}}",
         "sidecarSuccess": "Đã xoá {{count}} tệp chỉnh sửa kèm ảnh.",
         "sidecarSuccess_one": "Đã xoá {{count}} tệp chỉnh sửa kèm ảnh.",
         "sidecarSuccess_other": "Đã xoá {{count}} tệp chỉnh sửa kèm ảnh."

@@ -2433,6 +2433,7 @@
         "cacheSuccess": "Miniatuurcache succesvol gewist.",
         "cleared": "Succesvol gewist.",
         "layoutResetSuccess": "Werkruimte-indeling hersteld naar standaard.",
+        "offlineSkipped": "Offline mappen overgeslagen: {{folders}}",
         "sidecarSuccess": "{{count}} sidecar-bestanden succesvol verwijderd.",
         "sidecarSuccess_one": "{{count}} sidecar-bestand succesvol verwijderd.",
         "sidecarSuccess_other": "{{count}} sidecar-bestanden succesvol verwijderd."

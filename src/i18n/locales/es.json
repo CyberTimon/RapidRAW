@@ -2527,6 +2527,7 @@
         "cacheSuccess": "Caché de miniaturas borrada con éxito.",
         "cleared": "Vaciado correctamente.",
         "layoutResetSuccess": "El diseño del espacio de trabajo se ha restablecido.",
+        "offlineSkipped": "Carpetas sin conexión omitidas: {{folders}}",
         "sidecarSuccess": "{{count}} archivos sidecar eliminados con éxito.",
         "sidecarSuccess_one": "{{count}} archivo sidecar eliminado con éxito.",
         "sidecarSuccess_many": "{{count}} archivos sidecar eliminados con éxito.",

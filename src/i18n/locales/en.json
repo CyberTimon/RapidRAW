@@ -2433,6 +2433,7 @@
         "cacheSuccess": "Thumbnail cache cleared successfully.",
         "cleared": "Cleared successfully.",
         "layoutResetSuccess": "Workspace layout reset to default.",
+        "offlineSkipped": "Offline folders skipped: {{folders}}",
         "sidecarSuccess": "{{count}} sidecar files deleted successfully.",
         "sidecarSuccess_one": "{{count}} sidecar file deleted successfully.",
         "sidecarSuccess_other": "{{count}} sidecar files deleted successfully."

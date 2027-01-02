@@ -2527,6 +2527,7 @@
         "cacheSuccess": "Cache de miniaturas limpo com sucesso.",
         "cleared": "Limpo com sucesso.",
         "layoutResetSuccess": "O layout do espaço de trabalho foi redefinido para o padrão.",
+        "offlineSkipped": "Pastas offline ignoradas: {{folders}}",
         "sidecarSuccess": "{{count}} arquivos sidecar excluídos com sucesso.",
         "sidecarSuccess_one": "{{count}} arquivo sidecar excluído com sucesso.",
         "sidecarSuccess_many": "{{count}} arquivos sidecar excluídos com sucesso.",
