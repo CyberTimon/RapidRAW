@@ -2,7 +2,7 @@ use image::GrayImage;
 use wgpu::util::DeviceExt;
 
 use crate::masks::generation::{
-    MaskContent, MaskDefinition, MaskSpace, SubMaskMode, generate_mask_bitmap,
+    MaskContent, MaskDefinition, MaskSpace, SubMask, SubMaskMode, generate_mask_bitmap,
     generate_sub_mask_bitmap,
 };
 use crate::masks::morphology::{feather_sigma, gaussian_kernel, grow_radius};
@@ -78,6 +78,23 @@ fn blend_mode(mode: SubMaskMode) -> f32 {
         SubMaskMode::Subtractive => 1.0,
         SubMaskMode::Intersect => 2.0,
     }
+}
+
+/// Blend parameters of one component. The first component of the definition is the base of
+/// the mask and always adds, as on stills (see `generate_mask_bitmap`), so a leading Subtract
+/// or Intersect does not fold from an empty matte into nothing.
+fn blend_params(position: usize, sub_mask: &SubMask) -> [f32; 4] {
+    let mode = if position == 0 {
+        SubMaskMode::Additive
+    } else {
+        sub_mask.mode
+    };
+    [
+        sub_mask.invert as u32 as f32,
+        opacity(sub_mask.opacity),
+        blend_mode(mode),
+        0.0,
+    ]
 }
 
 impl Range {
@@ -211,8 +228,9 @@ impl Container {
         let steps = definition
             .sub_masks
             .iter()
+            .enumerate()
             .zip(ranges)
-            .filter_map(|(sub_mask, range)| {
+            .filter_map(|((position, sub_mask), range)| {
                 let source = match range {
                     Some(range) => Source::Range(Range::new(context, range, space)),
                     None => {
@@ -229,12 +247,7 @@ impl Container {
                 };
                 Some(Step {
                     source,
-                    blend: [
-                        sub_mask.invert as u32 as f32,
-                        opacity(sub_mask.opacity),
-                        blend_mode(sub_mask.mode),
-                        0.0,
-                    ],
+                    blend: blend_params(position, sub_mask),
                 })
             })
             .collect();
