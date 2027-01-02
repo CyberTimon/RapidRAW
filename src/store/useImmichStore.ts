@@ -1,13 +1,17 @@
 import { create } from 'zustand';
 import { useSettingsStore } from './useSettingsStore';
+import { useLibraryStore } from './useLibraryStore';
+import { useUIStore } from './useUIStore';
 import {
   getImmichApiKey,
   getImmichSyncStatus,
   ImmichAlbum,
   ImmichSyncStatus,
   ImmichTimelineMonth,
+  isImmichAlbumId,
   listImmichAlbums,
   listImmichTimeline,
+  syncImmichNow,
 } from '../utils/immichApi';
 
 interface ImmichState {
@@ -17,6 +21,8 @@ interface ImmichState {
   error: string | null;
   timeline: ImmichTimelineMonth[];
   syncStatus: ImmichSyncStatus;
+  isSyncing: boolean;
+  sync(retryFailed: boolean): Promise<void>;
   setSyncStatus(syncStatus: ImmichSyncStatus): void;
   loadTimeline(): Promise<void>;
   refresh(): Promise<void>;
@@ -29,8 +35,24 @@ export const useImmichStore = create<ImmichState>((set, get) => ({
   isLoading: false,
   error: null,
   timeline: [],
-  syncStatus: { offline: false, pending: 0 },
+  syncStatus: { offline: false, pending: 0, failed: [] },
+  isSyncing: false,
   setSyncStatus: (syncStatus) => set({ syncStatus }),
+  sync: async (retryFailed) => {
+    if (get().isSyncing && !retryFailed) return;
+    set({ isSyncing: true });
+    try {
+      await syncImmichNow(retryFailed);
+      await get().loadAlbums();
+      if (isImmichAlbumId(useLibraryStore.getState().activeAlbumId)) {
+        await useUIStore.getState().libraryRefreshHandler?.();
+      }
+    } catch (err) {
+      console.error('Failed to sync with Immich:', err);
+    } finally {
+      set({ isSyncing: false });
+    }
+  },
   loadTimeline: async () => {
     try {
       set({ timeline: await listImmichTimeline() });

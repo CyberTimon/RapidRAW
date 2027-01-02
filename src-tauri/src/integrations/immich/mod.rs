@@ -59,6 +59,7 @@ fn session(app_handle: &AppHandle) -> Result<Arc<Session>, String> {
     *SESSION.write().unwrap() = Some(session.clone());
     files::prune_cache_later(app_handle, &session);
     sync::start(app_handle);
+    sync::reset();
     Ok(session)
 }
 
@@ -79,6 +80,10 @@ pub async fn fetch_edits(app_handle: &AppHandle, path: &Path) {
         );
         sync::mark_offline(app_handle);
     }
+}
+
+pub fn sidecar_written(source: &Path) {
+    sync::queue(source);
 }
 
 pub fn start(app_handle: &AppHandle) {
