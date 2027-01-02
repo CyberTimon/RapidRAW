@@ -21,6 +21,8 @@ use sys::types::*;
 
 pub const AGAIN: c_int = -libc::EAGAIN;
 pub const END: c_int = -541_478_725;
+const INVALID_DATA: c_int = -1_094_995_529;
+const DAMAGED_RUN: u32 = 16;
 pub const NO_PTS: i64 = i64::MIN;
 pub const TIME_BASE: AVRational = AVRational {
     num: 1,
@@ -210,6 +212,24 @@ fn load_from(dir: &Path) -> Result<Libav, String> {
         filter,
         _support: support,
     })
+}
+
+#[derive(Default)]
+pub struct Damage(u32);
+
+impl Damage {
+    pub fn clear(&mut self) {
+        self.0 = 0;
+    }
+
+    pub fn tolerate(&mut self, libav: &Libav, code: c_int) -> Result<(), String> {
+        if code != INVALID_DATA || self.0 >= DAMAGED_RUN {
+            return Err(libav.error(code));
+        }
+        self.0 += 1;
+        log::warn!("Skipping damaged video data: {}", libav.error(code));
+        Ok(())
+    }
 }
 
 impl Libav {
