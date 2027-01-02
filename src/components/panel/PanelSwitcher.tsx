@@ -145,10 +145,9 @@ export const PanelTabButton = memo(function PanelTabButton({
         isCompact ? 'p-1.5' : 'p-2',
         isDisabled
           ? 'text-text-secondary opacity-30 cursor-default'
-          : clsx(
-              isDraggable && 'cursor-grab active:cursor-grabbing',
-              isActive ? 'text-text-primary' : 'text-text-secondary hover:bg-surface hover:text-text-primary',
-            ),
+          : isActive
+            ? 'text-text-primary'
+            : 'text-text-secondary hover:bg-surface hover:text-text-primary',
         isDragging && 'opacity-30',
       )}
       onClick={isDisabled ? undefined : onClick}
