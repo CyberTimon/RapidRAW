@@ -235,6 +235,7 @@ export interface CullingSuggestions {
   similarGroups: ImageAnalysisResult[][];
   blurryImages: ImageAnalysisResult[];
   closedEyes: ImageAnalysisResult[];
+  ratings: Record<string, number>;
   failedPaths: string[];
 }
 

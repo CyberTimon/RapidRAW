@@ -622,6 +622,25 @@ const writeFlags = async (changes: Array<{ path: string; flag: ImageFlag | null 
   }));
 };
 
+const writeRatings = async (changes: Array<{ path: string; rating: number }>) => {
+  const groups = new Map<number, string[]>();
+  changes.forEach(({ path, rating }) => groups.set(rating, [...(groups.get(rating) ?? []), path]));
+  for (const [rating, paths] of groups) await invoke(Invokes.SetRatingForPaths, { paths, rating });
+  useLibraryStore.getState().setLibrary((state) => ({
+    imageRatings: { ...state.imageRatings, ...Object.fromEntries(changes.map(({ path, rating }) => [path, rating])) },
+  }));
+};
+
+export const setPhotoRatings = (changes: Array<{ path: string; rating: number }>, label: string) => {
+  const { imageRatings } = useLibraryStore.getState();
+  const before = changes.map(({ path }) => ({ path, rating: imageRatings[path] || 0 }));
+  return undoable(
+    label,
+    () => writeRatings(changes),
+    () => writeRatings(before),
+  );
+};
+
 export const setPhotoFlags = (changes: Array<{ path: string; flag: ImageFlag | null }>, label: string) => {
   const { imageList } = useLibraryStore.getState();
   const before = changes.map(({ path }) => ({
