@@ -599,8 +599,19 @@ pub(crate) fn update_metadata_for_paths(
     paths: &[String],
     update: impl Fn(&mut ImageMetadata) + Sync,
 ) -> Result<(), String> {
+    let failed = update_metadata_for_paths_failed(paths, update)?;
+    failed
+        .into_iter()
+        .next()
+        .map_or(Ok(()), |(path, e)| Err(format!("{}: {}", path, e)))
+}
+
+pub(crate) fn update_metadata_for_paths_failed(
+    paths: &[String],
+    update: impl Fn(&mut ImageMetadata) + Sync,
+) -> Result<Vec<(String, String)>, String> {
     ensure_online(paths)?;
-    let failed: Vec<String> = paths
+    Ok(paths
         .par_iter()
         .filter_map(|path| {
             let (source_path, sidecar_path) = parse_virtual_path(path);
@@ -608,10 +619,9 @@ pub(crate) fn update_metadata_for_paths(
             let e = crate::metadata::sidecar::update_sidecar(&sidecar_path, &source_path, &update)
                 .err()?;
             log::error!("Failed to update sidecar for {}: {}", path, e);
-            Some(format!("{}: {}", path, e))
+            Some((path.clone(), e.to_string()))
         })
-        .collect();
-    failed.into_iter().next().map_or(Ok(()), Err)
+        .collect())
 }
 
 #[tauri::command]
