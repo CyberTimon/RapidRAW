@@ -16,7 +16,7 @@ use crate::metadata::sidecar::{
     self, Gps, ImageFlag, ImageMetadata, Location, get_primary_sidecar_path,
     update_sidecar_recorded,
 };
-use crate::render::adjustment_utils::is_default_adjustments;
+use crate::render::adjustment_utils::{default_adjustments, is_default_adjustments};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -26,7 +26,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 const BASES_DIR: &str = "imports";
-const DEVELOP_TAG: &str = "absolute-white-balance";
+const DEVELOP_TAG: &str = "develop-defaults";
 static IMPORTING: Mutex<()> = Mutex::new(());
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -366,9 +366,12 @@ fn apply_develop(
     {
         fields.extend(geometry);
     }
-    match &mut metadata.adjustments {
-        Value::Object(existing) => existing.extend(fields),
-        other => *other = Value::Object(fields),
+    let existing = std::mem::replace(&mut metadata.adjustments, default_adjustments(source));
+    if let Some(adjustments) = metadata.adjustments.as_object_mut() {
+        if let Value::Object(existing) = existing {
+            adjustments.extend(existing);
+        }
+        adjustments.extend(fields);
     }
     true
 }
