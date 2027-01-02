@@ -25,7 +25,9 @@ const WORKGROUP: u32 = 8;
 const POOL_SHARE: u64 = 12;
 const MIN_POOL_KEEP_BYTES: u64 = 128 << 20;
 const POOL_KEEP_BYTES: u64 = 768 << 20;
+const POOL_LARGE_SLOT_BYTES: u64 = 96 << 20;
 const POOL_KEEP_ENCODES: u64 = 8;
+const POOL_LARGE_KEEP_ENCODES: u64 = 2;
 const MAP_CACHE_ENTRIES: usize = 6;
 const MAP_SHARE: u64 = 32;
 const MIN_MAP_CACHE_BYTES: u64 = 64 << 20;
@@ -634,6 +636,15 @@ pub fn encode<T>(
     encode_submitted(context, build).map(|(output, _)| output)
 }
 
+fn should_retain_pool_slot(bytes: u64, last_encode: u64, encode_index: u64) -> bool {
+    let keep_encodes = if bytes > POOL_LARGE_SLOT_BYTES {
+        POOL_LARGE_KEEP_ENCODES
+    } else {
+        POOL_KEEP_ENCODES
+    };
+    encode_index - last_encode.min(encode_index) < keep_encodes
+}
+
 pub fn encode_submitted<T>(
     context: &GpuContext,
     build: impl FnOnce(&mut ComputeEncoder) -> T,
@@ -684,7 +695,7 @@ pub fn encode_submitted<T>(
         .unwrap_or_default();
     let mut pool = pipelines.pool.lock().unwrap_or_else(|e| e.into_inner());
     pool.extend(free);
-    pool.retain(|slot| encode_index - slot.last_encode.min(encode_index) < POOL_KEEP_ENCODES);
+    pool.retain(|slot| should_retain_pool_slot(slot.bytes(), slot.last_encode, encode_index));
     let keep = memory_share(context, POOL_SHARE, MIN_POOL_KEEP_BYTES, POOL_KEEP_BYTES);
     let mut kept = 0u64;
     let mut index = pool.len();
