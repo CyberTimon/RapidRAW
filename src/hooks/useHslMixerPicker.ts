@@ -195,17 +195,24 @@ export function useHslMixerPicker({
         drag.last = point;
         applyDrag(drag);
       };
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('touchmove', onMove, { passive: false });
-      window.addEventListener('mouseup', end);
-      window.addEventListener('touchend', end);
-      window.addEventListener('touchcancel', end);
+      const isTouch = 'touches' in e.evt;
+      if (isTouch) {
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('touchend', end);
+        window.addEventListener('touchcancel', end);
+      } else {
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', end);
+      }
       detachRef.current = () => {
-        window.removeEventListener('mousemove', onMove);
-        window.removeEventListener('touchmove', onMove);
-        window.removeEventListener('mouseup', end);
-        window.removeEventListener('touchend', end);
-        window.removeEventListener('touchcancel', end);
+        if (isTouch) {
+          window.removeEventListener('touchmove', onMove);
+          window.removeEventListener('touchend', end);
+          window.removeEventListener('touchcancel', end);
+        } else {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', end);
+        }
       };
 
       pick
