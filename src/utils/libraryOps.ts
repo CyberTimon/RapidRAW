@@ -7,6 +7,7 @@ import { FolderNode, ImageFlag } from '../types/library';
 import { findAlbum, useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useUIStore } from '../store/useUIStore';
+import { Gps, useMapStore, writePhotoGps } from '../store/useMapStore';
 import { JobKind, useProcessStore } from '../store/useProcessStore';
 import { followProjectCopy, followProjectDelete, followProjectRename } from '../store/videoIntegration';
 import {
@@ -632,5 +633,19 @@ export const setPhotoFlags = (changes: Array<{ path: string; flag: ImageFlag | n
     label,
     () => writeFlags(changes),
     () => writeFlags(before),
+  );
+};
+
+export const setPhotoLocations = (paths: string[], gps: Gps | null, label: string) => {
+  const { locations } = useMapStore.getState();
+  const before = paths.map((path) => {
+    const location = locations[path];
+    return { path, gps: location?.edited ? { lat: location.lat, lon: location.lon } : null };
+  });
+  return undoable(
+    label,
+    () => writePhotoGps(paths.map((path) => ({ path, gps }))),
+    () => writePhotoGps(before),
+    { message: label },
   );
 };

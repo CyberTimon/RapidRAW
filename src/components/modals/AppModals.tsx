@@ -12,6 +12,7 @@ import RenameFileModal from './RenameFileModal';
 import ConfirmModal from './ConfirmModal';
 import ImportSettingsModal from './ImportSettingsModal';
 import CullingModal from './CullingModal';
+import LocationModal from './LocationModal';
 import CollageModal from './CollageModal';
 import OrganizeModals from './OrganizeModals';
 import { ProjectSwitcher, TimelapseModal } from '../../store/videoIntegration';
@@ -33,6 +34,8 @@ export interface AppModalsProps {
   handleCreateAlbumItem: (name: string, type: 'album' | 'group') => Promise<void>;
   handleRenameAlbumItem: (newName: string) => Promise<void>;
 }
+
+const EMPTY_PATHS: Array<string> = [];
 
 export default function AppModals(props: AppModalsProps) {
   const { t } = useTranslation();
@@ -59,6 +62,7 @@ export default function AppModals(props: AppModalsProps) {
     confirmModalState,
     mergeModalState,
     cullingModalState,
+    locationModalPaths,
     collageModalState,
     setUI,
   } = useUIStore(
@@ -78,6 +82,7 @@ export default function AppModals(props: AppModalsProps) {
       confirmModalState: state.confirmModalState,
       mergeModalState: state.mergeModalState,
       cullingModalState: state.cullingModalState,
+      locationModalPaths: state.locationModalPaths,
       collageModalState: state.collageModalState,
       setUI: state.setUI,
     })),
@@ -185,6 +190,11 @@ export default function AppModals(props: AppModalsProps) {
         isOpen={cullingModalState.isOpen}
         onClose={() => setUI({ cullingModalState: { isOpen: false, pathsToCull: [] } })}
         imagePaths={cullingModalState.pathsToCull}
+      />
+      <LocationModal
+        isOpen={locationModalPaths !== null}
+        onClose={() => setUI({ locationModalPaths: null })}
+        paths={locationModalPaths ?? EMPTY_PATHS}
       />
       <CollageModal
         isOpen={collageModalState.isOpen}
