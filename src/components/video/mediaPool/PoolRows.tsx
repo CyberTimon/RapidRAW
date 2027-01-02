@@ -165,12 +165,13 @@ function renderTile(tile: PoolTile, context: PoolRowContext) {
   );
 }
 
-export function PoolGridRow({ index, style, rows, context }: RowComponentProps<PoolRowProps>) {
+export function PoolGridRow({ index, style, ariaAttributes, rows, context }: RowComponentProps<PoolRowProps>) {
   const row = rows[index];
   if (!row || row.type === 'pad') return null;
   if (row.type === 'header') {
     return (
       <div
+        {...ariaAttributes}
         style={{ ...style, paddingLeft: ROW_PADDING_LEFT, paddingRight: ROW_PADDING_RIGHT }}
         className="flex items-end pb-2"
       >
@@ -180,6 +181,7 @@ export function PoolGridRow({ index, style, rows, context }: RowComponentProps<P
   }
   return (
     <div
+      {...ariaAttributes}
       style={{
         ...style,
         display: 'grid',

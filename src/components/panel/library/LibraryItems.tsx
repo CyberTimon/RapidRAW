@@ -832,6 +832,7 @@ const ListItem = React.memo(ListItemComponent);
 export const Row = ({
   index,
   style,
+  ariaAttributes,
   rows,
   activePath,
   multiSelectedSet,
@@ -901,6 +902,7 @@ export const Row = ({
 
     return (
       <div
+        {...ariaAttributes}
         style={{
           ...shiftedStyle,
           left: 0,
@@ -938,6 +940,7 @@ export const Row = ({
 
   return (
     <div
+      {...ariaAttributes}
       style={{
         ...shiftedStyle,
         left: outerPadding,
