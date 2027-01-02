@@ -614,7 +614,40 @@ export const refreshKeyboardLayout = async () => {
   layoutListeners.forEach((listener) => listener());
 };
 
-const modifierParts = (event: KeyboardEvent | MouseEvent, isMacDelete: boolean) => {
+export type ShortcutEvent = KeyboardEvent | MouseEvent;
+
+const mouseButtons: Record<number, string> = {
+  3: 'MouseBack',
+  4: 'MouseForward',
+};
+
+export const isShortcutButton = (event: MouseEvent) => event.button in mouseButtons;
+
+export const listenForShortcuts = (handler: (event: ShortcutEvent) => void, capture = false) => {
+  const mouseTarget: GlobalEventHandlers = capture ? window : document;
+  const handleMouseDown = (event: MouseEvent) => {
+    if (isShortcutButton(event)) handler(event);
+  };
+  window.addEventListener('keydown', handler, capture);
+  mouseTarget.addEventListener('mousedown', handleMouseDown, true);
+  return () => {
+    window.removeEventListener('keydown', handler, capture);
+    mouseTarget.removeEventListener('mousedown', handleMouseDown, true);
+  };
+};
+
+const NON_TEXT_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file']);
+
+export const isTyping = (event: ShortcutEvent) => {
+  const target = event instanceof MouseEvent ? document.activeElement : event.target;
+  return (
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(target.type)) ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  );
+};
+
+const modifierParts = (event: ShortcutEvent, isMacDelete: boolean) => {
   const parts: string[] = [];
   if ((event.ctrlKey || event.metaKey) && !isMacDelete) parts.push('ctrl');
   if (event.shiftKey) parts.push('shift');
@@ -647,7 +680,8 @@ export function isIgnoredKeyEvent(event: KeyboardEvent): boolean {
   return event.isComposing || event.key === 'Dead' || event.key === 'Process';
 }
 
-export function comboCandidates(event: KeyboardEvent, osPlatform?: string): string[][] {
+export function comboCandidates(event: ShortcutEvent, osPlatform?: string): string[][] {
+  if (event instanceof MouseEvent) return [[...modifierParts(event, false), mouseButtons[event.button]]];
   if (isIgnoredKeyEvent(event)) return [];
   const isMacDelete = osPlatform === 'macos' && event.code === 'Backspace' && (event.ctrlKey || event.metaKey);
   const modifiers = modifierParts(event, isMacDelete);
@@ -658,27 +692,16 @@ export function comboCandidates(event: KeyboardEvent, osPlatform?: string): stri
   return plus.join('+') === combo.join('+') ? [combo] : [plus, combo];
 }
 
-export const actionFor = (event: KeyboardEvent, comboMap: Map<string, string>, osPlatform?: string) =>
+export const actionFor = (event: ShortcutEvent, comboMap: Map<string, string>, osPlatform?: string) =>
   comboCandidates(event, osPlatform)
     .map((combo) => comboMap.get(combo.join('+')))
     .find(Boolean);
 
-export const normalizeCombo = (event: KeyboardEvent, osPlatform?: string): string[] =>
+export const normalizeCombo = (event: ShortcutEvent, osPlatform?: string): string[] =>
   comboCandidates(event, osPlatform)[0] ?? [];
 
 const typedOnLayout = (symbol: string) =>
   [...(layoutKeys ?? [])].some(([code, key]) => key === symbol && !/^Digit[0-9]$/.test(code));
-
-const mouseButtonCodes: Record<number, string> = {
-  3: 'MouseBack',
-  4: 'MouseForward',
-};
-
-export function normalizeMouseCombo(event: MouseEvent): string[] {
-  const code = mouseButtonCodes[event.button];
-  if (!code) return [];
-  return [...modifierParts(event, false), code];
-}
 
 function keyLabel(code: string): string | null {
   if (/^Key[A-Z]$/.test(code) || /^Digit[0-9]$/.test(code)) {

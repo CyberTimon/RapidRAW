@@ -162,7 +162,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
     } else if (!projectPath) {
       clearLibrarySelection();
     }
-    setUI({ activeView: 'library', slideDirection: 1 });
+    setUI({ activeView: 'library', isFullScreen: false, slideDirection: 1 });
   }, [refs, resetEditorView]);
 
   const handleOpenCommunity = useCallback(() => {

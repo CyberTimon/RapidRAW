@@ -92,7 +92,7 @@ export {
   useCutoutView,
   useProgramCanvas,
 } from './videoView';
-export { videoShortcutForCombo, videoShortcutMatcher } from './videoShortcuts';
+export { videoShortcutMatcher } from './videoShortcuts';
 export { clearPresetSource, usePresetSource } from './videoPresets';
 export { restoreAfterCacheClear } from './videoMotion';
 export { findStampSource, isVideoRetouch, shownStampContainer, stampWarpsNow, useVideoRetouch } from './videoStamps';
