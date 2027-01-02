@@ -507,6 +507,7 @@ export interface VideoExportOutput {
   destinationType: string;
   subfolder: string;
   filenameTemplate: string;
+  openFolderAfterExport?: boolean;
 }
 
 export interface SavedVideoExport extends VideoExportSettings, VideoExportOutput {

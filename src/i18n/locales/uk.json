@@ -1202,6 +1202,7 @@
     },
     "destination": {
       "customFolder": "Власна папка",
+      "openFolderAfterExport": "Відкривати папку після експорту",
       "originalFolder": "Папка оригінального зображення",
       "subfolder": "Вкладена папка",
       "subfolderPlaceholder": "напр. final, WebP"
