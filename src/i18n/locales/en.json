@@ -3430,6 +3430,8 @@
         "flashOut": "Flash Out",
         "hero": "Hero",
         "jumpCut": "Jump Cut",
+        "sloMoEighth": "1/8× Slo-Mo",
+        "sloMoQuarter": "1/4× Slo-Mo",
         "glide": "Glide",
         "none": "None",
         "custom": "Custom"
