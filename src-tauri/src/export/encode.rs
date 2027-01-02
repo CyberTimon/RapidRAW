@@ -128,6 +128,7 @@ pub fn save_image_with_metadata(
             fs::create_dir_all(parent)
                 .map_err(|e| format!("Failed to create folder '{}': {}", parent.display(), e))?;
         }
+        crate::integrations::edit_in::record_app_output(output_path);
         fs::write(output_path, image_bytes)
             .map_err(|e| format!("Failed to write file to '{}': {}", output_path.display(), e))?;
     }

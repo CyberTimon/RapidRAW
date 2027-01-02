@@ -159,6 +159,7 @@ pub fn write_unique_output(
             has_sidecar = Path::new(&sidecar).try_exists()?;
         }
         if !has_sidecar {
+            crate::integrations::edit_in::record_app_output(&path);
             match temporary.persist_noclobber(&path) {
                 Ok(_) => return Ok(path),
                 Err(error) if error.error.kind() == io::ErrorKind::AlreadyExists => {
@@ -1068,6 +1069,7 @@ pub async fn import_files(
                         ));
                     }
 
+                    crate::integrations::edit_in::record_app_output(&dest_file_path);
                     fs::write(&dest_file_path, source_bytes).map_err(|e| e.to_string())?;
 
                     if settings.delete_after_import {
@@ -1125,6 +1127,7 @@ pub async fn import_files(
                     ));
                 }
 
+                crate::integrations::edit_in::record_app_output(&dest_file_path);
                 fs::copy(&source_path, &dest_file_path).map_err(|e| e.to_string())?;
                 if source_sidecar.exists()
                     && let Some(dest_str) = dest_file_path.to_str()
