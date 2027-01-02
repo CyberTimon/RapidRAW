@@ -432,13 +432,40 @@ export default function LibraryGrid(props: any) {
     ratioMapVersion,
   ]);
 
+  const getItemSize = useCallback(
+    (index: number) => {
+      if (!gridData) return 0;
+      const row = gridData.rows[index];
+      if (!row) return 0;
+      if (row.type === 'footer') return gridData.isListView ? 24 : gridData.OUTER_PADDING;
+      if (row.type === 'header') return gridData.headerHeight;
+      if (gridData.isListView) return gridData.listRowHeight;
+      return (row.rowHeight || gridData.itemWidth) + itemActionsHeight + gridData.ITEM_GAP;
+    },
+    [gridData, itemActionsHeight],
+  );
+
   useEffect(() => {
-    setLibrary({
-      libraryGridLayout: gridData
-        ? { rows: gridData.rows, itemWidth: gridData.itemWidth, gap: gridData.ITEM_GAP }
-        : null,
+    if (!gridData) {
+      setLibrary({ libraryGridLayout: null });
+      return;
+    }
+    let top = 0;
+    const rowTops = gridData.rows.map((_, index) => {
+      const rowTop = top;
+      top += getItemSize(index);
+      return rowTop;
     });
-  }, [gridData, setLibrary]);
+    setLibrary({
+      libraryGridLayout: {
+        rows: gridData.rows,
+        rowTops,
+        itemWidth: gridData.itemWidth,
+        gap: gridData.ITEM_GAP,
+        viewportHeight: listHandle?.element?.clientHeight ?? 0,
+      },
+    });
+  }, [gridData, getItemSize, gridSize.height, listHandle, setLibrary]);
 
   useEffect(() => () => setLibrary({ libraryGridLayout: null }), [setLibrary]);
 
@@ -469,19 +496,6 @@ export default function LibraryGrid(props: any) {
       element.scrollTop = savedTop;
     }
   }, [listHandle, currentFolderPath]);
-
-  const getItemSize = useCallback(
-    (index: number) => {
-      if (!gridData) return 0;
-      const row = gridData.rows[index];
-      if (!row) return 0;
-      if (row.type === 'footer') return gridData.isListView ? 24 : gridData.OUTER_PADDING;
-      if (row.type === 'header') return gridData.headerHeight;
-      if (gridData.isListView) return gridData.listRowHeight;
-      return (row.rowHeight || gridData.itemWidth) + itemActionsHeight + gridData.ITEM_GAP;
-    },
-    [gridData, itemActionsHeight],
-  );
 
   const prevActivePath = useRef<string | null>(null);
   const prevDisplayMode = useRef<LibraryDisplayMode | null>(null);
