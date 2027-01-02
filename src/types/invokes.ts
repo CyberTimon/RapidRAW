@@ -1,5 +1,6 @@
 export enum Invokes {
   AddKeywordsForPaths = 'add_keywords_for_paths',
+  AppUpdateSupported = 'app_update_supported',
   ApplyAdjustments = 'apply_adjustments',
   ApplyAdjustmentsToPaths = 'apply_adjustments_to_paths',
   ApplyAutoAdjustmentsToPaths = 'apply_auto_adjustments_to_paths',
@@ -13,6 +14,7 @@ export enum Invokes {
   CancelEditInApp = 'cancel_edit_in_app',
   CancelExport = 'cancel_export',
   CheckAIConnectorStatus = 'check_ai_connector_status',
+  CheckAppUpdate = 'check_app_update',
   ClearAllSidecars = 'clear_all_sidecars',
   ClearAiTags = 'clear_ai_tags',
   ClearAllTags = 'clear_all_tags',
@@ -66,6 +68,7 @@ export enum Invokes {
   HandleImportPresetsFromFiles = 'handle_import_presets_from_files',
   HandleImportLegacyPresetsFromFile = 'handle_import_legacy_presets_from_file',
   ImportFiles = 'import_files',
+  InstallAppUpdate = 'install_app_update',
   InvokeGenerativeReplaseWithMaskDef = 'invoke_generative_replace_with_mask_def',
   IsTetheringSupported = 'is_tethering_supported',
   IsWgpuRendererSupported = 'is_wgpu_renderer_supported',

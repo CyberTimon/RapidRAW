@@ -28,6 +28,11 @@ on:
         required: false
         type: string
         default: ''
+      updater:
+        description: 'Sign the bundles for in-app updates and add this platform to latest.json. Needs the TAURI_SIGNING_PRIVATE_KEY secret and the TAURI_UPDATER_PUBKEY variable.'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -135,6 +140,27 @@ jobs:
           fi
           echo "platform=${patched_platform}" >> $GITHUB_OUTPUT
 
+      - id: updater
+        name: Configure in-app updates
+        if: ${{ inputs.updater && inputs.mobile == '' }}
+        shell: bash
+        env:
+          SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          if [[ -z "$SIGNING_KEY" || -z "$PUBKEY" ]]; then
+            echo "::notice::In-app updates are off: set the TAURI_SIGNING_PRIVATE_KEY secret and TAURI_UPDATER_PUBKEY variable to turn them on."
+            exit 0
+          fi
+          {
+            echo "RAPIDRAW_UPDATER_PUBKEY=$PUBKEY"
+            echo "RAPIDRAW_UPDATER_REPO=$GITHUB_REPOSITORY"
+          } >> "$GITHUB_ENV"
+          conf="$RUNNER_TEMP/updater.conf.json"
+          printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"pubkey":"%s"}}}' "$PUBKEY" > "$conf"
+          echo "args=--config $conf" >> "$GITHUB_OUTPUT"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
       - id: tauri-build
         name: Build with tauri-action
         if: ${{ inputs.mobile == '' }}
@@ -144,8 +170,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NO_STRIP: ${{ startsWith(inputs.platform, 'ubuntu') }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ steps.updater.outputs.enabled == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ steps.updater.outputs.enabled == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         with:
-          args: --verbose ${{ inputs.build-args }} ${{ inputs.target != '' && '--target' || ''  }} ${{ inputs.target }} ${{ inputs.target == 'aarch64-apple-darwin' && '--config src-tauri/tauri.macos-aarch64.conf.json' || '' }}
+          args: --verbose ${{ inputs.build-args }} ${{ inputs.target != '' && '--target' || ''  }} ${{ inputs.target }} ${{ inputs.target == 'aarch64-apple-darwin' && '--config src-tauri/tauri.macos-aarch64.conf.json' || '' }} ${{ steps.updater.outputs.args }}
+          includeUpdaterJson: ${{ steps.updater.outputs.enabled == 'true' }}
           assetNamePattern: ${{ steps.patch-release-name.outputs.platform }}
           releaseId: ${{ inputs.release-id }}
           retryAttempts: 3
