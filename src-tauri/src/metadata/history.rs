@@ -13,8 +13,8 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-pub const MAX_STEPS: usize = 50;
-pub const MAX_BYTES: usize = 1024 * 1024;
+pub const MAX_STEPS: usize = 200;
+pub const MAX_BYTES: usize = 4 * 1024 * 1024;
 pub const ORIGIN: &str = "origin";
 const BLOB_MIN_LEN: usize = 4096;
 const BLOB_KEY: &str = "$blob";
@@ -288,6 +288,10 @@ fn diff(source: &Path, before: &Value, after: &Value) -> Changes {
     changes
 }
 
+fn controls(changes: &Changes) -> impl Iterator<Item = &String> {
+    changes.keys().filter(|key| *key != WHOLE_KEY)
+}
+
 fn mask_order(value: &Value) -> Option<Vec<&str>> {
     value.as_array()?.iter().map(Value::as_str).collect()
 }
@@ -373,6 +377,17 @@ fn undo(adjustments: &mut Value, changes: &Changes, blobs: &Blobs) {
         .chain(order)
     {
         apply(key, before);
+    }
+}
+
+fn fold(older: Step, newer: &mut Step, blobs: &mut Blobs) {
+    if let Some((before, _)) = newer.changes.get_mut(WHOLE_KEY) {
+        resolve(before, blobs);
+        undo(before, &older.changes, blobs);
+        stash(before, blobs);
+    }
+    for (key, (before, after)) in older.changes {
+        newer.changes.entry(key).or_insert((Value::Null, after)).0 = before;
     }
 }
 
@@ -561,9 +576,12 @@ fn edit_log(source: &Path, sidecar: &Path, current: &Value, edit: impl FnOnce(&m
 pub fn record(source: &Path, sidecar: &Path, before: &Value, after: &Value, record: &Record) {
     edit_log(source, sidecar, before, |log| {
         let at = now_ms();
+        let changes = diff(source, before, after);
         let coalesce = record.kind == Kind::Edit
             && log.steps.last().is_some_and(|last| {
-                last.kind == Kind::Edit.as_str() && (0..=COALESCE_MS).contains(&(at - last.at))
+                last.kind == Kind::Edit.as_str()
+                    && (0..=COALESCE_MS).contains(&(at - last.at))
+                    && controls(&last.changes).eq(controls(&changes))
             });
         let step = match log.steps.pop_if(|_| coalesce) {
             Some(last) => {
@@ -581,7 +599,7 @@ pub fn record(source: &Path, sidecar: &Path, before: &Value, after: &Value, reco
                 at,
                 kind: record.kind.as_str().to_string(),
                 label: record.label.clone(),
-                changes: diff(source, before, after),
+                changes,
                 extra: Map::new(),
             },
         };
@@ -593,8 +611,10 @@ pub fn record(source: &Path, sidecar: &Path, before: &Value, after: &Value, reco
             }
             log.steps.push(step);
         }
-        let excess = log.steps.len().saturating_sub(MAX_STEPS);
-        log.steps.drain(..excess);
+        while log.steps.len() > MAX_STEPS {
+            let oldest = log.steps.remove(0);
+            fold(oldest, &mut log.steps[0], &mut log.blobs);
+        }
         let dropped = oversized_steps(&log.steps, &log.blobs, MAX_BYTES);
         log.steps.drain(..dropped);
         let used = log

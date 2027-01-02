@@ -663,7 +663,7 @@ Explore example edits processed entirely within RapidRAW. You can download the `
         <li><strong>Copy & Paste Settings:</strong> Quickly transfer adjustments and masks between images. AI masks are generated again for every image.</li>
         <li><strong>Speed Edit:</strong> Hold W and drag on the photo to change sliders, with keyboard shortcuts to switch sliders and images.</li>
         <li><strong>Before / After Compare:</strong> Full original, split, and side-by-side compare modes.</li>
-        <li><strong>Edit History & Snapshots:</strong> Every photo keeps its last 50 edit steps, also after a restart, and snapshots save different versions of an edit.</li>
+        <li><strong>Edit History & Snapshots:</strong> Every photo keeps its last 200 edit steps, also after a restart, and snapshots save different versions of an edit.</li>
         <li><strong>Compositions & Merging:</strong> Panoramas, HDR merge to a float DNG, Focus Stacking, Astro Stacking with star trails, Long Exposure, Burst Denoise, and Collage Maker.</li>
         <li><strong>Flexible Exporting:</strong> JPEG, PNG, WebP, AVIF, TIFF, JXL, and LUTs in wide gamut or HDR, with watermarks, EXIF retention, and skipping of unchanged photos.</li>
       </ul>
