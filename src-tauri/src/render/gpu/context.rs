@@ -71,11 +71,11 @@ pub fn decode_gpu_context() -> Result<DecodeGpu, String> {
     Ok(decode_gpu_for(&context))
 }
 
-pub fn release_decode_gpu(failed: &Arc<wgpu::Device>) -> bool {
+pub fn release_decode_gpu(failed: Option<&Arc<wgpu::Device>>) -> bool {
     let mut slot = DECODE_GPU.lock().unwrap_or_else(|e| e.into_inner());
     let released = slot.as_ref().is_some_and(|slot| {
         !slot.lean
-            && Arc::ptr_eq(&slot.gpu.device, failed)
+            && failed.is_none_or(|failed| Arc::ptr_eq(&slot.gpu.device, failed))
             && !Arc::ptr_eq(&slot.gpu.device, &slot.owner)
     });
     if released {

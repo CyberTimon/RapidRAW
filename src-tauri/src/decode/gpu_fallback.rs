@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard, Once};
+use std::sync::{Arc, Mutex, MutexGuard, Once};
 use std::time::Duration;
 
 use anyhow::{Result, anyhow};
@@ -207,6 +207,15 @@ pub fn kernels_failed() -> bool {
     KERNELS_FAILED.load(Ordering::Acquire)
 }
 
+pub fn release_decoder(failed: Option<&Arc<wgpu::Device>>) {
+    if release_decode_gpu(failed) {
+        crate::decode::demosaic::forget();
+        crate::decode::develop::forget();
+        crate::adjustments::capture_sharpening::forget();
+        crate::decode::hot_pixels::forget();
+    }
+}
+
 pub(crate) fn on_gpu<T>(load: Load, run: impl FnOnce(&DecodeGpu) -> Result<T>) -> Option<T> {
     static UNAVAILABLE: Once = Once::new();
 
@@ -249,12 +258,7 @@ pub(crate) fn on_gpu<T>(load: Load, run: impl FnOnce(&DecodeGpu) -> Result<T>) -
                 timeout: Some(Duration::from_secs(5)),
             });
             memory().failed(gpu, load);
-            if release_decode_gpu(&context.device) {
-                crate::decode::demosaic::forget();
-                crate::decode::develop::forget();
-                crate::adjustments::capture_sharpening::forget();
-                crate::decode::hot_pixels::forget();
-            }
+            release_decoder(Some(&context.device));
             None
         }
     }
