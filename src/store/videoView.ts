@@ -82,7 +82,10 @@ export const viewerMode = (state = getVideo(), playing = state.isPlaying) =>
 export const useViewerMode = () => {
   const panels = useUIStore(useShallow(panelFacts));
   const target = useVideoStore(useShallow(targetFacts));
-  const activity = useEditorStore(lookActivity);
+  const activity = useEditorStore((editor) => {
+    if (!target.isClip || !panels.grading) return null;
+    return target.away ? lookActivity(editor) : canvasToolActive(editor) ? 'tool' : null;
+  });
   return viewerModeOf(panels, target, activity);
 };
 
