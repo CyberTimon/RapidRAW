@@ -882,7 +882,7 @@ pub fn analyze(run: &Run, plan: &Plan, analyzer: &mut dyn Analyzer) -> Result<()
         }
         let read = if wanted.peek() == Some(&index) {
             wanted.next();
-            match reader.next_slot() {
+            match reader.next_slot()? {
                 Some(image) => {
                     analysis.push(index, index as f64 / fps, image)?;
                     true
@@ -890,7 +890,7 @@ pub fn analyze(run: &Run, plan: &Plan, analyzer: &mut dyn Analyzer) -> Result<()
                 None => false,
             }
         } else {
-            reader.skip_frame()
+            reader.skip_frame()?
         };
         if !read {
             if index + END_SLACK < last {
