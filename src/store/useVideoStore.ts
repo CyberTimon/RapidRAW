@@ -62,6 +62,7 @@ import {
   addMedia,
   assignLook,
   insertMainClips,
+  groupLeaders,
   linkedIds,
   mediaRangeWithin,
   overlayTrackOf,
@@ -1007,15 +1008,20 @@ export const selectItems = (ids: Array<string>, seek = true, linked = true) => {
 };
 
 export const splitAtPlayhead = () => {
-  const { project, playhead, selection } = getVideo();
+  const { project, playhead: rawPlayhead, selection } = getVideo();
   if (!project) return;
+  const playhead = snapTicks(rawPlayhead, project.settings.fps);
   const covers = (item: TimelineItem | undefined): item is TimelineItem =>
     !!item && playhead > item.start && playhead < itemEnd(item);
   const selected = selection.map((id) => locateItem(project, id)?.item).filter(covers);
   const fallback = editorClipAt(project, playhead);
   const targets = selected.length > 0 ? selected : covers(fallback ?? undefined) ? [fallback!] : [];
   if (targets.length === 0) return;
-  editProject((current) => targets.reduce((next, item) => splitItem(next, item.id, playhead), current));
+  const leaders = groupLeaders(
+    project,
+    targets.map((item) => item.id),
+  );
+  editProject((current) => leaders.reduce((next, id) => splitItem(next, id, playhead), current));
 };
 
 export const deleteSelection = () => {
@@ -1250,6 +1256,9 @@ export const importMediaDialog = async (bin: string | null = null) => {
 let releaseEpoch = 0;
 
 const resetSessionState = (session: VideoSession | null, project: VideoProject | null) => {
+  // Write the session being replaced first: an edit within the debounce window would otherwise be saved into the
+  // new project's file instead.
+  saveProject.flush();
   cancelTranscription();
   const epoch = ++releaseEpoch;
   if (!session && getVideo().session) {
