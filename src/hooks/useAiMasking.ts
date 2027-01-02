@@ -277,7 +277,11 @@ export function useAiMasking() {
       const matches = (sm: SubMask) => sm.id === subMaskId && isCurrent(sm);
       const withResult = (sm: SubMask): SubMask => {
         isApplied = true;
-        return { ...sm, parameters: { ...sm.parameters, ...result, anchor: geometryAnchor(adjustments) } };
+        const parameters = { ...sm.parameters, ...result, anchor: geometryAnchor(adjustments) };
+        for (const key of Object.keys(args)) {
+          if (sm.parameters?.[key] !== undefined) parameters[key] = sm.parameters[key];
+        }
+        return { ...sm, parameters };
       };
       patchesSentToBackend.delete(subMaskId);
       await updateContainers(target, containerKeyOf(adjustments, subMaskId), (containers) =>
