@@ -2510,6 +2510,7 @@
       "actions": {
         "add_to_target_album": "Toevoegen aan doelalbum",
         "auto_straighten": "Automatisch rechtzetten",
+        "back_to_library": "Terug naar bibliotheek",
         "brush_size_down": "Penseelgrootte verkleinen",
         "brush_size_up": "Penseelgrootte vergroten",
         "color_label_blue": "Kleurlabel: blauw",
@@ -2644,6 +2645,10 @@
       "tips": {
         "cycle_zoom": "Wisselt tussen passend, 2x passend en 100%.",
         "show_original": "Toont de foto voor en na je bewerkingen."
+      },
+      "mouseButtons": {
+        "back": "Muis terug",
+        "forward": "Muis vooruit"
       },
       "sections": {
         "editing": "Bewerken",

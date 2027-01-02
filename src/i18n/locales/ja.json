@@ -2487,6 +2487,7 @@
       "actions": {
         "add_to_target_album": "ターゲットアルバムに追加",
         "auto_straighten": "自動角度補正",
+        "back_to_library": "ライブラリに戻る",
         "brush_size_down": "ブラシサイズを縮小",
         "brush_size_up": "ブラシサイズを拡大",
         "color_label_blue": "カラーラベル: ブルー",
@@ -2621,6 +2622,10 @@
       "tips": {
         "cycle_zoom": "全体表示、全体表示の2倍、100% を順に切り替えます。",
         "show_original": "編集前と編集後の写真を表示します。"
+      },
+      "mouseButtons": {
+        "back": "マウス戻る",
+        "forward": "マウス進む"
       },
       "sections": {
         "editing": "編集",

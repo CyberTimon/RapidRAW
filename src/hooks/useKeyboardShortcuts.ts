@@ -4,7 +4,16 @@ import { ImageFile, ImageFlag } from '../types/library';
 import { Panel } from '../types/ui';
 import { MAX_BRUSH_SIZE } from '../utils/maskUtils';
 import { ExifOverlay, LibraryViewMode } from '../types/settings';
-import { actionFor, comboMapFor, refreshKeyboardLayout, speedEditKeyCode } from '../utils/keyboardUtils';
+import {
+  actionFor,
+  comboMapFor,
+  isShortcutButton,
+  isTyping,
+  listenForShortcuts,
+  refreshKeyboardLayout,
+  speedEditKeyCode,
+  type ShortcutEvent,
+} from '../utils/keyboardUtils';
 import { cancelCanvasTool, getZoomContentSize, getZoomPercent, useEditorStore } from '../store/useEditorStore';
 import { LibraryGridLayout, useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -39,16 +48,6 @@ import { addToAlbum } from '../utils/libraryOps';
 import { isImmichAlbumId } from '../utils/immichApi';
 
 const SPEED_EDIT_IMAGE_DIRECTIONS: Record<string, number> = { KeyQ: -1, KeyE: 1 };
-export const NON_TEXT_INPUT_TYPES = new Set([
-  'checkbox',
-  'radio',
-  'range',
-  'button',
-  'submit',
-  'reset',
-  'color',
-  'file',
-]);
 
 const getParentFolder = (path: string) => {
   const physicalPath = path.split('?vc=')[0];
@@ -116,6 +115,14 @@ export const useKeyboardShortcuts = ({
     return () => window.removeEventListener('focus', refreshKeyboardLayout);
   }, []);
 
+  useEffect(() => {
+    const preventNavigation = (event: MouseEvent) => {
+      if (isShortcutButton(event)) event.preventDefault();
+    };
+    window.addEventListener('mouseup', preventNavigation, true);
+    return () => window.removeEventListener('mouseup', preventNavigation, true);
+  }, []);
+
   const handleCopyImagePaths = useCallback(async (paths: Array<string>) => {
     const physicalPaths = [...new Set(paths.map((path) => path.split('?vc=')[0]))];
     if (physicalPaths.length === 0) {
@@ -141,12 +148,6 @@ export const useKeyboardShortcuts = ({
       };
     };
     type ShortcutState = ReturnType<typeof getStoreState>;
-
-    const { appSettings, osPlatform } = useSettingsStore.getState();
-    const comboMap = comboMapFor('photo', appSettings?.keybinds, osPlatform);
-    const matchVideoShortcut = videoShortcutMatcher(appSettings?.keybinds, osPlatform);
-    const videoShortcut = (e: KeyboardEvent, s: ShortcutState) =>
-      s.ui.activeView === 'editor' ? matchVideoShortcut(e) : null;
 
     const selectAdjacentImage = (s: ShortcutState, direction: number) => {
       const list = sortedListRef.current;
@@ -181,6 +182,13 @@ export const useKeyboardShortcuts = ({
         execute: (e: any, s: any) => {
           e.preventDefault();
           handleImageSelect(s.library.libraryActivePath!, true);
+        },
+      },
+      back_to_library: {
+        shouldFire: (s: ShortcutState) => s.ui.activeView === 'editor',
+        execute: (e: ShortcutEvent) => {
+          e.preventDefault();
+          handleBackToLibrary();
         },
       },
       copy_adjustments: {
@@ -785,13 +793,6 @@ export const useKeyboardShortcuts = ({
         },
       },
       {
-        match: (e: KeyboardEvent, s: ShortcutState) => videoShortcut(e, s) !== null,
-        execute: (e: KeyboardEvent, s: ShortcutState) => {
-          e.preventDefault();
-          videoShortcut(e, s)?.();
-        },
-      },
-      {
         match: (e: KeyboardEvent, s: any) =>
           (e.code === 'Enter' || e.code === 'NumpadEnter') &&
           !e.ctrlKey &&
@@ -858,33 +859,39 @@ export const useKeyboardShortcuts = ({
       },
     ];
 
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const handleShortcut = (event: ShortcutEvent) => {
       const state = getStoreState();
+      const isKey = event instanceof KeyboardEvent;
 
       if (state.ui.openModals > 0) return;
 
       if (state.ui.isSettingsOpen) {
-        if (event.code === 'Escape') {
+        if (isKey && event.code === 'Escape') {
           event.preventDefault();
           state.ui.setUI({ isSettingsOpen: false });
         }
         return;
       }
 
-      const target = event.target;
-      const isInputTarget =
-        target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(target.type));
-      if (isInputTarget) return;
+      if (isTyping(event)) return;
 
-      for (const builtin of builtinShortcuts) {
-        if (builtin.match(event, state)) {
-          builtin.execute(event, state);
-          return;
-        }
+      const builtin = isKey && builtinShortcuts.find(({ match }) => match(event, state));
+      if (builtin) {
+        builtin.execute(event, state);
+        return;
       }
 
-      const action = actionFor(event, comboMap, state.settings.osPlatform);
+      const { appSettings, osPlatform } = state.settings;
+      const keybinds = appSettings?.keybinds;
+      const runVideoShortcut =
+        state.ui.activeView === 'editor' ? videoShortcutMatcher(keybinds, osPlatform)(event) : null;
+      if (runVideoShortcut) {
+        event.preventDefault();
+        runVideoShortcut();
+        return;
+      }
+
+      const action = actionFor(event, comboMapFor('photo', keybinds, osPlatform), osPlatform);
 
       if (action && blocksPhotoAction(action)) {
         event.preventDefault();
@@ -900,10 +907,7 @@ export const useKeyboardShortcuts = ({
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
+    return listenForShortcuts(handleShortcut);
   }, [
     handleBackToLibrary,
     handleDeleteSelected,

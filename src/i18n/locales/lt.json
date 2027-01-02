@@ -2702,6 +2702,7 @@
       "actions": {
         "add_to_target_album": "Pridėti į tikslinį albumą",
         "auto_straighten": "Automatinis tiesinimas",
+        "back_to_library": "Grįžti į biblioteką",
         "brush_size_down": "Sumažinti teptuko dydį",
         "brush_size_up": "Padidinti teptuko dydį",
         "color_label_blue": "Spalvinė žyma: Mėlyna",
@@ -2836,6 +2837,10 @@
       "tips": {
         "cycle_zoom": "Perjungia talpinimą, dvigubą talpinimą ir 100%.",
         "show_original": "Rodo nuotrauką prieš redagavimą ir po jo."
+      },
+      "mouseButtons": {
+        "back": "Pelės mygtukas Atgal",
+        "forward": "Pelės mygtukas Pirmyn"
       },
       "sections": {
         "editing": "Redagavimas",

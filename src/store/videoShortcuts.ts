@@ -1,6 +1,6 @@
 import { Ticks, TimeRange, TimelineItem } from '../types/video';
 import { Panel } from '../types/ui';
-import { comboCandidates, comboMapFor } from '../utils/keyboardUtils';
+import { comboCandidates, comboMapFor, type ShortcutEvent } from '../utils/keyboardUtils';
 import type { VideoKind } from './videoIntegration';
 import { keyframeMarks, toggleKeyframesAt, visualItemsAt } from '../utils/video/edit';
 import { itemEnd, locateItem, mainTrack } from '../utils/video/model';
@@ -297,7 +297,7 @@ const videoShortcutFor = (action: string | undefined): (() => void) | null => {
 export const videoShortcutMatcher = (keybinds: Record<string, Array<string>> | undefined, osPlatform?: string) => {
   const combos = comboMapFor('video', keybinds, osPlatform);
   const mediaCombos = comboMapFor('media', keybinds, osPlatform);
-  return (event: KeyboardEvent) =>
+  return (event: ShortcutEvent) =>
     comboCandidates(event, osPlatform).reduce<(() => void) | null>((found, parts) => {
       const combo = parts.join('+');
       return found ?? videoShortcutFor(mediaCombos.get(combo)) ?? videoShortcutFor(combos.get(combo));

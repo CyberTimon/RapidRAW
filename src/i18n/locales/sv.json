@@ -2510,6 +2510,7 @@
       "actions": {
         "add_to_target_album": "Lägg till i målalbum",
         "auto_straighten": "Räta upp automatiskt",
+        "back_to_library": "Tillbaka till biblioteket",
         "brush_size_down": "Minska penselstorleken",
         "brush_size_up": "Öka penselstorleken",
         "color_label_blue": "Färgetikett: Blå",
@@ -2644,6 +2645,10 @@
       "tips": {
         "cycle_zoom": "Växlar mellan anpassad, 2× anpassad och 100 %.",
         "show_original": "Visar fotot före och efter dina redigeringar."
+      },
+      "mouseButtons": {
+        "back": "Mus bakåt",
+        "forward": "Mus framåt"
       },
       "sections": {
         "editing": "Redigering",

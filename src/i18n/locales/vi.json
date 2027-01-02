@@ -2487,6 +2487,7 @@
       "actions": {
         "add_to_target_album": "Thêm vào album đích",
         "auto_straighten": "Tự cân thẳng",
+        "back_to_library": "Quay lại thư viện",
         "brush_size_down": "Giảm cỡ cọ",
         "brush_size_up": "Tăng cỡ cọ",
         "color_label_blue": "Nhãn màu: Xanh dương",
@@ -2621,6 +2622,10 @@
       "tips": {
         "cycle_zoom": "Lần lượt qua vừa khung, 2x vừa khung và 100%.",
         "show_original": "Xem ảnh trước và sau khi chỉnh."
+      },
+      "mouseButtons": {
+        "back": "Chuột quay lại",
+        "forward": "Chuột chuyển tiếp"
       },
       "sections": {
         "editing": "Chỉnh sửa",

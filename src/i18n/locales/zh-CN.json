@@ -2487,6 +2487,7 @@
       "actions": {
         "add_to_target_album": "添加到目标相册",
         "auto_straighten": "自动拉直",
+        "back_to_library": "返回图库",
         "brush_size_down": "减小画笔大小",
         "brush_size_up": "增大画笔大小",
         "color_label_blue": "颜色标签：蓝色",
@@ -2621,6 +2622,10 @@
       "tips": {
         "cycle_zoom": "在适应、2倍适应和 100% 之间切换。",
         "show_original": "显示编辑前后的照片。"
+      },
+      "mouseButtons": {
+        "back": "鼠标后退",
+        "forward": "鼠标前进"
       },
       "sections": {
         "editing": "编辑",

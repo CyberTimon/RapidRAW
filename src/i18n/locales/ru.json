@@ -2702,6 +2702,7 @@
       "actions": {
         "add_to_target_album": "Добавить в целевой альбом",
         "auto_straighten": "Автовыравнивание",
+        "back_to_library": "Назад в библиотеку",
         "brush_size_down": "Уменьшить размер кисти",
         "brush_size_up": "Увеличить размер кисти",
         "color_label_blue": "Цветовая метка: Синий",
@@ -2836,6 +2837,10 @@
       "tips": {
         "cycle_zoom": "Переключает По экрану, 2x и 100%.",
         "show_original": "Показывает фото до и после правок."
+      },
+      "mouseButtons": {
+        "back": "Мышь назад",
+        "forward": "Мышь вперёд"
       },
       "sections": {
         "editing": "Редактирование",

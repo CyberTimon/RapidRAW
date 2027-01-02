@@ -19,7 +19,7 @@ import {
 import { takeUserImport } from '../store/useOrganizeStore';
 import { LibraryChangedEvent, LibraryJobEvent } from '../types/organize';
 import { adoptLibraryFolders } from '../utils/libraryOps';
-import { comboCandidates, comboMapFor } from '../utils/keyboardUtils';
+import { comboCandidates, comboMapFor, isTyping, listenForShortcuts, type ShortcutEvent } from '../utils/keyboardUtils';
 import { nextLibraryRedo, nextLibraryUndo, redoLibraryChange, undoLibraryChange } from '../utils/libraryUndo';
 
 export const SYSTEM_VIEW_LABELS: Record<SystemView, ParseKeys> = {
@@ -34,13 +34,6 @@ const LIBRARY_JOB_KINDS: Record<string, JobKind> = {
   import: JobKind.Import,
   keywordSuggestions: JobKind.KeywordSuggestions,
 };
-
-const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file']);
-
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLTextAreaElement ||
-  (target instanceof HTMLInputElement && !NON_TEXT_INPUTS.has(target.type)) ||
-  (target instanceof HTMLElement && target.isContentEditable);
 
 interface ImportReport {
   matched: number;
@@ -144,14 +137,14 @@ export function useLibraryNavigator({
   }, []);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const handleShortcut = (event: ShortcutEvent) => {
       const ui = useUIStore.getState();
       if (
         event.defaultPrevented ||
         ui.activeView !== 'library' ||
         ui.openModals > 0 ||
         ui.isSettingsOpen ||
-        isTyping(event.target)
+        isTyping(event)
       )
         return;
       const { appSettings, osPlatform } = useSettingsStore.getState();
@@ -166,7 +159,6 @@ export function useLibraryNavigator({
         void redoLibraryChange();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return listenForShortcuts(handleShortcut);
   }, []);
 }
