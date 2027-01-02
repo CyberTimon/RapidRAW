@@ -162,6 +162,7 @@ export interface AppSettings {
   zoomPhotoToPixelClick?: boolean;
   keybinds?: { [action: string]: string[] };
   speedEditAdjustments?: string[];
+  hoverArrowAdjustments?: boolean;
   enableBaselineExposure?: boolean;
   baselineExposure?: number;
   compensateHighlightPreservation?: boolean;

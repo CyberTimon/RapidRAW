@@ -2429,6 +2429,8 @@
       "shortcuts": "Contrôles"
     },
     "controls": {
+      "hoverArrows": "Régler les curseurs aux flèches",
+      "hoverArrowsInfo": "Pointez un curseur puis appuyez sur ↑ ou ↓ pour le déplacer de cinq pas (5 sur la plupart des curseurs), ou d'un seul pas avec Maj ou Alt. Ailleurs, ↑ et ↓ continuent de zoomer.",
       "keyboardTitle": "Contrôles au clavier",
       "modes": {
         "mouse": "Souris",

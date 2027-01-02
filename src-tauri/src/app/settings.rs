@@ -772,6 +772,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub speed_edit_adjustments: Option<Vec<String>>,
     #[serde(default)]
+    pub hover_arrow_adjustments: bool,
+    #[serde(default)]
     pub thumbnail_worker_threads: Option<u32>,
     #[serde(default)]
     pub image_cache_size: Option<u32>,
@@ -1056,6 +1058,7 @@ impl Default for AppSettings {
             zoom_photo_to_pixel_click: Some(false),
             keybinds: HashMap::new(),
             speed_edit_adjustments: None,
+            hover_arrow_adjustments: false,
             #[cfg(target_os = "android")]
             thumbnail_worker_threads: Some(2),
             #[cfg(not(target_os = "android"))]
