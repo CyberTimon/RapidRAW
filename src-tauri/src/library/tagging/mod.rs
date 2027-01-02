@@ -136,6 +136,9 @@ pub fn add_keywords_for_paths(
     let keywords = normalize_keywords(keywords);
     let keys: HashSet<String> = keywords.iter().map(|k| path_key(k)).collect();
     let from_ai = from_ai.unwrap_or(false);
+    if !from_ai && let Err(e) = crate::catalog::keywords::adopt_spelling(&keywords) {
+        log::warn!("Keyword spelling not updated: {}", e);
+    }
     update_metadata_for_paths(&paths, |metadata| {
         let meta = &mut metadata.meta;
         let present: HashSet<String> = meta.keywords.iter().map(|k| path_key(k)).collect();
