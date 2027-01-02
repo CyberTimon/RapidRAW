@@ -355,6 +355,8 @@ struct FillData<'a> {
     removal: Option<bool>,
     #[serde(borrow, default)]
     primaries: Option<&'a str>,
+    #[serde(default)]
+    is_srgb_encoded: bool,
 }
 
 struct FillContent {
@@ -400,12 +402,16 @@ fn fill_content(data: &FillData) -> Option<Arc<FillContent>> {
     })
 }
 
-fn averaged_pixels(placement: &Placement, (origin, size): Rect, linear: bool) -> RgbaImage {
+fn averaged_pixels(placement: &Placement, (origin, size): Rect) -> RgbaImage {
     let (pixels, lookup) = (&placement.content.pixels, &placement.lookup);
     let lookup_width = placement.lookup_size.0 as usize;
     let levels: [f32; 256] = std::array::from_fn(|level| {
         let value = level as f32 / 255.0;
-        if linear { srgb_decode(value) } else { value }
+        if placement.is_srgb_encoded {
+            srgb_decode(value)
+        } else {
+            value
+        }
     });
     let (width, height) = pixels.dimensions();
     let span = |center: f32, footprint: f32, limit: u32| {
@@ -460,7 +466,7 @@ fn averaged_pixels(placement: &Placement, (origin, size): Rect, linear: bool) ->
                 let area = (columns.1 - columns.0) * (rows.1 - rows.0);
                 for (c, (out, sum)) in out.iter_mut().zip(sum).enumerate() {
                     let value = sum / area;
-                    let value = if linear && c < 3 {
+                    let value = if placement.is_srgb_encoded && c < 3 {
                         srgb_encode(value)
                     } else {
                         value
@@ -664,6 +670,7 @@ struct Placement {
     to_lookup: Affine,
     brush: Option<Brush>,
     working: bool,
+    is_srgb_encoded: bool,
     seam: Option<Seam>,
 }
 
@@ -738,7 +745,6 @@ impl Op {
             return removal.then(|| Self::clear(patch, space)).flatten();
         }
         let mut op = Self::placed(&data, patch, space)?;
-        let linear = space.pixels == Pixels::Linear;
         if let Effect::Fill(placement) = &mut op.effect
             && placement.content.masked
             && space.size != space.source
@@ -746,11 +752,11 @@ impl Op {
             placement.seam = Self::placed(&data, patch, &space.unscaled())
                 .and_then(Self::around_mask)
                 .map(|op| Seam {
-                    op: Box::new(op.averaged(linear)),
+                    op: Box::new(op.averaged()),
                     level: space.reduction().log2() as usize,
                 });
         }
-        Some(op.averaged(linear))
+        Some(op.averaged())
     }
 
     fn placed(data: &FillData, patch: &LivePatch, space: &LiveSpace) -> Option<Self> {
@@ -850,18 +856,19 @@ impl Op {
                 ],
                 brush,
                 working: data.primaries == Some(WORKING_PRIMARIES),
+                is_srgb_encoded: data.is_srgb_encoded,
                 seam: None,
             }),
         })
     }
 
-    fn averaged(mut self, linear: bool) -> Self {
+    fn averaged(mut self) -> Self {
         if let Effect::Fill(placement) = &mut self.effect
             && placement.density.iter().any(|density| *density > 1.0)
         {
             placement.averaged = true;
             placement.content = Arc::new(FillContent {
-                pixels: averaged_pixels(placement, (self.origin, self.size), linear),
+                pixels: averaged_pixels(placement, (self.origin, self.size)),
                 masked: placement.content.masked,
                 bounds: None,
             });
@@ -1136,6 +1143,7 @@ impl Op {
                     placement.size.1,
                 ];
                 params.turn = [1.0, 1.0, 0.0, 0.0];
+                params.linear = placement.is_srgb_encoded as u32;
             }
             Effect::Clear(_) => {}
         }
