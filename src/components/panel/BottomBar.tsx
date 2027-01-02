@@ -1,3 +1,4 @@
+import AppErrorBoundary from '../ui/AppErrorBoundary';
 import { useLayoutEffect, useRef } from 'react';
 import { Star, Copy, ClipboardPaste, Check, Settings, Filter, Maximize2, PanelLeft, PanelRight } from 'lucide-react';
 import clsx from 'clsx';
@@ -379,7 +380,9 @@ export default function BottomBar({
             style={{ height: `${currentHeight}px` }}
           >
             {hasVideoTimeline ? (
-              <Timeline />
+              <AppErrorBoundary scope="timeline">
+                <Timeline />
+              </AppErrorBoundary>
             ) : (
               <Filmstrip
                 imageList={imageList}
