@@ -110,6 +110,8 @@ pub fn save_image_with_metadata(
     }
 
     #[cfg(target_os = "android")]
+    if export_settings.destination_type.as_deref()
+        != Some(crate::export::settings::DESTINATION_APP_FILE)
     {
         let file_name = output_path
             .file_name()
@@ -120,17 +122,15 @@ pub fn save_image_with_metadata(
             mime_type_for_extension(&extension),
             &image_bytes,
         )?;
+        return Ok(());
     }
 
-    #[cfg(not(target_os = "android"))]
-    {
-        if let Some(parent) = output_path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Failed to create folder '{}': {}", parent.display(), e))?;
-        }
-        fs::write(output_path, image_bytes)
-            .map_err(|e| format!("Failed to write file to '{}': {}", output_path.display(), e))?;
+    if let Some(parent) = output_path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create folder '{}': {}", parent.display(), e))?;
     }
+    fs::write(output_path, image_bytes)
+        .map_err(|e| format!("Failed to write file to '{}': {}", output_path.display(), e))?;
 
     Ok(())
 }

@@ -90,6 +90,8 @@ pub enum ConflictAction {
     Skip,
 }
 
+pub const DESTINATION_APP_FILE: &str = "appFile";
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportSettings {
