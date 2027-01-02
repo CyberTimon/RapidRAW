@@ -16,6 +16,10 @@ export const keywordLeaf = (path: KeywordPath) => path[path.length - 1] ?? '';
 
 export const keywordLabel = (path: KeywordPath) => path.join(' › ');
 
+const foldName = (name: string) => name.toLowerCase().normalize('NFC');
+
+const foldKey = (path: KeywordPath) => foldName(keywordKey(path));
+
 const splitPath = (text: string, separator: string): KeywordPath =>
   text
     .split(separator)
@@ -47,18 +51,18 @@ export const applyKeywordChange = <T extends Pick<ImageFile, 'keywords' | 'from_
   image: T,
   { add = [], remove = [] }: KeywordChange,
 ): T => {
-  const removed = new Set(remove.map(keywordKey));
-  const keywords = keywordsOf(image).filter((path) => !removed.has(keywordKey(path)));
-  const present = new Set(keywords.map(keywordKey));
+  const removed = new Set(remove.map(foldKey));
+  const keywords = keywordsOf(image).filter((path) => !removed.has(foldKey(path)));
+  const present = new Set(keywords.map(foldKey));
   for (const path of add) {
-    if (present.has(keywordKey(path))) continue;
-    present.add(keywordKey(path));
+    if (present.has(foldKey(path))) continue;
+    present.add(foldKey(path));
     keywords.push(path);
   }
   return {
     ...image,
     keywords,
-    from_ai: (image.from_ai ?? NO_KEYWORDS).filter((path) => !removed.has(keywordKey(path))),
+    from_ai: (image.from_ai ?? NO_KEYWORDS).filter((path) => !removed.has(foldKey(path))),
   };
 };
 
@@ -79,9 +83,7 @@ export const flattenKeywordTree = (nodes: Array<KeywordNode>, into: Array<FlatKe
 
 export const keywordParentLabel = (path: KeywordPath) => path.slice(0, -1).join(' › ');
 
-const foldName = (name: string) => name.toLowerCase().normalize('NFC');
-
-export const resolveKeyword = (keywords: Array<FlatKeyword>, path: KeywordPath): KeywordPath => {
+const expandKeyword = (keywords: Array<FlatKeyword>, path: KeywordPath): KeywordPath => {
   if (path.length !== 1) return path;
   const name = foldName(path[0]);
   if (keywords.some((keyword) => keyword.path.length === 1 && foldName(keyword.path[0]) === name)) return path;
@@ -91,6 +93,13 @@ export const resolveKeyword = (keywords: Array<FlatKeyword>, path: KeywordPath):
   );
   return hits.length === 1 ? hits[0].path : path;
 };
+
+export const resolveKeyword = (keywords: Array<FlatKeyword>, path: KeywordPath): KeywordPath =>
+  expandKeyword(keywords, path).map((segment, index, found) => {
+    const key = foldKey(found.slice(0, index + 1));
+    const used = keywords.find((keyword) => keyword.count > 0 && foldKey(keyword.path) === key);
+    return used ? keywordLeaf(used.path) : segment;
+  });
 
 export const matchKeywords = (keywords: Array<FlatKeyword>, text: string, limit = 8) => {
   const typed = parseKeyword(text);
